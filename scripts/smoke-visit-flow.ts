@@ -275,7 +275,7 @@ async function gateChecks(visitId: string, smokeCustomerId: string) {
   const bad = await meetingService.conversations.setOverride(dispatcherCtx, { meetingId: visitId, templateKey: 'day_before_reminder_unconfirmed', body: 'Hi {{first_name}}, see you soon.' })
   const good = await meetingService.conversations.setOverride(dispatcherCtx, { meetingId: visitId, templateKey: 'rep_confirmation', body: `${VISIT_MESSAGE_TEMPLATE_DEFAULTS.rep_confirmation} (smoke)` })
   const stored = (await readMeeting(visitId)).visitMessageOverridesJSON
-  check('G4 per-visit wording is checked like a template and stored by template', !bad.success && bad.error.type === 'precondition-failed' && good.success && stored?.rep_confirmation?.endsWith('(smoke)') === true && stored.day_before_reminder_unconfirmed === undefined, `bad ${bad.success ? 'accepted' : bad.error.type}, good ${good.success ? 'stored' : JSON.stringify(good.error)}`)
+  check('G4 per-visit wording is checked like a template and stored by template', !bad.success && bad.error.type === 'precondition-failed' && bad.error.reason.includes('This text needs') && good.success && stored?.rep_confirmation?.endsWith('(smoke)') === true && stored.day_before_reminder_unconfirmed === undefined, `bad ${bad.success ? 'accepted' : JSON.stringify(bad.error)}, good ${good.success ? 'stored' : JSON.stringify(good.error)}`)
 }
 
 async function run() {

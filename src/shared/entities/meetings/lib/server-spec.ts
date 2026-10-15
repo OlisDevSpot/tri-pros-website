@@ -24,10 +24,11 @@ const SERVER_OWNED_COLUMNS = {
 
 /**
  * The crud router's schemas. Only server code writes these columns, and Zod strips an unknown key,
- * so a client that sends one writes nothing. The DAL keeps the full schemas: it parses after the hooks run.
+ * so a client that sends one writes nothing. A new meeting has no per-visit wording either: it is only ever edited on an
+ * existing visit, where the update hook checks it. The DAL keeps the full schemas: it parses after the hooks run.
  */
 export const meetingClientSchemas = {
-  insert: insertMeetingSchema.omit(SERVER_OWNED_COLUMNS),
+  insert: insertMeetingSchema.omit({ ...SERVER_OWNED_COLUMNS, visitMessageOverridesJSON: true }),
   update: updateMeetingSchema.omit(SERVER_OWNED_COLUMNS),
 }
 
