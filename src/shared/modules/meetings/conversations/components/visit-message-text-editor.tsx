@@ -12,7 +12,7 @@ import { toneClasses } from '@/shared/constants/status-tones'
 import { VISIT_MESSAGE_TOKENS } from '@/shared/modules/meetings/conversations/constants/templates'
 import { VISIT_TEXT_FIELD_TOKENS } from '@/shared/modules/meetings/conversations/constants/visit-text-fields'
 import { checkVisitMessageEdit } from '@/shared/modules/meetings/conversations/lib/check-visit-message-edit'
-import { renderVisitMessage } from '@/shared/modules/meetings/conversations/lib/render-visit-message'
+import { renderVisitMessage, tidyVisitText } from '@/shared/modules/meetings/conversations/lib/render-visit-message'
 import { MergeFieldChips } from '@/shared/modules/voip/core/components/merge-field-chips'
 import { useInsertAtCursor } from '@/shared/modules/voip/core/hooks/use-insert-at-cursor'
 import { keepFieldsMessage, segmentCountCopy } from '@/shared/modules/voip/core/lib/sms-editor-copy'
@@ -34,7 +34,7 @@ interface VisitMessageTextEditorProps {
 export function VisitMessageTextEditor({ templateKey, body, vars, overridden, canUpdate, onSave, onReset, onCancel }: VisitMessageTextEditorProps) {
   const id = useId()
   // Sections are settled for this visit before editing, so staff edit the words this homeowner gets and never see section syntax.
-  const [initialText] = useState(() => toFieldLabels(resolveMergeSections(body, VISIT_MESSAGE_TOKENS, vars), VISIT_MESSAGE_TOKENS))
+  const [initialText] = useState(() => toFieldLabels(tidyVisitText(resolveMergeSections(body, VISIT_MESSAGE_TOKENS, vars)), VISIT_MESSAGE_TOKENS))
   const [text, setText] = useState(initialText)
   const [busy, setBusy] = useState(false)
   const { ref: textareaRef, insert } = useInsertAtCursor(setText)
@@ -69,6 +69,7 @@ export function VisitMessageTextEditor({ templateKey, body, vars, overridden, ca
         rows={6}
         value={text}
         aria-describedby={`${id}-issues`}
+        readOnly={!canUpdate}
         aria-invalid={keep !== null || check.errors.length > 0}
         onChange={event => setText(event.target.value)}
       />
@@ -100,7 +101,7 @@ export function VisitMessageTextEditor({ templateKey, body, vars, overridden, ca
         >
           Reset to default
         </Button>
-        <Button type="button" size="sm" variant="ghost" onClick={onCancel}>Cancel</Button>
+        <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={onCancel}>Cancel</Button>
       </div>
     </div>
   )

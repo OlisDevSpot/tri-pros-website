@@ -25,14 +25,18 @@ export function buildVisitMessageVars(input: {
   }
 }
 
-export function renderVisitMessage(body: string, vars: VisitMessageVars, options: { stopLine: boolean }): string {
-  // A dropped section leaves doubled spaces and empty lines where it stood.
-  const rendered = renderMergeTemplate(body, VISIT_MESSAGE_TOKENS, vars)
+/** A dropped section leaves doubled spaces and empty lines where it stood. */
+export function tidyVisitText(text: string): string {
+  return text
     .split('\n')
     .map(line => line.replace(/ {2,}/g, ' ').trim())
     .join('\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim()
+}
+
+export function renderVisitMessage(body: string, vars: VisitMessageVars, options: { stopLine: boolean }): string {
+  const rendered = tidyVisitText(renderMergeTemplate(body, VISIT_MESSAGE_TOKENS, vars))
   if (!options.stopLine) {
     return rendered
   }
