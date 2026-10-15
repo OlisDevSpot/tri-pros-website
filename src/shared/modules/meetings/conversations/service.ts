@@ -1,14 +1,17 @@
 import type { DalReturn, ScopedContext } from '@/shared/dal/server/types'
 import type { MeetingMessage } from '@/shared/db/schema/meeting-messages'
-import type { VisitInviteResult, VisitMessageTemplateKey } from '@/shared/modules/meetings/conversations/constants/kinds'
+import type { PausableVisitMessageKind, VisitInviteResult, VisitMessageTemplateKey } from '@/shared/modules/meetings/conversations/constants/kinds'
 import type { VisitMessageRunReport } from '@/shared/modules/meetings/conversations/lib/run-automatic-kind'
+import type { VisitMessageStep, VisitSheetData } from '@/shared/modules/meetings/conversations/types'
 import type { MessagingInboundWebhookPayload } from '@/shared/services/providers/twilio/schemas/messaging'
 
 import { publicUrl } from '@/shared/config/public-url'
 import { dalDbOperation, dalVerifySuccess } from '@/shared/dal/server/lib/helpers'
 import { ThrowableDalError } from '@/shared/dal/server/types'
+import { isUniqueViolation } from '@/shared/db/lib/pg-errors'
 import { findCustomersByPhone } from '@/shared/entities/customers/dal/server/queries'
 import { meetingCrud } from '@/shared/entities/meetings/dal/server/crud'
+import { listUserNames } from '@/shared/entities/users/dal/server/queries'
 import { formatPhone } from '@/shared/lib/phone'
 import { meetingBusinessService } from '@/shared/modules/meetings/business/service'
 import { VISIT_MESSAGES_INELIGIBLE_REASON } from '@/shared/modules/meetings/conversations/constants/eligibility'
@@ -16,11 +19,21 @@ import { meetingMessageCrud } from '@/shared/modules/meetings/conversations/dal/
 import { listRecipientConversations } from '@/shared/modules/meetings/conversations/dal/server/meeting-conversations'
 import { findReplyTargetMeeting, getMeetingMessageByProviderMessageId, getVisitMessageContext } from '@/shared/modules/meetings/conversations/dal/server/queries'
 import { getTemplateBodies } from '@/shared/modules/meetings/conversations/dal/server/settings'
+import { listVisitMeters } from '@/shared/modules/meetings/conversations/dal/server/visit-meters'
+import { loadVisitPlan } from '@/shared/modules/meetings/conversations/dal/server/visit-plan'
+import { comingUpFrom } from '@/shared/modules/meetings/conversations/lib/coming-up-from'
 import { deliverVisitText } from '@/shared/modules/meetings/conversations/lib/deliver-visit-text'
+import { displayFirstName } from '@/shared/modules/meetings/conversations/lib/display-first-name'
 import { isVisitMessageEligible } from '@/shared/modules/meetings/conversations/lib/is-visit-message-eligible'
 import { matchReplyKeyword } from '@/shared/modules/meetings/conversations/lib/match-reply-keyword'
+import { replyMatchesFrom } from '@/shared/modules/meetings/conversations/lib/reply-matches-from'
 import { resolveVisitRecipients } from '@/shared/modules/meetings/conversations/lib/resolve-visit-recipients'
 import { runAutomaticKind } from '@/shared/modules/meetings/conversations/lib/run-automatic-kind'
+import { toVisitSheetStep } from '@/shared/modules/meetings/conversations/lib/to-visit-sheet-step'
+import { listConversationRows } from '@/shared/modules/voip/conversations/dal/server/queries'
+import { textingStatus } from '@/shared/modules/voip/conversations/lib/texting-status'
+import { listConversationTexts, listLastTexts, listTextsByIds } from '@/shared/modules/voip/messages/dal/server/queries'
+import { CONVERSATION_TEXT_LIMIT } from '@/shared/modules/voip/messages/lib/constants'
 import { voipMessageService } from '@/shared/modules/voip/messages/service'
 import { notificationService } from '@/shared/services/notification.service'
 import { complianceService } from '@/shared/services/voip/compliance.service'
@@ -38,6 +51,24 @@ async function eligibleMeeting(ctx: ScopedContext, meetingId: string) {
     throw new ThrowableDalError({ type: 'precondition-failed', reason: VISIT_MESSAGES_INELIGIBLE_REASON })
   }
   return meeting
+}
+
+async function visitFor(ctx: ScopedContext, meetingId: string) {
+  const meeting = await eligibleMeeting(ctx, meetingId)
+  const context = await getVisitMessageContext(meeting.id)
+  if (!context) {
+    throw new ThrowableDalError({ type: 'not-found' })
+  }
+  return { meeting, context, plan: await loadVisitPlan(context, new Date()) }
+}
+
+async function automaticStep(ctx: ScopedContext, input: { meetingId: string, kind: PausableVisitMessageKind }) {
+  const visit = await visitFor(ctx, input.meetingId)
+  const step = visit.plan.steps.find(candidate => candidate.kind === input.kind)
+  if (!step) {
+    throw new ThrowableDalError({ type: 'not-found' })
+  }
+  return { ...visit, step }
 }
 
 export const meetingConversationService = {
@@ -151,6 +182,127 @@ export const meetingConversationService = {
       const { [input.templateKey]: _cleared, ...rest } = meeting.visitMessageOverridesJSON ?? {}
       const remaining = Object.keys(rest).length > 0 ? rest : null
       dalVerifySuccess(await meetingCrud.update(ctx, { id: meeting.id, data: { visitMessageOverridesJSON: remaining } }))
+      return null
+    })
+  },
+
+  /** Everything the visit sheet shows. The meeting read is the permission check; conversations come back only as far as the viewer's lines reach. */
+  async forMeeting(ctx: ScopedContext, input: { meetingId: string }): Promise<DalReturn<VisitSheetData>> {
+    return dalDbOperation(async () => {
+      const [{ meeting, context, plan }, meters] = await Promise.all([
+        visitFor(ctx, input.meetingId),
+        listVisitMeters([input.meetingId], new Date()),
+      ])
+      const meter = meters.get(meeting.id)
+      if (!meter) {
+        throw new ThrowableDalError({ type: 'precondition-failed', reason: VISIT_MESSAGES_INELIGIBLE_REASON })
+      }
+      const recipient = plan.recipients[0] ?? null
+      const rowFor = (step: VisitMessageStep) => step.row ? plan.messages.find(message => message.kind === step.kind && message.createdAt === step.row!.createdAt) : undefined
+      const rows = plan.steps.map(rowFor)
+
+      const [texts, conversations, lastTexts] = await Promise.all([
+        listTextsByIds(rows.flatMap(row => row?.voipMessageId ? [row.voipMessageId] : [])),
+        listConversationRows(ctx, { conversationIds: plan.conversations.map(row => row.conversationId) }),
+        listLastTexts(recipient ? [recipient.conversationId] : []),
+      ])
+      const textById = new Map(texts.map(text => [text.id, text]))
+      // A sent step's sender is on its text; a skip's is on the visit message.
+      const actorIds = rows.map(row => row?.status === 'sent'
+        ? (row.voipMessageId ? textById.get(row.voipMessageId)?.agentUserId ?? null : null)
+        : row?.actorUserId ?? null)
+      const [names, conversationTexts] = await Promise.all([
+        listUserNames(actorIds.flatMap(id => id ? [id] : [])),
+        Promise.all(conversations.map(row => listConversationTexts(ctx, { conversationId: row.conversationId, limit: CONVERSATION_TEXT_LIMIT }))),
+      ])
+      const nameById = dalVerifySuccess(names)
+
+      const steps = plan.steps.map((step, index) => {
+        const row = rows[index]
+        const text = row?.voipMessageId ? textById.get(row.voipMessageId) : undefined
+        const actorId = actorIds[index]
+        return toVisitSheetStep({
+          step,
+          bodies: plan.bodies,
+          overrides: plan.overrides,
+          voip: text ? { body: text.body, deliveredAt: text.deliveredAt } : null,
+          actorFirstName: actorId ? displayFirstName(nameById.get(actorId) ?? null) : null,
+        })
+      })
+
+      const summaryIndex = plan.steps.findIndex(step => step.kind === 'visit_summary')
+      const failedSummary = plan.steps[summaryIndex]?.state === 'failed' ? rows[summaryIndex] : undefined
+      const lastOutbound = recipient ? lastTexts.get(recipient.conversationId)?.lastOutbound ?? null : null
+
+      return {
+        meetingId: meeting.id,
+        customerId: meeting.customerId,
+        customerName: context.customer?.name ?? null,
+        scheduledFor: meeting.scheduledFor,
+        meter,
+        steps,
+        comingUp: comingUpFrom({ meetingId: meeting.id, steps: plan.steps, bodies: plan.bodies, overrides: plan.overrides, vars: plan.vars }),
+        invite: { invitedAt: meeting.homeownerInvitedAt, refusedAt: meeting.homeownerInviteRefusedAt },
+        vars: plan.vars,
+        // A different number is a different conversation, so a failure recorded on another conversation means the phone changed.
+        phoneChangedSinceFailure: failedSummary === undefined || failedSummary.conversationId !== recipient?.conversationId,
+        texting: textingStatus({
+          hasPhone: resolveVisitRecipients(context).length > 0,
+          hasConversation: recipient != null,
+          doNotContact: context.customer?.doNotContact ?? false,
+          lastOutboundFailure: lastOutbound && (lastOutbound.status === 'failed' || lastOutbound.status === 'undelivered') ? lastOutbound.failureReason : null,
+        }),
+        conversations: conversations.map(({ lastMessageAt: _lastMessageAt, ...row }) => row),
+        replyMatches: replyMatchesFrom({
+          meetingId: meeting.id,
+          inbound: conversationTexts.flat().flatMap(text => text.direction === 'inbound' ? [{ id: text.id, conversationId: text.conversationId, body: text.body, createdAt: text.createdAt }] : []),
+          rows: plan.messages,
+        }),
+      }
+    })
+  },
+
+  /** A skip made by hand for the meeting's current time, on every current recipient's conversation. The unique index means the run already recorded the step. */
+  async skip(ctx: ScopedContext, input: { meetingId: string, kind: PausableVisitMessageKind }): Promise<DalReturn<null>> {
+    return dalDbOperation(async () => {
+      const { meeting, context, plan, step } = await automaticStep(ctx, input)
+      if (step.state !== 'scheduled' && step.state !== 'due') {
+        throw new ThrowableDalError({ type: 'precondition-failed', reason: 'This text is no longer waiting to go out.' })
+      }
+      // The planner can show a scheduled step it will skip on its own (no phone), so the visit must have somewhere to record the skip.
+      if (plan.recipients.length === 0) {
+        throw new ThrowableDalError({ type: 'precondition-failed', reason: resolveVisitRecipients(context).length === 0 ? 'This homeowner has no phone number to text.' : 'This visit has no main-line conversation.' })
+      }
+      for (const recipient of plan.recipients) {
+        const created = await meetingMessageCrud.create(ctx, {
+          meetingConversationId: recipient.meetingConversationId,
+          kind: input.kind,
+          forScheduledFor: meeting.scheduledFor,
+          status: 'skipped',
+          reason: 'manual',
+          actorUserId: ctx.actor.userId,
+        })
+        if (!created.success && created.error.type === 'db-error' && isUniqueViolation(created.error.cause)) {
+          throw new ThrowableDalError({ type: 'precondition-failed', reason: 'This text was already sent or skipped for this time.' })
+        }
+        dalVerifySuccess(created)
+      }
+      return null
+    })
+  },
+
+  async unskip(ctx: ScopedContext, input: { meetingId: string, kind: PausableVisitMessageKind }): Promise<DalReturn<null>> {
+    return dalDbOperation(async () => {
+      const { meeting, plan, step } = await automaticStep(ctx, input)
+      // A manual skip covers every recipient, so every one recorded for this time goes, whichever conversation holds it.
+      const skips = plan.messages.filter(message => message.meetingId === meeting.id && message.kind === input.kind
+        && message.forScheduledFor === meeting.scheduledFor && message.status === 'skipped' && message.reason === 'manual')
+      if (step.state !== 'skipped' || skips.length === 0 || !step.plannedFor || Date.now() >= Date.parse(step.plannedFor)) {
+        throw new ThrowableDalError({ type: 'precondition-failed', reason: 'Only a skip made by hand can be undone, and only before the text is due.' })
+      }
+      for (const skip of skips) {
+        dalVerifySuccess(await meetingMessageCrud.delete(ctx, { id: skip.id }))
+      }
       return null
     })
   },
