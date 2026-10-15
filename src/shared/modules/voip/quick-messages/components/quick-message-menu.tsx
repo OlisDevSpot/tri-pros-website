@@ -9,6 +9,7 @@ import { SettingsIcon } from 'lucide-react'
 
 import { Command, CommandGroup, CommandItem, CommandList, CommandSeparator } from '@/shared/components/ui/command'
 import { Popover, PopoverAnchor, PopoverContent } from '@/shared/components/ui/popover'
+import { QUICK_MENU_MANAGE_VALUE } from '@/shared/modules/voip/quick-messages/constants/quick-menu'
 import { toFieldLabels } from '@/shared/services/voip/lib/sms-merge-template'
 
 interface QuickMessageMenuProps<TVars> {
@@ -61,7 +62,7 @@ export function QuickMessageMenu<TVars>({ open, onOpenChange, groups, tokens, ac
             ))}
             <CommandSeparator />
             <CommandGroup>
-              <CommandItem value="__manage" onSelect={onManage}>
+              <CommandItem value={QUICK_MENU_MANAGE_VALUE} onSelect={onManage}>
                 <SettingsIcon />
                 Manage quick messages…
               </CommandItem>
