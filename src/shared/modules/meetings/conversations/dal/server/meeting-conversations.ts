@@ -11,6 +11,7 @@ import { meetingConversations } from '@/shared/db/schema/meeting-conversations'
 import { meetings } from '@/shared/db/schema/meetings'
 import { voipConversations } from '@/shared/db/schema/voip-conversations'
 import { getMainLineDid } from '@/shared/entities/voip-dids/dal/server/queries'
+import { pickRecipientConversations } from '@/shared/modules/meetings/conversations/lib/pick-recipient-conversations'
 import { resolveVisitRecipients } from '@/shared/modules/meetings/conversations/lib/resolve-visit-recipients'
 import { upsertConversation } from '@/shared/modules/voip/conversations/dal/server/mutations'
 
@@ -40,11 +41,9 @@ export async function listMeetingConversations(meetingIds: string[]): Promise<Me
     .where(inArray(meetingConversations.meetingId, meetingIds))
 }
 
-/** The ones a visit texts now: each current recipient's main-line conversation. A moved number's stays as history. */
+/** The ones a visit texts now, read for one visit. */
 export async function listRecipientConversations(context: VisitMessageContext, mainLineId: string): Promise<MeetingConversationWithLine[]> {
-  const recipients = new Set(resolveVisitRecipients(context).map(recipient => recipient.remoteE164))
-  const used = await listMeetingConversations([context.meeting.id])
-  return used.filter(row => row.voipDidId === mainLineId && recipients.has(row.remoteE164))
+  return pickRecipientConversations(context, await listMeetingConversations([context.meeting.id]), mainLineId)
 }
 
 /** The one writer of `meeting_conversations`. A row that exists is kept and still returns its id. */

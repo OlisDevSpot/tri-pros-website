@@ -5,6 +5,7 @@ import type { FreshPipelineStage } from '@/shared/domains/pipelines/constants/fr
 import type { LeadsPipelineStage } from '@/shared/domains/pipelines/constants/leads-pipeline'
 import type { ProjectsPipelineStage } from '@/shared/domains/pipelines/constants/projects-pipeline'
 import type { RehashPipelineStage } from '@/shared/domains/pipelines/constants/rehash-pipeline'
+import type { VisitMeter } from '@/shared/modules/meetings/conversations/types'
 
 export interface PipelineItemRep {
   id: string
@@ -61,6 +62,8 @@ export interface CustomerPipelineItem {
   nextMeetingAt: string | null
   meetingScheduledFor: string | null
   meetingConfirmedAt: string | null
+  /** The meter for `nextMeetingId`'s visit; null when none applies or the viewer may not read visit messages. */
+  meetingVisitMeter: VisitMeter | null
   assignedRep: PipelineItemRep | null
   proposals: PipelineItemProposal[]
   /** Present only in the projects pipeline */

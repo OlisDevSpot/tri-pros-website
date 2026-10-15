@@ -30,6 +30,7 @@ import { customerSearchWhere } from '@/shared/entities/customers/dal/server/cust
 import { canSeeUngatedPhone, gatedPhoneSql, hasSentProposalSql } from '@/shared/entities/customers/lib/phone-gating-sql'
 import { customerServerSpec } from '@/shared/entities/customers/lib/server-spec'
 import { meetingServerSpec } from '@/shared/entities/meetings/lib/server-spec'
+import { listVisitMeters } from '@/shared/modules/meetings/conversations/dal/server/visit-meters'
 import { proposalServerSpec } from '@/shared/modules/proposals/core/server-spec'
 
 export const customerPipelineItemsInputSchema = fieldListInput(CUSTOMER_FIELDS, { pagination: false }).extend({
@@ -45,6 +46,7 @@ interface PipelineBranchArgs {
   userId: string
   isOmni: boolean
   canSeeUngated: boolean
+  canReadVisitMessages: boolean
   /** The Meeting read reach, for the arms whose outer table is `meetings`. */
   meetingReach: SQL
   /** The Proposal read reach, for every proposal read. */
@@ -61,6 +63,7 @@ export async function getCustomerPipelineItems(ctx: ScopedContext, input: Custom
       userId: ctx.actor.userId ?? '',
       isOmni: ctx.actor.ability.can('manage', 'all'),
       canSeeUngated: canSeeUngatedPhone(ctx.actor.ability),
+      canReadVisitMessages: ctx.actor.ability.can('read', 'VisitMessages'),
       meetingReach: permit(ctx, 'read', meetingServerSpec).sql,
       proposalReach: permit(ctx, 'read', proposalServerSpec).sql,
       customerWhere: and(
@@ -137,6 +140,7 @@ async function getLeadsPipelineItems(args: PipelineBranchArgs): Promise<Customer
     nextMeetingAt: null,
     meetingScheduledFor: null,
     meetingConfirmedAt: null,
+    meetingVisitMeter: null,
     assignedRep: null,
     proposals: [],
     project: null,
@@ -199,6 +203,7 @@ async function getRehashOrDeadPipelineItems(pipeline: Pipeline, args: PipelineBr
     nextMeetingAt: null,
     meetingScheduledFor: null,
     meetingConfirmedAt: null,
+    meetingVisitMeter: null,
     assignedRep: null,
     proposals: [],
     project: null,
@@ -321,6 +326,9 @@ async function getFreshPipelineItems(args: PipelineBranchArgs): Promise<Customer
         rep: { id: r.repId, name: r.repName, email: r.repEmail, image: r.repImage } as PipelineItemRep,
       }]),
   )
+  const meters = args.canReadVisitMessages
+    ? await listVisitMeters([...repMap.values()].map(entry => entry.meetingId), new Date())
+    : new Map()
 
   const proposalDetailMap = new Map<string, PipelineItemProposal[]>()
   const proposalValueMap = new Map<string, Array<{ meetingId: string | null, status: string, value: number | null }>>()
@@ -397,6 +405,7 @@ async function getFreshPipelineItems(args: PipelineBranchArgs): Promise<Customer
       nextMeetingAt: row.nextMeetingAt ?? null,
       meetingScheduledFor: repMap.get(row.customerId)?.meetingScheduledFor ?? null,
       meetingConfirmedAt: repMap.get(row.customerId)?.meetingConfirmedAt ?? null,
+      meetingVisitMeter: meters.get(repMap.get(row.customerId)?.meetingId ?? '') ?? null,
       assignedRep: repMap.get(row.customerId)?.rep ?? null,
       proposals: reachedProposals,
       project: null,
@@ -570,6 +579,7 @@ async function getProjectsPipelineItems(args: PipelineBranchArgs): Promise<Custo
       nextMeetingAt: null,
       meetingScheduledFor: null,
       meetingConfirmedAt: null,
+      meetingVisitMeter: null,
       assignedRep: firstRep ? { id: firstRep.ownerId, name: firstRep.ownerName, email: '', image: firstRep.ownerImage } : null,
       proposals: allProposals,
       project: {

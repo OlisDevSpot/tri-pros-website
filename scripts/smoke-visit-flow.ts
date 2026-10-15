@@ -39,6 +39,7 @@ import { listMeetingConversations } from '@/shared/modules/meetings/conversation
 import { claimAutomaticSend } from '@/shared/modules/meetings/conversations/dal/server/mutations'
 import { VISIT_MESSAGE_TEMPLATE_DEFAULTS } from '@/shared/modules/meetings/conversations/constants/templates'
 import { listChainMessages } from '@/shared/modules/meetings/conversations/dal/server/queries'
+import { listVisitMeters } from '@/shared/modules/meetings/conversations/dal/server/visit-meters'
 import { meetingService } from '@/shared/modules/meetings/service'
 import { getConversationByLine } from '@/shared/modules/voip/conversations/dal/server/queries'
 import { voipConversationServerSpec } from '@/shared/modules/voip/conversations/server-spec'
@@ -276,6 +277,9 @@ async function gateChecks(visitId: string, smokeCustomerId: string) {
   const good = await meetingService.conversations.setOverride(dispatcherCtx, { meetingId: visitId, templateKey: 'rep_confirmation', body: `${VISIT_MESSAGE_TEMPLATE_DEFAULTS.rep_confirmation} (smoke)` })
   const stored = (await readMeeting(visitId)).visitMessageOverridesJSON
   check('G4 per-visit wording is checked like a template and stored by template', !bad.success && bad.error.type === 'precondition-failed' && bad.error.reason.includes('This text needs') && good.success && stored?.rep_confirmation?.endsWith('(smoke)') === true && stored.day_before_reminder_unconfirmed === undefined, `bad ${bad.success ? 'accepted' : JSON.stringify(bad.error)}, good ${good.success ? 'stored' : JSON.stringify(good.error)}`)
+  const meter = (await listVisitMeters([visitId], new Date())).get(visitId)
+  check('G2 the list meter shows the text, the confirmation and the reply waiting', meter != null && meter.texted !== 'not_sent' && meter.texted !== 'failed'
+  && meter.confirmed?.via === 'sms_reply' && meter.waitingReply?.text === 'Can we make it 3pm instead?', JSON.stringify(meter ?? null))
 }
 
 async function run() {

@@ -12,6 +12,7 @@ import { listChainMessages, listVisitMessageContexts } from '@/shared/modules/me
 import { getTemplateBodies, listPausedKinds } from '@/shared/modules/meetings/conversations/dal/server/settings'
 import { deliverVisitText } from '@/shared/modules/meetings/conversations/lib/deliver-visit-text'
 import { planVisitMessages } from '@/shared/modules/meetings/conversations/lib/plan-visit-messages'
+import { recipientVisitMessages } from '@/shared/modules/meetings/conversations/lib/recipient-visit-messages'
 import { resolveRunInstant } from '@/shared/modules/meetings/conversations/lib/resolve-run-instant'
 import { resolveVisitRecipients } from '@/shared/modules/meetings/conversations/lib/resolve-visit-recipients'
 import { runWindowFor } from '@/shared/modules/meetings/conversations/lib/run-window'
@@ -69,8 +70,7 @@ export async function runAutomaticKind(ctx: ScopedContext, kind: PausableVisitMe
       for (const target of targets) {
         const step = planVisitMessages({
           meeting: { ...meeting, hasRep: context.rep != null },
-          // A manual skip covers every recipient, so one recorded on another of the meeting's conversations (an old number) still counts.
-          messages: target ? chainMessages.filter(message => message.conversationId === target.conversationId || (message.status === 'skipped' && message.reason === 'manual')) : [],
+          messages: recipientVisitMessages(chainMessages, target?.conversationId ?? null),
           contact: { hasPhone: target != null, doNotContact: customer?.doNotContact ?? false },
           pausedKinds,
           now: runAt,
