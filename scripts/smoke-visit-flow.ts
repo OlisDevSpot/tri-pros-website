@@ -309,8 +309,10 @@ async function gateChecks(visitId: string, smokeCustomerId: string) {
   const replied = await voipMessageService.sendToConversation(dispatcherCtx, { conversationId: visitConversation!.conversationId, body: 'Smoke: staff reply', agentUserId: dispatcherCtx.actor.userId })
   const afterReply = (await listVisitMeters([visitId], new Date())).get(visitId)
   const readAgain = await voipConversationService.get(dispatcherCtx, { conversationId: visitConversation!.conversationId }, systemLabelsFor)
+  // The send answers 'sent' even when the row patch is refused, so the stored row is what proves Twilio's answer landed.
+  const storedReply = replied.success && readAgain.success ? readAgain.data.items.find(item => item.id === replied.data.messageId) : undefined
   check('G7 a staff reply goes out, names its sender and answers the waiting reply', replied.success && replied.data.status === 'sent' && since(texts, at.texts).length === 1 && afterReply?.waitingReply === null
-  && readAgain.success && readAgain.data.items.some(item => item.body === 'Smoke: staff reply' && item.source.type === 'staff'), replied.success ? `status ${replied.data.status}` : JSON.stringify(replied.error))
+  && storedReply?.body === 'Smoke: staff reply' && storedReply.source.type === 'staff' && storedReply.status !== 'queued', replied.success ? `status ${replied.data.status}, stored ${storedReply?.status ?? 'not read back'}` : JSON.stringify(replied.error))
 
   const listed = await voipConversationService.list(dispatcherCtx, { customerId: smokeCustomerId })
   const agentListed = await voipConversationService.list(agentCtx, { customerId: smokeCustomerId })
