@@ -28,17 +28,33 @@ interface QuickMessagesManageSheetProps<TVars> {
 
 export function QuickMessagesManageSheet<TVars>({ open, onOpenChange, messages, canUpdate, tokens, sampleVars, onSave, onReset }: QuickMessagesManageSheetProps<TVars>) {
   const [editing, setEditing] = useState<QuickMessage | 'new' | null>(null)
+  const [pending, setPending] = useState(false)
   const [ResetDialog, confirmReset] = useConfirm(QUICK_MESSAGES_RESET_CONFIRM)
   const [DeleteDialog, confirmDelete] = useConfirm(QUICK_MESSAGES_DELETE_CONFIRM)
 
+  if (!open && editing !== null) {
+    setEditing(null)
+  }
+
+  // Every write starts from the `messages` prop, so a second one before the first lands would save a stale list.
+  async function hold(action: () => Promise<void>) {
+    setPending(true)
+    try {
+      await action()
+    }
+    finally {
+      setPending(false)
+    }
+  }
+
   async function save(draft: QuickMessageDraft) {
-    await onSave(editing === 'new' || editing === null ? addQuickMessage(messages, draft) : replaceQuickMessage(messages, editing.id, draft))
+    await hold(() => onSave(editing === 'new' || editing === null ? addQuickMessage(messages, draft) : replaceQuickMessage(messages, editing.id, draft)))
     setEditing(null)
   }
 
   async function remove(message: QuickMessage) {
     if (await confirmDelete()) {
-      await onSave(removeQuickMessage(messages, message.id))
+      await hold(() => onSave(removeQuickMessage(messages, message.id)))
       setEditing(null)
     }
   }
@@ -46,22 +62,23 @@ export function QuickMessagesManageSheet<TVars>({ open, onOpenChange, messages, 
   async function reset() {
     if (await confirmReset()) {
       // The rejection has already said why in a toast; the list stays as it was.
-      await onReset().catch(() => {})
+      await hold(onReset).catch(() => {})
     }
   }
 
   function move(message: QuickMessage, direction: -1 | 1) {
-    void onSave(moveQuickMessage(messages, message.id, direction)).catch(() => {})
+    void hold(() => onSave(moveQuickMessage(messages, message.id, direction))).catch(() => {})
   }
 
-  const footer = editing === null && canUpdate
+  const showEditor = editing !== null && canUpdate
+  const footer = !showEditor && canUpdate
     ? (
         <div className="flex w-full flex-wrap justify-between gap-2">
-          <Button type="button" variant="outline" onClick={() => setEditing('new')}>
+          <Button type="button" variant="outline" disabled={pending} onClick={() => setEditing('new')}>
             <PlusIcon />
             New quick message
           </Button>
-          <Button type="button" variant="ghost" onClick={() => void reset()}>Reset to defaults</Button>
+          <Button type="button" variant="ghost" disabled={pending} onClick={() => void reset()}>Reset to defaults</Button>
         </div>
       )
     : undefined
@@ -77,7 +94,7 @@ export function QuickMessagesManageSheet<TVars>({ open, onOpenChange, messages, 
     >
       <ResetDialog />
       <DeleteDialog />
-      {editing !== null
+      {showEditor
         ? (
             <QuickMessageEditor
               message={editing === 'new' ? null : editing}
@@ -106,13 +123,13 @@ export function QuickMessagesManageSheet<TVars>({ open, onOpenChange, messages, 
                         </div>
                         {canUpdate && (
                           <>
-                            <Button type="button" size="icon-xs" variant="ghost" aria-label={`Move ${message.name} up`} disabled={index === 0} onClick={() => move(message, -1)}>
+                            <Button type="button" size="icon-xs" variant="ghost" aria-label={`Move ${message.name} up`} disabled={pending || index === 0} onClick={() => move(message, -1)}>
                               <ArrowUpIcon />
                             </Button>
-                            <Button type="button" size="icon-xs" variant="ghost" aria-label={`Move ${message.name} down`} disabled={index === group.items.length - 1} onClick={() => move(message, 1)}>
+                            <Button type="button" size="icon-xs" variant="ghost" aria-label={`Move ${message.name} down`} disabled={pending || index === group.items.length - 1} onClick={() => move(message, 1)}>
                               <ArrowDownIcon />
                             </Button>
-                            <Button type="button" size="icon-xs" variant="ghost" aria-label={`Edit ${message.name}`} onClick={() => setEditing(message)}>
+                            <Button type="button" size="icon-xs" variant="ghost" aria-label={`Edit ${message.name}`} disabled={pending} onClick={() => setEditing(message)}>
                               <PencilIcon />
                             </Button>
                           </>
