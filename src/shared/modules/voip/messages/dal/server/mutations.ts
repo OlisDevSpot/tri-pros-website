@@ -12,13 +12,10 @@ import { VOIP_MESSAGE_STATUS_RANK } from '@/shared/constants/enums/voip'
 import { dalDbOperation } from '@/shared/dal/server/lib/helpers'
 import { db } from '@/shared/db'
 import { voipMessages } from '@/shared/db/schema/voip-messages'
-import { upsertConversation } from '@/shared/modules/voip/conversations/dal/server/mutations'
 
 interface UpsertInboundMessageInput {
   providerMessageId: string
-  voipDidId: string | null
-  customerId: string | null
-  remoteE164: string
+  conversationId: string
   body: string
 }
 
@@ -30,29 +27,18 @@ interface UpsertInboundMessageInput {
  */
 export async function upsertInboundMessage(input: UpsertInboundMessageInput): Promise<DalReturn<VoipMessage & { inserted: boolean }>> {
   return dalDbOperation(async () => {
-    // Before the insert, and on every delivery: a failure here must leave no text behind, or Twilio's retry reads as a duplicate and the reply's work is lost.
-    if (input.voipDidId) {
-      await upsertConversation({ voipDidId: input.voipDidId, remoteE164: input.remoteE164 })
-    }
     const [row] = await db
       .insert(voipMessages)
       .values({
         providerMessageId: input.providerMessageId,
-        voipDidId: input.voipDidId,
-        customerId: input.customerId,
-        remoteE164: input.remoteE164,
+        conversationId: input.conversationId,
         body: input.body,
         direction: 'inbound',
         status: 'received',
       })
       .onConflictDoUpdate({
         target: voipMessages.providerMessageId,
-        set: {
-          voipDidId: input.voipDidId,
-          customerId: input.customerId,
-          remoteE164: input.remoteE164,
-          body: input.body,
-        },
+        set: { conversationId: input.conversationId, body: input.body },
       })
       // xmax is zero only on a row this statement inserted; an updated one carries the updater's transaction id.
       .returning({ ...getTableColumns(voipMessages), inserted: sql<boolean>`(xmax = 0)` })

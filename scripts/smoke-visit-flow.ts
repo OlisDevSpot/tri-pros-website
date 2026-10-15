@@ -22,6 +22,7 @@ import { SYSTEM_CONTEXT } from '@/shared/dal/server/types'
 import { db } from '@/shared/db'
 import { customerNotes } from '@/shared/db/schema/customer-notes'
 import { customers } from '@/shared/db/schema/customers'
+import { meetingConversations } from '@/shared/db/schema/meeting-conversations'
 import { meetingMessages } from '@/shared/db/schema/meeting-messages'
 import { meetingParticipants } from '@/shared/db/schema/meeting-participants'
 import { meetings } from '@/shared/db/schema/meetings'
@@ -33,6 +34,8 @@ import { voipDidServerSpec } from '@/shared/entities/voip-dids/lib/server-spec'
 import { getSystemOwnerId } from '@/shared/entities/users/dal/server/system'
 import { toNationalDigits } from '@/shared/lib/phone'
 import { meetingService } from '@/shared/modules/meetings/service'
+import { getConversationByLine } from '@/shared/modules/voip/conversations/dal/server/queries'
+import { voipConversationServerSpec } from '@/shared/modules/voip/conversations/server-spec'
 import { notificationService } from '@/shared/services/notification.service'
 import { GCalRequestError, googleCalendarClient } from '@/shared/services/providers/google-calendar/client'
 import { twilioClient } from '@/shared/services/providers/twilio/client'
@@ -41,6 +44,7 @@ import { syncMeetingToGcalJob } from '@/shared/services/providers/upstash/jobs/s
 import { realtimeClient } from '@/shared/services/providers/upstash/realtime'
 import { webPushClient } from '@/shared/services/providers/web-push/client'
 import { schedulingService } from '@/shared/services/scheduling.service'
+import { complianceService } from '@/shared/services/voip/compliance.service'
 import { voipDidsService } from '@/shared/services/voip/voip-dids.service'
 import { voipMessageService } from '@/shared/modules/voip/messages/service'
 /* eslint-enable perfectionist/sort-imports */
@@ -204,6 +208,7 @@ let customerName = ''
 const meetingIds: string[] = []
 // A dispatcher acting through the real rules; the office account stands in as the person.
 let dispatcherCtx: ScopedContext
+let agentCtx: ScopedContext
 let inboundCounter = 0
 let mainLineE164 = ''
 
@@ -251,15 +256,12 @@ const e164 = (national: string) => `+1${national}`
 
 async function smokeConversation() {
   const mainLine = await voipDidsService.getMainLineDid()
-  const [row] = mainLine.success && mainLine.data
-    ? await db.select().from(voipConversations).where(and(eq(voipConversations.voipDidId, mainLine.data.id), eq(voipConversations.remoteE164, e164(SMOKE_PHONE))))
-    : []
-  return row
+  return mainLine.success && mainLine.data ? getConversationByLine({ voipDidId: mainLine.data.id, remoteE164: e164(SMOKE_PHONE) }) : null
 }
 
-async function gateChecks(_visitId: string, _smokeCustomerId: string) {
+async function gateChecks(_visitId: string, smokeCustomerId: string) {
   const conversation = await smokeConversation()
-  check('G1 the first text made the conversation row', conversation != null && conversation.archivedAt == null, JSON.stringify(conversation ?? null))
+  check('G1 the first text opened the conversation, linked to its one customer', conversation != null && conversation.archivedAt == null && conversation.customerId === smokeCustomerId, JSON.stringify(conversation ?? null))
 }
 
 async function run() {
@@ -282,6 +284,7 @@ async function run() {
 
   const officeUserId = await getSystemOwnerId()
   dispatcherCtx = { actor: { ability: defineAbilitiesFor({ id: officeUserId, role: 'dispatcher' }), userId: officeUserId }, scope: null }
+  agentCtx = { actor: { ability: defineAbilitiesFor({ id: officeUserId, role: 'agent' }), userId: officeUserId }, scope: null }
 
   customerName = `ZZ Smoke ${new Date().toISOString().slice(11, 19)}`
   const [customer] = await db.insert(customers).values({
@@ -344,6 +347,19 @@ async function run() {
     gap('5 unmatched reply', 'the sender gets no answer at all (no visit found). Decide: a generic "we got your message" reply, or silence.')
   }
 
+  // U1. A text to a number that is not one of our lines.
+  const unknownBefore = await db.select({ id: voipMessages.id }).from(voipMessages).where(like(voipMessages.providerMessageId, 'SMsmokeunknown%'))
+  const unknown = await meetingService.conversations.handleHomeownerReply(SYSTEM_CONTEXT, {
+    providerMessageId: `SMsmokeunknown${Date.now()}`,
+    from: e164(SMOKE_PHONE),
+    to: '+15005550000',
+    body: 'Hello?',
+    mediaCount: 0,
+    optOutType: null,
+  })
+  const unknownAfter = await db.select({ id: voipMessages.id }).from(voipMessages).where(like(voipMessages.providerMessageId, 'SMsmokeunknown%'))
+  check('U1 a text to a number that is not ours stores nothing', unknown.success && unknown.data.action === 'unknown_line' && unknownAfter.length === unknownBefore.length, JSON.stringify(unknown.success ? unknown.data : unknown.error))
+
   // 6. Visit note edit: the event follows, nobody is emailed.
   at = mark()
   const edited = await meetingService.update(SYSTEM_CONTEXT, { id: visit.id, data: { visitNote: 'Gate code 9999' } } as any)
@@ -378,7 +394,7 @@ async function run() {
 
   // D. The line rules against the real database.
   at = mark()
-  const lineSend = await voipMessageService.sendFromMainLine(dispatcherCtx, { customerId, remoteE164: e164(SMOKE_PHONE), body: 'Smoke: dispatcher on the main line', agentUserId: dispatcherCtx.actor.userId })
+  const lineSend = await voipMessageService.sendFromMainLine(dispatcherCtx, { remoteE164: e164(SMOKE_PHONE), body: 'Smoke: dispatcher on the main line', agentUserId: dispatcherCtx.actor.userId })
   const [lineRow] = lineSend.success ? await db.select().from(voipMessages).where(eq(voipMessages.id, lineSend.data.messageId)) : []
   check('D1 a dispatcher texts from the main line and Twilio\'s answer is recorded', lineSend.success && lineSend.data.status === 'sent' && lineRow?.status === 'sent' && lineRow.agentUserId === dispatcherCtx.actor.userId && since(texts, at.texts).length === 1, lineSend.success ? `row ${lineRow?.status}, sender ${lineRow?.agentUserId ?? 'none'}` : JSON.stringify(lineSend.error))
   const [otherLine] = await db.select({ id: voipDids.id }).from(voipDids).where(eq(voipDids.isMainLine, false)).limit(1)
@@ -388,6 +404,21 @@ async function run() {
   else {
     gap('D2 a dispatcher cannot reach another line', 'the dev database has no line besides the main line; the rule is covered by verify-voip-conversations.ts')
   }
+  const smokeConversationRow = await smokeConversation()
+  check('D3 an agent cannot reach the main-line conversation', smokeConversationRow != null && !(await permit(agentCtx, 'read', voipConversationServerSpec).probe(smokeConversationRow.id)), `conversation ${smokeConversationRow?.id ?? 'none'}`)
+
+  // U1b. A STOP to a number that is not one of our lines still opts the phone out.
+  const unknownStop = await meetingService.conversations.handleHomeownerReply(SYSTEM_CONTEXT, {
+    providerMessageId: `SMsmokeunknownstop${Date.now()}`,
+    from: e164(SMOKE_PHONE),
+    to: '+15005550000',
+    body: 'STOP',
+    mediaCount: 0,
+    optOutType: 'STOP',
+  })
+  const [afterUnknownStop] = await db.select({ dnc: customers.dncOptedOutAt }).from(customers).where(eq(customers.id, customerId))
+  check('U1b a STOP to a number that is not ours opts the phone out', unknownStop.success && unknownStop.data.action === 'unknown_line' && afterUnknownStop?.dnc != null, `dnc ${afterUnknownStop?.dnc ?? 'not set'}`)
+  await complianceService.removeFromDnc({ customerId })
 
   // 9. STOP: do-not-contact.
   at = mark()
@@ -443,21 +474,25 @@ async function cleanup() {
       }
     }
   }
-  const ourMessages = or(
-    eq(voipMessages.customerId, customerId),
+  const smokeNumbers = [e164(SMOKE_PHONE), e164(STRANGER_PHONE)]
+  const conversationIds = (await db.select({ id: voipConversations.id }).from(voipConversations).where(inArray(voipConversations.remoteE164, smokeNumbers))).map(row => row.id)
+  const messageIds = (await db.select({ id: voipMessages.id }).from(voipMessages).where(or(
     like(voipMessages.providerMessageId, 'SMsmoke%'),
-    inArray(voipMessages.remoteE164, [e164(SMOKE_PHONE), e164(STRANGER_PHONE)]),
-  )
-  const messageIds = (await db.select({ id: voipMessages.id }).from(voipMessages).where(ourMessages)).map(row => row.id)
+    conversationIds.length ? inArray(voipMessages.conversationId, conversationIds) : undefined,
+  ))).map(row => row.id)
   if (meetingIds.length) {
     await db.delete(meetingMessages).where(inArray(meetingMessages.meetingId, meetingIds))
     await db.delete(meetingParticipants).where(inArray(meetingParticipants.meetingId, meetingIds))
+    await db.delete(meetingConversations).where(inArray(meetingConversations.meetingId, meetingIds))
   }
   if (messageIds.length) {
     await db.delete(meetingMessages).where(inArray(meetingMessages.voipMessageId, messageIds))
     await db.delete(voipMessages).where(inArray(voipMessages.id, messageIds))
   }
-  await db.delete(voipConversations).where(inArray(voipConversations.remoteE164, [e164(SMOKE_PHONE), e164(STRANGER_PHONE)]))
+  if (conversationIds.length) {
+    await db.delete(meetingConversations).where(inArray(meetingConversations.conversationId, conversationIds))
+    await db.delete(voipConversations).where(inArray(voipConversations.id, conversationIds))
+  }
   await db.delete(customerNotes).where(eq(customerNotes.customerId, customerId))
   await db.delete(meetings).where(eq(meetings.customerId, customerId))
   await db.delete(customers).where(and(eq(customers.id, customerId), eq(customers.phone, SMOKE_PHONE)))

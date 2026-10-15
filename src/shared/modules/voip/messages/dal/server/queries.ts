@@ -1,59 +1,16 @@
-// Voip-messages business queries — composite-key thread fetch + other
-// custom reads that don't fit through generic getById/listAll.
-//
-
-import type { DalReturn, ScopedContext } from '@/shared/dal/server/types'
-import type { VoipMessage } from '@/shared/db/schema/voip-messages'
-
 import { and, desc, eq, notInArray } from 'drizzle-orm'
 
-import { dalDbOperation } from '@/shared/dal/server/lib/helpers'
-import { permit } from '@/shared/dal/server/lib/permissions/permit'
 import { db } from '@/shared/db'
+import { voipConversations } from '@/shared/db/schema/voip-conversations'
 import { voipMessages } from '@/shared/db/schema/voip-messages'
-import { voipMessageServerSpec } from '@/shared/modules/voip/messages/server-spec'
 
-interface FetchThreadInput {
-  voipDidId: string
-  remoteE164: string
-  limit?: number
-}
-
-/**
- * Fetch a thread — all messages between a specific Tri Pros DID and a
- * customer phone, newest-first. Composite key `(voipDidId, remoteE164)` is
- * the indexed access path. The caller's read rules decide which lines' texts come back.
- */
-export async function fetchThread(
-  ctx: ScopedContext,
-  input: FetchThreadInput,
-): Promise<DalReturn<VoipMessage[]>> {
-  const limit = Math.min(input.limit ?? 50, 200)
-
-  return dalDbOperation(async () => {
-    const rows = await db
-      .select()
-      .from(voipMessages)
-      .where(and(
-        eq(voipMessages.voipDidId, input.voipDidId),
-        eq(voipMessages.remoteE164, input.remoteE164),
-        permit(ctx, 'read', voipMessageServerSpec).sql,
-      ))
-      .orderBy(desc(voipMessages.createdAt))
-      .limit(limit)
-
-    return rows
-  })
-}
-
-/** Whether this line has ever reached this number: the first text that arrives carries the opt-out line, and a send that failed never arrived. */
-export async function hasOutboundOnThread(input: { voipDidId: string, remoteE164: string }): Promise<boolean> {
+/** Whether this conversation has ever reached the number: the first text that arrives carries the opt-out line, and a failed send never arrived. */
+export async function hasOutboundInConversation(input: { conversationId: string }): Promise<boolean> {
   const [row] = await db
     .select({ id: voipMessages.id })
     .from(voipMessages)
     .where(and(
-      eq(voipMessages.voipDidId, input.voipDidId),
-      eq(voipMessages.remoteE164, input.remoteE164),
+      eq(voipMessages.conversationId, input.conversationId),
       eq(voipMessages.direction, 'outbound'),
       notInArray(voipMessages.status, ['failed', 'undelivered']),
     ))
@@ -61,13 +18,22 @@ export async function hasOutboundOnThread(input: { voipDidId: string, remoteE164
   return row !== undefined
 }
 
+export async function hasOutboundOnLine(input: { voipDidId: string, remoteE164: string }): Promise<boolean> {
+  const [conversation] = await db
+    .select({ id: voipConversations.id })
+    .from(voipConversations)
+    .where(and(eq(voipConversations.voipDidId, input.voipDidId), eq(voipConversations.remoteE164, input.remoteE164)))
+  return conversation ? hasOutboundInConversation({ conversationId: conversation.id }) : false
+}
+
 /** The number this line last texted, counting only sends that reached a carrier. */
 export async function getLatestOutboundRemote(input: { voipDidId: string }): Promise<string | null> {
   const [row] = await db
-    .select({ remoteE164: voipMessages.remoteE164 })
+    .select({ remoteE164: voipConversations.remoteE164 })
     .from(voipMessages)
+    .innerJoin(voipConversations, eq(voipConversations.id, voipMessages.conversationId))
     .where(and(
-      eq(voipMessages.voipDidId, input.voipDidId),
+      eq(voipConversations.voipDidId, input.voipDidId),
       eq(voipMessages.direction, 'outbound'),
       notInArray(voipMessages.status, ['queued', 'failed', 'undelivered']),
     ))

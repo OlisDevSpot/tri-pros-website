@@ -5,7 +5,7 @@ import type { MergeToken } from '@/shared/services/voip/lib/sms-merge-template'
 import { APP_HOSTS, ROOTS } from '@/shared/config/roots'
 import { companyInfo } from '@/shared/constants/company'
 
-/** Appended by the renderer on the first text of a thread, so an edit cannot remove it. */
+/** Appended by the renderer on the first text of a conversation, so an edit cannot remove it. */
 export const VISIT_MESSAGE_STOP_LINE = "By the way, if you'd rather not receive any more messages, just reply STOP."
 
 // The length of a real link, so a preview counts the segments a homeowner's text will use.
