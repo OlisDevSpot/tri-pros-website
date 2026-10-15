@@ -5,14 +5,11 @@ export type MeetingMessageKind = (typeof meetingMessageKinds)[number]
 export const visitInviteResults = ['invited', 'already_invited', 'no_email'] as const
 export type VisitInviteResult = (typeof visitInviteResults)[number]
 
-export const meetingMessageChannels = ['sms', 'email'] as const
-export type MeetingMessageChannel = (typeof meetingMessageChannels)[number]
-
 /** What Tri Pros sent, or chose not to. Replies are texts in the conversation, not visit messages. */
 export const meetingMessageStatuses = ['pending', 'sent', 'failed', 'skipped'] as const
 export type MeetingMessageStatus = (typeof meetingMessageStatuses)[number]
 
-/** The order a meeting's texts go in. The confirmation reply and the visit cancellation are reactions, not steps. */
+/** The order a meeting's texts go in. The confirmation reply is a reaction, not a step. */
 export const VISIT_MESSAGE_SEQUENCE = ['visit_summary', 'day_before_reminder', 'rep_confirmation'] as const satisfies readonly MeetingMessageKind[]
 export type VisitMessageSequenceKind = (typeof VISIT_MESSAGE_SEQUENCE)[number]
 

@@ -163,7 +163,7 @@ export const meetingConversationService = {
 
       // Only the main line carries visit replies; a text to an agent's own number is for that agent.
       const onMainLine = did.isMainLine
-      const reply = onMainLine ? await findReplyTargetMeeting({ conversationId: recorded.conversationId!, now: new Date() }) : null
+      const reply = onMainLine ? await findReplyTargetMeeting({ conversationId: recorded.conversationId, now: new Date() }) : null
       const target = reply?.context ?? null
       const meetingId = target?.meeting.id ?? null
       const scheduledFor = target?.meeting.scheduledFor ?? null
@@ -202,7 +202,7 @@ export const meetingConversationService = {
         if (!confirmation.confirmed) {
           return { action: 'already_confirmed', meetingId }
         }
-        const outcome = await deliverVisitText(ctx, { context: reply.context, conversationId: recorded.conversationId!, templateKey: 'confirmation_reply', bodies: await getTemplateBodies() })
+        const outcome = await deliverVisitText(ctx, { context: reply.context, conversationId: recorded.conversationId, templateKey: 'confirmation_reply', bodies: await getTemplateBodies() })
         dalVerifySuccess(await meetingMessageCrud.create(ctx, {
           meetingConversationId: reply.meetingConversationId,
           kind: 'confirmation_reply',
