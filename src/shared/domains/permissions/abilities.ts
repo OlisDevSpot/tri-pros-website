@@ -16,7 +16,7 @@ import { VOIP_CAMPAIGN } from '@/shared/entities/voip-campaigns/lib/constants'
 import { VOIP_CONTACT_FIELD } from '@/shared/entities/voip-contact-fields/lib/constants'
 import { VOIP_DID } from '@/shared/entities/voip-dids/lib/constants'
 import { VOIP_LINK_TOKEN } from '@/shared/entities/voip-link-tokens/lib/constants'
-import { MEETING_MESSAGE } from '@/shared/modules/meetings/conversations/lib/constants'
+import { MEETING_CONVERSATION, MEETING_MESSAGE } from '@/shared/modules/meetings/conversations/lib/constants'
 import { PROJECT } from '@/shared/modules/projects/core/lib/constants'
 import { PROJECT_MEDIA_FILE } from '@/shared/modules/projects/media/lib/constants'
 import { PROPOSAL } from '@/shared/modules/proposals/core/lib/constants'
@@ -42,6 +42,7 @@ export const ENTITY_NAMES = [
   CUSTOMER_NOTE,
   MEETING,
   MEETING_MESSAGE,
+  MEETING_CONVERSATION,
   PROPOSAL,
   PROPOSAL_MEDIA_FILE,
   PROPOSAL_VIEW,

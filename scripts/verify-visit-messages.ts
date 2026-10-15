@@ -12,6 +12,7 @@ import { companyInfo } from '@/shared/constants/company'
 import { canRescheduleFromOutcome, derivedMeetingOutcomes, DID_NOT_OCCUR_OUTCOMES, LIVE_MEETING_OUTCOMES, MEETING_OUTCOME_SENTIMENT, MEETING_OUTCOME_SIT, outcomeRequiresReason, rescheduleBlockedReason, RESCHEDULED_ORIGINAL_REASON, selectableMeetingOutcomes } from '@/shared/constants/enums/meetings'
 import { VOIP_MESSAGE_STATUS_RANK } from '@/shared/constants/enums/voip'
 import { OUTCOME_PIPELINE_MAP } from '@/shared/domains/pipelines/lib/outcome-pipeline-map'
+import { meetingServerSpec } from '@/shared/entities/meetings/lib/server-spec'
 
 import { businessDateTime, formatBusinessClock, formatBusinessDay, formatBusinessDayTime } from '@/shared/lib/business-time'
 import { visitMessageTemplateKeys } from '@/shared/modules/meetings/conversations/constants/kinds'
@@ -24,6 +25,7 @@ import { matchReplyKeyword } from '@/shared/modules/meetings/conversations/lib/m
 import { planVisitMessages } from '@/shared/modules/meetings/conversations/lib/plan-visit-messages'
 import { buildVisitMessageVars, renderVisitMessage } from '@/shared/modules/meetings/conversations/lib/render-visit-message'
 import { resolveRunInstant } from '@/shared/modules/meetings/conversations/lib/resolve-run-instant'
+import { resolveVisitRecipients } from '@/shared/modules/meetings/conversations/lib/resolve-visit-recipients'
 import { runWindowFor } from '@/shared/modules/meetings/conversations/lib/run-window'
 import { MAX_SEGMENTS, validateVisitMessageTemplate } from '@/shared/modules/meetings/conversations/lib/validate-visit-message-template'
 import { formatArrivalWindow } from '@/shared/modules/meetings/core/lib/arrival-window'
@@ -692,5 +694,13 @@ console.log('22. Outcome changes that sync the calendar ✓')
   assert.ok(happened && happened !== RESCHEDULED_ORIGINAL_REASON && happened.includes('already happened'), String(happened))
 }
 console.log('23. Reschedule blocked reasons ✓')
+
+// resolveVisitRecipients: the customer's one phone today; nobody without one.
+assert.deepEqual(resolveVisitRecipients({ customer: { phone: '8185550142' } }), [{ remoteE164: '+18185550142' }])
+assert.deepEqual(resolveVisitRecipients({ customer: null }), [])
+assert.deepEqual(resolveVisitRecipients({ customer: { phone: null } }), [])
+
+// A meeting's customer is fixed at booking: an update cannot carry one.
+assert.ok(!('customerId' in meetingServerSpec.schemas.update.parse({ customerId: '00000000-0000-4000-8000-000000000000' })))
 
 console.log('✅ verify-visit-messages passed')

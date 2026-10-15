@@ -7,8 +7,9 @@ import {
 import { MEETING } from '@/shared/entities/meetings/lib/constants'
 import { visitMessageOverridesSchema } from '@/shared/modules/meetings/conversations/schemas/visit-message-overrides'
 
+// A meeting's customer is fixed at booking; no update writes it.
 // The jsonb column infers as any JSON; the shape is checked here and the wording by the crud update hook.
-const updateMeetingSchema = insertMeetingSchema.partial().extend({ visitMessageOverridesJSON: visitMessageOverridesSchema.nullable().optional() })
+const updateMeetingSchema = insertMeetingSchema.omit({ customerId: true }).partial().extend({ visitMessageOverridesJSON: visitMessageOverridesSchema.nullable().optional() })
 
 const SERVER_OWNED_COLUMNS = {
   shareToken: true,

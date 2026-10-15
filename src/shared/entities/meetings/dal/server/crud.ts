@@ -1,9 +1,12 @@
 import type { Meeting } from '@/shared/db/schema'
 
+import { eq } from 'drizzle-orm'
+
 import { createCrudDal } from '@/shared/dal/server/lib/create-crud-dal'
 import { dalVerifySuccess } from '@/shared/dal/server/lib/helpers'
 import { permit } from '@/shared/dal/server/lib/permissions/permit'
 import { ThrowableDalError } from '@/shared/dal/server/types'
+import { meetings } from '@/shared/db/schema'
 import { OUTCOME_PIPELINE_MAP } from '@/shared/domains/pipelines/lib/outcome-pipeline-map'
 import { customerServerSpec } from '@/shared/entities/customers/lib/server-spec'
 import { SETTER_ROLES } from '@/shared/entities/meetings/constants/internal-user-roles'
@@ -17,6 +20,7 @@ import { meetingServerSpec } from '@/shared/entities/meetings/lib/server-spec'
 import { getUserRoleById } from '@/shared/entities/users/dal/server/queries'
 import { getSystemOwnerId } from '@/shared/entities/users/dal/server/system'
 import { generateToken } from '@/shared/lib/generate-token'
+import { addRecipientConversations } from '@/shared/modules/meetings/conversations/dal/server/meeting-conversations'
 import { confirmationsClearedByMove } from '@/shared/modules/meetings/core/lib/confirmation-reset'
 import { outcomeChangeNeedsSync } from '@/shared/modules/meetings/core/lib/outcome-change-needs-sync'
 import { scheduledForSetByMove } from '@/shared/modules/meetings/core/lib/scheduled-for-set'
@@ -94,13 +98,14 @@ export const meetingCrud = createCrudDal(meetingServerSpec, () => ({
             args: { customerId: row.customerId, occurredAtIso: new Date().toISOString() },
           })
         }
+
+        // The visit sequence starts when the meeting is created, so it has its conversations from booking, eligible or not:
+        // one with no visit messages is inert, and a meeting edited into eligibility later already has them.
+        await addRecipientConversations(eq(meetings.id, row.id))
       },
     },
     update: {
       async before(data, ctx, { id }) {
-        if (ctx.actor.userId !== null && data.customerId && !(await permit(ctx, 'read', customerServerSpec).probe(data.customerId))) {
-          throw new ThrowableDalError({ type: 'not-found' })
-        }
         if (data.setBy !== undefined) {
           if (data.setBy === null) {
             throw new ThrowableDalError({ type: 'precondition-failed', reason: SET_BY_REQUIRED.reason })

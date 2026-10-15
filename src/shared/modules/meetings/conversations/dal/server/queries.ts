@@ -3,7 +3,7 @@ import type { SQL } from 'drizzle-orm'
 import type { Meeting } from '@/shared/db/schema'
 import type { MeetingMessage } from '@/shared/db/schema/meeting-messages'
 
-import { and, asc, eq, gte, inArray, lt, ne } from 'drizzle-orm'
+import { and, asc, eq, gt, gte, inArray, lt, ne } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 
 import { SYSTEM_OWNER_EMAIL } from '@/shared/constants/system-users'
@@ -127,9 +127,18 @@ export async function listChainMessages(meetingIds: string[]): Promise<MeetingMe
 
 const REPLY_MATCH_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
 
+/** The SQL twin of `isVisitMessageEligible`: not a project meeting, no outcome decided, still to come. */
+export function eligibleVisitWhere(now: Date): SQL {
+  return and(
+    ne(meetings.meetingType, 'Project'),
+    eq(meetings.meetingOutcome, 'not_set'),
+    gt(meetings.scheduledFor, now.toISOString()),
+  )!
+}
+
 /**
  * The meeting a reply is about: the soonest eligible one in the next 7 days, across every customer with
- * that phone, whose reschedule chain has a sent visit message. `meetingType <> 'Project'` mirrors isProjectMeeting.
+ * that phone, whose reschedule chain has a sent visit message.
  */
 export async function findReplyTargetMeeting(input: { customerIds: string[], now: Date }): Promise<VisitMessageContext | null> {
   if (input.customerIds.length === 0) {
@@ -137,10 +146,8 @@ export async function findReplyTargetMeeting(input: { customerIds: string[], now
   }
   const candidates = await listContexts(and(
     inArray(meetings.customerId, input.customerIds),
-    gte(meetings.scheduledFor, input.now.toISOString()),
+    eligibleVisitWhere(input.now),
     lt(meetings.scheduledFor, new Date(input.now.getTime() + REPLY_MATCH_WINDOW_MS).toISOString()),
-    ne(meetings.meetingType, 'Project'),
-    eq(meetings.meetingOutcome, 'not_set'),
   )!)
   for (const candidate of candidates) {
     const chain = await getRescheduleChain(SYSTEM_CONTEXT, { meetingId: candidate.meeting.id })

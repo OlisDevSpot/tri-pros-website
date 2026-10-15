@@ -1,6 +1,6 @@
 import type { Customer } from '@/shared/db/schema'
 
-import { eq, inArray } from 'drizzle-orm'
+import { and, eq, inArray } from 'drizzle-orm'
 
 import { systemContext } from '@/shared/dal/server/lib/contexts'
 import { createCrudDal } from '@/shared/dal/server/lib/create-crud-dal'
@@ -9,6 +9,8 @@ import { db } from '@/shared/db'
 import { meetings, proposals } from '@/shared/db/schema'
 import { customerServerSpec } from '@/shared/entities/customers/lib/server-spec'
 import { meetingCrud } from '@/shared/entities/meetings/dal/server/crud'
+import { addRecipientConversations } from '@/shared/modules/meetings/conversations/dal/server/meeting-conversations'
+import { eligibleVisitWhere } from '@/shared/modules/meetings/conversations/dal/server/queries'
 import { propagateCustomerChangeJob } from '@/shared/services/providers/upstash/jobs/propagate-customer-change'
 
 /**
@@ -64,8 +66,12 @@ export const customerCrud = createCrudDal(customerServerSpec, () => ({
       //   await realtimeClient.publish(`customer:${row.id}`, 'customer.updated',
       //     { fields: Object.keys(meta.input) })
       //
-      async after(row: Customer, _ctx, _meta) {
+      async after(row: Customer, _ctx, meta) {
         await propagateCustomerChangeJob.dispatchOrThrow({ customerId: row.id })
+        // A new number is a new conversation; the visits still to come text it from now on.
+        if (meta.previousRow.phone !== row.phone) {
+          await addRecipientConversations(and(eq(meetings.customerId, row.id), eligibleVisitWhere(new Date()))!)
+        }
       },
     },
     delete: {

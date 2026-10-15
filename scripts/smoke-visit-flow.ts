@@ -17,6 +17,7 @@ import { Client as QstashClient } from '@upstash/qstash'
 import { and, eq, inArray, like, or } from 'drizzle-orm'
 import { isProductionData } from '@/shared/config/data-target'
 import env from '@/shared/config/server-env'
+import { dalVerifySuccess } from '@/shared/dal/server/lib/helpers'
 import { permit } from '@/shared/dal/server/lib/permissions/permit'
 import { SYSTEM_CONTEXT } from '@/shared/dal/server/types'
 import { db } from '@/shared/db'
@@ -30,9 +31,11 @@ import { voipConversations } from '@/shared/db/schema/voip-conversations'
 import { voipDids } from '@/shared/db/schema/voip-dids'
 import { voipMessages } from '@/shared/db/schema/voip-messages'
 import { defineAbilitiesFor } from '@/shared/domains/permissions/abilities'
+import { customerCrud } from '@/shared/entities/customers/dal/server/crud'
 import { voipDidServerSpec } from '@/shared/entities/voip-dids/lib/server-spec'
 import { getSystemOwnerId } from '@/shared/entities/users/dal/server/system'
 import { toNationalDigits } from '@/shared/lib/phone'
+import { listMeetingConversations } from '@/shared/modules/meetings/conversations/dal/server/meeting-conversations'
 import { meetingService } from '@/shared/modules/meetings/service'
 import { getConversationByLine } from '@/shared/modules/voip/conversations/dal/server/queries'
 import { voipConversationServerSpec } from '@/shared/modules/voip/conversations/server-spec'
@@ -53,6 +56,7 @@ const LIVE = process.argv.includes('--live')
 const DAY = 24 * 60 * 60 * 1000
 const SMOKE_PHONE = '8185550142'
 const STRANGER_PHONE = '8185550143'
+const SMOKE_NEW_PHONE = '8185550199'
 const INTERNAL_MARKER = 'SMOKE-INTERNAL-ONLY'
 
 // ── Recorders ────────────────────────────────────────────────────────────────
@@ -277,9 +281,9 @@ async function run() {
     throw new Error('No main line in the dev database.')
   }
   mainLineE164 = mainLine.data.e164
-  const taken = await db.select({ id: customers.id }).from(customers).where(inArray(customers.phone, [SMOKE_PHONE, STRANGER_PHONE]))
+  const taken = await db.select({ id: customers.id }).from(customers).where(inArray(customers.phone, [SMOKE_PHONE, STRANGER_PHONE, SMOKE_NEW_PHONE]))
   if (taken.length) {
-    throw new Error(`A customer already holds ${SMOKE_PHONE} or ${STRANGER_PHONE}; a previous run did not clean up. Delete it by hand.`)
+    throw new Error(`A customer already holds ${SMOKE_PHONE}, ${STRANGER_PHONE} or ${SMOKE_NEW_PHONE}; a previous run did not clean up. Delete it by hand.`)
   }
 
   const officeUserId = await getSystemOwnerId()
@@ -303,6 +307,8 @@ async function run() {
   await drainJobs()
   const booked = since(calendar, at.calendar)
   check('0 booking', booked.length === 1 && booked[0].op === 'create' && booked[0].sendUpdates === 'none' && !(booked[0].event?.attendees?.length), `calendar: ${JSON.stringify(booked.map(c => ({ op: c.op, sendUpdates: c.sendUpdates, guests: c.event?.attendees?.map(a => a.email) })))}`)
+  const bookedConversations = await listMeetingConversations([visit.id])
+  check('C1 booking gives the visit its main-line conversation with the homeowner', bookedConversations.length === 1 && bookedConversations[0]!.remoteE164 === e164(SMOKE_PHONE) && bookedConversations[0]!.voipDidId === mainLine.data.id, JSON.stringify(bookedConversations))
 
   // 1. Welcome text: link, no calendar link, invite stored, Google invites the (override) inbox.
   at = mark()
@@ -367,6 +373,13 @@ async function run() {
   const noteCalls = since(calendar, at.calendar)
   check('6 visit note edit updates the event quietly', edited.success && noteCalls.length === 1 && noteCalls[0].op === 'update' && noteCalls[0].sendUpdates === 'none' && (noteCalls[0].event?.description ?? '').includes('Gate code 9999'), JSON.stringify(noteCalls.map(c => ({ op: c.op, sendUpdates: c.sendUpdates }))))
 
+  // C2. A new number gives what is still to come a second conversation; the first stays.
+  const newNumber = SMOKE_NEW_PHONE
+  dalVerifySuccess(await customerCrud.update(SYSTEM_CONTEXT, { id: customerId!, data: { phone: newNumber } }))
+  await drainJobs()
+  const afterPhoneChange = await listMeetingConversations([visit.id])
+  check('C2 a phone change adds the new number\'s conversation to upcoming visits', afterPhoneChange.some(row => row.remoteE164 === e164(newNumber)) && afterPhoneChange.some(row => row.conversationId === bookedConversations[0]?.conversationId), JSON.stringify(afterPhoneChange))
+
   // 7. Reschedule: the visit moves to a new meeting; Google sends one update.
   at = mark()
   const before = await readMeeting(visit.id)
@@ -384,6 +397,12 @@ async function run() {
   && replacement.gcalEventId === before.gcalEventId && replacement.homeownerInvitedAt != null && original.gcalEventId == null, `original ${original.meetingOutcome}, token moved ${replacement.shareToken === before.shareToken}, event moved ${replacement.gcalEventId === before.gcalEventId}`)
   // The original's own sync (it entered rescheduled) finds no event after the hand-off, so it writes nothing.
   check('7b Google gets one update and sends one "Updated invitation"', syncTargets.includes(moved.data.id) && moveCalls.length === 1 && moveCalls[0].op === 'update' && moveCalls[0].eventId === replacement.gcalEventId && moveCalls[0].sendUpdates === 'all', `syncs for ${syncTargets.map(id => id === visit.id ? 'original' : id === moved.data.id ? 'replacement' : id).join(' + ')}, calendar ${JSON.stringify(moveCalls.map(c => ({ op: c.op, sendUpdates: c.sendUpdates })))}`)
+
+  // C3. Only the hand-off can give the replacement the old number's conversation: its own booking sees the new number.
+  const movedConversations = await listMeetingConversations([moved.data.id])
+  check('C3 the replacement keeps the visit\'s conversations, the old number\'s included', movedConversations.some(row => row.conversationId === bookedConversations[0]?.conversationId) && movedConversations.some(row => row.remoteE164 === e164(newNumber)), JSON.stringify(movedConversations))
+  dalVerifySuccess(await customerCrud.update(SYSTEM_CONTEXT, { id: customerId!, data: { phone: SMOKE_PHONE } }))
+  await drainJobs()
 
   // 8. Cancel the replacement: Google sends its cancellation.
   at = mark()
@@ -474,7 +493,7 @@ async function cleanup() {
       }
     }
   }
-  const smokeNumbers = [e164(SMOKE_PHONE), e164(STRANGER_PHONE)]
+  const smokeNumbers = [e164(SMOKE_PHONE), e164(STRANGER_PHONE), e164(SMOKE_NEW_PHONE)]
   const conversationIds = (await db.select({ id: voipConversations.id }).from(voipConversations).where(inArray(voipConversations.remoteE164, smokeNumbers))).map(row => row.id)
   const messageIds = (await db.select({ id: voipMessages.id }).from(voipMessages).where(or(
     like(voipMessages.providerMessageId, 'SMsmoke%'),

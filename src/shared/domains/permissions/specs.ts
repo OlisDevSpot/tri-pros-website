@@ -14,6 +14,7 @@ import type { voipCampaignServerSpec } from '@/shared/entities/voip-campaigns/li
 import type { voipContactFieldServerSpec } from '@/shared/entities/voip-contact-fields/lib/server-spec'
 import type { voipDidServerSpec } from '@/shared/entities/voip-dids/lib/server-spec'
 import type { voipLinkTokenServerSpec } from '@/shared/entities/voip-link-tokens/lib/server-spec'
+import type { meetingConversationServerSpec } from '@/shared/modules/meetings/conversations/meeting-conversation-server-spec'
 import type { meetingMessageServerSpec } from '@/shared/modules/meetings/conversations/server-spec'
 import type { projectServerSpec } from '@/shared/modules/projects/core/server-spec'
 import type { projectMediaServerSpec } from '@/shared/modules/projects/media/server-spec'
@@ -33,6 +34,7 @@ export type ServerSpec
     | typeof customerProfileServerSpec
     | typeof customerServerSpec
     | typeof leadSourceServerSpec
+    | typeof meetingConversationServerSpec
     | typeof meetingMessageServerSpec
     | typeof meetingServerSpec
     | typeof projectMediaServerSpec
