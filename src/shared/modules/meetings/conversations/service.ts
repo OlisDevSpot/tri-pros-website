@@ -24,7 +24,7 @@ import { notificationService } from '@/shared/services/notification.service'
 import { complianceService } from '@/shared/services/voip/compliance.service'
 import { voipDidsService } from '@/shared/services/voip/voip-dids.service'
 
-export type HomeownerReplyAction = 'opt_out' | 'opt_in' | 'help' | 'confirmed' | 'already_confirmed' | 'forwarded' | 'duplicate' | 'not_main_line'
+export type HomeownerReplyAction = 'opt_out' | 'opt_in' | 'help' | 'confirmed' | 'already_confirmed' | 'forwarded' | 'duplicate' | 'not_main_line' | 'unknown_line'
 
 export const meetingConversationService = {
   /** A text Twilio could not deliver. A summary that did not arrive means someone has to call. */
@@ -134,10 +134,19 @@ export const meetingConversationService = {
       const did = dalVerifySuccess(await voipDidsService.getDidByE164(input.to))
       const from = await voipMessageService.resolveInboundSender({ from: input.from, voipDidId: did?.id ?? null })
       const matched = dalVerifySuccess(await findCustomersByPhone(from))
+      // A text to a number that is not one of our lines has no conversation to live in. Its STOP still opts the phone out.
+      if (!did) {
+        console.error('[visit messages] inbound text to a number that is not one of our lines', { to: input.to, providerMessageId: input.providerMessageId })
+        if (input.optOutType === 'STOP') {
+          for (const customer of matched) {
+            await complianceService.addToDnc({ customerId: customer.id, reason: 'stop_keyword' })
+          }
+        }
+        return { action: 'unknown_line', meetingId: null }
+      }
       const recorded = dalVerifySuccess(await voipMessageService.recordInboundMessage(ctx, {
         providerMessageId: input.providerMessageId,
-        voipDidId: did?.id ?? null,
-        customerId: matched[0]?.id ?? null,
+        voipDidId: did.id,
         remoteE164: from,
         body: input.body,
       }))
@@ -152,7 +161,7 @@ export const meetingConversationService = {
         return { action: 'duplicate', meetingId }
       }
       // Only the main line carries visit replies; a text to an agent's own number is for that agent.
-      const onMainLine = did?.isMainLine === true
+      const onMainLine = did.isMainLine
       if (onMainLine && target) {
         dalVerifySuccess(await meetingMessageCrud.create(ctx, {
           meetingId: target.meeting.id,

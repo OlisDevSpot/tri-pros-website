@@ -7,7 +7,8 @@ import { dalError, dalSuccess, SYSTEM_CONTEXT } from '@/shared/dal/server/types'
 import { voipCallCrud } from '@/shared/entities/voip-calls/dal/server/crud'
 import { patchCallStatusByProviderId, upsertInboundCall } from '@/shared/entities/voip-calls/dal/server/mutations'
 import { getStickyDidForUser } from '@/shared/entities/voip-dids/dal/server/queries'
-import { RestException, twilioClient } from '@/shared/services/providers/twilio/client'
+import { twilioFailureCode } from '@/shared/modules/voip/messages/lib/twilio-failure'
+import { twilioClient } from '@/shared/services/providers/twilio/client'
 import { VOIP_DEV_OVERRIDE_NUMBER } from '@/shared/services/providers/twilio/constants'
 import { complianceService } from '@/shared/services/voip/compliance.service'
 
@@ -80,13 +81,6 @@ function buildTwilioCallParams(input: {
     record: true,
     recordingStatusCallback: STATUS_CALLBACK_URL,
   }
-}
-
-function describeTwilioError(e: unknown): string {
-  if (e instanceof RestException) {
-    return `twilio:${e.code ?? e.status ?? 'unknown'}`
-  }
-  return 'twilio:unknown'
 }
 
 function createVoipCallsService() {
@@ -166,7 +160,7 @@ function createVoipCallsService() {
         )
       }
       catch (e) {
-        const errorCode = describeTwilioError(e)
+        const errorCode = twilioFailureCode(e)
         const patched = await voipCallCrud.update(ctx, {
           id: callRow.id,
           data: { status: 'failed', skipReason: errorCode },

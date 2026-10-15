@@ -74,7 +74,7 @@ export type SchemasStayPrecise = [
 // ── what the list derives ──────────────────────────────────────────────────
 
 export type TheListIsExact = [
-  Expect<Equal<EntitySubject, 'AppSetting' | 'Application' | 'Customer' | 'CustomerNote' | 'LeadSource' | 'Meeting' | 'Project' | 'Proposal' | 'VoipCall' | 'VoipCampaign' | 'VoipCampaignContact' | 'VoipContactField' | 'VoipDid' | 'VoipLinkToken' | 'VoipMessage'>>,
+  Expect<Equal<EntitySubject, 'AppSetting' | 'Application' | 'Customer' | 'CustomerNote' | 'LeadSource' | 'Meeting' | 'Project' | 'Proposal' | 'VoipCall' | 'VoipCampaign' | 'VoipCampaignContact' | 'VoipContactField' | 'VoipConversation' | 'VoipDid' | 'VoipLinkToken' | 'VoipMessage'>>,
   Expect<Equal<ConditionColumnOf<'CustomerNote'>, 'authorId'>>,
   Expect<Equal<ConditionColumnOf<'Customer'>, never>>,
   Expect<Equal<RowOf<'Proposal'>['status'], 'approved' | 'declined' | 'draft' | 'sent'>>,

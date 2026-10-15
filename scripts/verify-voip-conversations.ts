@@ -33,14 +33,18 @@ const agentTexts = dialect.sqlToQuery(filterFor(agent, 'read', voipMessageServer
 assert.ok(agentTexts.sql.includes('"assigned_user_id"'), agentTexts.sql)
 assert.ok(agentTexts.params.includes('user-agent'), JSON.stringify(agentTexts.params))
 
-// Conversations: a field of their line. Dispatchers write the main line's; agents reach none in this build.
-assert.equal(dispatcher.can('update', line(mainLine), 'conversations.archivedAt'), true)
-assert.equal(dispatcher.can('update', line(agentLine), 'conversations.archivedAt'), false)
-assert.equal(dispatcher.can('update', line(mainLine), 'label'), false)
-assert.equal(agent.can('read', line(agentLine), 'conversations'), false)
-assert.equal(agent.can('read', line(agentLine)), true)
-const dispatcherWrites = dialect.sqlToQuery(filterFor(dispatcher, 'update', voipConversationServerSpec, ['archivedAt']))
-assert.ok(dispatcherWrites.sql.includes('"is_main_line"'), dispatcherWrites.sql)
-assert.equal(dialect.sqlToQuery(filterFor(agent, 'read', voipConversationServerSpec, undefined)).sql.includes('false'), true)
+// Conversations and their texts are reached through their line only.
+const dispatcherConversations = dialect.sqlToQuery(filterFor(dispatcher, 'read', voipConversationServerSpec, undefined))
+assert.ok(dispatcherConversations.sql.includes('"is_main_line"'), dispatcherConversations.sql)
+const agentConversations = dialect.sqlToQuery(filterFor(agent, 'read', voipConversationServerSpec, undefined))
+assert.ok(agentConversations.sql.includes('"assigned_user_id"') && !agentConversations.sql.includes('"is_main_line"'), agentConversations.sql)
+const dispatcherTextsThroughConversation = dialect.sqlToQuery(filterFor(dispatcher, 'read', voipMessageServerSpec, undefined))
+assert.ok(dispatcherTextsThroughConversation.sql.includes('"voip_conversations"') && dispatcherTextsThroughConversation.sql.includes('"is_main_line"'), dispatcherTextsThroughConversation.sql)
+const agentTextsThroughConversation = dialect.sqlToQuery(filterFor(agent, 'read', voipMessageServerSpec, undefined))
+assert.ok(agentTextsThroughConversation.sql.includes('"assigned_user_id"'), agentTextsThroughConversation.sql)
+// A text with no conversation can't be reached: the compiled read walks through the parent.
+assert.ok(dialect.sqlToQuery(filterFor(superAdmin, 'read', voipMessageServerSpec, undefined)).sql.includes('"conversation_id"'))
+// Nobody but a super-admin opens a conversation by hand: no role has the create grant.
+assert.ok(!defineAbilitiesFor({ id: 'u', role: 'dispatcher' }).can('create', 'VoipConversation'))
 
 console.log('✅ voip rules verified')

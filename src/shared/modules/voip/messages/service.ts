@@ -1,15 +1,19 @@
 import type { DalReturn, ScopedContext } from '@/shared/dal/server/types'
 import type { VoipMessage } from '@/shared/db/schema/voip-messages'
+import type { TwilioFailureCode } from '@/shared/modules/voip/messages/constants/twilio-failure'
 import type { MessageInstance, MessageListInstanceCreateOptions } from '@/shared/services/providers/twilio/types'
 
 import env from '@/shared/config/server-env'
 import { systemContext } from '@/shared/dal/server/lib/contexts'
-import { dalError, dalSuccess } from '@/shared/dal/server/types'
-import { getStickyDidForUser } from '@/shared/entities/voip-dids/dal/server/queries'
+import { dalDbOperation, dalVerifySuccess } from '@/shared/dal/server/lib/helpers'
+import { dalError, dalSuccess, ThrowableDalError } from '@/shared/dal/server/types'
+import { voipConversationCrud } from '@/shared/modules/voip/conversations/dal/server/crud'
+import { upsertConversation } from '@/shared/modules/voip/conversations/dal/server/mutations'
 import { voipMessageCrud } from '@/shared/modules/voip/messages/dal/server/crud'
 import { patchMessageStatusByProviderId, upsertInboundMessage } from '@/shared/modules/voip/messages/dal/server/mutations'
-import { fetchThread as fetchThreadDal, getLatestOutboundRemote } from '@/shared/modules/voip/messages/dal/server/queries'
-import { RestException, twilioClient } from '@/shared/services/providers/twilio/client'
+import { getLatestOutboundRemote } from '@/shared/modules/voip/messages/dal/server/queries'
+import { twilioFailureCode } from '@/shared/modules/voip/messages/lib/twilio-failure'
+import { twilioClient } from '@/shared/services/providers/twilio/client'
 import { getVetting, VOIP_DEV_OVERRIDE_NUMBER } from '@/shared/services/providers/twilio/constants'
 import { complianceService } from '@/shared/services/voip/compliance.service'
 import { mapTwilioMessageStatus } from '@/shared/services/voip/lib/map-twilio-message-status'
@@ -38,39 +42,32 @@ export function isOptOutKeyword(body: string): boolean {
 // Production is the deployment environment, not the build mode: preview deploys build in production mode too.
 const isProduction = env.VERCEL_ENV === 'production'
 
-interface OutboundLine {
-  id: string
-  e164: string
-}
-
 interface SendOutboundInput {
-  customerId: string | null
-  remoteE164: string
+  conversation: { id: string, remoteE164: string, lineE164: string }
   body: string
-  from: OutboundLine
   /** Who sent it: the staff member, or null for an automatic text. */
   agentUserId: string | null
   mediaUrl?: string[]
 }
 
-interface SendSmsInput {
-  customerId: string
-  remoteE164: string
-  agentUserId: string
+interface SendToConversationInput {
+  conversationId: string
   body: string
+  /** The staff member who typed it; null for an automatic text. */
+  agentUserId: string | null
+  mediaUrl?: string[]
 }
 
 interface SendFromMainLineInput {
-  customerId: string | null
   remoteE164: string
   body: string
-  /** The staff member who typed it; absent for an automatic text. */
-  agentUserId?: string | null
   mediaUrl?: string[]
+  agentUserId?: string | null
 }
 
 interface SendSmsResult {
   messageId: string
+  conversationId: string
   providerMessageId: string | null
   status: VoipMessage['status']
   failureReason: string | null
@@ -78,8 +75,7 @@ interface SendSmsResult {
 
 interface RecordInboundMessageInput {
   providerMessageId: string
-  voipDidId: string | null
-  customerId: string | null
+  voipDidId: string
   remoteE164: string
   body: string
 }
@@ -99,12 +95,6 @@ interface ApplyMessageStatusCallbackResult {
   rowsAffected: number
 }
 
-interface FetchThreadInput {
-  voipDidId: string
-  remoteE164: string
-  limit?: number
-}
-
 function buildTwilioMessageParams(input: {
   fromE164: string
   toE164: string
@@ -120,13 +110,6 @@ function buildTwilioMessageParams(input: {
   }
 }
 
-function describeTwilioError(e: unknown): string {
-  if (e instanceof RestException) {
-    return `twilio:${e.code ?? e.status ?? 'unknown'}`
-  }
-  return 'twilio:unknown'
-}
-
 // Twilio's answer is the server's to record: a sender may create texts without being allowed to edit them.
 const SEND_RESULT_CONTEXT = systemContext('derived:sms-send-result')
 
@@ -139,13 +122,11 @@ const SEND_RESULT_CONTEXT = systemContext('derived:sms-send-result')
  *  5. Fire Twilio and patch the row.
  */
 async function sendOutbound(ctx: ScopedContext, input: SendOutboundInput): Promise<DalReturn<SendSmsResult>> {
-  const allowed = await complianceService.canOutboundTo(input.remoteE164)
+  const allowed = await complianceService.canOutboundTo(input.conversation.remoteE164)
   if (!allowed) {
     const failureReason = 'dnc'
     const inserted = await voipMessageCrud.create(ctx, {
-      customerId: input.customerId,
-      voipDidId: input.from.id,
-      remoteE164: input.remoteE164,
+      conversationId: input.conversation.id,
       body: input.body,
       direction: 'outbound',
       status: 'failed',
@@ -157,6 +138,7 @@ async function sendOutbound(ctx: ScopedContext, input: SendOutboundInput): Promi
     }
     return dalSuccess({
       messageId: inserted.data.id,
+      conversationId: input.conversation.id,
       providerMessageId: null,
       status: 'failed' as const,
       failureReason,
@@ -178,12 +160,10 @@ async function sendOutbound(ctx: ScopedContext, input: SendOutboundInput): Promi
       reason: 'VOIP_DEV_OVERRIDE_NUMBER is not set. Outside production every text goes to that number, so nothing was sent.',
     })
   }
-  const dialTarget = VOIP_DEV_OVERRIDE_NUMBER ?? input.remoteE164
+  const dialTarget = VOIP_DEV_OVERRIDE_NUMBER ?? input.conversation.remoteE164
 
   const created = await voipMessageCrud.create(ctx, {
-    customerId: input.customerId,
-    voipDidId: input.from.id,
-    remoteE164: input.remoteE164,
+    conversationId: input.conversation.id,
     body: input.body,
     direction: 'outbound',
     status: 'queued',
@@ -198,7 +178,7 @@ async function sendOutbound(ctx: ScopedContext, input: SendOutboundInput): Promi
   try {
     twilioMessage = await twilioClient.sendMessage(
       buildTwilioMessageParams({
-        fromE164: input.from.e164,
+        fromE164: input.conversation.lineE164,
         toE164: dialTarget,
         body: input.body,
         mediaUrl: input.mediaUrl,
@@ -206,7 +186,7 @@ async function sendOutbound(ctx: ScopedContext, input: SendOutboundInput): Promi
     )
   }
   catch (e) {
-    const errorCode = describeTwilioError(e)
+    const errorCode = twilioFailureCode(e)
     const patched = await voipMessageCrud.update(SEND_RESULT_CONTEXT, {
       id: messageRow.id,
       data: { status: 'failed', failureReason: errorCode },
@@ -216,6 +196,7 @@ async function sendOutbound(ctx: ScopedContext, input: SendOutboundInput): Promi
     }
     return dalSuccess({
       messageId: messageRow.id,
+      conversationId: input.conversation.id,
       providerMessageId: null,
       status: 'failed' as const,
       failureReason: errorCode,
@@ -236,6 +217,7 @@ async function sendOutbound(ctx: ScopedContext, input: SendOutboundInput): Promi
   }
   return dalSuccess({
     messageId: messageRow.id,
+    conversationId: input.conversation.id,
     providerMessageId: twilioMessage.sid,
     status: 'sent' as const,
     failureReason: null,
@@ -244,52 +226,37 @@ async function sendOutbound(ctx: ScopedContext, input: SendOutboundInput): Promi
 
 function createVoipMessageService() {
   return {
-    /** An agent texts a customer from the agent's sticky DID. */
-    sendSms: async (
-      ctx: ScopedContext,
-      input: SendSmsInput,
-    ): Promise<DalReturn<SendSmsResult>> => {
-      const didResult = await getStickyDidForUser(input.agentUserId)
-      if (!didResult.success) {
-        return didResult
-      }
-      if (!didResult.data) {
-        return dalError({
-          type: 'precondition-failed',
-          reason: 'agent has no active primary DID — assign one via the admin panel',
-        })
-      }
-      return sendOutbound(ctx, {
-        customerId: input.customerId,
-        remoteE164: input.remoteE164,
-        body: input.body,
-        from: { id: didResult.data.id, e164: didResult.data.e164 },
-        agentUserId: input.agentUserId,
+    /** A text into a conversation the sender reaches: the conversation's line decides, through the line rules. */
+    sendToConversation: async (ctx: ScopedContext, input: SendToConversationInput): Promise<DalReturn<SendSmsResult>> => {
+      return dalDbOperation(async () => {
+        const conversation = dalVerifySuccess(await voipConversationCrud.getById(ctx, { id: input.conversationId }))
+        if (!conversation) {
+          throw new ThrowableDalError({ type: 'not-found' })
+        }
+        // The scoped read above already proved the line is in reach; this read only fetches its number.
+        const line = dalVerifySuccess(await voipDidsService.getDidByIdSystem(conversation.voipDidId))!
+        return dalVerifySuccess(await sendOutbound(ctx, {
+          conversation: { id: conversation.id, remoteE164: conversation.remoteE164, lineE164: line.e164 },
+          body: input.body,
+          agentUserId: input.agentUserId,
+          mediaUrl: input.mediaUrl,
+        }))
       })
     },
 
-    /** Every main-line text leaves here. A staff reply names its sender; an automatic text has none. */
-    sendFromMainLine: async (
-      ctx: ScopedContext,
-      input: SendFromMainLineInput,
-    ): Promise<DalReturn<SendSmsResult>> => {
-      const mainLine = await voipDidsService.getMainLineDid()
-      if (!mainLine.success) {
-        return mainLine
-      }
-      if (!mainLine.data) {
-        return dalError({
-          type: 'precondition-failed',
-          reason: 'No main line is configured. Flag one DID as the main line first.',
-        })
-      }
-      return sendOutbound(ctx, {
-        customerId: input.customerId,
-        remoteE164: input.remoteE164,
-        body: input.body,
-        mediaUrl: input.mediaUrl,
-        from: { id: mainLine.data.id, e164: mainLine.data.e164 },
-        agentUserId: input.agentUserId ?? null,
+    sendFromMainLine: async (ctx: ScopedContext, input: SendFromMainLineInput): Promise<DalReturn<SendSmsResult>> => {
+      return dalDbOperation(async () => {
+        const mainLine = dalVerifySuccess(await voipDidsService.getMainLineDid())
+        if (!mainLine) {
+          throw new ThrowableDalError({ type: 'precondition-failed', reason: 'No main line is configured. Flag one DID as the main line first.' })
+        }
+        const conversation = await upsertConversation({ voipDidId: mainLine.id, remoteE164: input.remoteE164 })
+        return dalVerifySuccess(await sendOutbound(ctx, {
+          conversation: { id: conversation.id, remoteE164: conversation.remoteE164, lineE164: mainLine.e164 },
+          body: input.body,
+          agentUserId: input.agentUserId ?? null,
+          mediaUrl: input.mediaUrl,
+        }))
       })
     },
 
@@ -304,14 +271,15 @@ function createVoipMessageService() {
       return (await getLatestOutboundRemote({ voipDidId: input.voipDidId })) ?? input.from
     },
 
-    /**
-     * Idempotent upsert for inbound messages. Routes through the DAL mutation.
-     */
-    recordInboundMessage: (
+    /** The conversation first, then the text, so a stored text always has its conversation. */
+    recordInboundMessage: async (
       _ctx: ScopedContext,
       input: RecordInboundMessageInput,
     ): Promise<DalReturn<VoipMessage & { inserted: boolean }>> => {
-      return upsertInboundMessage(input)
+      return dalDbOperation(async () => {
+        const conversation = await upsertConversation({ voipDidId: input.voipDidId, remoteE164: input.remoteE164 })
+        return dalVerifySuccess(await upsertInboundMessage({ providerMessageId: input.providerMessageId, conversationId: conversation.id, body: input.body }))
+      })
     },
 
     /** Maps Twilio's state onto the table's and never moves a message backwards. */
@@ -329,22 +297,12 @@ function createVoipMessageService() {
         status,
         deliveredAt: status === 'delivered' ? input.at : undefined,
         failedAt: terminalFailure ? input.at : undefined,
-        failureReason: terminalFailure ? `twilio:${input.errorCode ?? 'unknown'}` : undefined,
+        failureReason: terminalFailure ? (`twilio:${input.errorCode ?? 'unknown'}` satisfies TwilioFailureCode) : undefined,
       })
       if (!patched.success) {
         return patched
       }
       return dalSuccess({ status, rowsAffected: patched.data.rowsAffected })
-    },
-
-    /**
-     * Fetch a thread by composite key. Routes through the DAL query.
-     */
-    fetchThread: (
-      ctx: ScopedContext,
-      input: FetchThreadInput,
-    ): Promise<DalReturn<VoipMessage[]>> => {
-      return fetchThreadDal(ctx, input)
     },
 
     getMessageById: (

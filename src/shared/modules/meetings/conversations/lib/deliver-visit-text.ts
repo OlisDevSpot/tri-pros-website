@@ -7,7 +7,8 @@ import { ROOTS } from '@/shared/config/roots'
 import { toE164 } from '@/shared/lib/phone'
 import { displayFirstName } from '@/shared/modules/meetings/conversations/lib/display-first-name'
 import { buildVisitMessageVars, renderVisitMessage } from '@/shared/modules/meetings/conversations/lib/render-visit-message'
-import { hasOutboundOnThread } from '@/shared/modules/voip/messages/dal/server/queries'
+import { TWILIO_OPTED_OUT } from '@/shared/modules/voip/messages/constants/twilio-failure'
+import { hasOutboundOnLine } from '@/shared/modules/voip/messages/dal/server/queries'
 import { voipMessageService } from '@/shared/modules/voip/messages/service'
 import { voipDidsService } from '@/shared/services/voip/voip-dids.service'
 
@@ -16,9 +17,6 @@ export interface VisitTextOutcome {
   reason: string | null
   voipMessageId: string | null
 }
-
-// Twilio refuses a send to a number that opted out at the carrier; that is do-not-contact, not a fault.
-const TWILIO_OPTED_OUT = 'twilio:21610'
 
 export function visitLinkFor(meeting: Pick<VisitMessageContext['meeting'], 'id' | 'shareToken'>): string {
   return publicUrl(ROOTS.public.homeVisit(meeting.id, meeting.shareToken))
@@ -45,8 +43,8 @@ export async function deliverVisitText(ctx: ScopedContext, input: {
     return { status: 'failed', reason: 'no_main_line', voipMessageId: null }
   }
 
-  // The summary always carries the opt-out, so only the other texts need to know whether the thread has one already.
-  const stopLine = input.templateKey === 'visit_summary' || !(await hasOutboundOnThread({ voipDidId: mainLine.data.id, remoteE164 }))
+  // The summary always carries the opt-out, so only the other texts need to know whether the conversation has one already.
+  const stopLine = input.templateKey === 'visit_summary' || !(await hasOutboundOnLine({ voipDidId: mainLine.data.id, remoteE164 }))
   const body = renderVisitMessage(
     input.bodies[input.templateKey],
     buildVisitMessageVars({
@@ -60,7 +58,7 @@ export async function deliverVisitText(ctx: ScopedContext, input: {
     { stopLine },
   )
 
-  const sent = await voipMessageService.sendFromMainLine(ctx, { customerId: customer.id, remoteE164, body, mediaUrl: input.mediaUrl })
+  const sent = await voipMessageService.sendFromMainLine(ctx, { remoteE164, body, mediaUrl: input.mediaUrl })
   if (!sent.success) {
     console.error('[deliverVisitText] send refused', { meetingId: meeting.id, error: sent.error })
     // A refusal means texting is switched off (no 10DLC approval, or no dev override), not that this send broke.
