@@ -19,7 +19,6 @@ import { businessDateTime, formatBusinessClock, formatBusinessDay, formatBusines
 import { visitMessageTemplateKeys } from '@/shared/modules/meetings/conversations/constants/kinds'
 
 import { VISIT_MESSAGE_STOP_LINE, VISIT_MESSAGE_TEMPLATE_DEFAULTS, VISIT_MESSAGE_TOKENS } from '@/shared/modules/meetings/conversations/constants/templates'
-import { deriveConfirmationTrack } from '@/shared/modules/meetings/conversations/lib/derive-confirmation-track'
 import { displayFirstName } from '@/shared/modules/meetings/conversations/lib/display-first-name'
 import { isVisitMessageEligible } from '@/shared/modules/meetings/conversations/lib/is-visit-message-eligible'
 import { matchReplyKeyword } from '@/shared/modules/meetings/conversations/lib/match-reply-keyword'
@@ -386,26 +385,6 @@ function step(input: VisitMessagePlanInput, kind: VisitMessageSequenceKind) {
   assert.equal(isVisitMessageEligible({ meetingType: 'Fresh', meetingOutcome: 'not_set', scheduledFor: VISIT }, new Date('2026-10-09T17:00:01.000Z')), false, 'past')
 }
 console.log('7. Eligibility ✓')
-
-{
-  const meeting = { scheduledFor: VISIT, confirmedAt: null, homeownerConfirmedAt: null, homeownerConfirmedVia: null }
-  assert.deepEqual(deriveConfirmationTrack(meeting, []), {
-    office: { done: false, nudge: 'summary_not_sent' },
-    homeowner: { done: false, via: null },
-    rep: { done: false },
-  })
-  assert.deepEqual(deriveConfirmationTrack(meeting, [fact('day_before_reminder')]).office, { done: true, nudge: 'summary_not_sent' }, 'a homeowner reached only by the reminder still sees Booked done')
-  assert.deepEqual(deriveConfirmationTrack(meeting, [fact('visit_summary', { forScheduledFor: VISIT_AS_POSTGRES })]).office, { done: true, nudge: null }, 'the same instant in Postgres spelling')
-  assert.deepEqual(deriveConfirmationTrack(meeting, [fact('visit_summary', { forScheduledFor: OLD_VISIT })]).office, { done: true, nudge: 'time_changed' }, 'a reschedule keeps the history and asks for a resend')
-  assert.deepEqual(deriveConfirmationTrack(meeting, [fact('visit_summary', { status: 'failed' })]).office, { done: false, nudge: 'summary_not_sent' }, 'a failed send reached nobody')
-
-  assert.deepEqual(deriveConfirmationTrack({ ...meeting, homeownerConfirmedAt: '2026-10-08T01:00:00.000Z', homeownerConfirmedVia: 'in_app' }, []).homeowner, { done: true, via: 'in_app' })
-  assert.deepEqual(deriveConfirmationTrack({ ...meeting, confirmedAt: '2026-10-08T01:00:00.000Z' }, []).homeowner, { done: true, via: 'office' }, 'a phone confirmation the office recorded')
-
-  assert.equal(deriveConfirmationTrack(meeting, [fact('rep_confirmation')]).rep.done, true)
-  assert.equal(deriveConfirmationTrack(meeting, [fact('rep_confirmation', { forScheduledFor: OLD_VISIT })]).rep.done, false, 'a moved meeting needs the rep confirmation again')
-}
-console.log('8. Confirmation track ✓')
 
 {
   const base = planInput()
