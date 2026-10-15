@@ -4,7 +4,7 @@ import type {
   VisitMessageSequenceKind,
   VisitMessageSkipReason,
 } from '@/shared/modules/meetings/conversations/constants/kinds'
-import type { VisitMessageFact, VisitMessagePlanInput, VisitMessageStep } from '@/shared/modules/meetings/conversations/types'
+import type { VisitMessageFact, VisitMessagePlanInput, VisitMessageStep, VisitStepReasonCode } from '@/shared/modules/meetings/conversations/types'
 
 import { isProjectMeeting } from '@/shared/constants/enums/meetings'
 import { addCalendarDays, businessDateTime, businessDayKey, businessHour } from '@/shared/lib/business-time'
@@ -14,8 +14,8 @@ import {
   VISIT_MESSAGE_SCHEDULE,
 } from '@/shared/modules/meetings/conversations/constants/schedule'
 
-// A sent leg outranks a failed one: a summary whose text went and whose email bounced was sent.
-const STATUS_RANK: Record<MeetingMessageStatus, number> = { sent: 0, pending: 1, failed: 2, skipped: 3, received: 4 }
+// A sent step outranks a failed one for the same time: the homeowner got the text.
+const STATUS_RANK: Record<MeetingMessageStatus, number> = { sent: 0, pending: 1, failed: 2, skipped: 3 }
 
 function emptyStep(kind: VisitMessageSequenceKind, plannedFor: Date | null): VisitMessageStep {
   return {
@@ -32,7 +32,7 @@ function emptyStep(kind: VisitMessageSequenceKind, plannedFor: Date | null): Vis
 
 function recorded(kind: VisitMessageSequenceKind, rows: readonly VisitMessageFact[], now: Date): Pick<VisitMessageStep, 'state' | 'reason' | 'row'> | null {
   const [row] = rows
-    .filter(candidate => candidate.kind === kind && candidate.status !== 'received')
+    .filter(candidate => candidate.kind === kind)
     .sort((a, b) => STATUS_RANK[a.status] - STATUS_RANK[b.status] || Date.parse(b.createdAt) - Date.parse(a.createdAt))
   if (!row) {
     return null
@@ -41,7 +41,9 @@ function recorded(kind: VisitMessageSequenceKind, rows: readonly VisitMessageFac
     const stale = now.getTime() - new Date(row.createdAt).getTime() > VISIT_MESSAGE_PENDING_STALE_MS
     return stale ? { state: 'failed', reason: 'send_interrupted', row } : { state: 'sending', reason: null, row }
   }
-  return { state: row.status === 'sent' ? 'sent' : row.status === 'failed' ? 'failed' : 'skipped', reason: row.reason, row }
+  // Rows hold only the codes this module and the text service write.
+  const reason = row.reason as VisitStepReasonCode | null
+  return { state: row.status === 'sent' ? 'sent' : row.status === 'failed' ? 'failed' : 'skipped', reason, row }
 }
 
 /**
@@ -57,7 +59,7 @@ export function planVisitMessages(input: VisitMessagePlanInput): VisitMessageSte
   const rep = VISIT_MESSAGE_SCHEDULE.rep_confirmation
 
   const forThisTime = input.messages.filter(message => new Date(message.forScheduledFor).getTime() === visitAt.getTime())
-  const notApplicable = isProjectMeeting(meeting) ? 'project_meeting' : meeting.meetingOutcome !== 'not_set' ? 'outcome_decided' : null
+  const notApplicable: VisitStepReasonCode | null = isProjectMeeting(meeting) ? 'project_meeting' : meeting.meetingOutcome !== 'not_set' ? 'outcome_decided' : null
 
   const summaryCutoff = businessDateTime(dayBefore, reminder.summaryCutoffHour, 0)
   const summaryAfterCutoff = forThisTime.some(message =>
@@ -78,7 +80,7 @@ export function planVisitMessages(input: VisitMessagePlanInput): VisitMessageSte
     return kind === 'day_before_reminder' && summaryAfterCutoff ? 'booked_after_noon' : null
   }
 
-  function automatic(kind: PausableVisitMessageKind, plannedFor: Date, closes: Date, ownNotApplicable: string | null): VisitMessageStep {
+  function automatic(kind: PausableVisitMessageKind, plannedFor: Date, closes: Date, ownNotApplicable: VisitStepReasonCode | null): VisitMessageStep {
     const step = emptyStep(kind, plannedFor)
     if (kind === 'day_before_reminder') {
       step.variant = meeting.homeownerConfirmedAt || meeting.confirmedAt ? 'confirmed' : 'unconfirmed'

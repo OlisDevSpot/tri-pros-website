@@ -36,6 +36,8 @@ import { voipDidServerSpec } from '@/shared/entities/voip-dids/lib/server-spec'
 import { getSystemOwnerId } from '@/shared/entities/users/dal/server/system'
 import { toNationalDigits } from '@/shared/lib/phone'
 import { listMeetingConversations } from '@/shared/modules/meetings/conversations/dal/server/meeting-conversations'
+import { claimAutomaticSend } from '@/shared/modules/meetings/conversations/dal/server/mutations'
+import { listChainMessages } from '@/shared/modules/meetings/conversations/dal/server/queries'
 import { meetingService } from '@/shared/modules/meetings/service'
 import { getConversationByLine } from '@/shared/modules/voip/conversations/dal/server/queries'
 import { voipConversationServerSpec } from '@/shared/modules/voip/conversations/server-spec'
@@ -63,7 +65,7 @@ const INTERNAL_MARKER = 'SMOKE-INTERNAL-ONLY'
 
 interface TextSent { to: string, body: string }
 interface CalendarCall { op: 'create' | 'update' | 'delete', eventId: string, sendUpdates: GCalSendUpdates, event?: GCalEventInput }
-interface Notified { kind: 'reply' | 'opt_out', customerName: string, meetingId: string | null }
+interface Notified { kind: 'reply' | 'opt_out' | 'text_failed', customerName: string, meetingId: string | null }
 
 const texts: TextSent[] = []
 const calendar: CalendarCall[] = []
@@ -89,13 +91,16 @@ function since<T>(list: T[], from: number) {
   return { messageId: 'smoke' }
 }
 ;(realtimeClient as any).publish = async () => {}
-;(webPushClient as any).sendToUser = async () => ({ sent: 0, failed: 0 })
-;(webPushClient as any).sendToUsers = async () => ({ sent: 0, failed: 0 })
+;(webPushClient as any).sendToUser = async () => ({ delivered: 0, removed: 0, failed: 0, errors: [] })
+;(webPushClient as any).sendToUsers = async () => ({ delivered: 0, removed: 0, failed: 0, errors: [] })
 ;(notificationService as any).notifyHomeownerReply = async (params: { customerName: string, meetingId: string | null }) => {
   notified.push({ kind: 'reply', customerName: params.customerName, meetingId: params.meetingId })
 }
 ;(notificationService as any).notifyHomeownerOptedOut = async (params: { customerName: string, meetingId: string | null }) => {
   notified.push({ kind: 'opt_out', customerName: params.customerName, meetingId: params.meetingId })
+}
+;(notificationService as any).notifyVisitTextFailed = async (params: { meetingId: string, customerName: string }) => {
+  notified.push({ kind: 'text_failed', customerName: params.customerName, meetingId: params.meetingId })
 }
 
 const realSendMessage = twilioClient.sendMessage.bind(twilioClient)
@@ -331,6 +336,8 @@ async function run() {
   const confirmedRow = await readMeeting(visit.id)
   check('2 YES from the homeowner confirms and thanks them', yes.action === 'confirmed' && yes.meetingId === visit.id && confirmedRow.homeownerConfirmedAt != null
   && since(texts, at.texts).length === 1 && since(notified, at.notified).length === 0, `action ${yes.action}, texts ${since(texts, at.texts).length}, office notified ${since(notified, at.notified).length}`)
+  const visitMessages = await listChainMessages([visit.id])
+  check('2b the confirmation reply is a visit message on the visit\'s conversation', visitMessages.some(message => message.kind === 'confirmation_reply' && message.conversationId === bookedConversations[0]?.conversationId), JSON.stringify(visitMessages.map(message => message.kind)))
 
   // 3. YES from the override phone (dev): every dev text lands there, so a dev reply comes from there.
   at = mark()
@@ -403,6 +410,10 @@ async function run() {
   check('C3 the replacement keeps the visit\'s conversations, the old number\'s included', movedConversations.some(row => row.conversationId === bookedConversations[0]?.conversationId) && movedConversations.some(row => row.remoteE164 === e164(newNumber)), JSON.stringify(movedConversations))
   dalVerifySuccess(await customerCrud.update(SYSTEM_CONTEXT, { id: customerId!, data: { phone: SMOKE_PHONE } }))
   await drainJobs()
+  const oldNumberConversation = movedConversations.find(row => row.conversationId === bookedConversations[0]?.conversationId)!
+  const firstClaim = await claimAutomaticSend({ meetingConversationId: oldNumberConversation.meetingConversationId, kind: 'rep_confirmation', forScheduledFor: (await readMeeting(moved.data.id)).scheduledFor })
+  const secondClaim = await claimAutomaticSend({ meetingConversationId: oldNumberConversation.meetingConversationId, kind: 'rep_confirmation', forScheduledFor: (await readMeeting(moved.data.id)).scheduledFor })
+  check('S1 a second claim for the same recipient and time gets nothing', firstClaim != null && secondClaim == null, `first ${firstClaim?.id ?? 'none'}, second ${secondClaim?.id ?? 'none'}`)
 
   // 8. Cancel the replacement: Google sends its cancellation.
   at = mark()
@@ -413,7 +424,7 @@ async function run() {
 
   // D. The line rules against the real database.
   at = mark()
-  const lineSend = await voipMessageService.sendFromMainLine(dispatcherCtx, { remoteE164: e164(SMOKE_PHONE), body: 'Smoke: dispatcher on the main line', agentUserId: dispatcherCtx.actor.userId })
+  const lineSend = await voipMessageService.sendToConversation(dispatcherCtx, { conversationId: bookedConversations[0]!.conversationId, body: 'Smoke: dispatcher on the main line', agentUserId: dispatcherCtx.actor.userId })
   const [lineRow] = lineSend.success ? await db.select().from(voipMessages).where(eq(voipMessages.id, lineSend.data.messageId)) : []
   check('D1 a dispatcher texts from the main line and Twilio\'s answer is recorded', lineSend.success && lineSend.data.status === 'sent' && lineRow?.status === 'sent' && lineRow.agentUserId === dispatcherCtx.actor.userId && since(texts, at.texts).length === 1, lineSend.success ? `row ${lineRow?.status}, sender ${lineRow?.agentUserId ?? 'none'}` : JSON.stringify(lineSend.error))
   const [otherLine] = await db.select({ id: voipDids.id }).from(voipDids).where(eq(voipDids.isMainLine, false)).limit(1)
@@ -425,6 +436,21 @@ async function run() {
   }
   const smokeConversationRow = await smokeConversation()
   check('D3 an agent cannot reach the main-line conversation', smokeConversationRow != null && !(await permit(agentCtx, 'read', voipConversationServerSpec).probe(smokeConversationRow.id)), `conversation ${smokeConversationRow?.id ?? 'none'}`)
+
+  // D4. A carrier failure lands on the text; the visit message records the status only, and reads show the text's code.
+  at = mark()
+  const [summary] = await db
+    .select({ visitMessageId: meetingMessages.id, providerMessageId: voipMessages.providerMessageId })
+    .from(meetingMessages)
+    .innerJoin(meetingConversations, eq(meetingConversations.id, meetingMessages.meetingConversationId))
+    .innerJoin(voipMessages, eq(voipMessages.id, meetingMessages.voipMessageId))
+    .where(and(eq(meetingConversations.meetingId, visit.id), eq(meetingMessages.kind, 'visit_summary')))
+  dalVerifySuccess(await voipMessageService.applyStatusCallback(SYSTEM_CONTEXT, { providerMessageId: summary!.providerMessageId!, twilioStatus: 'undelivered', errorCode: 30006, at: new Date().toISOString() }))
+  dalVerifySuccess(await meetingService.conversations.recordDeliveryFailure(SYSTEM_CONTEXT, { providerMessageId: summary!.providerMessageId! }))
+  const [stored] = await db.select({ status: meetingMessages.status, reason: meetingMessages.reason }).from(meetingMessages).where(eq(meetingMessages.id, summary!.visitMessageId))
+  const read = (await listChainMessages([visit.id])).find(message => message.id === summary!.visitMessageId)
+  const failedNotice = since(notified, at.notified).find(n => n.kind === 'text_failed')
+  check('D4 a carrier failure is on the text; the visit message stores the status only; the office is told', stored?.status === 'failed' && stored.reason == null && read?.reason === 'twilio:30006' && failedNotice?.meetingId === visit.id, JSON.stringify({ stored, read: read?.reason, notified: failedNotice ?? null }))
 
   // U1b. A STOP to a number that is not one of our lines still opts the phone out.
   const unknownStop = await meetingService.conversations.handleHomeownerReply(SYSTEM_CONTEXT, {
@@ -500,7 +526,6 @@ async function cleanup() {
     conversationIds.length ? inArray(voipMessages.conversationId, conversationIds) : undefined,
   ))).map(row => row.id)
   if (meetingIds.length) {
-    await db.delete(meetingMessages).where(inArray(meetingMessages.meetingId, meetingIds))
     await db.delete(meetingParticipants).where(inArray(meetingParticipants.meetingId, meetingIds))
     await db.delete(meetingConversations).where(inArray(meetingConversations.meetingId, meetingIds))
   }

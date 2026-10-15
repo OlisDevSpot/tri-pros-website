@@ -58,13 +58,6 @@ interface SendToConversationInput {
   mediaUrl?: string[]
 }
 
-interface SendFromMainLineInput {
-  remoteE164: string
-  body: string
-  mediaUrl?: string[]
-  agentUserId?: string | null
-}
-
 interface SendSmsResult {
   messageId: string
   conversationId: string
@@ -239,22 +232,6 @@ function createVoipMessageService() {
           conversation: { id: conversation.id, remoteE164: conversation.remoteE164, lineE164: line.e164 },
           body: input.body,
           agentUserId: input.agentUserId,
-          mediaUrl: input.mediaUrl,
-        }))
-      })
-    },
-
-    sendFromMainLine: async (ctx: ScopedContext, input: SendFromMainLineInput): Promise<DalReturn<SendSmsResult>> => {
-      return dalDbOperation(async () => {
-        const mainLine = dalVerifySuccess(await voipDidsService.getMainLineDid())
-        if (!mainLine) {
-          throw new ThrowableDalError({ type: 'precondition-failed', reason: 'No main line is configured. Flag one DID as the main line first.' })
-        }
-        const conversation = await upsertConversation({ voipDidId: mainLine.id, remoteE164: input.remoteE164 })
-        return dalVerifySuccess(await sendOutbound(ctx, {
-          conversation: { id: conversation.id, remoteE164: conversation.remoteE164, lineE164: mainLine.e164 },
-          body: input.body,
-          agentUserId: input.agentUserId ?? null,
           mediaUrl: input.mediaUrl,
         }))
       })

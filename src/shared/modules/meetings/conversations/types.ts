@@ -5,7 +5,9 @@ import type {
   PausableVisitMessageKind,
   VisitMessageSequenceKind,
   VisitMessageSkipReason,
+  VisitStepReason,
 } from '@/shared/modules/meetings/conversations/constants/kinds'
+import type { TwilioFailureCode } from '@/shared/modules/voip/messages/constants/twilio-failure'
 
 /** The part of a visit message the rules read. A `meeting_messages` row satisfies it. */
 export interface VisitMessageFact {
@@ -29,6 +31,8 @@ export interface VisitMessageVars {
   visitNote: string
 }
 
+export type VisitStepReasonCode = VisitStepReason | VisitMessageSkipReason | TwilioFailureCode
+
 export type VisitMessageStepState
   = | 'sent'
     | 'failed'
@@ -44,7 +48,7 @@ export interface VisitMessageStep {
   /** ISO instant; null for the visit summary, which a person sends. */
   plannedFor: string | null
   state: VisitMessageStepState
-  reason: string | null
+  reason: VisitStepReasonCode | null
   /** Set on a scheduled or due step when the run will record a skip instead of sending. */
   skipReason: VisitMessageSkipReason | null
   late: boolean
