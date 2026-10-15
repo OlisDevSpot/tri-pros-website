@@ -36,6 +36,7 @@ import {
   updateMeetingGCalFields,
   updateMeetingScheduledFor,
 } from '@/shared/entities/meetings/dal/server/google-calendar'
+import { clearHomeownerInviteRefusal, recordHomeownerInviteRefusal } from '@/shared/entities/meetings/dal/server/mutations'
 import { getSystemOwnerId } from '@/shared/entities/users/dal/server/system'
 import { formatPhone } from '@/shared/lib/phone'
 
@@ -294,6 +295,10 @@ async function pushMeetingEventToCalendar(
   const homeownerEmail = noticeStateFromInput(payload).homeownerEmail
   try {
     await write(payload)
+    // The next sync that adds the homeowner (a corrected email triggers one) clears an earlier refusal.
+    if (homeownerEmail) {
+      await clearHomeownerInviteRefusal(meetingId)
+    }
   }
   catch (error) {
     // Google refuses an address it cannot invite with a 400; the visit still belongs on the office calendar, and the stored intent stays for a corrected email.
@@ -306,6 +311,7 @@ async function pushMeetingEventToCalendar(
       attendees: (payload.attendees ?? []).filter(attendee => attendee.email.toLowerCase() !== homeownerEmail.toLowerCase()),
       extendedProperties: homeownerMarker(null),
     })
+    await recordHomeownerInviteRefusal(meetingId)
   }
 }
 
