@@ -22,6 +22,7 @@ import { pushRouter } from './push.router'
 import { scheduleRouter } from './schedule.router'
 import { searchRouter } from './search.router'
 import { voipCampaignsRouter } from './voip-campaigns.router'
+import { voipRouter } from './voip.router'
 
 export const appRouter = createTRPCRouter({
   healthcheck: baseProcedure.query(() => 'ok'),
@@ -47,6 +48,7 @@ export const appRouter = createTRPCRouter({
   scheduleRouter,
   searchRouter,
   voipCampaignsRouter,
+  voipRouter,
 })
 
 export type AppRouter = typeof appRouter

@@ -41,8 +41,10 @@ import { VISIT_MESSAGE_TEMPLATE_DEFAULTS } from '@/shared/modules/meetings/conve
 import { listChainMessages } from '@/shared/modules/meetings/conversations/dal/server/queries'
 import { listVisitMeters } from '@/shared/modules/meetings/conversations/dal/server/visit-meters'
 import { meetingService } from '@/shared/modules/meetings/service'
+import { VISIT_MESSAGE_LABELS } from '@/shared/modules/meetings/conversations/constants/visit-step-copy'
 import { getConversationByLine } from '@/shared/modules/voip/conversations/dal/server/queries'
 import { voipConversationServerSpec } from '@/shared/modules/voip/conversations/server-spec'
+import { voipConversationService } from '@/shared/modules/voip/conversations/service'
 import { notificationService } from '@/shared/services/notification.service'
 import { GCalRequestError, googleCalendarClient } from '@/shared/services/providers/google-calendar/client'
 import { twilioClient } from '@/shared/services/providers/twilio/client'
@@ -294,6 +296,27 @@ async function gateChecks(visitId: string, smokeCustomerId: string) {
   const afterUndo = await meetingService.conversations.forMeeting(dispatcherCtx, { meetingId: visitId })
   const reminderState = (data: typeof afterSkip) => data.success ? data.data.steps.find(step => step.kind === 'day_before_reminder')?.state : 'error'
   check('G5 a dispatcher skips the reminder, then undoes it', skipped.success && undone.success && reminderState(afterSkip) === 'skipped' && reminderState(afterUndo) === 'scheduled', `${reminderState(afterSkip)} → ${reminderState(afterUndo)}`)
+
+  const [visitConversation] = await listMeetingConversations([visitId])
+  const systemLabelsFor = (textIds: string[]) => meetingService.conversations.labelsForTexts(dispatcherCtx, { textIds })
+  const read = await voipConversationService.get(dispatcherCtx, { conversationId: visitConversation!.conversationId }, systemLabelsFor)
+  check('G6 the conversation names its line, its customer and what each text was', read.success
+  && read.data.line.id === visitConversation!.voipDidId && read.data.customer?.id === smokeCustomerId
+  && read.data.items.some(item => item.source.type === 'system' && item.source.label === VISIT_MESSAGE_LABELS.confirmation_reply)
+  && read.data.items.some(item => item.body === 'Can we make it 3pm instead?' && item.source.type === 'homeowner'), read.success ? `${read.data.items.length} texts on ${read.data.line.label}, customer ${read.data.customer?.id ?? 'none'}` : JSON.stringify(read.error))
+
+  const at = mark()
+  const replied = await voipMessageService.sendToConversation(dispatcherCtx, { conversationId: visitConversation!.conversationId, body: 'Smoke: staff reply', agentUserId: dispatcherCtx.actor.userId })
+  const afterReply = (await listVisitMeters([visitId], new Date())).get(visitId)
+  const readAgain = await voipConversationService.get(dispatcherCtx, { conversationId: visitConversation!.conversationId }, systemLabelsFor)
+  check('G7 a staff reply goes out, names its sender and answers the waiting reply', replied.success && replied.data.status === 'sent' && since(texts, at.texts).length === 1 && afterReply?.waitingReply === null
+  && readAgain.success && readAgain.data.items.some(item => item.body === 'Smoke: staff reply' && item.source.type === 'staff'), replied.success ? `status ${replied.data.status}` : JSON.stringify(replied.error))
+
+  const listed = await voipConversationService.list(dispatcherCtx, { customerId: smokeCustomerId })
+  const agentListed = await voipConversationService.list(agentCtx, { customerId: smokeCustomerId })
+  check('G10 the profile list puts the main-line conversation first for a dispatcher, and never shows it to an agent', listed.success
+  && listed.data[0]?.conversationId === visitConversation!.conversationId && listed.data[0].isMainLine && listed.data[0].messageCount > 0
+  && agentListed.success && !agentListed.data.some(row => row.isMainLine), JSON.stringify({ dispatcher: listed.success ? listed.data : listed.error, agent: agentListed.success ? agentListed.data : agentListed.error }))
 }
 
 async function run() {

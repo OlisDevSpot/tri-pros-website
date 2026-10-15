@@ -15,9 +15,10 @@ import { listUserNames } from '@/shared/entities/users/dal/server/queries'
 import { formatPhone } from '@/shared/lib/phone'
 import { meetingBusinessService } from '@/shared/modules/meetings/business/service'
 import { VISIT_MESSAGES_INELIGIBLE_REASON } from '@/shared/modules/meetings/conversations/constants/eligibility'
+import { VISIT_MESSAGE_LABELS } from '@/shared/modules/meetings/conversations/constants/visit-step-copy'
 import { meetingMessageCrud } from '@/shared/modules/meetings/conversations/dal/server/crud'
 import { listRecipientConversations } from '@/shared/modules/meetings/conversations/dal/server/meeting-conversations'
-import { findReplyTargetMeeting, getMeetingMessageByProviderMessageId, getVisitMessageContext } from '@/shared/modules/meetings/conversations/dal/server/queries'
+import { findReplyTargetMeeting, getMeetingMessageByProviderMessageId, getVisitMessageContext, listVisitMessageKindsByText } from '@/shared/modules/meetings/conversations/dal/server/queries'
 import { getTemplateBodies } from '@/shared/modules/meetings/conversations/dal/server/settings'
 import { listVisitMeters } from '@/shared/modules/meetings/conversations/dal/server/visit-meters'
 import { loadVisitPlan } from '@/shared/modules/meetings/conversations/dal/server/visit-plan'
@@ -259,6 +260,14 @@ export const meetingConversationService = {
           rows: plan.messages,
         }),
       }
+    })
+  },
+
+  /** What each text no person typed was, for a conversation's headers. VoIP gets these through the router; it never imports this module. */
+  async labelsForTexts(_ctx: ScopedContext, input: { textIds: string[] }): Promise<DalReturn<Map<string, string>>> {
+    return dalDbOperation(async () => {
+      const kinds = await listVisitMessageKindsByText(input.textIds)
+      return new Map([...kinds].map(([textId, kind]) => [textId, VISIT_MESSAGE_LABELS[kind]]))
     })
   },
 
