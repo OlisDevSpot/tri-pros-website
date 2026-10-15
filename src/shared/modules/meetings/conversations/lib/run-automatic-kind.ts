@@ -1,5 +1,5 @@
 import type { ScopedContext } from '@/shared/dal/server/types'
-import type { PausableVisitMessageKind, VisitMessageTemplateKey } from '@/shared/modules/meetings/conversations/constants/kinds'
+import type { PausableVisitMessageKind } from '@/shared/modules/meetings/conversations/constants/kinds'
 
 import { dalVerifySuccess } from '@/shared/dal/server/lib/helpers'
 import { SYSTEM_CONTEXT } from '@/shared/dal/server/types'
@@ -15,6 +15,7 @@ import { planVisitMessages } from '@/shared/modules/meetings/conversations/lib/p
 import { resolveRunInstant } from '@/shared/modules/meetings/conversations/lib/resolve-run-instant'
 import { resolveVisitRecipients } from '@/shared/modules/meetings/conversations/lib/resolve-visit-recipients'
 import { runWindowFor } from '@/shared/modules/meetings/conversations/lib/run-window'
+import { templateKeyFor } from '@/shared/modules/meetings/conversations/lib/template-key-for'
 
 export interface VisitMessageRunReport {
   kind: PausableVisitMessageKind
@@ -24,13 +25,6 @@ export interface VisitMessageRunReport {
   sent: string[]
   skipped: { meetingId: string, reason: string }[]
   failed: { meetingId: string, reason: string }[]
-}
-
-function templateKeyFor(kind: PausableVisitMessageKind, variant: 'confirmed' | 'unconfirmed' | null): VisitMessageTemplateKey {
-  if (kind === 'rep_confirmation') {
-    return 'rep_confirmation'
-  }
-  return variant === 'confirmed' ? 'day_before_reminder_confirmed' : 'day_before_reminder_unconfirmed'
 }
 
 /**

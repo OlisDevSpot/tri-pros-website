@@ -6,6 +6,7 @@ import { publicUrl } from '@/shared/config/public-url'
 import { ROOTS } from '@/shared/config/roots'
 import { displayFirstName } from '@/shared/modules/meetings/conversations/lib/display-first-name'
 import { buildVisitMessageVars, renderVisitMessage } from '@/shared/modules/meetings/conversations/lib/render-visit-message'
+import { visitTextTemplate } from '@/shared/modules/meetings/conversations/lib/visit-text-template'
 import { TWILIO_OPTED_OUT } from '@/shared/modules/voip/messages/constants/twilio-failure'
 import { hasOutboundInConversation } from '@/shared/modules/voip/messages/dal/server/queries'
 import { voipMessageService } from '@/shared/modules/voip/messages/service'
@@ -38,7 +39,7 @@ export async function deliverVisitText(ctx: ScopedContext, input: {
   // The summary always carries the opt-out, so only the other texts need to know whether the conversation has one already.
   const stopLine = input.templateKey === 'visit_summary' || !(await hasOutboundInConversation({ conversationId: input.conversationId }))
   const body = renderVisitMessage(
-    input.bodies[input.templateKey],
+    visitTextTemplate({ templateKey: input.templateKey, bodies: input.bodies, overrides: meeting.visitMessageOverridesJSON }),
     buildVisitMessageVars({
       customerName: customer?.name ?? null,
       specialistName: displayFirstName(rep),

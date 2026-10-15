@@ -19,7 +19,7 @@ import { voipMessages } from '@/shared/db/schema/voip-messages'
 import { getRescheduleChain } from '@/shared/entities/meetings/dal/server/queries'
 
 export interface VisitMessageContext {
-  meeting: Pick<Meeting, 'id' | 'customerId' | 'ownerId' | 'scheduledFor' | 'scheduledForSetAt' | 'meetingType' | 'meetingOutcome' | 'confirmedAt' | 'homeownerConfirmedAt' | 'homeownerConfirmedVia' | 'shareToken' | 'visitNote' | 'homeownerInvitedAt'>
+  meeting: Pick<Meeting, 'id' | 'customerId' | 'ownerId' | 'scheduledFor' | 'scheduledForSetAt' | 'meetingType' | 'meetingOutcome' | 'confirmedAt' | 'homeownerConfirmedAt' | 'homeownerConfirmedVia' | 'shareToken' | 'visitNote' | 'homeownerInvitedAt' | 'visitMessageOverridesJSON'>
   customer: {
     id: string
     name: string
@@ -58,6 +58,7 @@ async function listContexts(where: SQL): Promise<VisitMessageContext[]> {
         shareToken: meetings.shareToken,
         visitNote: meetings.visitNote,
         homeownerInvitedAt: meetings.homeownerInvitedAt,
+        visitMessageOverridesJSON: meetings.visitMessageOverridesJSON,
       },
       customer: {
         id: customers.id,

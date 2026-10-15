@@ -1,4 +1,6 @@
 import type { Meeting } from '@/shared/db/schema'
+import type { VisitMessageTemplateKey } from '@/shared/modules/meetings/conversations/constants/kinds'
+import type { VisitMessageOverrides } from '@/shared/modules/meetings/conversations/schemas/visit-message-overrides'
 
 import { eq } from 'drizzle-orm'
 
@@ -21,6 +23,7 @@ import { getUserRoleById } from '@/shared/entities/users/dal/server/queries'
 import { getSystemOwnerId } from '@/shared/entities/users/dal/server/system'
 import { generateToken } from '@/shared/lib/generate-token'
 import { addRecipientConversations } from '@/shared/modules/meetings/conversations/dal/server/meeting-conversations'
+import { validateVisitMessageTemplate } from '@/shared/modules/meetings/conversations/lib/validate-visit-message-template'
 import { confirmationsClearedByMove } from '@/shared/modules/meetings/core/lib/confirmation-reset'
 import { outcomeChangeNeedsSync } from '@/shared/modules/meetings/core/lib/outcome-change-needs-sync'
 import { scheduledForSetByMove } from '@/shared/modules/meetings/core/lib/scheduled-for-set'
@@ -40,6 +43,16 @@ async function assertSetterIsInternal(setBy: string | null | undefined): Promise
   const role = dalVerifySuccess(await getUserRoleById(setBy))
   if (!role || !SETTER_ROLES.includes(role)) {
     throw new ThrowableDalError({ type: 'precondition-failed', reason: SET_BY_NOT_INTERNAL.reason })
+  }
+}
+
+// A visit's own wording must be sendable by the same rules as the team's templates.
+function assertSendableWording(overrides: VisitMessageOverrides): void {
+  for (const [key, body] of Object.entries(overrides) as [VisitMessageTemplateKey, string][]) {
+    const { errors } = validateVisitMessageTemplate(key, body)
+    if (errors.length > 0) {
+      throw new ThrowableDalError({ type: 'precondition-failed', reason: errors.map(error => error.message).join(' ') })
+    }
   }
 }
 
@@ -115,6 +128,9 @@ export const meetingCrud = createCrudDal(meetingServerSpec, () => ({
             throw new ThrowableDalError({ type: 'forbidden' })
           }
           await assertSetterIsInternal(data.setBy)
+        }
+        if (data.visitMessageOverridesJSON) {
+          assertSendableWording(data.visitMessageOverridesJSON)
         }
         let next = data
         if (data.meetingOutcome) {

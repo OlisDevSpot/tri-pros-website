@@ -1,7 +1,7 @@
 import { defineRules } from './define-rules'
 
 export function agentRules(userId: string) {
-  return defineRules((can) => {
+  return defineRules((can, cannot) => {
     can('access', 'Dashboard')
 
     // A customer is reached through a meeting the agent sits in; the row filter and the UI read this one rule.
@@ -17,6 +17,8 @@ export function agentRules(userId: string) {
     can('read', 'Meeting', { $participatesViaMeeting: { via: 'self', userId } })
     can('create', 'Meeting')
     can('update', 'Meeting')
+    // A visit's wording belongs to whoever runs the visit messages.
+    cannot('update', 'Meeting', ['visitMessageOverridesJSON'])
     can('own', 'Meeting') // agents own the meetings they create (implicitly the sales rep)
 
     // A proposal is reached through the meeting it was made in; the row filter and the UI read this one rule.
