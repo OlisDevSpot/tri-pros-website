@@ -81,7 +81,7 @@ export async function deriveOutcomeOnAdditionalWorkApproved(
 }
 
 /**
- * The link, the calendar event, the invite and the conversations it used belong to the visit: after a reschedule the
+ * The link, the calendar event, the invite, its own wording and the conversations it used belong to the visit: after a reschedule the
  * homeowner's link opens the replacement, and Google updates the one event they already have. One transaction and raw
  * updates, so no meeting hook fires and the unique index never sees two rows with one token.
  */
@@ -95,6 +95,7 @@ export async function handOffVisit(input: { fromMeetingId: string, toMeetingId: 
           gcalEtag: meetings.gcalEtag,
           gcalSyncedAt: meetings.gcalSyncedAt,
           homeownerInvitedAt: meetings.homeownerInvitedAt,
+          visitMessageOverridesJSON: meetings.visitMessageOverridesJSON,
         })
         .from(meetings)
         .where(eq(meetings.id, input.fromMeetingId))
@@ -103,7 +104,7 @@ export async function handOffVisit(input: { fromMeetingId: string, toMeetingId: 
         throw new ThrowableDalError({ type: 'not-found' })
       }
       await tx.update(meetings)
-        .set({ shareToken: generateToken(), gcalEventId: null, gcalEtag: null, gcalSyncedAt: null, homeownerInvitedAt: null })
+        .set({ shareToken: generateToken(), gcalEventId: null, gcalEtag: null, gcalSyncedAt: null, homeownerInvitedAt: null, visitMessageOverridesJSON: null })
         .where(eq(meetings.id, input.fromMeetingId))
       await tx.update(meetings).set(from).where(eq(meetings.id, input.toMeetingId))
       await copyMeetingConversations({ fromMeetingId: input.fromMeetingId, toMeetingId: input.toMeetingId }, tx)

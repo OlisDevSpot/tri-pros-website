@@ -1,6 +1,6 @@
 import type { DalReturn, ScopedContext } from '@/shared/dal/server/types'
 import type { MeetingMessage } from '@/shared/db/schema/meeting-messages'
-import type { VisitInviteResult } from '@/shared/modules/meetings/conversations/constants/kinds'
+import type { VisitInviteResult, VisitMessageTemplateKey } from '@/shared/modules/meetings/conversations/constants/kinds'
 import type { VisitMessageRunReport } from '@/shared/modules/meetings/conversations/lib/run-automatic-kind'
 import type { MessagingInboundWebhookPayload } from '@/shared/services/providers/twilio/schemas/messaging'
 
@@ -11,6 +11,7 @@ import { findCustomersByPhone } from '@/shared/entities/customers/dal/server/que
 import { meetingCrud } from '@/shared/entities/meetings/dal/server/crud'
 import { formatPhone } from '@/shared/lib/phone'
 import { meetingBusinessService } from '@/shared/modules/meetings/business/service'
+import { VISIT_MESSAGES_INELIGIBLE_REASON } from '@/shared/modules/meetings/conversations/constants/eligibility'
 import { meetingMessageCrud } from '@/shared/modules/meetings/conversations/dal/server/crud'
 import { listRecipientConversations } from '@/shared/modules/meetings/conversations/dal/server/meeting-conversations'
 import { findReplyTargetMeeting, getMeetingMessageByProviderMessageId, getVisitMessageContext } from '@/shared/modules/meetings/conversations/dal/server/queries'
@@ -26,6 +27,18 @@ import { complianceService } from '@/shared/services/voip/compliance.service'
 import { voipDidsService } from '@/shared/services/voip/voip-dids.service'
 
 export type HomeownerReplyAction = 'opt_out' | 'opt_in' | 'help' | 'confirmed' | 'already_confirmed' | 'forwarded' | 'duplicate' | 'not_main_line' | 'unknown_line'
+
+// The scoped read is the visibility check; eligibility is the visit messages' own.
+async function eligibleMeeting(ctx: ScopedContext, meetingId: string) {
+  const meeting = dalVerifySuccess(await meetingCrud.getById(ctx, { id: meetingId }))
+  if (!meeting) {
+    throw new ThrowableDalError({ type: 'not-found' })
+  }
+  if (!isVisitMessageEligible(meeting, new Date())) {
+    throw new ThrowableDalError({ type: 'precondition-failed', reason: VISIT_MESSAGES_INELIGIBLE_REASON })
+  }
+  return meeting
+}
 
 export const meetingConversationService = {
   /** A text Twilio could not deliver. A summary that did not arrive means someone has to call. */
@@ -70,7 +83,7 @@ export const meetingConversationService = {
         throw new ThrowableDalError({ type: 'not-found' })
       }
       if (!isVisitMessageEligible(meeting, new Date())) {
-        throw new ThrowableDalError({ type: 'precondition-failed', reason: 'Visit messages go to upcoming, undecided, non-project meetings only.' })
+        throw new ThrowableDalError({ type: 'precondition-failed', reason: VISIT_MESSAGES_INELIGIBLE_REASON })
       }
       const mainLine = dalVerifySuccess(await voipDidsService.getMainLineDid())
       if (!mainLine) {
@@ -119,6 +132,26 @@ export const meetingConversationService = {
       }))
 
       return { sms, invite }
+    })
+  },
+
+  /** One template's wording for this visit; its other edits stay. The meeting update's hook checks the words. */
+  async setOverride(ctx: ScopedContext, input: { meetingId: string, templateKey: VisitMessageTemplateKey, body: string }): Promise<DalReturn<null>> {
+    return dalDbOperation(async () => {
+      const meeting = await eligibleMeeting(ctx, input.meetingId)
+      const overrides = { ...meeting.visitMessageOverridesJSON, [input.templateKey]: input.body }
+      dalVerifySuccess(await meetingCrud.update(ctx, { id: meeting.id, data: { visitMessageOverridesJSON: overrides } }))
+      return null
+    })
+  },
+
+  async clearOverride(ctx: ScopedContext, input: { meetingId: string, templateKey: VisitMessageTemplateKey }): Promise<DalReturn<null>> {
+    return dalDbOperation(async () => {
+      const meeting = await eligibleMeeting(ctx, input.meetingId)
+      const { [input.templateKey]: _cleared, ...rest } = meeting.visitMessageOverridesJSON ?? {}
+      const remaining = Object.keys(rest).length > 0 ? rest : null
+      dalVerifySuccess(await meetingCrud.update(ctx, { id: meeting.id, data: { visitMessageOverridesJSON: remaining } }))
+      return null
     })
   },
 

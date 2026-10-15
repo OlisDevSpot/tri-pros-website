@@ -37,6 +37,7 @@ import { getSystemOwnerId } from '@/shared/entities/users/dal/server/system'
 import { toNationalDigits } from '@/shared/lib/phone'
 import { listMeetingConversations } from '@/shared/modules/meetings/conversations/dal/server/meeting-conversations'
 import { claimAutomaticSend } from '@/shared/modules/meetings/conversations/dal/server/mutations'
+import { VISIT_MESSAGE_TEMPLATE_DEFAULTS } from '@/shared/modules/meetings/conversations/constants/templates'
 import { listChainMessages } from '@/shared/modules/meetings/conversations/dal/server/queries'
 import { meetingService } from '@/shared/modules/meetings/service'
 import { getConversationByLine } from '@/shared/modules/voip/conversations/dal/server/queries'
@@ -268,9 +269,13 @@ async function smokeConversation() {
   return mainLine.success && mainLine.data ? getConversationByLine({ voipDidId: mainLine.data.id, remoteE164: e164(SMOKE_PHONE) }) : null
 }
 
-async function gateChecks(_visitId: string, smokeCustomerId: string) {
+async function gateChecks(visitId: string, smokeCustomerId: string) {
   const conversation = await smokeConversation()
   check('G1 the first text opened the conversation, linked to its one customer', conversation != null && conversation.archivedAt == null && conversation.customerId === smokeCustomerId, JSON.stringify(conversation ?? null))
+  const bad = await meetingService.conversations.setOverride(dispatcherCtx, { meetingId: visitId, templateKey: 'day_before_reminder_unconfirmed', body: 'Hi {{first_name}}, see you soon.' })
+  const good = await meetingService.conversations.setOverride(dispatcherCtx, { meetingId: visitId, templateKey: 'rep_confirmation', body: `${VISIT_MESSAGE_TEMPLATE_DEFAULTS.rep_confirmation} (smoke)` })
+  const stored = (await readMeeting(visitId)).visitMessageOverridesJSON
+  check('G4 per-visit wording is checked like a template and stored by template', !bad.success && bad.error.type === 'precondition-failed' && good.success && stored?.rep_confirmation?.endsWith('(smoke)') === true && stored.day_before_reminder_unconfirmed === undefined, `bad ${bad.success ? 'accepted' : bad.error.type}, good ${good.success ? 'stored' : JSON.stringify(good.error)}`)
 }
 
 async function run() {
@@ -404,6 +409,7 @@ async function run() {
   && replacement.gcalEventId === before.gcalEventId && replacement.homeownerInvitedAt != null && original.gcalEventId == null, `original ${original.meetingOutcome}, token moved ${replacement.shareToken === before.shareToken}, event moved ${replacement.gcalEventId === before.gcalEventId}`)
   // The original's own sync (it entered rescheduled) finds no event after the hand-off, so it writes nothing.
   check('7b Google gets one update and sends one "Updated invitation"', syncTargets.includes(moved.data.id) && moveCalls.length === 1 && moveCalls[0].op === 'update' && moveCalls[0].eventId === replacement.gcalEventId && moveCalls[0].sendUpdates === 'all', `syncs for ${syncTargets.map(id => id === visit.id ? 'original' : id === moved.data.id ? 'replacement' : id).join(' + ')}, calendar ${JSON.stringify(moveCalls.map(c => ({ op: c.op, sendUpdates: c.sendUpdates })))}`)
+  check('G9 the visit\'s wording moves to its new time', replacement.visitMessageOverridesJSON?.rep_confirmation?.endsWith('(smoke)') === true && original.visitMessageOverridesJSON == null, `replacement ${JSON.stringify(replacement.visitMessageOverridesJSON)}, original ${JSON.stringify(original.visitMessageOverridesJSON)}`)
 
   // C3. Only the hand-off can give the replacement the old number's conversation: its own booking sees the new number.
   const movedConversations = await listMeetingConversations([moved.data.id])
