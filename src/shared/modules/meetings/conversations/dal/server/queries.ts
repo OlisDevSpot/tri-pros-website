@@ -197,3 +197,15 @@ export async function getMeetingMessageByProviderMessageId(providerMessageId: st
     .limit(1)
   return row ? { ...row.message, meetingId: row.meetingId } : undefined
 }
+
+/** The kind of visit message behind each text that has one. Unscoped: the caller passes ids it read through the line rules. */
+export async function listVisitMessageKindsByText(textIds: string[]): Promise<Map<string, MeetingMessage['kind']>> {
+  if (textIds.length === 0) {
+    return new Map()
+  }
+  const rows = await db
+    .select({ voipMessageId: meetingMessages.voipMessageId, kind: meetingMessages.kind })
+    .from(meetingMessages)
+    .where(inArray(meetingMessages.voipMessageId, textIds))
+  return new Map(rows.flatMap(row => row.voipMessageId ? [[row.voipMessageId, row.kind] as const] : []))
+}

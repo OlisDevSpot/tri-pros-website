@@ -6,6 +6,9 @@ import { PgDialect } from 'drizzle-orm/pg-core'
 import { filterFor } from '@/shared/dal/server/lib/permissions/core'
 import { defineAbilitiesFor } from '@/shared/domains/permissions/abilities'
 import { formatPhone } from '@/shared/lib/phone'
+import { CONVERSATION_SYSTEM_LABEL_AUTOMATIC } from '@/shared/modules/voip/conversations/constants/conversation-copy'
+import { buildConversationItems } from '@/shared/modules/voip/conversations/lib/build-conversation-items'
+import { conversationFlags } from '@/shared/modules/voip/conversations/lib/conversation-flags'
 import { lineLabel } from '@/shared/modules/voip/conversations/lib/line-label'
 import { textingStatus } from '@/shared/modules/voip/conversations/lib/texting-status'
 import { voipConversationServerSpec } from '@/shared/modules/voip/conversations/server-spec'
@@ -64,5 +67,30 @@ assert.deepEqual(textingStatus({ ...ok, lastOutboundFailure: 'twilio:30003' }), 
 assert.equal(lineLabel({ label: 'Main office', e164: '+15555550100' }), 'Main office')
 assert.equal(lineLabel({ label: null, e164: '+15555550100' }), formatPhone('+15555550100'))
 assert.equal(lineLabel({ label: '  ', e164: '+15555550100' }), formatPhone('+15555550100'))
+
+// Archived and unread: decided against the homeowner's last text
+const T0 = '2026-10-09T16:00:00.000Z'
+const T1 = '2026-10-09T17:00:00.000Z'
+assert.deepEqual(conversationFlags({ archivedAt: T1, lastReadAt: T1, lastInboundAt: T0 }), { archived: true, unread: false })
+assert.deepEqual(conversationFlags({ archivedAt: T0, lastReadAt: T0, lastInboundAt: T1 }), { archived: false, unread: true })
+assert.deepEqual(conversationFlags({ archivedAt: null, lastReadAt: null, lastInboundAt: null }), { archived: false, unread: false })
+
+// Conversation items: who each text came from. Labels for texts nobody typed come from the caller.
+const items = buildConversationItems({
+  messages: [
+    { id: 'a', direction: 'outbound', status: 'delivered', body: 'Thanks for confirming', createdAt: T0, failureReason: null, sentByFirstName: null },
+    { id: 'b', direction: 'inbound', status: 'received', body: 'Yes!', createdAt: T1, failureReason: null, sentByFirstName: null },
+    { id: 'c', direction: 'outbound', status: 'sent', body: 'Typed', createdAt: T1, failureReason: null, sentByFirstName: 'Dana' },
+    { id: 'd', direction: 'outbound', status: 'sent', body: 'Thanks', createdAt: T1, failureReason: null, sentByFirstName: null },
+  ],
+  systemLabels: new Map([['a', 'Automatic reply']]),
+})
+assert.deepEqual(items.map(item => item.id), ['a', 'b', 'c', 'd'])
+assert.deepEqual(items.map(item => item.source), [
+  { type: 'system', label: 'Automatic reply' },
+  { type: 'homeowner' },
+  { type: 'staff', firstName: 'Dana' },
+  { type: 'system', label: CONVERSATION_SYSTEM_LABEL_AUTOMATIC },
+])
 
 console.log('✅ voip rules verified')
