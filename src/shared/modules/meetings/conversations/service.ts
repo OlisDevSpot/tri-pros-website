@@ -263,7 +263,10 @@ export const meetingConversationService = {
     })
   },
 
-  /** What each text no person typed was, for a conversation's headers. VoIP gets these through the router; it never imports this module. */
+  /**
+   * What each text no person typed was, for a conversation's headers. VoIP gets these through the router; it never imports this module.
+   * Unscoped: the caller passes ids it already read through the line rules, and only kind labels come back, never a text's content.
+   */
   async labelsForTexts(_ctx: ScopedContext, input: { textIds: string[] }): Promise<DalReturn<Map<string, string>>> {
     return dalDbOperation(async () => {
       const kinds = await listVisitMessageKindsByText(input.textIds)
