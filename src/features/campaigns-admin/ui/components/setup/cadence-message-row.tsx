@@ -3,12 +3,12 @@
 import type { SmsCadenceMessage } from '@/shared/entities/voip-campaigns/schemas/sms-cadence'
 
 import { TriangleAlertIcon, XIcon } from 'lucide-react'
-import { useRef } from 'react'
-import { insertAtCursor } from '@/features/campaigns-admin/lib/insert-at-cursor'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
 import { Textarea } from '@/shared/components/ui/textarea'
 import { SMS_MERGE_TOKENS } from '@/shared/entities/voip-campaigns/lib/sms-merge-tokens'
+import { MergeFieldChips } from '@/shared/modules/voip/core/components/merge-field-chips'
+import { useInsertAtCursor } from '@/shared/modules/voip/core/hooks/use-insert-at-cursor'
 import { countSmsSegments } from '@/shared/services/voip/lib/sms-segments'
 
 interface CadenceMessageRowProps {
@@ -26,27 +26,10 @@ export function CadenceMessageRow({
   onChange,
   onRemove,
 }: CadenceMessageRowProps) {
-  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const { ref: textareaRef, insert } = useInsertAtCursor(body => onChange({ body }))
   const rung = index + 1
   const { chars, segments } = countSmsSegments(message.body)
   const overSegmentLimit = segments > 3
-
-  function handleInsertToken(token: string) {
-    const el = textareaRef.current
-    if (!el) {
-      onChange({ body: `${message.body}{{${token}}}` })
-      return
-    }
-    const { value, caret } = insertAtCursor(el, `{{${token}}}`)
-    onChange({ body: value })
-    requestAnimationFrame(() => {
-      const textarea = textareaRef.current
-      if (textarea) {
-        textarea.focus()
-        textarea.setSelectionRange(caret, caret)
-      }
-    })
-  }
 
   return (
     <div className="border-t py-4 first:border-t-0">
@@ -114,19 +97,8 @@ export function CadenceMessageRow({
         />
       </div>
 
-      {/* Token chips */}
-      <div className="mb-2 flex flex-wrap gap-1.5">
-        {SMS_MERGE_TOKENS.map(t => (
-          <button
-            key={t.token}
-            type="button"
-            aria-label={`Insert {{${t.token}}}`}
-            onClick={() => handleInsertToken(t.token)}
-            className="inline-flex items-center rounded-md border border-border/60 bg-transparent px-2 py-0.5 text-xs text-muted-foreground transition-colors hover:border-border hover:bg-muted/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
-          >
-            {`{{${t.token}}}`}
-          </button>
-        ))}
+      <div className="mb-2">
+        <MergeFieldChips tokens={SMS_MERGE_TOKENS} form="token" onInsert={insert} />
       </div>
 
       {/* Segment counter */}
