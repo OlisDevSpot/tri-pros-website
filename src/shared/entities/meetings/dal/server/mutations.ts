@@ -12,6 +12,7 @@ import { db } from '@/shared/db'
 import { meetings } from '@/shared/db/schema'
 import { meetingCrud } from '@/shared/entities/meetings/dal/server/crud'
 import { generateToken } from '@/shared/lib/generate-token'
+import { copyMeetingConversations } from '@/shared/modules/meetings/conversations/dal/server/meeting-conversations'
 import { realtimeClient } from '@/shared/services/providers/upstash/realtime'
 
 const OVERWRITABLE_OUTCOMES = ['not_set', 'proposal_created'] as const
@@ -80,9 +81,9 @@ export async function deriveOutcomeOnAdditionalWorkApproved(
 }
 
 /**
- * The link, the calendar event and the invite belong to the visit: after a reschedule the homeowner's link opens the
- * replacement, and Google updates the one event they already have. One transaction and raw updates, so no meeting
- * hook fires and the unique index never sees two rows with one token.
+ * The link, the calendar event, the invite and the conversations it used belong to the visit: after a reschedule the
+ * homeowner's link opens the replacement, and Google updates the one event they already have. One transaction and raw
+ * updates, so no meeting hook fires and the unique index never sees two rows with one token.
  */
 export async function handOffVisit(input: { fromMeetingId: string, toMeetingId: string }): Promise<DalReturn<void>> {
   return dalDbOperation(async () => {
@@ -105,6 +106,7 @@ export async function handOffVisit(input: { fromMeetingId: string, toMeetingId: 
         .set({ shareToken: generateToken(), gcalEventId: null, gcalEtag: null, gcalSyncedAt: null, homeownerInvitedAt: null })
         .where(eq(meetings.id, input.fromMeetingId))
       await tx.update(meetings).set(from).where(eq(meetings.id, input.toMeetingId))
+      await copyMeetingConversations({ fromMeetingId: input.fromMeetingId, toMeetingId: input.toMeetingId }, tx)
     })
   })
 }
