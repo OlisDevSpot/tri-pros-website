@@ -1,7 +1,6 @@
 import { defineEntitySpec } from '@/shared/dal/server/lib/define-spec'
 import { appSettings, insertAppSettingSchema, selectAppSettingSchema } from '@/shared/db/schema'
 import { APP_SETTING } from './constants'
-import { appSettingVisibility } from './visibility'
 
 const updateAppSettingSchema = insertAppSettingSchema.partial()
 
@@ -10,11 +9,11 @@ export const appSettingSchemas = {
   update: updateAppSettingSchema,
 }
 
+// Reached by rules on the feature key: each feature's editors get that row and no other.
 export const appSettingServerSpec = defineEntitySpec({
   entityName: APP_SETTING,
   subject: APP_SETTING,
-  conditionColumns: [],
-  visibility: appSettingVisibility,
+  conditionColumns: ['feature'],
   table: appSettings,
   schemas: {
     insert: insertAppSettingSchema,

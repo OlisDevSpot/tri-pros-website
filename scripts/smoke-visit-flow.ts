@@ -45,6 +45,7 @@ import { VISIT_MESSAGE_LABELS } from '@/shared/modules/meetings/conversations/co
 import { getConversationByLine } from '@/shared/modules/voip/conversations/dal/server/queries'
 import { voipConversationServerSpec } from '@/shared/modules/voip/conversations/server-spec'
 import { voipConversationService } from '@/shared/modules/voip/conversations/service'
+import { quickMessageService } from '@/shared/modules/voip/quick-messages/service'
 import { notificationService } from '@/shared/services/notification.service'
 import { GCalRequestError, googleCalendarClient } from '@/shared/services/providers/google-calendar/client'
 import { twilioClient } from '@/shared/services/providers/twilio/client'
@@ -319,6 +320,25 @@ async function gateChecks(visitId: string, smokeCustomerId: string) {
   check('G10 the profile list puts the main-line conversation first for a dispatcher, and never shows it to an agent', listed.success
   && listed.data[0]?.conversationId === visitConversation!.conversationId && listed.data[0].isMainLine && listed.data[0].messageCount > 0
   && agentListed.success && !agentListed.data.some(row => row.isMainLine), JSON.stringify({ dispatcher: listed.success ? listed.data : listed.error, agent: agentListed.success ? agentListed.data : agentListed.error }))
+
+  const before = await quickMessageService.list(dispatcherCtx)
+  if (!before.success) {
+    check('G8 quick messages', false, JSON.stringify(before.error))
+  }
+  else {
+    const drafts = before.data.messages.map(({ sortOrder: _order, ...message }) => message)
+    const stale = await quickMessageService.save(dispatcherCtx, { messages: drafts, baseUpdatedAt: '2000-01-01T00:00:00.000Z' })
+    const dupe = await quickMessageService.save(dispatcherCtx, { messages: [...drafts, { ...drafts[0]!, id: undefined, name: 'Smoke copy' }], baseUpdatedAt: before.data.updatedAt })
+    const good = await quickMessageService.save(dispatcherCtx, { messages: [...drafts, { command: 'smoke-q', name: 'Smoke', groupName: 'Smoke', body: 'Hi {{first_name}}' }], baseUpdatedAt: before.data.updatedAt })
+    const afterGood = await quickMessageService.list(dispatcherCtx)
+    // Put the team's list back exactly as it was.
+    const restored = before.data.updatedAt === null
+      ? await quickMessageService.reset(dispatcherCtx)
+      : await quickMessageService.save(dispatcherCtx, { messages: drafts, baseUpdatedAt: afterGood.success ? afterGood.data.updatedAt : null })
+    check('G8 quick messages: a stale or duplicate save is refused, a good one lands', !stale.success && stale.error.type === 'precondition-failed'
+    && !dupe.success && dupe.error.type === 'precondition-failed' && dupe.error.reason.startsWith('That command is taken by')
+    && good.success && afterGood.success && afterGood.data.messages.some(message => message.command === 'smoke-q') && restored.success, JSON.stringify({ stale: stale.success || stale.error, dupe: dupe.success || dupe.error, good: good.success || good.error, restored: restored.success }))
+  }
 }
 
 async function run() {
