@@ -13,6 +13,7 @@ import { COMPOSER_HINT } from '@/shared/modules/voip/conversations/constants/con
 import { useConversationDraft } from '@/shared/modules/voip/conversations/hooks/use-conversation-draft'
 import { QuickMessageChips } from '@/shared/modules/voip/quick-messages/components/quick-message-chips'
 import { QuickMessageMenu } from '@/shared/modules/voip/quick-messages/components/quick-message-menu'
+import { QUICK_MENU_MANAGE_VALUE } from '@/shared/modules/voip/quick-messages/constants/quick-menu'
 import { fillQuickMessage, pickQuickChips, quickMenuGroups } from '@/shared/modules/voip/quick-messages/lib/quick-messages'
 
 interface ConversationComposerProps<TVars> {
@@ -33,6 +34,8 @@ interface ConversationComposerProps<TVars> {
 
 export function ConversationComposer<TVars>({ draftKey, firstName, lineLabel, quickMessages, quickContext, disabledReason, onSend, onManage, className }: ConversationComposerProps<TVars>) {
   const [draft, setDraft] = useConversationDraft(draftKey)
+  // A send resolves after more typing, or before the next render; reading the ref sees the box as it is now.
+  const draftRef = useRef(draft)
   const [menuDismissed, setMenuDismissed] = useState(false)
   const [activeCommand, setActiveCommand] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
@@ -44,11 +47,18 @@ export function ConversationComposer<TVars>({ draftKey, firstName, lineLabel, qu
   const groups = query === null ? [] : quickMenuGroups(quickMessages, quickContext, query)
   const choices = groups.flatMap(group => group.items).filter(item => item.disabledReason === null).map(item => item.message)
   const menuOpen = query !== null && !menuDismissed && disabledReason === null
-  const active = choices.find(message => message.command === activeCommand) ?? choices[0] ?? null
+  // Manage is always reachable, and is what the menu highlights when nothing else can be picked.
+  const keyChoices = [...choices.map(message => message.command), QUICK_MENU_MANAGE_VALUE]
+  const active = activeCommand !== null && keyChoices.includes(activeCommand) ? activeCommand : keyChoices[0]
+
+  function changeDraft(value: string) {
+    draftRef.current = value
+    setDraft(value)
+  }
 
   function fill(message: QuickMessage) {
     const value = fillQuickMessage(message.body, quickContext)
-    setDraft(value)
+    changeDraft(value)
     setActiveCommand(null)
     requestAnimationFrame(() => {
       textareaRef.current?.focus()
@@ -56,8 +66,25 @@ export function ConversationComposer<TVars>({ draftKey, firstName, lineLabel, qu
     })
   }
 
+  function manage() {
+    setMenuDismissed(true)
+    setActiveCommand(null)
+    onManage()
+  }
+
+  function pickActive() {
+    if (active === QUICK_MENU_MANAGE_VALUE) {
+      manage()
+      return
+    }
+    const message = choices.find(choice => choice.command === active)
+    if (message) {
+      fill(message)
+    }
+  }
+
   async function send() {
-    const body = draft.trim()
+    const body = draftRef.current.trim()
     if (!body || sendingRef.current || disabledReason !== null) {
       return
     }
@@ -65,7 +92,9 @@ export function ConversationComposer<TVars>({ draftKey, firstName, lineLabel, qu
     setSending(true)
     try {
       await onSend(body)
-      setDraft('')
+      if (draftRef.current.trim() === body) {
+        changeDraft('')
+      }
     }
     catch {
       // The caller's toast says what failed; the draft stays so nothing typed is lost.
@@ -82,19 +111,14 @@ export function ConversationComposer<TVars>({ draftKey, firstName, lineLabel, qu
     }
     if (menuOpen && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
       event.preventDefault()
-      if (choices.length > 0) {
-        const index = active ? choices.indexOf(active) : -1
-        const step = event.key === 'ArrowDown' ? 1 : -1
-        setActiveCommand(choices[(index + step + choices.length) % choices.length].command)
-      }
+      const step = event.key === 'ArrowDown' ? 1 : -1
+      setActiveCommand(keyChoices[(keyChoices.indexOf(active) + step + keyChoices.length) % keyChoices.length])
       return
     }
     if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault()
       if (menuOpen) {
-        if (active) {
-          fill(active)
-        }
+        pickActive()
         return
       }
       void send()
@@ -111,10 +135,10 @@ export function ConversationComposer<TVars>({ draftKey, firstName, lineLabel, qu
         onOpenChange={open => !open && setMenuDismissed(true)}
         groups={groups}
         tokens={quickContext.tokens}
-        activeCommand={active?.command ?? null}
+        activeCommand={active}
         onActiveCommandChange={setActiveCommand}
         onPick={fill}
-        onManage={onManage}
+        onManage={manage}
       >
         <InputGroup>
           <InputGroupTextarea
@@ -126,14 +150,16 @@ export function ConversationComposer<TVars>({ draftKey, firstName, lineLabel, qu
             placeholder={disabledReason ?? `Text ${firstName ?? 'them'}, or type / for quick messages`}
             disabled={disabledReason !== null}
             onChange={(event) => {
-              setDraft(event.target.value)
+              changeDraft(event.target.value)
               setMenuDismissed(false)
               setActiveCommand(null)
             }}
             onKeyDown={handleKeyDown}
           />
           <InputGroupAddon align="block-end" className="justify-between gap-2">
-            <InputGroupText className="min-w-0 truncate text-xs">{`From ${lineLabel} · ${COMPOSER_HINT}`}</InputGroupText>
+            <InputGroupText className="min-w-0 text-xs">
+              <span className="min-w-0 truncate">{`From ${lineLabel} · ${COMPOSER_HINT}`}</span>
+            </InputGroupText>
             <InputGroupButton
               size="icon-sm"
               variant="default"
