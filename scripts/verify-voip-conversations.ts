@@ -13,6 +13,9 @@ import { lineLabel } from '@/shared/modules/voip/conversations/lib/line-label'
 import { textingStatus } from '@/shared/modules/voip/conversations/lib/texting-status'
 import { voipConversationServerSpec } from '@/shared/modules/voip/conversations/server-spec'
 import { voipMessageServerSpec } from '@/shared/modules/voip/messages/server-spec'
+import { QUICK_MESSAGE_DEFAULTS } from '@/shared/modules/voip/quick-messages/constants/defaults'
+import { VOIP_QUICK_MESSAGES_FEATURE } from '@/shared/modules/voip/quick-messages/constants/feature'
+import { quickMessagesConfigSchema } from '@/shared/modules/voip/quick-messages/schemas/quick-messages-config'
 
 const dispatcher = defineAbilitiesFor({ id: 'user-dispatcher', role: 'dispatcher' })
 const agent = defineAbilitiesFor({ id: 'user-agent', role: 'agent' })
@@ -92,5 +95,19 @@ assert.deepEqual(items.map(item => item.source), [
   { type: 'staff', firstName: 'Dana' },
   { type: 'system', label: CONVERSATION_SYSTEM_LABEL_AUTOMATIC },
 ])
+
+// Quick messages: the team's list is one app setting a dispatcher may write, and nothing else in app settings
+assert.equal(dispatcher.can('update', subject('AppSetting', { feature: VOIP_QUICK_MESSAGES_FEATURE })), true)
+assert.equal(dispatcher.can('update', subject('AppSetting', { feature: 'voip-in-house' })), false)
+assert.equal(agent.can('read', subject('AppSetting', { feature: VOIP_QUICK_MESSAGES_FEATURE })), false)
+
+const entry = (patch: Partial<{ id: string, command: string, name: string, groupName: string, body: string }>) => ({ id: 'q1', command: 'confirm', name: 'Confirm', groupName: 'Confirm', body: 'See you {{visit_time}}', ...patch })
+assert.equal(quickMessagesConfigSchema.safeParse({ messages: [entry({})] }).success, true)
+const dupe = quickMessagesConfigSchema.safeParse({ messages: [entry({}), entry({ id: 'q2', name: 'Again' })] })
+assert.equal(dupe.success, false)
+assert.ok(!dupe.success && dupe.error.issues[0]!.message === 'That command is taken by Confirm.')
+assert.equal(quickMessagesConfigSchema.safeParse({ messages: [entry({ command: 'Bad Command' })] }).success, false)
+assert.equal(quickMessagesConfigSchema.safeParse({ messages: [entry({ body: '   ' })] }).success, false)
+assert.equal(quickMessagesConfigSchema.safeParse({ messages: QUICK_MESSAGE_DEFAULTS.map(draft => ({ ...draft, id: `default-${draft.command}` })) }).success, true)
 
 console.log('✅ voip rules verified')

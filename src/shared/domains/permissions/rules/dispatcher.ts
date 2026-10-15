@@ -1,3 +1,5 @@
+import { VOIP_QUICK_MESSAGES_FEATURE } from '@/shared/modules/voip/quick-messages/constants/feature'
+
 import { defineRules } from './define-rules'
 
 // Internal lead-qualifier, NOT a sales agent: deliberately without can('own','Meeting'),
@@ -35,6 +37,8 @@ export function dispatcherRules(userId: string) {
     can('create', 'VoipMessage')
     // The pre-meeting conversations run on the main line, which every dispatcher works.
     can(['read', 'update'], 'VisitMessages')
+    // The team's quick messages; no other app setting.
+    can(['read', 'create', 'update', 'delete'], 'AppSetting', { feature: VOIP_QUICK_MESSAGES_FEATURE })
     // The main line is the dispatch line. Texts are reached through their line, so this rule also decides which texts a dispatcher reads and sends.
     can('read', 'VoipDid', { isMainLine: true })
     can(['read', 'update'], 'VoipConversation')
