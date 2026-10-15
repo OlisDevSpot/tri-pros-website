@@ -106,6 +106,23 @@ Meeting-flow step 1 (Who We Are) is a presentation, and Program will be too. Por
 - **Subheading** — the second line under a title, on a slide heading or a splash caption. On a slide it may end in an accent-coloured tail. _Avoid_: line, subtitle.
 - **Splash screen** — the branded full-window mark shown at an entrance. It dismisses either **timed** (fades on its own) or **on press** (held until the viewer presses). Whether to show it at all (once per session, once per meeting) is the caller's policy, never the primitive's. _Avoid_: splash overlay.
 
+## Trade scene terms
+
+3D scenes that model the house's construction for a meeting (spec `docs/superpowers/specs/2026-10-15-3d-presentation-scenes-and-assembly-cutaway-design.md`). Scene primitives live in `src/shared/components/scene/`, the construction model in `src/shared/modules/construction/core/`, trade scenes in `src/features/trade-scenes/`.
+
+- **Scene** — a 3D presentation surface driven by scene inputs. _Avoid_: canvas (slide content), stage, visualization.
+- **Scene inputs** — the typed values controls change and the scene reads; one store per open scene, discarded on close.
+- **Scene targets** — what `resolveScene(inputs)` returns; 3D objects and panel figures ease toward them.
+- **Trade scene** — one inputs schema + one `resolveScene` + one scene kit + its panel, modeling an assembly for the trades that build it. The assembly cutaway is the first. _Avoid_: experience (the public `/experience` page), visualization.
+- **Cutaway overlay** — the fixed full-screen surface a trade scene opens in during a meeting (`?assembly=`). _Avoid_: modal, dialog, layer (Modal layers).
+- **Assembly** — a section of the house's construction that one or more trades build (`roof-attic`, `crawl-space`, `exterior-wall`, `yard-ground`, `hvac-attic`). _Avoid_: system, section.
+- **Part** — a layer or component of an assembly (deck, brown coat, duct run, condenser). On screen it is a "layer"; in code always a part. _Avoid_: layer (in code), piece, component.
+- **Part material** — what a part is made of (`deck: spaced-boards | plywood`); the in-code twin of the catalog **Material** (`docs/ubiquitous-language.md`) until Materials are read at runtime.
+- **Part condition** — `retained | worn | absent | installed`, shown as Kept / Original / Missing / New. _Avoid_: status, state.
+- **Existing conditions** — the parts as they most likely stand today, inferred from the property profile (the as-is sheet). _Avoid_: today, current state.
+- **Proposed build** — the existing conditions with the previewed scopes installed (the proposed sheet). _Avoid_: after, Tri Pros build (in code).
+- **Basis** — `recorded` (every input from the profile, drawn exactly), `era-typical` (fell back to the home's era or a nearest drawing), `typical` (no year built). Drives "your" / "homes built …" / "a typical home" wording. Disclaimer copy says **estimate source**, never basis.
+
 ## Project story terms
 
 How a project is told, on every surface (portfolio page, meeting-flow Portfolio step).
