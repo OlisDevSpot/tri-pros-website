@@ -79,9 +79,9 @@ export function QuickMessageEditor<TVars>({ message, messages, tokens, sampleVar
           <Label htmlFor={`${id}-command`}>Command</Label>
           <InputGroup>
             <InputGroupAddon><InputGroupText>/</InputGroupText></InputGroupAddon>
-            <InputGroupInput id={`${id}-command`} value={command} aria-invalid={Boolean(command && show('command'))} onChange={event => setCommand(event.target.value)} />
+            <InputGroupInput id={`${id}-command`} value={command} aria-invalid={Boolean(show('command'))} onChange={event => setCommand(event.target.value)} />
           </InputGroup>
-          {command && show('command') && <p className="text-xs text-destructive-text">{show('command')}</p>}
+          {show('command') && <p className="text-xs text-destructive-text">{show('command')}</p>}
         </div>
       </div>
       <div className="space-y-1.5">
@@ -108,7 +108,7 @@ export function QuickMessageEditor<TVars>({ message, messages, tokens, sampleVar
         {onDelete && (
           <Button type="button" size="sm" variant="ghost" className="text-destructive-text" disabled={busy} onClick={() => void run(onDelete)}>Delete</Button>
         )}
-        <Button type="button" size="sm" variant="ghost" onClick={onCancel}>Cancel</Button>
+        <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={onCancel}>Cancel</Button>
       </div>
     </div>
   )
