@@ -18,14 +18,6 @@ export async function hasOutboundInConversation(input: { conversationId: string 
   return row !== undefined
 }
 
-export async function hasOutboundOnLine(input: { voipDidId: string, remoteE164: string }): Promise<boolean> {
-  const [conversation] = await db
-    .select({ id: voipConversations.id })
-    .from(voipConversations)
-    .where(and(eq(voipConversations.voipDidId, input.voipDidId), eq(voipConversations.remoteE164, input.remoteE164)))
-  return conversation ? hasOutboundInConversation({ conversationId: conversation.id }) : false
-}
-
 /** The number this line last texted, counting only sends that reached a carrier. */
 export async function getLatestOutboundRemote(input: { voipDidId: string }): Promise<string | null> {
   const [row] = await db

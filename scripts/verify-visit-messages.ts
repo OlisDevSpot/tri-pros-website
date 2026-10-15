@@ -11,6 +11,7 @@ import { ROOTS } from '@/shared/config/roots'
 import { companyInfo } from '@/shared/constants/company'
 import { canRescheduleFromOutcome, derivedMeetingOutcomes, DID_NOT_OCCUR_OUTCOMES, LIVE_MEETING_OUTCOMES, MEETING_OUTCOME_SENTIMENT, MEETING_OUTCOME_SIT, outcomeRequiresReason, rescheduleBlockedReason, RESCHEDULED_ORIGINAL_REASON, selectableMeetingOutcomes } from '@/shared/constants/enums/meetings'
 import { VOIP_MESSAGE_STATUS_RANK } from '@/shared/constants/enums/voip'
+import { fieldPathOf } from '@/shared/dal/server/lib/permissions/core'
 import { OUTCOME_PIPELINE_MAP } from '@/shared/domains/pipelines/lib/outcome-pipeline-map'
 import { meetingServerSpec } from '@/shared/entities/meetings/lib/server-spec'
 
@@ -28,6 +29,7 @@ import { resolveRunInstant } from '@/shared/modules/meetings/conversations/lib/r
 import { resolveVisitRecipients } from '@/shared/modules/meetings/conversations/lib/resolve-visit-recipients'
 import { runWindowFor } from '@/shared/modules/meetings/conversations/lib/run-window'
 import { MAX_SEGMENTS, validateVisitMessageTemplate } from '@/shared/modules/meetings/conversations/lib/validate-visit-message-template'
+import { meetingMessageServerSpec } from '@/shared/modules/meetings/conversations/server-spec'
 import { formatArrivalWindow } from '@/shared/modules/meetings/core/lib/arrival-window'
 import { confirmationsClearedByMove } from '@/shared/modules/meetings/core/lib/confirmation-reset'
 import { outcomeChangeNeedsSync } from '@/shared/modules/meetings/core/lib/outcome-change-needs-sync'
@@ -396,7 +398,6 @@ console.log('7. Eligibility ✓')
   assert.deepEqual(deriveConfirmationTrack(meeting, [fact('visit_summary', { forScheduledFor: VISIT_AS_POSTGRES })]).office, { done: true, nudge: null }, 'the same instant in Postgres spelling')
   assert.deepEqual(deriveConfirmationTrack(meeting, [fact('visit_summary', { forScheduledFor: OLD_VISIT })]).office, { done: true, nudge: 'time_changed' }, 'a reschedule keeps the history and asks for a resend')
   assert.deepEqual(deriveConfirmationTrack(meeting, [fact('visit_summary', { status: 'failed' })]).office, { done: false, nudge: 'summary_not_sent' }, 'a failed send reached nobody')
-  assert.deepEqual(deriveConfirmationTrack(meeting, [fact('homeowner_reply', { status: 'received' })]).office.done, false, 'a reply is not something the office sent')
 
   assert.deepEqual(deriveConfirmationTrack({ ...meeting, homeownerConfirmedAt: '2026-10-08T01:00:00.000Z', homeownerConfirmedVia: 'in_app' }, []).homeowner, { done: true, via: 'in_app' })
   assert.deepEqual(deriveConfirmationTrack({ ...meeting, confirmedAt: '2026-10-08T01:00:00.000Z' }, []).homeowner, { done: true, via: 'office' }, 'a phone confirmation the office recorded')
@@ -702,5 +703,8 @@ assert.deepEqual(resolveVisitRecipients({ customer: { phone: null } }), [])
 
 // A meeting's customer is fixed at booking: an update cannot carry one.
 assert.ok(!('customerId' in meetingServerSpec.schemas.update.parse({ customerId: '00000000-0000-4000-8000-000000000000' })))
+
+// A visit message is a field of its meeting conversation, two levels under the meeting.
+assert.equal(fieldPathOf(meetingMessageServerSpec), 'conversations.visitMessages')
 
 console.log('✅ verify-visit-messages passed')

@@ -4,15 +4,12 @@ import {
   meetingMessages,
   selectMeetingMessageSchema,
 } from '@/shared/db/schema/meeting-messages'
-import { meetingServerSpec } from '@/shared/entities/meetings/lib/server-spec'
 import { MEETING_MESSAGE } from '@/shared/modules/meetings/conversations/lib/constants'
+import { meetingConversationServerSpec } from '@/shared/modules/meetings/conversations/meeting-conversation-server-spec'
 
 const updateMeetingMessageSchema = insertMeetingMessageSchema.partial()
 
-/**
- * No visibility of its own: whoever can see the meeting sees its visit messages.
- * Who reaches the visit-message surfaces at all is the VisitMessages gate on the procedure.
- */
+/** No visibility of its own: whoever reaches the visit reaches its visit messages. The VisitMessages gate on the procedure decides who reaches the surfaces. */
 export const meetingMessageServerSpec = defineSubEntitySpec({
   entityName: MEETING_MESSAGE,
   table: meetingMessages,
@@ -21,5 +18,5 @@ export const meetingMessageServerSpec = defineSubEntitySpec({
     update: updateMeetingMessageSchema,
     select: selectMeetingMessageSchema,
   },
-  parent: { spec: meetingServerSpec, fk: meetingMessages.meetingId, field: 'visitMessages' },
+  parent: { spec: meetingConversationServerSpec, fk: meetingMessages.meetingConversationId, field: 'visitMessages' },
 })

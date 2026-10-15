@@ -11,6 +11,7 @@ import { SYSTEM_CONTEXT } from '@/shared/dal/server/types'
 import { db } from '@/shared/db'
 import { user } from '@/shared/db/schema/auth'
 import { customers } from '@/shared/db/schema/customers'
+import { meetingConversations } from '@/shared/db/schema/meeting-conversations'
 import { meetingMessages } from '@/shared/db/schema/meeting-messages'
 import { meetingParticipants } from '@/shared/db/schema/meeting-participants'
 import { meetings } from '@/shared/db/schema/meetings'
@@ -113,16 +114,29 @@ export async function listVisitMessageContexts(window: { from: string, to: strin
   return listContexts(and(gte(meetings.scheduledFor, window.from), lt(meetings.scheduledFor, window.to))!)
 }
 
-/** Every visit message across a reschedule chain, oldest first. */
-export async function listChainMessages(meetingIds: string[]): Promise<MeetingMessage[]> {
+export type ChainVisitMessage = MeetingMessage & { meetingId: string, conversationId: string }
+
+/**
+ * Every visit message across a reschedule chain, oldest first, with the visit and the conversation each was for.
+ * `reason` falls back to the text's own failure, so the plan and the sheet read one reason without storing it twice.
+ */
+export async function listChainMessages(meetingIds: string[]): Promise<ChainVisitMessage[]> {
   if (meetingIds.length === 0) {
     return []
   }
-  return db
-    .select()
+  const rows = await db
+    .select({
+      message: meetingMessages,
+      meetingId: meetingConversations.meetingId,
+      conversationId: meetingConversations.conversationId,
+      textFailure: voipMessages.failureReason,
+    })
     .from(meetingMessages)
-    .where(inArray(meetingMessages.meetingId, meetingIds))
+    .innerJoin(meetingConversations, eq(meetingConversations.id, meetingMessages.meetingConversationId))
+    .leftJoin(voipMessages, eq(voipMessages.id, meetingMessages.voipMessageId))
+    .where(inArray(meetingConversations.meetingId, meetingIds))
     .orderBy(asc(meetingMessages.createdAt))
+  return rows.map(row => ({ ...row.message, reason: row.message.reason ?? row.textFailure, meetingId: row.meetingId, conversationId: row.conversationId }))
 }
 
 const REPLY_MATCH_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
@@ -137,23 +151,28 @@ export function eligibleVisitWhere(now: Date): SQL {
 }
 
 /**
- * The meeting a reply is about: the soonest eligible one in the next 7 days, across every customer with
- * that phone, whose reschedule chain has a sent visit message.
+ * The visit a reply is about, with the meeting conversation it arrived on: the soonest eligible visit in the next 7 days that is
+ * linked to the reply's conversation and whose chain sent a visit message into that same conversation.
  */
-export async function findReplyTargetMeeting(input: { customerIds: string[], now: Date }): Promise<VisitMessageContext | null> {
-  if (input.customerIds.length === 0) {
+export async function findReplyTargetMeeting(input: { conversationId: string, now: Date }): Promise<{ context: VisitMessageContext, meetingConversationId: string } | null> {
+  const linked = await db
+    .select({ meetingConversationId: meetingConversations.id, meetingId: meetingConversations.meetingId })
+    .from(meetingConversations)
+    .where(eq(meetingConversations.conversationId, input.conversationId))
+  if (linked.length === 0) {
     return null
   }
+  const meetingConversationIdByMeeting = new Map(linked.map(row => [row.meetingId, row.meetingConversationId]))
   const candidates = await listContexts(and(
-    inArray(meetings.customerId, input.customerIds),
+    inArray(meetings.id, [...meetingConversationIdByMeeting.keys()]),
     eligibleVisitWhere(input.now),
     lt(meetings.scheduledFor, new Date(input.now.getTime() + REPLY_MATCH_WINDOW_MS).toISOString()),
   )!)
   for (const candidate of candidates) {
     const chain = await getRescheduleChain(SYSTEM_CONTEXT, { meetingId: candidate.meeting.id })
-    const chainMessages = await listChainMessages(chain.success ? chain.data : [candidate.meeting.id])
-    if (chainMessages.some(message => message.status === 'sent')) {
-      return candidate
+    const messages = await listChainMessages(chain.success ? chain.data : [candidate.meeting.id])
+    if (messages.some(message => message.status === 'sent' && message.conversationId === input.conversationId)) {
+      return { context: candidate, meetingConversationId: meetingConversationIdByMeeting.get(candidate.meeting.id)! }
     }
   }
   return null
@@ -162,9 +181,9 @@ export async function findReplyTargetMeeting(input: { customerIds: string[], now
 /** The visit message behind a Twilio SID, for status callbacks. */
 export async function getMeetingMessageByProviderMessageId(providerMessageId: string): Promise<(MeetingMessage & { meetingId: string }) | undefined> {
   const [row] = await db
-    .select({ message: meetingMessages, meetingId: meetings.id })
+    .select({ message: meetingMessages, meetingId: meetingConversations.meetingId })
     .from(meetingMessages)
-    .innerJoin(meetings, eq(meetings.id, meetingMessages.meetingId))
+    .innerJoin(meetingConversations, eq(meetingConversations.id, meetingMessages.meetingConversationId))
     .innerJoin(voipMessages, eq(voipMessages.id, meetingMessages.voipMessageId))
     .where(eq(voipMessages.providerMessageId, providerMessageId))
     .limit(1)
