@@ -110,6 +110,13 @@ export async function getVisitMessageContext(meetingId: string): Promise<VisitMe
   return context
 }
 
+export async function listVisitMessageContextsByIds(meetingIds: string[]): Promise<VisitMessageContext[]> {
+  if (meetingIds.length === 0) {
+    return []
+  }
+  return listContexts(inArray(meetings.id, meetingIds))
+}
+
 /** Every meeting whose time falls in a half-open window of instants, soonest first. */
 export async function listVisitMessageContexts(window: { from: string, to: string }): Promise<VisitMessageContext[]> {
   return listContexts(and(gte(meetings.scheduledFor, window.from), lt(meetings.scheduledFor, window.to))!)

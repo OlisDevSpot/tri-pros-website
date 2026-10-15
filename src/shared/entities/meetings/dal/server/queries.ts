@@ -8,6 +8,7 @@ import type { Meeting } from '@/shared/db/schema/meetings'
 
 import type { CustomerWithProfile } from '@/shared/entities/customers/dal/server/queries'
 import type { CustomerProfileMeeting } from '@/shared/entities/customers/types'
+import type { VisitMeter } from '@/shared/modules/meetings/conversations/types'
 import { and, count, desc, eq, exists, getTableColumns, inArray, lte, sql } from 'drizzle-orm'
 
 import { dalDbOperation } from '@/shared/dal/server/lib/helpers'
@@ -31,6 +32,7 @@ import { MEETING_FIELD_SQL, setterUser } from '@/shared/entities/meetings/dal/se
 import { getMeetingsWithProposals } from '@/shared/entities/meetings/dal/server/meetings-with-proposals'
 import { getAllParticipantsForMeetings } from '@/shared/entities/meetings/dal/server/participants'
 import { meetingServerSpec } from '@/shared/entities/meetings/lib/server-spec'
+import { listVisitMeters } from '@/shared/modules/meetings/conversations/dal/server/visit-meters'
 import { proposalServerSpec } from '@/shared/modules/proposals/core/server-spec'
 
 export interface MeetingListParticipant {
@@ -70,6 +72,8 @@ export type MeetingListRow = Meeting & {
   participants: MeetingListParticipant[]
   owner: MeetingListOwnerSlot | null
   coOwner: MeetingListOwnerSlot | null
+  /** Null for meetings no visit texts apply to, and for anyone without the visit-messages read. */
+  visitMeter: VisitMeter | null
 }
 
 export const meetingListInputSchema = fieldListInput(MEETING_FIELDS, { pagination: true })
@@ -169,6 +173,9 @@ export async function listMeetings(
       }
     }
 
+    // The meter shows homeowner replies, so only someone who may read visit messages gets it.
+    const meters = ctx.actor.ability.can('read', 'VisitMessages') ? await listVisitMeters(meetingIds, new Date()) : new Map()
+
     return {
       rows: result.rows.map((row) => {
         const rowParticipants = participantsByMeeting.get(row.id) ?? []
@@ -205,6 +212,7 @@ export async function listMeetings(
                 userImage: coOwnerRow.userImage,
               }
             : null,
+          visitMeter: meters.get(row.id) ?? null,
         }, row)
       }),
       total: result.total,

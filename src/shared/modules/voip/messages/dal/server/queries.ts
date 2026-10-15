@@ -1,4 +1,6 @@
-import { and, desc, eq, notInArray } from 'drizzle-orm'
+import type { VoipMessage } from '@/shared/db/schema/voip-messages'
+
+import { and, desc, eq, inArray, notInArray } from 'drizzle-orm'
 
 import { db } from '@/shared/db'
 import { voipConversations } from '@/shared/db/schema/voip-conversations'
@@ -32,4 +34,57 @@ export async function getLatestOutboundRemote(input: { voipDidId: string }): Pro
     .orderBy(desc(voipMessages.createdAt))
     .limit(1)
   return row?.remoteE164 ?? null
+}
+
+export interface LastTexts {
+  lastInbound: { body: string, at: string } | null
+  lastOutbound: { at: string, status: VoipMessage['status'], failureReason: string | null } | null
+}
+
+/**
+ * Each conversation's latest homeowner text and latest outbound text, in two reads. The outbound text's failure says
+ * whether the number can take texts now. Unscoped: callers have checked the meetings or the conversation.
+ */
+export async function listLastTexts(conversationIds: string[]): Promise<Map<string, LastTexts>> {
+  const lastTexts = new Map<string, LastTexts>(conversationIds.map(id => [id, { lastInbound: null, lastOutbound: null }]))
+  if (conversationIds.length === 0) {
+    return lastTexts
+  }
+  const latest = (direction: 'inbound' | 'outbound') => db
+    .selectDistinctOn([voipMessages.conversationId], {
+      conversationId: voipMessages.conversationId,
+      body: voipMessages.body,
+      at: voipMessages.createdAt,
+      status: voipMessages.status,
+      failureReason: voipMessages.failureReason,
+    })
+    .from(voipMessages)
+    .where(and(inArray(voipMessages.conversationId, conversationIds), eq(voipMessages.direction, direction)))
+    .orderBy(voipMessages.conversationId, desc(voipMessages.createdAt))
+  const [inbound, outbound] = await Promise.all([latest('inbound'), latest('outbound')])
+  for (const text of inbound) {
+    lastTexts.get(text.conversationId)!.lastInbound = { body: text.body, at: text.at }
+  }
+  for (const text of outbound) {
+    lastTexts.get(text.conversationId)!.lastOutbound = { at: text.at, status: text.status, failureReason: text.failureReason }
+  }
+  return lastTexts
+}
+
+/** The texts behind visit messages, by id. Unscoped: the caller has checked the meeting. */
+export async function listTextsByIds(ids: string[]): Promise<Array<Pick<VoipMessage, 'id' | 'conversationId' | 'body' | 'status' | 'deliveredAt' | 'agentUserId'>>> {
+  if (ids.length === 0) {
+    return []
+  }
+  return db
+    .select({
+      id: voipMessages.id,
+      conversationId: voipMessages.conversationId,
+      body: voipMessages.body,
+      status: voipMessages.status,
+      deliveredAt: voipMessages.deliveredAt,
+      agentUserId: voipMessages.agentUserId,
+    })
+    .from(voipMessages)
+    .where(inArray(voipMessages.id, ids))
 }
