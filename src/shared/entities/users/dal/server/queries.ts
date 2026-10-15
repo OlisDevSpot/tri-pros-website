@@ -43,3 +43,15 @@ export async function getUserRoleById(id: string): Promise<DalReturn<UserRole | 
     return row?.role ?? null
   })
 }
+
+/** Names for the people a sheet or conversation mentions, in one read. */
+export async function listUserNames(ids: string[]): Promise<DalReturn<Map<string, { name: string, nickname: string | null }>>> {
+  return dalDbOperation(async () => {
+    const unique = [...new Set(ids)]
+    if (unique.length === 0) {
+      return new Map()
+    }
+    const rows = await db.select({ id: user.id, name: user.name, nickname: user.nickname }).from(user).where(inArray(user.id, unique))
+    return new Map(rows.map(row => [row.id, { name: row.name, nickname: row.nickname }]))
+  })
+}

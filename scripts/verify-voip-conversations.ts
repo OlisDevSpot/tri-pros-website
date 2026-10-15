@@ -5,6 +5,9 @@ import { PgDialect } from 'drizzle-orm/pg-core'
 
 import { filterFor } from '@/shared/dal/server/lib/permissions/core'
 import { defineAbilitiesFor } from '@/shared/domains/permissions/abilities'
+import { formatPhone } from '@/shared/lib/phone'
+import { lineLabel } from '@/shared/modules/voip/conversations/lib/line-label'
+import { textingStatus } from '@/shared/modules/voip/conversations/lib/texting-status'
 import { voipConversationServerSpec } from '@/shared/modules/voip/conversations/server-spec'
 import { voipMessageServerSpec } from '@/shared/modules/voip/messages/server-spec'
 
@@ -46,5 +49,20 @@ assert.ok(agentTextsThroughConversation.sql.includes('"assigned_user_id"'), agen
 assert.ok(dialect.sqlToQuery(filterFor(superAdmin, 'read', voipMessageServerSpec, undefined)).sql.includes('"conversation_id"'))
 // Nobody but a super-admin opens a conversation by hand: no role has the create grant.
 assert.ok(!defineAbilitiesFor({ id: 'u', role: 'dispatcher' }).can('create', 'VoipConversation'))
+
+// Texting state: no phone first, then no conversation to send into, then the last outbound text's failure
+const ok = { hasPhone: true, hasConversation: true, doNotContact: false, lastOutboundFailure: null }
+assert.deepEqual(textingStatus(ok), { ok: true })
+assert.deepEqual(textingStatus({ ...ok, hasPhone: false, hasConversation: false }), { ok: false, reason: 'no_phone' })
+assert.deepEqual(textingStatus({ ...ok, hasConversation: false }), { ok: false, reason: 'no_main_line' })
+assert.deepEqual(textingStatus({ ...ok, doNotContact: true }), { ok: false, reason: 'opted_out' })
+assert.deepEqual(textingStatus({ ...ok, lastOutboundFailure: 'twilio:21610' }), { ok: false, reason: 'opted_out' })
+assert.deepEqual(textingStatus({ ...ok, lastOutboundFailure: 'twilio:30006' }), { ok: false, reason: 'landline' })
+assert.deepEqual(textingStatus({ ...ok, lastOutboundFailure: 'twilio:30003' }), { ok: true })
+
+// A line is named by its label, else its number
+assert.equal(lineLabel({ label: 'Main office', e164: '+15555550100' }), 'Main office')
+assert.equal(lineLabel({ label: null, e164: '+15555550100' }), formatPhone('+15555550100'))
+assert.equal(lineLabel({ label: '  ', e164: '+15555550100' }), formatPhone('+15555550100'))
 
 console.log('✅ voip rules verified')

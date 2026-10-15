@@ -1,10 +1,13 @@
+import type { ScopedContext } from '@/shared/dal/server/types'
 import type { VoipMessage } from '@/shared/db/schema/voip-messages'
 
 import { and, desc, eq, inArray, notInArray } from 'drizzle-orm'
 
+import { permit } from '@/shared/dal/server/lib/permissions/permit'
 import { db } from '@/shared/db'
 import { voipConversations } from '@/shared/db/schema/voip-conversations'
 import { voipMessages } from '@/shared/db/schema/voip-messages'
+import { voipMessageServerSpec } from '@/shared/modules/voip/messages/server-spec'
 
 /** Whether this conversation has ever reached the number: the first text that arrives carries the opt-out line, and a failed send never arrived. */
 export async function hasOutboundInConversation(input: { conversationId: string }): Promise<boolean> {
@@ -87,4 +90,14 @@ export async function listTextsByIds(ids: string[]): Promise<Array<Pick<VoipMess
     })
     .from(voipMessages)
     .where(inArray(voipMessages.id, ids))
+}
+
+/** A conversation's newest texts, newest first. The caller's read rules decide whether its line's texts come back. */
+export async function listConversationTexts(ctx: ScopedContext, input: { conversationId: string, limit: number }): Promise<VoipMessage[]> {
+  return db
+    .select()
+    .from(voipMessages)
+    .where(and(eq(voipMessages.conversationId, input.conversationId), permit(ctx, 'read', voipMessageServerSpec).sql))
+    .orderBy(desc(voipMessages.createdAt))
+    .limit(input.limit)
 }

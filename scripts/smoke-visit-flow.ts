@@ -280,6 +280,20 @@ async function gateChecks(visitId: string, smokeCustomerId: string) {
   const meter = (await listVisitMeters([visitId], new Date())).get(visitId)
   check('G2 the list meter shows the text, the confirmation and the reply waiting', meter != null && meter.texted !== 'not_sent' && meter.texted !== 'failed'
   && meter.confirmed?.via === 'sms_reply' && meter.waitingReply?.text === 'Can we make it 3pm instead?', JSON.stringify(meter ?? null))
+
+  const sheet = await meetingService.conversations.forMeeting(dispatcherCtx, { meetingId: visitId })
+  const summary = sheet.success ? sheet.data.steps.find(step => step.kind === 'visit_summary') : undefined
+  const rep = sheet.success ? sheet.data.steps.find(step => step.kind === 'rep_confirmation') : undefined
+  check('G3 the sheet reads the sequence, the wording, the meter, the conversation and the YES that confirmed it', sheet.success && sheet.data.steps.length === 3 && summary?.state === 'sent' && (summary.sentBody ?? '').length > 0
+  && rep?.overridden === true && sheet.data.conversations[0]?.isMainLine === true && sheet.data.conversations[0].messageCount > 0
+  && sheet.data.meter.waitingReply?.text === 'Can we make it 3pm instead?' && Object.values(sheet.data.replyMatches).filter(match => match === 'matched').length === 1, sheet.success ? JSON.stringify({ summary: summary?.state, repEdited: rep?.overridden, conversations: sheet.data.conversations, waiting: sheet.data.meter.waitingReply, matches: sheet.data.replyMatches }) : JSON.stringify(sheet.error))
+
+  const skipped = await meetingService.conversations.skip(dispatcherCtx, { meetingId: visitId, kind: 'day_before_reminder' })
+  const afterSkip = await meetingService.conversations.forMeeting(dispatcherCtx, { meetingId: visitId })
+  const undone = await meetingService.conversations.unskip(dispatcherCtx, { meetingId: visitId, kind: 'day_before_reminder' })
+  const afterUndo = await meetingService.conversations.forMeeting(dispatcherCtx, { meetingId: visitId })
+  const reminderState = (data: typeof afterSkip) => data.success ? data.data.steps.find(step => step.kind === 'day_before_reminder')?.state : 'error'
+  check('G5 a dispatcher skips the reminder, then undoes it', skipped.success && undone.success && reminderState(afterSkip) === 'skipped' && reminderState(afterUndo) === 'scheduled', `${reminderState(afterSkip)} → ${reminderState(afterUndo)}`)
 }
 
 async function run() {
