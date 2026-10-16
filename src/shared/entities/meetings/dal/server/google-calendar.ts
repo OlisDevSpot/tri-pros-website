@@ -117,6 +117,15 @@ export async function clearMeetingGCalFields(meetingId: string): Promise<void> {
     .where(eq(meetings.id, meetingId))
 }
 
+/** Plain writes, not crud updates: the calendar sync calls these, and a crud update would dispatch another sync. */
+export async function recordHomeownerInviteRefusal(meetingId: string): Promise<void> {
+  await db.update(meetings).set({ homeownerInviteRefusedAt: new Date().toISOString() }).where(eq(meetings.id, meetingId))
+}
+
+export async function clearHomeownerInviteRefusal(meetingId: string): Promise<void> {
+  await db.update(meetings).set({ homeownerInviteRefusedAt: null }).where(and(eq(meetings.id, meetingId), isNotNull(meetings.homeownerInviteRefusedAt)))
+}
+
 export async function clearAllMeetingGCalFields(): Promise<void> {
   await db.update(meetings)
     .set({ gcalEventId: null, gcalEtag: null, gcalSyncedAt: null })
