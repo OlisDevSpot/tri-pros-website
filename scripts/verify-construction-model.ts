@@ -69,17 +69,24 @@ for (const [id, partId] of Object.entries(livingSpaceFacePart)) {
   assert.equal(ASSEMBLIES[id as keyof typeof livingSpaceFacePart].parts[0]?.id, partId, `${id}: first part faces the living space`)
 }
 for (const id of ASSEMBLY_IDS) {
-  if (ASSEMBLIES[id].energyMode === 'thermal')
+  if (ASSEMBLIES[id].modes.summer === 'thermal')
     assert.ok(id in livingSpaceFacePart, `${id}: thermal assembly has a pinned living-space face`)
 }
+for (const id of ASSEMBLY_IDS) {
+  assert.ok(Object.keys(ASSEMBLIES[id].modes).length > 0, `${id}: carries at least one mode`)
+}
+assert.equal(ASSEMBLIES['roof-attic'].modes.rain, 'water', 'the roof sheds rain')
+assert.equal(ASSEMBLIES['yard-ground'].modes.rain, 'water', 'the yard takes rain')
+assert.equal(ASSEMBLIES['roof-attic'].readings?.outerGroup, 'roof', 'the roof group lies outside the attic air')
+assert.deepEqual(ASSEMBLIES['roof-attic'].parts.filter(part => part.edge).map(part => part.id).sort(), ['drip-edge', 'gutter'], 'the edge fittings collect shed water')
 assert.equal(ASSEMBLIES['yard-ground'].parts.find(part => part.id === 'irrigation')?.materials['line-and-heads']?.water?.demand, undefined, 'irrigation supplies; the surface sets demand')
 
-assert.equal(ASSEMBLIES['crawl-space'].appliesTo?.({ yearBuilt: null, roofType: null, foundationType: 'slab', hvacType: null, insulationLevel: null }), false, 'no crawl space on a slab')
-assert.equal(ASSEMBLIES['crawl-space'].appliesTo?.({ yearBuilt: null, roofType: null, foundationType: 'raised', hvacType: null, insulationLevel: null }), true, 'a crawl space on a raised foundation')
+assert.equal(ASSEMBLIES['crawl-space'].appliesTo?.({ yearBuilt: null, roofType: null, foundationType: 'slab', hvacType: null, insulationLevel: null, windowsType: null, hvacComponents: null }), false, 'no crawl space on a slab')
+assert.equal(ASSEMBLIES['crawl-space'].appliesTo?.({ yearBuilt: null, roofType: null, foundationType: 'raised', hvacType: null, insulationLevel: null, windowsType: null, hvacComponents: null }), true, 'a crawl space on a raised foundation')
 assert.deepEqual([...ASSEMBLIES['crawl-space'].trades].sort(), ['attic-and-basement', 'foundation-and-crawl-space'], 'the crawl space belongs to attic and basement and to foundation and crawl space, raised foundations only')
 
 const roofAttic = ASSEMBLIES['roof-attic']
-const profile = (patch: Partial<PropertyProfile>): PropertyProfile => ({ yearBuilt: '1950-1978', roofType: 'shingle', foundationType: 'slab', hvacType: 'central', insulationLevel: 'low', ...patch })
+const profile = (patch: Partial<PropertyProfile>): PropertyProfile => ({ yearBuilt: '1950-1978', roofType: 'shingle', foundationType: 'slab', hvacType: 'central', insulationLevel: 'low', windowsType: null, hvacComponents: null, ...patch })
 
 // Basis: "recorded" only when every input was recorded and draws exactly.
 for (const roofType of [...roofTypes, null]) {
@@ -163,7 +170,7 @@ for (const id of ASSEMBLY_IDS) {
   for (const view of ['existing', 'proposed'] as const) {
     const parts = resolveAssembly(ASSEMBLIES[id], { existing: neutralExisting(id), proposedScopeIds: [], view })
     assert.ok(parts.length > 0 && parts.every(part => part.label && part.detail), `${id}/${view} resolves with wording`)
-    const profiles = ASSEMBLIES[id].energyMode === 'thermal'
+    const profiles = ASSEMBLIES[id].modes.summer === 'thermal'
       ? [relativeHeatFlow(parts, 'summer'), relativeHeatFlow(parts, 'winter')]
       : [relativeWaterFlow(parts)]
     for (const profile of profiles) {
@@ -173,7 +180,7 @@ for (const id of ASSEMBLY_IDS) {
         assert.ok(index === 0 || flow <= profile.boundaries[index - 1] + 1e-12, `${id}/${view}: flow never grows along the walk`)
       })
     }
-    if (ASSEMBLIES[id].energyMode === 'thermal') {
+    if (ASSEMBLIES[id].modes.summer === 'thermal') {
       const summer = profiles[0]
       assert.ok(Math.abs(summer.boundaries[0] - (1 - summer.reflected)) < 1e-12, `${id}/${view}: first boundary is what the surface lets in`)
     }

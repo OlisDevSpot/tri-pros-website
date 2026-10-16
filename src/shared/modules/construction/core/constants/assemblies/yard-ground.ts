@@ -3,7 +3,7 @@ import type { Assembly } from '@/shared/modules/construction/core/types'
 export const YARD_GROUND = {
   id: 'yard-ground',
   trades: ['dryscaping'],
-  energyMode: 'water',
+  modes: { summer: 'water', rain: 'water' },
   parts: [
     { id: 'native-soil', group: 'ground', role: 'structure', materials: { earth: { copy: { label: 'Native soil', detail: 'The ground under the yard.' }, water: { passThrough: 1 } } } },
     { id: 'irrigation', group: 'ground', role: 'irrigate', absentCopy: { label: 'No sprinklers', detail: 'Nothing to water, nothing to leak.' }, materials: { 'line-and-heads': { copy: { label: 'Sprinkler line and heads', detail: 'Buried pipe and heads that water the lawn, and leak and break as they age.' } } } },

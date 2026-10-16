@@ -3,7 +3,8 @@ import type { Assembly } from '@/shared/modules/construction/core/types'
 export const ROOF_ATTIC = {
   id: 'roof-attic',
   trades: ['roof-and-gutters', 'attic-and-basement'],
-  energyMode: 'thermal',
+  modes: { summer: 'thermal', winter: 'thermal', rain: 'water' },
+  readings: { outerGroup: 'roof' },
   forms: ['pitched', 'low-slope'],
   parts: [
     { id: 'ceiling', group: 'attic', role: 'structure', materials: {
@@ -38,7 +39,7 @@ export const ROOF_ATTIC = {
       felt: { copy: { label: 'Felt paper', detail: 'Dries out, cracks and tears after years in an attic that bakes every summer.' }, thermal: { rValue: 0.06 } },
       synthetic: { copy: { label: 'Synthetic underlayment', detail: 'A second waterproof skin that will not tear, wrinkle or rot.' }, thermal: { rValue: 0.06 } },
     } },
-    { id: 'drip-edge', group: 'roof', role: 'shed-water', absentCopy: { label: 'No drip edge', detail: 'Water curls under the roof edge and rots the fascia from behind.' }, materials: {
+    { id: 'drip-edge', group: 'roof', role: 'shed-water', edge: true, absentCopy: { label: 'No drip edge', detail: 'Water curls under the roof edge and rots the fascia from behind.' }, materials: {
       metal: { copy: { label: 'Metal drip edge', detail: 'Carries water past the fascia instead of letting it wick into the wood.' } },
     } },
     { id: 'covering', group: 'roof', role: 'surface', materials: {
@@ -60,7 +61,7 @@ export const ROOF_ATTIC = {
     { id: 'ridge-vent', group: 'roof', role: 'ventilate', forms: ['pitched'], absentCopy: { label: 'No ridge vent', detail: 'Hot air pools at the top of the attic with nowhere to go.' }, materials: {
       vent: { copy: { label: 'Ridge vent', detail: 'Lets trapped attic heat escape at the peak, all along the roof.' } },
     } },
-    { id: 'gutter', group: 'roof', role: 'shed-water', absentCopy: { label: 'No gutters', detail: 'Roof water pours down the walls and pools at the foundation.' }, materials: {
+    { id: 'gutter', group: 'roof', role: 'shed-water', edge: true, absentCopy: { label: 'No gutters', detail: 'Roof water pours down the walls and pools at the foundation.' }, materials: {
       aluminum: { copy: { label: 'Gutters', detail: 'Seamless gutters that carry roof water away from the house.' }, conditionCopy: {
         worn: { label: 'Old gutters', detail: 'Sagging runs and leaking seams spill water where it does damage.' },
       } },

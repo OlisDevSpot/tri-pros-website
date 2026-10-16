@@ -2,7 +2,7 @@ import type { YearBuiltRange } from '@/shared/constants/enums/customers'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { BillCutAddOnId } from '@/shared/modules/construction/core/constants/bill-cut-add-ons'
 import type { CutMode } from '@/shared/modules/construction/core/constants/cut-modes'
-import type { FoundationType, HVACType, InsulationLevel, RoofType } from '@/shared/modules/construction/core/constants/enums'
+import type { FoundationType, HVACComponent, HVACType, InsulationLevel, RoofType, WindowsType } from '@/shared/modules/construction/core/constants/enums'
 import type { TradeSlug } from '@/shared/modules/construction/core/constants/trade-slugs'
 
 export type CutSource = TradeSlug | BillCutAddOnId
@@ -32,12 +32,15 @@ export interface PropertyProfile {
   foundationType: FoundationType | null
   hvacType: HVACType | null
   insulationLevel: InsulationLevel | null
+  windowsType: WindowsType | null
+  hvacComponents: HVACComponent | null
 }
 
 export type Basis = 'recorded' | 'era-typical' | 'typical'
 export type PartCondition = 'retained' | 'worn' | 'absent' | 'installed'
 export type PartRole = 'structure' | 'shed-water' | 'reflect' | 'insulate' | 'seal' | 'ventilate' | 'surface' | 'irrigate' | 'equipment'
 export type EnergyMode = 'thermal' | 'water'
+export type Weather = 'summer' | 'winter' | 'rain'
 export type Season = 'summer' | 'winter'
 
 export interface PartCopy {
@@ -61,12 +64,16 @@ export interface PartDefinition {
   forms?: readonly string[]
   materials: Readonly<Record<string, PartMaterialDefinition>>
   absentCopy?: PartCopy
+  // Collects shed water at the roof's edge instead of sitting in the rain path.
+  edge?: true
 }
 
 export interface Assembly {
   id: AssemblyId
   trades: readonly TradeSlug[]
-  energyMode: EnergyMode
+  modes: Partial<Record<Weather, EnergyMode>>
+  // Parts in outerGroup lie between outside and the cavity air; the rest lie between the cavity and inside.
+  readings?: { outerGroup: string }
   appliesTo?: (property: PropertyProfile) => boolean
   forms?: readonly string[]
   parts: readonly PartDefinition[]

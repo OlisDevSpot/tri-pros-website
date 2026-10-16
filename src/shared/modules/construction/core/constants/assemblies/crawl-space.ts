@@ -3,7 +3,7 @@ import type { Assembly } from '@/shared/modules/construction/core/types'
 export const CRAWL_SPACE = {
   id: 'crawl-space',
   trades: ['attic-and-basement', 'foundation-and-crawl-space'],
-  energyMode: 'thermal',
+  modes: { summer: 'thermal', winter: 'thermal' },
   appliesTo: property => property.foundationType === 'raised',
   parts: [
     { id: 'subfloor', group: 'floor', role: 'structure', materials: { plywood: { copy: { label: 'Subfloor', detail: 'The sheathing the finished floor sits on.' }, thermal: { rValue: 0.6 } } } },
