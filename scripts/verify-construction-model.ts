@@ -93,7 +93,7 @@ for (const roofType of [...roofTypes, null]) {
   for (const yearBuilt of [...yearBuiltRanges, null]) {
     for (const insulationLevel of [...insulationLevels, null]) {
       const existing = inferRoofAtticExistingConditions(profile({ roofType, yearBuilt, insulationLevel }))
-      const exact = roofType === 'shingle' || roofType === 'tile' || roofType === 'flat'
+      const exact = roofType === 'shingle' || roofType === 'tile' || roofType === 'flat' || roofType === 'woodshake'
       const expected = yearBuilt === null ? 'typical' : exact && insulationLevel !== null ? 'recorded' : 'era-typical'
       assert.equal(existing.basis, expected, `basis for ${roofType}/${yearBuilt}/${insulationLevel}`)
       const coveringForms = roofAttic.parts.find(part => part.id === 'covering')!.materials[existing.parts.covering.material!]!.forms as readonly string[] | undefined
@@ -110,7 +110,10 @@ assert.equal(inferRoofAtticExistingConditions(profile({ roofType: 'flat' })).for
 assert.equal(inferRoofAtticExistingConditions(profile({ roofType: 'flat' })).parts.covering.material, 'membrane')
 assert.equal(inferRoofAtticExistingConditions(profile({ roofType: 'tile' })).parts.covering.material, 'tile')
 assert.equal(inferRoofAtticExistingConditions(profile({ roofType: 'metal' })).parts.covering.material, 'shingle', 'nearest drawing')
-assert.equal(inferRoofAtticExistingConditions(profile({ roofType: 'woodshake' })).parts.deck.material, 'spaced-boards', 'shakes sit on spaced boards')
+const shakeHome = inferRoofAtticExistingConditions(profile({ roofType: 'woodshake' }))
+assert.equal(shakeHome.parts.covering.material, 'wood-shake', 'shakes draw as themselves')
+assert.equal(shakeHome.parts.deck.material, 'spaced-boards', 'shakes sit on spaced boards')
+assert.equal(shakeHome.basis, 'recorded', 'a recorded wood-shake profile is exact')
 assert.equal(inferRoofAtticExistingConditions(profile({ insulationLevel: 'medium' })).parts['attic-insulation'].material, 'batts-r19')
 assert.equal(inferRoofAtticExistingConditions(profile({ insulationLevel: null, yearBuilt: 'Post-2014' })).parts['attic-insulation'].material, 'batts-r30', 'era fallback')
 
@@ -121,6 +124,24 @@ for (const yearBuilt of yearBuiltRanges) {
     assert.equal(deck, roofType === 'woodshake' ? 'spaced-boards' : 'plywood', `deck for ${roofType}/${yearBuilt}`)
   }
 }
+
+// A low-slope roof with no recorded insulation draws no batts; a recorded level still does.
+assert.equal(inferRoofAtticExistingConditions(profile({ roofType: 'flat', insulationLevel: null })).parts['attic-insulation'].material, null, 'no era guess under a flat roof')
+assert.equal(inferRoofAtticExistingConditions(profile({ roofType: 'flat', insulationLevel: null })).parts['attic-insulation'].condition, 'absent')
+assert.equal(inferRoofAtticExistingConditions(profile({ roofType: 'flat', insulationLevel: 'low' })).parts['attic-insulation'].material, 'batts-r11')
+
+// A new covering that cannot be fastened to spaced boards brings its solid deck.
+const TEAR_OFF = 'bd60ca1b-548b-821d-bd96-011624aa0fbb'
+for (const roofType of roofTypes) {
+  const parts = resolveAssembly(roofAttic, { existing: inferRoofAtticExistingConditions(profile({ roofType })), proposedScopeIds: [TEAR_OFF], view: 'proposed' })
+  const covering = parts.find(part => part.id === 'covering')!.material
+  const deck = parts.find(part => part.id === 'deck')!.material
+  assert.ok(!(['shingle', 'cool-shingle', 'tile'].includes(covering!) && deck === 'spaced-boards'), `tear-off on ${roofType} never leaves a covering on spaced boards`)
+}
+const shakeTearOff = resolveAssembly(roofAttic, { existing: shakeHome, proposedScopeIds: [TEAR_OFF], view: 'proposed' }).find(part => part.id === 'deck')!
+assert.equal(shakeTearOff.material, 'plywood')
+assert.equal(shakeTearOff.condition, 'installed')
+assert.equal(shakeTearOff.label, 'New solid decking, needed for the new roof')
 
 // A low-slope roof has no ridge vent part at all.
 const flat = inferRoofAtticExistingConditions(profile({ roofType: 'flat' }))

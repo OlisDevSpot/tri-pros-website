@@ -55,6 +55,8 @@ export interface PartMaterialDefinition {
   forms?: readonly string[]
   thermal?: { rValue?: number, reflectance?: number }
   water?: { demand?: number, passThrough?: number }
+  // Installing this material also installs `with` on `part` when that part currently holds one of `replaces`.
+  needsBase?: { part: string, replaces: readonly string[], with: string, copy: PartCopy }
 }
 
 export interface PartDefinition {

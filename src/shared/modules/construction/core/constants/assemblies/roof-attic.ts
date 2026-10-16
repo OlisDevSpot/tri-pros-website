@@ -1,5 +1,12 @@
 import type { Assembly } from '@/shared/modules/construction/core/types'
 
+const SOLID_DECK = {
+  part: 'deck',
+  replaces: ['spaced-boards'],
+  with: 'plywood',
+  copy: { label: 'New solid decking, needed for the new roof', detail: 'Shingles and tile cannot be fastened to spaced boards, so solid decking goes down first.' },
+} as const
+
 export const ROOF_ATTIC = {
   id: 'roof-attic',
   trades: ['roof-and-gutters', 'attic-and-basement'],
@@ -46,12 +53,16 @@ export const ROOF_ATTIC = {
       'shingle': { copy: { label: 'Shingles', detail: 'Asphalt shingles.' }, conditionCopy: {
         worn: { label: 'Worn shingles', detail: 'Granules wash off and tabs lift. The next storm finds every gap.' },
         installed: { label: 'Architectural shingles', detail: 'Thicker, wind-rated shingles laid in a staggered pattern.' },
-      }, thermal: { rValue: 0.44, reflectance: 0.1 }, forms: ['pitched'] },
-      'cool-shingle': { copy: { label: 'Cool-roof shingles', detail: 'Shingles made to reflect the sun, so the deck under them stays cooler.' }, thermal: { rValue: 0.44, reflectance: 0.3 }, forms: ['pitched'] },
+      }, thermal: { rValue: 0.44, reflectance: 0.1 }, forms: ['pitched'], needsBase: SOLID_DECK },
+      'cool-shingle': { copy: { label: 'Cool-roof shingles', detail: 'Shingles made to reflect the sun, so the deck under them stays cooler.' }, thermal: { rValue: 0.44, reflectance: 0.3 }, forms: ['pitched'], needsBase: SOLID_DECK },
       'tile': { copy: { label: 'Tile', detail: 'Clay or concrete tile.' }, conditionCopy: {
         worn: { label: 'Aging tile', detail: 'Tile sheds most water, but the paper under it does the real work and wears out first.' },
         installed: { label: 'Tile re-laid on new battens', detail: 'Tile lifted, sorted and reset over a new waterproof layer.' },
-      }, thermal: { rValue: 0.05, reflectance: 0.25 }, forms: ['pitched'] },
+      }, thermal: { rValue: 0.05, reflectance: 0.25 }, forms: ['pitched'], needsBase: SOLID_DECK },
+      // Working numbers, sourced before release.
+      'wood-shake': { copy: { label: 'Wood shakes', detail: 'Split cedar shakes laid in overlapping courses.' }, conditionCopy: {
+        worn: { label: 'Dried, split shakes', detail: 'They curl, split and catch embers; many insurers will not cover them.' },
+      }, thermal: { rValue: 0.97, reflectance: 0.1 }, forms: ['pitched'] },
       'membrane': { copy: { label: 'Flat-roof membrane', detail: 'A rolled or built-up surface on a low-slope roof.' }, conditionCopy: {
         worn: { label: 'Worn flat roof', detail: 'Blisters and open seams let water sit and find its way in.' },
         installed: { label: 'New flat-roof membrane', detail: 'A fresh sealed surface that sheds water across the whole low-slope roof.' },

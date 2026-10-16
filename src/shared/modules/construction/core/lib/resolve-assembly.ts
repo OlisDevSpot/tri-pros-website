@@ -16,6 +16,23 @@ function copyFor(part: PartDefinition, material: string | null, condition: Resol
   return definition.conditionCopy?.[condition] ?? definition.copy
 }
 
+// Runs on the final installed materials so a later swap of an install cannot dodge it. Mutates `installed` and returns the wording for the parts it overrode.
+function installBases(assembly: Assembly, existing: ExistingConditions, installed: Map<string, string>): Map<string, PartCopy> {
+  const copies = new Map<string, PartCopy>()
+  for (const [partId, materialId] of [...installed]) {
+    const needsBase = assembly.parts.find(part => part.id === partId)?.materials[materialId]?.needsBase
+    if (!needsBase) {
+      continue
+    }
+    const current = installed.get(needsBase.part) ?? existing.parts[needsBase.part]?.material ?? null
+    if (current !== null && needsBase.replaces.includes(current)) {
+      installed.set(needsBase.part, needsBase.with)
+      copies.set(needsBase.part, needsBase.copy)
+    }
+  }
+  return copies
+}
+
 // One resolver for every assembly: parts, forms and copy are data, so a new assembly never adds a branch here.
 export function resolveAssembly(assembly: Assembly, { existing, proposedScopeIds, view }: ResolveInput, installs: Partial<Record<string, ScopeInstall>> = SCOPE_INSTALLS): ResolvedPart[] {
   const installed = new Map<string, string>()
@@ -42,6 +59,8 @@ export function resolveAssembly(assembly: Assembly, { existing, proposedScopeIds
     }
   }
 
+  const baseCopy = installBases(assembly, existing, installed)
+
   // Skipped on purpose, never thrown: a part the current form lacks (a ridge vent on a flat roof), and a material that cannot be built on the home's form (torch-down on a pitched home with a flat section). The existing part stays as it is.
   return assembly.parts
     .filter(part => !part.forms || (existing.form !== null && part.forms.includes(existing.form)))
@@ -49,7 +68,7 @@ export function resolveAssembly(assembly: Assembly, { existing, proposedScopeIds
       const installedMaterial = installed.get(part.id)
       const material = installedMaterial ?? existing.parts[part.id]?.material ?? null
       const condition = installedMaterial ? 'installed' : existing.parts[part.id]?.condition ?? 'absent'
-      const copy = copyFor(part, material, condition)
+      const copy = baseCopy.get(part.id) ?? copyFor(part, material, condition)
       const definition = material === null ? null : part.materials[material]
       return {
         id: part.id,
