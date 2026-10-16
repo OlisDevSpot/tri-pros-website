@@ -25,10 +25,13 @@ export function useEased<T extends EasedValue>(target: T, apply: (value: T) => v
   })
 
   const targetKey = typeof target === 'number' ? String(target) : target.join(',')
+  const prevKey = useRef(targetKey)
   useEffect(() => {
-    if (latestSeed.current) {
+    // Keyed rather than a first-run flag: StrictMode runs this effect twice on mount, and a mount must open framed, not glide.
+    if (latestSeed.current && prevKey.current !== targetKey) {
       current.current = latestSeed.current()
     }
+    prevKey.current = targetKey
     resting.current = true
     settled.current = false
     invalidate()
