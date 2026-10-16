@@ -48,6 +48,8 @@ export interface PartCopy {
 export interface PartMaterialDefinition {
   copy: PartCopy
   conditionCopy?: Partial<Record<PartCondition, PartCopy>>
+  // Forms this material can be built on; absent means any.
+  forms?: readonly string[]
   thermal?: { rValue?: number, reflectance?: number }
   water?: { demand?: number, passThrough?: number }
 }

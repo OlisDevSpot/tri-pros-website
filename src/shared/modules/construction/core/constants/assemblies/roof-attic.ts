@@ -45,16 +45,16 @@ export const ROOF_ATTIC = {
       'shingle': { copy: { label: 'Shingles', detail: 'Asphalt shingles.' }, conditionCopy: {
         worn: { label: 'Worn shingles', detail: 'Granules wash off and tabs lift. The next storm finds every gap.' },
         installed: { label: 'Architectural shingles', detail: 'Thicker, wind-rated shingles laid in a staggered pattern.' },
-      }, thermal: { rValue: 0.44, reflectance: 0.1 } },
-      'cool-shingle': { copy: { label: 'Cool-roof shingles', detail: 'Shingles made to reflect the sun, so the deck under them stays cooler.' }, thermal: { rValue: 0.44, reflectance: 0.3 } },
+      }, thermal: { rValue: 0.44, reflectance: 0.1 }, forms: ['pitched'] },
+      'cool-shingle': { copy: { label: 'Cool-roof shingles', detail: 'Shingles made to reflect the sun, so the deck under them stays cooler.' }, thermal: { rValue: 0.44, reflectance: 0.3 }, forms: ['pitched'] },
       'tile': { copy: { label: 'Tile', detail: 'Clay or concrete tile.' }, conditionCopy: {
         worn: { label: 'Aging tile', detail: 'Tile sheds most water, but the paper under it does the real work and wears out first.' },
         installed: { label: 'Tile re-laid on new battens', detail: 'Tile lifted, sorted and reset over a new waterproof layer.' },
-      }, thermal: { rValue: 0.05, reflectance: 0.25 } },
+      }, thermal: { rValue: 0.05, reflectance: 0.25 }, forms: ['pitched'] },
       'membrane': { copy: { label: 'Flat-roof membrane', detail: 'A rolled or built-up surface on a low-slope roof.' }, conditionCopy: {
         worn: { label: 'Worn flat roof', detail: 'Blisters and open seams let water sit and find its way in.' },
-      }, thermal: { rValue: 0.3, reflectance: 0.1 } },
-      'cool-membrane': { copy: { label: 'Cool flat roof', detail: 'A bright reflective membrane that turns back most of the sun.' }, thermal: { rValue: 0.3, reflectance: 0.75 } },
+      }, thermal: { rValue: 0.3, reflectance: 0.1 }, forms: ['low-slope'] },
+      'cool-membrane': { copy: { label: 'Cool flat roof', detail: 'A bright reflective membrane that turns back most of the sun.' }, thermal: { rValue: 0.3, reflectance: 0.75 }, forms: ['low-slope'] },
     } },
     { id: 'ridge-vent', group: 'roof', role: 'ventilate', forms: ['pitched'], absentCopy: { label: 'No ridge vent', detail: 'Hot air pools at the top of the attic with nowhere to go.' }, materials: {
       vent: { copy: { label: 'Ridge vent', detail: 'Lets trapped attic heat escape at the peak, all along the roof.' } },

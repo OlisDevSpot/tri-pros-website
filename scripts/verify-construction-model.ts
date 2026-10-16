@@ -61,6 +61,8 @@ for (const roofType of [...roofTypes, null]) {
       const exact = roofType === 'shingle' || roofType === 'tile' || roofType === 'flat'
       const expected = yearBuilt === null ? 'typical' : exact && insulationLevel !== null ? 'recorded' : 'era-typical'
       assert.equal(existing.basis, expected, `basis for ${roofType}/${yearBuilt}/${insulationLevel}`)
+      const coveringForms = roofAttic.parts.find(part => part.id === 'covering')!.materials[existing.parts.covering.material!]!.forms as readonly string[] | undefined
+      assert.ok(!coveringForms || coveringForms.includes(existing.form!), `inferred covering fits its form for ${roofType}`)
       for (const part of resolveAssembly(roofAttic, { existing, proposedScopeIds: [], view: 'existing' })) {
         assert.ok(part.label && part.detail, `${roofType}/${yearBuilt}/${insulationLevel}: ${part.id} has wording`)
       }
@@ -76,6 +78,14 @@ assert.equal(inferRoofAtticExistingConditions(profile({ roofType: 'metal' })).pa
 assert.equal(inferRoofAtticExistingConditions(profile({ roofType: 'woodshake' })).parts.deck.material, 'spaced-boards', 'shakes sit on spaced boards')
 assert.equal(inferRoofAtticExistingConditions(profile({ insulationLevel: 'medium' })).parts['attic-insulation'].material, 'batts-r19')
 assert.equal(inferRoofAtticExistingConditions(profile({ insulationLevel: null, yearBuilt: 'Post-2014' })).parts['attic-insulation'].material, 'batts-r30', 'era fallback')
+
+// Spaced boards only ever sit under wood shakes.
+for (const yearBuilt of yearBuiltRanges) {
+  for (const roofType of roofTypes) {
+    const deck = inferRoofAtticExistingConditions(profile({ roofType, yearBuilt })).parts.deck.material
+    assert.equal(deck, roofType === 'woodshake' ? 'spaced-boards' : 'plywood', `deck for ${roofType}/${yearBuilt}`)
+  }
+}
 
 // A low-slope roof has no ridge vent part at all.
 const flat = inferRoofAtticExistingConditions(profile({ roofType: 'flat' }))
@@ -98,6 +108,17 @@ assert.equal(resolveAssembly(roofAttic, { existing, proposedScopeIds: ['scope-re
 assert.equal(proposed.find(part => part.id === 'ice-and-water')!.label, 'Self-sealing eave membrane')
 assert.equal(resolveAssembly(roofAttic, { existing, proposedScopeIds: [], view: 'existing' }).find(part => part.id === 'ice-and-water')!.label, 'No eave membrane', 'absent copy')
 assert.equal(covering.thermal?.reflectance, 0.3)
+
+// Install data fails loudly; an unknown scope id is a no-op.
+const installView = (installs: Partial<Record<string, ScopeInstall>>, form: ExistingConditions) => resolveAssembly(roofAttic, { existing: form, proposedScopeIds: ['s'], view: 'proposed' }, installs)
+const onlyInstall = (part: string, material: string): Partial<Record<string, ScopeInstall>> => ({ s: { assembly: 'roof-attic', installs: [{ part, material }] } })
+assert.throws(() => installView(onlyInstall('covering', 'shingle'), flat), /covering.*shingle.*low-slope/, 'shingle on a low-slope roof')
+assert.throws(() => installView(onlyInstall('covering', 'membrane'), existing), /covering.*membrane.*pitched/, 'membrane on a pitched roof')
+assert.equal(installView(onlyInstall('covering', 'membrane'), flat).find(part => part.id === 'covering')!.material, 'membrane')
+assert.equal(installView(onlyInstall('covering', 'tile'), existing).find(part => part.id === 'covering')!.condition, 'installed')
+assert.throws(() => installView(onlyInstall('chimney', 'brick'), existing), /s.*chimney/, 'unknown part')
+assert.throws(() => installView(onlyInstall('covering', 'slate'), existing), /s.*slate.*covering/, 'unknown material')
+assert.deepEqual(resolveAssembly(roofAttic, { existing, proposedScopeIds: ['nope'], view: 'proposed' }, {}), resolveAssembly(roofAttic, { existing, proposedScopeIds: [], view: 'proposed' }, {}), 'unknown scope id is a no-op')
 
 // Every assembly resolves both views with no assembly-specific branch.
 function neutralExisting(id: keyof typeof ASSEMBLIES): ExistingConditions {

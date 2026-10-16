@@ -1,16 +1,7 @@
-import type { InsulationLevel, RoofType } from '@/shared/modules/construction/core/constants/enums'
 import type { Basis, ExistingConditions, PropertyProfile } from '@/shared/modules/construction/core/types'
 
 import { ERA_FALLBACK, INSULATION_BY_ERA } from '@/shared/modules/construction/core/constants/era-defaults'
-
-const BATTS_BY_LEVEL = { low: 'batts-r11', medium: 'batts-r19', high: 'batts-r30' } as const satisfies Record<InsulationLevel, string>
-
-// Metal and wood shake have no drawing yet, so they draw as the nearest covering and the basis drops to era-typical.
-const COVERING_BY_ROOF = { shingle: 'shingle', tile: 'tile', flat: 'membrane', metal: 'shingle', woodshake: 'shingle' } as const satisfies Record<RoofType, string>
-const EXACT_ROOFS: readonly RoofType[] = ['shingle', 'tile', 'flat']
-
-// Drip edge became standard practice in the late 1970s.
-const ERAS_WITH_DRIP_EDGE = new Set(['1978-1998', '1998-2014', 'Post-2014'])
+import { BATTS_BY_LEVEL, COVERING_BY_ROOF, ERAS_WITH_DRIP_EDGE, EXACT_ROOFS } from '@/shared/modules/construction/core/constants/roof-attic-inference'
 
 function basisFor(property: PropertyProfile): Basis {
   if (property.yearBuilt === null) {
@@ -24,7 +15,7 @@ export function inferRoofAtticExistingConditions(property: PropertyProfile): Exi
   const era = property.yearBuilt ?? ERA_FALLBACK
   const roofType = property.roofType ?? 'shingle'
   const level = property.insulationLevel ?? INSULATION_BY_ERA[era]
-  const deck = era === 'Pre-1950' || roofType === 'woodshake' ? 'spaced-boards' : 'plywood'
+  const deck = roofType === 'woodshake' ? 'spaced-boards' : 'plywood'
 
   return {
     form: roofType === 'flat' ? 'low-slope' : 'pitched',

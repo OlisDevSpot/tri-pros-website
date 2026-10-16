@@ -26,11 +26,23 @@ export function resolveAssembly(assembly: Assembly, { existing, proposedScopeIds
         continue
       }
       for (const { part, material } of entry.installs) {
+        const definition = assembly.parts.find(candidate => candidate.id === part)
+        if (!definition) {
+          throw new Error(`Scope ${scopeId} installs part "${part}", which assembly ${assembly.id} does not have`)
+        }
+        const materialDefinition = definition.materials[material]
+        if (!materialDefinition) {
+          throw new Error(`Scope ${scopeId} installs material "${material}" on part "${part}", which does not offer it`)
+        }
+        if (materialDefinition.forms && (existing.form === null || !materialDefinition.forms.includes(existing.form))) {
+          throw new Error(`Scope ${scopeId} installs ${part} material "${material}", which cannot be built on a ${existing.form ?? 'unknown'} form`)
+        }
         installed.set(part, material)
       }
     }
   }
 
+  // A part the current form lacks (a ridge vent on a flat roof) is skipped on purpose, along with any install aimed at it.
   return assembly.parts
     .filter(part => !part.forms || (existing.form !== null && part.forms.includes(existing.form)))
     .map((part) => {
