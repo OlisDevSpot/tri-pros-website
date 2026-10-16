@@ -1,6 +1,7 @@
 import type { DalReturn, ScopedContext } from '@/shared/dal/server/types'
 import type { MeetingMessage } from '@/shared/db/schema/meeting-messages'
 import type { PausableVisitMessageKind, VisitInviteResult, VisitMessageTemplateKey } from '@/shared/modules/meetings/conversations/constants/kinds'
+import type { VisitTextOutcome } from '@/shared/modules/meetings/conversations/lib/deliver-visit-text'
 import type { VisitMessageRunReport } from '@/shared/modules/meetings/conversations/lib/run-automatic-kind'
 import type { VisitMessageStep, VisitSheetData } from '@/shared/modules/meetings/conversations/types'
 import type { MessagingInboundWebhookPayload } from '@/shared/services/providers/twilio/schemas/messaging'
@@ -25,8 +26,10 @@ import { loadVisitPlan } from '@/shared/modules/meetings/conversations/dal/serve
 import { comingUpFrom } from '@/shared/modules/meetings/conversations/lib/coming-up-from'
 import { deliverVisitText } from '@/shared/modules/meetings/conversations/lib/deliver-visit-text'
 import { displayFirstName } from '@/shared/modules/meetings/conversations/lib/display-first-name'
+import { finishVisitMessage } from '@/shared/modules/meetings/conversations/lib/finish-visit-message'
 import { isVisitMessageEligible } from '@/shared/modules/meetings/conversations/lib/is-visit-message-eligible'
 import { matchReplyKeyword } from '@/shared/modules/meetings/conversations/lib/match-reply-keyword'
+import { recordVisitTextFailure } from '@/shared/modules/meetings/conversations/lib/record-visit-text-failure'
 import { replyMatchesFrom } from '@/shared/modules/meetings/conversations/lib/reply-matches-from'
 import { resolveVisitRecipients } from '@/shared/modules/meetings/conversations/lib/resolve-visit-recipients'
 import { runAutomaticKind } from '@/shared/modules/meetings/conversations/lib/run-automatic-kind'
@@ -83,17 +86,7 @@ export const meetingConversationService = {
       if (!message) {
         return { meetingMessageId: null }
       }
-      dalVerifySuccess(await meetingMessageCrud.update(ctx, { id: message.id, data: { status: 'failed', reason: null } }))
-      if (message.kind === 'visit_summary') {
-        const context = await getVisitMessageContext(message.meetingId)
-        if (context) {
-          await notificationService.notifyVisitTextFailed({
-            meetingId: message.meetingId,
-            customerName: context.customer?.name ?? 'the homeowner',
-            scheduledFor: context.meeting.scheduledFor,
-          })
-        }
-      }
+      await recordVisitTextFailure(ctx, message)
       return { meetingMessageId: message.id }
     })
   },
@@ -146,22 +139,28 @@ export const meetingConversationService = {
       if (!conversation) {
         throw new ThrowableDalError({ type: 'precondition-failed', reason: 'This visit has no main-line conversation.' })
       }
-      const text = await deliverVisitText(ctx, {
-        context,
-        conversationId: conversation.conversationId,
-        templateKey: 'visit_summary',
-        bodies: await getTemplateBodies(),
-        mediaUrl: [publicUrl('/api/company/vcard')],
-        agentUserId: ctx.actor.userId,
-      })
-      const sms = dalVerifySuccess(await meetingMessageCrud.create(ctx, {
+      const pending = dalVerifySuccess(await meetingMessageCrud.create(ctx, {
         meetingConversationId: conversation.meetingConversationId,
         kind: 'visit_summary',
         forScheduledFor: meeting.scheduledFor,
-        status: text.status,
-        reason: text.reason,
-        voipMessageId: text.voipMessageId,
+        status: 'pending',
       }))
+      let text: VisitTextOutcome
+      try {
+        text = await deliverVisitText(ctx, {
+          context,
+          conversationId: conversation.conversationId,
+          templateKey: 'visit_summary',
+          bodies: await getTemplateBodies(),
+          mediaUrl: [publicUrl('/api/company/vcard')],
+          agentUserId: ctx.actor.userId,
+        })
+      }
+      catch (error) {
+        dalVerifySuccess(await meetingMessageCrud.update(ctx, { id: pending.id, data: { status: 'failed', reason: 'send_error' } }))
+        throw error
+      }
+      const sms = await finishVisitMessage(ctx, { message: { ...pending, meetingId: meeting.id }, outcome: text })
 
       return { sms, invite }
     })

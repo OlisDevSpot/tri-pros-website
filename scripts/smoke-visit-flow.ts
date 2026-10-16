@@ -58,6 +58,7 @@ import { webPushClient } from '@/shared/services/providers/web-push/client'
 import { schedulingService } from '@/shared/services/scheduling.service'
 import { complianceService } from '@/shared/services/voip/compliance.service'
 import { voipDidsService } from '@/shared/services/voip/voip-dids.service'
+import { meetingMessageCrud } from '@/shared/modules/meetings/conversations/dal/server/crud'
 import { voipMessageService } from '@/shared/modules/voip/messages/service'
 /* eslint-enable perfectionist/sort-imports */
 
@@ -115,10 +116,16 @@ function since<T>(list: T[], from: number) {
 
 const realSendMessage = twilioClient.sendMessage.bind(twilioClient)
 let sidCounter = 0
+let twilioFailure: Error | null = null
 ;(twilioClient as any).sendMessage = async (params: { to: string, body: string }) => {
   texts.push({ to: params.to, body: params.body })
   if (LIVE) {
     return realSendMessage(params as any)
+  }
+  if (twilioFailure) {
+    const failure = twilioFailure
+    twilioFailure = null
+    throw failure
   }
   return { sid: `SMsmokeout${++sidCounter}`, status: 'queued' }
 }
@@ -543,6 +550,70 @@ async function run() {
     check('T3-3 a time edited in place leaves the old YES unmatched', timeEdit.success && editedRow.homeownerConfirmedAt == null
     && replyMatchValues(beforeEdit).filter(match => match === 'matched').length === 1
     && afterEdit.success && replyMatchValues(afterEdit).length > 0 && !replyMatchValues(afterEdit).includes('matched'), JSON.stringify({ edit: timeEdit.success || timeEdit.error, before: beforeEdit.success ? beforeEdit.data.replyMatches : beforeEdit.error, after: afterEdit.success ? afterEdit.data.replyMatches : afterEdit.error }))
+  }
+
+  // S. The summary's visit message is written before its text goes, so no outcome is lost between the two. Faked only: each summary invites the homeowner.
+  if (!LIVE) {
+    const summaryRows = async (meetingId: string) => db
+      .select({ id: meetingMessages.id, status: meetingMessages.status, reason: meetingMessages.reason, voipMessageId: meetingMessages.voipMessageId })
+      .from(meetingMessages)
+      .innerJoin(meetingConversations, eq(meetingConversations.id, meetingMessages.meetingConversationId))
+      .where(and(eq(meetingConversations.meetingId, meetingId), eq(meetingMessages.kind, 'visit_summary')))
+
+    const plain = await createMeeting(3)
+    await drainJobs()
+    const plainSend = await meetingService.conversations.sendSummary(SYSTEM_CONTEXT, { meetingId: plain.id })
+    const plainRows = await summaryRows(plain.id)
+    check('S-1 the summary row ends sent with its text, and exactly one row exists', plainSend.success && plainRows.length === 1 && plainRows[0]!.status === 'sent' && plainRows[0]!.voipMessageId != null, JSON.stringify(plainRows))
+
+    const broken = await createMeeting(4)
+    await drainJobs()
+    const realSendToConversation = voipMessageService.sendToConversation
+    ;(voipMessageService as any).sendToConversation = async () => {
+      throw new Error('smoke: send fell over')
+    }
+    let brokenSend: Awaited<ReturnType<typeof meetingService.conversations.sendSummary>>
+    try {
+      brokenSend = await meetingService.conversations.sendSummary(SYSTEM_CONTEXT, { meetingId: broken.id })
+    }
+    finally {
+      ;(voipMessageService as any).sendToConversation = realSendToConversation
+    }
+    const brokenRows = await summaryRows(broken.id)
+    check('S-2 a send that throws fails the call and leaves the one row failed, not pending', !brokenSend.success && brokenRows.length === 1 && brokenRows[0]!.status === 'failed' && brokenRows[0]!.reason === 'send_error', JSON.stringify({ ok: brokenSend.success, rows: brokenRows }))
+
+    const refused = await createMeeting(5)
+    await drainJobs()
+    twilioFailure = new Error('smoke: Twilio refused')
+    const refusedSend = await meetingService.conversations.sendSummary(SYSTEM_CONTEXT, { meetingId: refused.id })
+    twilioFailure = null
+    const refusedRows = await summaryRows(refused.id)
+    check('S-2b a text Twilio refuses ends the one row failed, not pending', refusedSend.success && refusedRows.length === 1 && refusedRows[0]!.status === 'failed', JSON.stringify(refusedRows))
+
+    // The callback lands after the text's SID is stored and before the outcome is written.
+    const early = await createMeeting(6)
+    await drainJobs()
+    at = mark()
+    const realUpdate = meetingMessageCrud.update
+    let landed = false
+    ;(meetingMessageCrud as any).update = async (...args: Parameters<typeof realUpdate>) => {
+      if (!landed) {
+        landed = true
+        dalVerifySuccess(await voipMessageService.applyStatusCallback(SYSTEM_CONTEXT, { providerMessageId: `SMsmokeout${sidCounter}`, twilioStatus: 'failed', errorCode: 30003, at: new Date().toISOString() }))
+      }
+      return realUpdate(...args)
+    }
+    let earlySend: Awaited<ReturnType<typeof meetingService.conversations.sendSummary>>
+    try {
+      earlySend = await meetingService.conversations.sendSummary(SYSTEM_CONTEXT, { meetingId: early.id })
+    }
+    finally {
+      ;(meetingMessageCrud as any).update = realUpdate
+    }
+    const earlyRows = await summaryRows(early.id)
+    const earlyNotified = since(notified, at.notified).filter(entry => entry.kind === 'text_failed')
+    check('S-3 a failure callback that lands before the outcome write still fails the row and tells the office once', landed && earlySend.success && earlyRows.length === 1 && earlyRows[0]!.status === 'failed'
+    && earlyNotified.length === 1 && earlyNotified[0]!.meetingId === early.id, JSON.stringify({ rows: earlyRows, notified: earlyNotified }))
   }
 
   // T3-4. Main-line pushes go to dispatch: the office account, every dispatcher and super-admin, never an agent.
