@@ -1,0 +1,56 @@
+'use client'
+
+import type { ReactNode } from 'react'
+import type { SceneRenderer } from '@/shared/components/scene/types'
+
+import { Canvas } from '@react-three/fiber'
+import { useReducedMotion } from 'motion/react'
+import { useMemo, useState } from 'react'
+
+import { SCENE_DEFAULT_CAMERA } from '@/shared/components/scene/constants/scene-camera'
+import { SceneMotionContext } from '@/shared/components/scene/contexts/scene-motion-context'
+import { createWebGpuRenderer } from '@/shared/components/scene/lib/create-webgpu-renderer'
+import { SceneBloom } from '@/shared/components/scene/ui/scene-bloom'
+import { SceneLights } from '@/shared/components/scene/ui/scene-lights'
+
+interface SceneShellProps {
+  label: string
+  fallback: ReactNode
+  renderer?: SceneRenderer
+  bloom?: boolean
+  camera?: { fov: number, position: [number, number, number] }
+  children: ReactNode
+}
+
+export function SceneShell({ label, fallback, renderer = 'webgl', bloom = false, camera = SCENE_DEFAULT_CAMERA, children }: SceneShellProps) {
+  const reducedMotion = useReducedMotion() ?? false
+  const [lost, setLost] = useState(false)
+  const motion = useMemo(() => ({ reducedMotion }), [reducedMotion])
+
+  // An iPad under memory pressure can drop the context mid-meeting; the fallback carries the story from there.
+  if (lost) {
+    return fallback
+  }
+
+  return (
+    <Canvas
+      dpr={[1, 2]}
+      frameloop="demand"
+      camera={{ fov: camera.fov, near: 0.1, far: 120, position: camera.position }}
+      gl={renderer === 'webgpu' ? (createWebGpuRenderer as unknown as NonNullable<Parameters<typeof Canvas>[0]['gl']>) : { antialias: true }}
+      fallback={fallback}
+      aria-label={label}
+      role="img"
+      onCreated={({ gl }) => {
+        gl.domElement.addEventListener('webglcontextlost', () => setLost(true), { once: true })
+      }}
+    >
+      <SceneMotionContext value={motion}>
+        <SceneLights />
+        {children}
+        {/* postprocessing has no WebGPU path yet, which is why WebGPU stays a look-dev option. */}
+        {bloom && renderer === 'webgl' && <SceneBloom />}
+      </SceneMotionContext>
+    </Canvas>
+  )
+}

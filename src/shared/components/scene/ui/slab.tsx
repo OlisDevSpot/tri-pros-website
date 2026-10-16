@@ -1,0 +1,26 @@
+'use client'
+
+import type { ThreeEvent } from '@react-three/fiber'
+import type { ReactNode } from 'react'
+
+interface SlabProps {
+  size: [number, number, number]
+  position: [number, number, number]
+  rotation?: [number, number, number]
+  color?: string
+  roughness?: number
+  metalness?: number
+  opacity?: number
+  onClick?: (event: ThreeEvent<MouseEvent>) => void
+  children?: ReactNode
+}
+
+// Each slab owns its material so a fade or a thermal swap stays per part; a child material replaces the default.
+export function Slab({ size, position, rotation, color = '#cccccc', roughness = 0.85, metalness = 0, opacity = 1, onClick, children }: SlabProps) {
+  return (
+    <mesh position={position} rotation={rotation} onClick={onClick}>
+      <boxGeometry args={size} />
+      {children ?? <meshStandardMaterial color={color} roughness={roughness} metalness={metalness} transparent={opacity < 1} opacity={opacity} depthWrite={opacity > 0.5} />}
+    </mesh>
+  )
+}
