@@ -1,7 +1,8 @@
 import { z } from 'zod'
 
-import { CUT_MODES, LIABILITY_KINDS, PAYMENT_MODES, TERM_YEARS } from '@/features/calculators/remodel-roi-calculator/constants/form-options'
+import { LIABILITY_KINDS, PAYMENT_MODES, TERM_YEARS } from '@/features/calculators/remodel-roi-calculator/constants/form-options'
 import { ratePercentSchema, sharePercentSchema } from '@/features/calculators/remodel-roi-calculator/schemas/config'
+import { CUT_MODES } from '@/shared/modules/construction/core/constants/cut-modes'
 
 const amount = z.number().min(0).nullable()
 const aprPercent = z.number().min(0).max(40).nullable()

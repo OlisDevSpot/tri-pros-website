@@ -3,11 +3,9 @@ import type { ReceiptLine, RemodelRoiProjection } from '@/features/calculators/r
 
 import assert from 'node:assert/strict'
 
-import { BILL_CATEGORIES } from '@/features/calculators/remodel-roi-calculator/constants/bill-categories'
 import { createRemodelRoiDefaults, createTradePicks } from '@/features/calculators/remodel-roi-calculator/constants/form-defaults'
 import { buildCostOfWaiting } from '@/features/calculators/remodel-roi-calculator/lib/build-cost-of-waiting'
 import { buildReturnWaterfall } from '@/features/calculators/remodel-roi-calculator/lib/build-return-waterfall'
-import { combineCuts } from '@/features/calculators/remodel-roi-calculator/lib/combine-cuts'
 import { formatMoney, roundMoney } from '@/features/calculators/remodel-roi-calculator/lib/format-money'
 import { formatYears } from '@/features/calculators/remodel-roi-calculator/lib/format-years'
 import { glueFigures } from '@/features/calculators/remodel-roi-calculator/lib/glue-figures'
@@ -20,6 +18,9 @@ import { remodelRoiConfigSchema } from '@/features/calculators/remodel-roi-calcu
 import { remodelRoiFormSchema } from '@/features/calculators/remodel-roi-calculator/schemas/form'
 import { amortizedMonthlyPayment, monthsToPayOff, remainingBalance } from '@/shared/lib/loan-calculations'
 import { resolveOverridable } from '@/shared/lib/resolve-overridable'
+import { BILL_CATEGORIES } from '@/shared/modules/construction/core/constants/bill-categories'
+import { combineCuts } from '@/shared/modules/construction/core/lib/combine-cuts'
+import { cutFor } from '@/shared/modules/construction/core/lib/cut-for'
 
 function near(actual: number, expected: number, message: string, tolerance = 0.01) {
   assert.ok(Math.abs(actual - expected) <= tolerance, `${message}: expected ${expected}, got ${actual}`)
@@ -103,10 +104,17 @@ const JOB_E = job((v) => {
   v.project.incentives = 20000
 })
 
-// Cuts combine multiplicatively, so they never pass 100%; ducts count only with HVAC.
-near(combineCuts({ trades: ['hvac', 'attic-and-basement'], ducts: true }, 'electric', config.trades).combined, 0.35875, 'HVAC 25%, attic 10%, ducts 5% → 35.875%', 1e-9)
-assert.equal(combineCuts({ trades: ['roof-and-gutters'], ducts: true }, 'electric', config.trades).parts.length, 1, 'ducts without HVAC cut nothing')
-assert.equal(combineCuts({ trades: [], ducts: false }, 'electric', config.trades).combined, 0, 'no trades → no cut')
+// Cuts combine multiplicatively, so they never pass 100%; an add-on counts only with its trade.
+near(combineCuts({ trades: ['hvac', 'attic-and-basement'], addOns: ['ducts'] }, 'electric', config.billCuts).combined, 0.35875, 'HVAC 25%, attic 10%, ducts 5% → 35.875%', 1e-9)
+assert.deepEqual(combineCuts({ trades: ['hvac', 'attic-and-basement'], addOns: ['ducts'] }, 'electric', config.billCuts).parts.map(part => part.source), ['hvac', 'attic-and-basement', 'ducts'], 'trades first, add-ons after, as the story lists them')
+assert.equal(combineCuts({ trades: ['roof-and-gutters'], addOns: ['ducts'] }, 'electric', config.billCuts).parts.length, 1, 'ducts without HVAC cut nothing')
+assert.equal(combineCuts({ trades: [], addOns: [] }, 'electric', config.billCuts).combined, 0, 'no trades → no cut')
+
+// The three cut modes, on a $300 bill with a 20% combined cut from trades.
+assert.equal(cutFor({ now: 300, cut: { mode: 'trades', value: null } }, [], 0.2).after, 240)
+assert.equal(cutFor({ now: 300, cut: { mode: 'percent', value: 50 } }, [], 0.2).after, 150)
+assert.equal(cutFor({ now: 300, cut: { mode: 'amount', value: 400 } }, [], 0.2).after, 0, 'a $ cut never passes the bill')
+assert.equal(cutFor({ now: null, cut: { mode: 'trades', value: null } }, [], 0.2).after, 0, 'no bill → nothing to cut')
 
 // Job A. Hand-checked: 32,000 at 8.99% over 180 months = $324.37; year 1 = 380 × 0.64125 + 90 × 0.646 + 324.37 = $626.19 vs 470 + 600 / 12 = $520; HVAC aged 15 of 18 → year 3 at 16,000 × 1.05³ = $18,522 after 600 + 630 + 661.50 = $1,891.50 of repairs.
 {

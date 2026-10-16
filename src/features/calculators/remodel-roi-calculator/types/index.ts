@@ -1,4 +1,3 @@
-import type { BillCategory } from '@/features/calculators/remodel-roi-calculator/constants/bill-categories'
 import type { ChapterId, DetailChapterId } from '@/features/calculators/remodel-roi-calculator/constants/chapters'
 import type { LiabilityKind, PaymentMode, TermYears } from '@/features/calculators/remodel-roi-calculator/constants/form-options'
 import type { LookAheadYears } from '@/features/calculators/remodel-roi-calculator/constants/look-ahead'
@@ -6,21 +5,13 @@ import type { PanelSectionKey } from '@/features/calculators/remodel-roi-calcula
 import type { AgingTradeKey, CutSource, TradeKey } from '@/features/calculators/remodel-roi-calculator/constants/trades'
 import type { RemodelRoiConfig } from '@/features/calculators/remodel-roi-calculator/schemas/config'
 import type { Resolved } from '@/shared/lib/resolve-overridable'
+import type { BillCategory } from '@/shared/modules/construction/core/constants/bill-categories'
+import type { BillCut as ConstructionBillCut, CutPart as ConstructionCutPart } from '@/shared/modules/construction/core/types'
 
 export type ByCategory = Record<BillCategory, number>
 
-export interface CutPart {
-  source: CutSource
-  percent: number
-}
-
-export interface BillCut {
-  bill: number
-  parts: CutPart[]
-  combined: number
-  after: number
-  typed: boolean
-}
+export type CutPart = ConstructionCutPart<CutSource>
+export type BillCut = ConstructionBillCut<CutSource>
 
 export interface ReturnParts {
   billsSaved: number

@@ -1,15 +1,16 @@
-import type { BillCategory } from '@/features/calculators/remodel-roi-calculator/constants/bill-categories'
 import type { AgingTradeKey, TradeKey } from '@/features/calculators/remodel-roi-calculator/constants/trades'
 import type { RemodelRoiConfig } from '@/features/calculators/remodel-roi-calculator/schemas/config'
 import type { RemodelRoiFormValues } from '@/features/calculators/remodel-roi-calculator/schemas/form'
 import type { BillCut, ByCategory, Install, LiabilityProjection, ProjectionYear, RemodelRoiProjection, ReplacementProjection, ResolvedAssumptions } from '@/features/calculators/remodel-roi-calculator/types'
+import type { BillCategory } from '@/shared/modules/construction/core/constants/bill-categories'
 
-import { BILL_CATEGORIES } from '@/features/calculators/remodel-roi-calculator/constants/bill-categories'
 import { PROJECTION_YEARS } from '@/features/calculators/remodel-roi-calculator/constants/look-ahead'
 import { AGING_TRADE_KEYS, TRADE_KEYS } from '@/features/calculators/remodel-roi-calculator/constants/trades'
-import { combineCuts } from '@/features/calculators/remodel-roi-calculator/lib/combine-cuts'
 import { amortizedMonthlyPayment, monthsToPayOff, remainingBalance } from '@/shared/lib/loan-calculations'
 import { resolveOverridable } from '@/shared/lib/resolve-overridable'
+import { BILL_CATEGORIES } from '@/shared/modules/construction/core/constants/bill-categories'
+import { combineCuts } from '@/shared/modules/construction/core/lib/combine-cuts'
+import { cutFor } from '@/shared/modules/construction/core/lib/cut-for'
 
 function amountOf(value: number | null | undefined): number {
   return value != null && Number.isFinite(value) && value > 0 ? value : 0
@@ -30,20 +31,6 @@ function holdsFrom(years: ProjectionYear[], test: (year: ProjectionYear) => bool
     from = years[index].t
   }
   return from
-}
-
-function cutFor(input: RemodelRoiFormValues, category: BillCategory, parts: BillCut['parts'], combined: number): BillCut {
-  const bill = amountOf(input.bills[category].now)
-  const { mode, value } = input.bills[category].cut
-  if (mode === 'percent' && value != null) {
-    const share = Math.min(100, amountOf(value)) / 100
-    return { bill, parts, combined: share, after: bill * (1 - share), typed: true }
-  }
-  if (mode === 'amount' && value != null) {
-    const saved = Math.min(bill, amountOf(value))
-    return { bill, parts, combined: bill > 0 ? saved / bill : 0, after: bill - saved, typed: true }
-  }
-  return { bill, parts, combined, after: bill * (1 - combined), typed: false }
 }
 
 // Kept free of React and I/O so the engine can move to a shared module once its permanent home is decided.
@@ -76,8 +63,8 @@ export function projectRemodelRoi(input: RemodelRoiFormValues, config: RemodelRo
   const hasLoan = financed && principal > 0
 
   const cuts = Object.fromEntries(BILL_CATEGORIES.map((category) => {
-    const { parts, combined } = combineCuts({ trades, ducts }, category, config.trades)
-    return [category, cutFor(input, category, parts, combined)]
+    const { parts, combined } = combineCuts({ trades, addOns: ducts ? ['ducts'] : [] }, category, config.billCuts)
+    return [category, cutFor(input.bills[category], parts, combined)]
   })) as Record<BillCategory, BillCut>
 
   const outlasting: AgingTradeKey[] = []

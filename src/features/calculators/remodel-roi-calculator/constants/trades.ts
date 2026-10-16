@@ -1,4 +1,7 @@
+import type { BillCutAddOnId } from '@/shared/modules/construction/core/constants/bill-cut-add-ons'
 import type { TradeSlug } from '@/shared/modules/construction/core/constants/trade-slugs'
+
+import { BILL_CUT_ADD_ON_LABELS } from '@/shared/modules/construction/core/constants/bill-cut-add-ons'
 
 export const TRADE_KEYS = ['hvac', 'roof-and-gutters', 'windows-and-doors', 'attic-and-basement', 'exterior-paint-stucco-and-siding', 'dryscaping'] as const satisfies readonly TradeSlug[]
 
@@ -8,7 +11,7 @@ export const AGING_TRADE_KEYS = ['hvac', 'roof-and-gutters', 'windows-and-doors'
 
 export type AgingTradeKey = typeof AGING_TRADE_KEYS[number]
 
-export type CutSource = TradeKey | 'ducts'
+export type CutSource = TradeKey | BillCutAddOnId
 
 export const TRADE_LABELS = {
   'hvac': 'HVAC',
@@ -19,10 +22,7 @@ export const TRADE_LABELS = {
   'dryscaping': 'Dryscaping & Hardscaping',
 } as const satisfies Record<TradeKey, string>
 
-export const CUT_SOURCE_LABELS = {
-  ...TRADE_LABELS,
-  ducts: 'Ducts',
-} as const satisfies Record<CutSource, string>
+export const CUT_SOURCE_LABELS = { ...TRADE_LABELS, ...BILL_CUT_ADD_ON_LABELS } as const satisfies Record<CutSource, string>
 
 export const CURRENT_LABELS = {
   'hvac': 'HVAC',
