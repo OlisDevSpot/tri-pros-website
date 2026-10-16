@@ -135,6 +135,20 @@ for (const id of ASSEMBLY_IDS) {
   for (const view of ['existing', 'proposed'] as const) {
     const parts = resolveAssembly(ASSEMBLIES[id], { existing: neutralExisting(id), proposedScopeIds: [], view })
     assert.ok(parts.length > 0 && parts.every(part => part.label && part.detail), `${id}/${view} resolves with wording`)
+    const profiles = ASSEMBLIES[id].energyMode === 'thermal'
+      ? [relativeHeatFlow(parts, 'summer'), relativeHeatFlow(parts, 'winter')]
+      : [relativeWaterFlow(parts)]
+    for (const profile of profiles) {
+      assert.equal(profile.boundaries.length, parts.length + 1, `${id}/${view}: one boundary per part edge`)
+      profile.boundaries.forEach((flow, index) => {
+        assert.ok(Number.isFinite(flow) && flow >= 0 && flow <= 1, `${id}/${view}: flow ${flow} is within 0..1`)
+        assert.ok(index === 0 || flow <= profile.boundaries[index - 1] + 1e-12, `${id}/${view}: flow never grows along the walk`)
+      })
+    }
+    if (ASSEMBLIES[id].energyMode === 'thermal') {
+      const summer = profiles[0]
+      assert.ok(Math.abs(summer.boundaries[0] - (1 - summer.reflected)) < 1e-12, `${id}/${view}: first boundary is what the surface lets in`)
+    }
   }
 }
 
@@ -165,6 +179,23 @@ const winter = relativeHeatFlow(before, 'winter')
 assert.equal(winter.reflected, 0, 'no reflection in winter')
 assert.ok(winter.parts.ceiling.inner > winter.parts.covering.outer, 'winter: the room is warmer than the roof')
 assert.ok(relativeHeatFlow(after, 'winter').boundaries.at(-1)! < winter.boundaries.at(-1)!, 'R-38 holds more heat in')
+
+// Drawing scale: Today (R-11) stays readable; the full build is clearly narrower.
+const buildOf = (...installs: { part: string, material: string }[]) => resolveAssembly(roofAttic, { existing, proposedScopeIds: ['s'], view: 'proposed' }, { s: { assembly: 'roof-attic', installs } })
+const finalSummer = (parts: typeof before) => relativeHeatFlow(parts, 'summer').boundaries.at(-1)!
+const r38 = { part: 'attic-insulation', material: 'blown-r38' }
+const barrier = { part: 'radiant-barrier', material: 'foil' }
+const todayFinal = finalSummer(before)
+assert.ok(todayFinal >= 0.3, `Today's summer ribbon stays readable (${todayFinal})`)
+assert.ok(finalSummer(buildOf(r38, barrier)) <= 0.4 * todayFinal, 'R-38 + radiant barrier ends at most 0.4 of Today')
+
+// A radiant barrier sits under the deck: it narrows what comes after it, not the ribbon at the shingles.
+const barrierSummer = relativeHeatFlow(buildOf(barrier), 'summer')
+assert.equal(barrierSummer.boundaries[0], summerBefore.boundaries[0], 'a radiant barrier leaves the first boundary alone')
+assert.equal(barrierSummer.reflected, summerBefore.reflected, 'a radiant barrier is not the sky-facing reflection')
+const barrierIndex = before.length - 1 - before.findIndex(part => part.id === 'radiant-barrier') + 1
+assert.ok(barrierSummer.boundaries[barrierIndex] < summerBefore.boundaries[barrierIndex], 'it narrows the boundary after the barrier')
+assert.deepEqual(barrierSummer.boundaries.slice(0, barrierIndex), summerBefore.boundaries.slice(0, barrierIndex), 'nothing before the barrier changes')
 
 const yard = ASSEMBLIES['yard-ground']
 const lawnYard = resolveAssembly(yard, { existing: { form: null, basis: 'typical', parts: {

@@ -106,6 +106,6 @@ export interface FlowProfile {
   boundaries: number[]
   /** 0..1 at each part's inner and outer face. */
   parts: Record<string, { inner: number, outer: number }>
-  /** Share of the incoming flow sent back before entering (a cool roof's reflection); 0 in winter and for water. */
+  /** Share of the incoming flow the outermost surface sends back (a cool roof's reflection); 0 in winter and for water. */
   reflected: number
 }
