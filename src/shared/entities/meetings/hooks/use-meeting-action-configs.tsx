@@ -15,6 +15,7 @@ import { MEETING_CONFIRMATION_OPTIONS } from '@/shared/entities/meetings/constan
 import { MEETING_OUTCOME_OPTIONS } from '@/shared/entities/meetings/constants/outcome-options'
 import { useConfirm } from '@/shared/hooks/use-confirm'
 import { useStableCallbacks } from '@/shared/hooks/use-stable-callbacks'
+import { openCustomerProfile } from '@/shared/modules/customers/core/lib/open-customer-profile'
 
 import { useMeetingActions } from './use-meeting-actions'
 import { useOutcomeChange } from './use-outcome-change'
@@ -37,6 +38,8 @@ interface MeetingActionOverrides<T extends MeetingEntity> {
   onView?: (entity: T) => void
   onStart?: (entity: T) => void
   onViewSchedule?: (entity: T) => void
+  /** Inside a customer's profile, the profile switches its own tab instead of stacking a second copy. */
+  onViewConversation?: (entity: T) => void
   onAssignProject?: (entity: T) => void
   onEditNotes?: (entity: T) => void
   onCreateProposal?: (entity: T) => void
@@ -79,6 +82,16 @@ export function useMeetingActionConfigs<T extends MeetingEntity>(
     {
       action: MEETING_ACTIONS.viewSchedule,
       onAction: overrides.onViewSchedule ?? defaultViewSchedule,
+    },
+    {
+      action: MEETING_ACTIONS.viewConversation,
+      // A meeting with no customer has no number to text, so there is no conversation to open.
+      hidden: (entity: T) => !entity.customerId,
+      onAction: overrides.onViewConversation ?? ((entity: T) => {
+        if (entity.customerId) {
+          openCustomerProfile({ customerId: entity.customerId, defaultTab: 'conversation', highlightMeetingId: entity.id })
+        }
+      }),
     },
     {
       action: MEETING_ACTIONS.start,

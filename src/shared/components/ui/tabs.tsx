@@ -29,7 +29,7 @@ const tabsTriggerVariants = cva(
         // Same states as a segmented toggle group: inactive tabs show the sunken track and muted ink.
         default: 'flex-1 rounded-md border border-transparent px-2 py-1 text-muted-foreground data-[state=active]:bg-tab-active data-[state=active]:text-foreground data-[state=active]:shadow-xs data-[state=inactive]:hover:bg-hover data-[state=inactive]:hover:text-foreground data-[state=inactive]:pressed:bg-press',
         underline: '-mb-px min-h-10 rounded-none border-b-2 border-transparent px-3 text-muted-foreground hover:text-foreground pressed:text-foreground data-[state=active]:border-foreground data-[state=active]:text-foreground',
-        bar: 'h-14 min-w-0 flex-col gap-1 rounded-xl px-0 text-xs font-semibold text-muted-foreground hover:text-foreground data-[state=active]:bg-muted data-[state=inactive]:pressed:bg-press data-[state=active]:text-primary motion-reduce:transition-none',
+        bar: 'h-14 min-w-0 flex-col gap-1 rounded-xl px-0 text-xs font-medium tracking-tight text-muted-foreground hover:text-foreground data-[state=active]:bg-muted data-[state=inactive]:pressed:bg-press data-[state=active]:text-primary motion-reduce:transition-none',
       },
     },
     defaultVariants: { variant: 'default' },

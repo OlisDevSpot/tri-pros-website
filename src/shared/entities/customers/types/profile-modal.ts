@@ -1,4 +1,4 @@
-export type CustomerProfileTab = 'overview' | 'meetings' | 'projects'
+export type CustomerProfileTab = 'overview' | 'meetings' | 'projects' | 'conversation'
 
 export type NewSheetChoice = 'proposal' | 'meeting' | 'note'
 

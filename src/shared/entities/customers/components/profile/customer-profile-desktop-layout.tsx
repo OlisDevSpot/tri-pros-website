@@ -46,6 +46,9 @@ export function CustomerProfileDesktopLayout({ commands, data, editForm, heroAdd
           <Can permission={['read', 'Project']}>
             <TabsTrigger className="min-h-13" value="projects">{`${PROFILE_TAB_LABELS.projects} (${data.projects.length})`}</TabsTrigger>
           </Can>
+          <Can permission={['read', 'VoipConversation']}>
+            <TabsTrigger className="min-h-13" value="conversation">{PROFILE_TAB_LABELS.conversation}</TabsTrigger>
+          </Can>
         </TabsList>
         <div className="min-h-0 flex-1 overflow-y-auto scrollbar-gutter-stable" data-profile-scroller ref={scrollerRef}>
           <CustomerProfileTabPanels
