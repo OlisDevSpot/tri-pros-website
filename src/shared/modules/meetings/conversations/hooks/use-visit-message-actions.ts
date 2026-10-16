@@ -93,5 +93,5 @@ export function useVisitMessageActions(meetingId: string) {
     },
   }
 
-  return { handlers, sending: sendSummary.isPending, ResendConfirmDialog }
+  return { handlers, sending: sendSummary.isPending, skipPending: skip.isPending || unskip.isPending, ResendConfirmDialog }
 }

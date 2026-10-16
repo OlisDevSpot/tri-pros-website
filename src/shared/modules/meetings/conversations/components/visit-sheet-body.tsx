@@ -28,8 +28,10 @@ export function VisitSheetBody({ data }: VisitSheetBodyProps) {
   const canUpdate = ability.can('update', 'VisitMessages')
   // A useState initializer reads the meter once; a reply arriving while the sheet is open must not move the reader.
   const [tab, setTab] = useState<VisitSheetTab>(() => decideDefaultTab(data.meter))
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const selected = data.conversations.find(conversation => conversation.conversationId === selectedId) ?? data.conversations[0]
   const [editKind, setEditKind] = useState<VisitMessageSequenceKind | null>(null)
-  const { handlers, sending, ResendConfirmDialog } = useVisitMessageActions(data.meetingId)
+  const { handlers, sending, skipPending, ResendConfirmDialog } = useVisitMessageActions(data.meetingId)
 
   function openProfile(tabName: 'overview' | 'meetings') {
     if (data.customerId) {
@@ -48,14 +50,14 @@ export function VisitSheetBody({ data }: VisitSheetBodyProps) {
     >
       <ResendConfirmDialog />
       <div className="space-y-3 px-4">
-        <div className="flex items-start gap-3">
+        <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:gap-3">
           <VisitMeterLegend meter={data.meter} className="flex-1" />
-          <Button type="button" size="sm" variant="outline" disabled={!data.customerId} onClick={() => openProfile('meetings')}>Open meeting</Button>
+          <Button type="button" size="sm" variant="outline" className="self-start" disabled={!data.customerId} onClick={() => openProfile('meetings')}>Open meeting</Button>
         </div>
         <TabsList variant="underline">
           <TabsTrigger value="sequence">Sequence</TabsTrigger>
           <TabsTrigger value="conversation">
-            {`Conversation (${data.conversations[0]?.messageCount ?? 0})`}
+            {`Conversation (${selected?.messageCount ?? 0})`}
             {data.meter.waitingReply && (
               <>
                 <span aria-hidden className={cn('size-2 rounded-full', toneClasses('action').dot)} />
@@ -70,6 +72,7 @@ export function VisitSheetBody({ data }: VisitSheetBodyProps) {
           data={data}
           canUpdate={canUpdate}
           sending={sending}
+          skipPending={skipPending}
           initialEdit={editKind}
           handlers={{ ...handlers, onEditPhone: () => openProfile('overview'), onEditEmail: () => openProfile('overview') }}
         />
@@ -77,6 +80,8 @@ export function VisitSheetBody({ data }: VisitSheetBodyProps) {
       <TabsContent value="conversation" className="flex min-h-0 flex-1 flex-col">
         <VisitSheetConversationTab
           data={data}
+          selectedId={selected?.conversationId ?? null}
+          onSelect={setSelectedId}
           canUpdate={canUpdate}
           onEditText={(kind) => {
             setEditKind(kind)

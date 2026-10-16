@@ -15,12 +15,14 @@ interface VisitAutomaticStepProps {
   vars: VisitMessageVars
   now: Date
   canUpdate: boolean
+  /** A skip or undo is in flight. */
+  actionsBusy: boolean
   panel: VisitStepPanel
   onPanelChange: (panel: VisitStepPanel) => void
   handlers: VisitStepHandlers
 }
 
-export function VisitAutomaticStep({ step, vars, now, canUpdate, panel, onPanelChange, handlers }: VisitAutomaticStepProps) {
+export function VisitAutomaticStep({ step, vars, now, canUpdate, actionsBusy, panel, onPanelChange, handlers }: VisitAutomaticStepProps) {
   const view = describeVisitStep(step, now)
   const stale = step.staleOverrideFor
   return (
@@ -40,6 +42,7 @@ export function VisitAutomaticStep({ step, vars, now, canUpdate, panel, onPanelC
           panel={panel}
           onPanelChange={onPanelChange}
           canUpdate={canUpdate}
+          skipDisabled={actionsBusy}
           onSkip={() => void handlers.onSkip(step.kind).catch(() => {})}
           onUndo={() => void handlers.onUndo(step.kind).catch(() => {})}
         />

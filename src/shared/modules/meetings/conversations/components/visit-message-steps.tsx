@@ -16,18 +16,28 @@ interface VisitMessageStepsProps {
   data: VisitSheetData
   canUpdate: boolean
   sending: boolean
+  /** A skip or undo is in flight. */
+  skipPending: boolean
   /** Opens this step's editor on mount, for "Edit text" on a coming-up text in the Conversation tab. */
   initialEdit: VisitMessageSequenceKind | null
   handlers: VisitStepHandlers
 }
 
-export function VisitMessageSteps({ data, canUpdate, sending, initialEdit, handlers }: VisitMessageStepsProps) {
+export function VisitMessageSteps({ data, canUpdate, sending, skipPending, initialEdit, handlers: baseHandlers }: VisitMessageStepsProps) {
   const [open, setOpen] = useState<{ kind: VisitMessageSequenceKind, panel: NonNullable<VisitStepPanel> } | null>(
     initialEdit ? { kind: initialEdit, panel: 'edit' } : null,
   )
   const now = new Date()
   const textingBlocked = data.texting.ok ? null : TEXTING_BLOCKED_COPY[data.texting.reason]
   // The 5 s poll can move a step on (due, sent) while its panel is open, so the panel only shows while the step still allows it.
+  // Skipping drops the step's open panel for good, so Undo does not bring a stale editor back.
+  const handlers: VisitStepHandlers = {
+    ...baseHandlers,
+    onSkip: (kind) => {
+      setOpen(current => current?.kind === kind ? null : current)
+      return baseHandlers.onSkip(kind)
+    },
+  }
   const panelOf = (kind: VisitMessageSequenceKind): VisitStepPanel => {
     const step = data.steps.find(candidate => candidate.kind === kind)
     if (!step || open?.kind !== kind || !describeVisitStep(step, now).actions.includes(open.panel)) {
@@ -47,6 +57,7 @@ export function VisitMessageSteps({ data, canUpdate, sending, initialEdit, handl
               vars={data.vars}
               now={now}
               canUpdate={canUpdate}
+              actionsBusy={skipPending}
               panel={panelOf(step.kind)}
               onPanelChange={panelSetter(step.kind)}
               handlers={handlers}
