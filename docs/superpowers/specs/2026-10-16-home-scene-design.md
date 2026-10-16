@@ -125,7 +125,7 @@ The house is a one-story SoCal ranch with stucco walls (R20; two-story is T15). 
 
 ### 6.4 Comfort and life (R10, R23)
 
-- **Comfort** comes from the ceiling surface reading (§7.1) against thresholds in `constants/`: summer strained ≥ 86 °F, comfortable ≤ 80 °F; winter strained ≤ 62 °F, comfortable ≥ 66 °F. These are starting values, tuned at the owner's look pick.
+- **Comfort** comes from the gap between the ceiling surface reading (§7.1) and the preset's indoor setpoint. A gap of 1.5 °F or more is strained; 1.0 °F or less is comfortable; either season (tracker R33). These are starting values, tuned at the owner's look pick.
 - **Comfort drives:**
 
   | Who / what | Strained | Comfortable |

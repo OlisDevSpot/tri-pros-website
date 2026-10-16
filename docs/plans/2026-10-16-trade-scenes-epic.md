@@ -27,7 +27,7 @@ Legend: `[ ]` open · `[~]` in progress · `[x]` done · ⏸ waiting · ✗ decl
 |---|---|---|---|
 | **TS1** | **Foundation.** Scene primitives, look-dev page, construction model (5 assemblies as data), ROI savings move, savings copy rewrite. | foundation plan | [x] built 2026-10-16, branch unmerged |
 | **TS2** | **Home scene design.** Brainstorm → spec. | §3 requirements, §4 | [x] spec approved 2026-10-16; plan next |
-| **TS3** | **Home scene build.** The unified lab page, home kit, `roof-attic` section kit, conditions, thermal camera. | Home scene plan (to write) | [ ] |
+| **TS3** | **Home scene build.** The lab page, home kit, `roof-attic` assembly kit, weather, thermal camera. | plan `docs/superpowers/plans/2026-10-16-home-scene.md` (18 tasks) | [ ] plan awaits owner review |
 | **TS4** | **Meeting integration.** "See inside", full-screen overlay, prefetch, no-WebGL path (foundation spec §5.1, §5.5). | foundation spec | [ ] |
 | **TS5+** | Section kits from the tally (§5), one at a time. | per kit | [ ] |
 
@@ -69,6 +69,7 @@ Every owner answer, with the options not taken, so a requirement can be revisite
 | R30 | **Wood shake becomes a material** (own copy and thermal data, on spaced boards). The repair-only flat-roof patch stays not drawn (→ T18). | owner, 2026-10-16 (design §4) | — | agreed |
 | R31 | **The household lives outside the construction model**: residents come from the customer's household type and age group as scene inputs. The property profile gains only what the house draws: windows and HVAC components. | owner, 2026-10-16 (design §4) | — | agreed |
 | R32 | **A new covering over spaced boards brings a plywood deck** in the drawing ("New solid decking, needed for the new roof"), whether or not redeck is previewed; shingles and tile cannot be fastened to spaced boards. Whether pricing pairs a redeck is a separate owner input. | Claude ruling in the spec self-review; owner approved with the spec, 2026-10-16 | name it "not drawn" instead | agreed |
+| R33 | **Comfort is the gap between the ceiling surface and the thermostat setting**: a gap of 1.5 °F or more is strained, 1.0 °F or less is comfortable, in either season. It replaces the spec's absolute ceiling cutoffs (86 / 80 °F summer, 62 / 66 °F winter). The model's ceiling estimate for a 1950–1978 R-11 home on an inland summer afternoon is about 80 °F, so the absolute cutoffs would never show a strained home. Checked against the model: R-11 inland summer ≈ 3.6 °F (strained), R-38 + barrier + cool roof ≈ 0.8 °F (comfortable), R-11 inland winter ≈ 1.8 °F (strained). Tuned at the look pick. | Claude ruling while writing the Home scene plan, 2026-10-16 | absolute ceiling cutoffs | open: owner confirms at plan review |
 
 ### 3a. What the original roof cutaway does well (carry-over candidates, owner to confirm)
 
@@ -124,3 +125,4 @@ Owner calls still open from the foundation build (wording of "your", "low" insul
 |---|---|
 | 2026-10-16 | Tracker created from the owner's Home scene brainstorm (R1–R22, T1–T17). R4 overrides foundation D18 for wood shake; R21 reverses foundation D19; R20 drops the WebGPU option (foundation D13). |
 | 2026-10-16 | Design sections 2–5 approved: R23–R31 and T18 added. Home scene spec written. R32 (a deck under a new covering on spaced boards) added as a Claude ruling for the owner to confirm. |
+| 2026-10-16 | Spec approved; R32 agreed. Home scene plan written (`docs/superpowers/plans/2026-10-16-home-scene.md`). R33 (comfort from the ceiling-to-setpoint gap) replaces the spec §6.4 cutoffs; spec amended to match. |
