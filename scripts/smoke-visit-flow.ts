@@ -585,6 +585,9 @@ async function run() {
     const brokenRows = await summaryRows(broken.id)
     check('S-2 a send that throws fails the call and leaves the one row failed, not pending', !brokenSend.success && brokenRows.length === 1 && brokenRows[0]!.status === 'failed' && brokenRows[0]!.reason === 'send_error', JSON.stringify({ ok: brokenSend.success, rows: brokenRows }))
 
+    const brokenSheet = await meetingService.conversations.forMeeting(dispatcherCtx, { meetingId: broken.id })
+    check('S-2c a summary that failed with no text does not lock Send again', brokenSheet.success && brokenSheet.data.phoneChangedSinceFailure === true, JSON.stringify(brokenSheet.success && brokenSheet.data.phoneChangedSinceFailure))
+
     const refused = await createMeeting(5)
     await drainJobs()
     twilioFailure = new Error('smoke: Twilio refused')
@@ -619,6 +622,10 @@ async function run() {
     const earlyNotified = since(notified, at.notified).filter(entry => entry.kind === 'text_failed')
     check('S-3 a failure callback that lands before the outcome write still fails the row and tells the office once', landed && earlySend.success && earlyRows.length === 1 && earlyRows[0]!.status === 'failed'
     && earlyNotified.length === 1 && earlyNotified[0]!.meetingId === early.id, JSON.stringify({ rows: earlyRows, notified: earlyNotified }))
+
+    // A text the carrier refused keeps Send again locked. (A thrown Twilio refusal cannot be faked here: under tsx the SDK's RestException import is not a class, so the send path ends in a db error instead.)
+    const earlySheet = await meetingService.conversations.forMeeting(dispatcherCtx, { meetingId: early.id })
+    check('S-3b a summary whose text the carrier refused keeps Send again locked until the phone changes', earlyRows[0]?.voipMessageId != null && earlySheet.success && earlySheet.data.phoneChangedSinceFailure === false, JSON.stringify({ voipMessageId: earlyRows[0]?.voipMessageId, locked: earlySheet.success && !earlySheet.data.phoneChangedSinceFailure }))
 
     // The callback's own lookup lands after the outcome write: the office was already told once.
     at = mark()

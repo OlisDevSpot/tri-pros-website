@@ -250,8 +250,8 @@ export const meetingConversationService = {
         comingUp: comingUpFrom({ meetingId: meeting.id, steps: plan.steps, bodies: plan.bodies, overrides: plan.overrides, vars: plan.vars }),
         invite: { invitedAt: meeting.homeownerInvitedAt, refusedAt: meeting.homeownerInviteRefusedAt },
         vars: plan.vars,
-        // A different number is a different conversation, so a failure recorded on another conversation means the phone changed.
-        phoneChangedSinceFailure: failedSummary === undefined || failedSummary.conversationId !== recipient?.conversationId,
+        // Only a text the carrier refused locks "Send again" until the phone changes. A failure with no text (the send threw, or was interrupted) says nothing about the number, and a different conversation means the phone changed.
+        phoneChangedSinceFailure: failedSummary === undefined || failedSummary.voipMessageId == null || failedSummary.conversationId !== recipient?.conversationId,
         texting: textingStatus({
           hasPhone: resolveVisitRecipients(context).length > 0,
           hasConversation: recipient != null,
