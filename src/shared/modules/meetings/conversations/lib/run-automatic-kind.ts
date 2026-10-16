@@ -3,7 +3,7 @@ import type { PausableVisitMessageKind } from '@/shared/modules/meetings/convers
 
 import { dalVerifySuccess } from '@/shared/dal/server/lib/helpers'
 import { SYSTEM_CONTEXT } from '@/shared/dal/server/types'
-import { getRescheduleChain } from '@/shared/entities/meetings/dal/server/queries'
+import { getRescheduleChain } from '@/shared/entities/meetings/dal/server/reschedule-chain'
 import { getMainLineDid } from '@/shared/entities/voip-dids/dal/server/queries'
 import { meetingMessageCrud } from '@/shared/modules/meetings/conversations/dal/server/crud'
 import { listRecipientConversations } from '@/shared/modules/meetings/conversations/dal/server/meeting-conversations'

@@ -16,7 +16,7 @@ import { MEETING_OUTCOME_LABELS } from '@/shared/entities/meetings/constants/sta
 import { meetingCrud } from '@/shared/entities/meetings/dal/server/crud'
 import { claimHomeownerConfirmation, handOffVisit } from '@/shared/entities/meetings/dal/server/mutations'
 import { addParticipant, getParticipantsForMeeting } from '@/shared/entities/meetings/dal/server/participants'
-import { getRescheduleChain, getRescheduleSuccessorId } from '@/shared/entities/meetings/dal/server/queries'
+import { getRescheduleChain, getRescheduleSuccessorId } from '@/shared/entities/meetings/dal/server/reschedule-chain'
 import { buildRescheduleNote, formatMeetingDateShort } from '@/shared/entities/meetings/lib/notes'
 import { meetingServerSpec } from '@/shared/entities/meetings/lib/server-spec'
 import { isVisitMessageEligible } from '@/shared/modules/meetings/conversations/lib/is-visit-message-eligible'

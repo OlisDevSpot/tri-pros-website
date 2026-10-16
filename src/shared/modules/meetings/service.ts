@@ -6,7 +6,7 @@ import type { SpecCrudHandlers } from '@/shared/dal/server/types'
 import type { meetingServerSpec } from '@/shared/entities/meetings/lib/server-spec'
 
 import { meetingCrud } from '@/shared/entities/meetings/dal/server/crud'
-import { getRescheduleChain } from '@/shared/entities/meetings/dal/server/queries'
+import { getRescheduleChain } from '@/shared/entities/meetings/dal/server/reschedule-chain'
 
 import { meetingBusinessService } from './business/service'
 import { meetingConversationService } from './conversations/service'
