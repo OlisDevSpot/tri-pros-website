@@ -14,7 +14,7 @@ import type { ScopedContext } from '@/shared/dal/server/types'
 import type { GCalEvent, GCalEventInput, GCalSendUpdates } from '@/shared/services/providers/google-calendar/types'
 import process from 'node:process'
 import { Client as QstashClient } from '@upstash/qstash'
-import { and, eq, gte, inArray, like, lt, ne, or } from 'drizzle-orm'
+import { and, eq, gte, inArray, isNull, like, lt, ne, or } from 'drizzle-orm'
 import { isProductionData } from '@/shared/config/data-target'
 import env from '@/shared/config/server-env'
 import { dalVerifySuccess } from '@/shared/dal/server/lib/helpers'
@@ -731,7 +731,7 @@ async function run() {
     // meeting there would get rows on a real customer's conversation. Such a day is skipped, never run.
     const realOn = async (day: string) => {
       const window = runWindowFor('day_before_reminder', businessDateTime(addCalendarDays(day, -1), 18, 0))
-      return db.select({ id: meetings.id }).from(meetings).where(and(gte(meetings.scheduledFor, window.from), lt(meetings.scheduledFor, window.to), ne(meetings.customerId, customerId!)))
+      return db.select({ id: meetings.id }).from(meetings).where(and(gte(meetings.scheduledFor, window.from), lt(meetings.scheduledFor, window.to), or(isNull(meetings.customerId), ne(meetings.customerId, customerId!))))
     }
     const realCandidates: string[] = []
     const usedDays = new Set<string>()
