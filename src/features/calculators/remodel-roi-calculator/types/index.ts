@@ -6,11 +6,10 @@ import type { AgingTradeKey, CutSource, TradeKey } from '@/features/calculators/
 import type { RemodelRoiConfig } from '@/features/calculators/remodel-roi-calculator/schemas/config'
 import type { Resolved } from '@/shared/lib/resolve-overridable'
 import type { BillCategory } from '@/shared/modules/construction/core/constants/bill-categories'
-import type { BillCut as ConstructionBillCut, CutPart as ConstructionCutPart } from '@/shared/modules/construction/core/types'
+import type { BillCut as ConstructionBillCut } from '@/shared/modules/construction/core/types'
 
 export type ByCategory = Record<BillCategory, number>
 
-export type CutPart = ConstructionCutPart<CutSource>
 export type BillCut = ConstructionBillCut<CutSource>
 
 export interface ReturnParts {

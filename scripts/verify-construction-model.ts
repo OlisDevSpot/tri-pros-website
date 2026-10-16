@@ -7,6 +7,7 @@ import { yearBuiltRanges } from '@/shared/constants/enums/customers'
 import { ASSEMBLIES } from '@/shared/modules/construction/core/constants/assemblies'
 import { ASSEMBLY_IDS } from '@/shared/modules/construction/core/constants/assembly-ids'
 import { insulationLevels, roofTypes } from '@/shared/modules/construction/core/constants/enums'
+import { SCOPE_INSTALLS } from '@/shared/modules/construction/core/constants/scope-installs'
 import { tradeSlugs } from '@/shared/modules/construction/core/constants/trade-slugs'
 import { inferRoofAtticExistingConditions } from '@/shared/modules/construction/core/lib/assemblies/roof-attic/infer-existing-conditions'
 import { relativeHeatFlow } from '@/shared/modules/construction/core/lib/relative-heat-flow'
@@ -28,10 +29,35 @@ for (const id of ASSEMBLY_IDS) {
     assert.ok(materials.length > 0, `${id}/${part.id}: has a material`)
     for (const [material, definition] of materials) {
       assert.ok(definition.copy.label && definition.copy.detail, `${id}/${part.id}/${material}: has homeowner copy`)
+      assert.ok(!definition.forms || definition.forms.every(form => assembly.forms?.includes(form)), `${id}/${part.id}/${material}: forms exist on the assembly`)
+      const reflectance = definition.thermal?.reflectance
+      const rValue = definition.thermal?.rValue
+      assert.ok(reflectance === undefined || (reflectance >= 0 && reflectance <= 1), `${id}/${part.id}/${material}: reflectance ${reflectance} is within 0..1`)
+      assert.ok(rValue === undefined || rValue >= 0, `${id}/${part.id}/${material}: R-value ${rValue} is zero or more`)
     }
     assert.ok(!part.forms || part.forms.every(form => assembly.forms?.includes(form)), `${id}/${part.id}: forms exist on the assembly`)
   }
 }
+
+// Every scope install names a real part and material, and some form of its assembly can hold all of it at once;
+// the resolver would otherwise throw or skip it in a meeting. The live check adds the Notion side.
+for (const [scopeId, entry] of Object.entries(SCOPE_INSTALLS)) {
+  if (!entry) {
+    continue
+  }
+  const assembly: Assembly = ASSEMBLIES[entry.assembly]
+  const installed = entry.installs.map(({ part, material }) => {
+    const partDefinition = assembly.parts.find(candidate => candidate.id === part)
+    assert.ok(partDefinition, `${scopeId}: ${entry.assembly} has no part ${part}`)
+    const materialDefinition = partDefinition.materials[material]
+    assert.ok(materialDefinition, `${scopeId}: ${entry.assembly}/${part} has no material ${material}`)
+    return { partForms: partDefinition.forms, materialForms: materialDefinition.forms }
+  })
+  const holds = (form: string | null) => installed.every(({ partForms, materialForms }) =>
+    [partForms, materialForms].every(forms => !forms || (form !== null && forms.includes(form))))
+  assert.ok((assembly.forms ?? [null]).some(holds), `${scopeId}: no single ${entry.assembly} form holds everything it installs`)
+}
+
 // Thermal assemblies list parts inside to out; the first part is the one facing the living space.
 const livingSpaceFacePart = {
   'roof-attic': 'ceiling',
@@ -50,7 +76,7 @@ assert.equal(ASSEMBLIES['yard-ground'].parts.find(part => part.id === 'irrigatio
 
 assert.equal(ASSEMBLIES['crawl-space'].appliesTo?.({ yearBuilt: null, roofType: null, foundationType: 'slab', hvacType: null, insulationLevel: null }), false, 'no crawl space on a slab')
 assert.equal(ASSEMBLIES['crawl-space'].appliesTo?.({ yearBuilt: null, roofType: null, foundationType: 'raised', hvacType: null, insulationLevel: null }), true, 'a crawl space on a raised foundation')
-assert.deepEqual([...ASSEMBLIES['crawl-space'].trades].sort(), ['attic-and-basement', 'foundation-and-crawl-space'], 'D17')
+assert.deepEqual([...ASSEMBLIES['crawl-space'].trades].sort(), ['attic-and-basement', 'foundation-and-crawl-space'], 'the crawl space belongs to attic and basement and to foundation and crawl space, raised foundations only')
 
 const roofAttic = ASSEMBLIES['roof-attic']
 const profile = (patch: Partial<PropertyProfile>): PropertyProfile => ({ yearBuilt: '1950-1978', roofType: 'shingle', foundationType: 'slab', hvacType: 'central', insulationLevel: 'low', ...patch })

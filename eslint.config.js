@@ -249,7 +249,7 @@ export default antfu({
   plugins: { 'scene-boundary': sceneBoundaryPlugin },
   rules: {
     'scene-boundary/imports': ['error', {
-      patterns: [{ group: ['three', 'three/*', '@react-three/*'], message: 'three.js belongs to scene primitives and trade scenes only.' }],
+      patterns: [{ group: ['three', 'three/*', '@react-three/*', 'postprocessing', 'postprocessing/*', 'three-stdlib', 'three-stdlib/*', 'maath', 'maath/*'], message: 'three.js belongs to scene primitives and trade scenes only.' }],
     }],
   },
 }).append({

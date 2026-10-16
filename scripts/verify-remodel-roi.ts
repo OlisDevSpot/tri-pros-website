@@ -30,11 +30,6 @@ function near(actual: number, expected: number, message: string, tolerance = 0.0
 near(amortizedMonthlyPayment(100000, 6, 360), 599.5505251527569, 'payment on a 30-year 6% loan')
 near(remainingBalance(100000, 6, 360, 0), 100000, 'no payments made → full principal')
 near(remainingBalance(100000, 6, 360, 12), 98771.98828772324, 'one year into a 30-year 6% loan', 1e-4)
-
-// An entered value wins, tagged as the homeowner's; otherwise the working default stands in.
-assert.deepEqual(resolveOverridable(null, 600), { value: 600, source: 'working' })
-assert.deepEqual(resolveOverridable(0, 600), { value: 0, source: 'input' }, 'a typed zero is still an input')
-assert.deepEqual(resolveOverridable(250, 600), { value: 250, source: 'input' })
 assert.equal(remainingBalance(100000, 6, 360, 360), 0, 'paid off at term')
 assert.equal(remainingBalance(100000, 6, 360, 500), 0, 'past term → 0')
 near(remainingBalance(12000, 0, 12, 6), 6000, '0% APR pays down in a straight line')
@@ -48,6 +43,11 @@ near(monthsToPayOff(12000, 0, 1000)!, 12, '0% APR: balance over payment')
 assert.equal(monthsToPayOff(0, 6, 100), 0, 'nothing owed → 0 months')
 assert.equal(monthsToPayOff(5000, 24, 0), null, 'no payment → never')
 assert.equal(monthsToPayOff(5000, 24, 100), null, 'payment at or under the interest → never')
+
+// An entered value wins, tagged as the homeowner's; otherwise the working default stands in.
+assert.deepEqual(resolveOverridable(null, 600), { value: 600, source: 'working' })
+assert.deepEqual(resolveOverridable(0, 600), { value: 0, source: 'input' }, 'a typed zero is still an input')
+assert.deepEqual(resolveOverridable(250, 600), { value: 250, source: 'input' })
 
 // ── Remodel ROI Calculator ──────────────────────────────────────────────────────
 const config = resolveRemodelRoiConfig()
