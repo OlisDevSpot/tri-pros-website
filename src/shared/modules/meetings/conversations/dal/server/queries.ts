@@ -16,7 +16,7 @@ import { meetingMessages } from '@/shared/db/schema/meeting-messages'
 import { meetingParticipants } from '@/shared/db/schema/meeting-participants'
 import { meetings } from '@/shared/db/schema/meetings'
 import { voipMessages } from '@/shared/db/schema/voip-messages'
-import { getRescheduleChain } from '@/shared/entities/meetings/dal/server/queries'
+import { getRescheduleChain } from '@/shared/entities/meetings/dal/server/reschedule-chain'
 
 export interface VisitMessageContext {
   meeting: Pick<Meeting, 'id' | 'customerId' | 'ownerId' | 'scheduledFor' | 'scheduledForSetAt' | 'meetingType' | 'meetingOutcome' | 'confirmedAt' | 'homeownerConfirmedAt' | 'homeownerConfirmedVia' | 'shareToken' | 'visitNote' | 'homeownerInvitedAt' | 'visitMessageOverridesJSON'>
