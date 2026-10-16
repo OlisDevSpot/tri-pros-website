@@ -58,6 +58,10 @@ export interface TradeSceneInputs {
   look: { ribbonStyle: RibbonStyle }
 }
 
+// What resolveScene reads; the drawing-only inputs (peel, emphasis, thermal camera, look) change no target, so a write to
+// them must not re-resolve the scene.
+export type SceneResolveInputs = Pick<TradeSceneInputs, 'property' | 'household' | 'view' | 'weather' | 'climate' | 'zoom' | 'proposedScopeIds' | 'addOns' | 'bills' | 'repairsOverrides'>
+
 export type Comfort = 'strained' | 'fair' | 'comfortable'
 
 export type ResidentAge = 'young' | 'middle' | 'senior'

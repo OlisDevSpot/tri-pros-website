@@ -1,5 +1,5 @@
 import type { AssemblyKit } from '@/features/trade-scenes/constants/assembly-kits'
-import type { AssemblyTargets, SceneTargets, TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { AssemblyTargets, SceneResolveInputs, SceneTargets } from '@/features/trade-scenes/types'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { TradeBillCuts } from '@/shared/modules/construction/core/schemas/bill-cuts'
 import type { Assembly, FlowProfile, ResolvedPart, ThermalWalk, WaterFlow } from '@/shared/modules/construction/core/types'
@@ -29,7 +29,7 @@ interface ResolvedAssembly {
   water: WaterFlow | null
 }
 
-function resolveKitAssembly(id: AssemblyId, kit: AssemblyKit, inputs: TradeSceneInputs): ResolvedAssembly {
+function resolveKitAssembly(id: AssemblyId, kit: AssemblyKit, inputs: SceneResolveInputs): ResolvedAssembly {
   const infer = INFER_EXISTING_CONDITIONS[id]
   if (!infer) {
     throw new Error(`Assembly kit ${id} is registered, but nothing infers its existing conditions`)
@@ -65,7 +65,7 @@ function resolveKitAssembly(id: AssemblyId, kit: AssemblyKit, inputs: TradeScene
   }
 }
 
-function headingFor(inputs: TradeSceneInputs, resolved: readonly ResolvedAssembly[]): SceneTargets['heading'] {
+function headingFor(inputs: SceneResolveInputs, resolved: readonly ResolvedAssembly[]): SceneTargets['heading'] {
   // The zoomed assembly speaks first; at home, the first kit with copy does.
   const candidates = [resolved.find(entry => entry.targets.assemblyId === inputs.zoom), ...resolved]
   const headed = candidates.find(entry => entry !== undefined && ASSEMBLY_HEADINGS[entry.targets.assemblyId] !== undefined)
@@ -82,7 +82,7 @@ function headingFor(inputs: TradeSceneInputs, resolved: readonly ResolvedAssembl
 
 // One call composes the construction model for every surface (home, assembly kit, panel), so a colour, a reading, a ribbon width and a
 // dollar figure can never disagree.
-export function resolveScene(inputs: TradeSceneInputs, cuts: TradeBillCuts, kits: Partial<Record<AssemblyId, AssemblyKit>> = ASSEMBLY_KITS): SceneTargets {
+export function resolveScene(inputs: SceneResolveInputs, cuts: TradeBillCuts, kits: Partial<Record<AssemblyId, AssemblyKit>> = ASSEMBLY_KITS): SceneTargets {
   const resolved = ASSEMBLY_IDS.flatMap((id) => {
     const kit = kits[id]
     return kit ? [resolveKitAssembly(id, kit, inputs)] : []
