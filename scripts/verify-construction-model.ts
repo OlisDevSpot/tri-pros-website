@@ -9,6 +9,8 @@ import { ASSEMBLY_IDS } from '@/shared/modules/construction/core/constants/assem
 import { insulationLevels, roofTypes } from '@/shared/modules/construction/core/constants/enums'
 import { tradeSlugs } from '@/shared/modules/construction/core/constants/trade-slugs'
 import { inferRoofAtticExistingConditions } from '@/shared/modules/construction/core/lib/assemblies/roof-attic/infer-existing-conditions'
+import { relativeHeatFlow } from '@/shared/modules/construction/core/lib/relative-heat-flow'
+import { relativeWaterFlow } from '@/shared/modules/construction/core/lib/relative-water-flow'
 import { resolveAssembly } from '@/shared/modules/construction/core/lib/resolve-assembly'
 
 const liveSlugs = new Set<string>(tradeSlugs)
@@ -140,5 +142,40 @@ const resolverSource = readFileSync('src/shared/modules/construction/core/lib/re
 for (const id of ASSEMBLY_IDS) {
   assert.ok(!resolverSource.includes(`'${id}'`), `the resolver has no ${id} branch`)
 }
+
+// Heat and water flow, drawn relative: nothing here is a number the homeowner sees.
+const before = resolveAssembly(roofAttic, { existing, proposedScopeIds: [], view: 'existing' })
+const atticInstalls: Partial<Record<string, ScopeInstall>> = {
+  'scope-attic': { assembly: 'roof-attic', installs: [{ part: 'attic-insulation', material: 'blown-r38' }] },
+  'scope-cool': { assembly: 'roof-attic', installs: [{ part: 'covering', material: 'cool-shingle' }] },
+}
+const after = resolveAssembly(roofAttic, { existing, proposedScopeIds: ['scope-attic', 'scope-cool'], view: 'proposed' }, atticInstalls)
+
+const summerBefore = relativeHeatFlow(before, 'summer')
+const summerAfter = relativeHeatFlow(after, 'summer')
+assert.equal(summerBefore.boundaries.length, before.length + 1)
+assert.ok(summerAfter.boundaries.at(-1)! < summerBefore.boundaries.at(-1)!, 'R-38 + cool roof lets less heat into the room than R-11')
+assert.ok(summerAfter.reflected > summerBefore.reflected, 'the cool roof sends more back to the sky')
+for (const profile of [summerBefore, summerAfter]) {
+  profile.boundaries.forEach((flow, index) => index > 0 && assert.ok(flow <= profile.boundaries[index - 1] + 1e-12, 'flow never grows as it crosses parts'))
+}
+assert.ok(summerBefore.parts.covering.outer > summerBefore.parts.ceiling.inner, 'summer: the roof is hotter than the ceiling')
+
+const winter = relativeHeatFlow(before, 'winter')
+assert.equal(winter.reflected, 0, 'no reflection in winter')
+assert.ok(winter.parts.ceiling.inner > winter.parts.covering.outer, 'winter: the room is warmer than the roof')
+assert.ok(relativeHeatFlow(after, 'winter').boundaries.at(-1)! < winter.boundaries.at(-1)!, 'R-38 holds more heat in')
+
+const yard = ASSEMBLIES['yard-ground']
+const lawnYard = resolveAssembly(yard, { existing: { form: null, basis: 'typical', parts: {
+  'native-soil': { material: 'earth', condition: 'retained' },
+  'irrigation': { material: 'line-and-heads', condition: 'worn' },
+  'base': { material: null, condition: 'absent' },
+  'bedding': { material: null, condition: 'absent' },
+  'surface': { material: 'lawn', condition: 'worn' },
+} }, proposedScopeIds: [], view: 'existing' })
+assert.equal(relativeWaterFlow(lawnYard).boundaries[0], 1, 'a watered lawn draws full demand')
+const turfYard = lawnYard.map(part => part.id === 'surface' ? { ...part, material: 'turf', water: { demand: 0 } } : part.id === 'irrigation' ? { ...part, material: null, condition: 'absent' as const, water: null } : part)
+assert.equal(relativeWaterFlow(turfYard).boundaries[0], 0, 'turf with the sprinklers removed draws nothing')
 
 console.log('✓ construction model')
