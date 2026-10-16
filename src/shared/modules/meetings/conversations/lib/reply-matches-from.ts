@@ -7,17 +7,20 @@ import { matchReplyKeyword } from '@/shared/modules/meetings/conversations/lib/m
  * Which YES texts confirmed this visit; every other YES confirmed nothing here. The reply handler stores the YES,
  * confirms, then records the automatic reply as this visit's `confirmation_reply` visit message on the same
  * conversation, so the confirming YES is that conversation's last YES before that visit message. Both rows take the
- * database's clock; `homeownerConfirmedAt` takes the app server's, so it is not compared.
+ * database's clock; `homeownerConfirmedAt` takes the app server's, so it is not compared. A confirmation holds for one
+ * time, so a YES given before the visit's time was edited in place confirmed nothing at the current time.
  */
 export function replyMatchesFrom(input: {
   meetingId: string
+  scheduledFor: string
   inbound: Array<{ id: string, conversationId: string, body: string, createdAt: string }>
-  rows: Array<Pick<ChainVisitMessage, 'meetingId' | 'conversationId' | 'kind' | 'createdAt'>>
+  rows: Array<Pick<ChainVisitMessage, 'meetingId' | 'conversationId' | 'kind' | 'forScheduledFor' | 'createdAt'>>
 }): Record<string, VisitReplyMatch> {
   const yes = input.inbound.filter(text => matchReplyKeyword(text.body) === 'confirm')
+  const scheduledAt = Date.parse(input.scheduledFor)
   const matched = new Set<string>()
   for (const row of input.rows) {
-    if (row.meetingId !== input.meetingId || row.kind !== 'confirmation_reply') {
+    if (row.meetingId !== input.meetingId || row.kind !== 'confirmation_reply' || Date.parse(row.forScheduledFor) !== scheduledAt) {
       continue
     }
     const confirming = yes
