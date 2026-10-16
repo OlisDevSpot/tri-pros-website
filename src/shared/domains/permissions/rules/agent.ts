@@ -1,3 +1,4 @@
+import { VOIP_QUICK_MESSAGES_FEATURE } from '@/shared/modules/voip/quick-messages/constants/feature'
 import { defineRules } from './define-rules'
 
 export function agentRules(userId: string) {
@@ -62,6 +63,7 @@ export function agentRules(userId: string) {
     can('read', 'VoipCampaignContact')
     can('update', 'VoipCampaignContact') // disqualify (unenroll) a lead
 
-  // No agent rule for AppSetting — super-admin only via the 'manage' on 'all'.
+    // Agents read quick messages to reply in a conversation; only dispatch edits them.
+    can('read', 'AppSetting', { feature: VOIP_QUICK_MESSAGES_FEATURE })
   })
 }
