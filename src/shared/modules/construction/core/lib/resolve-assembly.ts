@@ -1,12 +1,12 @@
 import type { Assembly, ExistingConditions, PartCopy, PartDefinition, ResolvedPart, ScopeInstall } from '@/shared/modules/construction/core/types'
 
+import { SCOPE_INSTALLS } from '@/shared/modules/construction/core/constants/scope-installs'
+
 interface ResolveInput {
   existing: ExistingConditions
   proposedScopeIds: readonly string[]
   view: 'existing' | 'proposed'
 }
-
-const NO_INSTALLS: Partial<Record<string, ScopeInstall>> = {}
 
 function copyFor(part: PartDefinition, material: string | null, condition: ResolvedPart['condition']): PartCopy {
   if (material === null) {
@@ -17,7 +17,7 @@ function copyFor(part: PartDefinition, material: string | null, condition: Resol
 }
 
 // One resolver for every assembly: parts, forms and copy are data, so a new assembly never adds a branch here.
-export function resolveAssembly(assembly: Assembly, { existing, proposedScopeIds, view }: ResolveInput, installs: Partial<Record<string, ScopeInstall>> = NO_INSTALLS): ResolvedPart[] {
+export function resolveAssembly(assembly: Assembly, { existing, proposedScopeIds, view }: ResolveInput, installs: Partial<Record<string, ScopeInstall>> = SCOPE_INSTALLS): ResolvedPart[] {
   const installed = new Map<string, string>()
   if (view === 'proposed') {
     for (const scopeId of proposedScopeIds) {
