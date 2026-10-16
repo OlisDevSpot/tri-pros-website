@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import type { ScenePinRegistry, SceneRenderer } from '@/shared/components/scene/types'
+import type { SceneRenderer } from '@/shared/components/scene/types'
 
 import { Canvas } from '@react-three/fiber'
 import { useReducedMotion } from 'motion/react'
@@ -10,11 +10,9 @@ import { ErrorBoundary } from 'react-error-boundary'
 
 import { SCENE_DEFAULT_CAMERA } from '@/shared/components/scene/constants/scene-camera'
 import { SceneMotionContext } from '@/shared/components/scene/contexts/scene-motion-context'
-import { ScenePinsContext } from '@/shared/components/scene/contexts/scene-pins-context'
 import { createWebGpuRenderer } from '@/shared/components/scene/lib/create-webgpu-renderer'
 import { SceneBloom } from '@/shared/components/scene/ui/scene-bloom'
 import { SceneLights } from '@/shared/components/scene/ui/scene-lights'
-import { ScenePinsProjector } from '@/shared/components/scene/ui/scene-pins-projector'
 
 interface SceneShellProps {
   label: string
@@ -22,11 +20,10 @@ interface SceneShellProps {
   renderer?: SceneRenderer
   bloom?: boolean
   camera?: { fov: number, position: [number, number, number] }
-  pins?: ScenePinRegistry
   children: ReactNode
 }
 
-export function SceneShell({ label, fallback, renderer = 'webgl', bloom = false, camera = SCENE_DEFAULT_CAMERA, pins, children }: SceneShellProps) {
+export function SceneShell({ label, fallback, renderer = 'webgl', bloom = false, camera = SCENE_DEFAULT_CAMERA, children }: SceneShellProps) {
   const reducedMotion = useReducedMotion() ?? false
   const [lost, setLost] = useState(false)
   const motion = useMemo(() => ({ reducedMotion }), [reducedMotion])
@@ -51,11 +48,8 @@ export function SceneShell({ label, fallback, renderer = 'webgl', bloom = false,
         }}
       >
         <SceneMotionContext value={motion}>
-          <ScenePinsContext value={pins ?? null}>
-            <SceneLights />
-            {children}
-            {pins && <ScenePinsProjector />}
-          </ScenePinsContext>
+          <SceneLights />
+          {children}
           {/* postprocessing has no WebGPU path yet, which is why WebGPU stays a look-dev option. */}
           {bloom && renderer === 'webgl' && <SceneBloom />}
         </SceneMotionContext>

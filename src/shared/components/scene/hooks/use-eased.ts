@@ -10,19 +10,25 @@ import { dampValue, easeStepSeconds, isSettled } from '@/shared/components/scene
 
 // The scene renders on demand to spare the iPad's battery, so an easing value asks for frames until it
 // settles and then stops asking; at rest the canvas draws nothing.
-export function useEased<T extends EasedValue>(target: T, apply: (value: T) => void): void {
+// `seed` starts each new ease from where the thing actually is, which differs from the last target once the user has moved it.
+export function useEased<T extends EasedValue>(target: T, apply: (value: T) => void, seed?: () => T): void {
   const { reducedMotion } = useSceneMotion()
   const invalidate = useThree(state => state.invalidate)
   const current = useRef<T>(target)
   const latestApply = useRef(apply)
+  const latestSeed = useRef(seed)
   const resting = useRef(true)
   const settled = useRef(false)
   useLayoutEffect(() => {
     latestApply.current = apply
+    latestSeed.current = seed
   })
 
   const targetKey = typeof target === 'number' ? String(target) : target.join(',')
   useEffect(() => {
+    if (latestSeed.current) {
+      current.current = latestSeed.current()
+    }
     resting.current = true
     settled.current = false
     invalidate()
