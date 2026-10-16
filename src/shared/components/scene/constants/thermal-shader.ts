@@ -32,12 +32,11 @@ export const THERMAL_FRAGMENT_SHADER = /* glsl */ `
   }
 
   void main() {
-    float depth = clamp(dot(vLocal, uAxis) / (2.0 * uHalfThickness) + 0.5, 0.0, 1.0);
+    float depth = clamp(dot(vLocal, uAxis) / (2.0 * max(uHalfThickness, 1e-5)) + 0.5, 0.0, 1.0);
     float temperature = mix(uInner, uOuter, depth);
     // A little form shading so a painted part still reads as a solid, not a flat decal.
     float shade = 0.78 + 0.22 * max(dot(vNormalView, normalize(vec3(0.3, 0.8, 0.5))), 0.0);
     gl_FragColor = vec4(palette(temperature) * shade, uOpacity);
-    #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }
 `

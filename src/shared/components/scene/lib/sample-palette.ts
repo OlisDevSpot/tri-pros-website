@@ -1,4 +1,4 @@
-// The CPU twin of the shader's palette lookup, used by DOM legends so a swatch matches the paint exactly.
+// The CPU twin of the shader's palette lookup, used by DOM legends so a swatch tracks the paint's colours (the shader's form shading darkens it slightly).
 export function samplePalette(stops: readonly (readonly [number, number, number])[], t: number): [number, number, number] {
   const scaled = Math.min(Math.max(t, 0), 1) * (stops.length - 1)
   const index = Math.min(Math.floor(scaled), stops.length - 2)

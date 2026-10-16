@@ -1,15 +1,18 @@
 'use client'
 
+import type { ShaderMaterial } from 'three'
 import type { ThermalSeason, ThermalStyle } from '@/shared/components/scene/constants/thermal-palettes'
 
 import { useThree } from '@react-three/fiber'
-import { useLayoutEffect, useMemo } from 'react'
+import { useLayoutEffect, useMemo, useRef } from 'react'
 import { Color, Vector3 } from 'three'
 
 import { THERMAL_PALETTES } from '@/shared/components/scene/constants/thermal-palettes'
 import { THERMAL_FRAGMENT_SHADER, THERMAL_VERTEX_SHADER } from '@/shared/components/scene/constants/thermal-shader'
 import { useEased } from '@/shared/components/scene/hooks/use-eased'
 
+// `inner` is the temperature at the part's -axis face; `halfThickness` is in the geometry's unscaled local units,
+// so the geometry must be centred on the axis.
 interface ThermalMaterialProps {
   inner: number
   outer: number
@@ -23,6 +26,7 @@ interface ThermalMaterialProps {
 const AXES = { x: new Vector3(1, 0, 0), y: new Vector3(0, 1, 0), z: new Vector3(0, 0, 1) } as const
 
 export function ThermalMaterial({ inner, outer, halfThickness, season, style = 'ironbow', axis = 'y', opacity = 1 }: ThermalMaterialProps) {
+  const material = useRef<ShaderMaterial>(null)
   const uniforms = useMemo(() => ({
     uStops: { value: THERMAL_PALETTES[style][season].map(hex => new Color(hex)) },
     uInner: { value: inner },
@@ -45,6 +49,16 @@ export function ThermalMaterial({ inner, outer, halfThickness, season, style = '
     uniforms.uInner.value = nextInner
     uniforms.uOuter.value = nextOuter
     uniforms.uOpacity.value = nextOpacity
+    const target = material.current
+    if (target) {
+      // Follows the eased value, not the prop, so a fade-in is not opaque on frame one.
+      const transparent = nextOpacity < 0.999
+      if (target.transparent !== transparent) {
+        target.transparent = transparent
+        target.needsUpdate = true
+      }
+      target.depthWrite = nextOpacity > 0.5
+    }
   })
   const invalidate = useThree(state => state.invalidate)
   useLayoutEffect(() => {
@@ -55,11 +69,11 @@ export function ThermalMaterial({ inner, outer, halfThickness, season, style = '
 
   return (
     <shaderMaterial
+      ref={material}
       uniforms={uniforms}
       vertexShader={THERMAL_VERTEX_SHADER}
       fragmentShader={THERMAL_FRAGMENT_SHADER}
-      transparent={opacity < 1}
-      depthWrite={opacity > 0.5}
+      toneMapped={false}
     />
   )
 }
