@@ -5,13 +5,7 @@ import type { LookAheadYears } from '@/features/calculators/remodel-roi-calculat
 import type { PanelSectionKey } from '@/features/calculators/remodel-roi-calculator/constants/panel-sections'
 import type { AgingTradeKey, CutSource, TradeKey } from '@/features/calculators/remodel-roi-calculator/constants/trades'
 import type { RemodelRoiConfig } from '@/features/calculators/remodel-roi-calculator/schemas/config'
-
-export type ValueSource = 'input' | 'working'
-
-export interface Resolved {
-  value: number
-  source: ValueSource
-}
+import type { Resolved } from '@/shared/lib/resolve-overridable'
 
 export type ByCategory = Record<BillCategory, number>
 

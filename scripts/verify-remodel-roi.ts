@@ -19,6 +19,7 @@ import { buildStory } from '@/features/calculators/remodel-roi-calculator/lib/st
 import { remodelRoiConfigSchema } from '@/features/calculators/remodel-roi-calculator/schemas/config'
 import { remodelRoiFormSchema } from '@/features/calculators/remodel-roi-calculator/schemas/form'
 import { amortizedMonthlyPayment, monthsToPayOff, remainingBalance } from '@/shared/lib/loan-calculations'
+import { resolveOverridable } from '@/shared/lib/resolve-overridable'
 
 function near(actual: number, expected: number, message: string, tolerance = 0.01) {
   assert.ok(Math.abs(actual - expected) <= tolerance, `${message}: expected ${expected}, got ${actual}`)
@@ -28,6 +29,11 @@ function near(actual: number, expected: number, message: string, tolerance = 0.0
 near(amortizedMonthlyPayment(100000, 6, 360), 599.5505251527569, 'payment on a 30-year 6% loan')
 near(remainingBalance(100000, 6, 360, 0), 100000, 'no payments made → full principal')
 near(remainingBalance(100000, 6, 360, 12), 98771.98828772324, 'one year into a 30-year 6% loan', 1e-4)
+
+// An entered value wins, tagged as the homeowner's; otherwise the working default stands in.
+assert.deepEqual(resolveOverridable(null, 600), { value: 600, source: 'working' })
+assert.deepEqual(resolveOverridable(0, 600), { value: 0, source: 'input' }, 'a typed zero is still an input')
+assert.deepEqual(resolveOverridable(250, 600), { value: 250, source: 'input' })
 assert.equal(remainingBalance(100000, 6, 360, 360), 0, 'paid off at term')
 assert.equal(remainingBalance(100000, 6, 360, 500), 0, 'past term → 0')
 near(remainingBalance(12000, 0, 12, 6), 6000, '0% APR pays down in a straight line')
