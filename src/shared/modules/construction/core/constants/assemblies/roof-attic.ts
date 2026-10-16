@@ -30,7 +30,8 @@ export const ROOF_ATTIC = {
       lumber: { copy: { label: 'Rafters', detail: 'The bones of the roof. We inspect every one and keep what is sound.' } },
     } },
     { id: 'radiant-barrier', group: 'roof', role: 'reflect', absentCopy: { label: 'No radiant barrier', detail: 'The deck radiates the sun\'s heat straight down into the attic.' }, materials: {
-      foil: { copy: { label: 'Radiant barrier', detail: 'A reflective layer under the deck that turns back most of the heat the roof radiates.' }, thermal: { reflectance: 0.6 } },
+      // The winter reflectance is a working number, sourced before release.
+      foil: { copy: { label: 'Radiant barrier', detail: 'A reflective layer under the deck that turns back most of the heat the roof radiates.' }, thermal: { reflectance: 0.6, winterReflectance: 0.2 } },
     } },
     { id: 'deck', group: 'roof', role: 'structure', materials: {
       'spaced-boards': { copy: { label: 'Spaced board sheathing', detail: 'Built for wood shakes. The gaps leave nothing solid to nail a modern roof into.' }, thermal: { rValue: 0.3 } },
@@ -54,6 +55,7 @@ export const ROOF_ATTIC = {
         worn: { label: 'Worn shingles', detail: 'Granules wash off and tabs lift. The next storm finds every gap.' },
         installed: { label: 'Architectural shingles', detail: 'Thicker, wind-rated shingles laid in a staggered pattern.' },
       }, thermal: { rValue: 0.44, reflectance: 0.1 }, forms: ['pitched'], needsBase: SOLID_DECK },
+      // The reflectance is a working number, sourced before release.
       'cool-shingle': { copy: { label: 'Cool-roof shingles', detail: 'Shingles made to reflect the sun, so the deck under them stays cooler.' }, thermal: { rValue: 0.44, reflectance: 0.3 }, forms: ['pitched'], needsBase: SOLID_DECK },
       'tile': { copy: { label: 'Tile', detail: 'Clay or concrete tile.' }, conditionCopy: {
         worn: { label: 'Aging tile', detail: 'Tile sheds most water, but the paper under it does the real work and wears out first.' },
@@ -67,6 +69,7 @@ export const ROOF_ATTIC = {
         worn: { label: 'Worn flat roof', detail: 'Blisters and open seams let water sit and find its way in.' },
         installed: { label: 'New flat-roof membrane', detail: 'A fresh sealed surface that sheds water across the whole low-slope roof.' },
       }, thermal: { rValue: 0.3, reflectance: 0.1 }, forms: ['low-slope'] },
+      // The reflectance is a working number, sourced before release.
       'cool-membrane': { copy: { label: 'Cool flat roof', detail: 'A bright reflective membrane that turns back most of the sun.' }, thermal: { rValue: 0.3, reflectance: 0.75 }, forms: ['low-slope'] },
     } },
     { id: 'ridge-vent', group: 'roof', role: 'ventilate', forms: ['pitched'], absentCopy: { label: 'No ridge vent', detail: 'Hot air pools at the top of the attic with nowhere to go.' }, materials: {

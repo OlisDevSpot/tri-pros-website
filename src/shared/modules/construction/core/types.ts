@@ -53,7 +53,7 @@ export interface PartMaterialDefinition {
   conditionCopy?: Partial<Record<PartCondition, PartCopy>>
   // Forms this material can be built on; absent means any.
   forms?: readonly string[]
-  thermal?: { rValue?: number, reflectance?: number }
+  thermal?: { rValue?: number, reflectance?: number, winterReflectance?: number }
   water?: { demand?: number, passThrough?: number }
   // Installing this material also installs `with` on `part` when that part currently holds one of `replaces`.
   needsBase?: { part: string, replaces: readonly string[], with: string, copy: PartCopy }
@@ -100,7 +100,7 @@ export interface ResolvedPart {
   condition: PartCondition
   label: string
   detail: string
-  thermal: { rValue?: number, reflectance?: number } | null
+  thermal: { rValue?: number, reflectance?: number, winterReflectance?: number } | null
   water: { demand?: number, passThrough?: number } | null
 }
 
@@ -114,8 +114,21 @@ export interface ScopeInstall {
 export interface FlowProfile {
   /** Relative flow at each part boundary from the source side, length = parts + 1; 1 = unobstructed. */
   boundaries: number[]
-  /** 0..1 at each part's inner and outer face. */
+  /** 0..1 at each part's inner and outer face; for heat, the °F walk placed on the thermal scale. */
   parts: Record<string, { inner: number, outer: number }>
-  /** Share of the incoming flow the outermost surface sends back (a cool roof's reflection); 0 in winter and for water. */
+  /** Share of the incoming flow the source-side surface sends back (a cool roof's reflection in summer); 0 for water. */
   reflected: number
+}
+
+/** °F estimates; cavityAir is null for an assembly with no air space between its parts. */
+export interface ThermalReadings {
+  outerSurface: number
+  cavityAir: number | null
+  innerSurface: number
+}
+
+export interface ThermalWalk {
+  readings: ThermalReadings
+  /** °F at each part's inner and outer face. */
+  faces: Record<string, { inner: number, outer: number }>
 }

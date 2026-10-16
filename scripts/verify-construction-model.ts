@@ -1,5 +1,6 @@
 import type { BillCutAddOnId } from '@/shared/modules/construction/core/constants/bill-cut-add-ons'
-import type { Assembly, ExistingConditions, PartMaterialDefinition, PropertyProfile, ScopeInstall } from '@/shared/modules/construction/core/types'
+import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
+import type { Assembly, ExistingConditions, PartMaterialDefinition, PropertyProfile, ResolvedPart, ScopeInstall, Season, ThermalReadings } from '@/shared/modules/construction/core/types'
 import assert from 'node:assert/strict'
 
 import { readFileSync } from 'node:fs'
@@ -7,6 +8,7 @@ import { readFileSync } from 'node:fs'
 import { yearBuiltRanges } from '@/shared/constants/enums/customers'
 import { ASSEMBLIES } from '@/shared/modules/construction/core/constants/assemblies'
 import { ASSEMBLY_IDS } from '@/shared/modules/construction/core/constants/assembly-ids'
+import { CLIMATES, THERMAL_SCALE_F } from '@/shared/modules/construction/core/constants/climate-presets'
 import { insulationLevels, roofTypes } from '@/shared/modules/construction/core/constants/enums'
 import { SCOPE_INSTALLS } from '@/shared/modules/construction/core/constants/scope-installs'
 import { tradeSlugs } from '@/shared/modules/construction/core/constants/trade-slugs'
@@ -14,6 +16,9 @@ import { inferRoofAtticExistingConditions } from '@/shared/modules/construction/
 import { relativeHeatFlow } from '@/shared/modules/construction/core/lib/relative-heat-flow'
 import { relativeWaterFlow } from '@/shared/modules/construction/core/lib/relative-water-flow'
 import { resolveAssembly } from '@/shared/modules/construction/core/lib/resolve-assembly'
+import { thermalWalk } from '@/shared/modules/construction/core/lib/thermal-walk'
+
+const SEASONS = ['summer', 'winter'] as const satisfies readonly Season[]
 
 const liveSlugs = new Set<string>(tradeSlugs)
 
@@ -31,9 +36,10 @@ for (const id of ASSEMBLY_IDS) {
     for (const [material, definition] of materials) {
       assert.ok(definition.copy.label && definition.copy.detail, `${id}/${part.id}/${material}: has homeowner copy`)
       assert.ok(!definition.forms || definition.forms.every(form => assembly.forms?.includes(form)), `${id}/${part.id}/${material}: forms exist on the assembly`)
-      const reflectance = definition.thermal?.reflectance
       const rValue = definition.thermal?.rValue
-      assert.ok(reflectance === undefined || (reflectance >= 0 && reflectance <= 1), `${id}/${part.id}/${material}: reflectance ${reflectance} is within 0..1`)
+      for (const reflectance of [definition.thermal?.reflectance, definition.thermal?.winterReflectance]) {
+        assert.ok(reflectance === undefined || (reflectance >= 0 && reflectance < 1), `${id}/${part.id}/${material}: reflectance ${reflectance} is within 0..1, never a perfect mirror`)
+      }
       assert.ok(rValue === undefined || rValue >= 0, `${id}/${part.id}/${material}: R-value ${rValue} is zero or more`)
     }
     assert.ok(!part.forms || part.forms.every(form => assembly.forms?.includes(form)), `${id}/${part.id}: forms exist on the assembly`)
@@ -238,7 +244,7 @@ for (const id of ASSEMBLY_IDS) {
     const parts = resolveAssembly(ASSEMBLIES[id], { existing: neutralExisting(id), proposedScopeIds: [], view })
     assert.ok(parts.length > 0 && parts.every(part => part.label && part.detail), `${id}/${view} resolves with wording`)
     const profiles = ASSEMBLIES[id].modes.summer === 'thermal'
-      ? [relativeHeatFlow(parts, 'summer'), relativeHeatFlow(parts, 'winter')]
+      ? SEASONS.flatMap(season => CLIMATES.map(climate => relativeHeatFlow(ASSEMBLIES[id], parts, season, climate)))
       : [relativeWaterFlow(parts)]
     for (const profile of profiles) {
       assert.equal(profile.boundaries.length, parts.length + 1, `${id}/${view}: one boundary per part edge`)
@@ -246,6 +252,9 @@ for (const id of ASSEMBLY_IDS) {
         assert.ok(Number.isFinite(flow) && flow >= 0 && flow <= 1, `${id}/${view}: flow ${flow} is within 0..1`)
         assert.ok(index === 0 || flow <= profile.boundaries[index - 1] + 1e-12, `${id}/${view}: flow never grows along the walk`)
       })
+      for (const [partId, face] of Object.entries(profile.parts)) {
+        assert.ok([face.inner, face.outer].every(value => Number.isFinite(value) && value >= 0 && value <= 1), `${id}/${view}/${partId}: paint sits on the thermal scale`)
+      }
     }
     if (ASSEMBLIES[id].modes.summer === 'thermal') {
       const summer = profiles[0]
@@ -259,16 +268,17 @@ for (const id of ASSEMBLY_IDS) {
   assert.ok(!resolverSource.includes(`'${id}'`), `the resolver has no ${id} branch`)
 }
 
-// Heat and water flow, drawn relative: nothing here is a number the homeowner sees.
+// Heat flow: ribbon widths are drawn relative; the paint sits on the same °F walk as the readings.
 const before = resolveAssembly(roofAttic, { existing, proposedScopeIds: [], view: 'existing' })
 const atticInstalls: Partial<Record<string, ScopeInstall>> = {
   'scope-attic': { assembly: 'roof-attic', installs: [{ part: 'attic-insulation', material: 'blown-r38' }] },
   'scope-cool': { assembly: 'roof-attic', installs: [{ part: 'covering', material: 'cool-shingle' }] },
 }
 const after = resolveAssembly(roofAttic, { existing, proposedScopeIds: ['scope-attic', 'scope-cool'], view: 'proposed' }, atticInstalls)
+const heat = (parts: ResolvedPart[], season: Season, climate: Climate = 'inland') => relativeHeatFlow(roofAttic, parts, season, climate)
 
-const summerBefore = relativeHeatFlow(before, 'summer')
-const summerAfter = relativeHeatFlow(after, 'summer')
+const summerBefore = heat(before, 'summer')
+const summerAfter = heat(after, 'summer')
 assert.equal(summerBefore.boundaries.length, before.length + 1)
 assert.ok(summerAfter.boundaries.at(-1)! < summerBefore.boundaries.at(-1)!, 'R-38 + cool roof lets less heat into the room than R-11')
 assert.ok(summerAfter.reflected > summerBefore.reflected, 'the cool roof sends more back to the sky')
@@ -277,27 +287,155 @@ for (const profile of [summerBefore, summerAfter]) {
 }
 assert.ok(summerBefore.parts.covering.outer > summerBefore.parts.ceiling.inner, 'summer: the roof is hotter than the ceiling')
 
-const winter = relativeHeatFlow(before, 'winter')
-assert.equal(winter.reflected, 0, 'no reflection in winter')
+const winter = heat(before, 'winter')
+assert.equal(winter.reflected, 0, 'the ceiling sends nothing back in winter')
 assert.ok(winter.parts.ceiling.inner > winter.parts.covering.outer, 'winter: the room is warmer than the roof')
-assert.ok(relativeHeatFlow(after, 'winter').boundaries.at(-1)! < winter.boundaries.at(-1)!, 'R-38 holds more heat in')
+assert.ok(heat(after, 'winter').boundaries.at(-1)! < winter.boundaries.at(-1)!, 'R-38 holds more heat in')
+
+// The paint is the readings walk on the thermal scale, so a painted colour and a pinned °F never disagree.
+const onThermalScale = (value: number) => Math.min(1, Math.max(0, (value - THERMAL_SCALE_F.min) / (THERMAL_SCALE_F.max - THERMAL_SCALE_F.min)))
+for (const season of SEASONS) {
+  for (const climate of CLIMATES) {
+    const { faces } = thermalWalk(roofAttic, before, season, climate)
+    const paint = heat(before, season, climate).parts
+    for (const part of before) {
+      assert.ok(Math.abs(paint[part.id].outer - onThermalScale(faces[part.id].outer)) < 1e-12 && Math.abs(paint[part.id].inner - onThermalScale(faces[part.id].inner)) < 1e-12, `${season}/${climate}/${part.id}: paint matches the readings walk`)
+    }
+  }
+}
 
 // Drawing scale: Today (R-11) stays readable; the full build is clearly narrower.
 const buildOf = (...installs: { part: string, material: string }[]) => resolveAssembly(roofAttic, { existing, proposedScopeIds: ['s'], view: 'proposed' }, { s: { assembly: 'roof-attic', installs } })
-const finalSummer = (parts: typeof before) => relativeHeatFlow(parts, 'summer').boundaries.at(-1)!
+const finalSummer = (parts: typeof before) => heat(parts, 'summer').boundaries.at(-1)!
 const r38 = { part: 'attic-insulation', material: 'blown-r38' }
 const barrier = { part: 'radiant-barrier', material: 'foil' }
+const coolShingle = { part: 'covering', material: 'cool-shingle' }
 const todayFinal = finalSummer(before)
 assert.ok(todayFinal >= 0.3, `Today's summer ribbon stays readable (${todayFinal})`)
 assert.ok(finalSummer(buildOf(r38, barrier)) <= 0.4 * todayFinal, 'R-38 + radiant barrier ends at most 0.4 of Today')
 
+// Final ribbon widths for Today, R-38, + radiant barrier, + cool roof. The barrier holds heat in through winter too.
+const ribbonBuilds = [before, buildOf(r38), buildOf(r38, barrier), buildOf(r38, barrier, coolShingle)]
+const finalWidths = (season: Season) => ribbonBuilds.map(parts => Number(heat(parts, season).boundaries.at(-1)!.toFixed(2)))
+assert.deepEqual(finalWidths('summer'), [0.55, 0.3, 0.12, 0.09], 'summer final widths')
+assert.deepEqual(finalWidths('winter'), [0.61, 0.34, 0.27, 0.27], 'winter final widths')
+for (const parts of ribbonBuilds) {
+  for (const season of SEASONS) {
+    assert.deepEqual(heat(parts, season, 'coastal').boundaries, heat(parts, season, 'inland').boundaries, 'ribbon widths do not depend on the climate')
+  }
+}
+
 // A radiant barrier sits under the deck: it narrows what comes after it, not the ribbon at the shingles.
-const barrierSummer = relativeHeatFlow(buildOf(barrier), 'summer')
+const withBarrier = buildOf(barrier)
+const barrierSummer = heat(withBarrier, 'summer')
 assert.equal(barrierSummer.boundaries[0], summerBefore.boundaries[0], 'a radiant barrier leaves the first boundary alone')
 assert.equal(barrierSummer.reflected, summerBefore.reflected, 'a radiant barrier is not the sky-facing reflection')
 const barrierIndex = before.length - 1 - before.findIndex(part => part.id === 'radiant-barrier') + 1
 assert.ok(barrierSummer.boundaries[barrierIndex] < summerBefore.boundaries[barrierIndex], 'it narrows the boundary after the barrier')
 assert.deepEqual(barrierSummer.boundaries.slice(0, barrierIndex), summerBefore.boundaries.slice(0, barrierIndex), 'nothing before the barrier changes')
+
+// In winter the barrier turns some of the room's heat back down, less than it turns back of the summer sun.
+function shareTurnedBack(parts: ResolvedPart[], season: Season): number {
+  const { boundaries } = heat(parts, season)
+  const fromSource = season === 'summer' ? [...parts].reverse() : parts
+  const at = fromSource.findIndex(part => part.id === 'radiant-barrier')
+  return boundaries[at] - boundaries[at + 1]
+}
+const winterShare = shareTurnedBack(withBarrier, 'winter')
+assert.ok(winterShare > 0, `the barrier turns heat back in winter (${winterShare})`)
+assert.ok(winterShare < shareTurnedBack(withBarrier, 'summer'), 'less in winter than in summer')
+assert.equal(shareTurnedBack(before, 'winter'), 0, 'no barrier, nothing turned back')
+assert.ok(heat(withBarrier, 'winter').boundaries.at(-1)! < winter.boundaries.at(-1)!, 'winter: less heat leaves through a roof with a barrier')
+
+// Readings: °F at the roof surface, the attic air and the ceiling surface, from a climate preset.
+const readingsOf = (parts: ResolvedPart[], season: Season, climate: Climate) => thermalWalk(roofAttic, parts, season, climate).readings
+function cavityOf(readings: ThermalReadings): number {
+  assert.ok(readings.cavityAir !== null, 'the roof reads its attic air')
+  return readings.cavityAir
+}
+
+// Calibration: a 1950–1978 shingle home with R-11 on an inland summer afternoon.
+const calibration = readingsOf(before, 'summer', 'inland')
+assert.equal(before.find(part => part.id === 'attic-insulation')!.material, 'batts-r11')
+assert.ok(calibration.outerSurface >= 160 && calibration.outerSurface <= 180, `roof surface ${calibration.outerSurface} °F is within 160–180`)
+assert.ok(cavityOf(calibration) >= 130 && cavityOf(calibration) <= 150, `attic air ${calibration.cavityAir} °F is within 130–150`)
+assert.ok(calibration.innerSurface >= 78 && calibration.innerSurface <= 82, `ceiling surface ${calibration.innerSurface} °F is within 78–82`)
+
+// The readings land on the walk's faces: the covering's outside, the attic air above the batts, the ceiling's underside.
+for (const season of SEASONS) {
+  for (const climate of CLIMATES) {
+    for (const parts of [before, withBarrier]) {
+      const { readings, faces } = thermalWalk(roofAttic, parts, season, climate)
+      assert.ok(Math.abs(faces.covering.outer - readings.outerSurface) < 1e-9, `${season}/${climate}: the roof surface reading is the covering's outer face`)
+      assert.ok(Math.abs(faces.ceiling.inner - readings.innerSurface) < 1e-9, `${season}/${climate}: the ceiling reading is the ceiling's inner face`)
+      assert.ok(Math.abs(faces['attic-insulation'].outer - cavityOf(readings)) < 1e-9, `${season}/${climate}: the top of the insulation sits in the attic air`)
+      assert.ok(Math.abs(faces.rafters.inner - cavityOf(readings)) < 1e-9, `${season}/${climate}: the roof path ends in the attic air`)
+    }
+  }
+}
+
+// Each improvement moves the reading it should.
+const roofTearOff = (addOns: readonly BillCutAddOnId[]) => resolveAssembly(roofAttic, { existing, proposedScopeIds: [TEAR_OFF], view: 'proposed', addOns })
+for (const climate of CLIMATES) {
+  assert.ok(readingsOf(buildOf(r38), 'summer', climate).innerSurface < readingsOf(before, 'summer', climate).innerSurface, `${climate}: R-38 cools the ceiling in summer`)
+  assert.ok(readingsOf(roofTearOff(['cool-roof']), 'summer', climate).outerSurface < readingsOf(roofTearOff([]), 'summer', climate).outerSurface, `${climate}: the cool roof cools the roof surface`)
+  assert.deepEqual(readingsOf(roofTearOff([]), 'summer', climate), readingsOf(buildOf({ part: 'covering', material: 'shingle' }), 'summer', climate), `${climate}: a roof scope without the cool roof reads as a standard covering`)
+  assert.ok(cavityOf(readingsOf(withBarrier, 'summer', climate)) < cavityOf(readingsOf(before, 'summer', climate)), `${climate}: the radiant barrier cools the attic air in summer`)
+  assert.ok(cavityOf(readingsOf(withBarrier, 'winter', climate)) > cavityOf(readingsOf(before, 'winter', climate)), `${climate}: the radiant barrier warms the attic air in winter`)
+}
+for (const parts of [before, after, withBarrier]) {
+  const inland = readingsOf(parts, 'summer', 'inland')
+  const coastal = readingsOf(parts, 'summer', 'coastal')
+  assert.ok(inland.outerSurface > coastal.outerSurface && cavityOf(inland) > cavityOf(coastal) && inland.innerSurface > coastal.innerSurface, 'inland reads hotter than coastal in summer')
+  const inlandWinter = readingsOf(parts, 'winter', 'inland')
+  const coastalWinter = readingsOf(parts, 'winter', 'coastal')
+  assert.ok(inlandWinter.outerSurface < coastalWinter.outerSurface && cavityOf(inlandWinter) < cavityOf(coastalWinter) && inlandWinter.innerSurface < coastalWinter.innerSurface, 'inland reads colder than coastal in winter')
+}
+
+// Every reading and face across roof type × era × insulation × view × climate × season sits on the thermal scale.
+const AIR_SEALING = '32f0ca1b-548b-80da-a907-ee6613d8d94e'
+const INSULATION_REPLACEMENT = 'a5f0ca1b-548b-838a-89da-8134c5bfc738'
+const RADIANT_BARRIER = 'c050ca1b-548b-825d-b707-01aff56ca25d'
+const GUTTERS = '0e90ca1b-548b-8388-8bae-81bd2bb61e4b'
+const readingViews = ['existing', 'proposed', 'proposed + cool roof'] as const
+function viewParts(home: ExistingConditions, view: (typeof readingViews)[number]): ResolvedPart[] {
+  if (view === 'existing') {
+    return resolveAssembly(roofAttic, { existing: home, proposedScopeIds: [], view: 'existing' })
+  }
+  const roofScope = home.form === 'low-slope' ? ROOF_TORCH_DOWN : home.parts.covering.material === 'tile' ? TILE_RESET : TEAR_OFF
+  const proposedScopeIds = [roofScope, AIR_SEALING, INSULATION_REPLACEMENT, RADIANT_BARRIER, GUTTERS]
+  return resolveAssembly(roofAttic, { existing: home, proposedScopeIds, view: 'proposed', addOns: view === 'proposed' ? [] : ['cool-roof'] })
+}
+const inScale = (value: number) => Number.isFinite(value) && value >= THERMAL_SCALE_F.min && value <= THERMAL_SCALE_F.max
+for (const roofType of [...roofTypes, null]) {
+  for (const yearBuilt of [...yearBuiltRanges, null]) {
+    for (const insulationLevel of [...insulationLevels, null]) {
+      const home = inferRoofAtticExistingConditions(profile({ roofType, yearBuilt, insulationLevel }))
+      for (const view of readingViews) {
+        const parts = viewParts(home, view)
+        for (const season of SEASONS) {
+          for (const climate of CLIMATES) {
+            const { readings, faces } = thermalWalk(roofAttic, parts, season, climate)
+            const where = `${roofType}/${yearBuilt}/${insulationLevel}/${view}/${season}/${climate}`
+            assert.ok(inScale(readings.outerSurface) && inScale(cavityOf(readings)) && inScale(readings.innerSurface), `${where}: readings ${JSON.stringify(readings)} sit on the thermal scale`)
+            for (const [partId, face] of Object.entries(faces)) {
+              assert.ok(inScale(face.inner) && inScale(face.outer), `${where}/${partId}: faces ${JSON.stringify(face)} sit on the thermal scale`)
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+// A flat roof with no recorded insulation still reads through the joist space.
+const flatUnknown = resolveAssembly(roofAttic, { existing: inferRoofAtticExistingConditions(profile({ roofType: 'flat', insulationLevel: null })), proposedScopeIds: [], view: 'existing' })
+assert.equal(flatUnknown.find(part => part.id === 'attic-insulation')!.condition, 'absent')
+for (const season of SEASONS) {
+  for (const climate of CLIMATES) {
+    assert.notEqual(readingsOf(flatUnknown, season, climate).cavityAir, null, `flat, insulation unknown, ${season}/${climate}: the joist space reads`)
+  }
+}
 
 const yard = ASSEMBLIES['yard-ground']
 const lawnYard = resolveAssembly(yard, { existing: { form: null, basis: 'typical', parts: {
@@ -310,5 +448,21 @@ const lawnYard = resolveAssembly(yard, { existing: { form: null, basis: 'typical
 assert.equal(relativeWaterFlow(lawnYard).boundaries[0], 1, 'a watered lawn draws full demand')
 const turfYard = lawnYard.map(part => part.id === 'surface' ? { ...part, material: 'turf', water: { demand: 0 } } : part.id === 'irrigation' ? { ...part, material: null, condition: 'absent' as const, water: null } : part)
 assert.equal(relativeWaterFlow(turfYard).boundaries[0], 0, 'turf with the sprinklers removed draws nothing')
+
+// The readings grid in °F (roof surface / attic air / ceiling surface). Insulation is unknown, so the era decides it.
+const degrees = (value: number | null) => value === null ? '-' : value.toFixed(0)
+console.log(`${'roof type'.padEnd(10)} ${'era'.padEnd(10)} ${'view'.padEnd(21)} | ${SEASONS.flatMap(season => CLIMATES.map(climate => `${climate} ${season}`.padEnd(14))).join(' | ')}`)
+for (const roofType of [...roofTypes, null]) {
+  for (const yearBuilt of [...yearBuiltRanges, null]) {
+    const home = inferRoofAtticExistingConditions(profile({ roofType, yearBuilt, insulationLevel: null }))
+    for (const view of readingViews) {
+      const cells = SEASONS.flatMap(season => CLIMATES.map((climate) => {
+        const readings = readingsOf(viewParts(home, view), season, climate)
+        return `${degrees(readings.outerSurface)}/${degrees(readings.cavityAir)}/${degrees(readings.innerSurface)}`.padEnd(14)
+      }))
+      console.log(`${String(roofType).padEnd(10)} ${String(yearBuilt).padEnd(10)} ${view.padEnd(21)} | ${cells.join(' | ')}`)
+    }
+  }
+}
 
 console.log('✓ construction model')
