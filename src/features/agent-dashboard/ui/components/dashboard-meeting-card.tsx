@@ -67,6 +67,7 @@ export function DashboardMeetingCard({ row, showScheduledDate = false, className
           className="ml-auto"
         />
       </div>
+      <MeetingOverviewCard.VisitMeter className="mt-1.5" />
     </MeetingOverviewCard>
   )
 }

@@ -1,5 +1,6 @@
 import type { CalendarEvent } from '@/shared/components/data-view/calendar/types'
 import type { ActivityType, MeetingOutcome, MeetingParticipantRole } from '@/shared/constants/enums'
+import type { VisitMeter } from '@/shared/modules/meetings/conversations/types'
 
 export interface ScheduleMeetingParticipant {
   /** User id — stable combo-key input. */
@@ -34,6 +35,7 @@ export interface ScheduleMeetingEvent extends CalendarEvent {
   customerState: string | null
   customerZip: string | null
   createdAt: string
+  visitMeter: VisitMeter | null
 }
 
 export interface ScheduleActivityEvent extends CalendarEvent {

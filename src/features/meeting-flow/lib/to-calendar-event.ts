@@ -28,5 +28,6 @@ export function toCalendarEvent(meeting: MeetingRow): ScheduleMeetingEvent {
     customerState: meeting.customerState,
     customerZip: meeting.customerZip,
     createdAt: meeting.createdAt,
+    visitMeter: meeting.visitMeter,
   }
 }
