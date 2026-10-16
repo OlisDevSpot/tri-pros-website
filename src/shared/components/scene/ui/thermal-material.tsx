@@ -37,6 +37,9 @@ export function ThermalMaterial({ inner, outer, halfThickness, season, style = '
   // Built once; every later change eases through the uniforms below instead of recompiling the shader.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [])
+  // Through the constructor, not a `uniforms` prop: R3F copies a prop's uniforms into the material's own object,
+  // so a number written to ours afterwards would never reach the shader.
+  const parameters = useMemo(() => ({ uniforms, vertexShader: THERMAL_VERTEX_SHADER, fragmentShader: THERMAL_FRAGMENT_SHADER }), [uniforms])
 
   const stops = THERMAL_PALETTES[style][season].flatMap((hex) => {
     const color = new Color(hex)
@@ -68,12 +71,6 @@ export function ThermalMaterial({ inner, outer, halfThickness, season, style = '
   }, [uniforms, axis, halfThickness, invalidate])
 
   return (
-    <shaderMaterial
-      ref={material}
-      uniforms={uniforms}
-      vertexShader={THERMAL_VERTEX_SHADER}
-      fragmentShader={THERMAL_FRAGMENT_SHADER}
-      toneMapped={false}
-    />
+    <shaderMaterial ref={material} args={[parameters]} toneMapped={false} />
   )
 }
