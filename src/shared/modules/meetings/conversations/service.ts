@@ -256,6 +256,7 @@ export const meetingConversationService = {
         conversations: conversations.map(({ lastMessageAt: _lastMessageAt, ...row }) => row),
         replyMatches: replyMatchesFrom({
           meetingId: meeting.id,
+          scheduledFor: meeting.scheduledFor,
           inbound: conversationTexts.flat().flatMap(text => text.direction === 'inbound' ? [{ id: text.id, conversationId: text.conversationId, body: text.body, createdAt: text.createdAt }] : []),
           rows: plan.messages,
         }),
