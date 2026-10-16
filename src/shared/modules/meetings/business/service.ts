@@ -11,6 +11,7 @@ import { projectToReadFields } from '@/shared/dal/server/lib/permissions/project
 import { ThrowableDalError } from '@/shared/dal/server/types'
 import { customerNoteCrud } from '@/shared/entities/customer-notes/dal/server/crud'
 import { listNotesForEntity } from '@/shared/entities/customer-notes/dal/server/queries'
+import { customerCrud } from '@/shared/entities/customers/dal/server/crud'
 import { customerServerSpec } from '@/shared/entities/customers/lib/server-spec'
 import { MEETING_OUTCOME_LABELS } from '@/shared/entities/meetings/constants/status-colors'
 import { meetingCrud } from '@/shared/entities/meetings/dal/server/crud'
@@ -21,6 +22,7 @@ import { buildRescheduleNote, formatMeetingDateShort } from '@/shared/entities/m
 import { meetingServerSpec } from '@/shared/entities/meetings/lib/server-spec'
 import { isVisitMessageEligible } from '@/shared/modules/meetings/conversations/lib/is-visit-message-eligible'
 import { rescheduledOriginalOutcome } from '@/shared/modules/meetings/core/lib/rescheduled-original-outcome'
+import { notificationService } from '@/shared/services/notification.service'
 import { syncMeetingToGcalJob } from '@/shared/services/providers/upstash/jobs/sync-meeting-to-gcal'
 
 export const meetingBusinessService = {
@@ -215,6 +217,16 @@ export const meetingBusinessService = {
         throw new ThrowableDalError({ type: 'precondition-failed', reason: 'This visit can no longer be confirmed.' })
       }
       const claimed = await claimHomeownerConfirmation({ meetingId: meeting.id, via: input.via })
+      if (claimed) {
+        // The claim is already written; a failed push must not undo the homeowner's answer or the reply text it earns.
+        try {
+          const customer = claimed.customerId ? dalVerifySuccess(await customerCrud.getById(systemContext('derived:meeting-notification'), { id: claimed.customerId })) : undefined
+          await notificationService.notifyHomeownerConfirmed({ meetingId: claimed.id, customerName: customer?.name ?? 'Unknown customer', scheduledFor: claimed.scheduledFor })
+        }
+        catch (err) {
+          console.error('[meetings] confirmByHomeowner: the visit is confirmed but the push failed', { meetingId: claimed.id }, err)
+        }
+      }
       return { meeting: claimed ?? meeting, confirmed: claimed != null }
     })
   },
