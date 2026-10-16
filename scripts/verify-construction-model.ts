@@ -1,8 +1,15 @@
+import type { Assembly, ExistingConditions, PropertyProfile, ScopeInstall } from '@/shared/modules/construction/core/types'
 import assert from 'node:assert/strict'
 
+import { readFileSync } from 'node:fs'
+
+import { yearBuiltRanges } from '@/shared/constants/enums/customers'
 import { ASSEMBLIES } from '@/shared/modules/construction/core/constants/assemblies'
 import { ASSEMBLY_IDS } from '@/shared/modules/construction/core/constants/assembly-ids'
+import { insulationLevels, roofTypes } from '@/shared/modules/construction/core/constants/enums'
 import { tradeSlugs } from '@/shared/modules/construction/core/constants/trade-slugs'
+import { inferRoofAtticExistingConditions } from '@/shared/modules/construction/core/lib/assemblies/roof-attic/infer-existing-conditions'
+import { resolveAssembly } from '@/shared/modules/construction/core/lib/resolve-assembly'
 
 const liveSlugs = new Set<string>(tradeSlugs)
 
@@ -42,5 +49,75 @@ assert.equal(ASSEMBLIES['yard-ground'].parts.find(part => part.id === 'irrigatio
 assert.equal(ASSEMBLIES['crawl-space'].appliesTo?.({ yearBuilt: null, roofType: null, foundationType: 'slab', hvacType: null, insulationLevel: null }), false, 'no crawl space on a slab')
 assert.equal(ASSEMBLIES['crawl-space'].appliesTo?.({ yearBuilt: null, roofType: null, foundationType: 'raised', hvacType: null, insulationLevel: null }), true, 'a crawl space on a raised foundation')
 assert.deepEqual([...ASSEMBLIES['crawl-space'].trades].sort(), ['attic-and-basement', 'foundation-and-crawl-space'], 'D17')
+
+const roofAttic = ASSEMBLIES['roof-attic']
+const profile = (patch: Partial<PropertyProfile>): PropertyProfile => ({ yearBuilt: '1950-1978', roofType: 'shingle', foundationType: 'slab', hvacType: 'central', insulationLevel: 'low', ...patch })
+
+// Basis: "recorded" only when every input was recorded and draws exactly.
+for (const roofType of [...roofTypes, null]) {
+  for (const yearBuilt of [...yearBuiltRanges, null]) {
+    for (const insulationLevel of [...insulationLevels, null]) {
+      const existing = inferRoofAtticExistingConditions(profile({ roofType, yearBuilt, insulationLevel }))
+      const exact = roofType === 'shingle' || roofType === 'tile' || roofType === 'flat'
+      const expected = yearBuilt === null ? 'typical' : exact && insulationLevel !== null ? 'recorded' : 'era-typical'
+      assert.equal(existing.basis, expected, `basis for ${roofType}/${yearBuilt}/${insulationLevel}`)
+      for (const part of resolveAssembly(roofAttic, { existing, proposedScopeIds: [], view: 'existing' })) {
+        assert.ok(part.label && part.detail, `${roofType}/${yearBuilt}/${insulationLevel}: ${part.id} has wording`)
+      }
+    }
+  }
+}
+
+// Form and covering follow the roof type.
+assert.equal(inferRoofAtticExistingConditions(profile({ roofType: 'flat' })).form, 'low-slope')
+assert.equal(inferRoofAtticExistingConditions(profile({ roofType: 'flat' })).parts.covering.material, 'membrane')
+assert.equal(inferRoofAtticExistingConditions(profile({ roofType: 'tile' })).parts.covering.material, 'tile')
+assert.equal(inferRoofAtticExistingConditions(profile({ roofType: 'metal' })).parts.covering.material, 'shingle', 'nearest drawing')
+assert.equal(inferRoofAtticExistingConditions(profile({ roofType: 'woodshake' })).parts.deck.material, 'spaced-boards', 'shakes sit on spaced boards')
+assert.equal(inferRoofAtticExistingConditions(profile({ insulationLevel: 'medium' })).parts['attic-insulation'].material, 'batts-r19')
+assert.equal(inferRoofAtticExistingConditions(profile({ insulationLevel: null, yearBuilt: 'Post-2014' })).parts['attic-insulation'].material, 'batts-r30', 'era fallback')
+
+// A low-slope roof has no ridge vent part at all.
+const flat = inferRoofAtticExistingConditions(profile({ roofType: 'flat' }))
+assert.ok(!resolveAssembly(roofAttic, { existing: flat, proposedScopeIds: [], view: 'existing' }).some(part => part.id === 'ridge-vent'))
+assert.ok(resolveAssembly(roofAttic, { existing: inferRoofAtticExistingConditions(profile({})), proposedScopeIds: [], view: 'existing' }).some(part => part.id === 'ridge-vent'))
+
+// Proposed view installs what the previewed scopes install; the existing view ignores them.
+const fakeInstalls: Partial<Record<string, ScopeInstall>> = {
+  'scope-reroof': { assembly: 'roof-attic', installs: [{ part: 'covering', material: 'cool-shingle' }, { part: 'ice-and-water', material: 'membrane' }] },
+  'scope-elsewhere': { assembly: 'exterior-wall', installs: [{ part: 'paint', material: 'cool' }] },
+}
+const existing = inferRoofAtticExistingConditions(profile({}))
+const proposed = resolveAssembly(roofAttic, { existing, proposedScopeIds: ['scope-reroof', 'scope-elsewhere', 'scope-unknown'], view: 'proposed' }, fakeInstalls)
+const covering = proposed.find(part => part.id === 'covering')!
+assert.equal(covering.material, 'cool-shingle')
+assert.equal(covering.condition, 'installed')
+assert.equal(proposed.find(part => part.id === 'ice-and-water')!.condition, 'installed')
+assert.equal(proposed.find(part => part.id === 'rafters')!.condition, 'retained')
+assert.equal(resolveAssembly(roofAttic, { existing, proposedScopeIds: ['scope-reroof'], view: 'existing' }, fakeInstalls).find(part => part.id === 'covering')!.condition, 'worn')
+assert.equal(proposed.find(part => part.id === 'ice-and-water')!.label, 'Self-sealing eave membrane')
+assert.equal(resolveAssembly(roofAttic, { existing, proposedScopeIds: [], view: 'existing' }).find(part => part.id === 'ice-and-water')!.label, 'No eave membrane', 'absent copy')
+assert.equal(covering.thermal?.reflectance, 0.3)
+
+// Every assembly resolves both views with no assembly-specific branch.
+function neutralExisting(id: keyof typeof ASSEMBLIES): ExistingConditions {
+  const assembly: Assembly = ASSEMBLIES[id]
+  return {
+    form: assembly.forms?.[0] ?? null,
+    parts: Object.fromEntries(assembly.parts.map(part => [part.id, { material: Object.keys(part.materials)[0], condition: 'worn' as const }])),
+    basis: 'typical',
+  }
+}
+for (const id of ASSEMBLY_IDS) {
+  for (const view of ['existing', 'proposed'] as const) {
+    const parts = resolveAssembly(ASSEMBLIES[id], { existing: neutralExisting(id), proposedScopeIds: [], view })
+    assert.ok(parts.length > 0 && parts.every(part => part.label && part.detail), `${id}/${view} resolves with wording`)
+  }
+}
+
+const resolverSource = readFileSync('src/shared/modules/construction/core/lib/resolve-assembly.ts', 'utf8')
+for (const id of ASSEMBLY_IDS) {
+  assert.ok(!resolverSource.includes(`'${id}'`), `the resolver has no ${id} branch`)
+}
 
 console.log('✓ construction model')

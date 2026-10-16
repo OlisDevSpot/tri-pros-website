@@ -1,0 +1,54 @@
+import type { Assembly, ExistingConditions, PartCopy, PartDefinition, ResolvedPart, ScopeInstall } from '@/shared/modules/construction/core/types'
+
+interface ResolveInput {
+  existing: ExistingConditions
+  proposedScopeIds: readonly string[]
+  view: 'existing' | 'proposed'
+}
+
+const NO_INSTALLS: Partial<Record<string, ScopeInstall>> = {}
+
+function copyFor(part: PartDefinition, material: string | null, condition: ResolvedPart['condition']): PartCopy {
+  if (material === null) {
+    return part.absentCopy ?? { label: `No ${part.id.replaceAll('-', ' ')}`, detail: '' }
+  }
+  const definition = part.materials[material]
+  return definition.conditionCopy?.[condition] ?? definition.copy
+}
+
+// One resolver for every assembly: parts, forms and copy are data, so a new assembly never adds a branch here.
+export function resolveAssembly(assembly: Assembly, { existing, proposedScopeIds, view }: ResolveInput, installs: Partial<Record<string, ScopeInstall>> = NO_INSTALLS): ResolvedPart[] {
+  const installed = new Map<string, string>()
+  if (view === 'proposed') {
+    for (const scopeId of proposedScopeIds) {
+      const entry = installs[scopeId]
+      if (entry?.assembly !== assembly.id) {
+        continue
+      }
+      for (const { part, material } of entry.installs) {
+        installed.set(part, material)
+      }
+    }
+  }
+
+  return assembly.parts
+    .filter(part => !part.forms || (existing.form !== null && part.forms.includes(existing.form)))
+    .map((part) => {
+      const installedMaterial = installed.get(part.id)
+      const material = installedMaterial ?? existing.parts[part.id]?.material ?? null
+      const condition = installedMaterial ? 'installed' : existing.parts[part.id]?.condition ?? 'absent'
+      const copy = copyFor(part, material, condition)
+      const definition = material === null ? null : part.materials[material]
+      return {
+        id: part.id,
+        group: part.group,
+        role: part.role,
+        material,
+        condition,
+        label: copy.label,
+        detail: copy.detail,
+        thermal: definition?.thermal ?? null,
+        water: definition?.water ?? null,
+      }
+    })
+}
