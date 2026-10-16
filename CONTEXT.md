@@ -122,6 +122,16 @@ Meeting-flow step 1 (Who We Are) is a presentation, and Program will be too. Por
 - **Existing conditions** — the parts as they most likely stand today, inferred from the property profile (the as-is sheet). _Avoid_: today, current state.
 - **Proposed build** — the existing conditions with the previewed scopes installed (the proposed sheet). _Avoid_: after, Tri Pros build (in code).
 - **Basis** — `recorded` (every input from the profile, drawn exactly), `era-typical` (fell back to the home's era or a nearest drawing), `typical` (no year built). Drives "your" / "homes built …" / "a typical home" wording. Disclaimer copy says **estimate source**, never basis.
+- **Home kit** — the scene kit that draws the whole house from the property profile, with the residents, sky and yard; exposes anchors. One per app (spec `docs/superpowers/specs/2026-10-16-home-scene-design.md`).
+- **Assembly kit** — the scene kit for one assembly (`roof-attic` first), drawn at its anchor when zoomed; folder `assembly-kits/<assembly-id>/`. _Avoid_: section kit.
+- **Anchor** — a named place on the home where an assembly kit sits, plus its camera framing (`roof`, `attic`, `exterior-wall`, `yard`, `under-floor`).
+- **Weather** — `summer | winter | rain`; picks an assembly's mode (heat or water) and the sky. _Avoid_: condition (part condition owns it), season (only inside the heat walk).
+- **Climate** — `coastal | inland`, the preset behind the °F readings.
+- **Readings** — the °F estimates pinned on the thermal camera: roof surface, attic air, ceiling surface. Room air is never shown.
+- **Comfort** — `strained | fair | comfortable`, from the ceiling surface reading; drives the residents and the equipment.
+- **Residents** — the people in the home, cast from household type and age group. _Avoid_: family, avatars.
+- **Burst** — the ~10 s of life after an input changes, before the scene rests.
+- **Thermal camera** — the whole-scene ironbow view with readings. Replaces "heat view".
 
 ## Project story terms
 

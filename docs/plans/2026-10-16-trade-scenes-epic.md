@@ -1,0 +1,126 @@
+# Trade scenes (3D): Epic Tracker
+
+> **Status:** 🧭 **DESIGNING the Home scene.** The foundation (scene primitives, construction model, look-dev page) is built on branch `feat/trade-scenes-foundation` (worktree `.worktrees/trade-scenes`), not merged. The owner's 2026-10-16 brainstorm reshaped what comes next: a lived-in home that zooms into the layers we install. Next: finish the Home scene design (§4), write its spec, then its plan.
+> **Started:** 2026-10-14.
+> **This file is the live requirements list and the improvements tally for every 3D scene.** Requirements change here first (with a change-log line), then flow into the spec. Specs, plans and commits cite the IDs (R1…, T1…, TS1…).
+
+**Goal in one line:** in the living room, the homeowner sees their own home, feels the heat (or the leak), watches the Tri Pros build fix it, and sees what it saves.
+
+Legend: `[ ]` open · `[~]` in progress · `[x]` done · ⏸ waiting · ✗ declined.
+
+---
+
+## 1. Sources of truth
+
+| What | Where |
+|---|---|
+| Foundation spec (architecture tiers, construction model, savings, D1–D21, §12 amendments) | `docs/superpowers/specs/2026-10-15-3d-presentation-scenes-and-assembly-cutaway-design.md` |
+| Foundation plan (phases 0–2, built) | `docs/superpowers/plans/2026-10-15-trade-scenes-foundation.md` |
+| Home scene spec (approved 2026-10-16) | `docs/superpowers/specs/2026-10-16-home-scene-design.md` |
+| Stable reference: the original roof cutaway | `/dashboard/labs/roof-cutaway` (`src/features/meeting-visualizations/`), kept frozen (R21) |
+| Look-dev page (superseded by the Home scene page once it stands) | `/dashboard/labs/cutaway-look` |
+| Living roadmap row | Tri Pros Roadmap artifact, node `trade-scenes` (points here) |
+
+## 2. Order
+
+| ID | Step | Source of truth | Status |
+|---|---|---|---|
+| **TS1** | **Foundation.** Scene primitives, look-dev page, construction model (5 assemblies as data), ROI savings move, savings copy rewrite. | foundation plan | [x] built 2026-10-16, branch unmerged |
+| **TS2** | **Home scene design.** Brainstorm → spec. | §3 requirements, §4 | [x] spec approved 2026-10-16; plan next |
+| **TS3** | **Home scene build.** The unified lab page, home kit, `roof-attic` section kit, conditions, thermal camera. | Home scene plan (to write) | [ ] |
+| **TS4** | **Meeting integration.** "See inside", full-screen overlay, prefetch, no-WebGL path (foundation spec §5.1, §5.5). | foundation spec | [ ] |
+| **TS5+** | Section kits from the tally (§5), one at a time. | per kit | [ ] |
+
+## 3. Requirements register
+
+Every owner answer, with the options not taken, so a requirement can be revisited knowingly. Status: **agreed** · **changed** (see §6) · **open**.
+
+| ID | Requirement | Decided | Options not taken | Status |
+|---|---|---|---|---|
+| R1 | The two lab pages become **one live scene page** that is interactive and feels alive while it still makes the point: energy improvements, utility conservation, lower bills. | owner, 2026-10-16 | — | agreed |
+| R2 | **Thermal story in common thermal-camera colours.** Summer: the sun bombards the roof, the attic bakes, heat enters the rooms. Winter, flipped: heat escapes the rooms to the cold outside; the upgrade keeps it in and reflects some back (R16). | owner, 2026-10-16 | — | agreed |
+| R3 | The scene is an **actual home with people living in it**, so the homeowner relates to it. | owner, 2026-10-16 | — | agreed |
+| R4 | **Wood shakes are modeled as their own covering**, like shingles and tile, on spaced boards. Overrides foundation D18 for wood shake. | owner, 2026-10-16 | draw as nearest covering (D18) | agreed |
+| R5 | **Flat roof** (low-slope, usually no attic to get into). Its story: a reflective cap sheet / reflective torch-down that turns back the sun, and leak repair where old waterproofing failed and the decking rotted. | owner, 2026-10-16 | rigid board over the deck; dense-pack into closed joist bays; waterproofing only | agreed |
+| R6 | **Stay generalized**: the same scene system must later carry roof + insulation + HVAC/ducts, dryscaping (artificial turf), pavers and their layers, and other combinations. | owner, 2026-10-16 | — | agreed |
+| R7 | **Keep a running tally of improvements** across every scene: this tracker (source) plus one row on the roadmap artifact pointing here. | owner, 2026-10-16 | tracker only; web page only | agreed |
+| R8 | **Scene shape: house, then zoom.** Open on the whole home cut open like a dollhouse (residents, sun, rooms, attic); tap the roof and the camera glides into the section where the layers peel and the heat ribbons narrow; back out to the home. | owner, 2026-10-16 | dressed section only (a room slice under the cutaway); whole house only (layers lift off in place) | agreed |
+| R9 | **Style: warm stylized.** Soft, rounded, matte, game-like home and residents; faceless or simple faces. Replaces the look-dev material options (clay / true materials / studio). | owner, 2026-10-16 | architectural model (white maquette, mannequins); near-realistic | agreed |
+| R10 | **Residents and the home react to comfort.** Today, summer: residents fan themselves, the AC outside strains (shakes, hot exhaust), the thermostat climbs, the meter spins fast. Tri Pros build: they relax, the AC cycles calmly, the meter slows, the monthly figure drops. Winter: blankets and a roaring heater → cozy. | owner, 2026-10-16 | ambient life only; mostly still | agreed |
+| R11 | **Thermal camera = a whole-scene toggle**: ironbow palette (black → purple → red → orange → yellow → white), a °F scale bar, spot readings (roof, attic, rooms), like an inspector's FLIR screen. | owner, 2026-10-16 | draggable lens (→ T2); both now | agreed |
+| R12 | **Temperatures come from the construction model's heat walk under a "typical day" preset** (e.g. inland SoCal July afternoon, January night); the agent picks **Coastal / Inland**; every reading carries the asterisk popover ("typical day, estimate"). Readings move honestly with insulation, barrier and cool roof. | owner, 2026-10-16 | hand-set per scene; colours only | agreed |
+| R13 | **Rain is a third condition** (Summer / Winter / Rain) **on every roof type.** Today: water finds worn spots, tracks through to rotted decking, a ceiling stain spreads, a drip lands in a bucket. Tri Pros build: water sheds to the gutters; the home stays dry. The water-flow primitive is shared with dryscaping later. | owner, 2026-10-16 | flat roofs only; not now | agreed |
+| R14 | **Metal roofs are not modeled now**; they still draw as the nearest covering and never say "your" (D18 stands for metal). | owner, 2026-10-16 | model standing seam now | agreed (→ T1) |
+| R15 | **Residents are cast from the profile**: household type (single man, single woman, couple, family, relatives) and age group; stylized and faceless so it never reads as a portrait; unknown → a neutral couple; the agent recasts in one tap. | owner, 2026-10-16 | one fixed family; agent picks each time | agreed |
+| R16 | **Winter shows heat held in and reflected back.** Insulation and air sealing hold the heat in; the radiant barrier visibly bounces some back down. The model gets a winter effect for the radiant barrier, and its number needs a cited source before release (same gate as the savings figures). | owner, 2026-10-16 | heat held in only; summer only for now | agreed |
+| R17 | **Free controls only.** No scripted story beats, no autoplay; the agent drives in any order (orbit, tap-to-zoom, condition, thermal camera, Today / Tri Pros build, scope chips, profile). | owner, 2026-10-16 | story beats + free; autoplay film | agreed |
+| R18 | **Assets: free CC0 packs** (stylized, rigged, animated characters and furniture, recoloured to our palette); gaps built in code. **The house itself is built in code** (we cut it, paint it thermally, swap its parts). | owner, 2026-10-16 | AI-generated GLBs; commissioned artist (→ T16) | agreed |
+| R19 | **Architecture: one canvas, a home kit + section kits.** The home kit draws the house from the profile; each assembly has a section kit placed at an anchor on the home (`roof-attic` → roof; later `hvac-attic` → attic, `exterior-wall` → wall, `yard-ground` → yard, `crawl-space` → under the floor). Zoom = camera glide + crossfade. Both kits read the same resolved assembly and heat walk, so colours, readings, ribbons and savings never disagree. | owner, 2026-10-16 | one continuous geometry; two screens | agreed |
+| R20 | **Scope of the Home scene build (TS3):** one new lab page `/dashboard/labs/trade-scene` (super-admin); home kit; `roof-attic` section kit with shingle, tile, wood shake, flat; Summer / Winter / Rain + thermal camera; residents; savings panel as already specced; free controls. **Ironbow is the palette.** Ribbon style (stream / dashes / glow) stays a super-admin "Look" option until picked on the iPad. **WebGPU option dropped** (thermal paint cannot draw under it; port → T11). **One-story home by default** (two-story → T15). Meeting integration is TS4. | owner, 2026-10-16 | — | agreed |
+| R21 | **Keep the original roof cutaway** (`/dashboard/labs/roof-cutaway`) frozen as a stable reference, and build on what works there. Reverses foundation D19 ("phase 3 deletes every prototype file"). What to carry over is §3a. | owner, 2026-10-16 | delete in TS3 (D19) | agreed |
+| R22 | **Requirements stay editable.** Every owner question and answer lands in this register; a change gets a §6 line and flows into the spec before the next plan. | owner, 2026-10-16 | — | agreed |
+| R23 | **Bursts of life, then rest.** After any change (toggle, tap, zoom) the home comes alive for about 10 s (residents react, AC strains, meter spins, rain falls), then eases to a calm still frame; any touch wakes it. Keeps the iPad cool through a 1–2 h meeting and keeps the foundation's "no frames while idle" rule. | owner, 2026-10-16 | always alive at 30 fps; always alive at 60 fps | agreed |
+| R24 | **A reflective torch-down is an option, not the default.** Standard torch-down is a dark granulated cap sheet; the reflective cap sheet is a choice per job. | owner, 2026-10-16 | always reflective; agent toggles per job | agreed |
+| R25 | **"Cool roof" becomes an add-on on Roof & gutters** (the way Ducts is on HVAC), for **shingles and flat roofs**: on, it installs cool shingles or the reflective cap sheet; off, the standard covering still fixes leaks and rot but earns **no cool-roof energy cut**. The same rule applies in the ROI calculator and the scene, so their figures agree. (Today the ROI's roof cut assumes a cool roof for every roof job while the model installs standard coverings.) | owner, 2026-10-16 | flat roofs only; leave the ROI as is | agreed |
+| R26 | **Day presets drive the readings**: Coastal / Inland × summer afternoon / winter night (starting values 82 / 100 °F and 45 / 38 °F outside; setpoint 76 °F summer, 70 °F winter; to be sourced before release). Readings are roof surface, attic air and **ceiling surface**; room air is not shown (with the AC on it sits near the setpoint). Comfort and the residents' reactions come from the ceiling surface; the AC's strain comes from heat flowing in. | owner, 2026-10-16 (design §4) | — | agreed |
+| R27 | **The radiant barrier gets a winter reflectance** (placeholder until sourced) and **cools the thermal paint too**, not only the ribbon, so paint and ribbon agree. | owner, 2026-10-16 (design §4) | — | agreed |
+| R28 | **Assemblies carry a mode per condition**: `roof-attic` = heat for Summer / Winter, water for Rain. The water walk goes outside → in and stops at the first intact water-shedding part; if every one is worn, the deck shows rot and the ceiling a stain (the section's drip, the home's bucket). The yard reuses it later. | owner, 2026-10-16 (design §4) | — | agreed |
+| R29 | **The ROI calculator's new "Cool roof" checkbox defaults on**, so every existing ROI figure stays byte-identical (`verify-remodel-roi` proves it). Tile has no cool version. | owner, 2026-10-16 (design §4) | — | agreed |
+| R30 | **Wood shake becomes a material** (own copy and thermal data, on spaced boards). The repair-only flat-roof patch stays not drawn (→ T18). | owner, 2026-10-16 (design §4) | — | agreed |
+| R31 | **The household lives outside the construction model**: residents come from the customer's household type and age group as scene inputs. The property profile gains only what the house draws: windows and HVAC components. | owner, 2026-10-16 (design §4) | — | agreed |
+| R32 | **A new covering over spaced boards brings a plywood deck** in the drawing ("New solid decking, needed for the new roof"), whether or not redeck is previewed; shingles and tile cannot be fastened to spaced boards. Whether pricing pairs a redeck is a separate owner input. | Claude ruling in the spec self-review; owner approved with the spec, 2026-10-16 | name it "not drawn" instead | agreed |
+
+### 3a. What the original roof cutaway does well (carry-over candidates, owner to confirm)
+
+- [ ] The split layout: story panel on the left (stacked below on a phone), scene on the right.
+- [ ] The "x-rayed" header and era-aware lead line ("Built between 1950 and 1978. This is what is above your ceiling.").
+- [ ] The peel slider (explode) and the numbered pins tied to the layer list, tap either to emphasize.
+- [ ] Today / Tri Pros build toggle with "Your roof today" vs "A typical roof today".
+- [ ] The roof slope with instanced shingles and tile, drip edge and ridge vent.
+- [ ] The layer copy's tone (plain, consequence-first: "Water curls under the roof edge and rots the fascia from behind.").
+
+## 4. Home scene design (TS2), in progress
+
+Sections presented one at a time; each is approved before the spec is written.
+
+| # | Section | Status |
+|---|---|---|
+| 1 | Scope, decomposition, the unified page | approved 2026-10-16 (R20, R21) |
+| 2 | The home kit: house, residents, comfort reactions, conditions, thermal camera | approved 2026-10-16 (R23) |
+| 3 | The `roof-attic` section kit: coverings (wood shake, flat), rain and leaks, winter reflection | approved 2026-10-16 (R24, R25) |
+| 4 | Construction model changes: day presets and readings, barrier winter reflectance, water paths through worn parts, flat-roof scopes | approved 2026-10-16 (R26–R31) |
+| 5 | The generalization contract (anchors, kit registry), testing, graceful paths | approved 2026-10-16 |
+| — | Spec written: `docs/superpowers/specs/2026-10-16-home-scene-design.md` | approved 2026-10-16 |
+
+## 5. Improvements tally (later)
+
+| ID | Improvement | Scene | From | Status |
+|---|---|---|---|---|
+| T1 | Metal roof as its own covering (standing seam) | roof-attic | R14 | [ ] |
+| T2 | Draggable thermal lens (viewfinder over the house) | all | R11 | [ ] |
+| T3 | HVAC + ducts section kit (`hvac-attic`): leaky flex vs sealed insulated runs, air handler, condenser | home | R6 | [ ] |
+| T4 | Dryscaping section kit (`yard-ground`): lawn + irrigation → artificial turf + infill, water view | yard | R6 | [ ] |
+| T5 | Pavers section kit: compacted base, sand bed, pavers | yard | R6 | [ ] |
+| T6 | Exterior wall section kit (`exterior-wall`): stucco layers, cool paint | wall | R6 | [ ] |
+| T7 | Crawl space section kit (`crawl-space`), raised foundations; needs its own end temperatures (foundation spec §12.2) | under floor | R6 | [ ] |
+| T8 | Attic fan drawn (today a not-drawn scope) | roof-attic | brainstorm | [ ] |
+| T9 | Form conversions drawn (flat → pitched re-roof, torch-down on a pitched home) | roof-attic | foundation spec §12.2 | [ ] |
+| T10 | Live scope check in `/pre-ship` | all | foundation spec §12.2 | [ ] |
+| T11 | WebGPU port (thermal paint and ribbons in TSL) | all | R20 | [ ] |
+| T12 | Second-screen mirror over Ably | all | foundation spec §11 | [ ] |
+| T13 | Sun & Energy on their lot (sun arc, roof segments, climate zone) | new scene | foundation spec §11 | [ ] |
+| T14 | Saving bills and overrides to the meeting | all | foundation spec §11 | [ ] |
+| T15 | Two-story homes | home | R20 | [ ] |
+| T16 | Commissioned asset set replacing the CC0 packs (brand-ownable family and props) | home | R18 | [ ] |
+| T17 | Engineering carry-overs from the foundation: thermal instanced normals, settled-ribbon writes, `useOwnedGeometry`, ghost-fade snap, `SceneShell` fallback reset | primitives | foundation spec §12.2 | [ ] |
+| T18 | Draw the flat-roof patch repair ("Roof torch down (repair)") in the rain view | roof-attic | R30 | [ ] |
+| — | Story beats and autoplay film | all | R17 | ✗ declined 2026-10-16 |
+
+Owner calls still open from the foundation build (wording of "your", "low" insulation as R-11, savings wording, old figures in landing copy) are listed in the foundation spec §12.2.
+
+## 6. Change log
+
+| Date | Change |
+|---|---|
+| 2026-10-16 | Tracker created from the owner's Home scene brainstorm (R1–R22, T1–T17). R4 overrides foundation D18 for wood shake; R21 reverses foundation D19; R20 drops the WebGPU option (foundation D13). |
+| 2026-10-16 | Design sections 2–5 approved: R23–R31 and T18 added. Home scene spec written. R32 (a deck under a new covering on spaced boards) added as a Claude ruling for the owner to confirm. |
