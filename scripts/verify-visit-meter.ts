@@ -1,4 +1,4 @@
-import type { VisitMeterDetail, VisitMeterFacts, VisitSheetStep } from '@/shared/modules/meetings/conversations/types'
+import type { VisitMeterDetail, VisitMeterFacts, VisitSheetData, VisitSheetStep } from '@/shared/modules/meetings/conversations/types'
 import type { ConversationMessageItem } from '@/shared/modules/voip/conversations/types'
 
 import assert from 'node:assert/strict'
@@ -11,6 +11,7 @@ import { describeInvite, describeVisitStep, isAutomaticStep } from '@/shared/mod
 import { sampleVisitMessageVars } from '@/shared/modules/meetings/conversations/lib/sample-visit-message-vars'
 import { meterAriaLabel, meterLegendLabels, meterStatusLine, meterStrips } from '@/shared/modules/meetings/conversations/lib/visit-meter-copy'
 import { emptyVisitMessageVars, visitQuickContext, visitQuickState } from '@/shared/modules/meetings/conversations/lib/visit-quick-context'
+import { applySkip, applyUnskip } from '@/shared/modules/meetings/conversations/lib/visit-sheet-optimistic'
 import { QUICK_MESSAGE_DEFAULTS } from '@/shared/modules/voip/quick-messages/constants/defaults'
 import { fillQuickMessage, pickQuickChips, quickMenuGroups } from '@/shared/modules/voip/quick-messages/lib/quick-messages'
 
@@ -175,5 +176,32 @@ assert.equal(unknownMenu[0].items.find(item => item.message.command === 'confirm
 assert.equal(unknownMenu[0].items.find(item => item.message.command === 'joining')?.disabledReason, null)
 assert.equal(fillQuickMessage(messages[0].body, unconfirmed), 'Hi Maria, just checking we\'re still on for Wed, Oct 7 at 10:00 AM. Reply YES to confirm.')
 assert.equal(emptyVisitMessageVars('Maria').visitLink, '')
+
+// Optimistic skip and undo
+const sheet: VisitSheetData = {
+  meetingId: 'm1',
+  customerId: 'c1',
+  customerName: 'Maria Lopez',
+  scheduledFor: '2026-10-13T17:00:00.000Z',
+  meter: meter({ texted: 'delivered', nextReminder: { at: MON_6PM } }),
+  steps: [step({}), reminder({})],
+  invite: { invitedAt: null, refusedAt: null },
+  vars,
+  phoneChangedSinceFailure: false,
+  texting: { ok: true },
+  conversations: [{ conversationId: 'v1', line: { id: 'l1', label: 'Main line' }, isMainLine: true, messageCount: 1 }],
+  comingUp: [],
+  replyMatches: {},
+}
+const skippedSheet = applySkip(sheet, 'day_before_reminder', now)
+assert.equal(skippedSheet.steps[1].state, 'skipped')
+assert.equal(skippedSheet.steps[1].row?.reason, 'manual')
+assert.equal(skippedSheet.meter.nextReminder, 'skipped')
+assert.equal(describeVisitStep(skippedSheet.steps[1], now).status, 'Skipped by you')
+assert.equal(skippedSheet.steps[0], sheet.steps[0])
+const undone = applyUnskip(skippedSheet, 'day_before_reminder')
+assert.equal(undone.steps[1].state, 'scheduled')
+assert.equal(undone.steps[1].row, null)
+assert.deepEqual(undone.meter.nextReminder, { at: MON_6PM })
 
 console.log('✅ visit meter, steps, editor check and quick context verified')
