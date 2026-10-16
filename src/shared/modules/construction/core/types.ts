@@ -1,5 +1,8 @@
+import type { YearBuiltRange } from '@/shared/constants/enums/customers'
+import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { BillCutAddOnId } from '@/shared/modules/construction/core/constants/bill-cut-add-ons'
 import type { CutMode } from '@/shared/modules/construction/core/constants/cut-modes'
+import type { FoundationType, HVACType, InsulationLevel, RoofType } from '@/shared/modules/construction/core/constants/enums'
 import type { TradeSlug } from '@/shared/modules/construction/core/constants/trade-slugs'
 
 export type CutSource = TradeSlug | BillCutAddOnId
@@ -20,4 +23,87 @@ export interface BillCut<S extends string = CutSource> {
   combined: number
   after: number
   typed: boolean
+}
+
+// The property facts the construction model reads, every one possibly unknown in a meeting.
+export interface PropertyProfile {
+  yearBuilt: YearBuiltRange | null
+  roofType: RoofType | null
+  foundationType: FoundationType | null
+  hvacType: HVACType | null
+  insulationLevel: InsulationLevel | null
+}
+
+export type Basis = 'recorded' | 'era-typical' | 'typical'
+export type PartCondition = 'retained' | 'worn' | 'absent' | 'installed'
+export type PartRole = 'structure' | 'shed-water' | 'reflect' | 'insulate' | 'seal' | 'ventilate' | 'surface' | 'irrigate' | 'equipment'
+export type EnergyMode = 'thermal' | 'water'
+export type Season = 'summer' | 'winter'
+
+export interface PartCopy {
+  label: string
+  detail: string
+}
+
+export interface PartMaterialDefinition {
+  copy: PartCopy
+  conditionCopy?: Partial<Record<PartCondition, PartCopy>>
+  thermal?: { rValue?: number, reflectance?: number }
+  water?: { demand?: number, passThrough?: number }
+}
+
+export interface PartDefinition {
+  id: string
+  group: string
+  role: PartRole
+  forms?: readonly string[]
+  materials: Readonly<Record<string, PartMaterialDefinition>>
+  absentCopy?: PartCopy
+}
+
+export interface Assembly {
+  id: AssemblyId
+  trades: readonly TradeSlug[]
+  energyMode: EnergyMode
+  appliesTo?: (property: PropertyProfile) => boolean
+  forms?: readonly string[]
+  parts: readonly PartDefinition[]
+}
+
+export interface ExistingPart {
+  material: string | null
+  condition: PartCondition
+}
+
+export interface ExistingConditions {
+  form: string | null
+  parts: Readonly<Record<string, ExistingPart>>
+  basis: Basis
+}
+
+export interface ResolvedPart {
+  id: string
+  group: string
+  role: PartRole
+  material: string | null
+  condition: PartCondition
+  label: string
+  detail: string
+  thermal: { rValue?: number, reflectance?: number } | null
+  water: { demand?: number, passThrough?: number } | null
+}
+
+export interface ScopeInstall {
+  assembly: AssemblyId
+  installs: readonly { part: string, material: string }[]
+  addOn?: BillCutAddOnId
+}
+
+export interface FlowProfile {
+  /** Relative flow at each part boundary from the source side, length = parts + 1; 1 = unobstructed. */
+  boundaries: number[]
+  /** 0..1 at each part's inner and outer face. */
+  parts: Record<string, { inner: number, outer: number }>
+  /** Share of the incoming flow sent back before entering (a cool roof's reflection); 0 in winter and for water. */
+  reflected: number
 }

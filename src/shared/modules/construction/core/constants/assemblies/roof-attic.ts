@@ -1,0 +1,68 @@
+import type { Assembly } from '@/shared/modules/construction/core/types'
+
+export const ROOF_ATTIC = {
+  id: 'roof-attic',
+  trades: ['roof-and-gutters', 'attic-and-basement'],
+  energyMode: 'thermal',
+  forms: ['pitched', 'low-slope'],
+  parts: [
+    { id: 'ceiling', group: 'attic', role: 'structure', materials: {
+      drywall: { copy: { label: 'Your ceiling', detail: 'Ceiling joists and drywall. The line between the attic and your living room.' }, thermal: { rValue: 0.5 } },
+    } },
+    { id: 'air-sealing', group: 'attic', role: 'seal', absentCopy: { label: 'Open gaps', detail: 'Light fixtures, pipes and wiring leave holes that let attic air pour into the house.' }, materials: {
+      sealed: { copy: { label: 'Air sealing', detail: 'Every gap into the living space foamed or caulked shut before insulation goes down.' } },
+    } },
+    { id: 'attic-insulation', group: 'attic', role: 'insulate', absentCopy: { label: 'No insulation', detail: 'Nothing between the summer attic and your ceiling.' }, materials: {
+      'batts-r11': { copy: { label: 'R-11 insulation', detail: 'Thin and settled. The summer sun comes straight through the ceiling.' }, thermal: { rValue: 11 } },
+      'batts-r19': { copy: { label: 'R-19 insulation', detail: 'Below what the attic needs, and gaps between batts leak heat.' }, thermal: { rValue: 19 } },
+      'batts-r30': { copy: { label: 'R-30 insulation', detail: 'Reasonable depth, often compressed or disturbed over the years.' }, thermal: { rValue: 30 } },
+      'blown-r38': { copy: { label: 'R-38 blown-in insulation', detail: 'A deep, even blanket that covers the joists completely.' }, thermal: { rValue: 38 } },
+    } },
+    { id: 'rafters', group: 'roof', role: 'structure', materials: {
+      lumber: { copy: { label: 'Rafters', detail: 'The bones of the roof. We inspect every one and keep what is sound.' } },
+    } },
+    { id: 'radiant-barrier', group: 'roof', role: 'reflect', absentCopy: { label: 'No radiant barrier', detail: 'The deck radiates the sun\'s heat straight down into the attic.' }, materials: {
+      foil: { copy: { label: 'Radiant barrier', detail: 'A reflective layer under the deck that turns back most of the heat the roof radiates.' }, thermal: { reflectance: 0.6 } },
+    } },
+    { id: 'deck', group: 'roof', role: 'structure', materials: {
+      'spaced-boards': { copy: { label: 'Spaced board sheathing', detail: 'Built for wood shakes. The gaps leave nothing solid to nail a modern roof into.' }, thermal: { rValue: 0.3 } },
+      'plywood': { copy: { label: 'Solid decking', detail: 'The roof\'s base layer.' }, conditionCopy: {
+        worn: { label: 'Original decking', detail: 'Decades of heat and leaks leave soft spots you cannot see from the street.' },
+        installed: { label: 'New solid decking', detail: 'Every sheet checked. Soft or rotted wood is replaced before anything goes on top.' },
+      }, thermal: { rValue: 0.6 } },
+    } },
+    { id: 'ice-and-water', group: 'roof', role: 'shed-water', absentCopy: { label: 'No eave membrane', detail: 'Wind-driven rain at the eaves goes straight to the wood.' }, materials: {
+      membrane: { copy: { label: 'Self-sealing eave membrane', detail: 'Seals around every nail at the eaves, where water backs up first.' } },
+    } },
+    { id: 'underlayment', group: 'roof', role: 'shed-water', materials: {
+      felt: { copy: { label: 'Felt paper', detail: 'Dries out, cracks and tears after years in an attic that bakes every summer.' }, thermal: { rValue: 0.06 } },
+      synthetic: { copy: { label: 'Synthetic underlayment', detail: 'A second waterproof skin that will not tear, wrinkle or rot.' }, thermal: { rValue: 0.06 } },
+    } },
+    { id: 'drip-edge', group: 'roof', role: 'shed-water', absentCopy: { label: 'No drip edge', detail: 'Water curls under the roof edge and rots the fascia from behind.' }, materials: {
+      metal: { copy: { label: 'Metal drip edge', detail: 'Carries water past the fascia instead of letting it wick into the wood.' } },
+    } },
+    { id: 'covering', group: 'roof', role: 'surface', materials: {
+      'shingle': { copy: { label: 'Shingles', detail: 'Asphalt shingles.' }, conditionCopy: {
+        worn: { label: 'Worn shingles', detail: 'Granules wash off and tabs lift. The next storm finds every gap.' },
+        installed: { label: 'Architectural shingles', detail: 'Thicker, wind-rated shingles laid in a staggered pattern.' },
+      }, thermal: { rValue: 0.44, reflectance: 0.1 } },
+      'cool-shingle': { copy: { label: 'Cool-roof shingles', detail: 'Shingles made to reflect the sun, so the deck under them stays cooler.' }, thermal: { rValue: 0.44, reflectance: 0.3 } },
+      'tile': { copy: { label: 'Tile', detail: 'Clay or concrete tile.' }, conditionCopy: {
+        worn: { label: 'Aging tile', detail: 'Tile sheds most water, but the paper under it does the real work and wears out first.' },
+        installed: { label: 'Tile re-laid on new battens', detail: 'Your tile, lifted, sorted and reset over a new waterproof layer.' },
+      }, thermal: { rValue: 0.05, reflectance: 0.25 } },
+      'membrane': { copy: { label: 'Flat-roof membrane', detail: 'A rolled or built-up surface on a low-slope roof.' }, conditionCopy: {
+        worn: { label: 'Worn flat roof', detail: 'Blisters and open seams let water sit and find its way in.' },
+      }, thermal: { rValue: 0.3, reflectance: 0.1 } },
+      'cool-membrane': { copy: { label: 'Cool flat roof', detail: 'A bright reflective membrane that turns back most of the sun.' }, thermal: { rValue: 0.3, reflectance: 0.75 } },
+    } },
+    { id: 'ridge-vent', group: 'roof', role: 'ventilate', forms: ['pitched'], absentCopy: { label: 'No ridge vent', detail: 'Hot air pools at the top of the attic with nowhere to go.' }, materials: {
+      vent: { copy: { label: 'Ridge vent', detail: 'Lets trapped attic heat escape at the peak, all along the roof.' } },
+    } },
+    { id: 'gutter', group: 'roof', role: 'shed-water', absentCopy: { label: 'No gutters', detail: 'Roof water pours down the walls and pools at the foundation.' }, materials: {
+      aluminum: { copy: { label: 'Gutters', detail: 'Seamless gutters that carry roof water away from the house.' }, conditionCopy: {
+        worn: { label: 'Old gutters', detail: 'Sagging runs and leaking seams spill water where it does damage.' },
+      } },
+    } },
+  ],
+} as const satisfies Assembly
