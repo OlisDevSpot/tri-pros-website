@@ -1,0 +1,43 @@
+export const THERMAL_VERTEX_SHADER = /* glsl */ `
+  varying vec3 vLocal;
+  varying vec3 vNormalView;
+  void main() {
+    vLocal = position;
+    vec4 local = vec4(position, 1.0);
+    #ifdef USE_INSTANCING
+      local = instanceMatrix * local;
+    #endif
+    vNormalView = normalize(normalMatrix * normal);
+    gl_Position = projectionMatrix * modelViewMatrix * local;
+  }
+`
+
+export const THERMAL_FRAGMENT_SHADER = /* glsl */ `
+  uniform vec3 uStops[5];
+  uniform float uInner;
+  uniform float uOuter;
+  uniform vec3 uAxis;
+  uniform float uHalfThickness;
+  uniform float uOpacity;
+  varying vec3 vLocal;
+  varying vec3 vNormalView;
+
+  vec3 palette(float t) {
+    float scaled = clamp(t, 0.0, 1.0) * 4.0;
+    float index = min(floor(scaled), 3.0);
+    float f = scaled - index;
+    vec3 a = index < 0.5 ? uStops[0] : index < 1.5 ? uStops[1] : index < 2.5 ? uStops[2] : uStops[3];
+    vec3 b = index < 0.5 ? uStops[1] : index < 1.5 ? uStops[2] : index < 2.5 ? uStops[3] : uStops[4];
+    return mix(a, b, f);
+  }
+
+  void main() {
+    float depth = clamp(dot(vLocal, uAxis) / (2.0 * uHalfThickness) + 0.5, 0.0, 1.0);
+    float temperature = mix(uInner, uOuter, depth);
+    // A little form shading so a painted part still reads as a solid, not a flat decal.
+    float shade = 0.78 + 0.22 * max(dot(vNormalView, normalize(vec3(0.3, 0.8, 0.5))), 0.0);
+    gl_FragColor = vec4(palette(temperature) * shade, uOpacity);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
+`
