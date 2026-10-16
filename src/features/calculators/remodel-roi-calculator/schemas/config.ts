@@ -37,12 +37,12 @@ export const remodelRoiConfigSchema = z.object({
   defaultValueAddedPercent: sharePercentSchema,
   defaultFinancing: z.object({ aprPercent: z.number().min(0).max(40), termYears: z.literal(TERM_YEARS) }),
   trades: z.object({
-    hvac: agingTradeConfig.extend({ ductsCutsPercent: cutsPercent }),
-    roof: agingTradeConfig,
-    windowsAndDoors: agingTradeConfig,
-    atticBasement: tradeConfig,
-    exteriorPaintSiding: agingTradeConfig,
-    dryscapingHardscaping: tradeConfig,
+    'hvac': agingTradeConfig.extend({ ductsCutsPercent: cutsPercent }),
+    'roof-and-gutters': agingTradeConfig,
+    'windows-and-doors': agingTradeConfig,
+    'attic-and-basement': tradeConfig,
+    'exterior-paint-stucco-and-siding': agingTradeConfig,
+    'dryscaping': tradeConfig,
   }),
 })
 

@@ -78,34 +78,34 @@ function run(values: RemodelRoiFormValues): RemodelRoiProjection {
 
 const JOB_A = job((v) => {
   v.trades.hvac = { ducts: true, current: { ...picks.hvac.current, ageYears: 15 } }
-  v.trades.atticBasement = picks.atticBasement
+  v.trades['attic-and-basement'] = picks['attic-and-basement']
   v.project.price = 32000
 })
 const JOB_B = job((v) => {
-  v.trades.roof = { current: { ...picks.roof.current, ageYears: 23 } }
+  v.trades['roof-and-gutters'] = { current: { ...picks['roof-and-gutters'].current, ageYears: 23 } }
   v.trades.hvac = { ducts: false, current: { ...picks.hvac.current, ageYears: 14 } }
-  v.trades.atticBasement = picks.atticBasement
+  v.trades['attic-and-basement'] = picks['attic-and-basement']
   v.project.price = 65000
 })
 const JOB_C = job((v) => {
-  v.trades.windowsAndDoors = picks.windowsAndDoors
-  v.trades.atticBasement = picks.atticBasement
+  v.trades['windows-and-doors'] = picks['windows-and-doors']
+  v.trades['attic-and-basement'] = picks['attic-and-basement']
   v.project.price = 30000
 })
 const JOB_D = job((v) => {
-  v.trades.exteriorPaintSiding = { current: { ...picks.exteriorPaintSiding.current, ageYears: 8 } }
+  v.trades['exterior-paint-stucco-and-siding'] = { current: { ...picks['exterior-paint-stucco-and-siding'].current, ageYears: 8 } }
   v.project.price = 12000
 })
 // Incentives cover the whole price: net price is exactly 0, not a tiny negative or positive residue.
 const JOB_E = job((v) => {
-  v.trades.atticBasement = picks.atticBasement
+  v.trades['attic-and-basement'] = picks['attic-and-basement']
   v.project.price = 20000
   v.project.incentives = 20000
 })
 
 // Cuts combine multiplicatively, so they never pass 100%; ducts count only with HVAC.
-near(combineCuts({ trades: ['hvac', 'atticBasement'], ducts: true }, 'electric', config.trades).combined, 0.35875, 'HVAC 25%, attic 10%, ducts 5% → 35.875%', 1e-9)
-assert.equal(combineCuts({ trades: ['roof'], ducts: true }, 'electric', config.trades).parts.length, 1, 'ducts without HVAC cut nothing')
+near(combineCuts({ trades: ['hvac', 'attic-and-basement'], ducts: true }, 'electric', config.trades).combined, 0.35875, 'HVAC 25%, attic 10%, ducts 5% → 35.875%', 1e-9)
+assert.equal(combineCuts({ trades: ['roof-and-gutters'], ducts: true }, 'electric', config.trades).parts.length, 1, 'ducts without HVAC cut nothing')
 assert.equal(combineCuts({ trades: [], ducts: false }, 'electric', config.trades).combined, 0, 'no trades → no cut')
 
 // Job A. Hand-checked: 32,000 at 8.99% over 180 months = $324.37; year 1 = 380 × 0.64125 + 90 × 0.646 + 324.37 = $626.19 vs 470 + 600 / 12 = $520; HVAC aged 15 of 18 → year 3 at 16,000 × 1.05³ = $18,522 after 600 + 630 + 661.50 = $1,891.50 of repairs.
@@ -259,7 +259,7 @@ for (const values of [JOB_A, JOB_B, JOB_C, JOB_D, JOB_E].flatMap(values => [valu
   }))
   assert.equal(old.replacements[0].installs[0].year, 1, 'past its standard life → gives out in year 1')
   const young = run(job((v) => {
-    v.trades.roof = { current: { ...picks.roof.current, ageYears: 2 } }
+    v.trades['roof-and-gutters'] = { current: { ...picks['roof-and-gutters'].current, ageYears: 2 } }
     v.project.price = 32000
   }))
   assert.equal(young.replacements.length, 0, 'a current one that outlasts the projection → not on the wait path')
@@ -341,7 +341,7 @@ for (const values of [createRemodelRoiDefaults(config), JOB_A, cash(JOB_D), { ..
   assert.match(text(c.waiting.answer), /Nothing in this project is about to give out/, 'no aging current one → said plainly')
 
   const windows = story(job((v) => {
-    v.trades.windowsAndDoors = { current: { ...picks.windowsAndDoors.current, ageYears: 22 } }
+    v.trades['windows-and-doors'] = { current: { ...picks['windows-and-doors'].current, ageYears: 22 } }
     v.project.price = 30000
   }))
   assert.match(windows.intro.body, /Your windows and doors are near the end of their life\./, 'plural reads as plural')
@@ -426,7 +426,7 @@ for (const values of [createRemodelRoiDefaults(config), JOB_A, cash(JOB_D), { ..
     const big = story(job((v) => {
       v.bills.electric.now = 780
       v.bills.gas.now = 467
-      v.trades.atticBasement = picks.atticBasement
+      v.trades['attic-and-basement'] = picks['attic-and-basement']
       v.project.price = 30000
     }))
     assert.equal(text(big.today.answer), 'You pay about $1,200 a month in household bills today.', 'a bills total over $1,000 rounds in the sentence')
@@ -436,7 +436,7 @@ for (const values of [createRemodelRoiDefaults(config), JOB_A, cash(JOB_D), { ..
   // Every aged current one outlasts the projection: say so, never ask for its age.
   {
     const young = story(job((v) => {
-      v.trades.roof = { current: { ...picks.roof.current, ageYears: 2 } }
+      v.trades['roof-and-gutters'] = { current: { ...picks['roof-and-gutters'].current, ageYears: 2 } }
       v.project.price = 32000
     }))
     assert.equal(text(young.waiting.answer), 'Your roof lasts past year 20, so waiting has no replacement bill attached.', 'an outlasting current one is said plainly')

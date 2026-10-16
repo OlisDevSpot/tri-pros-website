@@ -13,32 +13,32 @@ export const REMODEL_ROI_CONFIG_DEFAULTS = {
   defaultFinancing: { aprPercent: 8.99, termYears: 15 },
   // Bill cuts, new-install lives and the current one's standard life, price and repairs are the team's working numbers, not yet sourced; new-install lives are the owner's (warranties run up to 25 years).
   trades: {
-    hvac: {
+    'hvac': {
       cutsPercent: { electric: 25, gas: 20 },
       ductsCutsPercent: { electric: 5, gas: 5 },
       newLifeYears: 25,
       current: { standardLifeYears: 18, likeForLikePrice: 16000, repairsPerYear: 600 },
     },
-    roof: {
+    'roof-and-gutters': {
       cutsPercent: { electric: 8 },
       newLifeYears: 25,
       current: { standardLifeYears: 25, likeForLikePrice: 28000, repairsPerYear: 400 },
     },
-    windowsAndDoors: {
+    'windows-and-doors': {
       cutsPercent: { electric: 10, gas: 8 },
       newLifeYears: 25,
       current: { standardLifeYears: 25, likeForLikePrice: 15000, repairsPerYear: 200 },
     },
-    atticBasement: {
+    'attic-and-basement': {
       cutsPercent: { electric: 10, gas: 15 },
       newLifeYears: null,
     },
-    exteriorPaintSiding: {
+    'exterior-paint-stucco-and-siding': {
       cutsPercent: { electric: 4 },
       newLifeYears: 25,
       current: { standardLifeYears: 10, likeForLikePrice: 8000, repairsPerYear: 150 },
     },
-    dryscapingHardscaping: {
+    'dryscaping': {
       cutsPercent: { water: 40, gardening: 50 },
       newLifeYears: 25,
     },
