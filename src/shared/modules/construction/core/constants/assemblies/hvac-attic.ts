@@ -8,7 +8,7 @@ export const HVAC_ATTIC = {
   parts: [
     { id: 'air-handler', group: 'equipment', role: 'equipment', materials: {
       'furnace-coil': { copy: { label: 'Furnace and coil', detail: 'Heats and cools the air the ducts carry.' }, conditionCopy: { worn: { label: 'Aging furnace and coil', detail: 'Older equipment burns more for the same comfort.' } } },
-      'high-efficiency': { copy: { label: 'High-efficiency air handler', detail: 'Moves and conditions air with far less energy.' } },
+      'high-efficiency': { copy: { label: 'High-efficiency air handler', detail: 'Uses less energy to move and condition air.' } },
     } },
     { id: 'duct-runs', group: 'ducts', role: 'seal', materials: {
       'leaky-flex': { copy: { label: 'Original ducts', detail: 'Crushed and leaking runs that dump cooled air into the hot attic.' }, thermal: { rValue: 4 } },
@@ -17,7 +17,7 @@ export const HVAC_ATTIC = {
     { id: 'refrigerant-lines', group: 'equipment', role: 'equipment', materials: { copper: { copy: { label: 'Refrigerant lines', detail: 'Carry refrigerant between the coil and the condenser.' } } } },
     { id: 'condenser', group: 'equipment', role: 'equipment', materials: {
       'standard-seer': { copy: { label: 'Condenser', detail: 'The outdoor unit.' }, conditionCopy: { worn: { label: 'Aging condenser', detail: 'An older, lower-efficiency outdoor unit.' } } },
-      'high-seer': { copy: { label: 'High-efficiency condenser', detail: 'A high-SEER outdoor unit that cools for less.' } },
+      'high-seer': { copy: { label: 'High-efficiency condenser', detail: 'A high-SEER outdoor unit that uses less energy to cool.' } },
     } },
   ],
 } as const satisfies Assembly

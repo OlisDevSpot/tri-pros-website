@@ -269,7 +269,7 @@ Phase 2 writes all five registry entries, even though only `roof-attic` gets a k
 | Assembly | Trades | Mode | Parts (inside → out) |
 |---|---|---|---|
 | `roof-attic` | `roof-and-gutters`, `attic-and-basement` | thermal | ceiling, air-sealing, attic insulation (batts · blown-fiberglass · cellulose), rafters, radiant-barrier, deck (spaced-boards · plywood), ice-and-water, underlayment (felt · synthetic), drip-edge, covering (shingle · cool-shingle · tile · membrane · cool-membrane), ridge-vent (pitched only), gutter. Forms: pitched, low-slope. |
-| `crawl-space` | `attic-and-basement`, `foundation-and-crawl-space`; `appliesTo` raised foundations | thermal | soil, vapor-barrier, foundation vents, floor joists, floor insulation, subfloor |
+| `crawl-space` | `attic-and-basement`, `foundation-and-crawl-space`; `appliesTo` raised foundations | thermal | subfloor, floor insulation, floor joists, foundation vents, vapor-barrier, soil |
 | `exterior-wall` | `exterior-paint-stucco-and-siding` | thermal | drywall, studs, cavity insulation, sheathing, weather-resistive barrier, lath, scratch coat, brown coat, finish coat or siding, paint (standard · cool, reflectance) |
 | `yard-ground` | `dryscaping` | water | native soil, irrigation line + heads, lawn (existing) → compacted base, sand bed or weed barrier, surface (pavers · artificial turf + infill · concrete) |
 | `hvac-attic` | `hvac` | thermal | supply and return duct runs (leaky flex · sealed insulated; the duct scope carries `addOn: 'ducts'`), air handler or furnace (equipment), refrigerant lines, condenser (equipment), set in the `roof-attic` attic shell |

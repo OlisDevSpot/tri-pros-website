@@ -7,12 +7,12 @@ export const ROOF_ATTIC = {
   forms: ['pitched', 'low-slope'],
   parts: [
     { id: 'ceiling', group: 'attic', role: 'structure', materials: {
-      drywall: { copy: { label: 'Your ceiling', detail: 'Ceiling joists and drywall. The line between the attic and your living room.' }, thermal: { rValue: 0.5 } },
+      drywall: { copy: { label: 'Ceiling', detail: 'Ceiling joists and drywall. The line between the attic and the living room.' }, thermal: { rValue: 0.5 } },
     } },
     { id: 'air-sealing', group: 'attic', role: 'seal', absentCopy: { label: 'Open gaps', detail: 'Light fixtures, pipes and wiring leave holes that let attic air pour into the house.' }, materials: {
       sealed: { copy: { label: 'Air sealing', detail: 'Every gap into the living space foamed or caulked shut before insulation goes down.' } },
     } },
-    { id: 'attic-insulation', group: 'attic', role: 'insulate', absentCopy: { label: 'No insulation', detail: 'Nothing between the summer attic and your ceiling.' }, materials: {
+    { id: 'attic-insulation', group: 'attic', role: 'insulate', absentCopy: { label: 'No insulation', detail: 'Nothing between the summer attic and the ceiling.' }, materials: {
       'batts-r11': { copy: { label: 'R-11 insulation', detail: 'Thin and settled. The summer sun comes straight through the ceiling.' }, thermal: { rValue: 11 } },
       'batts-r19': { copy: { label: 'R-19 insulation', detail: 'Below what the attic needs, and gaps between batts leak heat.' }, thermal: { rValue: 19 } },
       'batts-r30': { copy: { label: 'R-30 insulation', detail: 'Reasonable depth, often compressed or disturbed over the years.' }, thermal: { rValue: 30 } },
@@ -49,7 +49,7 @@ export const ROOF_ATTIC = {
       'cool-shingle': { copy: { label: 'Cool-roof shingles', detail: 'Shingles made to reflect the sun, so the deck under them stays cooler.' }, thermal: { rValue: 0.44, reflectance: 0.3 } },
       'tile': { copy: { label: 'Tile', detail: 'Clay or concrete tile.' }, conditionCopy: {
         worn: { label: 'Aging tile', detail: 'Tile sheds most water, but the paper under it does the real work and wears out first.' },
-        installed: { label: 'Tile re-laid on new battens', detail: 'Your tile, lifted, sorted and reset over a new waterproof layer.' },
+        installed: { label: 'Tile re-laid on new battens', detail: 'Tile lifted, sorted and reset over a new waterproof layer.' },
       }, thermal: { rValue: 0.05, reflectance: 0.25 } },
       'membrane': { copy: { label: 'Flat-roof membrane', detail: 'A rolled or built-up surface on a low-slope roof.' }, conditionCopy: {
         worn: { label: 'Worn flat roof', detail: 'Blisters and open seams let water sit and find its way in.' },

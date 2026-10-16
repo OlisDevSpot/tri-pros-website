@@ -23,6 +23,22 @@ for (const id of ASSEMBLY_IDS) {
     assert.ok(!part.forms || part.forms.every(form => assembly.forms?.includes(form)), `${id}/${part.id}: forms exist on the assembly`)
   }
 }
+// Thermal assemblies list parts inside to out; the first part is the one facing the living space.
+const livingSpaceFacePart = {
+  'roof-attic': 'ceiling',
+  'crawl-space': 'subfloor',
+  'exterior-wall': 'drywall',
+  'hvac-attic': 'air-handler',
+} as const
+for (const [id, partId] of Object.entries(livingSpaceFacePart)) {
+  assert.equal(ASSEMBLIES[id as keyof typeof livingSpaceFacePart].parts[0]?.id, partId, `${id}: first part faces the living space`)
+}
+for (const id of ASSEMBLY_IDS) {
+  if (ASSEMBLIES[id].energyMode === 'thermal')
+    assert.ok(id in livingSpaceFacePart, `${id}: thermal assembly has a pinned living-space face`)
+}
+assert.equal(ASSEMBLIES['yard-ground'].parts.find(part => part.id === 'irrigation')?.materials['line-and-heads']?.water?.demand, undefined, 'irrigation supplies; the surface sets demand')
+
 assert.equal(ASSEMBLIES['crawl-space'].appliesTo?.({ yearBuilt: null, roofType: null, foundationType: 'slab', hvacType: null, insulationLevel: null }), false, 'no crawl space on a slab')
 assert.equal(ASSEMBLIES['crawl-space'].appliesTo?.({ yearBuilt: null, roofType: null, foundationType: 'raised', hvacType: null, insulationLevel: null }), true, 'a crawl space on a raised foundation')
 assert.deepEqual([...ASSEMBLIES['crawl-space'].trades].sort(), ['attic-and-basement', 'foundation-and-crawl-space'], 'D17')

@@ -6,7 +6,7 @@ export const EXTERIOR_WALL = {
   energyMode: 'thermal',
   forms: ['stucco', 'siding'],
   parts: [
-    { id: 'drywall', group: 'wall', role: 'structure', materials: { drywall: { copy: { label: 'Interior wall', detail: 'The drywall on the inside of your outside walls.' }, thermal: { rValue: 0.5 } } } },
+    { id: 'drywall', group: 'wall', role: 'structure', materials: { drywall: { copy: { label: 'Interior wall', detail: 'The drywall on the inside of the outside walls.' }, thermal: { rValue: 0.5 } } } },
     { id: 'studs', group: 'wall', role: 'structure', materials: { lumber: { copy: { label: 'Wall studs', detail: 'The framing that holds the wall up.' } } } },
     { id: 'cavity-insulation', group: 'wall', role: 'insulate', absentCopy: { label: 'Empty wall cavities', detail: 'Older walls are often hollow between the studs.' }, materials: { 'batts-r13': { copy: { label: 'R-13 wall insulation', detail: 'Batts between the studs.' }, thermal: { rValue: 13 } } } },
     { id: 'sheathing', group: 'wall', role: 'structure', absentCopy: { label: 'No sheathing', detail: 'Older stucco often goes straight over the studs.' }, materials: { plywood: { copy: { label: 'Sheathing', detail: 'Panels that stiffen the wall.' }, thermal: { rValue: 0.6 } } } },
