@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import type { BufferGeometry, InstancedMesh } from 'three'
 import type { PieceLayout } from '@/shared/components/scene/types'
 
+import { useThree } from '@react-three/fiber'
 import { useLayoutEffect, useRef } from 'react'
 import { Color, DoubleSide, Object3D } from 'three'
 
@@ -20,6 +21,7 @@ interface InstancedPiecesProps {
 // Hundreds of shingles or tiles in one draw call is what keeps an iPad at full frame rate.
 export function InstancedPieces({ geometry, pieces, color, stretchToWidth = false, roughness = 0.85, doubleSided = false, children }: InstancedPiecesProps) {
   const mesh = useRef<InstancedMesh>(null)
+  const invalidate = useThree(state => state.invalidate)
 
   useLayoutEffect(() => {
     const node = mesh.current
@@ -42,7 +44,8 @@ export function InstancedPieces({ geometry, pieces, color, stretchToWidth = fals
       node.instanceColor.needsUpdate = true
     }
     node.computeBoundingSphere()
-  }, [pieces, color, stretchToWidth])
+    invalidate()
+  }, [geometry, pieces, color, stretchToWidth, invalidate])
 
   return (
     <instancedMesh ref={mesh} args={[geometry, undefined, pieces.length]} key={pieces.length}>

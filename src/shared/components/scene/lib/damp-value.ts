@@ -16,6 +16,12 @@ export function dampValue<T extends EasedValue>(current: T, target: T, deltaSeco
   return current.map((value, index) => dampNumber(value, targets[index], deltaSeconds)) as unknown as T
 }
 
+// On-demand rendering leaves a long gap before the first frame of a new ease; treating that gap as one 60 fps frame
+// starts the ease from zero instead of jumping ~45% on frame one.
+export function easeStepSeconds(resting: boolean, rawDeltaSeconds: number): number {
+  return resting ? Math.min(rawDeltaSeconds, SCENE_MOTION.restFrameSeconds) : rawDeltaSeconds
+}
+
 export function isSettled(current: EasedValue, target: EasedValue): boolean {
   if (typeof current === 'number') {
     return Math.abs(current - (target as number)) <= SCENE_MOTION.settled

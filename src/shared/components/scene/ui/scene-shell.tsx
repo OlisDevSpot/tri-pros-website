@@ -6,6 +6,7 @@ import type { SceneRenderer } from '@/shared/components/scene/types'
 import { Canvas } from '@react-three/fiber'
 import { useReducedMotion } from 'motion/react'
 import { useMemo, useState } from 'react'
+import { ErrorBoundary } from 'react-error-boundary'
 
 import { SCENE_DEFAULT_CAMERA } from '@/shared/components/scene/constants/scene-camera'
 import { SceneMotionContext } from '@/shared/components/scene/contexts/scene-motion-context'
@@ -33,24 +34,26 @@ export function SceneShell({ label, fallback, renderer = 'webgl', bloom = false,
   }
 
   return (
-    <Canvas
-      dpr={[1, 2]}
-      frameloop="demand"
-      camera={{ fov: camera.fov, near: 0.1, far: 120, position: camera.position }}
-      gl={renderer === 'webgpu' ? (createWebGpuRenderer as unknown as NonNullable<Parameters<typeof Canvas>[0]['gl']>) : { antialias: true }}
-      fallback={fallback}
-      aria-label={label}
-      role="img"
-      onCreated={({ gl }) => {
-        gl.domElement.addEventListener('webglcontextlost', () => setLost(true), { once: true })
-      }}
-    >
-      <SceneMotionContext value={motion}>
-        <SceneLights />
-        {children}
-        {/* postprocessing has no WebGPU path yet, which is why WebGPU stays a look-dev option. */}
-        {bloom && renderer === 'webgl' && <SceneBloom />}
-      </SceneMotionContext>
-    </Canvas>
+    <ErrorBoundary fallback={fallback}>
+      <Canvas
+        dpr={[1, 2]}
+        frameloop="demand"
+        camera={{ fov: camera.fov, near: 0.1, far: 120, position: camera.position }}
+        gl={renderer === 'webgpu' ? (createWebGpuRenderer as unknown as NonNullable<Parameters<typeof Canvas>[0]['gl']>) : { antialias: true }}
+        fallback={fallback}
+        aria-label={label}
+        role="img"
+        onCreated={({ gl }) => {
+          gl.domElement.addEventListener('webglcontextlost', () => setLost(true), { once: true })
+        }}
+      >
+        <SceneMotionContext value={motion}>
+          <SceneLights />
+          {children}
+          {/* postprocessing has no WebGPU path yet, which is why WebGPU stays a look-dev option. */}
+          {bloom && renderer === 'webgl' && <SceneBloom />}
+        </SceneMotionContext>
+      </Canvas>
+    </ErrorBoundary>
   )
 }

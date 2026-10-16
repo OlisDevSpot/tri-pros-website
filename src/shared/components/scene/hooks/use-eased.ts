@@ -6,7 +6,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 
 import { useSceneMotion } from '@/shared/components/scene/contexts/scene-motion-context'
-import { dampValue, isSettled } from '@/shared/components/scene/lib/damp-value'
+import { dampValue, easeStepSeconds, isSettled } from '@/shared/components/scene/lib/damp-value'
 
 // The scene renders on demand to spare the iPad's battery, so an easing value asks for frames until it
 // settles and then stops asking; at rest the canvas draws nothing.
@@ -15,21 +15,28 @@ export function useEased<T extends EasedValue>(target: T, apply: (value: T) => v
   const invalidate = useThree(state => state.invalidate)
   const current = useRef<T>(target)
   const latestApply = useRef(apply)
+  const resting = useRef(true)
   useLayoutEffect(() => {
     latestApply.current = apply
   })
 
   const targetKey = typeof target === 'number' ? String(target) : target.join(',')
   useEffect(() => {
+    resting.current = true
     invalidate()
   }, [targetKey, invalidate])
 
   useFrame((state, delta) => {
-    const next = reducedMotion ? target : dampValue(current.current, target, delta)
+    const next = reducedMotion ? target : dampValue(current.current, target, easeStepSeconds(resting.current, delta))
+    resting.current = false
+    if (isSettled(next, target)) {
+      current.current = target
+      latestApply.current(target)
+      resting.current = true
+      return
+    }
     current.current = next
     latestApply.current(next)
-    if (!isSettled(next, target)) {
-      state.invalidate()
-    }
+    state.invalidate()
   })
 }

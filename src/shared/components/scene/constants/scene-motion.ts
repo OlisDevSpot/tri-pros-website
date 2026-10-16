@@ -6,5 +6,6 @@ export const SCENE_MOTION = {
   damping: 6,
   settled: 0.0005,
   maxFrameSeconds: 0.1,
+  restFrameSeconds: 1 / 60,
   transition: { duration: 0.5, ease: BRAND_EASE },
 } as const

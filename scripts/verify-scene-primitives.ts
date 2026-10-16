@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 
 import { SCENE_MOTION } from '@/shared/components/scene/constants/scene-motion'
-import { dampValue, isSettled } from '@/shared/components/scene/lib/damp-value'
+import { dampValue, easeStepSeconds, isSettled } from '@/shared/components/scene/lib/damp-value'
 
 // One 60 fps frame covers about 9.5% of the way at damping 6.
 const step = dampValue(0, 1, 1 / 60)
@@ -23,5 +23,10 @@ assert.ok(vector[2] > -4 && vector[2] < 0, 'each component moves toward its own 
 
 assert.equal(isSettled(1, 1 + SCENE_MOTION.settled / 2), true)
 assert.equal(isSettled([0, 0], [0, 0.01]), false)
+
+// The first frame after idle carries a long raw delta; it must read as one 60 fps frame, not the 0.1 s clamp.
+assert.equal(easeStepSeconds(true, 3), SCENE_MOTION.restFrameSeconds)
+assert.equal(easeStepSeconds(false, 0.05), 0.05)
+assert.ok(dampValue(0, 1, easeStepSeconds(true, 3)) < 0.1, 'first frame from rest stays under 10%')
 
 console.log('✓ scene primitives')
