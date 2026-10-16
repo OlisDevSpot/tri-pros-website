@@ -96,15 +96,15 @@ export async function runAutomaticKind(ctx: ScopedContext, kind: PausableVisitMe
           continue
         }
         const outcome = await deliverVisitText(ctx, { context, conversationId: target.conversationId, templateKey: templateKeyFor(kind, step.variant), bodies })
-        await finishVisitMessage(ctx, { message: { ...claim, meetingId: meeting.id }, outcome })
-        if (outcome.status === 'sent') {
+        const finished = await finishVisitMessage(ctx, { message: { ...claim, meetingId: meeting.id }, outcome })
+        if (finished.status === 'sent') {
           report.sent.push(meeting.id)
         }
-        else if (outcome.status === 'skipped') {
-          report.skipped.push({ meetingId: meeting.id, reason: outcome.reason ?? 'dnc' })
+        else if (finished.status === 'skipped') {
+          report.skipped.push({ meetingId: meeting.id, reason: finished.reason ?? 'dnc' })
         }
         else {
-          report.failed.push({ meetingId: meeting.id, reason: outcome.reason ?? 'text_failed' })
+          report.failed.push({ meetingId: meeting.id, reason: finished.reason ?? 'text_failed' })
         }
       }
     }
