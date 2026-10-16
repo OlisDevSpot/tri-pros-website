@@ -2,7 +2,7 @@ import type { AssemblyKit } from '@/features/trade-scenes/constants/assembly-kit
 import type { AssemblyTargets, SceneTargets, TradeSceneInputs } from '@/features/trade-scenes/types'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { TradeBillCuts } from '@/shared/modules/construction/core/schemas/bill-cuts'
-import type { Assembly, FlowProfile, ResolvedPart, WaterFlow } from '@/shared/modules/construction/core/types'
+import type { Assembly, FlowProfile, ResolvedPart, ThermalWalk, WaterFlow } from '@/shared/modules/construction/core/types'
 
 import { ASSEMBLY_KITS } from '@/features/trade-scenes/constants/assembly-kits'
 import { INFER_EXISTING_CONDITIONS } from '@/features/trade-scenes/constants/existing-conditions'
@@ -24,6 +24,7 @@ interface ResolvedAssembly {
   parts: ResolvedPart[]
   targets: AssemblyTargets
   // The model's flows, kept even when the kit cannot draw this weather: the home still shows the weather's effect on the house.
+  walk: ThermalWalk | null
   heat: FlowProfile | null
   water: WaterFlow | null
 }
@@ -48,6 +49,7 @@ function resolveKitAssembly(id: AssemblyId, kit: AssemblyKit, inputs: TradeScene
   return {
     assembly,
     parts,
+    walk,
     heat,
     water,
     targets: {
@@ -58,7 +60,7 @@ function resolveKitAssembly(id: AssemblyId, kit: AssemblyKit, inputs: TradeScene
       mode: drawn ? modelMode : null,
       heat: drawn ? heat : null,
       water: drawn ? water : null,
-      walk,
+      walk: drawn ? walk : null,
     },
   }
 }
@@ -87,8 +89,8 @@ export function resolveScene(inputs: TradeSceneInputs, cuts: TradeBillCuts, kits
   })
 
   // The readings name a roof surface, an attic and a ceiling, so they come from the first thermal assembly in registry order.
-  const thermal = resolved.find(entry => entry.targets.walk !== null && entry.heat !== null)
-  const readings = thermal?.targets.walk?.readings ?? null
+  const thermal = resolved.find(entry => entry.walk !== null && entry.heat !== null)
+  const readings = thermal?.walk?.readings ?? null
   const comfort = readings === null || inputs.weather === 'rain'
     ? null
     : comfortFromReadings(readings, CLIMATE_PRESETS[inputs.climate][inputs.weather].setpoint)
