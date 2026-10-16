@@ -398,6 +398,8 @@ export const meetingConversationService = {
       if (reply && confirms) {
         const confirmation = dalVerifySuccess(await meetingBusinessService.confirmByHomeowner(ctx, { meetingId: reply.context.meeting.id, via: 'sms_reply' }))
         if (!confirmation.confirmed) {
+          // Nothing changed, so a person has to read what the homeowner wrote.
+          await notificationService.notifyHomeownerReply({ meetingId, scheduledFor, customerName, body: input.body, hasPhoto: input.mediaCount > 0 })
           return { action: 'already_confirmed', meetingId }
         }
         const outcome = await deliverVisitText(ctx, { context: reply.context, conversationId: recorded.conversationId, templateKey: 'confirmation_reply', bodies: await getTemplateBodies() })
