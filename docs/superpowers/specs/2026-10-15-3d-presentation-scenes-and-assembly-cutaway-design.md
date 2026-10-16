@@ -82,7 +82,7 @@ Rules:
 
 ### 4.1 Scene primitives
 
-`src/shared/components/scene/`, with `constants/`, `contexts/`, `hooks/`, `lib/` sub-folders (precedent: `shared/components/data-table/`). A sibling of the slide engine in `presentation/`, not inside it.
+`src/shared/components/scene/`, with `constants/`, `contexts/`, `hooks/`, `lib/` sub-folders (precedent: `shared/components/data-view/table/`). A sibling of the slide engine in `presentation/`, not inside it.
 
 | Primitive | Job |
 |---|---|
