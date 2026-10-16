@@ -24,7 +24,7 @@ function buildCustomerLabel(customer: { name: string | null, address: string | n
 
 const DISPATCH_ROLES = rolesWithAbility('read', 'VisitMessages')
 
-// The main line is dispatch's: agents see none of the pre-visit texting, so its replies, opt-outs and failures go to the office account and the roles that read visit messages.
+// Agents see none of the pre-visit texting, so replies to it are dispatch's, and an opt-out is a compliance matter dispatch owns whichever line the STOP came in on; both go, with failures, to the office account and the roles that read visit messages.
 export async function dispatchRecipientIds(): Promise<string[]> {
   const systemOwnerId = await getSystemOwnerId()
   const dispatch = dalVerifySuccess(await listUsersByRoles(DISPATCH_ROLES))
