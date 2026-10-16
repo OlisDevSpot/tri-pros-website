@@ -3884,13 +3884,20 @@ If a route or field differs from the contract section, stop and report: it is a 
   - `src/shared/modules/voip/quick-messages/hooks/use-quick-messages.ts`
   - `src/shared/modules/meetings/conversations/components/conversation-line-switcher.tsx`
   - `src/shared/modules/meetings/conversations/components/meeting-conversation.tsx`
+- Modify (Steps 6–8, HV6's carries, their own commit):
+  - `src/shared/modules/meetings/conversations/service.ts`
+  - `src/shared/modules/meetings/conversations/lib/reply-matches-from.ts`
+  - `scripts/verify-visit-gate.ts`
+  - `scripts/smoke-visit-flow.ts`
 
 **Interfaces:**
 - Consumes: the gate's `voipRouter.conversations.get` / `.send` and `voipRouter.quickMessages.*`; `ConversationMessages` (Task 8); `ConversationComposer` (Task 9); `QuickMessagesManageSheet` (Task 10); `visitQuickContext`, `sampleVisitMessageVars`, `VISIT_TEXT_FIELD_TOKENS` (Task 6); `VisitComingUp`, `ReplyMatchNote` (Task 8); `TEXTING_BLOCKED_COPY` (Task 5).
 - Produces:
   - `useConversation(input | null)`, `useSendConversationText()` and `useQuickMessages()`, which plan 3b reuses;
   - `ConversationLineSwitcher({ conversations, value, onValueChange })`, which renders nothing for one conversation;
-  - `MeetingConversation({ conversationId, visit, className? })`. `visit` is the visit layer (`MeetingConversationVisit`) or `null`.
+  - `MeetingConversation({ conversationId, visit, className? })`. `visit` is the visit layer (`MeetingConversationVisit`) or `null`;
+  - `sendSummary` refuses with `PRECONDITION_FAILED` ("The visit summary is already going out.") while a welcome text is still sending, and a refused call writes nothing. Task 14's toast shows the server's message;
+  - `replyMatchesFrom` takes `scheduledForSetAt`.
 
 - [ ] **Step 1: Write the hooks**
 
@@ -3954,9 +3961,8 @@ export function useQuickMessages() {
   const list = useQuery(trpc.voipRouter.quickMessages.list.queryOptions())
   const options = {
     onError: (error: { message: string }) => toast.error(error.message),
-    onSettled: () => {
-      void queryClient.invalidateQueries(trpc.voipRouter.quickMessages.list.pathFilter())
-    },
+    // Returned, so a save stays pending until the list is fresh: the next save then sends the new updatedAt, not one the server refuses as stale.
+    onSettled: () => queryClient.invalidateQueries(trpc.voipRouter.quickMessages.list.pathFilter()),
   }
   const save = useMutation(trpc.voipRouter.quickMessages.save.mutationOptions(options))
   const reset = useMutation(trpc.voipRouter.quickMessages.reset.mutationOptions(options))
@@ -4165,6 +4171,92 @@ Expected: pass, and the grep prints nothing. There is no route for these yet; Ta
 git add src/shared/modules/voip/conversations/hooks/use-conversation.ts src/shared/modules/voip/conversations/hooks/use-send-conversation-text.ts src/shared/modules/voip/quick-messages/hooks/use-quick-messages.ts src/shared/modules/meetings/conversations/components/conversation-line-switcher.tsx src/shared/modules/meetings/conversations/components/meeting-conversation.tsx && git commit -m "feat(visit-messages): conversation hooks and MeetingConversation, the VoIP conversation with the visit layer
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- src/shared/modules/voip/conversations/hooks/use-conversation.ts src/shared/modules/voip/conversations/hooks/use-send-conversation-text.ts src/shared/modules/voip/quick-messages/hooks/use-quick-messages.ts src/shared/modules/meetings/conversations/components/conversation-line-switcher.tsx src/shared/modules/meetings/conversations/components/meeting-conversation.tsx
+```
+
+- [ ] **Step 6: Server fix: a refused welcome text writes nothing, and a second one waits for the first**
+
+HV6's review handed these to HV7 (2026-10-16). Task 14's sheet sends through `sendSummary`, so they land before it. Both are in `src/shared/modules/meetings/conversations/service.ts`, `sendSummary`:
+
+1. **Read the visit through `visitFor`.** It does the same reads (the scoped meeting read, the eligibility check, the context) and adds the plan. Replace the opening reads, from `const meeting = dalVerifySuccess(await meetingCrud.getById(...))` through `if (!context) { ... }`, with:
+
+```ts
+      const { meeting, context, plan } = await visitFor(ctx, input.meetingId)
+      // Two presses of Send while the first text is still going out would text the homeowner twice.
+      if (plan.steps.find(step => step.kind === 'visit_summary')?.state === 'sending') {
+        throw new ThrowableDalError({ type: 'precondition-failed', reason: 'The visit summary is already going out.' })
+      }
+      const mainLine = dalVerifySuccess(await voipDidsService.getMainLineDid())
+      if (!mainLine) {
+        throw new ThrowableDalError({ type: 'precondition-failed', reason: 'No main line is configured.' })
+      }
+```
+
+   A pending row older than `VISIT_MESSAGE_PENDING_STALE_MS` already plans as `failed` (`send_interrupted`), so an interrupted send never locks Send. Two presses in the same instant can still both pass the check; the sheet disables Send while its mutation is pending (Task 14), which covers one person's double press.
+
+2. **Refuse before the invite.** Move the two refusals, the `resolveVisitRecipients(context).length === 0` check and the `listRecipientConversations` read with its `!conversation` check, above the `let invite: VisitInviteResult` block. A refused welcome text then writes nothing: no `homeownerInvitedAt`, so no Google invite. The invite still goes whatever the text's outcome once a send is attempted; that wider question is the tracker's open HV10 item, not this step.
+
+3. **Update the doc comment** above `sendSummary`: after "a retry texts once.", add "It refuses, writing nothing, when the homeowner has no number, the visit has no main-line conversation, or a welcome text is still going out."
+
+After the change, `isVisitMessageEligible` and `getVisitMessageContext` may have no other use in the file. Remove an import only when `pnpm lint` says it is unused.
+
+- [ ] **Step 7: Server fix: a YES from before the visit's last time change confirms nothing now**
+
+A visit moved away and back to the same time keeps its old `confirmation_reply` row for that time, so the old YES reads `matched` although the homeowner has not confirmed this booking.
+
+In `src/shared/modules/meetings/conversations/lib/reply-matches-from.ts`:
+- add `scheduledForSetAt: string` to the input, after `scheduledFor`;
+- in the loop, skip a row made before it. After the existing `continue` check, add:
+
+```ts
+    // A visit moved away and back keeps the old booking's reply for this time. Moves are minutes apart, so the app's clock (scheduledForSetAt) against the database's (createdAt) is safe here.
+    if (Date.parse(row.createdAt) < Date.parse(input.scheduledForSetAt)) {
+      continue
+    }
+```
+- end the doc comment's last sentence with: "…confirmed nothing at the current time, and neither did one from before the visit last moved."
+
+In `service.ts`, `forMeeting`'s `replyMatchesFrom({ ... })` call gains `scheduledForSetAt: meeting.scheduledForSetAt,` after `scheduledFor`.
+
+In `scripts/verify-visit-gate.ts`, add `scheduledForSetAt: T(0)` after `scheduledFor: visitTime` in each existing `replyMatchesFrom` call. Then add, after the "edited in place" assertion:
+
+```ts
+// The visit moved away and back: its reply for this time is from before the last move, so it confirmed an earlier booking.
+assert.equal(replyMatchesFrom({ meetingId: 'm1', scheduledFor: visitTime, scheduledForSetAt: T(10), inbound, rows: [confirmationReply('c1', 4)] })['v-confirming-yes'], 'unmatched')
+```
+
+- [ ] **Step 8: The smoke check for Step 6, then every check**
+
+In `scripts/smoke-visit-flow.ts`, after `S-4` and inside the same block, add:
+
+```ts
+    // A welcome text still going out refuses a second one; nothing is texted and no second row is written.
+    const busy = await createMeeting(7)
+    await drainJobs()
+    const [busyConversation] = await db.select({ id: meetingConversations.id }).from(meetingConversations).where(eq(meetingConversations.meetingId, busy.id))
+    await db.insert(meetingMessages).values({ meetingConversationId: busyConversation!.id, kind: 'visit_summary', forScheduledFor: busy.scheduledFor, status: 'pending' })
+    const textsBeforeBusy = texts.length
+    const busySend = await meetingService.conversations.sendSummary(SYSTEM_CONTEXT, { meetingId: busy.id })
+    const busyRows = await summaryRows(busy.id)
+    check('S-5 a second welcome text while the first is still going out is refused and texts nothing', !busySend.success && texts.length === textsBeforeBusy && busyRows.length === 1 && busyRows[0]!.status === 'pending', JSON.stringify({ ok: busySend.success, rows: busyRows }))
+```
+
+The meeting is in `meetingIds`, so the cleanup removes it, and its meeting conversation and visit message go with it (cascade).
+
+Run:
+```bash
+pnpm eslint --fix src/shared/modules/meetings/conversations/service.ts src/shared/modules/meetings/conversations/lib/reply-matches-from.ts scripts/verify-visit-gate.ts scripts/smoke-visit-flow.ts && pnpm tsc && pnpm lint
+pnpm tsx --import ./scripts/lib/stub-server-only.mjs scripts/verify-visit-gate.ts
+pnpm tsx --import ./scripts/lib/stub-server-only.mjs scripts/verify-visit-messages.ts
+pnpm tsx --import ./scripts/lib/stub-server-only.mjs scripts/smoke-visit-flow.ts
+```
+Expected: pass. The smoke ends with every earlier check passing plus `S-5`, and the same one open item as before (GAP 5).
+
+Commit, separately from Step 5:
+
+```bash
+git add src/shared/modules/meetings/conversations/service.ts src/shared/modules/meetings/conversations/lib/reply-matches-from.ts scripts/verify-visit-gate.ts scripts/smoke-visit-flow.ts && git commit -m "fix(visit-messages): a refused welcome text writes nothing, a second waits for the first, and a YES from before the last move confirms nothing
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- src/shared/modules/meetings/conversations/service.ts src/shared/modules/meetings/conversations/lib/reply-matches-from.ts scripts/verify-visit-gate.ts scripts/smoke-visit-flow.ts
 ```
 
 ---
