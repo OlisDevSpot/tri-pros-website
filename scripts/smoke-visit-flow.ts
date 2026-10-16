@@ -298,6 +298,16 @@ async function gateChecks(visitId: string, smokeCustomerId: string) {
   const reminderState = (data: typeof afterSkip) => data.success ? data.data.steps.find(step => step.kind === 'day_before_reminder')?.state : 'error'
   check('G5 a dispatcher skips the reminder, then undoes it', skipped.success && undone.success && reminderState(afterSkip) === 'skipped' && reminderState(afterUndo) === 'scheduled', `${reminderState(afterSkip)} → ${reminderState(afterUndo)}`)
 
+  const racing = await Promise.all([
+    meetingService.conversations.skip(dispatcherCtx, { meetingId: visitId, kind: 'day_before_reminder' }),
+    meetingService.conversations.skip(dispatcherCtx, { meetingId: visitId, kind: 'day_before_reminder' }),
+  ])
+  const winners = racing.filter(result => result.success)
+  const losers = racing.filter(result => !result.success)
+  const raceReason = losers[0] && !losers[0].success && losers[0].error.type === 'precondition-failed' ? losers[0].error.reason : undefined
+  const racingUndone = await meetingService.conversations.unskip(dispatcherCtx, { meetingId: visitId, kind: 'day_before_reminder' })
+  check('G5b two skips of one text give one success and the already-sent message, not a db error', winners.length === 1 && losers.length === 1 && raceReason === 'This text was already sent or skipped for this time.' && racingUndone.success, JSON.stringify(racing.map(result => result.success ? 'ok' : result.error)))
+
   const [visitConversation] = await listMeetingConversations([visitId])
   const systemLabelsFor = (textIds: string[]) => meetingService.conversations.labelsForTexts(dispatcherCtx, { textIds })
   const read = await voipConversationService.get(dispatcherCtx, { conversationId: visitConversation!.conversationId }, systemLabelsFor)
