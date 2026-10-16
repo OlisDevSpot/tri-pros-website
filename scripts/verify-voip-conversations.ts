@@ -99,7 +99,11 @@ assert.deepEqual(items.map(item => item.source), [
 // Quick messages: the team's list is one app setting a dispatcher may write, and nothing else in app settings
 assert.equal(dispatcher.can('update', subject('AppSetting', { feature: VOIP_QUICK_MESSAGES_FEATURE })), true)
 assert.equal(dispatcher.can('update', subject('AppSetting', { feature: 'voip-in-house' })), false)
-assert.equal(agent.can('read', subject('AppSetting', { feature: VOIP_QUICK_MESSAGES_FEATURE })), false)
+assert.equal(agent.can('read', subject('AppSetting', { feature: VOIP_QUICK_MESSAGES_FEATURE })), true)
+assert.equal(agent.can('read', subject('AppSetting', { feature: 'voip-in-house' })), false)
+for (const action of ['create', 'update', 'delete'] as const) {
+  assert.equal(agent.can(action, subject('AppSetting', { feature: VOIP_QUICK_MESSAGES_FEATURE })), false)
+}
 
 const entry = (patch: Partial<{ id: string, command: string, name: string, groupName: string, body: string }>) => ({ id: 'q1', command: 'confirm', name: 'Confirm', groupName: 'Confirm', body: 'See you {{visit_time}}', ...patch })
 assert.equal(quickMessagesConfigSchema.safeParse({ messages: [entry({})] }).success, true)
