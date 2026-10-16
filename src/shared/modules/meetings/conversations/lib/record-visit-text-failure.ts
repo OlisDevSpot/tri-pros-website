@@ -14,11 +14,17 @@ export async function recordVisitTextFailure(
   if (message.kind === 'visit_summary') {
     const context = await getVisitMessageContext(message.meetingId)
     if (context) {
-      await notificationService.notifyVisitTextFailed({
-        meetingId: message.meetingId,
-        customerName: context.customer?.name ?? 'the homeowner',
-        scheduledFor: context.meeting.scheduledFor,
-      })
+      // The row is already failed; a push that cannot go out must not turn that into an error for the caller.
+      try {
+        await notificationService.notifyVisitTextFailed({
+          meetingId: message.meetingId,
+          customerName: context.customer?.name ?? 'the homeowner',
+          scheduledFor: context.meeting.scheduledFor,
+        })
+      }
+      catch (error) {
+        console.error('[visit-messages] failed-summary push did not go out', { meetingId: message.meetingId, error })
+      }
     }
   }
 }
