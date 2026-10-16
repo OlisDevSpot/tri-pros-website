@@ -53,6 +53,7 @@ export const ROOF_ATTIC = {
       }, thermal: { rValue: 0.05, reflectance: 0.25 }, forms: ['pitched'] },
       'membrane': { copy: { label: 'Flat-roof membrane', detail: 'A rolled or built-up surface on a low-slope roof.' }, conditionCopy: {
         worn: { label: 'Worn flat roof', detail: 'Blisters and open seams let water sit and find its way in.' },
+        installed: { label: 'New flat-roof membrane', detail: 'A fresh sealed surface that sheds water across the whole low-slope roof.' },
       }, thermal: { rValue: 0.3, reflectance: 0.1 }, forms: ['low-slope'] },
       'cool-membrane': { copy: { label: 'Cool flat roof', detail: 'A bright reflective membrane that turns back most of the sun.' }, thermal: { rValue: 0.3, reflectance: 0.75 }, forms: ['low-slope'] },
     } },

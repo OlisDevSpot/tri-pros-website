@@ -35,14 +35,14 @@ export function resolveAssembly(assembly: Assembly, { existing, proposedScopeIds
           throw new Error(`Scope ${scopeId} installs material "${material}" on part "${part}", which does not offer it`)
         }
         if (materialDefinition.forms && (existing.form === null || !materialDefinition.forms.includes(existing.form))) {
-          throw new Error(`Scope ${scopeId} installs ${part} material "${material}", which cannot be built on a ${existing.form ?? 'unknown'} form`)
+          continue
         }
         installed.set(part, material)
       }
     }
   }
 
-  // A part the current form lacks (a ridge vent on a flat roof) is skipped on purpose, along with any install aimed at it.
+  // Skipped on purpose, never thrown: a part the current form lacks (a ridge vent on a flat roof), and a material that cannot be built on the home's form (torch-down on a pitched home with a flat section). The existing part stays as it is.
   return assembly.parts
     .filter(part => !part.forms || (existing.form !== null && part.forms.includes(existing.form)))
     .map((part) => {

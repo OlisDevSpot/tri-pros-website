@@ -114,8 +114,10 @@ assert.equal(covering.thermal?.reflectance, 0.3)
 // Install data fails loudly; an unknown scope id is a no-op.
 const installView = (installs: Partial<Record<string, ScopeInstall>>, form: ExistingConditions) => resolveAssembly(roofAttic, { existing: form, proposedScopeIds: ['s'], view: 'proposed' }, installs)
 const onlyInstall = (part: string, material: string): Partial<Record<string, ScopeInstall>> => ({ s: { assembly: 'roof-attic', installs: [{ part, material }] } })
-assert.throws(() => installView(onlyInstall('covering', 'shingle'), flat), /covering.*shingle.*low-slope/, 'shingle on a low-slope roof')
-assert.throws(() => installView(onlyInstall('covering', 'membrane'), existing), /covering.*membrane.*pitched/, 'membrane on a pitched roof')
+const coveringOf = (parts: ReturnType<typeof installView>) => parts.find(part => part.id === 'covering')!
+const asExisting = (form: ExistingConditions) => coveringOf(resolveAssembly(roofAttic, { existing: form, proposedScopeIds: [], view: 'proposed' }, {}))
+assert.deepEqual(coveringOf(installView(onlyInstall('covering', 'shingle'), flat)), asExisting(flat), 'mismatched covering install is skipped (covering stays as existing): shingle on a low-slope roof')
+assert.deepEqual(coveringOf(installView(onlyInstall('covering', 'membrane'), existing)), asExisting(existing), 'mismatched covering install is skipped (covering stays as existing): membrane on a pitched roof')
 assert.equal(installView(onlyInstall('covering', 'membrane'), flat).find(part => part.id === 'covering')!.material, 'membrane')
 assert.equal(installView(onlyInstall('covering', 'tile'), existing).find(part => part.id === 'covering')!.condition, 'installed')
 assert.throws(() => installView(onlyInstall('chimney', 'brick'), existing), /s.*chimney/, 'unknown part')
