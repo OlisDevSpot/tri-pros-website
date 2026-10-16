@@ -1,6 +1,6 @@
 # 3D trade scenes + the assembly cutaway
 
-Status: design approved in conversation 2026-10-15; stress-tested 2026-10-15 (four lenses, 31 findings) and amended with the owner's rulings (D16–D21). Next: the implementation plan.
+Status: design approved in conversation 2026-10-15; stress-tested 2026-10-15 (four lenses, 31 findings) and amended with the owner's rulings (D16–D21). Foundation (phases 0–2 and look-dev) built 2026-10-16; what it settled and what stays open is in §12.
 Replaces the 2026-10-11 scoping spec (`meeting-wow-cutaway-and-sun-energy`), which was never committed to main; its still-open ideas are in §11.
 Prototype: branch `feat/meeting-cutaway-prototype` (`63ccc3f6a`), a roof + attic cutaway on a labs route. Phase 0 brings it into main as-is behind a super-admin gate (D19); phase 3 rebuilds it on the tiers below and deletes it.
 
@@ -329,3 +329,69 @@ Each criterion names how it is measured.
 - Saving bills or overrides to the meeting or the customer.
 - "During" project photos in part callouts.
 - Changing the meeting's trade selection from inside the cutaway.
+
+## 12. Amendments from the foundation build (2026-10-16)
+
+The foundation build (phases 0–2 and the look-dev page) settled these. Where this section and the sections above disagree, this section wins.
+
+### 12.1 Decisions now in code
+
+**Scene primitives**
+
+- **Eases start from rest.** The first frame after a target change, or after the scene settled, steps a nominal 1/60 s, so an ease never jumps after an idle gap; mid-ease frames keep the 0.1 s clamp. A settled value lands exactly on its target.
+- **Uniforms go in through constructor args.** `ThermalMaterial` and `FlowRibbon` take their uniforms as material constructor args (three keeps them by reference), because R3F copies a `uniforms` prop and later writes never reach the GPU.
+- **Thermal paint is not tone-mapped**, so the palette renders as authored under `SceneShell`'s ACES. Its transparency and depth write follow the eased opacity, so a fade-in never pops opaque.
+- **Ribbon widths ease in place.** The tube is built once per path at unit radius; widths are one value per ring, eased with `useEased` and written into the existing vertices. Narrowing morphs; it never rebuilds.
+- **`SceneShell` falls back on renderer errors too.** An error boundary around the canvas shows the same fallback when the renderer cannot be created, not only when there is no `<canvas>`.
+- **Thermal paint, heat flow, glow and the contact shadow are WebGL only.** `ThermalMaterial` is GLSL and `WebGPURenderer` cannot draw it, so the WebGPU option draws materials only and says so on the page. WebGPU beyond look-dev needs a TSL port first.
+- **Look-dev section layers ease.** Insulation thickness and the stacked roof layers are unit boxes scaled and moved through `useEased`, so Today → Tri Pros build morphs instead of snapping.
+
+**Construction model**
+
+- **Spaced boards only under wood shakes.** Every other roof type draws a plywood deck at every era, so no recorded roof sits on an impossible deck.
+- **Covering materials carry their forms** (shingle, cool shingle, tile: pitched; membrane, cool membrane: low-slope). An installed material the home's form cannot hold is **skipped**, like a part the form lacks; the existing part stays as it is (a torch-down section on a pitched home must not crash the cutaway). An install naming an unknown part or material throws.
+- **Scopes left out of the drawing are listed.** `core/constants/scope-not-drawn.ts` (`NOT_DRAWN`, keyed by scope id, name and reason in a trailing comment) holds the live roof and attic scopes deliberately not drawn. The live check requires every live scope of a mapped trade to be in exactly one of `SCOPE_INSTALLS` and `NOT_DRAWN`, and every `NOT_DRAWN` key to be live. The offline assertion script checks every `SCOPE_INSTALLS` entry names a real part and material and that one form of its assembly holds all of it.
+- **Ribbon widths use a drawing reference resistance.** Width at a boundary = the share still kept ÷ (1 + crossed R ÷ `DRAWING_REFERENCE_R_VALUE`), with the reference at 20, so Today stays readable. Roof-attic final widths: summer Today (1950–1978 shingle, R-11) 0.55, R-38 0.30, + radiant barrier 0.12, + cool roof 0.09; winter 0.61, 0.34, 0.34, 0.34. The surface film (R-1) only shapes the temperature split.
+- **Reflectance applies per part, where the walk crosses it.** `reflected` (sent back to the sky) is the outermost surface's share only: the first present part that carries thermal data, so a gutter or ridge vent never counts. A radiant barrier narrows what comes after it and leaves the ribbon at the shingles alone.
+- **Every thermal assembly lists its parts inside → out**, the crawl space included (subfloor … soil); the assertion script pins each one's living-space face.
+- **Irrigation carries no water demand.** The surface sets demand; irrigation only gates supply, so turf or pavers lower the drawn demand.
+- **Static part labels never say "your"** ("Ceiling", not "Your ceiling"); the basis owns "your".
+
+**Savings copy**
+
+- The two homeowner lines the meeting already hid (`TRADE_BENEFIT_EXCLUSIONS`, exact-string match) stay hidden under their reworded text. Unhiding them is an owner call.
+
+### 12.2 Open for plan 2 and owner calls
+
+**Plan 2 (cutaway and kit)**
+
+- **Form conversions.** A cross-form install (a flat → pitched re-roof, torch-down on a pitched home) is skipped today. Decide whether to draw the conversion instead, and label a skipped install "not drawn on this roof" in the kit.
+- **Radiant barrier and the paint.** The barrier narrows the ribbon but does not cool the thermal paint (temperatures use only the outer surface's reflectance and the R-values). D11 pairs paint with ribbon, so they should agree.
+- **Ghost fade with the heat view off snaps** (the plain material swaps by key); the thermal path already fades.
+
+**Design calls**
+
+- One pair of end temperatures serves every assembly, which paints crawl-space soil hottest in summer. The crawl space needs its own ends, or a ground-side rule.
+
+**Phase 3 (primitives complete)**
+
+- Thermal instanced pieces shade with unrotated normals (the vertex shader does not apply the instance matrix to normals).
+- Settled ribbons re-apply their widths every frame while mounted. Fix in `useEased` with a settled flag.
+- `useOwnedGeometry` has no consumers (`FlowRibbon` inlines its own). The phase 3 port uses it or deletes it.
+
+**Phase 4 (meeting integration)**
+
+- `SceneShell`'s error and context-lost fallback has no reset; once shown it stays until the scene remounts.
+
+**Owner calls**
+
+- **"Low" insulation as recorded.** A recorded insulation level of "low" draws as "R-11 insulation" under a `recorded` basis. Does a coarse level count as drawn exactly?
+- **"Your" over guessed parts.** The recorded basis covers only year built, roof type and insulation level; every other roof-attic part (deck, underlayment, eave membrane, drip edge, radiant barrier, air sealing, ridge vent) is an era guess under a heading that says "your". Options: "your" only on recorded parts; a basis per part; neutral wording for inferred parts.
+- **Savings wording.** The rewritten copy mixes two bases, "off the bill" and "off cooling / heating costs". Confirm the wording.
+- **Old figures for the copy owner**, outside this work: `landing/constants/trade-outcome-statements.ts` (20–40%), `landing/constants/trade-benefits.ts` (20–40%; 30–50% on water heating), `landing/constants/pillar-config.ts` (30–55%), `src/pain-points.ts` ("nearly in half", 30–50% gas, 20–40%); `meeting-flow/lib/profile-benefits.ts` "The project pays for itself"; `meeting-flow/constants/programs.ts` "between $100 and $250 every month"; the sales playbook's Solar row and the Solar line in `trade-benefit-exclusions.ts` (no solar).
+- **The look pick on the iPad Pro** is still open. Look-dev was verified headless only (SwiftShader); the proposed insulation top nearly meets the roof's lower edge at rest, for the owner to judge.
+
+**Gates and checks**
+
+- The live scope check (`scripts/verify-scope-installs.ts`) runs by hand. Consider adding it to `/pre-ship`.
+- Criterion 3's "the assertion script runs both" waits for plan 2's savings panel. Today `verify-remodel-roi.ts` passes and every ROI figure is byte-identical across the move.
