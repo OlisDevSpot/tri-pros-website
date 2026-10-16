@@ -86,7 +86,7 @@ export const meetingConversationService = {
       if (!message) {
         return { meetingMessageId: null }
       }
-      await recordVisitTextFailure(ctx, message)
+      await recordVisitTextFailure(message)
       return { meetingMessageId: message.id }
     })
   },
@@ -157,7 +157,13 @@ export const meetingConversationService = {
         })
       }
       catch (error) {
-        dalVerifySuccess(await meetingMessageCrud.update(ctx, { id: pending.id, data: { status: 'failed', reason: 'send_error' } }))
+        // The send's own error is the one the caller needs, not a failure to record it.
+        try {
+          dalVerifySuccess(await meetingMessageCrud.update(ctx, { id: pending.id, data: { status: 'failed', reason: 'send_error' } }))
+        }
+        catch (recordError) {
+          console.error('[sendSummary] could not mark the visit message failed', { meetingId: meeting.id, recordError })
+        }
         throw error
       }
       const sms = await finishVisitMessage(ctx, { message: { ...pending, meetingId: meeting.id }, outcome: text })

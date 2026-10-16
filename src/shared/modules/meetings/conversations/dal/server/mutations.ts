@@ -1,6 +1,8 @@
 import type { MeetingMessage } from '@/shared/db/schema/meeting-messages'
 import type { MeetingMessageKind, VisitMessageReason } from '@/shared/modules/meetings/conversations/constants/kinds'
 
+import { and, eq, ne } from 'drizzle-orm'
+
 import { db } from '@/shared/db'
 import { meetingMessages } from '@/shared/db/schema/meeting-messages'
 
@@ -32,6 +34,19 @@ export async function recordAutomaticSkip(input: AutomaticRowInput & { reason: V
     .insert(meetingMessages)
     .values({ ...rest, status: 'skipped', reason })
     .onConflictDoNothing()
+    .returning()
+  return row ?? null
+}
+
+/**
+ * Marks a visit message failed unless it already is. Null means it already was: a failure can be reported by the
+ * status callback and by the send's own re-check, and only the first may tell the office.
+ */
+export async function markVisitMessageFailed(id: string): Promise<MeetingMessage | null> {
+  const [row] = await db
+    .update(meetingMessages)
+    .set({ status: 'failed', reason: null })
+    .where(and(eq(meetingMessages.id, id), ne(meetingMessages.status, 'failed')))
     .returning()
   return row ?? null
 }

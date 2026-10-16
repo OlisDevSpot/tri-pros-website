@@ -23,7 +23,8 @@ export async function finishVisitMessage(
   }
   const [text] = await listTextsByIds([outcome.voipMessageId])
   if (text?.status === 'failed' || text?.status === 'undelivered') {
-    return recordVisitTextFailure(ctx, message)
+    await recordVisitTextFailure(message)
+    return dalVerifySuccess(await meetingMessageCrud.getById(ctx, { id: message.id })) ?? finished
   }
   return finished
 }

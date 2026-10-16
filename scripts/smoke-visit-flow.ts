@@ -599,7 +599,9 @@ async function run() {
     ;(meetingMessageCrud as any).update = async (...args: Parameters<typeof realUpdate>) => {
       if (!landed) {
         landed = true
-        dalVerifySuccess(await voipMessageService.applyStatusCallback(SYSTEM_CONTEXT, { providerMessageId: `SMsmokeout${sidCounter}`, twilioStatus: 'failed', errorCode: 30003, at: new Date().toISOString() }))
+        const providerMessageId = `SMsmokeout${sidCounter}`
+        dalVerifySuccess(await voipMessageService.applyStatusCallback(SYSTEM_CONTEXT, { providerMessageId, twilioStatus: 'failed', errorCode: 30003, at: new Date().toISOString() }))
+        dalVerifySuccess(await meetingService.conversations.recordDeliveryFailure(SYSTEM_CONTEXT, { providerMessageId }))
       }
       return realUpdate(...args)
     }
@@ -614,6 +616,12 @@ async function run() {
     const earlyNotified = since(notified, at.notified).filter(entry => entry.kind === 'text_failed')
     check('S-3 a failure callback that lands before the outcome write still fails the row and tells the office once', landed && earlySend.success && earlyRows.length === 1 && earlyRows[0]!.status === 'failed'
     && earlyNotified.length === 1 && earlyNotified[0]!.meetingId === early.id, JSON.stringify({ rows: earlyRows, notified: earlyNotified }))
+
+    // The callback's own lookup lands after the outcome write: the office was already told once.
+    at = mark()
+    const lateWebhook = await meetingService.conversations.recordDeliveryFailure(SYSTEM_CONTEXT, { providerMessageId: `SMsmokeout${sidCounter}` })
+    const lateNotified = since(notified, at.notified).filter(entry => entry.kind === 'text_failed')
+    check('S-4 a failure callback that lands after the row is finished does not tell the office a second time', lateWebhook.success && lateWebhook.data.meetingMessageId === earlyRows[0]!.id && lateNotified.length === 0, JSON.stringify({ lateWebhook, notified: lateNotified }))
   }
 
   // T3-4. Main-line pushes go to dispatch: the office account, every dispatcher and super-admin, never an agent.
