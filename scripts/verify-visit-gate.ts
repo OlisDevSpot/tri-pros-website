@@ -4,6 +4,7 @@ import type { VisitMessageStep } from '@/shared/modules/meetings/conversations/t
 
 import assert from 'node:assert/strict'
 
+import { isUniqueViolation } from '@/shared/db/lib/pg-errors'
 import { VISIT_MESSAGE_TEMPLATE_DEFAULTS } from '@/shared/modules/meetings/conversations/constants/templates'
 import { comingUpFrom } from '@/shared/modules/meetings/conversations/lib/coming-up-from'
 import { pickRecipientConversations } from '@/shared/modules/meetings/conversations/lib/pick-recipient-conversations'
@@ -111,5 +112,13 @@ assert.deepEqual(replyMatchesFrom({ meetingId: 'm1', inbound, rows: [confirmatio
 assert.equal(replyMatchesFrom({ meetingId: 'm1', inbound, rows: [] })['v-confirming-yes'], 'unmatched')
 assert.equal(replyMatchesFrom({ meetingId: 'm2', inbound, rows: [confirmationReply('c1', 4)] })['v-confirming-yes'], 'unmatched')
 assert.deepEqual(replyMatchesFrom({ meetingId: 'm1', inbound: [], rows: [confirmationReply('c1', 4)] }), {})
+
+// drizzle wraps the driver error, so the SQLSTATE can sit on .cause
+assert.equal(isUniqueViolation({ code: '23505' }), true)
+assert.equal(isUniqueViolation({ cause: { code: '23505' } }), true)
+assert.equal(isUniqueViolation({ code: '23503' }), false)
+assert.equal(isUniqueViolation({ cause: { code: '23503' } }), false)
+assert.equal(isUniqueViolation(null), false)
+assert.equal(isUniqueViolation('23505'), false)
 
 console.log('✅ visit gate shapers verified')
