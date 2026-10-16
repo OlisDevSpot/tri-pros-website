@@ -39,6 +39,7 @@ function MeetingCardImpl({ event, onUpdateScheduledFor, isHighlighted, highlight
     customerCity: event.customerCity,
     customerState: event.customerState,
     customerZip: event.customerZip,
+    visitMeter: event.visitMeter,
   }), [event])
 
   const cardContent = (
@@ -76,6 +77,7 @@ function MeetingCardImpl({ event, onUpdateScheduledFor, isHighlighted, highlight
         { field: 'outcome', variant: 'editable' },
       ]}
       />
+      <MeetingOverviewCard.VisitMeter variant="strips" />
 
       {/* Row 3: Participants — overlapping avatars with stable per-rep color +
           first names separated by `/`. Click opens a popover with full detail.

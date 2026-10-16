@@ -191,6 +191,7 @@ function CustomerKanbanCardImpl({ item, isDragOverlay, isMobile }: Props) {
                 ownerName: item.assignedRep?.name,
                 ownerImage: item.assignedRep?.image,
                 proposals: item.proposals as MeetingOverviewCardProposal[],
+                visitMeter: item.meetingVisitMeter,
               }}
               className="space-y-1.5"
             >
@@ -231,6 +232,8 @@ function CustomerKanbanCardImpl({ item, isDragOverlay, isMobile }: Props) {
                       </Badge>
                     )
                   : null}
+
+              <MeetingOverviewCard.VisitMeter />
 
               {/* Individual proposal rows */}
               <MeetingOverviewCard.Proposals
