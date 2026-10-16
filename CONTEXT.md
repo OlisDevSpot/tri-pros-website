@@ -27,12 +27,14 @@ The boundary is sharp. voip-in-house does **not** handle lead-conversion outreac
 - **voip-campaigns** — Integration surface to whichever lead-conversion provider is wired in (currently JustCall). Owns the config + webhook parsing, NOT the call/SMS data.
 - **DID** — A phone number provisioned on Twilio. A DID is assigned to a user (sticky to that person), or is the one **main line** (`voip_dids.is_main_line`).
 - **Lead-conversion provider** — The external system that handles Phase 1. Today: JustCall. Pluggable.
+- **Conversation** — One of our lines talking to one outside number (`voip_conversations`, unique per DID and number). It owns its texts and is archived as one. A customer has a conversation per line: the main line's before the visit, the specialist's line after it. Who sees a conversation follows its line. _Avoid_: thread.
 
 ## Visit messages
 
 - **Main line** — The one company DID that sends visit messages and receives their replies. Never "company line".
-- **Visit message** — A text or email Tri Pros sends about a meeting, or a homeowner's reply to one (`meeting_messages`). The kinds: **visit summary** (sent by a person), **day-before reminder** and **rep confirmation** (automatic), **confirmation reply** (the thank-you after a YES), **visit cancellation** (the email that removes a calendar entry), **homeowner reply** (inbound).
-- **Visit message sequence** — the meeting's **Sequence** (Automation terms): visit summary → day-before reminder → rep confirmation. The confirmation reply and the visit cancellation are reactions, not steps.
+- **Visit message** — A text Tri Pros sends about a meeting, or chose not to send (`meeting_messages`, one row per recipient). The kinds: **visit summary** (sent by a person), **day-before reminder** and **rep confirmation** (automatic), **confirmation reply** (the thank-you after a YES). A homeowner's reply is a text in the conversation, not a visit message; Google's calendar emails are not visit messages either.
+- **Meeting conversation** — A meeting using a conversation (`meeting_conversations`): the main line's with each recipient from the moment the dispatcher creates the meeting, and later the specialist's line. A customer's meetings share a conversation; a reschedule carries them to the new meeting. Each visit message is recorded against one meeting conversation. _Avoid_: visit link (that is the home-visit page's URL).
+- **Visit message sequence** — the meeting's **Sequence** (Automation terms): visit summary → day-before reminder → rep confirmation. The confirmation reply is a reaction, recorded beside the steps but not one of them.
 - **Visit message plan** — Each sequence step's state for one meeting, computed from its visit messages, the rules, pauses and the current time (`planVisitMessages`). The scheduled runs send exactly the steps it marks due.
 - **Visit message template** — The wording of one visit text, with `{{tokens}}`. **Default** is the wording in code; **edited** is a super-admin's saved wording.
 - **Skip** — A person stops one automatic text for one meeting time. **Unskip** undoes it before the text's time.
