@@ -16,6 +16,7 @@ export function useEased<T extends EasedValue>(target: T, apply: (value: T) => v
   const current = useRef<T>(target)
   const latestApply = useRef(apply)
   const resting = useRef(true)
+  const settled = useRef(false)
   useLayoutEffect(() => {
     latestApply.current = apply
   })
@@ -23,16 +24,21 @@ export function useEased<T extends EasedValue>(target: T, apply: (value: T) => v
   const targetKey = typeof target === 'number' ? String(target) : target.join(',')
   useEffect(() => {
     resting.current = true
+    settled.current = false
     invalidate()
   }, [targetKey, invalidate])
 
   useFrame((state, delta) => {
+    if (settled.current) {
+      return
+    }
     const next = reducedMotion ? target : dampValue(current.current, target, easeStepSeconds(resting.current, delta))
     resting.current = false
     if (isSettled(next, target)) {
       current.current = target
       latestApply.current(target)
       resting.current = true
+      settled.current = true
       return
     }
     current.current = next
