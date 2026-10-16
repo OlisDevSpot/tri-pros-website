@@ -85,6 +85,7 @@ export function resolveAssembly(assembly: Assembly, { existing, proposedScopeIds
         id: part.id,
         group: part.group,
         role: part.role,
+        ...(part.edge ? { edge: true as const } : {}),
         material,
         condition,
         label: copy.label,

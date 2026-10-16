@@ -96,6 +96,7 @@ export interface ResolvedPart {
   id: string
   group: string
   role: PartRole
+  edge?: true
   material: string | null
   condition: PartCondition
   label: string
@@ -118,6 +119,15 @@ export interface FlowProfile {
   parts: Record<string, { inner: number, outer: number }>
   /** Share of the incoming flow the source-side surface sends back (a cool roof's reflection in summer); 0 for water. */
   reflected: number
+}
+
+export interface WaterFlow extends FlowProfile {
+  /** Share of the rain the roof sends off before it can soak anything. */
+  shed: number
+  /** Share of the rain each worn part soaks up, by part id. */
+  soaked: Record<string, number>
+  /** Share of the rain that gets past the innermost part. */
+  reachesInside: number
 }
 
 /** °F estimates; cavityAir is null for an assembly with no air space between its parts. */

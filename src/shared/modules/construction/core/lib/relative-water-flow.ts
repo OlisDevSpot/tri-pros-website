@@ -1,20 +1,38 @@
-import type { FlowProfile, ResolvedPart } from '@/shared/modules/construction/core/types'
+import type { ResolvedPart, WaterFlow } from '@/shared/modules/construction/core/types'
+import { RAIN_WORN_SOAK } from '@/shared/modules/construction/core/constants/flow-model'
 
-// Water enters only where something is watered: the demand of the surface, and only while irrigation exists to
-// supply it. Each part below passes on its share. Drawing only.
-export function relativeWaterFlow(parts: ResolvedPart[]): FlowProfile {
-  const fromSurface = [...parts].reverse()
+// Irrigation enters only where something is watered: the demand of the surface, and only while irrigation exists
+// to supply it. Rain enters everywhere at full strength and is stopped by the first sound covering. Parts are
+// stored inside → out, so both walks start from the end. Drawing only.
+export function relativeWaterFlow(parts: ResolvedPart[], source: 'irrigation' | 'rain'): WaterFlow {
+  const fromOutside = [...parts].reverse()
   const irrigated = parts.some(part => part.role === 'irrigate' && part.condition !== 'absent')
-  const demand = irrigated ? Math.max(0, ...parts.map(part => part.water?.demand ?? 0)) : 0
+  const demand = source === 'rain' ? 1 : irrigated ? Math.max(0, ...parts.map(part => part.water?.demand ?? 0)) : 0
 
   const boundaries = [demand]
-  const levels: FlowProfile['parts'] = {}
+  const levels: WaterFlow['parts'] = {}
+  const soaked: WaterFlow['soaked'] = {}
+  let shed = 0
   let flow = demand
-  for (const part of fromSurface) {
-    const next = part.condition === 'absent' ? flow : flow * (part.water?.passThrough ?? 1)
+  for (const part of fromOutside) {
+    let next = flow
+    if (source === 'irrigation') {
+      next = part.condition === 'absent' ? flow : flow * (part.water?.passThrough ?? 1)
+    }
+    else if (!part.edge) {
+      const covering = part.role === 'surface' || part.role === 'shed-water'
+      if (covering && (part.condition === 'retained' || part.condition === 'installed')) {
+        shed += flow
+        next = 0
+      }
+      else if (!covering && part.condition === 'worn') {
+        soaked[part.id] = flow * RAIN_WORN_SOAK
+        next = flow * (1 - RAIN_WORN_SOAK)
+      }
+    }
     levels[part.id] = { outer: flow, inner: next }
     flow = next
     boundaries.push(flow)
   }
-  return { boundaries, parts: levels, reflected: 0 }
+  return { boundaries, parts: levels, reflected: 0, shed, soaked, reachesInside: flow }
 }

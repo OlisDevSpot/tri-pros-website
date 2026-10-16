@@ -245,7 +245,7 @@ for (const id of ASSEMBLY_IDS) {
     assert.ok(parts.length > 0 && parts.every(part => part.label && part.detail), `${id}/${view} resolves with wording`)
     const profiles = ASSEMBLIES[id].modes.summer === 'thermal'
       ? SEASONS.flatMap(season => CLIMATES.map(climate => relativeHeatFlow(ASSEMBLIES[id], parts, season, climate)))
-      : [relativeWaterFlow(parts)]
+      : [relativeWaterFlow(parts, 'irrigation')]
     for (const profile of profiles) {
       assert.equal(profile.boundaries.length, parts.length + 1, `${id}/${view}: one boundary per part edge`)
       profile.boundaries.forEach((flow, index) => {
@@ -445,9 +445,23 @@ const lawnYard = resolveAssembly(yard, { existing: { form: null, basis: 'typical
   'bedding': { material: null, condition: 'absent' },
   'surface': { material: 'lawn', condition: 'worn' },
 } }, proposedScopeIds: [], view: 'existing' })
-assert.equal(relativeWaterFlow(lawnYard).boundaries[0], 1, 'a watered lawn draws full demand')
+assert.equal(relativeWaterFlow(lawnYard, 'irrigation').boundaries[0], 1, 'a watered lawn draws full demand')
 const turfYard = lawnYard.map(part => part.id === 'surface' ? { ...part, material: 'turf', water: { demand: 0 } } : part.id === 'irrigation' ? { ...part, material: null, condition: 'absent' as const, water: null } : part)
-assert.equal(relativeWaterFlow(turfYard).boundaries[0], 0, 'turf with the sprinklers removed draws nothing')
+assert.equal(relativeWaterFlow(turfYard, 'irrigation').boundaries[0], 0, 'turf with the sprinklers removed draws nothing')
+
+// Rain: a worn covering lets it through to the deck; a new roof sheds all of it.
+const REDECK = 'a2c0ca1b-548b-8296-a58d-01b88fb83405'
+const rainOn = (home: ExistingConditions, scopeIds: string[]) => relativeWaterFlow(resolveAssembly(roofAttic, { existing: home, proposedScopeIds: scopeIds, view: scopeIds.length ? 'proposed' : 'existing' }), 'rain')
+const rainBefore = rainOn(existing, [])
+console.log(`rain, existing 1950-1978 shingle: reachesInside ${rainBefore.reachesInside}, soaked ${JSON.stringify(rainBefore.soaked)}`)
+assert.ok(rainBefore.reachesInside > 0 && rainBefore.soaked.deck > 0, 'rain finds the worn shingle build and soaks its deck')
+for (const [name, home, scope] of [['tear-off', existing, TEAR_OFF], ['overlay', existing, ROOF_OVERLAY], ['torch-down', flat, ROOF_TORCH_DOWN], ['tile reset', tileHome, TILE_RESET]] as const) {
+  const rain = rainOn(home, [scope])
+  assert.equal(rain.shed, 1, `${name} sheds all the rain`)
+  assert.equal(rain.reachesInside, 0, `${name} keeps the ceiling dry`)
+}
+const redecked = rainOn(existing, [REDECK])
+assert.ok(redecked.reachesInside > 0 && redecked.soaked.deck === undefined, 'a new deck under worn shingles does not rot, and the rain still gets in')
 
 // The readings grid in °F (roof surface / attic air / ceiling surface). Insulation is unknown, so the era decides it.
 const degrees = (value: number | null) => value === null ? '-' : value.toFixed(0)
