@@ -42,9 +42,9 @@ export function CustomerProfileModalContent({ data, defaultTab, heroAddress, her
     scrollerRef.current?.scrollTo({ top: 0 })
   }
 
-  function handleOpenMeeting(meetingId: string) {
+  function handleOpenMeeting(meetingId: string, nextTab: 'meetings' | 'conversation' = 'meetings') {
     setActiveHighlightId(meetingId)
-    showTab('meetings')
+    showTab(nextTab)
   }
 
   const shared = {

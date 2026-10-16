@@ -2,7 +2,6 @@
 
 import { XIcon } from 'lucide-react'
 import { Button } from '@/shared/components/ui/button'
-import { tabsTriggerVariants } from '@/shared/components/ui/tabs'
 import { PROFILE_RAIL_MEDIA_QUERY } from '@/shared/entities/customers/constants/profile-modal'
 import { useMediaQuery } from '@/shared/hooks/use-media-query'
 
@@ -11,7 +10,8 @@ interface Props {
 }
 
 // The loaded modal's geometry (rail and pane, or hero, content and tab bar), so loading ends in a
-// content swap rather than a layout jump. Close is live because the header X is hidden.
+// content swap rather than a layout jump. On desktop Close is live in the rail, since the header X is
+// hidden there; on a phone the header X is showing.
 export function CustomerProfileLoadingSkeleton({ onClose }: Props) {
   const isDesktop = useMediaQuery(PROFILE_RAIL_MEDIA_QUERY)
 
@@ -59,11 +59,8 @@ export function CustomerProfileLoadingSkeleton({ onClose }: Props) {
         <div className="h-20 animate-pulse rounded-lg bg-skeleton" />
         <div className="h-20 animate-pulse rounded-lg bg-skeleton" />
       </div>
-      <div className="grid shrink-0 grid-cols-5 gap-0.5 border-t border-border bg-card px-1.5 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))]">
-        <button className={tabsTriggerVariants({ variant: 'bar' })} onClick={onClose} type="button">
-          <XIcon className="size-5" />
-          Close
-        </button>
+      <div className="shrink-0 border-t border-border bg-card px-1.5 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))]">
+        <div className="h-14" />
       </div>
     </div>
   )

@@ -8,11 +8,14 @@ import { Modal } from '@/shared/components/dialogs/modals/base-modal'
 import { ErrorState } from '@/shared/components/states/error-state'
 import { Button } from '@/shared/components/ui/button'
 import { useInvalidation } from '@/shared/dal/client/hooks/use-invalidation'
+import { PROFILE_RAIL_MEDIA_QUERY } from '@/shared/entities/customers/constants/profile-modal'
+import { useMediaQuery } from '@/shared/hooks/use-media-query'
 import { useModalLayer } from '@/shared/hooks/use-modal-layer'
 import { cn } from '@/shared/lib/utils'
 import { useTRPC } from '@/trpc/helpers'
 import { CustomerProfileLoadingSkeleton } from './customer-profile-loading-skeleton'
 import { CustomerProfileModalContent } from './customer-profile-modal-content'
+import { HeroViewToggle } from './hero-view-toggle'
 
 interface Props {
   customerId: string
@@ -25,6 +28,7 @@ export function CustomerProfileModal({ customerId, defaultTab, highlightMeetingI
   const trpc = useTRPC()
   const { invalidateCustomer } = useInvalidation()
   const [heroView, setHeroView] = useState<HeroView>('street')
+  const isDesktop = useMediaQuery(PROFILE_RAIL_MEDIA_QUERY)
 
   const profileQuery = useQuery(
     trpc.customerPipelinesRouter.getCustomerProfile.queryOptions({ customerId }),
@@ -50,10 +54,12 @@ export function CustomerProfileModal({ customerId, defaultTab, highlightMeetingI
         'md:h-[calc(100dvh-4rem)] md:max-h-none md:w-[calc(100vw-4rem)] md:max-w-[100rem]',
         // The base modal turns into a centered dialog at sm, but the rail needs 768px: stay fullscreen until md.
         'sm:max-md:h-full sm:max-md:max-h-none sm:max-md:max-w-full sm:max-md:rounded-none sm:max-md:border-0',
-        // Close lives in the rail and the tab bar; the header's corner X would be a second home.
-        '**:data-modal-close:hidden',
+        // At md the rail carries Close, and the header's corner X would be a second one. On a phone that
+        // X is the profile's Close, in one row with the map view toggle.
+        isDesktop && '**:data-modal-close:hidden',
       )}
       close={close}
+      headerActions={!isDesktop && heroAddress ? <HeroViewToggle onChange={setHeroView} value={heroView} /> : null}
       isOpen={isOpen}
       title={title}
     >
