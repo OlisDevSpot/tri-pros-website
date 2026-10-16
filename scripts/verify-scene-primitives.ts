@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
 
 import { SCENE_MOTION } from '@/shared/components/scene/constants/scene-motion'
+import { buildTaperedTube } from '@/shared/components/scene/lib/build-tapered-tube'
 import { dampValue, easeStepSeconds, isSettled } from '@/shared/components/scene/lib/damp-value'
 import { samplePalette } from '@/shared/components/scene/lib/sample-palette'
+import { sampleProfile } from '@/shared/components/scene/lib/sample-profile'
 
 // One 60 fps frame covers about 9.5% of the way at damping 6.
 const step = dampValue(0, 1, 1 / 60)
@@ -37,5 +39,21 @@ assert.deepEqual(samplePalette(stops, 0.5), [0.5, 0, 0], 'middle stop')
 assert.ok(Math.abs(samplePalette(stops, 0.125)[0] - 0.125) < 1e-9, 'blends between stops')
 assert.deepEqual(samplePalette(stops, 2), [1, 0, 0], 'clamped above 1')
 assert.deepEqual(samplePalette(stops, -1), [0, 0, 0], 'clamped below 0')
+
+assert.equal(sampleProfile([1, 0.5, 0], 0), 1)
+assert.equal(sampleProfile([1, 0.5, 0], 0.5), 0.5)
+assert.equal(sampleProfile([1, 0.5, 0], 0.75), 0.25)
+assert.equal(sampleProfile([1, 0.5, 0], 1.5), 0, 'clamped')
+assert.equal(sampleProfile([0.3], 0.7), 0.3, 'a single width is constant')
+
+// The tube's ring radius follows the width profile: wide at the start, a trickle at the end.
+const tube = buildTaperedTube([[0, 0, 0], [0, -1, 0], [0, -2, 0]], [0.4, 0.04], 8)
+const positions = tube.getAttribute('position')
+const radialVertices = tube.parameters.radialSegments + 1
+const radiusAt = (ring: number) => Math.hypot(positions.getX(ring * radialVertices), positions.getZ(ring * radialVertices))
+assert.ok(Math.abs(radiusAt(0) - 0.2) < 1e-6, `start radius = width/2, got ${radiusAt(0)}`)
+assert.ok(Math.abs(radiusAt(8) - 0.02) < 1e-6, `end radius = width/2, got ${radiusAt(8)}`)
+assert.ok(radiusAt(4) < radiusAt(0) && radiusAt(4) > radiusAt(8), 'narrows along the path')
+tube.dispose()
 
 console.log('✓ scene primitives')
