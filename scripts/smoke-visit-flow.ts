@@ -21,6 +21,7 @@ import { dalVerifySuccess } from '@/shared/dal/server/lib/helpers'
 import { permit } from '@/shared/dal/server/lib/permissions/permit'
 import { SYSTEM_CONTEXT } from '@/shared/dal/server/types'
 import { db } from '@/shared/db'
+import { user } from '@/shared/db/schema/auth'
 import { customerNotes } from '@/shared/db/schema/customer-notes'
 import { customers } from '@/shared/db/schema/customers'
 import { meetingConversations } from '@/shared/db/schema/meeting-conversations'
@@ -34,6 +35,7 @@ import { defineAbilitiesFor } from '@/shared/domains/permissions/abilities'
 import { customerCrud } from '@/shared/entities/customers/dal/server/crud'
 import { voipDidServerSpec } from '@/shared/entities/voip-dids/lib/server-spec'
 import { getSystemOwnerId } from '@/shared/entities/users/dal/server/system'
+import { listUsersByRoles } from '@/shared/entities/users/dal/server/queries'
 import { toNationalDigits } from '@/shared/lib/phone'
 import { listMeetingConversations } from '@/shared/modules/meetings/conversations/dal/server/meeting-conversations'
 import { claimAutomaticSend } from '@/shared/modules/meetings/conversations/dal/server/mutations'
@@ -46,7 +48,7 @@ import { getConversationByLine } from '@/shared/modules/voip/conversations/dal/s
 import { voipConversationServerSpec } from '@/shared/modules/voip/conversations/server-spec'
 import { voipConversationService } from '@/shared/modules/voip/conversations/service'
 import { quickMessageService } from '@/shared/modules/voip/quick-messages/service'
-import { notificationService } from '@/shared/services/notification.service'
+import { dispatchRecipientIds, notificationService } from '@/shared/services/notification.service'
 import { GCalRequestError, googleCalendarClient } from '@/shared/services/providers/google-calendar/client'
 import { twilioClient } from '@/shared/services/providers/twilio/client'
 import { deleteMeetingEventJob } from '@/shared/services/providers/upstash/jobs/delete-meeting-event'
@@ -70,7 +72,7 @@ const INTERNAL_MARKER = 'SMOKE-INTERNAL-ONLY'
 
 interface TextSent { to: string, body: string }
 interface CalendarCall { op: 'create' | 'update' | 'delete', eventId: string, sendUpdates: GCalSendUpdates, event?: GCalEventInput }
-interface Notified { kind: 'reply' | 'opt_out' | 'text_failed', customerName: string, meetingId: string | null }
+interface Notified { kind: 'reply' | 'opt_out' | 'text_failed' | 'confirmed', customerName: string, meetingId: string | null }
 
 const texts: TextSent[] = []
 const calendar: CalendarCall[] = []
@@ -106,6 +108,9 @@ function since<T>(list: T[], from: number) {
 }
 ;(notificationService as any).notifyVisitTextFailed = async (params: { meetingId: string, customerName: string }) => {
   notified.push({ kind: 'text_failed', customerName: params.customerName, meetingId: params.meetingId })
+}
+;(notificationService as any).notifyHomeownerConfirmed = async (params: { meetingId: string, customerName: string }) => {
+  notified.push({ kind: 'confirmed', customerName: params.customerName, meetingId: params.meetingId })
 }
 
 const realSendMessage = twilioClient.sendMessage.bind(twilioClient)
@@ -412,8 +417,9 @@ async function run() {
   at = mark()
   const yes = await reply(e164(SMOKE_PHONE), 'Yes', 'START')
   const confirmedRow = await readMeeting(visit.id)
-  check('2 YES from the homeowner confirms and thanks them', yes.action === 'confirmed' && yes.meetingId === visit.id && confirmedRow.homeownerConfirmedAt != null
-  && since(texts, at.texts).length === 1 && since(notified, at.notified).length === 0, `action ${yes.action}, texts ${since(texts, at.texts).length}, office notified ${since(notified, at.notified).length}`)
+  const yesNotified = since(notified, at.notified)
+  check('2 YES from the homeowner confirms and thanks them; the visit\'s people hear only that it is confirmed', yes.action === 'confirmed' && yes.meetingId === visit.id && confirmedRow.homeownerConfirmedAt != null
+  && since(texts, at.texts).length === 1 && yesNotified.length === 1 && yesNotified[0]!.kind === 'confirmed' && yesNotified[0]!.meetingId === visit.id, `action ${yes.action}, texts ${since(texts, at.texts).length}, notified ${JSON.stringify(yesNotified)}`)
   const visitMessages = await listChainMessages([visit.id])
   check('2b the confirmation reply is a visit message on the visit\'s conversation', visitMessages.some(message => message.kind === 'confirmation_reply' && message.conversationId === bookedConversations[0]?.conversationId), JSON.stringify(visitMessages.map(message => message.kind)))
 
@@ -500,6 +506,55 @@ async function run() {
   await drainJobs()
   const cancelCalls = since(calendar, at.calendar)
   check('8 cancel deletes the event and Google emails the homeowner', cancelled.success && cancelCalls.length === 1 && cancelCalls[0].op === 'delete' && cancelCalls[0].sendUpdates === 'all', JSON.stringify(cancelCalls.map(c => ({ op: c.op, sendUpdates: c.sendUpdates }))))
+
+  // T3. Two visits on one number: a YES answers the visit texted there last. Faked only: each summary invites the homeowner.
+  if (!LIVE) {
+    const sooner = await createMeeting(1)
+    const later = await createMeeting(2)
+    await drainJobs()
+    dalVerifySuccess(await meetingService.conversations.sendSummary(SYSTEM_CONTEXT, { meetingId: sooner.id }))
+    await drainJobs()
+    at = mark()
+    const soonerYes = await reply(e164(SMOKE_PHONE), 'Yes', 'START')
+    const soonerNotified = since(notified, at.notified)
+    dalVerifySuccess(await meetingService.conversations.sendSummary(SYSTEM_CONTEXT, { meetingId: later.id }))
+    await drainJobs()
+    at = mark()
+    const laterYes = await reply(e164(SMOKE_PHONE), 'Yes', 'START')
+    const laterRow = await readMeeting(later.id)
+    const laterNotified = since(notified, at.notified)
+    check('T3-1 with two visits on one number, a YES confirms the one texted last and pushes its confirmation once', soonerYes.action === 'confirmed' && soonerYes.meetingId === sooner.id
+    && soonerNotified.length === 1 && soonerNotified[0]!.kind === 'confirmed' && soonerNotified[0]!.meetingId === sooner.id
+    && laterYes.action === 'confirmed' && laterYes.meetingId === later.id && laterRow.homeownerConfirmedAt != null
+    && laterNotified.length === 1 && laterNotified[0]!.kind === 'confirmed' && laterNotified[0]!.meetingId === later.id && laterNotified[0]!.customerName === customerName, JSON.stringify({ sooner: soonerYes, later: laterYes, laterConfirmedAt: laterRow.homeownerConfirmedAt, notified: [...soonerNotified, ...laterNotified] }))
+
+    at = mark()
+    const again = await reply(e164(SMOKE_PHONE), 'Yes', 'START')
+    const againNotified = since(notified, at.notified)
+    check('T3-2 another YES to the confirmed visit confirms nothing and reaches dispatch', again.action === 'already_confirmed' && again.meetingId === later.id
+    && againNotified.length === 1 && againNotified[0]!.kind === 'reply' && againNotified[0]!.meetingId === later.id, JSON.stringify({ again, notified: againNotified }))
+
+    const replyMatchValues = (sheet: Awaited<ReturnType<typeof meetingService.conversations.forMeeting>>) => sheet.success ? Object.values(sheet.data.replyMatches) : []
+    const beforeEdit = await meetingService.conversations.forMeeting(dispatcherCtx, { meetingId: later.id })
+    const timeEdit = await meetingService.update(SYSTEM_CONTEXT, { id: later.id, data: { scheduledFor: new Date(Date.parse(laterRow.scheduledFor) + 60 * 60 * 1000).toISOString() } } as any)
+    await drainJobs()
+    const afterEdit = await meetingService.conversations.forMeeting(dispatcherCtx, { meetingId: later.id })
+    const editedRow = await readMeeting(later.id)
+    check('T3-3 a time edited in place leaves the old YES unmatched', timeEdit.success && editedRow.homeownerConfirmedAt == null
+    && replyMatchValues(beforeEdit).filter(match => match === 'matched').length === 1
+    && afterEdit.success && replyMatchValues(afterEdit).length > 0 && !replyMatchValues(afterEdit).includes('matched'), JSON.stringify({ edit: timeEdit.success || timeEdit.error, before: beforeEdit.success ? beforeEdit.data.replyMatches : beforeEdit.error, after: afterEdit.success ? afterEdit.data.replyMatches : afterEdit.error }))
+  }
+
+  // T3-4. Main-line pushes go to dispatch: the office account, every dispatcher and super-admin, never an agent.
+  const audience = await dispatchRecipientIds()
+  const audienceRoles = await db.select({ id: user.id, role: user.role }).from(user).where(inArray(user.id, audience))
+  const dispatchUsers = dalVerifySuccess(await listUsersByRoles(['dispatcher', 'super-admin']))
+  const expectedAudience = new Set([officeUserId, ...dispatchUsers.map(u => u.id)])
+  check('T3-4 the dispatch audience is the office account plus every dispatcher and super-admin, and no agent', audience.includes(officeUserId)
+  && !audienceRoles.some(row => row.role === 'agent') && audience.length === expectedAudience.size && audience.every(id => expectedAudience.has(id)), JSON.stringify({ audience: audienceRoles, dispatchUsers: dispatchUsers.length }))
+  if (dispatchUsers.length === 0) {
+    gap('T3-4 the dispatch audience', 'the dev database has no dispatcher or super-admin, so only the office account was checked')
+  }
 
   // D. The line rules against the real database.
   at = mark()
