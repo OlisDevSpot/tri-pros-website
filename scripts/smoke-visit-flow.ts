@@ -37,7 +37,8 @@ import { customerCrud } from '@/shared/entities/customers/dal/server/crud'
 import { voipDidServerSpec } from '@/shared/entities/voip-dids/lib/server-spec'
 import { getSystemOwnerId } from '@/shared/entities/users/dal/server/system'
 import { listUsersByRoles } from '@/shared/entities/users/dal/server/queries'
-import { addCalendarDays, businessDateTime, businessDayWindow, businessToday } from '@/shared/lib/business-time'
+import { addCalendarDays, businessDateTime, businessToday } from '@/shared/lib/business-time'
+import { runWindowFor } from '@/shared/modules/meetings/conversations/lib/run-window'
 import { toNationalDigits } from '@/shared/lib/phone'
 import { listMeetingConversations } from '@/shared/modules/meetings/conversations/dal/server/meeting-conversations'
 import { claimAutomaticSend } from '@/shared/modules/meetings/conversations/dal/server/mutations'
@@ -721,22 +722,41 @@ async function run() {
 
   // RR. The 6 PM run itself, against the dev database. Faked only: the run texts every visit it finds on its day.
   // Each visit sits on its own day far enough out that the booking itself is before the run, so the run window holds
-  // that visit and any real dev meeting on the same day; `realOn` names those so the checks never rest on them.
+  // that visit; a day whose window holds a real dev meeting is never used.
   if (!LIVE) {
     await complianceService.removeFromDnc({ customerId: customerId! })
     const runStartedAt = new Date().toISOString()
     const smokeIds = () => new Set(meetingIds)
-    const visitOn = async (daysAhead: number) => {
-      const day = addCalendarDays(businessToday(), daysAhead)
+    // Every window is checked before its run: a run claims and texts every meeting in its window, so a real dev
+    // meeting there would get rows on a real customer's conversation. Such a day is skipped, never run.
+    const realOn = async (day: string) => {
+      const window = runWindowFor('day_before_reminder', businessDateTime(addCalendarDays(day, -1), 18, 0))
+      return db.select({ id: meetings.id }).from(meetings).where(and(gte(meetings.scheduledFor, window.from), lt(meetings.scheduledFor, window.to), ne(meetings.customerId, customerId!)))
+    }
+    const realCandidates: string[] = []
+    const usedDays = new Set<string>()
+    const visitOn = async (fromDaysAhead: number) => {
+      let daysAhead = fromDaysAhead
+      let day = addCalendarDays(businessToday(), daysAhead)
+      while (usedDays.has(day) || (await realOn(day)).length > 0) {
+        if (!usedDays.has(day)) {
+          realCandidates.push(`${day}: skipped, real meeting in window`)
+        }
+        day = addCalendarDays(businessToday(), ++daysAhead)
+      }
+      usedDays.add(day)
+      realCandidates.push(`${day}: 0 real`)
       const visitRow = await createMeeting(daysAhead, undefined, businessDateTime(day, 10, 0))
       await drainJobs()
       return { id: visitRow.id, day, sixPm: businessDateTime(addCalendarDays(day, -1), 18, 0) }
     }
-    const realOn = async (day: string) => {
-      const window = businessDayWindow(day)
-      return db.select({ id: meetings.id }).from(meetings).where(and(gte(meetings.scheduledFor, window.from), lt(meetings.scheduledFor, window.to), ne(meetings.customerId, customerId!)))
+    const runAt = async (visit: { day: string, sixPm: Date }, now: Date = visit.sixPm) => {
+      if ((await realOn(visit.day)).length > 0) {
+        gap(`RR run on ${visit.day}`, 'a real dev meeting appeared in the run window; the run was not executed')
+        return null
+      }
+      return dalVerifySuccess(await meetingService.conversations.sendDayBeforeReminders(SYSTEM_CONTEXT, { now }))
     }
-    const runAt = async (now: Date) => dalVerifySuccess(await meetingService.conversations.sendDayBeforeReminders(SYSTEM_CONTEXT, { now }))
     const reminderRows = (meetingId: string) => db
       .select({ status: meetingMessages.status, reason: meetingMessages.reason, conversationId: meetingConversations.conversationId })
       .from(meetingMessages)
@@ -745,30 +765,29 @@ async function run() {
     const mine = <T extends { meetingId: string }>(list: T[]) => list.filter(entry => smokeIds().has(entry.meetingId))
 
     const plain = await visitOn(10)
-    const real = await realOn(plain.day)
     const plainLink = (await listMeetingConversations([plain.id]))[0]
     at = mark()
-    const first = await runAt(plain.sixPm)
+    const first = await runAt(plain)
     const firstTexts = since(texts, at.texts)
     const firstRows = await reminderRows(plain.id)
-    check('RR-1 the 6 PM run texts the visit once and records one sent reminder on its conversation', first.runAt != null && JSON.stringify(first.sent.filter(id => smokeIds().has(id))) === JSON.stringify([plain.id])
-    && firstTexts.length === 1 + first.sent.filter(id => !smokeIds().has(id)).length && firstRows.length === 1 && firstRows[0]!.status === 'sent' && firstRows[0]!.conversationId === plainLink?.conversationId, JSON.stringify({ runAt: first.runAt, sent: first.sent, texts: firstTexts.length, rows: firstRows, realCandidates: real.length }))
+    check('RR-1 the 6 PM run texts the visit once and records one sent reminder on its conversation', first != null && first.runAt != null && JSON.stringify(mine(first.sent.map(meetingId => ({ meetingId }))).map(entry => entry.meetingId)) === JSON.stringify([plain.id])
+    && firstTexts.length === 1 && firstRows.length === 1 && firstRows[0]!.status === 'sent' && firstRows[0]!.conversationId === plainLink?.conversationId, JSON.stringify({ runAt: first?.runAt, sent: first?.sent, texts: firstTexts.length, rows: firstRows, windows: realCandidates }))
 
     at = mark()
-    const second = await runAt(plain.sixPm)
-    check('RR-2 the same run again sends nothing and records nothing new', second.sent.length === 0 && since(texts, at.texts).length === 0 && (await reminderRows(plain.id)).length === 1, JSON.stringify({ sent: second.sent, texts: since(texts, at.texts).length, skipped: second.skipped }))
+    const second = await runAt(plain)
+    check('RR-2 the same run again sends nothing and records nothing new', second != null && mine(second.sent.map(meetingId => ({ meetingId }))).length === 0 && since(texts, at.texts).length === 0 && (await reminderRows(plain.id)).length === 1, JSON.stringify({ sent: second?.sent, texts: since(texts, at.texts).length, skipped: second?.skipped }))
 
     const custom = await visitOn(11)
     const customText = `Hi {{first_name}} SMOKE-OVERRIDE-WORDING, see you at {{visit_time}}: {{visit_link}}`
     const customSet = await meetingService.conversations.setOverride(dispatcherCtx, { meetingId: custom.id, templateKey: 'day_before_reminder_unconfirmed', body: customText })
     at = mark()
-    const customRun = await runAt(custom.sixPm)
+    const customRun = await runAt(custom)
     const customSent = since(texts, at.texts).filter(text => text.body.includes('SMOKE-OVERRIDE-WORDING'))
-    check('RR-3 the visit\'s own wording is the text the run sends', customSet.success && customRun.sent.includes(custom.id) && customSent.length === 1, JSON.stringify({ set: customSet.success || customSet.error, sent: customRun.sent, bodies: since(texts, at.texts).map(text => text.body.slice(0, 80)) }))
+    check('RR-3 the visit\'s own wording is the text the run sends', customSet.success && customRun != null && customRun.sent.includes(custom.id) && customSent.length === 1, JSON.stringify({ set: customSet.success || customSet.error, sent: customRun?.sent, bodies: since(texts, at.texts).map(text => text.body.slice(0, 80)) }))
 
     const paused = await visitOn(12)
     const pausedBefore = await db.select().from(visitMessagePauses).where(eq(visitMessagePauses.kind, 'day_before_reminder'))
-    let pausedRun: Awaited<ReturnType<typeof runAt>> | undefined
+    let pausedRun: Awaited<ReturnType<typeof runAt>> = null
     let pauseDuring: unknown[] = []
     at = mark()
     try {
@@ -776,7 +795,7 @@ async function run() {
         await db.insert(visitMessagePauses).values({ kind: 'day_before_reminder' })
       }
       pauseDuring = await db.select().from(visitMessagePauses).where(eq(visitMessagePauses.kind, 'day_before_reminder'))
-      pausedRun = await runAt(paused.sixPm)
+      pausedRun = await runAt(paused)
     }
     finally {
       if (pausedBefore.length === 0) {
@@ -792,16 +811,16 @@ async function run() {
     const unlinked = await visitOn(13)
     await db.delete(meetingConversations).where(eq(meetingConversations.meetingId, unlinked.id))
     at = mark()
-    const unlinkedRun = await runAt(unlinked.sixPm)
-    check('RR-6 a visit whose conversation is on another line fails as no_main_line_conversation and is not texted', mine(unlinkedRun.failed).some(entry => entry.meetingId === unlinked.id && entry.reason === 'no_main_line_conversation')
-    && since(texts, at.texts).length === 0, JSON.stringify({ failed: unlinkedRun.failed, texts: since(texts, at.texts).length }))
+    const unlinkedRun = await runAt(unlinked)
+    check('RR-6 a visit whose conversation is on another line fails as no_main_line_conversation and is not texted', unlinkedRun != null && mine(unlinkedRun.failed).some(entry => entry.meetingId === unlinked.id && entry.reason === 'no_main_line_conversation')
+    && since(texts, at.texts).length === 0, JSON.stringify({ failed: unlinkedRun?.failed, texts: since(texts, at.texts).length }))
 
     at = mark()
-    const lateRun = await runAt(businessDateTime(addCalendarDays(plain.day, -1), 21, 5))
-    check('RR-7 a delivery at 9:05 PM is not the run: no run instant, no text', lateRun.runAt === null && lateRun.candidates === 0 && since(texts, at.texts).length === 0, JSON.stringify(lateRun))
+    const lateRun = await runAt(plain, businessDateTime(addCalendarDays(plain.day, -1), 21, 5))
+    check('RR-7 a delivery at 9:05 PM is not the run: no run instant, no text', lateRun != null && lateRun.runAt === null && lateRun.candidates === 0 && since(texts, at.texts).length === 0, JSON.stringify(lateRun))
 
     const strayRows = await db.select({ id: meetingMessages.id, meetingId: meetingConversations.meetingId }).from(meetingMessages).innerJoin(meetingConversations, eq(meetingConversations.id, meetingMessages.meetingConversationId)).where(gte(meetingMessages.createdAt, runStartedAt))
-    check('RR-8 the runs wrote visit messages only for smoke visits', strayRows.every(row => smokeIds().has(row.meetingId)), JSON.stringify(strayRows.filter(row => !smokeIds().has(row.meetingId))))
+    check('RR-8 the runs wrote visit messages only for smoke visits', strayRows.every(row => smokeIds().has(row.meetingId)), JSON.stringify({ stray: strayRows.filter(row => !smokeIds().has(row.meetingId)), windows: realCandidates }))
   }
 }
 
