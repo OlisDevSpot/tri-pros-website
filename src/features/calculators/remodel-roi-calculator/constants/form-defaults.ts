@@ -18,7 +18,8 @@ function emptyCurrent(): Current {
 export function createTradePicks(): { [K in TradeKey]: NonNullable<Trades[K]> } {
   return {
     'hvac': { ducts: false, current: emptyCurrent() },
-    'roof-and-gutters': { current: emptyCurrent() },
+    // Ticked by default: the roof's bill cut has always assumed the reflective covering.
+    'roof-and-gutters': { coolRoof: true, current: emptyCurrent() },
     'windows-and-doors': { current: emptyCurrent() },
     'attic-and-basement': {},
     'exterior-paint-stucco-and-siding': { current: emptyCurrent() },

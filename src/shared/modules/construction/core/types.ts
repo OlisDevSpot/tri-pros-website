@@ -106,7 +106,8 @@ export interface ResolvedPart {
 
 export interface ScopeInstall {
   assembly: AssemblyId
-  installs: readonly { part: string, material: string }[]
+  // swapsWith: the material installed instead while that add-on is picked.
+  installs: readonly { part: string, material: string, swapsWith?: Partial<Record<BillCutAddOnId, string>> }[]
   addOn?: BillCutAddOnId
 }
 

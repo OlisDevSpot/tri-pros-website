@@ -3,6 +3,7 @@ import type { RemodelRoiConfig } from '@/features/calculators/remodel-roi-calcul
 import type { RemodelRoiFormValues } from '@/features/calculators/remodel-roi-calculator/schemas/form'
 import type { BillCut, ByCategory, Install, LiabilityProjection, ProjectionYear, RemodelRoiProjection, ReplacementProjection, ResolvedAssumptions } from '@/features/calculators/remodel-roi-calculator/types'
 import type { BillCategory } from '@/shared/modules/construction/core/constants/bill-categories'
+import type { BillCutAddOnId } from '@/shared/modules/construction/core/constants/bill-cut-add-ons'
 
 import { PROJECTION_YEARS } from '@/features/calculators/remodel-roi-calculator/constants/look-ahead'
 import { AGING_TRADE_KEYS, TRADE_KEYS } from '@/features/calculators/remodel-roi-calculator/constants/trades'
@@ -48,6 +49,8 @@ export function projectRemodelRoi(input: RemodelRoiFormValues, config: RemodelRo
 
   const trades: TradeKey[] = TRADE_KEYS.filter(trade => input.trades[trade] != null)
   const ducts = input.trades.hvac?.ducts ?? false
+  const coolRoof = input.trades['roof-and-gutters']?.coolRoof ?? false
+  const addOns: BillCutAddOnId[] = [...(ducts ? ['ducts' as const] : []), ...(coolRoof ? ['cool-roof' as const] : [])]
 
   const price = amountOf(input.project.price)
   const incentives = Math.min(price, amountOf(input.project.incentives))
@@ -63,7 +66,7 @@ export function projectRemodelRoi(input: RemodelRoiFormValues, config: RemodelRo
   const hasLoan = financed && principal > 0
 
   const cuts = Object.fromEntries(BILL_CATEGORIES.map((category) => {
-    const { parts, combined } = combineCuts({ trades, addOns: ducts ? ['ducts'] : [] }, category, config.billCuts)
+    const { parts, combined } = combineCuts({ trades, addOns }, category, config.billCuts)
     return [category, cutFor(input.bills[category], parts, combined)]
   })) as Record<BillCategory, BillCut>
 
@@ -197,6 +200,7 @@ export function projectRemodelRoi(input: RemodelRoiFormValues, config: RemodelRo
     ready,
     trades,
     ducts,
+    coolRoof,
     years,
     cuts,
     replacements,

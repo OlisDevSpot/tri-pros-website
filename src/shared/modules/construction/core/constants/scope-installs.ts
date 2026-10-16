@@ -1,13 +1,14 @@
 import type { ScopeInstall } from '@/shared/modules/construction/core/types'
 
 const SHINGLE_ROOF = [
-  { part: 'covering', material: 'shingle' },
+  { part: 'covering', material: 'shingle', swapsWith: { 'cool-roof': 'cool-shingle' } },
   { part: 'underlayment', material: 'synthetic' },
   { part: 'ice-and-water', material: 'membrane' },
   { part: 'drip-edge', material: 'metal' },
   { part: 'ridge-vent', material: 'vent' },
 ] as const
 
+// Tile has no cool version on offer, so a tile reset never swaps.
 const TILE_ROOF = [
   { part: 'covering', material: 'tile' },
   { part: 'underlayment', material: 'synthetic' },
@@ -16,8 +17,8 @@ const TILE_ROOF = [
 ] as const
 
 export const SCOPE_INSTALLS: Partial<Record<string, ScopeInstall>> = {
-  '32f0ca1b-548b-804e-9fa1-f5009c68668e': { assembly: 'roof-attic', installs: [{ part: 'covering', material: 'shingle' }] }, // Roof overlay
-  '31a0ca1b-548b-8013-9ad6-fbb929ef9b06': { assembly: 'roof-attic', installs: [{ part: 'covering', material: 'membrane' }] }, // Roof torch down
+  '32f0ca1b-548b-804e-9fa1-f5009c68668e': { assembly: 'roof-attic', installs: [{ part: 'covering', material: 'shingle', swapsWith: { 'cool-roof': 'cool-shingle' } }] }, // Roof overlay
+  '31a0ca1b-548b-8013-9ad6-fbb929ef9b06': { assembly: 'roof-attic', installs: [{ part: 'covering', material: 'membrane', swapsWith: { 'cool-roof': 'cool-membrane' } }] }, // Roof torch down
   'bd60ca1b-548b-821d-bd96-011624aa0fbb': { assembly: 'roof-attic', installs: SHINGLE_ROOF }, // Roof tear-off
   'a2c0ca1b-548b-8296-a58d-01b88fb83405': { assembly: 'roof-attic', installs: [{ part: 'deck', material: 'plywood' }] }, // Roof redeck
   '90d0ca1b-548b-82da-96b5-81a9f501bcce': { assembly: 'roof-attic', installs: TILE_ROOF }, // Roof tile reset

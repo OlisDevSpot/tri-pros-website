@@ -1,4 +1,5 @@
-import type { Assembly, ExistingConditions, PropertyProfile, ScopeInstall } from '@/shared/modules/construction/core/types'
+import type { BillCutAddOnId } from '@/shared/modules/construction/core/constants/bill-cut-add-ons'
+import type { Assembly, ExistingConditions, PartMaterialDefinition, PropertyProfile, ScopeInstall } from '@/shared/modules/construction/core/types'
 import assert from 'node:assert/strict'
 
 import { readFileSync } from 'node:fs'
@@ -46,11 +47,17 @@ for (const [scopeId, entry] of Object.entries(SCOPE_INSTALLS)) {
     continue
   }
   const assembly: Assembly = ASSEMBLIES[entry.assembly]
-  const installed = entry.installs.map(({ part, material }) => {
+  const installed = entry.installs.map(({ part, material, swapsWith }) => {
     const partDefinition = assembly.parts.find(candidate => candidate.id === part)
     assert.ok(partDefinition, `${scopeId}: ${entry.assembly} has no part ${part}`)
     const materialDefinition = partDefinition.materials[material]
     assert.ok(materialDefinition, `${scopeId}: ${entry.assembly}/${part} has no material ${material}`)
+    // A swap built on fewer forms would drop the covering while the add-on's bill cut still counts.
+    for (const [addOn, swap] of Object.entries(swapsWith ?? {})) {
+      const swapDefinition: PartMaterialDefinition | undefined = partDefinition.materials[swap]
+      assert.ok(swapDefinition, `${scopeId}: ${addOn} swaps ${entry.assembly}/${part} to ${swap}, which it does not offer`)
+      assert.deepEqual(swapDefinition.forms, materialDefinition.forms, `${scopeId}: ${addOn}'s ${swap} builds on the same forms as ${material}`)
+    }
     return { partForms: partDefinition.forms, materialForms: materialDefinition.forms }
   })
   const holds = (form: string | null) => installed.every(({ partForms, materialForms }) =>
@@ -177,6 +184,45 @@ assert.equal(installView(onlyInstall('covering', 'tile'), existing).find(part =>
 assert.throws(() => installView(onlyInstall('chimney', 'brick'), existing), /s.*chimney/, 'unknown part')
 assert.throws(() => installView(onlyInstall('covering', 'slate'), existing), /s.*slate.*covering/, 'unknown material')
 assert.deepEqual(resolveAssembly(roofAttic, { existing, proposedScopeIds: ['nope'], view: 'proposed' }, {}), resolveAssembly(roofAttic, { existing, proposedScopeIds: [], view: 'proposed' }, {}), 'unknown scope id is a no-op')
+
+// A bad needsBase fails loudly, even on a home whose deck it would not touch.
+function withShingleBase(needsBase: { part: string, replaces: readonly string[], with: string }): Assembly {
+  return {
+    ...roofAttic,
+    parts: roofAttic.parts.map(part => part.id === 'covering'
+      ? { ...part, materials: { ...part.materials, shingle: { ...part.materials.shingle, needsBase: { ...needsBase, copy: { label: 'Base', detail: 'Base.' } } } } }
+      : part),
+  }
+}
+const installShingle = (assembly: Assembly) => resolveAssembly(assembly, { existing, proposedScopeIds: ['s'], view: 'proposed' }, onlyInstall('covering', 'shingle'))
+assert.throws(() => installShingle(withShingleBase({ part: 'chimney', replaces: ['spaced-boards'], with: 'plywood' })), /shingle.*chimney/, 'needsBase on an unknown part')
+assert.throws(() => installShingle(withShingleBase({ part: 'deck', replaces: ['spaced-boards'], with: 'osb' })), /shingle.*osb.*deck/, 'needsBase with an unknown material')
+
+// The cool roof is an add-on on Roof & gutters: it swaps the covering only where the scope names a swap.
+const ROOF_OVERLAY = '32f0ca1b-548b-804e-9fa1-f5009c68668e'
+const ROOF_TORCH_DOWN = '31a0ca1b-548b-8013-9ad6-fbb929ef9b06'
+const TILE_RESET = '90d0ca1b-548b-82da-96b5-81a9f501bcce'
+const tileHome = inferRoofAtticExistingConditions(profile({ roofType: 'tile' }))
+function proposedPart(form: ExistingConditions, scopeId: string, addOns: readonly BillCutAddOnId[] | undefined, partId: string) {
+  return resolveAssembly(roofAttic, { existing: form, proposedScopeIds: [scopeId], view: 'proposed', addOns }).find(part => part.id === partId)!
+}
+assert.equal(proposedPart(existing, TEAR_OFF, [], 'covering').material, 'shingle', 'tear-off without the cool roof installs standard shingles')
+assert.equal(proposedPart(existing, TEAR_OFF, undefined, 'covering').material, 'shingle', 'no add-ons by default')
+assert.equal(proposedPart(existing, TEAR_OFF, ['ducts'], 'covering').material, 'shingle', 'an add-on with no swap leaves the covering alone')
+assert.equal(proposedPart(existing, TEAR_OFF, ['cool-roof'], 'covering').material, 'cool-shingle', 'tear-off with the cool roof installs cool shingles')
+assert.equal(proposedPart(existing, TEAR_OFF, ['cool-roof'], 'covering').condition, 'installed')
+assert.equal(proposedPart(existing, ROOF_OVERLAY, ['cool-roof'], 'covering').material, 'cool-shingle', 'overlay with the cool roof installs cool shingles')
+assert.equal(proposedPart(flat, ROOF_TORCH_DOWN, [], 'covering').material, 'membrane', 'torch down without the cool roof')
+assert.equal(proposedPart(flat, ROOF_TORCH_DOWN, ['cool-roof'], 'covering').material, 'cool-membrane', 'torch down with the cool roof installs a cool membrane')
+assert.equal(proposedPart(tileHome, TILE_RESET, ['cool-roof'], 'covering').material, 'tile', 'tile reset ignores the cool roof')
+assert.equal(proposedPart(existing, TEAR_OFF, ['cool-roof'], 'covering').thermal?.reflectance, 0.3, 'the swapped covering carries its own thermal data')
+// The swap runs before the deck pass, so cool shingles over spaced boards still bring their solid deck.
+assert.equal(proposedPart(shakeHome, TEAR_OFF, ['cool-roof'], 'covering').material, 'cool-shingle')
+assert.equal(proposedPart(shakeHome, TEAR_OFF, ['cool-roof'], 'deck').material, 'plywood', 'cool shingles on a shake home bring solid decking')
+const shakesOrCool: Partial<Record<string, ScopeInstall>> = { s: { assembly: 'roof-attic', installs: [{ part: 'covering', material: 'wood-shake', swapsWith: { 'cool-roof': 'cool-shingle' } }] } }
+const shakeDeck = (addOns: readonly BillCutAddOnId[]) => resolveAssembly(roofAttic, { existing: shakeHome, proposedScopeIds: ['s'], view: 'proposed', addOns }, shakesOrCool).find(part => part.id === 'deck')!.material
+assert.equal(shakeDeck([]), 'spaced-boards', 'shakes need no solid deck')
+assert.equal(shakeDeck(['cool-roof']), 'plywood', 'only the swapped material needs the deck, so the deck pass must see the swap')
 
 // Every assembly resolves both views with no assembly-specific branch.
 function neutralExisting(id: keyof typeof ASSEMBLIES): ExistingConditions {

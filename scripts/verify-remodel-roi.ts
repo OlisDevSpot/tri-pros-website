@@ -83,7 +83,7 @@ const JOB_A = job((v) => {
   v.project.price = 32000
 })
 const JOB_B = job((v) => {
-  v.trades['roof-and-gutters'] = { current: { ...picks['roof-and-gutters'].current, ageYears: 23 } }
+  v.trades['roof-and-gutters'] = { coolRoof: true, current: { ...picks['roof-and-gutters'].current, ageYears: 23 } }
   v.trades.hvac = { ducts: false, current: { ...picks.hvac.current, ageYears: 14 } }
   v.trades['attic-and-basement'] = picks['attic-and-basement']
   v.project.price = 65000
@@ -107,7 +107,8 @@ const JOB_E = job((v) => {
 // Cuts combine multiplicatively, so they never pass 100%; an add-on counts only with its trade.
 near(combineCuts({ trades: ['hvac', 'attic-and-basement'], addOns: ['ducts'] }, 'electric', config.billCuts).combined, 0.35875, 'HVAC 25%, attic 10%, ducts 5% → 35.875%', 1e-9)
 assert.deepEqual(combineCuts({ trades: ['hvac', 'attic-and-basement'], addOns: ['ducts'] }, 'electric', config.billCuts).parts.map(part => part.source), ['hvac', 'attic-and-basement', 'ducts'], 'trades first, add-ons after, as the story lists them')
-assert.equal(combineCuts({ trades: ['roof-and-gutters'], addOns: ['ducts'] }, 'electric', config.billCuts).parts.length, 1, 'ducts without HVAC cut nothing')
+assert.equal(combineCuts({ trades: ['windows-and-doors'], addOns: ['ducts'] }, 'electric', config.billCuts).parts.length, 1, 'ducts without HVAC cut nothing')
+assert.deepEqual(combineCuts({ trades: ['hvac'], addOns: ['cool-roof'] }, 'electric', config.billCuts).parts.map(part => part.source), ['hvac'], 'a cool roof without the roof cuts nothing')
 assert.equal(combineCuts({ trades: [], addOns: [] }, 'electric', config.billCuts).combined, 0, 'no trades → no cut')
 
 // The three cut modes, on a $300 bill with a 20% combined cut from trades.
@@ -184,6 +185,31 @@ assert.ok(!buildReturnWaterfall(run(cash(JOB_A)), 10).rows.some(row => row.label
   const c = run(JOB_C)
   assert.deepEqual(c.milestones, { paysForItselfYear: 10, costsLessMonthlyYear: 16, payoffYear: 15 }, 'C milestones')
   near(c.years[10].benefit, 272.54, 'C +10 yrs')
+}
+
+// The cool roof is the roof's only path to a bill cut: off, the roof cuts nothing; on, it cuts exactly what the roof cut before it became an add-on.
+{
+  assert.equal(picks['roof-and-gutters'].coolRoof, true, 'a newly picked roof ticks the cool roof')
+  const roofJob = (coolRoof: boolean) => run(job((v) => {
+    v.trades['roof-and-gutters'] = { ...picks['roof-and-gutters'], coolRoof }
+    v.project.price = 32000
+  }))
+  const off = roofJob(false)
+  assert.ok(!off.cuts.electric.parts.some(part => part.source === 'roof-and-gutters' || part.source === 'cool-roof'), 'cool roof off: no roof or cool-roof part in the electric cut')
+  assert.equal(off.cuts.electric.combined, 0, 'cool roof off: the roof cuts no electric')
+  assert.equal(off.coolRoof, false)
+  const on = roofJob(true)
+  assert.deepEqual(on.cuts.electric.parts, [{ source: 'cool-roof', percent: 8 }], 'cool roof on: one cool-roof part')
+  assert.equal(on.cuts.electric.combined, 0.07999999999999996, 'cool roof on: the roof-alone electric cut from before, to the last digit')
+  assert.equal(on.coolRoof, true)
+  assert.equal(run(JOB_B).cuts.electric.combined, 0.3789999999999999, 'B: HVAC, cool roof and attic combine to the pre-change cut, to the last digit')
+  const basisLine = (projection: RemodelRoiProjection) => buildStory({ projection, config, lookAhead: 10 }).basis.receipt.find(row => row.kind === 'line' && row.label === 'Cool roof cut')
+  assert.deepEqual(basisLine(on), { kind: 'line', label: 'Cool roof cut', value: 'Electric −8%', tag: 'assumption' }, 'the basis lists the cool-roof cut')
+  assert.equal(basisLine(off), undefined, 'no cool-roof line when it is off')
+  assert.equal(basisLine(run(job((v) => {
+    v.trades.hvac = picks.hvac
+    v.project.price = 32000
+  }))), undefined, 'no cool-roof line without the roof')
 }
 
 // Job E. Incentives cover the whole price, so netPrice is 0 and the job is still ready — the project-price
@@ -267,7 +293,7 @@ for (const values of [JOB_A, JOB_B, JOB_C, JOB_D, JOB_E].flatMap(values => [valu
   }))
   assert.equal(old.replacements[0].installs[0].year, 1, 'past its standard life → gives out in year 1')
   const young = run(job((v) => {
-    v.trades['roof-and-gutters'] = { current: { ...picks['roof-and-gutters'].current, ageYears: 2 } }
+    v.trades['roof-and-gutters'] = { coolRoof: true, current: { ...picks['roof-and-gutters'].current, ageYears: 2 } }
     v.project.price = 32000
   }))
   assert.equal(young.replacements.length, 0, 'a current one that outlasts the projection → not on the wait path')
@@ -444,7 +470,7 @@ for (const values of [createRemodelRoiDefaults(config), JOB_A, cash(JOB_D), { ..
   // Every aged current one outlasts the projection: say so, never ask for its age.
   {
     const young = story(job((v) => {
-      v.trades['roof-and-gutters'] = { current: { ...picks['roof-and-gutters'].current, ageYears: 2 } }
+      v.trades['roof-and-gutters'] = { coolRoof: true, current: { ...picks['roof-and-gutters'].current, ageYears: 2 } }
       v.project.price = 32000
     }))
     assert.equal(text(young.waiting.answer), 'Your roof lasts past year 20, so waiting has no replacement bill attached.', 'an outlasting current one is said plainly')
