@@ -1,10 +1,5 @@
-import type { LookDevView } from '@/features/trade-scenes/constants/look-dev-options'
+import type { HandSetFlow } from '@/features/trade-scenes/types'
 import type { ThermalSeason } from '@/shared/components/scene/constants/thermal-palettes'
-
-interface HandSetFlow {
-  points: readonly [number, number, number][]
-  widths: Record<LookDevView, readonly number[]>
-}
 
 // Hand-set until relativeHeatFlow drives the widths: summer pours in through the roof and narrows in the
 // insulation; winter leaks up and out of the living space.

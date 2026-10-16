@@ -26,3 +26,8 @@ export interface SectionLayer {
   /** [inner, outer] temperature per season and view, hand-set until relativeHeatFlow drives them. */
   temperature: Record<ThermalSeason, Record<LookDevView, readonly [number, number]>>
 }
+
+export interface HandSetFlow {
+  points: readonly [number, number, number][]
+  widths: Record<LookDevView, readonly number[]>
+}

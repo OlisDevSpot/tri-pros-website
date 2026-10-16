@@ -20,7 +20,8 @@ export function Slab({ size, position, rotation, color = '#cccccc', roughness = 
   return (
     <mesh position={position} rotation={rotation} onClick={onClick}>
       <boxGeometry args={size} />
-      {children ?? <meshStandardMaterial color={color} roughness={roughness} metalness={metalness} transparent={opacity < 1} opacity={opacity} depthWrite={opacity > 0.5} />}
+      {/* three compiles `transparent` into the program, so turning see-through needs a new material, not a prop update. */}
+      {children ?? <meshStandardMaterial key={opacity < 1 ? 'see-through' : 'solid'} color={color} roughness={roughness} metalness={metalness} transparent={opacity < 1} opacity={opacity} depthWrite={opacity > 0.5} />}
     </mesh>
   )
 }
