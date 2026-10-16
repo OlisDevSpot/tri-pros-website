@@ -1,36 +1,46 @@
 'use client'
 
-import { useGLTF } from '@react-three/drei'
-import { useEffect, useMemo } from 'react'
+import type { AnimationClip, Group, Material } from 'three'
+
+import { use, useEffect, useMemo } from 'react'
 import { Mesh } from 'three'
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
 
-import { collectMaterials } from '@/shared/components/scene/lib/collect-materials'
+import { loadGltfAsset } from '@/shared/components/scene/lib/load-gltf-asset'
 
-type GltfAsset = Exclude<ReturnType<typeof useGLTF>, unknown[]>
+export interface GltfAsset {
+  scene: Group
+  animations: AnimationClip[]
+  // The clone's own materials, listed so they can be recoloured and disposed whatever is on the meshes at the time.
+  materials: Material[]
+}
 
-// useGLTF caches by URL, so two residents sharing one model (or a remount) share the cached geometry and textures.
+// The loader caches by URL, so two residents sharing one model (or a remount) share the cached geometry and textures.
 // Each use therefore gets its own clone of the scene with its own materials: it can be recoloured and disposed
 // without touching anyone else, and only those cloned materials are disposed on unmount. Geometry and textures
-// stay with the cache.
-export function useGltfAsset(url: string): GltfAsset {
-  const gltf = useGLTF(url, true, true)
+// stay with the cache. Null means the model could not load.
+export function useGltfAsset(url: string): GltfAsset | null {
+  const loaded = use(loadGltfAsset(url))
 
   const owned = useMemo(() => {
-    const scene = clone(gltf.scene)
+    if (!loaded) {
+      return null
+    }
+    const scene = clone(loaded.scene) as Group
+    const materials: Material[] = []
     scene.traverse((object) => {
       if (object instanceof Mesh) {
-        object.material = Array.isArray(object.material) ? object.material.map(m => m.clone()) : object.material.clone()
+        const own = Array.isArray(object.material) ? object.material.map(m => m.clone()) : object.material.clone()
+        materials.push(...(Array.isArray(own) ? own : [own]))
+        object.material = own
       }
     })
-    return scene
-  }, [gltf])
+    return { scene, animations: loaded.animations, materials }
+  }, [loaded])
 
   useEffect(() => () => {
-    for (const material of collectMaterials(owned)) {
-      material.dispose()
-    }
+    owned?.materials.forEach(material => material.dispose())
   }, [owned])
 
-  return useMemo(() => ({ ...gltf, scene: owned as GltfAsset['scene'] }), [gltf, owned])
+  return owned
 }

@@ -10,8 +10,8 @@ interface AssetBoundaryProps {
   children: ReactNode
 }
 
-// A model can fail mid-meeting (offline, 404, decoder error); the stand-in draws for both the failure and the
-// wait, and the error stops here instead of taking the canvas down.
+// A missing model resolves to null and draws its own stand-in; this boundary is the last resort for anything that still throws
+// (a decoder bug, a bad palette), and it also draws the stand-in while a slow model loads.
 export function AssetBoundary({ fallback, children }: AssetBoundaryProps) {
   return (
     <ErrorBoundary fallback={fallback}>
