@@ -79,7 +79,9 @@ No deploy that carries `4d36ce358` (HV6 gate Task 3, which writes `voip_conversa
 
 | Item | Since | Blocks |
 |---|---|---|
-| Fix the shared `isUniqueViolation` (`src/shared/db/lib/pg-errors.ts`): drizzle 0.45 wraps the pg error, so a skip racing the run shows a server error instead of "already sent or skipped" (no duplicate row; the index holds). Same dead branch in `participants.router.ts`. One line; shared file | 2026-10-15 | nothing |
+| A second YES meant for another texted visit lands on the visit just confirmed (our own thank-you text counts as its latest text), answers "already confirmed" and is forwarded to dispatch. Keep as ruled, or rank only texts that ask for a YES | 2026-10-16 | nothing |
+| The welcome text stores the homeowner's calendar invite before it texts, so Google emails the homeowner even when the text fails or texting is off. Decide before the first prod main line | 2026-10-16 | HV10 |
+| Nothing writes `visit_message_pauses` yet (only a reader); the pause control has no server write | 2026-10-16 | HV7 |
 | Stale-edit note on the day-before reminder: show it only after the homeowner confirms (an edit to the "reply YES" wording can no longer go out), or also for a saved confirmed-wording edit while unconfirmed (it does go out on confirm), as built | 2026-10-15 | nothing (HV7 copy) |
 | Approve the default quick-message wording (spec 2026-10-13 §3.3) | 2026-10-13 | nothing (changeable live in Manage) |
 | Unmatched-YES automatic reply (smoke-test GAP 5) | 2026-10-12 | nothing; a follow-up |
