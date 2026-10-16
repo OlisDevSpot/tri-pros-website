@@ -1,4 +1,7 @@
 export function sampleProfile(widths: readonly number[], t: number): number {
+  if (widths.length === 0) {
+    return 0
+  }
   if (widths.length === 1) {
     return widths[0]
   }

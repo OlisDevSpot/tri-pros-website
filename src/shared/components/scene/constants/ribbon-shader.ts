@@ -26,5 +26,6 @@ export const RIBBON_FRAGMENT_SHADER = /* glsl */ `
     // The core faces the viewer and burns brightest; the edges fall away into the glow.
     float facing = abs(vNormalView.z);
     gl_FragColor = vec4(uColor * uIntensity * level * (0.4 + 0.6 * facing), 0.35 + 0.65 * facing);
+    #include <colorspace_fragment>
   }
 `
