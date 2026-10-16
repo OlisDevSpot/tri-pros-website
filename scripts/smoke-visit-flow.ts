@@ -732,6 +732,11 @@ async function run() {
   // that visit; a day whose window holds a real dev meeting is never used.
   if (!LIVE) {
     await complianceService.removeFromDnc({ customerId: customerId! })
+    // A pause the smoke did not insert is left alone, but it makes RR-4/RR-5 pass without proving anything and leaves dev paused.
+    const leftoverPause = await db.select().from(visitMessagePauses).where(eq(visitMessagePauses.kind, 'day_before_reminder'))
+    if (leftoverPause.length > 0) {
+      gap('RR start: a day_before_reminder pause already exists', `dev is paused by a row the smoke did not insert (${JSON.stringify(leftoverPause)}); resume it from the dashboard, then rerun`)
+    }
     const runStartedAt = new Date().toISOString()
     const smokeIds = () => new Set(meetingIds)
     // Every window is checked before its run: a run claims and texts every meeting in its window, so a real dev
@@ -796,16 +801,18 @@ async function run() {
     const pausedBefore = await db.select().from(visitMessagePauses).where(eq(visitMessagePauses.kind, 'day_before_reminder'))
     let pausedRun: Awaited<ReturnType<typeof runAt>> = null
     let pauseDuring: unknown[] = []
+    let insertedPauseKind: string | null = null
     at = mark()
     try {
       if (pausedBefore.length === 0) {
-        await db.insert(visitMessagePauses).values({ kind: 'day_before_reminder' })
+        const [inserted] = await db.insert(visitMessagePauses).values({ kind: 'day_before_reminder' }).returning({ kind: visitMessagePauses.kind })
+        insertedPauseKind = inserted?.kind ?? null
       }
       pauseDuring = await db.select().from(visitMessagePauses).where(eq(visitMessagePauses.kind, 'day_before_reminder'))
       pausedRun = await runAt(paused)
     }
     finally {
-      if (pausedBefore.length === 0) {
+      if (insertedPauseKind) {
         await db.delete(visitMessagePauses).where(eq(visitMessagePauses.kind, 'day_before_reminder'))
       }
     }
