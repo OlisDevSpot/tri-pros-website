@@ -163,8 +163,8 @@ assert.ok(resolveAssembly(roofAttic, { existing: inferRoofAtticExistingCondition
 
 // Proposed view installs what the previewed scopes install; the existing view ignores them.
 const fakeInstalls: Partial<Record<string, ScopeInstall>> = {
-  'scope-reroof': { assembly: 'roof-attic', installs: [{ part: 'covering', material: 'cool-shingle' }, { part: 'ice-and-water', material: 'membrane' }] },
-  'scope-elsewhere': { assembly: 'exterior-wall', installs: [{ part: 'paint', material: 'cool' }] },
+  'scope-reroof': { assembly: 'roof-attic', trade: 'roof-and-gutters', installs: [{ part: 'covering', material: 'cool-shingle' }, { part: 'ice-and-water', material: 'membrane' }] },
+  'scope-elsewhere': { assembly: 'exterior-wall', trade: 'exterior-paint-stucco-and-siding', installs: [{ part: 'paint', material: 'cool' }] },
 }
 const existing = inferRoofAtticExistingConditions(profile({}))
 const proposed = resolveAssembly(roofAttic, { existing, proposedScopeIds: ['scope-reroof', 'scope-elsewhere', 'scope-unknown'], view: 'proposed' }, fakeInstalls)
@@ -180,7 +180,7 @@ assert.equal(covering.thermal?.reflectance, 0.3)
 
 // Install data fails loudly; an unknown scope id is a no-op.
 const installView = (installs: Partial<Record<string, ScopeInstall>>, form: ExistingConditions) => resolveAssembly(roofAttic, { existing: form, proposedScopeIds: ['s'], view: 'proposed' }, installs)
-const onlyInstall = (part: string, material: string): Partial<Record<string, ScopeInstall>> => ({ s: { assembly: 'roof-attic', installs: [{ part, material }] } })
+const onlyInstall = (part: string, material: string): Partial<Record<string, ScopeInstall>> => ({ s: { assembly: 'roof-attic', trade: 'roof-and-gutters', installs: [{ part, material }] } })
 const coveringOf = (parts: ReturnType<typeof installView>) => parts.find(part => part.id === 'covering')!
 const asExisting = (form: ExistingConditions) => coveringOf(resolveAssembly(roofAttic, { existing: form, proposedScopeIds: [], view: 'proposed' }, {}))
 assert.deepEqual(coveringOf(installView(onlyInstall('covering', 'shingle'), flat)), asExisting(flat), 'mismatched covering install is skipped (covering stays as existing): shingle on a low-slope roof')
@@ -225,7 +225,7 @@ assert.equal(proposedPart(existing, TEAR_OFF, ['cool-roof'], 'covering').thermal
 // The swap runs before the deck pass, so cool shingles over spaced boards still bring their solid deck.
 assert.equal(proposedPart(shakeHome, TEAR_OFF, ['cool-roof'], 'covering').material, 'cool-shingle')
 assert.equal(proposedPart(shakeHome, TEAR_OFF, ['cool-roof'], 'deck').material, 'plywood', 'cool shingles on a shake home bring solid decking')
-const shakesOrCool: Partial<Record<string, ScopeInstall>> = { s: { assembly: 'roof-attic', installs: [{ part: 'covering', material: 'wood-shake', swapsWith: { 'cool-roof': 'cool-shingle' } }] } }
+const shakesOrCool: Partial<Record<string, ScopeInstall>> = { s: { assembly: 'roof-attic', trade: 'roof-and-gutters', installs: [{ part: 'covering', material: 'wood-shake', swapsWith: { 'cool-roof': 'cool-shingle' } }] } }
 const shakeDeck = (addOns: readonly BillCutAddOnId[]) => resolveAssembly(roofAttic, { existing: shakeHome, proposedScopeIds: ['s'], view: 'proposed', addOns }, shakesOrCool).find(part => part.id === 'deck')!.material
 assert.equal(shakeDeck([]), 'spaced-boards', 'shakes need no solid deck')
 assert.equal(shakeDeck(['cool-roof']), 'plywood', 'only the swapped material needs the deck, so the deck pass must see the swap')
@@ -271,8 +271,8 @@ for (const id of ASSEMBLY_IDS) {
 // Heat flow: ribbon widths are drawn relative; the paint sits on the same °F walk as the readings.
 const before = resolveAssembly(roofAttic, { existing, proposedScopeIds: [], view: 'existing' })
 const atticInstalls: Partial<Record<string, ScopeInstall>> = {
-  'scope-attic': { assembly: 'roof-attic', installs: [{ part: 'attic-insulation', material: 'blown-r38' }] },
-  'scope-cool': { assembly: 'roof-attic', installs: [{ part: 'covering', material: 'cool-shingle' }] },
+  'scope-attic': { assembly: 'roof-attic', trade: 'attic-and-basement', installs: [{ part: 'attic-insulation', material: 'blown-r38' }] },
+  'scope-cool': { assembly: 'roof-attic', trade: 'roof-and-gutters', installs: [{ part: 'covering', material: 'cool-shingle' }] },
 }
 const after = resolveAssembly(roofAttic, { existing, proposedScopeIds: ['scope-attic', 'scope-cool'], view: 'proposed' }, atticInstalls)
 const heat = (parts: ResolvedPart[], season: Season, climate: Climate = 'inland') => relativeHeatFlow(roofAttic, parts, season, climate)
@@ -305,7 +305,7 @@ for (const season of SEASONS) {
 }
 
 // Drawing scale: Today (R-11) stays readable; the full build is clearly narrower.
-const buildOf = (...installs: { part: string, material: string }[]) => resolveAssembly(roofAttic, { existing, proposedScopeIds: ['s'], view: 'proposed' }, { s: { assembly: 'roof-attic', installs } })
+const buildOf = (...installs: { part: string, material: string }[]) => resolveAssembly(roofAttic, { existing, proposedScopeIds: ['s'], view: 'proposed' }, { s: { assembly: 'roof-attic', trade: 'roof-and-gutters', installs } })
 const finalSummer = (parts: typeof before) => heat(parts, 'summer').boundaries.at(-1)!
 const r38 = { part: 'attic-insulation', material: 'blown-r38' }
 const barrier = { part: 'radiant-barrier', material: 'foil' }

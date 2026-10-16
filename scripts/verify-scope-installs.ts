@@ -33,6 +33,9 @@ async function main() {
       errors.push(`${scope.name} (${scopeId}) belongs to ${slug}, not a trade of ${entry.assembly}`)
       continue
     }
+    if (entry.trade !== slug) {
+      errors.push(`${scope.name} (${scopeId}) belongs to ${slug}, but SCOPE_INSTALLS says ${entry.trade}`)
+    }
     const covered = coveredTrades.get(assembly.id) ?? new Set<string>()
     covered.add(slug)
     coveredTrades.set(assembly.id, covered)

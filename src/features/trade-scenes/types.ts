@@ -2,6 +2,13 @@ import type { LookDevView, MaterialTreatment } from '@/features/trade-scenes/con
 import type { RibbonStyle } from '@/shared/components/scene/constants/ribbon-styles'
 import type { ThermalSeason, ThermalStyle } from '@/shared/components/scene/constants/thermal-palettes'
 import type { SceneRenderer } from '@/shared/components/scene/types'
+import type { CustomerAgeGroup, HouseholdType } from '@/shared/constants/enums/customers'
+import type { Resolved } from '@/shared/lib/resolve-overridable'
+import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
+import type { BillCutAddOnId } from '@/shared/modules/construction/core/constants/bill-cut-add-ons'
+import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
+import type { TradeSlug } from '@/shared/modules/construction/core/constants/trade-slugs'
+import type { Basis, BillCut, BillEntry, EnergyMode, FlowProfile, PropertyProfile, ResolvedPart, ThermalReadings, ThermalWalk, WaterFlow, Weather } from '@/shared/modules/construction/core/types'
 
 export interface LookDevOptions {
   treatment: MaterialTreatment
@@ -30,4 +37,65 @@ export interface SectionLayer {
 export interface HandSetFlow {
   points: readonly [number, number, number][]
   widths: Record<LookDevView, readonly number[]>
+}
+
+export type SavingsCategory = 'electric' | 'gas'
+
+export interface TradeSceneInputs {
+  property: PropertyProfile
+  household: { type: HouseholdType | null, ageGroup: CustomerAgeGroup | null }
+  view: 'existing' | 'proposed'
+  weather: Weather
+  climate: Climate
+  thermalCamera: boolean
+  zoom: AssemblyId | null
+  proposedScopeIds: string[]
+  addOns: BillCutAddOnId[]
+  peel: number
+  emphasizedPart: string | null
+  bills: Record<SavingsCategory, BillEntry>
+  repairsOverrides: Partial<Record<TradeSlug, number | null>>
+  look: { ribbonStyle: RibbonStyle }
+}
+
+export type Comfort = 'strained' | 'fair' | 'comfortable'
+
+export type ResidentAge = 'young' | 'middle' | 'senior'
+
+export interface ResidentSpec {
+  id: string
+  role: 'adult' | 'child'
+  age: ResidentAge
+}
+
+export interface AssemblyTargets {
+  assemblyId: AssemblyId
+  form: string | null
+  basis: Basis
+  parts: ResolvedPart[]
+  mode: EnergyMode | null
+  heat: FlowProfile | null
+  water: WaterFlow | null
+  walk: ThermalWalk | null
+}
+
+export interface SceneSavings {
+  category: SavingsCategory | null
+  cut: BillCut | null
+  repairsMonthly: number
+  repairsByTrade: Partial<Record<TradeSlug, Resolved>>
+}
+
+export interface SceneTargets {
+  assemblies: Partial<Record<AssemblyId, AssemblyTargets>>
+  readings: ThermalReadings | null
+  comfort: Comfort | null
+  /** 0..1 */
+  equipmentLoad: number
+  /** 0..1 */
+  meterSpeed: number
+  leak: { reachesInside: number, soakedPartIds: string[] }
+  residents: ResidentSpec[]
+  savings: SceneSavings
+  heading: { eyebrow: string, title: string, lead: string }
 }
