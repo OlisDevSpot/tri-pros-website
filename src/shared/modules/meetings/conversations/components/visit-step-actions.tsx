@@ -15,13 +15,15 @@ interface VisitStepActionsProps {
   sendDisabled?: boolean
   /** The failed phone is still the one on file. */
   sendAgainDisabled?: boolean
+  /** A skip or undo is in flight. */
+  skipDisabled?: boolean
   onSend?: (mode: 'send' | 'resend') => void
   onSkip?: () => void
   onUndo?: () => void
   onEditPhone?: () => void
 }
 
-export function VisitStepActions({ actions, panel, onPanelChange, canUpdate, sendDisabled, sendAgainDisabled, onSend, onSkip, onUndo, onEditPhone }: VisitStepActionsProps) {
+export function VisitStepActions({ actions, panel, onPanelChange, canUpdate, sendDisabled, sendAgainDisabled, skipDisabled, onSend, onSkip, onUndo, onEditPhone }: VisitStepActionsProps) {
   if (actions.length === 0) {
     return null
   }
@@ -54,9 +56,9 @@ export function VisitStepActions({ actions, panel, onPanelChange, canUpdate, sen
               </Button>
             )
           case 'skip':
-            return <Button key={action} type="button" size="sm" variant="outline" disabled={!canUpdate} onClick={onSkip}>Skip</Button>
+            return <Button key={action} type="button" size="sm" variant="outline" disabled={!canUpdate || skipDisabled} onClick={onSkip}>Skip</Button>
           case 'undo':
-            return <Button key={action} type="button" size="sm" variant="outline" disabled={!canUpdate} onClick={onUndo}>Undo</Button>
+            return <Button key={action} type="button" size="sm" variant="outline" disabled={!canUpdate || skipDisabled} onClick={onUndo}>Undo</Button>
           case 'editPhone':
             return <Button key={action} type="button" size="sm" variant="outline" disabled={!canUpdate} onClick={onEditPhone}>Edit phone</Button>
         }
