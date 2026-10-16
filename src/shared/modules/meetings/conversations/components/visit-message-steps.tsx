@@ -9,7 +9,7 @@ import { Fragment, useState } from 'react'
 import { VisitAutomaticStep } from '@/shared/modules/meetings/conversations/components/visit-automatic-step'
 import { VisitInviteStep } from '@/shared/modules/meetings/conversations/components/visit-invite-step'
 import { VisitSummaryStep } from '@/shared/modules/meetings/conversations/components/visit-summary-step'
-import { isAutomaticStep } from '@/shared/modules/meetings/conversations/lib/describe-visit-step'
+import { describeVisitStep, isAutomaticStep } from '@/shared/modules/meetings/conversations/lib/describe-visit-step'
 import { TEXTING_BLOCKED_COPY } from '@/shared/modules/voip/conversations/constants/texting'
 
 interface VisitMessageStepsProps {
@@ -27,7 +27,14 @@ export function VisitMessageSteps({ data, canUpdate, sending, initialEdit, handl
   )
   const now = new Date()
   const textingBlocked = data.texting.ok ? null : TEXTING_BLOCKED_COPY[data.texting.reason]
-  const panelOf = (kind: VisitMessageSequenceKind): VisitStepPanel => open?.kind === kind ? open.panel : null
+  // The 5 s poll can move a step on (due, sent) while its panel is open, so the panel only shows while the step still allows it.
+  const panelOf = (kind: VisitMessageSequenceKind): VisitStepPanel => {
+    const step = data.steps.find(candidate => candidate.kind === kind)
+    if (!step || open?.kind !== kind || !describeVisitStep(step, now).actions.includes(open.panel)) {
+      return null
+    }
+    return open.panel
+  }
   const panelSetter = (kind: VisitMessageSequenceKind) => (panel: VisitStepPanel) => setOpen(panel ? { kind, panel } : null)
 
   return (
