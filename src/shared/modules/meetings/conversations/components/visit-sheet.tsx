@@ -8,7 +8,7 @@ import { formatBusinessClock, formatBusinessDay } from '@/shared/lib/business-ti
 import { VisitSheetBody } from '@/shared/modules/meetings/conversations/components/visit-sheet-body'
 import { VisitSheetSkeleton } from '@/shared/modules/meetings/conversations/components/visit-sheet-skeleton'
 import { VISIT_SHEET_UNAVAILABLE_COPY } from '@/shared/modules/meetings/conversations/constants/visit-step-copy'
-import { visitSheetRefetchInterval } from '@/shared/modules/meetings/conversations/lib/visit-sheet-refetch-interval'
+import { isVisitRefusal, visitSheetRefetchInterval } from '@/shared/modules/meetings/conversations/lib/visit-sheet-refetch-interval'
 import { useTRPC } from '@/trpc/helpers'
 
 interface VisitSheetProps {
@@ -39,11 +39,13 @@ export function VisitSheet({ meetingId }: VisitSheetProps) {
       drawerClassName="h-[92svh]"
       bodyClassName="flex flex-col overflow-hidden px-0 pb-0"
     >
-      {sheet.isError
-        ? <p className="px-4 text-sm text-destructive-text">{sheet.error.data?.code === 'PRECONDITION_FAILED' ? VISIT_SHEET_UNAVAILABLE_COPY : `Couldn't load the visit texts. ${sheet.error.message}`}</p>
+      {isVisitRefusal(sheet.error)
+        ? <p className="px-4 text-sm text-destructive-text">{VISIT_SHEET_UNAVAILABLE_COPY}</p>
         : data
           ? <VisitSheetBody key={data.meetingId} data={data} />
-          : <VisitSheetSkeleton />}
+          : sheet.isError
+            ? <p className="px-4 text-sm text-destructive-text">{`Couldn't load the visit texts. ${sheet.error.message}`}</p>
+            : <VisitSheetSkeleton />}
     </ResponsiveSheet>
   )
 }

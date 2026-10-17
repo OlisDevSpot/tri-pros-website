@@ -12,6 +12,7 @@ import { sampleVisitMessageVars } from '@/shared/modules/meetings/conversations/
 import { meterAriaLabel, meterLegendLabels, meterStatusLine, meterStrips } from '@/shared/modules/meetings/conversations/lib/visit-meter-copy'
 import { emptyVisitMessageVars, visitQuickContext, visitQuickState } from '@/shared/modules/meetings/conversations/lib/visit-quick-context'
 import { applySkip, applyUnskip } from '@/shared/modules/meetings/conversations/lib/visit-sheet-optimistic'
+import { isVisitRefusal } from '@/shared/modules/meetings/conversations/lib/visit-sheet-refetch-interval'
 import { QUICK_MESSAGE_DEFAULTS } from '@/shared/modules/voip/quick-messages/constants/defaults'
 import { fillQuickMessage, pickQuickChips, quickMenuGroups } from '@/shared/modules/voip/quick-messages/lib/quick-messages'
 
@@ -207,3 +208,7 @@ assert.equal(undone.steps[1].row, null)
 assert.deepEqual(undone.meter.nextReminder, { at: MON_6PM })
 
 console.log('✅ visit meter, steps, editor check and quick context verified')
+
+assert.equal(isVisitRefusal({ data: { code: 'PRECONDITION_FAILED' } }), true)
+assert.equal(isVisitRefusal({ data: { code: 'INTERNAL_SERVER_ERROR' } }), false)
+assert.equal(isVisitRefusal(null), false)
