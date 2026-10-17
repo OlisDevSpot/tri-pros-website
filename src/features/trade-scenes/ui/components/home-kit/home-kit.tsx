@@ -10,6 +10,7 @@ import { useEffect, useRef } from 'react'
 
 import { HOME_GHOST_OPACITY, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { RAIN_PRESET_SEASON } from '@/features/trade-scenes/constants/home-temperatures'
+import { OWN_PAINT } from '@/features/trade-scenes/constants/home-thermal-zones'
 import { HOME_PRIMARY_ASSEMBLY } from '@/features/trade-scenes/constants/scene-controls'
 import { WEATHER_SKIES } from '@/features/trade-scenes/constants/weather-skies'
 import { applyGhost } from '@/features/trade-scenes/lib/apply-ghost'
@@ -111,7 +112,7 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, thermal, onAnchorT
           <ComfortProps fanning={weather === 'summer' && targets.comfort === 'strained'} burst={burst} />
         </group>
         {leaking && (
-          <group userData={thermalTag('leak')}>
+          <group userData={thermalTag('interior')}>
             <CeilingLeak
               reachesInside={targets.leak.reachesInside}
               topY={WALL_TOP_Y + laidInsulationDepth(partState(parts, 'attic-insulation').material, lowSlope)}
@@ -120,9 +121,10 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, thermal, onAnchorT
           </group>
         )}
       </group>
-      {/* Rain around a zoomed assembly kit would fall through the kit's own sky. */}
+      {/* Rain around a zoomed assembly kit would fall through the kit's own sky. Under the thermal camera the streaks keep
+          their own see-through look: painted, they would turn into solid sticks. */}
       {weather === 'rain' && !ghosted && (
-        <group userData={thermalTag('rain')}>
+        <group userData={thermalTag(OWN_PAINT)}>
           <HomeRain running={burst.running} gutters={partState(parts, 'gutter').material !== null} lowSlope={lowSlope} />
         </group>
       )}

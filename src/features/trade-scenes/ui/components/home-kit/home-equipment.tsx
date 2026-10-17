@@ -17,6 +17,18 @@ import { WindowUnit } from '@/features/trade-scenes/ui/components/home-kit/windo
 // The meter hangs on the left wall's face, so it takes that wall's sun.
 const METER_ZONE = facesSummerSun(-1, 0) ? 'sunlit' : 'exterior'
 
+// What the indoor side carries for the thermal camera: heat on a winter night, cold air on a summer afternoon, nothing in a
+// storm or when the system has no such side (a furnace alone never cools, an AC alone never heats).
+function indoorSide(weather: Weather, hvacComponents: HVACComponent | null): 'heating' | 'cooling' | null {
+  if (weather === 'winter' && hvacComponents !== 'ac') {
+    return 'heating'
+  }
+  if (weather === 'summer' && hvacComponents !== 'furnace') {
+    return 'cooling'
+  }
+  return null
+}
+
 interface HomeEquipmentProps {
   hvacType: HVACType | null
   hvacComponents: HVACComponent | null
@@ -37,13 +49,14 @@ export function HomeEquipment({ hvacType, hvacComponents, lowSlope, weather, loa
   const coolingLoad = weather === 'summer' ? load : 0
   const heatLoad = weather === 'winter' ? load : 0
   const running = weather !== 'rain' && load > EQUIPMENT_STRAIN.runningAbove ? weather : null
+  const side = indoorSide(weather, hvacComponents)
 
   return (
-    <group userData={thermalTag('equipment')}>
+    <group userData={thermalTag(side ?? 'interior')}>
       {outdoorUnit && <CondenserUnit load={coolingLoad} burst={burst} />}
-      {/* The ducts lie in the attic air until the furnace pushes its heat through them. */}
+      {/* The ducts lie in the attic air until the system pushes warm or cold air through them. */}
       {type === 'central' && (
-        <group userData={thermalTag(heatLoad > 0 ? 'equipment' : 'attic')}>
+        <group userData={thermalTag(side ?? 'attic')}>
           <AtticDucts lowSlope={lowSlope} heatLoad={heatLoad} />
         </group>
       )}

@@ -43,8 +43,8 @@ export function CondenserUnit({ load, burst }: CondenserUnitProps) {
         <MergedBoxes boxes={PAD} color={HOME_PALETTE.concrete} radius={0.02} receiveShadow />
         <MergedBoxes boxes={LINE_SET} color={HOME_PALETTE.felt} radius={0.02} />
       </group>
-      {/* Idle on a winter night or in the rain, it sits at the air around it; only cooling heats it. */}
-      <group ref={shake} userData={thermalTag(load > 0 ? 'equipment' : 'exterior')}>
+      {/* It reads above the outside air by its cooling load: idle on a winter night or in the rain, at the air itself. */}
+      <group ref={shake} userData={thermalTag('condenser')}>
         <FurniturePiece placement={CONDENSER_PLACEMENT} />
         <group position={[px, py, pz]} rotation={[0, rotationY, 0]}>
           <CondenserFan load={load} burst={burst} />

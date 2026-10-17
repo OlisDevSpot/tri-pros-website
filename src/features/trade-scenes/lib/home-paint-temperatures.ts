@@ -2,7 +2,7 @@ import type { HomePaintKey } from '@/features/trade-scenes/constants/home-therma
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { ThermalReadings, Weather } from '@/shared/modules/construction/core/types'
 
-import { EQUIPMENT_FULL_LOAD_RISE_F, RAIN_PRESET_SEASON, RESIDENT_F, SKY_F, SOAKED_DROP_F, SUNLIT_WALL_SOLAR_SHARE } from '@/features/trade-scenes/constants/home-temperatures'
+import { CONDENSER_FULL_LOAD_RISE_F, COOLING_FULL_LOAD_DROP_F, HEATING_FULL_LOAD_RISE_F, RAIN_PRESET_SEASON, RESIDENT_F, SKY_F, SOAKED_DROP_F, SUNLIT_WALL_SOLAR_SHARE } from '@/features/trade-scenes/constants/home-temperatures'
 import { CLIMATE_PRESETS, SOLAR_GAIN_F } from '@/shared/modules/construction/core/constants/climate-presets'
 
 interface HomePaintSources {
@@ -31,10 +31,13 @@ export function homePaintTemperatures({ readings, equipmentLoad, weather, climat
     interior: setpoint,
     exterior: outside,
     sunlit: outside + (weather === 'summer' ? SOLAR_GAIN_F * SUNLIT_WALL_SOLAR_SHARE : 0),
-    equipment: setpoint + EQUIPMENT_FULL_LOAD_RISE_F * equipmentLoad,
+    // The condenser stays tagged in every weather, so only a summer load runs it; the heating and cooling sides are tagged
+    // only in their own weather.
+    condenser: outside + CONDENSER_FULL_LOAD_RISE_F * (weather === 'summer' ? equipmentLoad : 0),
+    heating: setpoint + HEATING_FULL_LOAD_RISE_F * equipmentLoad,
+    cooling: setpoint - COOLING_FULL_LOAD_DROP_F * equipmentLoad,
     resident: RESIDENT_F,
     sky: SKY_F,
-    rain: soaked,
     leak: soaked,
     soaked,
   }

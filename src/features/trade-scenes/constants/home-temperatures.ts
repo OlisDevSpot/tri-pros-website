@@ -13,8 +13,15 @@ export const RAIN_PRESET_SEASON: Season = 'winter'
 // Working number, sourced before release: skin and clothes read near body heat through a thermal camera.
 export const RESIDENT_F = 98
 
-// Working number, sourced before release: how far above the room a unit running flat out reads.
-export const EQUIPMENT_FULL_LOAD_RISE_F = 30
+// Working number, sourced before release: how far above the outside air a condenser running flat out reads; it rejects the
+// house's heat, so it always reads above the air around it.
+export const CONDENSER_FULL_LOAD_RISE_F = 30
+
+// Working number, sourced before release: how far above the room a furnace, its ducts or a heating head read at full load.
+export const HEATING_FULL_LOAD_RISE_F = 30
+
+// Working number, sourced before release: how far below the room the ducts or a cooling head read at full load.
+export const COOLING_FULL_LOAD_DROP_F = 10
 
 // Working number, sourced before release: the share of the summer solar gain a sunlit stucco wall carries.
 export const SUNLIT_WALL_SOLAR_SHARE = 0.3
