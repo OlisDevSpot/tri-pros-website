@@ -101,6 +101,7 @@ export const LOOK_COPY = {
 export const SCENE_COPY = {
   label: 'The home, drawn from its profile',
   fallback: 'The 3D home cannot start on this device. The panel still tells the story.',
+  stillAlt: (weather: Weather) => `A still of the home in ${WEATHER_LABELS[weather].toLowerCase()} weather`,
   loading: 'Loading the home…',
   backToHome: 'Back to the home',
 } as const

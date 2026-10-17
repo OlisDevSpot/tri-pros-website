@@ -21,6 +21,7 @@ import { AssemblyKitHost } from '@/features/trade-scenes/ui/components/assembly-
 import { BackToHomeButton } from '@/features/trade-scenes/ui/components/back-to-home-button'
 import { HomeCameraRig } from '@/features/trade-scenes/ui/components/home-kit/home-camera-rig'
 import { HomeKit } from '@/features/trade-scenes/ui/components/home-kit/home-kit'
+import { HomeSceneFallback } from '@/features/trade-scenes/ui/components/home-scene-fallback'
 import { PartPins } from '@/features/trade-scenes/ui/components/panel/part-pins'
 import { ThermalLegend } from '@/features/trade-scenes/ui/components/panel/thermal-legend'
 import { ReadingPin } from '@/features/trade-scenes/ui/components/reading-pin'
@@ -79,7 +80,7 @@ export function HomeSceneCanvas() {
     <ScenePinsContext value={registry}>
       <SceneShell
         label={SCENE_COPY.label}
-        fallback={<p className="grid h-full place-items-center p-6 text-center text-sm text-muted-foreground">{SCENE_COPY.fallback}</p>}
+        fallback={<HomeSceneFallback weather={inputs.weather} renderReading={renderReading} />}
         lights={null}
         shadows
       >
