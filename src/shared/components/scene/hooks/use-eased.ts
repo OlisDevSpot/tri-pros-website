@@ -3,7 +3,7 @@
 import type { EasedValue } from '@/shared/components/scene/lib/damp-value'
 
 import { useFrame, useThree } from '@react-three/fiber'
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 
 import { useSceneMotion } from '@/shared/components/scene/contexts/scene-motion-context'
 import { dampValue, easeStepSeconds, isSettled } from '@/shared/components/scene/lib/damp-value'
@@ -11,7 +11,9 @@ import { dampValue, easeStepSeconds, isSettled } from '@/shared/components/scene
 // The scene renders on demand to spare the iPad's battery, so an easing value asks for frames until it
 // settles and then stops asking; at rest the canvas draws nothing.
 // `seed` starts each new ease from where the thing actually is, which differs from the last target once the user has moved it.
-export function useEased<T extends EasedValue>(target: T, apply: (value: T) => void, seed?: () => T): void {
+// The returned `stop` ends the current ease where it is, for a user who takes hold of the thing mid-glide; the next target
+// change starts a fresh one.
+export function useEased<T extends EasedValue>(target: T, apply: (value: T) => void, seed?: () => T): () => void {
   const { reducedMotion } = useSceneMotion()
   const invalidate = useThree(state => state.invalidate)
   const current = useRef<T>(target)
@@ -54,4 +56,9 @@ export function useEased<T extends EasedValue>(target: T, apply: (value: T) => v
     latestApply.current(next)
     state.invalidate()
   })
+
+  return useCallback(() => {
+    resting.current = true
+    settled.current = true
+  }, [])
 }

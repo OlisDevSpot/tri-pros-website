@@ -45,11 +45,12 @@ export function HomeEquipment({ hvacType, hvacComponents, lowSlope, weather, loa
   // Unknown draws as central, the common SoCal system; a furnace alone has no outdoor unit.
   const type = hvacType ?? 'central'
   const outdoorUnit = type === 'central' && hvacComponents !== 'furnace'
-  // The condenser cools; on a winter night the furnace or the unit's heater carries the load and glows with it.
-  const coolingLoad = weather === 'summer' ? load : 0
-  const heatLoad = weather === 'winter' ? load : 0
-  const running = weather !== 'rain' && load > EQUIPMENT_STRAIN.runningAbove ? weather : null
   const side = indoorSide(weather, hvacComponents)
+  // The condenser cools; on a winter night the furnace or the unit's heater carries the load and glows with it. A system with
+  // no side for this weather carries nothing, so an AC alone never glows heat and a furnace alone never cools.
+  const coolingLoad = side === 'cooling' ? load : 0
+  const heatLoad = side === 'heating' ? load : 0
+  const running = side !== null && load > EQUIPMENT_STRAIN.runningAbove ? (side === 'heating' ? 'winter' : 'summer') : null
 
   return (
     <group userData={thermalTag(side ?? 'interior')}>

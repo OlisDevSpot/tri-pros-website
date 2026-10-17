@@ -80,9 +80,9 @@ export function KitPart({ partId, peelOffset, peel, dimmed, drop, pin, onTap, ch
     }
   })
 
-  // A faded part lets the tap fall through to the solid one behind it.
+  // A tap on a dimmed part moves the emphasis to it, as a rep pointing at it expects; the frame lets the tap fall through.
   const handleClick = (event: ThreeEvent<MouseEvent>) => {
-    if (partId === null || dimmed || event.delta > KIT_MOTION.tapSlopPx) {
+    if (partId === null || event.delta > KIT_MOTION.tapSlopPx) {
       return
     }
     event.stopPropagation()

@@ -3,6 +3,7 @@
 import type { HomeAnchorId, ReadingId } from '@/features/trade-scenes/constants/home-anchors'
 import type { HomeKitInputs, TradeSceneInputs } from '@/features/trade-scenes/types'
 
+import { useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 
 import { ASSEMBLY_KITS } from '@/features/trade-scenes/constants/assembly-kits'
@@ -43,7 +44,10 @@ export function HomeSceneCanvas() {
   const inputs = useSceneInputs(useShallow(selectHomeKitInputs))
   const zoom = useSceneInputs((state: TradeSceneInputs) => state.zoom)
   const thermal = useSceneInputs((state: TradeSceneInputs) => state.thermalCamera)
-  const burstKey = useSceneInputs(sceneBurstKey)
+  const inputKey = useSceneInputs(sceneBurstKey)
+  // A touch on the canvas wakes a home that went still, so a rep who reaches for it mid-story sees it live again.
+  const [touches, setTouches] = useState(0)
+  const burstKey = `${inputKey}|${touches}`
   const store = useSceneInputsApi<TradeSceneInputs>()
 
   const kit = zoom !== null ? ASSEMBLY_KITS[zoom] : undefined
@@ -83,6 +87,7 @@ export function HomeSceneCanvas() {
         fallback={<HomeSceneFallback weather={inputs.weather} renderReading={renderReading} />}
         lights={null}
         shadows
+        onPointerDown={() => setTouches(count => count + 1)}
       >
         <HomeCameraRig zoomFraming={zoomFraming} partFocus={partFocus} />
         <HomeKit targets={targets} inputs={inputs} burstKey={burstKey} ghosted={zoom !== null} thermal={thermal} onAnchorTap={zoomInto} />

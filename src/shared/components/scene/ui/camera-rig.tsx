@@ -24,11 +24,11 @@ export function CameraRig({ framing, orbit }: CameraRigProps) {
 
   // Each eased value stops writing once settled, so the user's orbit is theirs until the framing changes again; the
   // seeds start a glide from the live camera so it never snaps back to the previous framing first.
-  useEased(framing.position, (value) => {
+  const stopPosition = useEased(framing.position, (value) => {
     camera.position.set(value[0], value[1], value[2])
     controls.current?.update()
   }, () => [camera.position.x, camera.position.y, camera.position.z])
-  useEased(framing.target, (value) => {
+  const stopTarget = useEased(framing.target, (value) => {
     controls.current?.target.set(value[0], value[1], value[2])
     controls.current?.update()
   }, () => {
@@ -49,6 +49,12 @@ export function CameraRig({ framing, orbit }: CameraRigProps) {
       minDistance={orbit.minDistance}
       maxDistance={orbit.maxDistance}
       maxPolarAngle={orbit.maxPolarAngle}
+      // A drag mid-glide is the user taking the camera; the glide would otherwise pull it back. The fov ease keeps going, since
+      // the drag never sets the fov.
+      onStart={() => {
+        stopPosition()
+        stopTarget()
+      }}
     />
   )
 }

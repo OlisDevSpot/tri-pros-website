@@ -23,10 +23,11 @@ interface SceneShellProps {
   // A scene with its own sky lights itself (a winter evening cannot share the studio key light).
   lights?: ReactNode
   shadows?: boolean
+  onPointerDown?: () => void
   children: ReactNode
 }
 
-export function SceneShell({ label, fallback, renderer = 'webgl', bloom = false, camera = SCENE_DEFAULT_CAMERA, lights = <SceneLights />, shadows = false, children }: SceneShellProps) {
+export function SceneShell({ label, fallback, renderer = 'webgl', bloom = false, camera = SCENE_DEFAULT_CAMERA, lights = <SceneLights />, shadows = false, onPointerDown, children }: SceneShellProps) {
   const reducedMotion = useReducedMotion() ?? false
   const [lost, setLost] = useState(false)
   const motion = useMemo(() => ({ reducedMotion }), [reducedMotion])
@@ -47,6 +48,8 @@ export function SceneShell({ label, fallback, renderer = 'webgl', bloom = false,
         fallback={fallback}
         aria-label={label}
         role="img"
+        // Capture, so a control that handles the press itself (the orbit drag, a tapped part) still reports it.
+        onPointerDownCapture={onPointerDown}
         onCreated={({ gl }) => {
           gl.domElement.addEventListener('webglcontextlost', () => setLost(true), { once: true })
         }}

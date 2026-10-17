@@ -463,6 +463,25 @@ for (const [name, home, scope] of [['tear-off', existing, TEAR_OFF], ['overlay',
 const redecked = rainOn(existing, [REDECK])
 assert.ok(redecked.reachesInside > 0 && redecked.soaked.deck === undefined, 'a new deck under worn shingles does not rot, and the rain still gets in')
 
+// No proposed build, however partial, lets more rain inside than the home lets in today: every subset of the roof-attic scopes, with and without the cool roof.
+const roofAtticScopeIds = Object.entries(SCOPE_INSTALLS).flatMap(([scopeId, entry]) => entry?.assembly === 'roof-attic' ? [scopeId] : [])
+const scopeSets = Array.from({ length: 2 ** roofAtticScopeIds.length }, (_, mask) => roofAtticScopeIds.filter((_, bit) => (mask >> bit) & 1))
+let rainBuildsChecked = 0
+for (const roofType of [...roofTypes, null]) {
+  for (const yearBuilt of [...yearBuiltRanges, null]) {
+    const home = inferRoofAtticExistingConditions(profile({ roofType, yearBuilt }))
+    const today = relativeWaterFlow(resolveAssembly(roofAttic, { existing: home, proposedScopeIds: [], view: 'existing' }), 'rain').reachesInside
+    for (const proposedScopeIds of scopeSets) {
+      for (const addOns of [[], ['cool-roof']] as const) {
+        const proposed = relativeWaterFlow(resolveAssembly(roofAttic, { existing: home, proposedScopeIds, view: 'proposed', addOns }), 'rain').reachesInside
+        assert.ok(proposed <= today, `${roofType}/${yearBuilt} with ${proposedScopeIds.join(',') || 'nothing'}${addOns.length ? ' + cool roof' : ''}: rain reaches inside ${proposed}, more than today's ${today}`)
+        rainBuildsChecked++
+      }
+    }
+  }
+}
+console.log(`rain: ${rainBuildsChecked} proposed builds never leak more than today`)
+
 // The readings grid in °F (roof surface / attic air / ceiling surface). Insulation is unknown, so the era decides it.
 const degrees = (value: number | null) => value === null ? '-' : value.toFixed(0)
 console.log(`${'roof type'.padEnd(10)} ${'era'.padEnd(10)} ${'view'.padEnd(21)} | ${SEASONS.flatMap(season => CLIMATES.map(climate => `${climate} ${season}`.padEnd(14))).join(' | ')}`)
