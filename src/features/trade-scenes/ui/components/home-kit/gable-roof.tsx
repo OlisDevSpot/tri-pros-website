@@ -7,6 +7,8 @@ import { ExtrudeGeometry, Shape } from 'three'
 
 import { COVERING_BASE, DOWNSPOUTS, HOUSE, RAFTER_ORIGIN_Y, RIDGE_Y, ROOF_HALF_LENGTH, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { COVERING_COLORS, HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
+import { facesSummerSun } from '@/features/trade-scenes/lib/faces-summer-sun'
+import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
 import { RoofSlope } from '@/features/trade-scenes/ui/components/home-kit/roof-slope'
 import { useOwnedGeometry } from '@/shared/components/scene/hooks/use-owned-geometry'
@@ -24,6 +26,9 @@ const { halfLength: L, halfDepth: D, wallThickness: T, pitch } = HOUSE
 const EAVE_Y = RAFTER_ORIGIN_Y - HOUSE.eaveOverhang * Math.tan(pitch)
 const GUTTER = { size: 0.13, out: D + HOUSE.eaveOverhang + 0.07, y: EAVE_Y - 0.05 }
 const DOWNSPOUT = DOWNSPOUTS.pitched.size
+// The gable triangles carry on the stucco of the end walls below them, so they warm with them in the sun.
+const LEFT_GABLE_ZONE = facesSummerSun(-1, 0) ? 'sunlit' : 'exterior'
+const RIGHT_GABLE_ZONE = facesSummerSun(1, 0) ? 'sunlit' : 'exterior'
 
 // The triangle of stucco under each rake, from the wall top up to the underside of the deck.
 function gableGeometry(): ExtrudeGeometry {
@@ -60,18 +65,28 @@ export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeV
 
   return (
     <group>
-      <mesh geometry={gable} position={[-L, 0, 0]} castShadow receiveShadow>
-        <meshStandardMaterial color={HOME_PALETTE.stucco} roughness={0.92} />
-      </mesh>
-      <mesh geometry={gable} position={[L - T, 0, 0]} castShadow receiveShadow>
-        <meshStandardMaterial color={HOME_PALETTE.stucco} roughness={0.92} />
-      </mesh>
+      <group userData={thermalTag(LEFT_GABLE_ZONE)}>
+        <mesh geometry={gable} position={[-L, 0, 0]} castShadow receiveShadow>
+          <meshStandardMaterial color={HOME_PALETTE.stucco} roughness={0.92} />
+        </mesh>
+      </group>
+      <group userData={thermalTag(RIGHT_GABLE_ZONE)}>
+        <mesh geometry={gable} position={[L - T, 0, 0]} castShadow receiveShadow>
+          <meshStandardMaterial color={HOME_PALETTE.stucco} roughness={0.92} />
+        </mesh>
+      </group>
 
       <RoofSlope face="back" zFrom={-ROOF_HALF_LENGTH} zTo={ROOF_HALF_LENGTH} trimmedEnds={['from', 'to']} covering={covering} deck={deck} underlayment={underlayment} radiantBarrier={radiantBarrier} />
       <RoofSlope face="front" zFrom={HOUSE.cutX} zTo={ROOF_HALF_LENGTH} trimmedEnds={['to']} covering={covering} deck={deck} underlayment={underlayment} radiantBarrier={radiantBarrier} />
 
-      <MergedBoxes boxes={ridge} color={vented ? HOME_PALETTE.ridgeVent : coveringColour} radius={0.025} roughness={0.85} />
-      {gutters.length > 0 && <MergedBoxes boxes={gutters} color={gutter.worn ? HOME_PALETTE.gutterWorn : HOME_PALETTE.gutter} radius={0.03} roughness={0.55} castShadow />}
+      <group userData={thermalTag(null, vented ? 'ridge-vent' : 'covering')}>
+        <MergedBoxes boxes={ridge} color={vented ? HOME_PALETTE.ridgeVent : coveringColour} radius={0.025} roughness={0.85} />
+      </group>
+      {gutters.length > 0 && (
+        <group userData={thermalTag(null, 'gutter')}>
+          <MergedBoxes boxes={gutters} color={gutter.worn ? HOME_PALETTE.gutterWorn : HOME_PALETTE.gutter} radius={0.03} roughness={0.55} castShadow />
+        </group>
+      )}
     </group>
   )
 }

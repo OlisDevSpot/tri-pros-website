@@ -7,17 +7,21 @@ import { useShallow } from 'zustand/react/shallow'
 
 import { ASSEMBLY_KITS } from '@/features/trade-scenes/constants/assembly-kits'
 import { HOME_ANCHORS } from '@/features/trade-scenes/constants/home-anchors'
-import { ANCHOR_PIN_LABELS, SCENE_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
+import { ANCHOR_PIN_LABELS, READING_COPY, SCENE_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_PRIMARY_ASSEMBLY } from '@/features/trade-scenes/constants/scene-controls'
 import { useSceneTargets } from '@/features/trade-scenes/hooks/use-scene-targets'
 import { anchorFromPinId } from '@/features/trade-scenes/lib/anchor-pin-id'
 import { assemblyAtAnchor } from '@/features/trade-scenes/lib/assembly-at-anchor'
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
+import { readingFromPinId } from '@/features/trade-scenes/lib/reading-pin-id'
+import { readingValue } from '@/features/trade-scenes/lib/reading-value'
 import { sceneBurstKey } from '@/features/trade-scenes/lib/scene-burst-key'
 import { AnchorPin } from '@/features/trade-scenes/ui/components/anchor-pin'
 import { BackToHomeButton } from '@/features/trade-scenes/ui/components/back-to-home-button'
 import { HomeCameraRig } from '@/features/trade-scenes/ui/components/home-kit/home-camera-rig'
 import { HomeKit } from '@/features/trade-scenes/ui/components/home-kit/home-kit'
+import { ThermalLegend } from '@/features/trade-scenes/ui/components/panel/thermal-legend'
+import { ReadingPin } from '@/features/trade-scenes/ui/components/reading-pin'
 import { useSceneInputs, useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inputs-context'
 import { ScenePinsContext } from '@/shared/components/scene/contexts/scene-pins-context'
 import { useScenePinRegistry } from '@/shared/components/scene/hooks/use-scene-pin-registry'
@@ -25,7 +29,7 @@ import { ScenePins } from '@/shared/components/scene/ui/scene-pins'
 import { ScenePinsProjector } from '@/shared/components/scene/ui/scene-pins-projector'
 import { SceneShell } from '@/shared/components/scene/ui/scene-shell'
 
-// Only what the house draws from; a peel drag or a thermal toggle must not redraw it.
+// Only what the house draws from; a peel drag must not redraw it. The thermal camera is its own one-off prop.
 function selectHomeKitInputs(state: TradeSceneInputs): HomeKitInputs {
   return { property: state.property, weather: state.weather, climate: state.climate }
 }
@@ -35,12 +39,14 @@ export function HomeSceneCanvas() {
   const targets = useSceneTargets()
   const inputs = useSceneInputs(useShallow(selectHomeKitInputs))
   const zoom = useSceneInputs((state: TradeSceneInputs) => state.zoom)
+  const thermal = useSceneInputs((state: TradeSceneInputs) => state.thermalCamera)
   const burstKey = useSceneInputs(sceneBurstKey)
   const store = useSceneInputsApi<TradeSceneInputs>()
 
   const kit = zoom !== null ? ASSEMBLY_KITS[zoom] : undefined
+  const form = homeRoofForm(targets.assemblies[HOME_PRIMARY_ASSEMBLY]?.form)
   // The glide aims where the pin sits, so a flat roof's zoom lands on the membrane, not on a gable that is not there.
-  const anchors = HOME_ANCHORS[homeRoofForm(targets.assemblies[HOME_PRIMARY_ASSEMBLY]?.form)]
+  const anchors = HOME_ANCHORS[form]
   const zoomFraming = kit ? anchors[kit.anchor].framing : null
 
   const zoomInto = (anchor: HomeAnchorId) => {
@@ -59,18 +65,28 @@ export function HomeSceneCanvas() {
         shadows
       >
         <HomeCameraRig zoomFraming={zoomFraming} />
-        <HomeKit targets={targets} inputs={inputs} burstKey={burstKey} ghosted={zoom !== null} onAnchorTap={zoomInto} />
+        <HomeKit targets={targets} inputs={inputs} burstKey={burstKey} ghosted={zoom !== null} thermal={thermal} onAnchorTap={zoomInto} />
         <ScenePinsProjector />
       </SceneShell>
 
       <ScenePins
-        visible={id => zoom === null && anchorFromPinId(id) !== null}
+        visible={id => zoom === null && (anchorFromPinId(id) !== null || readingFromPinId(id) !== null)}
         render={(id) => {
+          const reading = readingFromPinId(id)
+          if (reading) {
+            const value = targets.readings && readingValue(targets.readings, reading)
+            // Readings exist only for a summer afternoon or a winter night, the two cases the disclosure covers.
+            return value !== null && inputs.weather !== 'rain'
+              ? <ReadingPin label={READING_COPY.labels[form][reading]} value={value} disclosure={READING_COPY.disclosure(inputs.climate, inputs.weather)} />
+              : null
+          }
           const anchor = anchorFromPinId(id)
           const label = anchor && ANCHOR_PIN_LABELS[anchor]
           return anchor && label ? <AnchorPin label={label} onSelect={() => zoomInto(anchor)} /> : null
         }}
       />
+
+      {thermal && <ThermalLegend />}
 
       {zoom !== null && (
         <div className="absolute top-4 left-4">

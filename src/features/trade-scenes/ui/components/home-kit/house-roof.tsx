@@ -4,6 +4,7 @@ import type { ThreeEvent } from '@react-three/fiber'
 import type { ResolvedPart } from '@/shared/modules/construction/core/types'
 
 import { partState } from '@/features/trade-scenes/lib/part-state'
+import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { AtticFloor } from '@/features/trade-scenes/ui/components/home-kit/attic-floor'
 import { GableRoof } from '@/features/trade-scenes/ui/components/home-kit/gable-roof'
 import { LowSlopeRoof } from '@/features/trade-scenes/ui/components/home-kit/low-slope-roof'
@@ -35,7 +36,7 @@ export function HouseRoof({ form, parts, tappable, onTap }: HouseRoofProps) {
   }
 
   return (
-    <group onClick={handleClick}>
+    <group onClick={handleClick} userData={thermalTag('roof')}>
       <AtticFloor lowSlope={lowSlope} insulation={partState(parts, 'attic-insulation')} />
       {lowSlope
         ? <LowSlopeRoof covering={covering} deck={deck} gutter={gutter} />

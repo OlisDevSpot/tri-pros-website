@@ -4,10 +4,16 @@ export const THERMAL_VERTEX_SHADER = /* glsl */ `
   void main() {
     vLocal = position;
     vec4 local = vec4(position, 1.0);
+    vec3 objectNormal = normal;
     #ifdef USE_INSTANCING
       local = instanceMatrix * local;
+      // A piece stretched along one axis would tilt its normals the wrong way under the plain matrix; three's own
+      // instancing divides out each axis's squared scale first, so the shading matches the lit material it replaces.
+      mat3 instanceBasis = mat3(instanceMatrix);
+      objectNormal /= vec3(dot(instanceBasis[0], instanceBasis[0]), dot(instanceBasis[1], instanceBasis[1]), dot(instanceBasis[2], instanceBasis[2]));
+      objectNormal = instanceBasis * objectNormal;
     #endif
-    vNormalView = normalize(normalMatrix * normal);
+    vNormalView = normalize(normalMatrix * objectNormal);
     gl_Position = projectionMatrix * modelViewMatrix * local;
   }
 `

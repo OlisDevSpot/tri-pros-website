@@ -4,6 +4,7 @@ import type { BoxSpec, HouseWall, RoomSpan } from '@/features/trade-scenes/types
 
 import { HOUSE, HOUSE_WALLS, PARTITION_DOOR, PARTITIONS_X, ROOMS, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
+import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { wallBoxes } from '@/features/trade-scenes/lib/wall-boxes'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
 import { RoomFurnishings } from '@/features/trade-scenes/ui/components/home-kit/room-furnishings'
@@ -57,13 +58,15 @@ const CEILING: BoxSpec[] = [{ size: [L * 2 - T * 2, ceilingThickness, CEILING_DE
 // A living room, a kitchen and one bedroom, open toward the camera.
 export function Rooms({ roomLight }: RoomsProps) {
   return (
-    <group>
+    <group userData={thermalTag('interior')}>
       <MergedBoxes boxes={WOOD_FLOORS} color={ROOMS.living.floor} roughness={0.8} />
       <MergedBoxes boxes={TILE_FLOORS} color={ROOMS.kitchen.floor} roughness={0.7} />
       <MergedBoxes boxes={PAINT.bedroom} color={ROOMS.bedroom.paint} radius={0.008} />
       <MergedBoxes boxes={PAINT.living} color={ROOMS.living.paint} radius={0.008} />
       <MergedBoxes boxes={PAINT.kitchen} color={ROOMS.kitchen.paint} radius={0.008} />
-      <MergedBoxes boxes={CEILING} color={HOME_PALETTE.ceiling} />
+      <group userData={thermalTag('ceiling', 'ceiling')}>
+        <MergedBoxes boxes={CEILING} color={HOME_PALETTE.ceiling} />
+      </group>
       <RoomFurnishings roomLight={roomLight} />
     </group>
   )

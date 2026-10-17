@@ -1,0 +1,29 @@
+import type { Season } from '@/shared/modules/construction/core/types'
+
+import { THERMAL_PALETTES } from '@/shared/components/scene/constants/thermal-palettes'
+import { THERMAL_SCALE_F } from '@/shared/modules/construction/core/constants/climate-presets'
+
+// A real thermal camera keeps one palette whatever the weather, so a colour means the same °F in every view.
+export const HOME_THERMAL_PALETTE = THERMAL_PALETTES.ironbow.summer
+
+// Southern California rain falls in the heating season, and the readings' presets only cover a summer afternoon and a
+// winter night, so a storm paints against the winter air and thermostat.
+export const RAIN_PRESET_SEASON: Season = 'winter'
+
+// Working number, sourced before release: skin and clothes read near body heat through a thermal camera.
+export const RESIDENT_F = 98
+
+// Working number, sourced before release: how far above the room a unit running flat out reads.
+export const EQUIPMENT_FULL_LOAD_RISE_F = 30
+
+// Working number, sourced before release: the share of the summer solar gain a sunlit stucco wall carries.
+export const SUNLIT_WALL_SOLAR_SHARE = 0.3
+
+// Working number, sourced before release: evaporation holds a soaked surface this far below the air around it.
+export const SOAKED_DROP_F = 5
+
+// Working number, sourced before release: an open sky reads colder than anything on the ground, so it sits on the scale's floor.
+export const SKY_F = THERMAL_SCALE_F.min
+
+// Every 40 °F on the fixed scale: few enough to read at a glance from across a table.
+export const THERMAL_LEGEND_TICKS = 5

@@ -7,7 +7,9 @@ import { CONDENSER_PLACEMENT } from '@/features/trade-scenes/constants/home-furn
 import { EQUIPMENT, HOUSE } from '@/features/trade-scenes/constants/home-geometry'
 import { CONDENSER_SHIMMER_POSITION } from '@/features/trade-scenes/constants/home-life'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
+import { OWN_PAINT } from '@/features/trade-scenes/constants/home-thermal-zones'
 import { useStrainShake } from '@/features/trade-scenes/hooks/use-strain-shake'
+import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { CondenserFan } from '@/features/trade-scenes/ui/components/home-kit/condenser-fan'
 import { FurniturePiece } from '@/features/trade-scenes/ui/components/home-kit/furniture-piece'
 import { HeatShimmer } from '@/features/trade-scenes/ui/components/home-kit/heat-shimmer'
@@ -37,15 +39,21 @@ export function CondenserUnit({ load, burst }: CondenserUnitProps) {
   const shake = useStrainShake(load, burst)
   return (
     <group>
-      <MergedBoxes boxes={PAD} color={HOME_PALETTE.concrete} radius={0.02} receiveShadow />
-      <MergedBoxes boxes={LINE_SET} color={HOME_PALETTE.felt} radius={0.02} />
-      <group ref={shake}>
+      <group userData={thermalTag('exterior')}>
+        <MergedBoxes boxes={PAD} color={HOME_PALETTE.concrete} radius={0.02} receiveShadow />
+        <MergedBoxes boxes={LINE_SET} color={HOME_PALETTE.felt} radius={0.02} />
+      </group>
+      {/* Idle on a winter night or in the rain, it sits at the air around it; only cooling heats it. */}
+      <group ref={shake} userData={thermalTag(load > 0 ? 'equipment' : 'exterior')}>
         <FurniturePiece placement={CONDENSER_PLACEMENT} />
         <group position={[px, py, pz]} rotation={[0, rotationY, 0]}>
           <CondenserFan load={load} burst={burst} />
         </group>
       </group>
-      <HeatShimmer position={CONDENSER_SHIMMER_POSITION} load={load} burst={burst} />
+      {/* Additive haze dimmed by its own colour: painted solid it would hang over the unit as a hot square. */}
+      <group userData={thermalTag(OWN_PAINT)}>
+        <HeatShimmer position={CONDENSER_SHIMMER_POSITION} load={load} burst={burst} />
+      </group>
     </group>
   )
 }

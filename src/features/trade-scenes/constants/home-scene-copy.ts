@@ -1,9 +1,10 @@
-import type { HomeAnchorId } from '@/features/trade-scenes/constants/home-anchors'
+import type { HomeAnchorId, HomeRoofForm, ReadingId } from '@/features/trade-scenes/constants/home-anchors'
 import type { TradeSceneInputs } from '@/features/trade-scenes/types'
 import type { CustomerAgeGroup, HouseholdType, YearBuiltRange } from '@/shared/constants/enums/customers'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
+import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { FoundationType, HVACComponent, HVACType, InsulationLevel, RoofType, WindowsType } from '@/shared/modules/construction/core/constants/enums'
-import type { Basis, Weather } from '@/shared/modules/construction/core/types'
+import type { Basis, Season, Weather } from '@/shared/modules/construction/core/types'
 
 export const ERA_PHRASE = {
   'Pre-1950': 'before 1950',
@@ -106,3 +107,18 @@ export const SCENE_COPY = {
 export const ANCHOR_PIN_LABELS: Partial<Record<HomeAnchorId, string>> = {
   roof: 'Inside the roof',
 }
+
+const READING_CLIMATE_PHRASE = { coastal: 'coastal', inland: 'inland' } as const satisfies Record<Climate, string>
+const READING_SEASON_PHRASE = { summer: 'summer afternoon', winter: 'winter night' } as const satisfies Record<Season, string>
+
+// Placeholder until the disclosure sign-off. Every reading is an estimate: the asterisk always opens this.
+export const READING_COPY = {
+  labels: {
+    'pitched': { roof: 'Roof', attic: 'Attic', ceiling: 'Ceiling' },
+    // A flat roof has no attic, only the joists' depth between the deck and the ceiling.
+    'low-slope': { roof: 'Roof', attic: 'Joist space', ceiling: 'Ceiling' },
+  } satisfies Record<HomeRoofForm, Record<ReadingId, string>>,
+  unit: '°F',
+  disclosureTrigger: 'How this temperature is estimated',
+  disclosure: (climate: Climate, season: Season) => `Estimate for a typical ${READING_CLIMATE_PHRASE[climate]} ${READING_SEASON_PHRASE[season]}. Real temperatures vary.`,
+} as const

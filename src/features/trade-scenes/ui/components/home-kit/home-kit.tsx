@@ -6,23 +6,28 @@ import type { HomeKitInputs, SceneTargets } from '@/features/trade-scenes/types'
 import type { ResolvedPart } from '@/shared/modules/construction/core/types'
 
 import { useFrame } from '@react-three/fiber'
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 
 import { HOME_GHOST_OPACITY, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
+import { RAIN_PRESET_SEASON } from '@/features/trade-scenes/constants/home-temperatures'
 import { HOME_PRIMARY_ASSEMBLY } from '@/features/trade-scenes/constants/scene-controls'
 import { WEATHER_SKIES } from '@/features/trade-scenes/constants/weather-skies'
 import { applyGhost } from '@/features/trade-scenes/lib/apply-ghost'
+import { homePaintTemperatures } from '@/features/trade-scenes/lib/home-paint-temperatures'
 import { laidInsulationDepth } from '@/features/trade-scenes/lib/laid-insulation-depth'
 import { partState } from '@/features/trade-scenes/lib/part-state'
 import { residentAct } from '@/features/trade-scenes/lib/resident-act'
+import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { CeilingLeak } from '@/features/trade-scenes/ui/components/home-kit/ceiling-leak'
 import { ComfortProps } from '@/features/trade-scenes/ui/components/home-kit/comfort-props'
 import { Foundation } from '@/features/trade-scenes/ui/components/home-kit/foundation'
 import { HomeAnchorsLayer } from '@/features/trade-scenes/ui/components/home-kit/home-anchors-layer'
 import { HomeEquipment } from '@/features/trade-scenes/ui/components/home-kit/home-equipment'
 import { HomeRain } from '@/features/trade-scenes/ui/components/home-kit/home-rain'
+import { HomeThermalPaint } from '@/features/trade-scenes/ui/components/home-kit/home-thermal-paint'
 import { HouseRoof } from '@/features/trade-scenes/ui/components/home-kit/house-roof'
 import { HouseShell } from '@/features/trade-scenes/ui/components/home-kit/house-shell'
+import { ReadingLabels } from '@/features/trade-scenes/ui/components/home-kit/reading-labels'
 import { Residents } from '@/features/trade-scenes/ui/components/home-kit/residents'
 import { Rooms } from '@/features/trade-scenes/ui/components/home-kit/rooms'
 import { WeatherSky } from '@/features/trade-scenes/ui/components/home-kit/weather-sky'
@@ -37,13 +42,14 @@ interface HomeKitProps {
   // Changes whenever the home has something new to live through; each change wakes it for one burst.
   burstKey: string
   ghosted: boolean
+  thermal: boolean
   onAnchorTap: (anchor: HomeAnchorId) => void
 }
 
 const NO_PARTS: readonly ResolvedPart[] = []
 
 // The whole home, drawn once from the profile and the resolved roof: every trade's assembly kit sits at one of its anchors.
-export function HomeKit({ targets, inputs, burstKey, ghosted, onAnchorTap }: HomeKitProps) {
+export function HomeKit({ targets, inputs, burstKey, ghosted, thermal, onAnchorTap }: HomeKitProps) {
   const house = useRef<Group>(null)
   const ghost = useRef(1)
   const burst = useSceneBurst(burstKey)
@@ -60,6 +66,13 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, onAnchorTap }: Hom
       applyGhost(house.current, ghost.current)
     }
   })
+  // The thermal camera swaps materials in and out under the ghost: whichever it hands the meshes takes the ghost's current
+  // fade at once, including originals put back after the fade has moved on without them.
+  useEffect(() => {
+    if (house.current) {
+      applyGhost(house.current, ghost.current)
+    }
+  }, [thermal])
 
   const roof = targets.assemblies[HOME_PRIMARY_ASSEMBLY]
   const parts = roof?.parts ?? NO_PARTS
@@ -67,16 +80,18 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, onAnchorTap }: Hom
   const lowSlope = form === 'low-slope'
   const { weather, climate, property } = inputs
   const sky = WEATHER_SKIES[weather]
-  // Southern California rain falls in the heating season, so the thermostat holds its winter setting through a storm.
-  const setpoint = CLIMATE_PRESETS[climate][weather === 'rain' ? 'winter' : weather].setpoint
+  const setpoint = CLIMATE_PRESETS[climate][weather === 'rain' ? RAIN_PRESET_SEASON : weather].setpoint
   const leaking = targets.leak.reachesInside > 0
   const act = residentAct(weather, targets.comfort, targets.leak.reachesInside)
 
   return (
     <>
       <WeatherSky weather={weather} />
-      <Yard ground={sky.ground} />
-      <group ref={house}>
+      <group userData={thermalTag('exterior')}>
+        <Yard ground={sky.ground} />
+      </group>
+      {/* Outside air is the thermal camera's reading for any part of the house no group below names otherwise. */}
+      <group ref={house} userData={thermalTag('exterior')}>
         <Foundation foundationType={property.foundationType} />
         <HouseShell foundationType={property.foundationType} windowsType={property.windowsType} windowGlow={sky.windowGlow} />
         <Rooms roomLight={sky.roomLight} />
@@ -91,19 +106,34 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, onAnchorTap }: Hom
           setpoint={setpoint}
           burst={burst}
         />
-        <Residents residents={targets.residents} act={act} burst={burst} />
-        <ComfortProps fanning={weather === 'summer' && targets.comfort === 'strained'} burst={burst} />
+        <Residents residents={targets.residents} act={act} burst={burst} thermal={thermal} />
+        <group userData={thermalTag('interior')}>
+          <ComfortProps fanning={weather === 'summer' && targets.comfort === 'strained'} burst={burst} />
+        </group>
         {leaking && (
-          <CeilingLeak
-            reachesInside={targets.leak.reachesInside}
-            topY={WALL_TOP_Y + laidInsulationDepth(partState(parts, 'attic-insulation').material, lowSlope)}
-            burst={burst}
-          />
+          <group userData={thermalTag('leak')}>
+            <CeilingLeak
+              reachesInside={targets.leak.reachesInside}
+              topY={WALL_TOP_Y + laidInsulationDepth(partState(parts, 'attic-insulation').material, lowSlope)}
+              burst={burst}
+            />
+          </group>
         )}
       </group>
       {/* Rain around a zoomed assembly kit would fall through the kit's own sky. */}
-      {weather === 'rain' && !ghosted && <HomeRain running={burst.running} gutters={partState(parts, 'gutter').material !== null} lowSlope={lowSlope} />}
+      {weather === 'rain' && !ghosted && (
+        <group userData={thermalTag('rain')}>
+          <HomeRain running={burst.running} gutters={partState(parts, 'gutter').material !== null} lowSlope={lowSlope} />
+        </group>
+      )}
       <HomeAnchorsLayer form={form} />
+      {thermal && (
+        <HomeThermalPaint
+          temperatures={homePaintTemperatures({ readings: targets.readings, equipmentLoad: targets.equipmentLoad, weather, climate })}
+          soakedPartIds={targets.leak.soakedPartIds}
+        />
+      )}
+      {thermal && targets.readings !== null && <ReadingLabels form={form} readings={targets.readings} />}
     </>
   )
 }

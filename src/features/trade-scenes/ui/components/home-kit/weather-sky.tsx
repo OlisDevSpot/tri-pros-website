@@ -8,6 +8,7 @@ import { BackSide } from 'three'
 
 import { BOUNCE_POSITION, WEATHER_SKIES } from '@/features/trade-scenes/constants/weather-skies'
 import { createSkyTexture } from '@/features/trade-scenes/lib/create-sky-texture'
+import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 
 interface WeatherSkyProps {
   weather: Weather
@@ -24,10 +25,13 @@ export function WeatherSky({ weather }: WeatherSkyProps) {
 
   return (
     <>
-      <mesh>
-        <sphereGeometry args={[DOME_RADIUS, 32, 16]} />
-        <meshBasicMaterial map={texture} side={BackSide} fog={false} depthWrite={false} toneMapped={false} />
-      </mesh>
+      {/* A group of its own carries the tag: the fog beside it must attach to the scene, so nothing here wraps the whole sky. */}
+      <group userData={thermalTag('sky')}>
+        <mesh>
+          <sphereGeometry args={[DOME_RADIUS, 32, 16]} />
+          <meshBasicMaterial map={texture} side={BackSide} fog={false} depthWrite={false} toneMapped={false} />
+        </mesh>
+      </group>
       <fog attach="fog" args={[sky.sky.horizon, sky.fog.near, sky.fog.far]} color={sky.sky.horizon} near={sky.fog.near} far={sky.fog.far} />
 
       <hemisphereLight color={sky.fill.sky} groundColor={sky.fill.ground} intensity={sky.fill.intensity} />

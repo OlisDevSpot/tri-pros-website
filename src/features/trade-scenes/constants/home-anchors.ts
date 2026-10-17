@@ -1,6 +1,6 @@
 import type { CameraFraming } from '@/shared/components/scene/types'
 
-import { COVERING_BASE, HOUSE, LOW_SLOPE_ROOF_Y, RAFTER_ORIGIN_Y, SLOPE_LENGTH, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
+import { COVERING_BASE, HOUSE, LOW_SLOPE, LOW_SLOPE_ROOF_Y, RAFTER_ORIGIN_Y, RIDGE_Y, SLOPE_LENGTH, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 
 export const HOME_ANCHOR_IDS = ['roof', 'attic', 'exterior-wall', 'yard', 'under-floor'] as const
 export type HomeAnchorId = typeof HOME_ANCHOR_IDS[number]
@@ -55,5 +55,31 @@ export const HOME_ANCHORS: Record<HomeRoofForm, Record<HomeAnchorId, HomeAnchor>
   'low-slope': {
     roof: roofAnchor([HOUSE.cutX, LOW_SLOPE_ROOF_Y, HOUSE.halfDepth / 2]),
     ...SHARED_ANCHORS,
+  },
+}
+
+// The thermal camera's three readings, in the order a homeowner follows the heat: the roof, the space under it, the ceiling.
+export const READING_IDS = ['roof', 'attic', 'ceiling'] as const
+export type ReadingId = typeof READING_IDS[number]
+
+// Every label is a DOM pin centred on its point, and the roof's own pin sits mid-roof at the cut, so from the corner-on
+// views each reading needs its own patch of screen: the roof reading floats just over the ridge (a flat roof's at its back
+// edge, the part furthest up the screen), the attic over the living room, the ceiling at its cut edge in the bedroom.
+const ROOF_READING_X = 4.8
+const OVER_RIDGE = 0.3
+// The thin joist space reads lower on screen than an attic, so its label sits left of the roof's pin.
+const FLAT_JOIST_READING_X = -0.9
+const CEILING_READING: [number, number, number] = [-4.6, WALL_TOP_Y - HOUSE.ceilingThickness - 0.05, HOUSE.atticFrontZ]
+
+export const READING_ANCHORS: Record<HomeRoofForm, Record<ReadingId, [number, number, number]>> = {
+  'pitched': {
+    roof: [ROOF_READING_X, RIDGE_Y + COVERING_BASE / Math.cos(HOUSE.pitch) + OVER_RIDGE, 0],
+    attic: SHARED_ANCHORS.attic.position,
+    ceiling: CEILING_READING,
+  },
+  'low-slope': {
+    roof: [ROOF_READING_X, LOW_SLOPE_ROOF_Y, -HOUSE.halfDepth * 0.8],
+    attic: [FLAT_JOIST_READING_X, WALL_TOP_Y + LOW_SLOPE.joistSpace * 0.8, HOUSE.atticFrontZ],
+    ceiling: CEILING_READING,
   },
 }

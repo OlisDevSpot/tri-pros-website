@@ -7,6 +7,7 @@ import { useMemo } from 'react'
 
 import { DOWNSPOUTS, HOUSE, LOW_SLOPE, LOW_SLOPE_DECK_Y, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { COVERING_COLORS, HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
+import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
 
 interface LowSlopeRoofProps {
@@ -77,13 +78,24 @@ export function LowSlopeRoof({ covering, deck, gutter }: LowSlopeRoofProps) {
 
   return (
     <group>
-      <MergedBoxes boxes={DECK_BOXES} color={deck.worn ? HOME_PALETTE.plywoodWorn : HOME_PALETTE.plywood} castShadow />
-      <MergedBoxes boxes={MEMBRANE_BOXES} color={membrane} roughness={covering.worn ? 0.95 : 0.75} />
-      <MergedBoxes boxes={SEAMS} color={membrane} roughness={1} />
-      {patches.length > 0 && <MergedBoxes boxes={patches} color={HOME_PALETTE.felt} radius={0.002} roughness={1} />}
-      <MergedBoxes boxes={PARAPETS} color={HOME_PALETTE.stucco} radius={0.03} castShadow receiveShadow />
-      <MergedBoxes boxes={COPING} color={HOME_PALETTE.trim} radius={0.015} roughness={0.7} />
-      {gutter.material !== null && <MergedBoxes boxes={DRAINS} color={gutter.worn ? HOME_PALETTE.gutterWorn : HOME_PALETTE.gutter} radius={0.02} roughness={0.55} />}
+      <group userData={thermalTag(null, 'deck')}>
+        <MergedBoxes boxes={DECK_BOXES} color={deck.worn ? HOME_PALETTE.plywoodWorn : HOME_PALETTE.plywood} castShadow />
+      </group>
+      <group userData={thermalTag(null, 'covering')}>
+        <MergedBoxes boxes={MEMBRANE_BOXES} color={membrane} roughness={covering.worn ? 0.95 : 0.75} />
+        <MergedBoxes boxes={SEAMS} color={membrane} roughness={1} />
+        {patches.length > 0 && <MergedBoxes boxes={patches} color={HOME_PALETTE.felt} radius={0.002} roughness={1} />}
+      </group>
+      {/* The parapets are the walls carried up, so they read as the walls do. */}
+      <group userData={thermalTag('exterior')}>
+        <MergedBoxes boxes={PARAPETS} color={HOME_PALETTE.stucco} radius={0.03} castShadow receiveShadow />
+        <MergedBoxes boxes={COPING} color={HOME_PALETTE.trim} radius={0.015} roughness={0.7} />
+      </group>
+      {gutter.material !== null && (
+        <group userData={thermalTag(null, 'gutter')}>
+          <MergedBoxes boxes={DRAINS} color={gutter.worn ? HOME_PALETTE.gutterWorn : HOME_PALETTE.gutter} radius={0.02} roughness={0.55} />
+        </group>
+      )}
     </group>
   )
 }

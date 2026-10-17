@@ -5,12 +5,17 @@ import type { HVACComponent, HVACType } from '@/shared/modules/construction/core
 import type { Weather } from '@/shared/modules/construction/core/types'
 
 import { EQUIPMENT_STRAIN } from '@/features/trade-scenes/constants/home-life'
+import { facesSummerSun } from '@/features/trade-scenes/lib/faces-summer-sun'
+import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { AtticDucts } from '@/features/trade-scenes/ui/components/home-kit/attic-ducts'
 import { CondenserUnit } from '@/features/trade-scenes/ui/components/home-kit/condenser-unit'
 import { ElectricMeter } from '@/features/trade-scenes/ui/components/home-kit/electric-meter'
 import { Thermostat } from '@/features/trade-scenes/ui/components/home-kit/thermostat'
 import { WallUnit } from '@/features/trade-scenes/ui/components/home-kit/wall-unit'
 import { WindowUnit } from '@/features/trade-scenes/ui/components/home-kit/window-unit'
+
+// The meter hangs on the left wall's face, so it takes that wall's sun.
+const METER_ZONE = facesSummerSun(-1, 0) ? 'sunlit' : 'exterior'
 
 interface HomeEquipmentProps {
   hvacType: HVACType | null
@@ -34,13 +39,22 @@ export function HomeEquipment({ hvacType, hvacComponents, lowSlope, weather, loa
   const running = weather !== 'rain' && load > EQUIPMENT_STRAIN.runningAbove ? weather : null
 
   return (
-    <group>
+    <group userData={thermalTag('equipment')}>
       {outdoorUnit && <CondenserUnit load={coolingLoad} burst={burst} />}
-      {type === 'central' && <AtticDucts lowSlope={lowSlope} heatLoad={heatLoad} />}
+      {/* The ducts lie in the attic air until the furnace pushes its heat through them. */}
+      {type === 'central' && (
+        <group userData={thermalTag(heatLoad > 0 ? 'equipment' : 'attic')}>
+          <AtticDucts lowSlope={lowSlope} heatLoad={heatLoad} />
+        </group>
+      )}
       {type === 'wall-mounted' && <WallUnit load={load} heatLoad={heatLoad} burst={burst} />}
       {type === 'portable' && <WindowUnit load={load} heatLoad={heatLoad} burst={burst} />}
-      <ElectricMeter speed={meterSpeed} burst={burst} />
-      <Thermostat setpoint={setpoint} running={running} burst={burst} />
+      <group userData={thermalTag(METER_ZONE)}>
+        <ElectricMeter speed={meterSpeed} burst={burst} />
+      </group>
+      <group userData={thermalTag('interior')}>
+        <Thermostat setpoint={setpoint} running={running} burst={burst} />
+      </group>
     </group>
   )
 }

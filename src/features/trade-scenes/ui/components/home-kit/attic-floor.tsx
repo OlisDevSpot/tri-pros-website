@@ -9,6 +9,7 @@ import { HOUSE, LOW_SLOPE, WALL_TOP_Y } from '@/features/trade-scenes/constants/
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import { framingGrid } from '@/features/trade-scenes/lib/home-roof-layout'
 import { laidInsulationDepth } from '@/features/trade-scenes/lib/laid-insulation-depth'
+import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
 
 interface AtticFloorProps {
@@ -61,10 +62,12 @@ export function AtticFloor({ lowSlope, insulation }: AtticFloorProps) {
   }, [insulation.material, lowSlope, joistDepth])
 
   return (
-    <group>
+    <group userData={thermalTag('attic')}>
       <MergedBoxes boxes={framing} color={HOME_PALETTE.lumber} />
       {blanket.length > 0 && (
-        <MergedBoxes boxes={blanket} color={insulation.worn ? HOME_PALETTE.insulationWorn : HOME_PALETTE.insulationNew} radius={0.03} roughness={1} />
+        <group userData={thermalTag(null, 'attic-insulation')}>
+          <MergedBoxes boxes={blanket} color={insulation.worn ? HOME_PALETTE.insulationWorn : HOME_PALETTE.insulationNew} radius={0.03} roughness={1} />
+        </group>
       )}
     </group>
   )
