@@ -1,5 +1,5 @@
 import { RESIDENT_F } from '@/features/trade-scenes/constants/home-temperatures'
-import { thermalPaintColor } from '@/features/trade-scenes/lib/thermal-paint-color'
+import { thermalPaintColor } from '@/features/trade-scenes/ui/lib/thermal-paint-color'
 import { normalizeOnScale } from '@/shared/components/scene/lib/normalize-on-scale'
 import { THERMAL_SCALE_F } from '@/shared/modules/construction/core/constants/climate-presets'
 

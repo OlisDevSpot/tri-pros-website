@@ -6,7 +6,7 @@ import type { SceneBurst } from '@/shared/components/scene/types'
 import { useEffect, useMemo, useRef } from 'react'
 
 import { THERMOSTAT_DISPLAY } from '@/features/trade-scenes/constants/home-life'
-import { createThermostatTexture } from '@/features/trade-scenes/lib/create-thermostat-texture'
+import { createThermostatTexture } from '@/features/trade-scenes/ui/lib/create-thermostat-texture'
 import { useBurstMotion } from '@/shared/components/scene/hooks/use-burst-motion'
 
 interface ThermostatDisplayProps {

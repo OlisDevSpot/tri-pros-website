@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { AdditiveBlending, Color } from 'three'
 
 import { EQUIPMENT_STRAIN } from '@/features/trade-scenes/constants/home-life'
-import { createRadialTexture } from '@/features/trade-scenes/lib/create-radial-texture'
+import { createRadialTexture } from '@/features/trade-scenes/ui/lib/create-radial-texture'
 import { useBurstMotion } from '@/shared/components/scene/hooks/use-burst-motion'
 import { useEased } from '@/shared/components/scene/hooks/use-eased'
 

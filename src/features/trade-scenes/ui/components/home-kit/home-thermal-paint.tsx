@@ -1,13 +1,13 @@
 'use client'
 
 import type { HomePaintKey } from '@/features/trade-scenes/constants/home-thermal-zones'
-import type { ThermalPaintSet } from '@/features/trade-scenes/lib/thermal-paint-set'
+import type { ThermalPaintSet } from '@/features/trade-scenes/ui/lib/thermal-paint-set'
 
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 
 import { HOME_PAINT_KEYS } from '@/features/trade-scenes/constants/home-thermal-zones'
-import { createThermalPaintSet, paintThermal, restoreThermalPaint, tintThermalPaint } from '@/features/trade-scenes/lib/thermal-paint-set'
+import { createThermalPaintSet, paintThermal, restoreThermalPaint, tintThermalPaint } from '@/features/trade-scenes/ui/lib/thermal-paint-set'
 import { useEased } from '@/shared/components/scene/hooks/use-eased'
 import { normalizeOnScale } from '@/shared/components/scene/lib/normalize-on-scale'
 import { THERMAL_SCALE_F } from '@/shared/modules/construction/core/constants/climate-presets'

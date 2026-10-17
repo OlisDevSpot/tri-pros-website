@@ -6,7 +6,7 @@ import { Color, Mesh, MeshBasicMaterial, ShaderMaterial, Vector3 } from 'three'
 
 import { HOME_THERMAL_PALETTE } from '@/features/trade-scenes/constants/home-temperatures'
 import { OWN_PAINT } from '@/features/trade-scenes/constants/home-thermal-zones'
-import { thermalPaintColor } from '@/features/trade-scenes/lib/thermal-paint-color'
+import { thermalPaintColor } from '@/features/trade-scenes/ui/lib/thermal-paint-color'
 import { THERMAL_FRAGMENT_SHADER, THERMAL_VERTEX_SHADER } from '@/shared/components/scene/constants/thermal-shader'
 
 type PaintValues = Readonly<Record<HomePaintKey, number>>

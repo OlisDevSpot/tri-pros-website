@@ -5,10 +5,16 @@ import type { AssemblyId } from '@/shared/modules/construction/core/constants/as
 import type { BillCutAddOnId } from '@/shared/modules/construction/core/constants/bill-cut-add-ons'
 import type { PropertyProfile, Weather } from '@/shared/modules/construction/core/types'
 import assert from 'node:assert/strict'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 import { createRemodelRoiDefaults, createTradePicks } from '@/features/calculators/remodel-roi-calculator/constants/form-defaults'
 import { projectRemodelRoi } from '@/features/calculators/remodel-roi-calculator/lib/project-remodel-roi'
 import { resolveRemodelRoiConfig } from '@/features/calculators/remodel-roi-calculator/lib/resolve-config'
+import { ASSEMBLY_KITS } from '@/features/trade-scenes/constants/assembly-kits'
+import { INFER_EXISTING_CONDITIONS } from '@/features/trade-scenes/constants/existing-conditions'
+import * as HOME_SCENE_COPY from '@/features/trade-scenes/constants/home-scene-copy'
+import { ANCHOR_PIN_LABELS, ASSEMBLY_HEADINGS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
 import { KIT_FLOW } from '@/features/trade-scenes/constants/roof-attic-flows'
 import { castResidents } from '@/features/trade-scenes/lib/cast-residents'
@@ -359,5 +365,65 @@ for (const [label, property, roofScope] of [['gable', shingleR11, TEAR_OFF], ['f
   assert.equal(shed.drip, null, `${label}: a new roof does not drip`)
   assert.equal(shed.path.points.at(-1)?.[2], KIT_FLOW.gutterZ, `${label}: a new roof's rain ends in the gutter`)
 }
+
+// Every string the screen can show, from every copy object, says "your" only in the recorded-basis title and never mentions solar.
+const SAMPLE_ARGS: readonly unknown[][] = [
+  ...['electric', 'gas'].map(category => [category]),
+  ...WEATHERS.map(weather => [weather]),
+  ...Object.values(HOME_SCENE_COPY.ERA_PHRASE).map(phrase => [phrase]),
+  ...CLIMATES.flatMap(climate => (['summer', 'winter'] as const).map(season => [climate, season])),
+]
+function copyStrings(value: unknown, path: string): [string, string][] {
+  if (typeof value === 'string') {
+    return [[path, value]]
+  }
+  if (typeof value === 'function') {
+    const fn = value as (...args: unknown[]) => unknown
+    // A sample the function cannot take (a weather where it wants a bill) throws and is skipped; every function must take one.
+    const lines = SAMPLE_ARGS.filter(args => args.length >= fn.length).flatMap((args) => {
+      try {
+        return copyStrings(fn(...args), `${path}(${args.join(', ')})`)
+      }
+      catch {
+        return []
+      }
+    })
+    assert.ok(lines.length > 0, `${path}: the copy walk found arguments it takes`)
+    return lines
+  }
+  if (value !== null && typeof value === 'object') {
+    return Object.entries(value).flatMap(([key, entry]) => copyStrings(entry, `${path}.${key}`))
+  }
+  return []
+}
+// The recorded title is the one line allowed "your"; the heading loop above proves it shows only over a recorded basis.
+const RECORDED_TITLE = /^ASSEMBLY_HEADINGS\.[\w-]+\.title\.recorded\(/
+const screenCopy = Object.entries(HOME_SCENE_COPY).flatMap(([name, value]) => copyStrings(value, name))
+assert.ok(screenCopy.some(([path]) => path.startsWith('SAVINGS_COPY.')) && screenCopy.some(([path]) => path.startsWith('PANEL_COPY.')), 'the copy walk reaches the savings and panel copy')
+for (const [path, line] of screenCopy) {
+  assert.ok(RECORDED_TITLE.test(path) || !/\byour\b/i.test(line), `${path}: no "your" (${line})`)
+  assert.ok(!/solar/i.test(line), `${path}: never solar (${line})`)
+}
+
+// A registered kit needs its existing conditions, its heading copy, its anchor's pin label and its lazy drawing, or the home
+// throws or shows a pin that opens nothing. The drawing's map loads three.js, so its keys are read from the source text.
+const kitComponentKeys = new Set([...readFileSync(join('src/features/trade-scenes/constants/assembly-kit-components.ts'), 'utf8').matchAll(/^\s+'([\w-]+)': dynamic\(/gm)].map(match => match[1]))
+for (const [id, kit] of Object.entries(ASSEMBLY_KITS) as [AssemblyId, AssemblyKit | undefined][]) {
+  assert.ok(kit, `${id}: registered`)
+  assert.ok(INFER_EXISTING_CONDITIONS[id], `${id}: existing conditions are inferred`)
+  assert.ok(ASSEMBLY_HEADINGS[id], `${id}: has heading copy`)
+  assert.ok(ANCHOR_PIN_LABELS[kit.anchor], `${id}: its anchor ${kit.anchor} has a pin label`)
+  assert.ok(kitComponentKeys.has(id), `${id}: has a drawing in ASSEMBLY_KIT_COMPONENTS`)
+}
+
+// The resolver tier stays free of three.js, so the resolver and these scripts never pull a renderer in.
+const THREE_IMPORT = /^\s*import\s[^;]*?\sfrom\s+'(?:three|three\/[^']*|@react-three\/[^']*)'|^\s*import\s+'(?:three|three\/[^']*|@react-three\/[^']*)'|\bimport\(\s*'(?:three|three\/[^']*|@react-three\/[^']*)'/m
+const pureTier = ['lib', 'constants'].flatMap(folder => readdirSync(join('src/features/trade-scenes', folder), { recursive: true, encoding: 'utf8' })
+  .filter(file => /\.tsx?$/.test(file))
+  .map(file => join('src/features/trade-scenes', folder, file)))
+for (const file of [...pureTier, 'src/features/trade-scenes/types.ts']) {
+  assert.ok(!THREE_IMPORT.test(readFileSync(file, 'utf8')), `${file}: imports three.js, so it belongs under ui/`)
+}
+assert.ok(THREE_IMPORT.test('import type { Mesh } from \'three\'\n') && THREE_IMPORT.test('import {\n  useFrame,\n} from \'@react-three/fiber\'\n') && THREE_IMPORT.test('import { mergeGeometries } from \'three/examples/jsm/utils/BufferGeometryUtils.js\'\n'), 'the three.js import check catches what it guards')
 
 console.log('verify-trade-scene: ok')

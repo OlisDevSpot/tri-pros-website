@@ -2,7 +2,7 @@ import type { Material, Object3D, ShaderMaterial } from 'three'
 
 import { Mesh } from 'three'
 
-import { createThermalShader } from '@/features/trade-scenes/lib/thermal-paint-set'
+import { createThermalShader } from '@/features/trade-scenes/ui/lib/thermal-paint-set'
 
 interface PaintedMesh {
   original: Mesh['material']

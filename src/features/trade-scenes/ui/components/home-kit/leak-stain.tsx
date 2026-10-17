@@ -5,7 +5,7 @@ import type { Group } from 'three'
 import { useEffect, useMemo, useRef } from 'react'
 
 import { LEAK } from '@/features/trade-scenes/constants/home-life'
-import { createRadialTexture } from '@/features/trade-scenes/lib/create-radial-texture'
+import { createRadialTexture } from '@/features/trade-scenes/ui/lib/create-radial-texture'
 import { useEased } from '@/shared/components/scene/hooks/use-eased'
 
 interface LeakStainProps {

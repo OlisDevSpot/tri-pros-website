@@ -4,7 +4,7 @@ import type { Ref } from 'react'
 import type { MeshStandardMaterial } from 'three'
 import type { BoxSpec } from '@/features/trade-scenes/types'
 
-import { mergeBoxes } from '@/features/trade-scenes/lib/merge-boxes'
+import { mergeBoxes } from '@/features/trade-scenes/ui/lib/merge-boxes'
 import { useOwnedGeometry } from '@/shared/components/scene/hooks/use-owned-geometry'
 
 interface MergedBoxesProps {

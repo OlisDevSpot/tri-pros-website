@@ -7,8 +7,8 @@ import { useEffect, useMemo } from 'react'
 import { BackSide } from 'three'
 
 import { BOUNCE_POSITION, WEATHER_SKIES } from '@/features/trade-scenes/constants/weather-skies'
-import { createSkyTexture } from '@/features/trade-scenes/lib/create-sky-texture'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
+import { createSkyTexture } from '@/features/trade-scenes/ui/lib/create-sky-texture'
 
 interface WeatherSkyProps {
   weather: Weather
