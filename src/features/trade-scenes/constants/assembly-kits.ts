@@ -28,6 +28,4 @@ export const KIT_MOTION = {
   dropLift: 0.8,
   // Pins crowd a closed roof, so they show once it is this far open.
   pinsFromPeel: 0.2,
-  // A tap that moved this far is an orbit, not a pick.
-  tapSlopPx: 6,
 } as const

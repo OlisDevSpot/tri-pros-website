@@ -107,7 +107,6 @@ export const KIT_INSULATION_DEPTH: Readonly<Record<string, number>> = {
 // Physical colours under scene light, shared with the home so the zoomed parts match the house they came from.
 export const KIT_COLORS = {
   lumber: HOME_PALETTE.lumber,
-  lumberWorn: '#a98458',
   plywood: HOME_PALETTE.plywood,
   plywoodWorn: HOME_PALETTE.plywoodWorn,
   boards: HOME_PALETTE.boardsWorn,

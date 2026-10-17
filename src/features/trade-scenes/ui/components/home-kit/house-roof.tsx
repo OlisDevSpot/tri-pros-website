@@ -8,6 +8,7 @@ import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { AtticFloor } from '@/features/trade-scenes/ui/components/home-kit/attic-floor'
 import { GableRoof } from '@/features/trade-scenes/ui/components/home-kit/gable-roof'
 import { LowSlopeRoof } from '@/features/trade-scenes/ui/components/home-kit/low-slope-roof'
+import { SCENE_MOTION } from '@/shared/components/scene/constants/scene-motion'
 
 interface HouseRoofProps {
   form: string | null
@@ -17,9 +18,6 @@ interface HouseRoofProps {
   onTap: () => void
 }
 
-// A drag that orbits the camera ends in a click too; only a tap that barely moved zooms.
-const TAP_SLOP_PX = 6
-
 // The form and every part come from the resolved roof, never the profile: metal arrives here already drawn as its nearest covering.
 export function HouseRoof({ form, parts, tappable, onTap }: HouseRoofProps) {
   const lowSlope = form === 'low-slope'
@@ -28,7 +26,7 @@ export function HouseRoof({ form, parts, tappable, onTap }: HouseRoofProps) {
   const gutter = partState(parts, 'gutter')
 
   const handleClick = (event: ThreeEvent<MouseEvent>) => {
-    if (!tappable || event.delta > TAP_SLOP_PX) {
+    if (!tappable || event.delta > SCENE_MOTION.tapSlopPx) {
       return
     }
     event.stopPropagation()

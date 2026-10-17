@@ -11,6 +11,7 @@ import { KIT_MOTION } from '@/features/trade-scenes/constants/assembly-kits'
 import { useAssemblyKitFade } from '@/features/trade-scenes/contexts/assembly-kit-fade-context'
 import { partPinId } from '@/features/trade-scenes/lib/part-pin-id'
 import { applyKitOpacity } from '@/features/trade-scenes/ui/components/assembly-kits/lib/apply-kit-opacity'
+import { SCENE_MOTION } from '@/shared/components/scene/constants/scene-motion'
 import { useSceneMotion } from '@/shared/components/scene/contexts/scene-motion-context'
 import { dampValue, easeStepSeconds, isSettled } from '@/shared/components/scene/lib/damp-value'
 import { SceneAnchor } from '@/shared/components/scene/ui/scene-anchor'
@@ -32,7 +33,8 @@ interface KitPartProps {
 }
 
 // One part's motion: its peel offset, its drop on arrival, and its fade (the host's crossfade times its own emphasis), eased
-// together and written straight to the group, so a peel drag or a fade never re-renders the part's drawing.
+// together in the frame loop and written straight to the group. The crossfade is read from a ref, so a fade never re-renders
+// the part; a peel arrives as a prop and the part eases toward it rather than jumping.
 export function KitPart({ partId, peelOffset, peel, dimmed, drop, pin, onTap, children }: KitPartProps) {
   const group = useRef<Group>(null)
   const fade = useAssemblyKitFade()
@@ -82,7 +84,7 @@ export function KitPart({ partId, peelOffset, peel, dimmed, drop, pin, onTap, ch
 
   // A tap on a dimmed part moves the emphasis to it, as a rep pointing at it expects; the frame lets the tap fall through.
   const handleClick = (event: ThreeEvent<MouseEvent>) => {
-    if (partId === null || event.delta > KIT_MOTION.tapSlopPx) {
+    if (partId === null || event.delta > SCENE_MOTION.tapSlopPx) {
       return
     }
     event.stopPropagation()

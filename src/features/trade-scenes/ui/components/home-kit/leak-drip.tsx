@@ -18,14 +18,14 @@ const FALL = ceilingY - drip.radius - WATER_Y
 // The drop gathers on the ceiling for the first part of each period, then falls under gravity into the bucket.
 const GATHER = 0.45
 
-// Drips fall during a burst; as it winds down the next drop stays on the ceiling, which is the rest pose.
+// Drips gather and fall at a steady rate for the whole burst; when it ends, a full drop sits on the ceiling, which is the rest pose.
 export function LeakDrip({ burst }: LeakDripProps) {
   const drop = useRef<Mesh>(null)
   const phase = useRef(0)
 
   useBurstMotion(burst, (life, seconds) => {
     const next = phase.current + seconds / drip.periodSeconds
-    // A wound-down burst lets the drop in flight land, then holds the next one on the ceiling.
+    // Late in the burst a finished period restarts at zero rather than carrying its overshoot; the rate never slows.
     phase.current = next >= 1 && life < 0.5 ? 0 : next % 1
     const resting = life === 0 && seconds === 0
     const falling = resting ? 0 : Math.max(0, (phase.current - GATHER) / (1 - GATHER))

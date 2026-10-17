@@ -6,7 +6,7 @@ import { PANEL_COPY, WEATHER_LABELS } from '@/features/trade-scenes/constants/ho
 import { useSceneTargets } from '@/features/trade-scenes/hooks/use-scene-targets'
 import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-context'
 
-// The only panel piece that reads the resolved scene, so the controls beside it re-render on their own inputs alone.
+// Apart from the controls beside it, so a resolve re-renders the heading and the controls re-render on their own inputs alone.
 export function StoryHeading() {
   const targets = useSceneTargets()
   const zoom = useSceneInputs((state: TradeSceneInputs) => state.zoom)

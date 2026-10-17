@@ -17,8 +17,8 @@ export const UNKNOWN_CHOICE = 'unknown'
 // joined-segment edges and corners are undone so each chip stands alone.
 export const SCOPE_CHIP_CLASS = 'group/chip min-h-11 flex-none gap-1.5 rounded-full px-3.5 text-sm font-semibold shadow-xs first:rounded-full last:rounded-full data-[variant=outline]:border-l'
 
-// The order a rep scans them in: the common roofs first, metal last because it draws as the nearest covering.
 // The peel slider's resolution: fine enough that a slow drag reads as continuous.
 export const PEEL_SLIDER_STEPS = 100
 
+// The order a rep scans them in: the common roofs first, metal last because it draws as the nearest covering.
 export const PROFILE_ROOF_TYPES = ['shingle', 'tile', 'woodshake', 'flat', 'metal'] as const satisfies readonly RoofType[]

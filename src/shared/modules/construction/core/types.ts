@@ -109,9 +109,7 @@ export interface ScopeInstall {
   assembly: AssemblyId
   // The catalog owns a scope's trade; it is copied here because the core cannot read the catalog, and the scope check holds the two equal.
   trade: TradeSlug
-  // swapsWith: the material installed instead while that add-on is picked.
   installs: readonly { part: string, material: string, swapsWith?: Partial<Record<BillCutAddOnId, string>> }[]
-  addOn?: BillCutAddOnId
 }
 
 export interface FlowProfile {

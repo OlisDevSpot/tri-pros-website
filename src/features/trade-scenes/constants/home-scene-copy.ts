@@ -113,7 +113,7 @@ export const PART_COPY = {
   open: 'Open it up',
   close: 'Close it up',
   // Shown beside each part: what the work does to it, in the homeowner's terms.
-  condition: { retained: 'Sound', worn: 'Original', installed: 'New', absent: 'Missing' } satisfies Record<PartCondition, string>,
+  condition: { retained: 'Kept', worn: 'Original', installed: 'New', absent: 'Missing' } satisfies Record<PartCondition, string>,
 } as const
 
 // What tapping each anchor opens; an anchor with no kit has no pin, so no label.
@@ -126,7 +126,7 @@ export const ANCHOR_PIN_LABELS: Partial<Record<HomeAnchorId, string>> = {
 export const SAVINGS_COPY = {
   heading: 'Savings',
   billLabel: (category: SavingsCategory) => `${BILL_CATEGORY_LABELS[category]} bill`,
-  billHint: 'Monthly average. Nothing here is saved.',
+  billHint: 'Monthly average. Kept on this screen only.',
   billSuffix: '/mo',
   // Rain moves no energy bill, so the weather offers no bill field at all.
   noBill: 'Rain moves no energy bill. Switch to summer or winter to estimate one.',

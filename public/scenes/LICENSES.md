@@ -1,6 +1,6 @@
 # Scene asset licences
 
-Every file under `public/scenes/` comes from a CC0 (public domain) source. Files were resized, deduplicated, pruned and meshopt-compressed with gltf-transform; geometry and animation are otherwise unchanged.
+Every third-party file under `public/scenes/` comes from a CC0 (public domain) source. Files were resized, deduplicated, pruned and meshopt-compressed with gltf-transform; geometry and animation are otherwise unchanged.
 
 | File | Source | Author | Licence |
 | --- | --- | --- | --- |
@@ -13,5 +13,7 @@ Every file under `public/scenes/` comes from a CC0 (public domain) source. Files
 | `home/kitchen-fridge.glb` | https://kenney.nl/assets/furniture-kit (`kitchenFridge`) | Kenney | CC0 1.0 |
 | `home/tv.glb` | https://kenney.nl/assets/furniture-kit (`televisionModern`) | Kenney | CC0 1.0 |
 | `home/ceiling-fan.glb` | https://kenney.nl/assets/furniture-kit (`ceilingFan`) | Kenney | CC0 1.0 |
+
+`stills/*.webp` are Tri Pros' own captures of this scene, shown when the device cannot draw 3D; they are not third-party assets.
 
 Licence text: https://creativecommons.org/publicdomain/zero/1.0/

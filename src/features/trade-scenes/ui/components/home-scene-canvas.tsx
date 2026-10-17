@@ -88,6 +88,7 @@ export function HomeSceneCanvas() {
         lights={null}
         shadows
         onPointerDown={() => setTouches(count => count + 1)}
+        overlay={thermal && <ThermalLegend />}
       >
         <HomeCameraRig zoomFraming={zoomFraming} partFocus={partFocus} />
         <HomeKit targets={targets} inputs={inputs} burstKey={burstKey} ghosted={zoom !== null} thermal={thermal} onAnchorTap={zoomInto} />
@@ -112,8 +113,6 @@ export function HomeSceneCanvas() {
           }}
         />
       )}
-
-      {thermal && <ThermalLegend />}
 
       {zoom !== null && (
         <div className="absolute top-4 left-4">

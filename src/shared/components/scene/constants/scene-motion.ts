@@ -8,4 +8,6 @@ export const SCENE_MOTION = {
   maxFrameSeconds: 0.1,
   restFrameSeconds: 1 / 60,
   transition: { duration: 0.5, ease: BRAND_EASE },
+  // A drag that orbits the camera ends in a click too; a press that moved this far is an orbit, not a tap.
+  tapSlopPx: 6,
 } as const

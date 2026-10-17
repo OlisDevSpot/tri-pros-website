@@ -16,7 +16,7 @@ interface RainFieldProps {
   running: boolean
 }
 
-// Deterministic so a remount draws the same sky and server and client agree.
+// Deterministic so a remount draws the same sky.
 function seededUnit(index: number, salt: number): number {
   const x = Math.sin(index * 12.9898 + salt * 78.233) * 43758.5453
   return x - Math.floor(x)

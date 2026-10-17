@@ -24,12 +24,15 @@ interface SceneShellProps {
   lights?: ReactNode
   shadows?: boolean
   onPointerDown?: () => void
+  // DOM drawn over the live canvas only (a key to its colours): never over the fallback, where it would explain nothing.
+  overlay?: ReactNode
   children: ReactNode
 }
 
-export function SceneShell({ label, fallback, renderer = 'webgl', bloom = false, camera = SCENE_DEFAULT_CAMERA, lights = <SceneLights />, shadows = false, onPointerDown, children }: SceneShellProps) {
+export function SceneShell({ label, fallback, renderer = 'webgl', bloom = false, camera = SCENE_DEFAULT_CAMERA, lights = <SceneLights />, shadows = false, onPointerDown, overlay, children }: SceneShellProps) {
   const reducedMotion = useReducedMotion() ?? false
   const [lost, setLost] = useState(false)
+  const [live, setLive] = useState(false)
   const motion = useMemo(() => ({ reducedMotion }), [reducedMotion])
 
   // An iPad under memory pressure can drop the context mid-meeting; the fallback carries the story from there.
@@ -52,6 +55,7 @@ export function SceneShell({ label, fallback, renderer = 'webgl', bloom = false,
         onPointerDownCapture={onPointerDown}
         onCreated={({ gl }) => {
           gl.domElement.addEventListener('webglcontextlost', () => setLost(true), { once: true })
+          setLive(true)
         }}
       >
         <SceneMotionContext value={motion}>
@@ -61,6 +65,7 @@ export function SceneShell({ label, fallback, renderer = 'webgl', bloom = false,
           {bloom && renderer === 'webgl' && <SceneBloom />}
         </SceneMotionContext>
       </Canvas>
+      {live && overlay}
     </ErrorBoundary>
   )
 }
