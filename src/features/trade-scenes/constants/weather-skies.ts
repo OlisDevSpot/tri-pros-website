@@ -1,0 +1,43 @@
+import type { WeatherSky } from '@/features/trade-scenes/types'
+import type { Weather } from '@/shared/modules/construction/core/types'
+
+// Each weather is a time of day as much as a sky: summer is the hard afternoon sun, winter a cold blue evening with the
+// rooms lit warm, rain a flat overcast that wets the yard.
+export const WEATHER_SKIES = {
+  summer: {
+    sky: { top: '#7fb0dc', horizon: '#ecdcc0' },
+    sun: { position: [-9, 16, 11], color: '#fff0d4', intensity: 2.5 },
+    fill: { sky: '#cfe2f1', ground: '#cdbd9f', intensity: 0.85 },
+    bounce: { color: '#f2d9b0', intensity: 0.7 },
+    environment: { color: '#fff4e2', intensity: 0.45 },
+    fog: { near: 40, far: 95 },
+    ground: { color: '#8a9c55', roughness: 0.95 },
+    windowGlow: 0,
+    roomLight: 0,
+  },
+  winter: {
+    sky: { top: '#16223f', horizon: '#56688f' },
+    sun: { position: [-12, 7, 6], color: '#a9bce0', intensity: 0.75 },
+    fill: { sky: '#3d5379', ground: '#2a2d3a', intensity: 0.7 },
+    bounce: { color: '#8396bd', intensity: 0.2 },
+    environment: { color: '#6f86b3', intensity: 0.35 },
+    fog: { near: 34, far: 85 },
+    ground: { color: '#7a8a5c', roughness: 0.95 },
+    windowGlow: 1.4,
+    roomLight: 5,
+  },
+  rain: {
+    sky: { top: '#7f8a93', horizon: '#b8bec2' },
+    sun: { position: [-5, 14, 7], color: '#e3e7ea', intensity: 0.95 },
+    fill: { sky: '#c3cad0', ground: '#5d6358', intensity: 1.15 },
+    bounce: { color: '#c9cdc8', intensity: 0.45 },
+    environment: { color: '#d5dade', intensity: 0.45 },
+    fog: { near: 26, far: 70 },
+    ground: { color: '#62744f', roughness: 0.55 },
+    windowGlow: 0.25,
+    roomLight: 1.5,
+  },
+} as const satisfies Record<Weather, WeatherSky>
+
+// Below and in front of the house, aimed up at it: the yard's bounce, which lights the attic's undersides through the open slope.
+export const BOUNCE_POSITION = [-3, -6, 14] as const

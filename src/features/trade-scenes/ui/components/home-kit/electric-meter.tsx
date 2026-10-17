@@ -1,0 +1,30 @@
+'use client'
+
+import type { BoxSpec } from '@/features/trade-scenes/types'
+
+import { EQUIPMENT } from '@/features/trade-scenes/constants/home-geometry'
+import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
+import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
+
+const [wallX, y, z] = EQUIPMENT.meter.position
+const BASE_DEPTH = 0.1
+const BASE: BoxSpec[] = [
+  { size: [BASE_DEPTH, 0.46, 0.32], position: [wallX - BASE_DEPTH / 2, y, z] },
+  // The conduit down to the service below grade.
+  { size: [0.04, y - 0.23, 0.04], position: [wallX - 0.03, (y - 0.23) / 2, z] },
+]
+const DOME_RADIUS = 0.1
+const DOME_DEPTH = 0.09
+
+// The meter on the side wall facing the street; its dial is the one thing that spins with the bill.
+export function ElectricMeter() {
+  return (
+    <group>
+      <MergedBoxes boxes={BASE} color={HOME_PALETTE.meterBase} radius={0.02} roughness={0.55} metalness={0.3} />
+      <mesh position={[wallX - BASE_DEPTH - DOME_DEPTH / 2, y + 0.04, z]} rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[DOME_RADIUS, DOME_RADIUS, DOME_DEPTH, 24]} />
+        <meshStandardMaterial color={HOME_PALETTE.meterGlass} roughness={0.15} transparent opacity={0.75} />
+      </mesh>
+    </group>
+  )
+}

@@ -1,0 +1,163 @@
+import type { HouseWall, RoomSpan } from '@/features/trade-scenes/types'
+import type { CameraFraming } from '@/shared/components/scene/types'
+
+// Metres. A one-story SoCal ranch, 12 × 8 m, centred on the origin: the ridge runs along x and the open front faces +z,
+// toward the camera.
+export const HOUSE = {
+  halfLength: 6,
+  halfDepth: 4,
+  // One floor height for slab and raised alike, so every anchor stays put when the foundation changes.
+  floorY: 0.45,
+  wallHeight: 2.5,
+  wallThickness: 0.16,
+  partitionThickness: 0.1,
+  paintThickness: 0.012,
+  ceilingThickness: 0.016,
+  floorThickness: 0.03,
+  joistDepth: 0.14,
+  joistWidth: 0.045,
+  framingSpacing: 0.6,
+  pitch: Math.atan(4 / 12),
+  // The rafters sit this far above the wall top at the outside face, where the heel of the truss carries them.
+  heel: 0.1,
+  eaveOverhang: 0.5,
+  rakeOverhang: 0.3,
+  rafterDepth: 0.14,
+  rafterWidth: 0.05,
+  deckThickness: 0.03,
+  underlaymentThickness: 0.01,
+  // The near slope is cut back to here: the covering still shows over the kitchen, and the layers show in section at the cut.
+  cutX: 2.4,
+} as const
+
+export const WALL_TOP_Y = HOUSE.floorY + HOUSE.wallHeight
+// How much slab edge shows under the stucco on a house on grade.
+export const SLAB_EDGE = 0.15
+export const RAFTER_ORIGIN_Y = WALL_TOP_Y + HOUSE.heel
+export const RIDGE_RISE = HOUSE.halfDepth * Math.tan(HOUSE.pitch)
+export const RIDGE_Y = RAFTER_ORIGIN_Y + RIDGE_RISE
+export const SLOPE_LENGTH = HOUSE.halfDepth / Math.cos(HOUSE.pitch)
+export const EAVE_RUN = HOUSE.eaveOverhang / Math.cos(HOUSE.pitch)
+export const COVERING_BASE = HOUSE.deckThickness + HOUSE.underlaymentThickness
+export const ROOF_HALF_LENGTH = HOUSE.halfLength + HOUSE.rakeOverhang
+
+export const LOW_SLOPE = {
+  joistSpace: 0.3,
+  membraneThickness: 0.02,
+  parapet: 0.45,
+  coping: 0.05,
+} as const
+
+export const LOW_SLOPE_DECK_Y = WALL_TOP_Y + LOW_SLOPE.joistSpace
+export const LOW_SLOPE_ROOF_Y = LOW_SLOPE_DECK_Y + HOUSE.deckThickness + LOW_SLOPE.membraneThickness
+
+// Depth of each insulation as laid, the tell being whether it covers the joist tops.
+export const INSULATION_DEPTH: Readonly<Record<string, number>> = {
+  'batts-r11': 0.09,
+  'batts-r19': 0.16,
+  'batts-r30': 0.24,
+  'blown-r38': 0.31,
+}
+
+const INNER = HOUSE.halfLength - HOUSE.wallThickness
+const BACK_INNER = -HOUSE.halfDepth + HOUSE.wallThickness
+
+export const PARTITIONS_X = [-2, HOUSE.cutX] as const
+
+export const ROOMS = {
+  bedroom: { from: -INNER, to: PARTITIONS_X[0], paint: '#e3e4d3', floor: '#c39a6e' },
+  living: { from: PARTITIONS_X[0], to: PARTITIONS_X[1], paint: '#f0e4d0', floor: '#c39a6e' },
+  kitchen: { from: PARTITIONS_X[1], to: INNER, paint: '#f2ebdd', floor: '#ddd3c1' },
+} as const satisfies Record<string, RoomSpan>
+
+// Doorways sit toward the back so the cut front of each partition reads as a clean wall end.
+export const PARTITION_DOOR = { along: -1.1, width: 0.9, sill: 0, head: 2.05 } as const
+
+export const HOUSE_WALLS = {
+  back: {
+    run: 'x',
+    line: -HOUSE.halfDepth + HOUSE.wallThickness / 2,
+    outward: -1,
+    from: -HOUSE.halfLength,
+    to: HOUSE.halfLength,
+    openings: [
+      { along: -4, width: 1.4, sill: 0.95, head: 2.15 },
+      { along: 0.2, width: 1.8, sill: 1.15, head: 2.15 },
+      { along: 4.2, width: 1.1, sill: 1.2, head: 2.15 },
+    ],
+  },
+  left: {
+    run: 'z',
+    line: -HOUSE.halfLength + HOUSE.wallThickness / 2,
+    outward: -1,
+    from: BACK_INNER,
+    to: HOUSE.halfDepth,
+    openings: [{ along: 0.4, width: 1.2, sill: 0.95, head: 2.15 }],
+  },
+  right: {
+    run: 'z',
+    line: HOUSE.halfLength - HOUSE.wallThickness / 2,
+    outward: 1,
+    from: BACK_INNER,
+    to: HOUSE.halfDepth,
+    openings: [{ along: 0.6, width: 0.9, sill: 1.2, head: 2.15 }],
+  },
+} as const satisfies Record<string, HouseWall>
+
+// Single glazing reads as a slim frame, double glazing as a deep frame holding two panes.
+export const WINDOW_FRAMES = {
+  single: { bar: 0.045, depth: 0.07, panes: 1 },
+  double: { bar: 0.075, depth: 0.12, panes: 2 },
+} as const
+
+export const EQUIPMENT = {
+  condenser: { position: [-7.25, 0, -2.1] as const, pad: [1.0, 0.08, 1.3] as const },
+  meter: { position: [-HOUSE.halfLength - 0.02, HOUSE.floorY + 1.15, 2.7] as const },
+  thermostat: { position: [1.85, HOUSE.floorY + 1.45, BACK_INNER + HOUSE.paintThickness] as const },
+  // Through the bedroom's side wall, so its grille shows from the side yard and its face inside the room.
+  wallUnit: { z: -2.4, y: HOUSE.floorY + 1.25, size: [0.5, 0.4, 0.68] as const, outside: 0.1 },
+  windowUnit: { size: [0.62, 0.42, 0.6] as const },
+  plenum: { position: [-0.6, WALL_TOP_Y + 0.55, -2.6] as const, size: [0.7, 0.6, 0.7] as const },
+  ductRadius: 0.11,
+  // Duct runs from the plenum to a register over each room, lying on the attic floor.
+  ductRuns: [
+    [[-0.95, WALL_TOP_Y + 0.4, -2.4], [-2.4, WALL_TOP_Y + 0.38, -1.4], [-4, WALL_TOP_Y + 0.36, 0.2]],
+    [[-0.25, WALL_TOP_Y + 0.4, -2.3], [0.1, WALL_TOP_Y + 0.38, -1], [0.3, WALL_TOP_Y + 0.36, 1.2]],
+    [[-0.25, WALL_TOP_Y + 0.42, -2.75], [2, WALL_TOP_Y + 0.38, -2.2], [4.2, WALL_TOP_Y + 0.36, 0.4]],
+  ] as const,
+} as const
+
+export const CRAWL_VENTS_X = [-4.5, -1.5, 1.5, 4.5] as const
+export const CRAWL_VENTS_Z = [-2, 1.5] as const
+
+// The opening view: the whole house, its side yard and the open front, from the front-left where the meter and the condenser sit.
+// Low enough to see under the ceiling into the rooms, high enough to look down into the attic.
+export const HOME_FRAMING: CameraFraming = { position: [-8.7, 6.9, 22.4], target: [0.3, 1.6, 0], fov: 30 }
+
+export const HOME_ORBIT = { minDistance: 3, maxDistance: 36, maxPolarAngle: 1.45 } as const
+
+export const HOME_GHOST_OPACITY = 0.15
+
+export const YARD = {
+  radius: 60,
+  walk: { size: [1.3, 0.02, 6] as const, position: [-0.6, 0.01, 7.2] as const },
+  driveway: { size: [3.6, 0.02, 9] as const, position: [8.6, 0.01, 5.5] as const },
+  backWall: { size: [26, 1.7, 0.2] as const, position: [0, 0.85, -9] as const },
+  trees: [
+    { position: [-9.6, 0, -6.2] as const, height: 4.6, crown: 1.9 },
+    { position: [9.8, 0, -5.4] as const, height: 3.8, crown: 1.6 },
+  ],
+  shrubs: [
+    [-6.9, 0.35, 3.6, 0.5],
+    [-7.1, 0.3, 1.2, 0.42],
+    [-2.6, 0.32, 5.1, 0.45],
+    [1.6, 0.3, 5.2, 0.4],
+    [3.6, 0.36, 5.0, 0.48],
+    [6.7, 0.32, 3.4, 0.44],
+    [6.9, 0.3, -1.6, 0.4],
+    [-6.8, 0.28, -4.2, 0.38],
+    [-3.5, 0.4, -8.2, 0.55],
+    [2.5, 0.4, -8.1, 0.55],
+    [5.5, 0.35, -8.3, 0.5],
+  ] as const,
+} as const

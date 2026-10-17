@@ -1,0 +1,65 @@
+'use client'
+
+import type { PartState } from '@/features/trade-scenes/lib/part-state'
+import type { BoxSpec } from '@/features/trade-scenes/types'
+
+import { useMemo } from 'react'
+
+import { HOUSE, INSULATION_DEPTH, LOW_SLOPE, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
+import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
+import { framingGrid } from '@/features/trade-scenes/lib/home-roof-layout'
+import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
+
+interface AtticFloorProps {
+  lowSlope: boolean
+  insulation: PartState
+}
+
+const { halfLength: L, halfDepth: D, wallThickness: T, joistWidth } = HOUSE
+const SPAN = D * 2 - T
+const SPAN_CENTRE = T / 2
+const JOIST_XS = framingGrid(-L + T + joistWidth, L - T - joistWidth, HOUSE.framingSpacing)
+
+function joists(depth: number): BoxSpec[] {
+  return JOIST_XS.map(x => ({ size: [joistWidth, depth, SPAN], position: [x, WALL_TOP_Y + depth / 2, SPAN_CENTRE] }))
+}
+
+// Batts sit between the joists, so a thin layer leaves the joist tops showing, which is the tell of an under-insulated
+// attic; anything deeper than the joists runs on over them. Blown insulation is one even blanket.
+function insulationBoxes(material: string, depth: number, joistDepth: number): BoxSpec[] {
+  if (material.startsWith('blown')) {
+    return [{ size: [L * 2 - T * 2, depth, SPAN], position: [0, WALL_TOP_Y + depth / 2, SPAN_CENTRE] }]
+  }
+  const between = Math.min(depth, joistDepth)
+  const bays = JOIST_XS.slice(1).map((x, index) => {
+    const from = JOIST_XS[index] + joistWidth / 2
+    const to = x - joistWidth / 2
+    return { size: [to - from - 0.01, between, SPAN] as const, position: [(from + to) / 2, WALL_TOP_Y + between / 2, SPAN_CENTRE] as const }
+  })
+  const over = depth - joistDepth
+  return over > 0.01
+    ? [...bays, { size: [L * 2 - T * 2, over, SPAN], position: [0, WALL_TOP_Y + joistDepth + over / 2, SPAN_CENTRE] }]
+    : bays
+}
+
+export function AtticFloor({ lowSlope, insulation }: AtticFloorProps) {
+  // Under a flat roof the roof joists are the ceiling joists, so the whole joist space is this deep.
+  const joistDepth = lowSlope ? LOW_SLOPE.joistSpace : HOUSE.joistDepth
+  const framing = useMemo(() => joists(joistDepth), [joistDepth])
+  const blanket = useMemo(() => {
+    if (insulation.material === null) {
+      return []
+    }
+    const laid = INSULATION_DEPTH[insulation.material] ?? HOUSE.joistDepth
+    return insulationBoxes(insulation.material, lowSlope ? Math.min(laid, LOW_SLOPE.joistSpace - 0.03) : laid, joistDepth)
+  }, [insulation.material, lowSlope, joistDepth])
+
+  return (
+    <group>
+      <MergedBoxes boxes={framing} color={HOME_PALETTE.lumber} />
+      {blanket.length > 0 && (
+        <MergedBoxes boxes={blanket} color={insulation.worn ? HOME_PALETTE.insulationWorn : HOME_PALETTE.insulationNew} radius={0.03} roughness={1} />
+      )}
+    </group>
+  )
+}

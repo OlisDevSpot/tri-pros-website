@@ -20,10 +20,13 @@ interface SceneShellProps {
   renderer?: SceneRenderer
   bloom?: boolean
   camera?: { fov: number, position: [number, number, number] }
+  // A scene with its own sky lights itself (a winter evening cannot share the studio key light).
+  lights?: ReactNode
+  shadows?: boolean
   children: ReactNode
 }
 
-export function SceneShell({ label, fallback, renderer = 'webgl', bloom = false, camera = SCENE_DEFAULT_CAMERA, children }: SceneShellProps) {
+export function SceneShell({ label, fallback, renderer = 'webgl', bloom = false, camera = SCENE_DEFAULT_CAMERA, lights = <SceneLights />, shadows = false, children }: SceneShellProps) {
   const reducedMotion = useReducedMotion() ?? false
   const [lost, setLost] = useState(false)
   const motion = useMemo(() => ({ reducedMotion }), [reducedMotion])
@@ -38,6 +41,7 @@ export function SceneShell({ label, fallback, renderer = 'webgl', bloom = false,
       <Canvas
         dpr={[1, 2]}
         frameloop="demand"
+        shadows={shadows}
         camera={{ fov: camera.fov, near: 0.1, far: 120, position: camera.position }}
         gl={renderer === 'webgpu' ? (createWebGpuRenderer as unknown as NonNullable<Parameters<typeof Canvas>[0]['gl']>) : { antialias: true }}
         fallback={fallback}
@@ -48,7 +52,7 @@ export function SceneShell({ label, fallback, renderer = 'webgl', bloom = false,
         }}
       >
         <SceneMotionContext value={motion}>
-          <SceneLights />
+          {lights}
           {children}
           {/* postprocessing has no WebGPU path yet, which is why WebGPU stays a look-dev option. */}
           {bloom && renderer === 'webgl' && <SceneBloom />}

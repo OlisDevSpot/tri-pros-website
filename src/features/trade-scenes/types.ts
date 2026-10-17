@@ -103,3 +103,68 @@ export interface SceneTargets {
   savings: SceneSavings
   heading: { eyebrow: string, title: string, lead: string }
 }
+
+// What the home kit reads from the scene inputs: a narrower slice than the whole inputs, so a peel drag never redraws the house.
+export type HomeKitInputs = Pick<TradeSceneInputs, 'property' | 'weather'>
+
+export interface BoxSpec {
+  size: readonly [number, number, number]
+  position: readonly [number, number, number]
+  rotation?: readonly [number, number, number]
+}
+
+export interface WallOpening {
+  /** Centre along the wall's run. */
+  along: number
+  width: number
+  /** Above the floor. */
+  sill: number
+  head: number
+}
+
+export interface HouseWall {
+  run: 'x' | 'z'
+  /** The wall's centre line on the other horizontal axis. */
+  line: number
+  /** Which way the outside faces along that axis. */
+  outward: 1 | -1
+  from: number
+  to: number
+  openings: readonly WallOpening[]
+}
+
+export interface RoomSpan {
+  from: number
+  to: number
+  paint: string
+  floor: string
+}
+
+export interface FurniturePlacement {
+  id: string
+  url: string
+  position: readonly [number, number, number]
+  rotationY: number
+  scale: number
+  /** Hung from its top (a ceiling fan) rather than stood on its base. */
+  hang?: boolean
+  castShadow?: boolean
+  /** Matte colours by the model's material name, so the pack's colours sit in the home's palette. */
+  colors: Readonly<Record<string, string>>
+  standIn: { size: readonly [number, number, number], color: string }
+}
+
+export interface WeatherSky {
+  sky: { top: string, horizon: string }
+  sun: { position: readonly [number, number, number], color: string, intensity: number }
+  fill: { sky: string, ground: string, intensity: number }
+  /** Light thrown back up off the yard, which keeps the undersides inside the attic from going black. */
+  bounce: { color: string, intensity: number }
+  environment: { color: string, intensity: number }
+  fog: { near: number, far: number }
+  ground: { color: string, roughness: number }
+  /** Emissive strength of the window glass; zero by day. */
+  windowGlow: number
+  /** The warm lamps in the rooms; zero by day. */
+  roomLight: number
+}

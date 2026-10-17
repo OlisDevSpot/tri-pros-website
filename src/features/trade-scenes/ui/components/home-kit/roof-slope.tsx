@@ -1,0 +1,99 @@
+'use client'
+
+import type { PartState } from '@/features/trade-scenes/lib/part-state'
+import type { PieceLayout } from '@/shared/components/scene/types'
+
+import { useMemo } from 'react'
+import { BoxGeometry } from 'three'
+
+import { EAVE_RUN, HOUSE, RAFTER_ORIGIN_Y, SLOPE_LENGTH } from '@/features/trade-scenes/constants/home-geometry'
+import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
+import { framingGrid } from '@/features/trade-scenes/lib/home-roof-layout'
+import { RoofCovering } from '@/features/trade-scenes/ui/components/home-kit/roof-covering'
+import { useOwnedGeometry } from '@/shared/components/scene/hooks/use-owned-geometry'
+import { InstancedPieces } from '@/shared/components/scene/ui/instanced-pieces'
+import { Slab } from '@/shared/components/scene/ui/slab'
+
+interface RoofSlopeProps {
+  face: 'front' | 'back'
+  /** The run of the slope along the ridge, in the slope's own z. */
+  zFrom: number
+  zTo: number
+  covering: PartState
+  deck: PartState
+  underlayment: PartState
+  radiantBarrier: PartState
+  /** Trim the ends that are real roof edges; a cut edge stays raw so its layers read in section. */
+  trimmedEnds: readonly ('from' | 'to')[]
+}
+
+const { deckThickness: DECK, rafterDepth, rafterWidth, underlaymentThickness, pitch } = HOUSE
+const DECK_END = SLOPE_LENGTH + DECK * Math.tan(pitch)
+const DECK_LENGTH = DECK_END + EAVE_RUN
+const DECK_CENTRE = (DECK_END - EAVE_RUN) / 2
+const RAFTER_LENGTH = SLOPE_LENGTH + EAVE_RUN
+const BOARD = { width: 0.14, gap: 0.1, thickness: 0.024 }
+const FASCIA = { height: 0.2, thickness: 0.035 }
+const RAKE = { height: 0.16, thickness: 0.035 }
+
+// One side of the gable in the slope's own frame: x runs eave to ridge, y is the roof normal, z runs along the ridge.
+// The front slope's z points along +x in the world and the back slope's along −x, so both share one drawing.
+export function RoofSlope({ face, zFrom, zTo, covering, deck, underlayment, radiantBarrier, trimmedEnds }: RoofSlopeProps) {
+  const run = zTo - zFrom
+  const zMid = (zFrom + zTo) / 2
+
+  const rafterGeometry = useOwnedGeometry(() => new BoxGeometry(RAFTER_LENGTH, rafterDepth, 1), [])
+  const boardGeometry = useOwnedGeometry(() => new BoxGeometry(BOARD.width, BOARD.thickness, 1), [])
+
+  const rafters = useMemo((): PieceLayout[] => framingGrid(-HOUSE.halfLength + rafterWidth, HOUSE.halfLength - rafterWidth, HOUSE.framingSpacing)
+    .filter(z => z >= zFrom && z <= zTo)
+    .map(z => ({ x: (SLOPE_LENGTH - EAVE_RUN) / 2, y: -rafterDepth / 2, z, tilt: 0, width: rafterWidth, shade: 1 })), [zFrom, zTo])
+
+  const boards = useMemo((): PieceLayout[] => {
+    const pieces: PieceLayout[] = []
+    for (let x = -EAVE_RUN + BOARD.width / 2; x < DECK_END; x += BOARD.width + BOARD.gap) {
+      pieces.push({ x, y: BOARD.thickness / 2, z: zMid, tilt: 0, width: run, shade: 0.9 + ((pieces.length * 37) % 10) / 50 })
+    }
+    return pieces
+  }, [zMid, run])
+
+  const spaced = deck.material === 'spaced-boards'
+  const deckColour = deck.worn ? HOME_PALETTE.plywoodWorn : HOME_PALETTE.plywood
+  const underlaymentColour = underlayment.material === 'synthetic' ? HOME_PALETTE.synthetic : HOME_PALETTE.felt
+  // The foil hangs between the rafters inside the walls; the overhang is outside the attic.
+  const foilFrom = Math.max(zFrom, -HOUSE.halfLength + HOUSE.wallThickness)
+  const foilTo = Math.min(zTo, HOUSE.halfLength - HOUSE.wallThickness)
+
+  return (
+    <group position={[0, RAFTER_ORIGIN_Y, face === 'front' ? HOUSE.halfDepth : -HOUSE.halfDepth]} rotation={[0, face === 'front' ? Math.PI / 2 : -Math.PI / 2, 0]}>
+      <group rotation={[0, 0, pitch]}>
+        <InstancedPieces geometry={rafterGeometry} pieces={rafters} color={HOME_PALETTE.lumber} stretchToWidth />
+
+        {spaced
+          ? <InstancedPieces geometry={boardGeometry} pieces={boards} color={HOME_PALETTE.boardsWorn} stretchToWidth />
+          : (
+              <mesh position={[DECK_CENTRE, DECK / 2, zMid]} castShadow>
+                <boxGeometry args={[DECK_LENGTH, DECK, run]} />
+                <meshStandardMaterial color={deckColour} roughness={0.9} />
+              </mesh>
+            )}
+
+        {radiantBarrier.material !== null && foilTo > foilFrom && (
+          <Slab size={[SLOPE_LENGTH, 0.004, foilTo - foilFrom]} position={[SLOPE_LENGTH / 2, -0.004, (foilFrom + foilTo) / 2]} color={HOME_PALETTE.foil} roughness={0.35} metalness={0.7} />
+        )}
+
+        {underlayment.material !== null && (
+          <Slab size={[DECK_LENGTH, underlaymentThickness, run]} position={[DECK_CENTRE, DECK + underlaymentThickness / 2, zMid]} color={underlaymentColour} roughness={1} />
+        )}
+
+        <RoofCovering material={covering.material} worn={covering.worn} zFrom={zFrom} zTo={zTo} seed={face === 'front' ? 7 : 19} />
+
+        {/* Plumb in the world, so it is turned back against the pitch. */}
+        <Slab size={[FASCIA.thickness, FASCIA.height, run]} position={[-EAVE_RUN, -FASCIA.height / 2 + DECK, zMid]} rotation={[0, 0, -pitch]} color={HOME_PALETTE.trim} roughness={0.7} />
+        {trimmedEnds.map(end => (
+          <Slab key={end} size={[DECK_LENGTH, RAKE.height, RAKE.thickness]} position={[DECK_CENTRE, DECK - RAKE.height / 2 + 0.03, end === 'from' ? zFrom - RAKE.thickness / 2 : zTo + RAKE.thickness / 2]} color={HOME_PALETTE.trim} roughness={0.7} />
+        ))}
+      </group>
+    </group>
+  )
+}

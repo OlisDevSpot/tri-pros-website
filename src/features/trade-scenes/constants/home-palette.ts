@@ -1,0 +1,61 @@
+// Physical colours under scene light, not theme tokens: the canvas does not read CSS. A restrained warm palette, all matte.
+export const HOME_PALETTE = {
+  stucco: '#e6d2b0',
+  trim: '#f3ece0',
+  concrete: '#bdb4a5',
+  crawlSkirt: '#cdb894',
+  crawlGround: '#5b4b3c',
+  vent: '#5a534c',
+  ceiling: '#f4efe7',
+  lumber: '#c9a273',
+  plywood: '#d4b27f',
+  plywoodWorn: '#a98b63',
+  boardsWorn: '#94764f',
+  felt: '#34302c',
+  synthetic: '#8ea3b5',
+  foil: '#dfe3e6',
+  insulationWorn: '#d8b98c',
+  insulationNew: '#f1ebdf',
+  gutter: '#efebe3',
+  gutterWorn: '#b9b1a3',
+  ridgeVent: '#3a3a3b',
+  glass: '#a8c3cc',
+  glassGlow: '#ffc47a',
+  duct: '#c9c6bf',
+  ductBoot: '#8c8a85',
+  unit: '#e9e6df',
+  unitGrille: '#9b978f',
+  meterBase: '#9aa0a3',
+  meterGlass: '#dfe9ec',
+  thermostat: '#f7f5f0',
+  thermostatFace: '#3d4a52',
+  path: '#d8cfbf',
+  blockWall: '#cbbea6',
+  trunk: '#7b5c41',
+  crown: '#6f8a4e',
+  shrub: '#7b9554',
+  lampGlow: '#ffd59a',
+} as const
+
+// Worn coverings are faded and patchy; new ones crisp; the cool versions read lighter, which is the point of them.
+export const COVERING_COLORS: Readonly<Record<string, { worn: string, new: string }>> = {
+  'shingle': { worn: '#6b645d', new: '#4b5057' },
+  'cool-shingle': { worn: '#b4ada1', new: '#c3bdb1' },
+  'tile': { worn: '#9c6449', new: '#bf6038' },
+  // Weathered cedar goes warm grey-silver; it has to read apart from worn asphalt at house scale.
+  'wood-shake': { worn: '#a08c74', new: '#b4834f' },
+  'membrane': { worn: '#625d57', new: '#6d6a66' },
+  'cool-membrane': { worn: '#dedcd5', new: '#eeede8' },
+}
+
+export const FURNISHING_COLORS = {
+  wood: '#b98b5d',
+  woodDark: '#8a6444',
+  fabric: '#c47a5e',
+  rug: '#d9c3a0',
+  cabinet: '#e9e1d2',
+  counter: '#cfc7b8',
+  linen: '#efe8dc',
+  duvet: '#8ea2b4',
+  lampShade: '#f3e4c6',
+} as const

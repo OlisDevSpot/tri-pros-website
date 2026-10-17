@@ -1,0 +1,57 @@
+'use client'
+
+import type { Weather } from '@/shared/modules/construction/core/types'
+
+import { Environment, Lightformer } from '@react-three/drei'
+import { useEffect, useMemo } from 'react'
+import { BackSide } from 'three'
+
+import { BOUNCE_POSITION, WEATHER_SKIES } from '@/features/trade-scenes/constants/weather-skies'
+import { createSkyTexture } from '@/features/trade-scenes/lib/create-sky-texture'
+
+interface WeatherSkyProps {
+  weather: Weather
+}
+
+const DOME_RADIUS = 95
+const SHADOW_REACH = 15
+const SHADOW_MAP = 2048
+
+export function WeatherSky({ weather }: WeatherSkyProps) {
+  const sky = WEATHER_SKIES[weather]
+  const texture = useMemo(() => createSkyTexture(sky.sky.top, sky.sky.horizon), [sky.sky.top, sky.sky.horizon])
+  useEffect(() => () => texture.dispose(), [texture])
+
+  return (
+    <>
+      <mesh>
+        <sphereGeometry args={[DOME_RADIUS, 32, 16]} />
+        <meshBasicMaterial map={texture} side={BackSide} fog={false} depthWrite={false} toneMapped={false} />
+      </mesh>
+      <fog attach="fog" args={[sky.sky.horizon, sky.fog.near, sky.fog.far]} color={sky.sky.horizon} near={sky.fog.near} far={sky.fog.far} />
+
+      <hemisphereLight color={sky.fill.sky} groundColor={sky.fill.ground} intensity={sky.fill.intensity} />
+      <directionalLight position={[...BOUNCE_POSITION]} color={sky.bounce.color} intensity={sky.bounce.intensity} />
+      <directionalLight
+        position={[...sky.sun.position]}
+        color={sky.sun.color}
+        intensity={sky.sun.intensity}
+        castShadow
+        shadow-mapSize={[SHADOW_MAP, SHADOW_MAP]}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.03}
+        shadow-camera-left={-SHADOW_REACH}
+        shadow-camera-right={SHADOW_REACH}
+        shadow-camera-top={SHADOW_REACH}
+        shadow-camera-bottom={-SHADOW_REACH}
+        shadow-camera-near={1}
+        shadow-camera-far={60}
+      />
+      {/* Built from light panels in code, so the scene never downloads an HDR; keyed so each weather bakes its own. */}
+      <Environment key={weather} resolution={64} frames={1} environmentIntensity={sky.environment.intensity}>
+        <Lightformer form="rect" intensity={2} color={sky.environment.color} position={[0, 10, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[30, 30, 1]} />
+        <Lightformer form="rect" intensity={1} color={sky.sky.horizon} position={[0, 3, 14]} scale={[30, 6, 1]} />
+      </Environment>
+    </>
+  )
+}

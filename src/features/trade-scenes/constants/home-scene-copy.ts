@@ -1,3 +1,4 @@
+import type { HomeAnchorId } from '@/features/trade-scenes/constants/home-anchors'
 import type { TradeSceneInputs } from '@/features/trade-scenes/types'
 import type { CustomerAgeGroup, HouseholdType, YearBuiltRange } from '@/shared/constants/enums/customers'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
@@ -98,4 +99,10 @@ export const SCENE_COPY = {
   label: 'The home, drawn from its profile',
   fallback: 'The 3D home cannot start on this device. The panel still tells the story.',
   loading: 'Loading the home…',
+  backToHome: 'Back to the home',
 } as const
+
+// What tapping each anchor opens; an anchor with no kit has no pin, so no label.
+export const ANCHOR_PIN_LABELS: Partial<Record<HomeAnchorId, string>> = {
+  roof: 'Inside the roof',
+}
