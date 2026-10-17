@@ -6,26 +6,31 @@ import { EQUIPMENT, HOUSE, HOUSE_WALLS } from '@/features/trade-scenes/constants
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
 
-const WINDOW = HOUSE_WALLS.left.openings[0]
+const WINDOW = HOUSE_WALLS.back.openings[0]
+const { x } = EQUIPMENT.windowUnit
 const [width, height, depth] = EQUIPMENT.windowUnit.size
-// Most of the box hangs outside, the way a window unit sits on the sill with its condenser to the street.
-const OUTSIDE_SHARE = 0.62
-const CENTRE_X = -HOUSE.halfLength - depth * (OUTSIDE_SHARE - 0.5)
+// Most of the box hangs outside, the way a window unit sits on the sill with its condenser behind the house; this much of
+// it stands in from the wall's centre line.
+const INSIDE = 0.24
+const INNER_FACE = HOUSE_WALLS.back.line + INSIDE
 const Y = HOUSE.floorY + WINDOW.sill + height / 2 + 0.01
-const OUTER_FACE = CENTRE_X - depth / 2
 
-const BODY: BoxSpec[] = [{ size: [depth, height, width], position: [CENTRE_X, Y, WINDOW.along] }]
-const GRILLE: BoxSpec[] = Array.from({ length: 6 }, (_, index) => ({
-  size: [0.012, height * 0.7, 0.018],
-  position: [OUTER_FACE - 0.004, Y, WINDOW.along - width * 0.3 + index * width * 0.12],
-}))
+const BODY: BoxSpec[] = [{ size: [width, height, depth], position: [x, Y, INNER_FACE - depth / 2] }]
+// The room face: louvres over most of it and a small control panel to one side.
+const FACE: BoxSpec[] = [
+  ...Array.from({ length: 6 }, (_, index) => ({
+    size: [width * 0.6, 0.016, 0.014] as const,
+    position: [x - width * 0.12, Y - height * 0.3 + index * 0.05, INNER_FACE + 0.004] as const,
+  })),
+  { size: [width * 0.16, height * 0.55, 0.012], position: [x + width * 0.32, Y, INNER_FACE + 0.003] },
+]
 
-// A portable unit in the bedroom's side window, seen from the side yard.
+// A portable unit in the bedroom's back window, above the bed, facing the open front.
 export function WindowUnit() {
   return (
     <group>
       <MergedBoxes boxes={BODY} color={HOME_PALETTE.unit} radius={0.03} roughness={0.6} castShadow />
-      <MergedBoxes boxes={GRILLE} color={HOME_PALETTE.unitGrille} />
+      <MergedBoxes boxes={FACE} color={HOME_PALETTE.unitGrille} />
     </group>
   )
 }

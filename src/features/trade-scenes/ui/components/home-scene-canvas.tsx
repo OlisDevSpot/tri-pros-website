@@ -7,18 +7,19 @@ import { useShallow } from 'zustand/react/shallow'
 
 import { ASSEMBLY_KITS } from '@/features/trade-scenes/constants/assembly-kits'
 import { HOME_ANCHORS } from '@/features/trade-scenes/constants/home-anchors'
-import { HOME_FRAMING, HOME_ORBIT } from '@/features/trade-scenes/constants/home-geometry'
 import { ANCHOR_PIN_LABELS, SCENE_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
+import { HOME_PRIMARY_ASSEMBLY } from '@/features/trade-scenes/constants/scene-controls'
 import { useSceneTargets } from '@/features/trade-scenes/hooks/use-scene-targets'
 import { anchorFromPinId } from '@/features/trade-scenes/lib/anchor-pin-id'
 import { assemblyAtAnchor } from '@/features/trade-scenes/lib/assembly-at-anchor'
+import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { AnchorPin } from '@/features/trade-scenes/ui/components/anchor-pin'
 import { BackToHomeButton } from '@/features/trade-scenes/ui/components/back-to-home-button'
+import { HomeCameraRig } from '@/features/trade-scenes/ui/components/home-kit/home-camera-rig'
 import { HomeKit } from '@/features/trade-scenes/ui/components/home-kit/home-kit'
 import { useSceneInputs, useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inputs-context'
 import { ScenePinsContext } from '@/shared/components/scene/contexts/scene-pins-context'
 import { useScenePinRegistry } from '@/shared/components/scene/hooks/use-scene-pin-registry'
-import { CameraRig } from '@/shared/components/scene/ui/camera-rig'
 import { ScenePins } from '@/shared/components/scene/ui/scene-pins'
 import { ScenePinsProjector } from '@/shared/components/scene/ui/scene-pins-projector'
 import { SceneShell } from '@/shared/components/scene/ui/scene-shell'
@@ -36,7 +37,9 @@ export function HomeSceneCanvas() {
   const store = useSceneInputsApi<TradeSceneInputs>()
 
   const kit = zoom !== null ? ASSEMBLY_KITS[zoom] : undefined
-  const framing = kit ? HOME_ANCHORS[kit.anchor].framing : HOME_FRAMING
+  // The glide aims where the pin sits, so a flat roof's zoom lands on the membrane, not on a gable that is not there.
+  const anchors = HOME_ANCHORS[homeRoofForm(targets.assemblies[HOME_PRIMARY_ASSEMBLY]?.form)]
+  const zoomFraming = kit ? anchors[kit.anchor].framing : null
 
   const zoomInto = (anchor: HomeAnchorId) => {
     const assembly = assemblyAtAnchor(anchor)
@@ -53,7 +56,7 @@ export function HomeSceneCanvas() {
         lights={null}
         shadows
       >
-        <CameraRig framing={framing} orbit={HOME_ORBIT} />
+        <HomeCameraRig zoomFraming={zoomFraming} />
         <HomeKit targets={targets} inputs={inputs} ghosted={zoom !== null} onAnchorTap={zoomInto} />
         <ScenePinsProjector />
       </SceneShell>

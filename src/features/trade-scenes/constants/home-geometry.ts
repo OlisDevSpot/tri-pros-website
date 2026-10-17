@@ -26,8 +26,12 @@ export const HOUSE = {
   rafterWidth: 0.05,
   deckThickness: 0.03,
   underlaymentThickness: 0.01,
-  // The near slope is cut back to here: the covering still shows over the kitchen, and the layers show in section at the cut.
+  // The near slope is cut back to here: the covering still shows over the kitchen, and the parts show in section at the cut.
   cutX: 2.4,
+  // The ceiling and the attic floor are cut back to here, in section. Under a whole ceiling, any view high enough to show the
+  // house on a tall canvas hides the back half of every room (the bed, the sofa, the wall unit); cut, the rooms read from
+  // above and the insulation shows its depth at the cut.
+  atticFrontZ: 0,
 } as const
 
 export const WALL_TOP_Y = HOUSE.floorY + HOUSE.wallHeight
@@ -114,25 +118,34 @@ export const EQUIPMENT = {
   condenser: { position: [-7.25, 0, -2.1] as const, pad: [1.0, 0.08, 1.3] as const },
   meter: { position: [-HOUSE.halfLength - 0.02, HOUSE.floorY + 1.15, 2.7] as const },
   thermostat: { position: [1.85, HOUSE.floorY + 1.45, BACK_INNER + HOUSE.paintThickness] as const },
-  // Through the bedroom's side wall, so its grille shows from the side yard and its face inside the room.
-  wallUnit: { z: -2.4, y: HOUSE.floorY + 1.25, size: [0.5, 0.4, 0.68] as const, outside: 0.1 },
-  windowUnit: { size: [0.62, 0.42, 0.6] as const },
+  // Both sit in the bedroom's back wall, facing the open front, so the opening view looks straight at them.
+  // Through the wall beside the bed: [width, height, depth through the wall], and how far it stands out behind the house.
+  wallUnit: { x: -2.6, y: HOUSE.floorY + 1.2, size: [0.68, 0.4, 0.5] as const, outside: 0.1 },
+  // On the sill of the bedroom's back window, in its left pane clear of the mullion.
+  windowUnit: { x: -4.34, size: [0.6, 0.42, 0.6] as const },
   plenum: { position: [-0.6, WALL_TOP_Y + 0.55, -2.6] as const, size: [0.7, 0.6, 0.7] as const },
   ductRadius: 0.11,
   // Duct runs from the plenum to a register over each room, lying on the attic floor.
   ductRuns: [
-    [[-0.95, WALL_TOP_Y + 0.4, -2.4], [-2.4, WALL_TOP_Y + 0.38, -1.4], [-4, WALL_TOP_Y + 0.36, 0.2]],
-    [[-0.25, WALL_TOP_Y + 0.4, -2.3], [0.1, WALL_TOP_Y + 0.38, -1], [0.3, WALL_TOP_Y + 0.36, 1.2]],
-    [[-0.25, WALL_TOP_Y + 0.42, -2.75], [2, WALL_TOP_Y + 0.38, -2.2], [4.2, WALL_TOP_Y + 0.36, 0.4]],
+    [[-0.95, WALL_TOP_Y + 0.4, -2.4], [-2.4, WALL_TOP_Y + 0.38, -1.8], [-4, WALL_TOP_Y + 0.36, -0.5]],
+    [[-0.25, WALL_TOP_Y + 0.4, -2.3], [0.1, WALL_TOP_Y + 0.38, -1.4], [0.4, WALL_TOP_Y + 0.36, -0.5]],
+    [[-0.25, WALL_TOP_Y + 0.42, -2.75], [2, WALL_TOP_Y + 0.38, -2.4], [4.2, WALL_TOP_Y + 0.36, -0.6]],
   ] as const,
 } as const
 
 export const CRAWL_VENTS_X = [-4.5, -1.5, 1.5, 4.5] as const
 export const CRAWL_VENTS_Z = [-2, 1.5] as const
 
-// The opening view: the whole house, its side yard and the open front, from the front-left where the meter and the condenser sit.
-// Low enough to see under the ceiling into the rooms, high enough to look down into the attic.
-export const HOME_FRAMING: CameraFraming = { position: [-8.7, 6.9, 22.4], target: [0.3, 1.6, 0], fov: 30 }
+// The opening view: the whole house, its side yard and the open front, from the front-left where the meter and the condenser
+// sit. The camera rig keeps a 4:3 width on any canvas, so a tall canvas only gains sky and lawn unless its view is its own:
+// wide canvases look low and nearly square-on, under the ceiling into the rooms; tall ones look higher and more corner-on,
+// so the depth of the house fills the extra height.
+export const HOME_FRAMINGS = {
+  wide: { position: [-9.8, 7.2, 23.7], target: [-0.3, 1.6, 0], fov: 30 },
+  tall: { position: [-9.6, 9.2, 20.6], target: [-0.5, 2.2, 0.3], fov: 30 },
+} as const satisfies Record<string, CameraFraming>
+
+export const TALL_BELOW_ASPECT = 1
 
 export const HOME_ORBIT = { minDistance: 3, maxDistance: 36, maxPolarAngle: 1.45 } as const
 

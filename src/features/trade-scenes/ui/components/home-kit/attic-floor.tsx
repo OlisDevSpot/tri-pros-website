@@ -16,15 +16,21 @@ interface AtticFloorProps {
 }
 
 const { halfLength: L, halfDepth: D, wallThickness: T, joistWidth } = HOUSE
-const SPAN = D * 2 - T
-const SPAN_CENTRE = T / 2
+const BACK_INNER = -D + T
+const SPAN = HOUSE.atticFrontZ - BACK_INNER
+const SPAN_CENTRE = BACK_INNER + SPAN / 2
+const FULL_SPAN = D * 2 - T
 const JOIST_XS = framingGrid(-L + T + joistWidth, L - T - joistWidth, HOUSE.framingSpacing)
 
-function joists(depth: number): BoxSpec[] {
-  return JOIST_XS.map(x => ({ size: [joistWidth, depth, SPAN], position: [x, WALL_TOP_Y + depth / 2, SPAN_CENTRE] }))
+// The floor is cut back with the ceiling, except that a flat roof's joists carry the roof kept over the kitchen to the front.
+function joists(depth: number, lowSlope: boolean): BoxSpec[] {
+  return JOIST_XS.map((x) => {
+    const full = lowSlope && x > HOUSE.cutX
+    return { size: [joistWidth, depth, full ? FULL_SPAN : SPAN], position: [x, WALL_TOP_Y + depth / 2, full ? T / 2 : SPAN_CENTRE] }
+  })
 }
 
-// Batts sit between the joists, so a thin layer leaves the joist tops showing, which is the tell of an under-insulated
+// Batts sit between the joists, so a thin blanket leaves the joist tops showing, which is the tell of an under-insulated
 // attic; anything deeper than the joists runs on over them. Blown insulation is one even blanket.
 function insulationBoxes(material: string, depth: number, joistDepth: number): BoxSpec[] {
   if (material.startsWith('blown')) {
@@ -45,7 +51,7 @@ function insulationBoxes(material: string, depth: number, joistDepth: number): B
 export function AtticFloor({ lowSlope, insulation }: AtticFloorProps) {
   // Under a flat roof the roof joists are the ceiling joists, so the whole joist space is this deep.
   const joistDepth = lowSlope ? LOW_SLOPE.joistSpace : HOUSE.joistDepth
-  const framing = useMemo(() => joists(joistDepth), [joistDepth])
+  const framing = useMemo(() => joists(joistDepth, lowSlope), [joistDepth, lowSlope])
   const blanket = useMemo(() => {
     if (insulation.material === null) {
       return []

@@ -51,7 +51,8 @@ const PAINT: Record<keyof typeof ROOMS, BoxSpec[]> = {
 
 const WOOD_FLOORS = [floorBox(ROOMS.bedroom), floorBox(ROOMS.living)]
 const TILE_FLOORS = [floorBox(ROOMS.kitchen)]
-const CEILING: BoxSpec[] = [{ size: [L * 2 - T * 2, ceilingThickness, D * 2 - T], position: [0, CEILING_Y + ceilingThickness / 2, T / 2] }]
+const CEILING_DEPTH = HOUSE.atticFrontZ - BACK_INNER
+const CEILING: BoxSpec[] = [{ size: [L * 2 - T * 2, ceilingThickness, CEILING_DEPTH], position: [0, CEILING_Y + ceilingThickness / 2, BACK_INNER + CEILING_DEPTH / 2] }]
 
 // A living room, a kitchen and one bedroom, open toward the camera.
 export function Rooms({ roomLight }: RoomsProps) {

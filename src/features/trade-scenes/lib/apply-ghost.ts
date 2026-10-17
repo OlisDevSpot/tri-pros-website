@@ -26,6 +26,9 @@ export function applyGhost(root: Object3D, opacity: number): void {
     if (!(object instanceof Mesh)) {
       return
     }
+    // A ghost casting a full shadow would darken the yard around the zoomed kit; the shadow goes with the depth.
+    const castsShadow = (object.userData.ghostCastShadow ??= object.castShadow) as boolean
+    object.castShadow = castsShadow && opacity > 0.5
     const materials: Material[] = Array.isArray(object.material) ? object.material : [object.material]
     for (const material of materials) {
       const base = baseOf(material)

@@ -1,8 +1,9 @@
 'use client'
 
-import { HOME_ANCHOR_IDS, HOME_ANCHORS, ROOF_ANCHOR_POSITIONS } from '@/features/trade-scenes/constants/home-anchors'
+import { HOME_ANCHOR_IDS, HOME_ANCHORS } from '@/features/trade-scenes/constants/home-anchors'
 import { anchorPinId } from '@/features/trade-scenes/lib/anchor-pin-id'
 import { assemblyAtAnchor } from '@/features/trade-scenes/lib/assembly-at-anchor'
+import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { SceneAnchor } from '@/shared/components/scene/ui/scene-anchor'
 
 interface HomeAnchorsLayerProps {
@@ -13,15 +14,10 @@ interface HomeAnchorsLayerProps {
 const ZOOMABLE = HOME_ANCHOR_IDS.filter(anchor => assemblyAtAnchor(anchor) !== null)
 
 export function HomeAnchorsLayer({ form }: HomeAnchorsLayerProps) {
+  const anchors = HOME_ANCHORS[homeRoofForm(form)]
   return (
     <>
-      {ZOOMABLE.map(anchor => (
-        <SceneAnchor
-          key={anchor}
-          id={anchorPinId(anchor)}
-          position={anchor === 'roof' ? [...ROOF_ANCHOR_POSITIONS[form === 'low-slope' ? 'low-slope' : 'pitched']] : HOME_ANCHORS[anchor].position}
-        />
-      ))}
+      {ZOOMABLE.map(anchor => <SceneAnchor key={anchor} id={anchorPinId(anchor)} position={anchors[anchor].position} />)}
     </>
   )
 }

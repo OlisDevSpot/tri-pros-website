@@ -5,6 +5,10 @@ import { COVERING_BASE, HOUSE, LOW_SLOPE_ROOF_Y, RAFTER_ORIGIN_Y, SLOPE_LENGTH, 
 export const HOME_ANCHOR_IDS = ['roof', 'attic', 'exterior-wall', 'yard', 'under-floor'] as const
 export type HomeAnchorId = typeof HOME_ANCHOR_IDS[number]
 
+// The house draws a gable or a low-slope roof; the roof anchor moves with it, everything else stays put.
+export const HOME_ROOF_FORMS = ['pitched', 'low-slope'] as const
+export type HomeRoofForm = typeof HOME_ROOF_FORMS[number]
+
 export interface HomeAnchor {
   position: [number, number, number]
   framing: CameraFraming
@@ -12,24 +16,13 @@ export interface HomeAnchor {
 
 const MID_SLOPE = SLOPE_LENGTH / 2
 
-// Mid-slope on the cut edge of the near slope, on the covering; a low-slope roof has no slope, so it sits on the membrane
-// at the same point of the cut.
-export const ROOF_ANCHOR_POSITIONS = {
-  'pitched': [
-    HOUSE.cutX,
-    RAFTER_ORIGIN_Y + MID_SLOPE * Math.sin(HOUSE.pitch) + (COVERING_BASE + 0.03) * Math.cos(HOUSE.pitch),
-    HOUSE.halfDepth - MID_SLOPE * Math.cos(HOUSE.pitch),
-  ],
-  'low-slope': [HOUSE.cutX, LOW_SLOPE_ROOF_Y, HOUSE.halfDepth / 2],
-} as const satisfies Record<string, [number, number, number]>
+// The zoom looks at the roof anchor from the front-left and a little above, close enough that the assembly kit fills the view.
+function roofAnchor(position: [number, number, number]): HomeAnchor {
+  const [x, y, z] = position
+  return { position, framing: { position: [x - 4.4, y + 1.9, z + 5.2], target: [x, y - 0.2, z], fov: 35 } }
+}
 
-const [roofX, roofY, roofZ] = ROOF_ANCHOR_POSITIONS.pitched
-
-export const HOME_ANCHORS: Record<HomeAnchorId, HomeAnchor> = {
-  'roof': {
-    position: [roofX, roofY, roofZ],
-    framing: { position: [roofX - 4.4, roofY + 1.9, roofZ + 5.2], target: [roofX, roofY - 0.2, roofZ], fov: 35 },
-  },
+const SHARED_ANCHORS: Omit<Record<HomeAnchorId, HomeAnchor>, 'roof'> = {
   'attic': {
     position: [-0.6, WALL_TOP_Y + 0.6, -1.5],
     framing: { position: [-3.6, WALL_TOP_Y + 2.1, 4.8], target: [-0.6, WALL_TOP_Y + 0.6, -1.5], fov: 40 },
@@ -45,5 +38,22 @@ export const HOME_ANCHORS: Record<HomeAnchorId, HomeAnchor> = {
   'under-floor': {
     position: [0, HOUSE.floorY / 2, HOUSE.halfDepth - 0.4],
     framing: { position: [-2.5, 1.3, 8.5], target: [0, HOUSE.floorY / 2, HOUSE.halfDepth - 0.4], fov: 38 },
+  },
+}
+
+// One lookup for the pin, the zoom glide and the assembly kit's placement, so all three land on the same spot of the roof.
+// Pitched: mid-slope on the cut edge of the near slope, on the covering. Low-slope: the same point of the cut, on the membrane.
+export const HOME_ANCHORS: Record<HomeRoofForm, Record<HomeAnchorId, HomeAnchor>> = {
+  'pitched': {
+    roof: roofAnchor([
+      HOUSE.cutX,
+      RAFTER_ORIGIN_Y + MID_SLOPE * Math.sin(HOUSE.pitch) + (COVERING_BASE + 0.03) * Math.cos(HOUSE.pitch),
+      HOUSE.halfDepth - MID_SLOPE * Math.cos(HOUSE.pitch),
+    ]),
+    ...SHARED_ANCHORS,
+  },
+  'low-slope': {
+    roof: roofAnchor([HOUSE.cutX, LOW_SLOPE_ROOF_Y, HOUSE.halfDepth / 2]),
+    ...SHARED_ANCHORS,
   },
 }

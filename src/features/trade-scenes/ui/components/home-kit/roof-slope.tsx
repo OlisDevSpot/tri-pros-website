@@ -23,7 +23,7 @@ interface RoofSlopeProps {
   deck: PartState
   underlayment: PartState
   radiantBarrier: PartState
-  /** Trim the ends that are real roof edges; a cut edge stays raw so its layers read in section. */
+  /** Trim the ends that are real roof edges; a cut edge stays raw so its parts read in section. */
   trimmedEnds: readonly ('from' | 'to')[]
 }
 
