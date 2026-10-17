@@ -116,8 +116,9 @@ async function openViewConversation(page) {
   const total = Math.min(await triggers.count(), 8)
   for (let index = 0; index < total; index++) {
     await triggers.nth(index).click()
+    const menuShown = await page.getByRole('menu').waitFor({ timeout: 5000 }).then(() => true, () => false)
     const item = page.getByRole('menuitem', { name: 'View conversation' })
-    if (await item.count() > 0) {
+    if (menuShown && await item.count() > 0) {
       await item.click()
       // A click can land while the closing sheet still holds the page inert; one more try opens the profile.
       const opened = await page.getByRole('tab', { selected: true }).waitFor({ timeout: 10000 }).then(() => true, () => false)

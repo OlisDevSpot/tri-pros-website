@@ -8,7 +8,7 @@ import { useAbility } from '@/shared/domains/permissions/client'
 import { ConversationLineSwitcher } from '@/shared/modules/meetings/conversations/components/conversation-line-switcher'
 import { MeetingConversation } from '@/shared/modules/meetings/conversations/components/meeting-conversation'
 import { openVisitSheet } from '@/shared/modules/meetings/conversations/lib/open-visit-sheet'
-import { visitSheetRefetchInterval } from '@/shared/modules/meetings/conversations/lib/visit-sheet-refetch-interval'
+import { isVisitRefusal, visitSheetRefetchInterval } from '@/shared/modules/meetings/conversations/lib/visit-sheet-refetch-interval'
 import { noConversationCopy } from '@/shared/modules/voip/conversations/constants/conversation-copy'
 import { useTRPC } from '@/trpc/helpers'
 
@@ -26,7 +26,7 @@ export function CustomerConversations({ customerId, firstName, highlightMeetingI
   const visitMeetingId = highlightMeetingId && ability.can('read', 'VisitMessages') ? highlightMeetingId : null
   const sheet = useQuery(trpc.meetingsRouter.conversations.forMeeting.queryOptions(visitMeetingId ? { meetingId: visitMeetingId } : skipToken, { refetchInterval: visitSheetRefetchInterval(queryClient) }))
   // A past or decided meeting has no visit sheet; the customer's own conversations stand in.
-  const useList = !visitMeetingId || sheet.isError
+  const useList = !visitMeetingId || isVisitRefusal(sheet.error) || (sheet.isError && !sheet.data)
   const list = useQuery(trpc.voipRouter.conversations.list.queryOptions(useList ? { customerId } : skipToken))
   const conversations = useList ? list.data : sheet.data?.conversations
   const [selectedId, setSelectedId] = useState<string | null>(null)
