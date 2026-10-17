@@ -1,15 +1,16 @@
 'use client'
 
-import { skipToken, useQuery } from '@tanstack/react-query'
+import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { Skeleton } from '@/shared/components/ui/skeleton'
 import { useAbility } from '@/shared/domains/permissions/client'
+import { ConversationLineSwitcher } from '@/shared/modules/meetings/conversations/components/conversation-line-switcher'
+import { MeetingConversation } from '@/shared/modules/meetings/conversations/components/meeting-conversation'
+import { openVisitSheet } from '@/shared/modules/meetings/conversations/lib/open-visit-sheet'
+import { visitSheetRefetchInterval } from '@/shared/modules/meetings/conversations/lib/visit-sheet-refetch-interval'
 import { noConversationCopy } from '@/shared/modules/voip/conversations/constants/conversation-copy'
 import { useTRPC } from '@/trpc/helpers'
-import { openVisitSheet } from '../lib/open-visit-sheet'
-import { ConversationLineSwitcher } from './conversation-line-switcher'
-import { MeetingConversation } from './meeting-conversation'
 
 interface CustomerConversationsProps {
   customerId: string
@@ -20,9 +21,10 @@ interface CustomerConversationsProps {
 
 export function CustomerConversations({ customerId, firstName, highlightMeetingId }: CustomerConversationsProps) {
   const trpc = useTRPC()
+  const queryClient = useQueryClient()
   const ability = useAbility()
   const visitMeetingId = highlightMeetingId && ability.can('read', 'VisitMessages') ? highlightMeetingId : null
-  const sheet = useQuery(trpc.meetingsRouter.conversations.forMeeting.queryOptions(visitMeetingId ? { meetingId: visitMeetingId } : skipToken, { refetchInterval: query => (query.state.status === 'error' ? false : 5000) }))
+  const sheet = useQuery(trpc.meetingsRouter.conversations.forMeeting.queryOptions(visitMeetingId ? { meetingId: visitMeetingId } : skipToken, { refetchInterval: visitSheetRefetchInterval(queryClient) }))
   // A past or decided meeting has no visit sheet; the customer's own conversations stand in.
   const useList = !visitMeetingId || sheet.isError
   const list = useQuery(trpc.voipRouter.conversations.list.queryOptions(useList ? { customerId } : skipToken))
@@ -61,6 +63,7 @@ export function CustomerConversations({ customerId, firstName, highlightMeetingI
               comingUp: data.comingUp,
               replyMatches: data.replyMatches,
               canUpdate: ability.can('update', 'VisitMessages'),
+              skipPending: false,
               // The sequence's controls live in the visit sheet, which opens over the profile.
               onEditComingUp: () => openVisitSheet(data.meetingId),
               onSkipComingUp: () => openVisitSheet(data.meetingId),

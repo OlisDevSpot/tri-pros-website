@@ -16,9 +16,10 @@ interface VisitSheetConversationTabProps {
   /** "Edit text" on a coming-up text: the sheet switches to Sequence with that step's editor open. */
   onEditText: (kind: PausableVisitMessageKind) => void
   onSkip: (kind: PausableVisitMessageKind) => void
+  skipPending: boolean
 }
 
-export function VisitSheetConversationTab({ data, selectedId, onSelect, canUpdate, onEditText, onSkip }: VisitSheetConversationTabProps) {
+export function VisitSheetConversationTab({ data, selectedId, onSelect, canUpdate, onEditText, onSkip, skipPending }: VisitSheetConversationTabProps) {
   const selected = data.conversations.find(conversation => conversation.conversationId === selectedId) ?? data.conversations[0]
 
   if (!selected) {
@@ -45,6 +46,7 @@ export function VisitSheetConversationTab({ data, selectedId, onSelect, canUpdat
               comingUp: data.comingUp,
               replyMatches: data.replyMatches,
               canUpdate,
+              skipPending,
               onEditComingUp: item => onEditText(item.kind),
               onSkipComingUp: item => onSkip(item.kind),
             }

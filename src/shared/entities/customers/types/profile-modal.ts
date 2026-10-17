@@ -1,5 +1,8 @@
 export type CustomerProfileTab = 'overview' | 'meetings' | 'projects' | 'conversation'
 
+/** The tabs a meeting reference can open. */
+export type CustomerProfileMeetingTab = Extract<CustomerProfileTab, 'meetings' | 'conversation'>
+
 export type NewSheetChoice = 'proposal' | 'meeting' | 'note'
 
 export type NewSheetStep = 'menu' | 'proposal'

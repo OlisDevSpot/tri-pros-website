@@ -10,11 +10,12 @@ import { VISIT_COMING_UP_LABEL, VISIT_MESSAGE_LABELS } from '@/shared/modules/me
 interface VisitComingUpProps {
   items: ComingUpItem[]
   canUpdate: boolean
+  skipPending: boolean
   onEdit: (item: ComingUpItem) => void
   onSkip: (item: ComingUpItem) => void
 }
 
-export function VisitComingUp({ items, canUpdate, onEdit, onSkip }: VisitComingUpProps) {
+export function VisitComingUp({ items, canUpdate, skipPending, onEdit, onSkip }: VisitComingUpProps) {
   return (
     <section aria-label={VISIT_COMING_UP_LABEL} className="space-y-3">
       <Marker variant="separator"><MarkerContent>{VISIT_COMING_UP_LABEL}</MarkerContent></Marker>
@@ -28,7 +29,7 @@ export function VisitComingUp({ items, canUpdate, onEdit, onSkip }: VisitComingU
             <MessageFooter className="flex-wrap gap-1">
               <span>{`${formatBusinessWeekdayTime(item.plannedFor)}: goes out automatically`}</span>
               <Button type="button" size="sm" variant="ghost" className="h-7 px-2" disabled={!canUpdate} onClick={() => onEdit(item)}>Edit text</Button>
-              <Button type="button" size="sm" variant="ghost" className="h-7 px-2" disabled={!canUpdate} onClick={() => onSkip(item)}>Skip</Button>
+              <Button type="button" size="sm" variant="ghost" className="h-7 px-2" disabled={!canUpdate || skipPending} onClick={() => onSkip(item)}>Skip</Button>
             </MessageFooter>
           </MessageContent>
         </Message>

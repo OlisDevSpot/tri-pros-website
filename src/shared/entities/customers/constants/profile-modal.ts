@@ -24,7 +24,7 @@ export const PROFILE_TAB_ICONS: Record<CustomerProfileTab, LucideIcon> = {
   conversation: MessagesSquareIcon,
 }
 
-/** The phone tab bar's columns: New, Overview and Meetings, plus Conversation and Projects for a viewer who can read them. */
+/** Literal class strings, one per column count, so Tailwind detects them; a template string would be purged. */
 export const PROFILE_TAB_BAR_COLUMNS: Record<3 | 4 | 5, string> = {
   3: 'grid-cols-3',
   4: 'grid-cols-4',

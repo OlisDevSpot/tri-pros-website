@@ -592,6 +592,8 @@ function VisitMeterPart({ variant = 'line', className }: { variant?: 'line' | 's
       type="button"
       aria-label={`Visit messages. ${label}`}
       className={cn('flex w-full min-w-0 cursor-pointer items-center rounded-sm text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50', className)}
+      // dnd-kit's keyboard sensor on the card root starts a drag on Space and Enter; the button's own activation still runs.
+      onKeyDown={event => event.stopPropagation()}
       onClick={(event) => {
         event.stopPropagation()
         openVisitSheet(meeting.id)
