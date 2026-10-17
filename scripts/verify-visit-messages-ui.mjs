@@ -1,6 +1,5 @@
 /* eslint-disable unicorn/prefer-dom-node-text-content -- Playwright's locator.innerText() is not the DOM property */
-// Read-only UI probe for the visit meter, the visit sheet and the profile's Conversation tab, against the running dev server.
-// It never writes: every POST to tRPC is aborted before it leaves the browser, and any POST outside the known writes fails the run.
+// Dev has a working Twilio line, so every tRPC POST is aborted in the browser and any POST outside the known writes fails the run.
 import process from 'node:process'
 import { chromium } from 'playwright'
 
@@ -21,8 +20,15 @@ const VIEWPORTS = [
 const INTERACTIVE = new Set([1440, 390])
 const WRITES = /\/api\/trpc\/.*(?:voipRouter\.conversations\.(?:send|update)|voipRouter\.quickMessages\.(?:save|reset)|meetingsRouter\.conversations\.(?:sendSummary|skip|unskip|setOverride|clearOverride))/
 const SHEET_READ = /meetingsRouter\.conversations\.forMeeting/
+const VISIT_DAY = '2026-10-19'
 const AGENT_EMAIL = 'oliver@triprosremodeling.com'
 const failures = []
+const gaps = []
+
+function gap(label) {
+  console.log(`⚠️  gap: ${label}`)
+  gaps.push(label)
+}
 
 // Playwright's errors quote the URL, which carries the secret.
 const redact = text => String(text).replaceAll(encodeURIComponent(secret), '***').replaceAll(secret, '***')
@@ -42,6 +48,25 @@ async function signIn(page, redirect, as) {
   catch (error) {
     throw new Error(redact(error.message))
   }
+}
+
+// Parsing rather than a regex: a reply's own text may contain braces.
+function rewriteWaitingReply(text, mode) {
+  const reply = { text: 'Can we do Thursday?', at: '2026-10-13T17:00:00.000Z' }
+  function walk(node) {
+    if (Array.isArray(node)) {
+      node.forEach(walk)
+    }
+    else if (node && typeof node === 'object') {
+      if ('waitingReply' in node) {
+        node.waitingReply = mode === 'strip' ? null : (node.waitingReply ?? reply)
+      }
+      Object.values(node).forEach(walk)
+    }
+  }
+  const data = JSON.parse(text)
+  walk(data)
+  return JSON.stringify(data)
 }
 
 // Every POST is aborted, never forwarded. The counts prove how many the page attempted and that none was unexpected.
@@ -71,10 +96,7 @@ async function guardNetwork(page) {
         await route.abort()
         return
       }
-      let body = await response.text()
-      body = state.mode === 'strip'
-        ? body.replace(/"waitingReply":\{[^}]*\}/g, '"waitingReply":null')
-        : body.replace('"waitingReply":null', '"waitingReply":{"text":"Can we do Thursday?","at":"2026-10-13T17:00:00.000Z"}')
+      const body = rewriteWaitingReply(await response.text(), state.mode)
       await route.fulfill({ response, body })
       return
     }
@@ -84,6 +106,11 @@ async function guardNetwork(page) {
 }
 
 // The meeting's own Actions menu is not the first one on a card, so try each until View conversation shows.
+function guardChecks(tag, writes) {
+  check(writes.other <= 1, `${tag} at most the one aborted Skip was attempted (${writes.other})`)
+  check(writes.unexpected === 0, `${tag} no other POST to tRPC was attempted (${writes.unexpected})`)
+}
+
 async function openViewConversation(page) {
   const triggers = page.getByRole('button', { name: 'Actions', exact: true })
   const total = Math.min(await triggers.count(), 8)
@@ -106,21 +133,29 @@ const browser = await chromium.launch()
 for (const scheme of ['light', 'dark']) {
   for (const viewport of VIEWPORTS) {
     const tag = `${scheme}-${viewport.width}`
-    const context = await browser.newContext({ viewport, colorScheme: scheme })
+    const context = await browser.newContext({ viewport, colorScheme: scheme, serviceWorkers: 'block' })
     await context.addInitScript(value => localStorage.setItem('theme', value), scheme)
     const page = await context.newPage()
     const writes = await guardNetwork(page)
 
-    // 1. Schedule: strips only, with the spoken label.
-    await signIn(page, '/dashboard/schedule')
+    // 1. Schedule: the visit is next week, so the window is pinned to its day; strips only, the spoken label, and a click opens the sheet alone.
+    await signIn(page, `/dashboard/schedule?s_d=${VISIT_DAY}`)
     const strips = page.locator('button[aria-label^="Visit messages."]').first()
+    await strips.waitFor({ timeout: 20000 }).catch(() => {})
     if (await strips.count() === 0) {
-      console.log(`⚠️  ${tag}: no schedule card with a meter this week; skipping the schedule checks`)
+      gap(`${tag}: no schedule card with a meter in the week of ${VISIT_DAY}; schedule strip checks not run`)
     }
     else {
       const label = await strips.getAttribute('aria-label')
       check(/\d of 3 signals: Texted .+, Opened page .+, Confirmed .+/.test(label ?? ''), `${tag} schedule meter aria-label names the three signals`)
       check((await strips.innerText()).trim() === '', `${tag} schedule meter shows strips only`)
+      const before = page.url()
+      await strips.click()
+      await page.getByRole('dialog').first().waitFor({ timeout: 30000 })
+      await page.waitForTimeout(800)
+      check(await page.getByRole('dialog').count() === 1 && page.url() === before && await page.getByText(/'s Profile/).count() === 0, `${tag} a strip click opens the visit sheet alone (no profile, same URL)`)
+      await page.keyboard.press('Escape')
+      await page.waitForTimeout(800)
     }
 
     // 2. Pipeline: the line variant; equal heights across states.
@@ -128,7 +163,8 @@ for (const scheme of ['light', 'dark']) {
     const lines = page.locator('button[aria-label^="Visit messages."]')
     await lines.first().waitFor({ timeout: 20000 }).catch(() => {})
     if (await lines.count() === 0) {
-      console.log(`⚠️  ${tag}: no pipeline card with a meter; skipping the sheet checks`)
+      gap(`${tag}: no pipeline card with a meter; sheet and conversation checks not run`)
+      guardChecks(tag, writes)
       await context.close()
       continue
     }
@@ -149,7 +185,7 @@ for (const scheme of ['light', 'dark']) {
     await page.screenshot({ path: `${OUT}/visit-sheet-${tag}-open.png` })
 
     if (INTERACTIVE.has(viewport.width)) {
-      // Review Focus: the profile opens over the sheet as its own layer, and closing it returns to the sheet.
+      // The profile is its own modal layer: it opens over the sheet and closing it must return to the sheet, not the page.
       await page.getByRole('button', { name: 'Open meeting' }).click()
       await page.waitForTimeout(800)
       // The sheet underneath goes aria-hidden while the profile is modal, so it is found by its tabs rather than by role.
@@ -187,7 +223,7 @@ for (const scheme of ['light', 'dark']) {
     }
 
     if (INTERACTIVE.has(viewport.width)) {
-      // Review Focus: a reply arriving on a poll must not flip the tab.
+      // A reply arriving on a poll must not yank a reader off the tab they are on.
       writes.mode = 'inject'
       await page.getByText('Replied, no YES').first().waitFor({ timeout: 20000 }).catch(() => {})
       await page.waitForTimeout(1000)
@@ -200,8 +236,14 @@ for (const scheme of ['light', 'dark']) {
       await list.evaluate((node) => {
         node.dataset.probe = 'kept'
       })
+      if (await page.getByRole('button', { name: 'Edit phone' }).count() === 0) {
+        gap(`${tag}: Edit phone is absent (it only renders for a failed summary), so its layer was checked through Open meeting`)
+      }
       const skip = page.getByRole('button', { name: 'Skip', exact: true }).first()
-      if (await skip.count() > 0) {
+      if (await skip.count() === 0) {
+        gap(`${tag}: no Skip button on any step; the no-remount check not run`)
+      }
+      else {
         await skip.click()
         await page.waitForTimeout(1500)
         check(await page.locator('ol[aria-label="Visit texts"][data-probe="kept"]').count() === 1, `${tag} Skip updates rows without remounting the sheet`)
@@ -209,7 +251,10 @@ for (const scheme of ['light', 'dark']) {
 
       // The editor blocks Save without the required fields and counts an emoji's segments.
       const edit = page.getByRole('button', { name: 'Edit text' }).first()
-      if (await edit.count() > 0) {
+      if (await edit.count() === 0) {
+        gap(`${tag}: no Edit text button on any step; the editor checks not run`)
+      }
+      else {
         await edit.click()
         const textarea = page.getByRole('textbox').last()
         await textarea.fill('Hi [First name] 👋')
@@ -226,15 +271,37 @@ for (const scheme of ['light', 'dark']) {
     const log = page.getByRole('log')
     await log.waitFor({ timeout: 20000 }).catch(() => {})
     if (await log.count() === 0) {
-      console.log(`⚠️  ${tag}: this visit has no conversation the viewer's lines reach; skipping the conversation checks`)
+      gap(`${tag}: this visit has no conversation the viewer's lines reach; conversation checks not run`)
     }
     else {
       const viewportNode = page.locator('[data-slot="message-scroller-viewport"]')
       const overflow = await viewportNode.evaluate(node => node.scrollWidth - node.clientWidth)
       check(overflow <= 1, `${tag} the conversation has no sideways scroll (${overflow}px)`)
+      const link = await page.evaluate(() => {
+        const canvas = document.createElement('canvas').getContext('2d')
+        for (const node of document.querySelectorAll('[data-slot="message-scroller-viewport"] [data-slot="message-content"]')) {
+          const url = /https?:\/\/\S+/.exec(node.textContent ?? '')?.[0]
+          if (!url) {
+            continue
+          }
+          canvas.font = getComputedStyle(node).font
+          return { unwrapped: Math.round(canvas.measureText(url).width), column: node.clientWidth }
+        }
+        return null
+      })
+      if (link && link.unwrapped > link.column) {
+        check(true, `${tag} a visit link wider than its bubble is in the thread (${link.unwrapped}px in ${link.column}px) and the thread still does not scroll sideways`)
+      }
+      else {
+        gap(`${tag}: no link wider than its bubble in the thread (${JSON.stringify(link)}); wrap not exercised`)
+      }
+      check(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${tag} the page itself has no sideways scroll`)
       await page.screenshot({ path: `${OUT}/visit-sheet-${tag}-conversation.png` })
 
       const reply = page.getByRole('textbox', { name: 'Reply' })
+      if (INTERACTIVE.has(viewport.width) && !await reply.isEnabled()) {
+        gap(`${tag}: the reply box is disabled; reply, quick-message and send checks not run`)
+      }
       if (INTERACTIVE.has(viewport.width) && await reply.isEnabled()) {
         check(/^From .+ · Enter to send/.test(await reply.locator('xpath=ancestor::*[@role="group"][1]').innerText()), `${tag} the reply box names its line`)
         await reply.fill('/')
@@ -299,12 +366,11 @@ for (const scheme of ['light', 'dark']) {
         await page.keyboard.press('Escape')
       }
       else {
-        console.log(`⚠️  ${tag}: no card Actions menu offers View conversation`)
+        gap(`${tag}: no card Actions menu offers View conversation`)
       }
     }
 
-    check(writes.other <= 1, `${tag} at most the one aborted Skip was attempted (${writes.other})`)
-    check(writes.unexpected === 0, `${tag} no other POST to tRPC was attempted (${writes.unexpected})`)
+    guardChecks(tag, writes)
     await context.close()
   }
 }
@@ -313,7 +379,7 @@ const METER_BUTTON = 'button[aria-label^="Visit messages."]'
 
 // Keyboard, reduced motion and the profile's phone composer: one context each, light scheme.
 {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light', reducedMotion: 'reduce' })
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light', reducedMotion: 'reduce', serviceWorkers: 'block' })
   const page = await context.newPage()
   const writes = await guardNetwork(page)
   await signIn(page, '/dashboard/pipeline/fresh')
@@ -399,7 +465,7 @@ const METER_BUTTON = 'button[aria-label^="Visit messages."]'
 
 // Phone composer: the profile's Conversation tab sits fully above the bottom tab bar at 375x667.
 {
-  const context = await browser.newContext({ viewport: { width: 375, height: 667 }, colorScheme: 'light' })
+  const context = await browser.newContext({ viewport: { width: 375, height: 667 }, colorScheme: 'light', serviceWorkers: 'block' })
   const page = await context.newPage()
   const writes = await guardNetwork(page)
   await signIn(page, '/dashboard/pipeline/fresh')
@@ -420,7 +486,7 @@ const METER_BUTTON = 'button[aria-label^="Visit messages."]'
     await page.screenshot({ path: `${OUT}/profile-conversation-375x667.png` })
   }
   else {
-    console.log('⚠️  375x667: no View conversation menu item found; skipping the composer measure')
+    gap('375x667: no View conversation menu item found; the composer measure not run')
   }
   check(writes.unexpected === 0 && writes.send === 0, '375x667 nothing was sent')
   await context.close()
@@ -428,12 +494,14 @@ const METER_BUTTON = 'button[aria-label^="Visit messages."]'
 
 // An agent: no meter on dashboard cards; the profile's Conversation tab still loads.
 {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' })
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light', serviceWorkers: 'block' })
   const page = await context.newPage()
   const writes = await guardNetwork(page)
   await signIn(page, '/dashboard/pipeline/fresh', AGENT_EMAIL)
   await page.getByRole('button', { name: 'Actions', exact: true }).first().waitFor({ timeout: 30000 })
   await page.waitForTimeout(3000)
+  const agentCards = await page.getByRole('button', { name: 'Actions', exact: true }).count()
+  check(agentCards >= 2, `agent: the dashboard shows meeting cards to judge (${agentCards} Actions menus)`)
   check(await page.locator(METER_BUTTON).count() === 0 && await page.locator('[aria-label^="Visit messages."]').count() === 0, 'agent: no visit meter on dashboard cards')
   if (await openViewConversation(page)) {
     await page.getByRole('tab', { selected: true }).waitFor({ timeout: 30000 })
@@ -441,20 +509,24 @@ const METER_BUTTON = 'button[aria-label^="Visit messages."]'
     const dialog = page.getByRole('dialog').first()
     check((await page.getByRole('tab', { selected: true }).innerText()).includes('Conversation'), 'agent: View conversation opens the profile on the Conversation tab')
     const text = await dialog.innerText()
-    check(!/something went wrong|error|failed to load|forbidden|not allowed/i.test(text), 'agent: the Conversation tab loads with no error')
+    const alerts = await page.locator('[role="alert"], [data-sonner-toast]').allInnerTexts()
+    check(alerts.every(alert => !/error|fail|forbidden|not allowed|went wrong/i.test(alert)), `agent: the Conversation tab loads with no error alert or toast (${alerts.length} alerts)`)
     check(await dialog.getByRole('log').count() > 0 || /No conversation with/.test(text), 'agent: the Conversation tab shows a thread or its empty copy')
     await page.screenshot({ path: `${OUT}/profile-conversation-agent.png` })
   }
   else {
-    console.log('⚠️  agent: no View conversation menu item on the first cards; skipping the agent profile check')
+    gap('agent: no View conversation menu item on the first cards; the agent profile check not run')
   }
   check(writes.unexpected === 0 && writes.send === 0, 'agent: nothing was sent')
   await context.close()
 }
 
 await browser.close()
+if (gaps.length > 0) {
+  console.log(`\n${gaps.length} gaps, not verified:\n- ${gaps.join('\n- ')}`)
+}
 if (failures.length > 0) {
   console.error(`\n${failures.length} check(s) failed`)
   process.exit(1)
 }
-console.log('\n✅ visit messages UI verified')
+console.log(gaps.length > 0 ? '\n✅ visit messages UI verified (with gaps)' : '\n✅ visit messages UI verified')
