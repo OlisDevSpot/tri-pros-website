@@ -1,4 +1,4 @@
-import type { ResidentAge } from '@/features/trade-scenes/types'
+import type { ResidentAge, ResidentFigure } from '@/features/trade-scenes/types'
 import type { CustomerAgeGroup, HouseholdType } from '@/shared/constants/enums/customers'
 
 export type HouseholdCast = 'single' | 'couple' | 'family' | 'relatives'
@@ -18,6 +18,11 @@ export const RESIDENT_AGE_BY_GROUP = {
   '65-75': 'senior',
   '75-or-older': 'senior',
 } as const satisfies Record<CustomerAgeGroup, ResidentAge>
+
+export const SINGLE_FIGURE: Readonly<Partial<Record<HouseholdType, ResidentFigure>>> = {
+  'Single man': 'man',
+  'Single woman': 'woman',
+}
 
 // Unknown household: a neutral couple of middle age, so the home never reads as anyone in particular.
 export const UNKNOWN_HOUSEHOLD_CAST: HouseholdCast = 'couple'

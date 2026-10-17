@@ -27,6 +27,8 @@ export const HOME_PALETTE = {
   unitGrille: '#9b978f',
   meterBase: '#9aa0a3',
   meterGlass: '#dfe9ec',
+  meterDial: '#c9ccc8',
+  meterMark: '#2f2c29',
   thermostat: '#f7f5f0',
   thermostatFace: '#3d4a52',
   path: '#d8cfbf',

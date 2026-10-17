@@ -262,6 +262,11 @@ assert.deepEqual(summary(cast('Relatives', 'under-25')), ['adult:senior', 'adult
 for (const residents of [familySenior, relativesSenior, cast(null, null)]) {
   assert.equal(new Set(residents.map(resident => resident.id)).size, residents.length, 'resident ids are unique')
 }
+const figures = (residents: ReturnType<typeof castResidents>) => residents.map(resident => resident.figure)
+assert.deepEqual(figures(cast('Single woman', null)), ['woman'], 'a single woman is played by the woman figure')
+assert.deepEqual(figures(cast('Single man', null)), ['man'])
+assert.deepEqual(figures(cast(null, null)), ['man', 'woman'], 'the neutral couple is one of each')
+assert.deepEqual(figures(cast('Family', null)), ['man', 'woman', 'man', 'woman'])
 
 // A weather the kit does not draw: the assembly still resolves, with no mode and no flow.
 const noRainKit: Partial<Record<AssemblyId, AssemblyKit>> = { 'roof-attic': { anchor: 'roof', weathers: ['summer', 'winter'] } }

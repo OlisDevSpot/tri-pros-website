@@ -133,6 +133,25 @@ export const EQUIPMENT = {
   ] as const,
 } as const
 
+// Each downspout's [x, z] and its width, by roof form: a gable's at three corners, a flat roof's two scuppers at the back.
+export const DOWNSPOUTS = {
+  pitched: {
+    size: 0.08,
+    at: [
+      [-HOUSE.halfLength + 0.3, -HOUSE.halfDepth - 0.08],
+      [HOUSE.halfLength - 0.3, -HOUSE.halfDepth - 0.08],
+      [HOUSE.halfLength + 0.08, HOUSE.halfDepth - 0.3],
+    ],
+  },
+  lowSlope: {
+    size: 0.09,
+    at: [
+      [-3.5, -HOUSE.halfDepth - 0.09],
+      [3.5, -HOUSE.halfDepth - 0.09],
+    ],
+  },
+} as const satisfies Record<'pitched' | 'lowSlope', { size: number, at: readonly (readonly [number, number])[] }>
+
 export const CRAWL_VENTS_X = [-4.5, -1.5, 1.5, 4.5] as const
 export const CRAWL_VENTS_Z = [-2, 1.5] as const
 

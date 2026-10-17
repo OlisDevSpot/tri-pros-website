@@ -5,7 +5,7 @@ import type { BoxSpec } from '@/features/trade-scenes/types'
 
 import { useMemo } from 'react'
 
-import { HOUSE, LOW_SLOPE, LOW_SLOPE_DECK_Y, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
+import { DOWNSPOUTS, HOUSE, LOW_SLOPE, LOW_SLOPE_DECK_Y, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { COVERING_COLORS, HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
 
@@ -64,10 +64,10 @@ const PATCHES: BoxSpec[] = [
   [-3, -0.6, 0.7],
 ].map(([x, z, size]) => ({ size: [size, 0.006, size * 0.7], position: [x, MEMBRANE_Y + LOW_SLOPE.membraneThickness + 0.003, z] }))
 
-const DRAIN_SIZE = 0.09
-const DRAINS: BoxSpec[] = [-3.5, 3.5].flatMap(x => [
+const DRAIN_SIZE = DOWNSPOUTS.lowSlope.size
+const DRAINS: BoxSpec[] = DOWNSPOUTS.lowSlope.at.flatMap(([x, z]) => [
   { size: [0.24, 0.12, T + 0.16], position: [x, MEMBRANE_Y + 0.08, -D + T / 2 - 0.04] },
-  { size: [DRAIN_SIZE, MEMBRANE_Y, DRAIN_SIZE], position: [x, MEMBRANE_Y / 2, -D - DRAIN_SIZE] },
+  { size: [DRAIN_SIZE, MEMBRANE_Y, DRAIN_SIZE], position: [x, MEMBRANE_Y / 2, z] },
 ])
 
 export function LowSlopeRoof({ covering, deck, gutter }: LowSlopeRoofProps) {

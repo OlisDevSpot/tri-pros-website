@@ -66,10 +66,48 @@ export type Comfort = 'strained' | 'fair' | 'comfortable'
 
 export type ResidentAge = 'young' | 'middle' | 'senior'
 
+// Which of the pack's two figures plays the resident; a single woman's home must not show a man.
+export type ResidentFigure = 'man' | 'woman'
+
 export interface ResidentSpec {
   id: string
   role: 'adult' | 'child'
   age: ResidentAge
+  figure: ResidentFigure
+}
+
+// What the residents are doing: the comfort they feel, or under rain whether water is coming in.
+export type ResidentMood = Comfort | 'leaking' | 'dry'
+
+export type ResidentGesture = 'fan' | 'shiver' | 'look-up'
+
+export type ResidentPose = 'seated' | 'standing'
+
+export interface ResidentPlacement {
+  /** Where the figure's feet stand; a seated figure sits back from here onto the seat behind. */
+  position: readonly [number, number, number]
+  rotationY: number
+  pose: ResidentPose
+}
+
+export interface ResidentAct {
+  gesture: ResidentGesture | null
+  blanket: boolean
+}
+
+export interface GestureSwing {
+  bone: string
+  axis: 0 | 1 | 2
+  degrees: number
+  /** Whole cycles per clip, so the clip loops without a seam. */
+  cycles: number
+}
+
+export interface GestureSpec {
+  seconds: number
+  /** Degrees on each bone's own axes, held for the whole gesture: the pose it rests in. */
+  hold: Readonly<Record<string, readonly [number, number, number]>>
+  swings: readonly GestureSwing[]
 }
 
 export interface AssemblyTargets {
@@ -105,7 +143,7 @@ export interface SceneTargets {
 }
 
 // What the home kit reads from the scene inputs: a narrower slice than the whole inputs, so a peel drag never redraws the house.
-export type HomeKitInputs = Pick<TradeSceneInputs, 'property' | 'weather'>
+export type HomeKitInputs = Pick<TradeSceneInputs, 'property' | 'weather' | 'climate'>
 
 export interface BoxSpec {
   size: readonly [number, number, number]

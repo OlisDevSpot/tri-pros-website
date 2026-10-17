@@ -5,9 +5,10 @@ import type { BoxSpec } from '@/features/trade-scenes/types'
 
 import { useMemo } from 'react'
 
-import { HOUSE, INSULATION_DEPTH, LOW_SLOPE, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
+import { HOUSE, LOW_SLOPE, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import { framingGrid } from '@/features/trade-scenes/lib/home-roof-layout'
+import { laidInsulationDepth } from '@/features/trade-scenes/lib/laid-insulation-depth'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
 
 interface AtticFloorProps {
@@ -56,8 +57,7 @@ export function AtticFloor({ lowSlope, insulation }: AtticFloorProps) {
     if (insulation.material === null) {
       return []
     }
-    const laid = INSULATION_DEPTH[insulation.material] ?? HOUSE.joistDepth
-    return insulationBoxes(insulation.material, lowSlope ? Math.min(laid, LOW_SLOPE.joistSpace - 0.03) : laid, joistDepth)
+    return insulationBoxes(insulation.material, laidInsulationDepth(insulation.material, lowSlope), joistDepth)
   }, [insulation.material, lowSlope, joistDepth])
 
   return (

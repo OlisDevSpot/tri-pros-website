@@ -13,6 +13,7 @@ import { useSceneTargets } from '@/features/trade-scenes/hooks/use-scene-targets
 import { anchorFromPinId } from '@/features/trade-scenes/lib/anchor-pin-id'
 import { assemblyAtAnchor } from '@/features/trade-scenes/lib/assembly-at-anchor'
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
+import { sceneBurstKey } from '@/features/trade-scenes/lib/scene-burst-key'
 import { AnchorPin } from '@/features/trade-scenes/ui/components/anchor-pin'
 import { BackToHomeButton } from '@/features/trade-scenes/ui/components/back-to-home-button'
 import { HomeCameraRig } from '@/features/trade-scenes/ui/components/home-kit/home-camera-rig'
@@ -26,7 +27,7 @@ import { SceneShell } from '@/shared/components/scene/ui/scene-shell'
 
 // Only what the house draws from; a peel drag or a thermal toggle must not redraw it.
 function selectHomeKitInputs(state: TradeSceneInputs): HomeKitInputs {
-  return { property: state.property, weather: state.weather }
+  return { property: state.property, weather: state.weather, climate: state.climate }
 }
 
 export function HomeSceneCanvas() {
@@ -34,6 +35,7 @@ export function HomeSceneCanvas() {
   const targets = useSceneTargets()
   const inputs = useSceneInputs(useShallow(selectHomeKitInputs))
   const zoom = useSceneInputs((state: TradeSceneInputs) => state.zoom)
+  const burstKey = useSceneInputs(sceneBurstKey)
   const store = useSceneInputsApi<TradeSceneInputs>()
 
   const kit = zoom !== null ? ASSEMBLY_KITS[zoom] : undefined
@@ -57,7 +59,7 @@ export function HomeSceneCanvas() {
         shadows
       >
         <HomeCameraRig zoomFraming={zoomFraming} />
-        <HomeKit targets={targets} inputs={inputs} ghosted={zoom !== null} onAnchorTap={zoomInto} />
+        <HomeKit targets={targets} inputs={inputs} burstKey={burstKey} ghosted={zoom !== null} onAnchorTap={zoomInto} />
         <ScenePinsProjector />
       </SceneShell>
 

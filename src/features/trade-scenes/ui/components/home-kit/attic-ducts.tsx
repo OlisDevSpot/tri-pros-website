@@ -7,12 +7,15 @@ import { CatmullRomCurve3, TubeGeometry, Vector3 } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
 import { EQUIPMENT, LOW_SLOPE, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
+import { EQUIPMENT_STRAIN } from '@/features/trade-scenes/constants/home-life'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
+import { useHeatGlow } from '@/features/trade-scenes/hooks/use-heat-glow'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
 import { useOwnedGeometry } from '@/shared/components/scene/hooks/use-owned-geometry'
 
 interface AtticDuctsProps {
   lowSlope: boolean
+  heatLoad: number
 }
 
 // Under a flat roof the runs squeeze into the joist space and the air handler sits in a closet below, out of sight.
@@ -26,7 +29,10 @@ function ductRuns(drop: number, radius: number): TubeGeometry[] {
   })
 }
 
-export function AtticDucts({ lowSlope }: AtticDuctsProps) {
+// On a winter night the furnace's warm air shows as a glow at the plenum and at each register, as strong as the load.
+export function AtticDucts({ lowSlope, heatLoad }: AtticDuctsProps) {
+  const bootGlow = useHeatGlow(heatLoad)
+  const plenumGlow = useHeatGlow(heatLoad)
   const drop = lowSlope ? LOW_SLOPE_DROP : 0
   const radius = lowSlope ? LOW_SLOPE_RADIUS : EQUIPMENT.ductRadius
   const geometry = useOwnedGeometry(() => {
@@ -48,8 +54,8 @@ export function AtticDucts({ lowSlope }: AtticDuctsProps) {
       <mesh geometry={geometry}>
         <meshStandardMaterial color={HOME_PALETTE.duct} roughness={0.6} metalness={0.2} />
       </mesh>
-      <MergedBoxes boxes={boots} color={HOME_PALETTE.ductBoot} radius={0.02} />
-      {plenum.length > 0 && <MergedBoxes boxes={plenum} color={HOME_PALETTE.unit} radius={0.04} roughness={0.7} />}
+      <MergedBoxes boxes={boots} color={HOME_PALETTE.ductBoot} radius={0.02} emissive={EQUIPMENT_STRAIN.heat.color} materialRef={bootGlow} />
+      {plenum.length > 0 && <MergedBoxes boxes={plenum} color={HOME_PALETTE.unit} radius={0.04} roughness={0.7} emissive={EQUIPMENT_STRAIN.heat.color} materialRef={plenumGlow} />}
     </group>
   )
 }

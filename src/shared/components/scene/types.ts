@@ -25,3 +25,9 @@ export interface PieceLayout {
   width: number
   shade: number
 }
+
+export interface SceneBurst {
+  running: boolean
+  /** Live 0 to 1; read inside useFrame only. */
+  progress: () => number
+}

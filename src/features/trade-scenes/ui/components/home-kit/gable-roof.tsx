@@ -5,7 +5,7 @@ import type { PartState } from '@/features/trade-scenes/lib/part-state'
 import { useMemo } from 'react'
 import { ExtrudeGeometry, Shape } from 'three'
 
-import { COVERING_BASE, HOUSE, RAFTER_ORIGIN_Y, RIDGE_Y, ROOF_HALF_LENGTH, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
+import { COVERING_BASE, DOWNSPOUTS, HOUSE, RAFTER_ORIGIN_Y, RIDGE_Y, ROOF_HALF_LENGTH, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { COVERING_COLORS, HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
 import { RoofSlope } from '@/features/trade-scenes/ui/components/home-kit/roof-slope'
@@ -23,7 +23,7 @@ interface GableRoofProps {
 const { halfLength: L, halfDepth: D, wallThickness: T, pitch } = HOUSE
 const EAVE_Y = RAFTER_ORIGIN_Y - HOUSE.eaveOverhang * Math.tan(pitch)
 const GUTTER = { size: 0.13, out: D + HOUSE.eaveOverhang + 0.07, y: EAVE_Y - 0.05 }
-const DOWNSPOUT = 0.08
+const DOWNSPOUT = DOWNSPOUTS.pitched.size
 
 // The triangle of stucco under each rake, from the wall top up to the underside of the deck.
 function gableGeometry(): ExtrudeGeometry {
@@ -55,9 +55,7 @@ export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeV
     : [
         { size: [ROOF_HALF_LENGTH * 2, GUTTER.size, GUTTER.size] as const, position: [0, GUTTER.y, -GUTTER.out] as const },
         { size: [ROOF_HALF_LENGTH - HOUSE.cutX, GUTTER.size, GUTTER.size] as const, position: [(ROOF_HALF_LENGTH + HOUSE.cutX) / 2, GUTTER.y, GUTTER.out] as const },
-        { size: [DOWNSPOUT, GUTTER.y, DOWNSPOUT] as const, position: [-L + 0.3, GUTTER.y / 2, -D - DOWNSPOUT] as const },
-        { size: [DOWNSPOUT, GUTTER.y, DOWNSPOUT] as const, position: [L - 0.3, GUTTER.y / 2, -D - DOWNSPOUT] as const },
-        { size: [DOWNSPOUT, GUTTER.y, DOWNSPOUT] as const, position: [L + DOWNSPOUT, GUTTER.y / 2, D - 0.3] as const },
+        ...DOWNSPOUTS.pitched.at.map(([x, z]) => ({ size: [DOWNSPOUT, GUTTER.y, DOWNSPOUT] as const, position: [x, GUTTER.y / 2, z] as const })),
       ], [gutter.material])
 
   return (

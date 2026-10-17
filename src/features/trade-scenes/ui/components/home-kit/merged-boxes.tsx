@@ -1,5 +1,7 @@
 'use client'
 
+import type { Ref } from 'react'
+import type { MeshStandardMaterial } from 'three'
 import type { BoxSpec } from '@/features/trade-scenes/types'
 
 import { mergeBoxes } from '@/features/trade-scenes/lib/merge-boxes'
@@ -17,13 +19,16 @@ interface MergedBoxesProps {
   opacity?: number
   castShadow?: boolean
   receiveShadow?: boolean
+  // For a value eased frame by frame (a glow), written straight to the material instead of re-rendering the boxes.
+  materialRef?: Ref<MeshStandardMaterial>
 }
 
-export function MergedBoxes({ boxes, color, radius = 0, roughness = 0.9, metalness = 0, emissive, emissiveIntensity = 0, opacity = 1, castShadow = false, receiveShadow = false }: MergedBoxesProps) {
+export function MergedBoxes({ boxes, color, radius = 0, roughness = 0.9, metalness = 0, emissive, emissiveIntensity = 0, opacity = 1, castShadow = false, receiveShadow = false, materialRef }: MergedBoxesProps) {
   const geometry = useOwnedGeometry(() => mergeBoxes(boxes, radius), [boxes, radius])
   return (
     <mesh geometry={geometry} castShadow={castShadow} receiveShadow={receiveShadow}>
       <meshStandardMaterial
+        ref={materialRef}
         color={color}
         roughness={roughness}
         metalness={metalness}

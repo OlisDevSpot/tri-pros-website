@@ -1,14 +1,16 @@
 'use client'
 
+import type { SceneBurst } from '@/shared/components/scene/types'
+
 import { useFrame, useThree } from '@react-three/fiber'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 
 import { useSceneMotion } from '@/shared/components/scene/contexts/scene-motion-context'
 import { burstProgress } from '@/shared/components/scene/lib/burst-progress'
 
 // `running` is state, true from the render that carries a new key until the burst ends (one re-render per burst).
 // `progress()` is a live 0 to 1 getter for a caller's own useFrame; reading it during render would be stale.
-export function useSceneBurst(key: string): { running: boolean, progress: () => number } {
+export function useSceneBurst(key: string): SceneBurst {
   const { reducedMotion } = useSceneMotion()
   const invalidate = useThree(state => state.invalidate)
   const get = useThree(state => state.get)
@@ -24,12 +26,19 @@ export function useSceneBurst(key: string): { running: boolean, progress: () => 
       setRunning(true)
     }
   }
+  // Reduced motion switched on mid-burst ends that burst, so switching it back off cannot resume one nobody started.
+  if (reducedMotion && running) {
+    setRunning(false)
+  }
 
-  useEffect(() => {
+  // Before paint, so no frame of the new burst can read the old burst's start and end it at once.
+  useLayoutEffect(() => {
     startedAt.current = null
     finished.current = false
-    invalidate()
-  }, [key, invalidate])
+    if (!reducedMotion) {
+      invalidate()
+    }
+  }, [key, reducedMotion, invalidate])
 
   useFrame((state) => {
     if (reducedMotion || !running || finished.current) {

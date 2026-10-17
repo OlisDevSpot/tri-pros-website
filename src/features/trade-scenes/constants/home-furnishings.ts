@@ -31,16 +31,6 @@ export const HOME_FURNITURE: readonly FurniturePlacement[] = [
     standIn: { size: [0.24, 0.9, 1.36], color: '#2f3033' },
   },
   {
-    id: 'ceiling-fan',
-    url: '/scenes/home/ceiling-fan.glb',
-    position: [0.2, WALL_TOP_Y - HOUSE.ceilingThickness, -1.6],
-    rotationY: 0,
-    scale: PACK_SCALE,
-    hang: true,
-    colors: { ...FABRIC, wood: FURNISHING_COLORS.wood, metalLight: '#f1ede6' },
-    standIn: { size: [0.9, 0.2, 0.9], color: FURNISHING_COLORS.wood },
-  },
-  {
     id: 'stove',
     url: '/scenes/home/kitchen.glb',
     position: [3.55, FLOOR, BACK + 0.48],
@@ -68,6 +58,18 @@ export const HOME_FURNITURE: readonly FurniturePlacement[] = [
     standIn: { size: [1.73, 0.67, 2.03], color: FURNISHING_COLORS.duvet },
   },
 ]
+
+// Hung over the living room; it turns when the residents are hot, so it is drawn about its own axis, not as still furniture.
+export const CEILING_FAN_PLACEMENT: FurniturePlacement = {
+  id: 'ceiling-fan',
+  url: '/scenes/home/ceiling-fan.glb',
+  position: [0.2, WALL_TOP_Y - HOUSE.ceilingThickness, -1.6],
+  rotationY: 0,
+  scale: PACK_SCALE,
+  hang: true,
+  colors: { ...FABRIC, wood: FURNISHING_COLORS.wood, metalLight: '#f1ede6' },
+  standIn: { size: [0.9, 0.2, 0.9], color: FURNISHING_COLORS.wood },
+}
 
 // The side-yard condenser, turned so its long side runs along the wall and its fan faces the street.
 export const CONDENSER_PLACEMENT: FurniturePlacement = {
