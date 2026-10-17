@@ -1,10 +1,12 @@
 import type { HomeAnchorId, HomeRoofForm, ReadingId } from '@/features/trade-scenes/constants/home-anchors'
-import type { TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { SavingsCategory, TradeSceneInputs } from '@/features/trade-scenes/types'
 import type { CustomerAgeGroup, HouseholdType, YearBuiltRange } from '@/shared/constants/enums/customers'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { FoundationType, HVACComponent, HVACType, InsulationLevel, RoofType, WindowsType } from '@/shared/modules/construction/core/constants/enums'
 import type { Basis, PartCondition, Season, Weather } from '@/shared/modules/construction/core/types'
+
+import { BILL_CATEGORY_LABELS } from '@/shared/modules/construction/core/constants/bill-categories'
 
 export const ERA_PHRASE = {
   'Pre-1950': 'before 1950',
@@ -117,6 +119,40 @@ export const PART_COPY = {
 export const ANCHOR_PIN_LABELS: Partial<Record<HomeAnchorId, string>> = {
   roof: 'Inside the roof',
 }
+
+// Placeholder copy until the owner's copy pass and the disclosure sign-off. The figures are claims made to a homeowner, so
+// each carries an asterisk, and no line says "your": the bill is typed in the room, not read from a record.
+export const SAVINGS_COPY = {
+  heading: 'Savings',
+  billLabel: (category: SavingsCategory) => `${BILL_CATEGORY_LABELS[category]} bill`,
+  billHint: 'Monthly average. Nothing here is saved.',
+  billSuffix: '/mo',
+  // Rain moves no energy bill, so the weather offers no bill field at all.
+  noBill: 'Rain moves no energy bill. Switch to summer or winter to estimate one.',
+  nothingLanded: 'Preview the work above to see what it saves.',
+  // A trade with no cut in this bill shows no figure rather than $0.
+  noCut: (category: SavingsCategory) => `None of the previewed work cuts the ${BILL_CATEGORY_LABELS[category].toLowerCase()} bill.`,
+  cutGroup: (category: SavingsCategory) => `${BILL_CATEGORY_LABELS[category]} cut`,
+  cutSuffix: { percent: '%', amount: 'less/mo' },
+  cutValue: { percent: 'Cut in percent', amount: 'Cut in dollars a month' },
+  billFigure: (category: SavingsCategory) => `On the ${BILL_CATEGORY_LABELS[category].toLowerCase()} bill`,
+  repairsLabel: 'Repairs & upkeep',
+  repairsFigure: 'On repairs & upkeep',
+  repairsHint: 'What the work replaces costs to keep up each year.',
+  repairsSuffix: '/yr',
+  total: 'Together',
+  figure: { before: 'about', after: 'a month less' },
+  disclosureTrigger: 'How this estimate is made',
+  disclosure: {
+    tradesSource: 'Estimated from Tri Pros customer bills.',
+    typedSource: 'Uses the cut typed here in place of the Tri Pros estimate.',
+    repairsSource: 'Estimated from typical yearly repair and upkeep costs for what the work replaces.',
+    vary: 'Savings vary.',
+    // PENDING VERIFICATION: the FTC R-value Rule's savings-claim wording (16 CFR 460.19), quoted from memory. It must be checked
+    // against the rule's text and signed off before release. It already says "Savings vary", so it stands in for that line.
+    rValue: 'Savings vary. Find out why in the seller\'s fact sheet on R-values. Higher R-value means greater insulating power.',
+  },
+} as const
 
 const READING_CLIMATE_PHRASE = { coastal: 'coastal', inland: 'inland' } as const satisfies Record<Climate, string>
 const READING_SEASON_PHRASE = { summer: 'summer afternoon', winter: 'winter night' } as const satisfies Record<Season, string>

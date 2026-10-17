@@ -1,3 +1,4 @@
+import type { RemodelRoiFormValues } from '@/features/calculators/remodel-roi-calculator/schemas/form'
 import type { AssemblyKit } from '@/features/trade-scenes/constants/assembly-kits'
 import type { TradeSceneInputs } from '@/features/trade-scenes/types'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
@@ -5,6 +6,9 @@ import type { BillCutAddOnId } from '@/shared/modules/construction/core/constant
 import type { PropertyProfile, Weather } from '@/shared/modules/construction/core/types'
 import assert from 'node:assert/strict'
 
+import { createRemodelRoiDefaults, createTradePicks } from '@/features/calculators/remodel-roi-calculator/constants/form-defaults'
+import { projectRemodelRoi } from '@/features/calculators/remodel-roi-calculator/lib/project-remodel-roi'
+import { resolveRemodelRoiConfig } from '@/features/calculators/remodel-roi-calculator/lib/resolve-config'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
 import { KIT_FLOW } from '@/features/trade-scenes/constants/roof-attic-flows'
 import { castResidents } from '@/features/trade-scenes/lib/cast-residents'
@@ -191,6 +195,34 @@ const overridden = resolveScene(inputs({ view: 'proposed', proposedScopeIds: [TE
 assert.deepEqual(overridden.repairsByTrade, { 'roof-and-gutters': { value: 600, source: 'input' } })
 assert.equal(overridden.repairsMonthly, 50)
 assert.equal(resolveScene(inputs({ view: 'proposed', proposedScopeIds: [TEAR_OFF], weather: 'rain' }), cuts).savings.repairsMonthly, 33, 'repairs do not depend on the weather')
+
+// Criterion 3: the dollars the scene shows a homeowner equal the Remodel ROI calculator's for the same bill and picks.
+const roiConfig = resolveRemodelRoiConfig()
+const roiPicks = createTradePicks()
+function roiCut(category: 'electric' | 'gas', bill: TradeSceneInputs['bills']['electric'], picks: (form: RemodelRoiFormValues) => void) {
+  const form = createRemodelRoiDefaults(roiConfig)
+  form.bills[category] = bill
+  picks(form)
+  return projectRemodelRoi(form, roiConfig).cuts[category]
+}
+const roiCases: { name: string, category: 'electric' | 'gas', weather: Weather, scopeIds: string[], addOns: BillCutAddOnId[], picks: (form: RemodelRoiFormValues) => void }[] = [
+  { name: 'summer electric, tear-off + cool roof', category: 'electric', weather: 'summer', scopeIds: [TEAR_OFF], addOns: ['cool-roof'], picks: (form) => { form.trades['roof-and-gutters'] = { ...roiPicks['roof-and-gutters'], coolRoof: true } } },
+  { name: 'winter gas, attic insulation', category: 'gas', weather: 'winter', scopeIds: [ATTIC_REPLACEMENT], addOns: [], picks: (form) => { form.trades['attic-and-basement'] = roiPicks['attic-and-basement'] } },
+]
+for (const { name, category, weather, scopeIds, addOns, picks } of roiCases) {
+  const now = category === 'electric' ? 300 : 120
+  for (const cut of [{ mode: 'trades', value: null }, { mode: 'percent', value: 30 }, { mode: 'amount', value: 25 }] as const) {
+    const bill = { now, cut }
+    const scene = resolveScene(inputs({ property: profile({ roofType: 'shingle' }), view: 'proposed', weather, proposedScopeIds: scopeIds, addOns, bills: { ...BILLS, [category]: bill } }), cuts).savings
+    const roi = roiCut(category, bill, picks)
+    assert.equal(scene.category, category, `${name}: category`)
+    assert.ok(scene.cut, `${name}: a cut`)
+    assert.ok(roi.combined > 0, `${name} (${cut.mode}): the ROI cuts this bill, so the match is not vacuous`)
+    assert.equal(scene.cut.combined, roi.combined, `${name} (${cut.mode}): combined equals the ROI's`)
+    assert.equal(scene.cut.after, roi.after, `${name} (${cut.mode}): after equals the ROI's`)
+    assert.deepEqual(scene.cut.parts, roi.parts, `${name} (${cut.mode}): the same parts`)
+  }
+}
 
 // Criterion 2: "your" only over a recorded basis, across every roof type × era × insulation; the copy never mentions solar.
 for (const roofType of [...roofTypes, null]) {
