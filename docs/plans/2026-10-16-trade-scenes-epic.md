@@ -1,6 +1,6 @@
 # Trade scenes (3D): Epic Tracker
 
-> **Status:** 🧭 **DESIGNING the Home scene.** The foundation (scene primitives, construction model, look-dev page) is built on branch `feat/trade-scenes-foundation` (worktree `.worktrees/trade-scenes`), not merged. The owner's 2026-10-16 brainstorm reshaped what comes next: a lived-in home that zooms into the layers we install. Next: finish the Home scene design (§4), write its spec, then its plan.
+> **Status:** 👀 **Home scene BUILT, awaiting the owner's look pick.** The foundation and the Home scene (TS1–TS3) are built on branch `feat/trade-scenes-foundation` (worktree `.worktrees/trade-scenes`), not merged. The lab page is `/dashboard/labs/trade-scene`. Next: the owner's look pick on the iPad and the open items in §2a, then TS4.
 > **Started:** 2026-10-14.
 > **This file is the live requirements list and the improvements tally for every 3D scene.** Requirements change here first (with a change-log line), then flow into the spec. Specs, plans and commits cite the IDs (R1…, T1…, TS1…).
 
@@ -27,9 +27,33 @@ Legend: `[ ]` open · `[~]` in progress · `[x]` done · ⏸ waiting · ✗ decl
 |---|---|---|---|
 | **TS1** | **Foundation.** Scene primitives, look-dev page, construction model (5 assemblies as data), ROI savings move, savings copy rewrite. | foundation plan | [x] built 2026-10-16, branch unmerged |
 | **TS2** | **Home scene design.** Brainstorm → spec. | §3 requirements, §4 | [x] spec approved 2026-10-16; plan next |
-| **TS3** | **Home scene build.** The lab page, home kit, `roof-attic` assembly kit, weather, thermal camera. | plan `docs/superpowers/plans/2026-10-16-home-scene.md` (18 tasks) | [ ] plan awaits owner review |
+| **TS3** | **Home scene build.** The lab page, home kit, `roof-attic` assembly kit, weather, thermal camera. | plan `docs/superpowers/plans/2026-10-16-home-scene.md` (18 tasks) | [~] built 2026-10-17 (unmerged), awaiting owner look pick (§2a) |
 | **TS4** | **Meeting integration.** "See inside", full-screen overlay, prefetch, no-WebGL path (foundation spec §5.1, §5.5). | foundation spec | [ ] |
 | **TS5+** | Section kits from the tally (§5), one at a time. | per kit | [ ] |
+
+### 2a. Owner items from the TS3 build
+
+Collected from the build's review ledger. Each needs the owner's eye on the iPad or the owner's words; none blocks the lab page.
+
+**Look pick**
+- The near roof slope is kept over the kitchen (cut at the kitchen wall) so a covering reads from the low camera; the spec said to remove the near half.
+- The ceiling and attic floor stop halfway (front half open) so back-wall units, bed and sofa read; insulation shows in section at the cut.
+- On tall (portrait) screens the home still sits in the middle third of the scene.
+- Seated residents read as standing from frontal views (set them back or recline them).
+- The close-up roof is pitched 6:12; the house is 4:12.
+- Heat ribbons have a minimum width that hides real differences (a flat roof with and without the barrier draw the same), and the winter barrier's bounce looks about 30% too strong.
+- Thermal camera tuning: equipment temperatures (condenser, heating and cooling sides) are working numbers, and a soaked ceiling reads only about 3% of the scale apart from a dry one.
+- Asset pick sheet (scratchpad `assets/asset-pick-sheet.png`): child, wall unit, window unit, bucket, blanket and hand fan are code-built stand-ins; Quaternius packs could replace them if downloaded by hand from itch.io.
+
+**Copy**
+- The Tri Pros build without cool roof reads a hotter roof surface than Today (148 → 151 °F coastal, 166 → 169 °F inland), because the barrier holds heat in the deck; only cool roof lowers it. The roof label must not imply the work cools the shingles.
+- A flat roof with insulation unknown always reads strained in summer (ceiling 94–100 °F).
+- The savings basis shows "Roof & Gutters cuts — no bill cut" next to "Cool roof cut — Electric −8%".
+- Savings panel: switching the cut mode clears the typed value (the ROI calculator keeps it); the $0 placeholder looks typed; the asterisk sits loose; the savings sit below the chips and need a scroll.
+- The FTC R-value savings wording (16 CFR 460.19) is quoted from memory and needs checking and sign-off, with an R-value fact sheet.
+
+**Product**
+- In the Tri Pros build with nothing previewed, a typed cut is ignored, while the ROI calculator applies it.
 
 ## 3. Requirements register
 
@@ -126,3 +150,4 @@ Owner calls still open from the foundation build (wording of "your", "low" insul
 | 2026-10-16 | Tracker created from the owner's Home scene brainstorm (R1–R22, T1–T17). R4 overrides foundation D18 for wood shake; R21 reverses foundation D19; R20 drops the WebGPU option (foundation D13). |
 | 2026-10-16 | Design sections 2–5 approved: R23–R31 and T18 added. Home scene spec written. R32 (a deck under a new covering on spaced boards) added as a Claude ruling for the owner to confirm. |
 | 2026-10-16 | Spec approved; R32 agreed. Home scene plan written (`docs/superpowers/plans/2026-10-16-home-scene.md`). R33 (comfort from the ceiling-to-setpoint gap) replaces the spec §6.4 cutoffs; spec amended to match. |
+| 2026-10-17 | TS3 built on `feat/trade-scenes-foundation` (18 tasks, `5e0a53411..e662633b1`), unmerged; awaiting the owner's look pick and the items in §2a. R33 built as ruled: comfort from the ceiling-to-thermostat gap (strained at 1.5 °F or more, comfortable at 1.0 °F or less, working numbers). What the build changed against the spec: the readings are general (outer surface, cavity air, inner surface) and absent in rain; the kit registry is a three-free list plus a lazy component map, with framing from the home's anchors; GLBs load meshopt-only and never throw (a failed file draws its stand-in); the near roof slope and half the ceiling stay (§2a); the scene credits cool roof only when a cool covering is drawn; without 3D the readings are listed over the weather's still. The kit contract held: a throwaway `hvac-attic` kit at `attic` drew with no home-kit edit (a new kit also needs heading copy, or it borrows the roof's). |

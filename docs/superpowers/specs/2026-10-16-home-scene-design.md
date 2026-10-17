@@ -270,7 +270,7 @@ The house is a one-story SoCal ranch with stucco walls (R20; two-story is T15). 
 | `ReadingPins` | Pinned DOM labels at 3D anchors (extends `ScenePins`), with an asterisk slot |
 | `ThermalScale` | The fixed °F ↔ palette mapping, plus the scale-bar DOM component |
 | `useSceneBurst(duration)` | Keeps the demand frameloop drawing for a burst after any input change, then lets it rest; reduced motion turns it off |
-| `useGltfAsset` | `useGLTF` with meshopt/Draco decoding, disposal, and a fallback stand-in if the file fails |
+| `useGltfAsset` | Loads a GLB with meshopt decoding (no Draco), disposal, and a fallback stand-in if the file fails |
 
 These also land here: thermal paint for skinned and instanced meshes (fixing the instanced-normals carry-over in T17), and the settled-ribbon write fix (T17). They are in this build's path.
 
