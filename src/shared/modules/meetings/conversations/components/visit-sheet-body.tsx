@@ -1,5 +1,6 @@
 'use client'
 
+import type { CustomerProfileTab } from '@/shared/entities/customers/types/profile-modal'
 import type { VisitMessageSequenceKind } from '@/shared/modules/meetings/conversations/constants/kinds'
 import type { VisitSheetTab } from '@/shared/modules/meetings/conversations/constants/visit-meter'
 import type { VisitSheetData } from '@/shared/modules/meetings/conversations/types'
@@ -33,7 +34,7 @@ export function VisitSheetBody({ data }: VisitSheetBodyProps) {
   const [editKind, setEditKind] = useState<VisitMessageSequenceKind | null>(null)
   const { handlers, sending, skipPending, ResendConfirmDialog } = useVisitMessageActions(data.meetingId)
 
-  function openProfile(tabName: 'overview' | 'meetings') {
+  function openProfile(tabName: Extract<CustomerProfileTab, 'overview' | 'meetings'>) {
     if (data.customerId) {
       openCustomerProfile({ customerId: data.customerId, defaultTab: tabName, highlightMeetingId: data.meetingId })
     }
@@ -88,6 +89,7 @@ export function VisitSheetBody({ data }: VisitSheetBodyProps) {
             setTab('sequence')
           }}
           onSkip={kind => void handlers.onSkip(kind).catch(() => {})}
+          skipPending={skipPending}
         />
       </TabsContent>
     </Tabs>

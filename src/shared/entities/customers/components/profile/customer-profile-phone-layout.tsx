@@ -4,7 +4,7 @@ import type { RefObject } from 'react'
 import type { HeroView } from './hero-view-toggle'
 import type { useCustomerEditForm } from '@/shared/entities/customers/hooks/use-customer-edit-form'
 import type { CustomerProfileData } from '@/shared/entities/customers/types'
-import type { ProfileCommands } from '@/shared/entities/customers/types/profile-modal'
+import type { CustomerProfileMeetingTab, ProfileCommands } from '@/shared/entities/customers/types/profile-modal'
 import { CustomerProfileNewSheet } from './customer-profile-new-sheet'
 import { CustomerProfilePhoneHero } from './customer-profile-phone-hero'
 import { CustomerProfileTabBar } from './customer-profile-tab-bar'
@@ -20,7 +20,7 @@ interface Props {
   newSheetOpen: boolean
   onMutationSuccess: () => void
   onNewSheetOpenChange: (open: boolean) => void
-  onOpenMeeting: (meetingId: string) => void
+  onOpenMeeting: (meetingId: string, tab?: CustomerProfileMeetingTab) => void
   scrollerRef: RefObject<HTMLDivElement | null>
 }
 

@@ -3,7 +3,6 @@
 import type { VisitReplyMatch } from '@/shared/modules/meetings/conversations/constants/visit-steps'
 import type { ComingUpItem, VisitMessageVars } from '@/shared/modules/meetings/conversations/types'
 
-import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { Skeleton } from '@/shared/components/ui/skeleton'
@@ -24,7 +23,6 @@ import { useSendConversationText } from '@/shared/modules/voip/conversations/hoo
 import { emptyConversationCopy } from '@/shared/modules/voip/conversations/lib/describe-conversation-message'
 import { QuickMessagesManageSheet } from '@/shared/modules/voip/quick-messages/components/quick-messages-manage-sheet'
 import { useQuickMessages } from '@/shared/modules/voip/quick-messages/hooks/use-quick-messages'
-import { useTRPC } from '@/trpc/helpers'
 
 export interface MeetingConversationVisit {
   meetingId: string
@@ -33,6 +31,7 @@ export interface MeetingConversationVisit {
   comingUp: ComingUpItem[]
   replyMatches: Record<string, VisitReplyMatch>
   canUpdate: boolean
+  skipPending: boolean
   onEditComingUp: (item: ComingUpItem) => void
   onSkipComingUp: (item: ComingUpItem) => void
 }
@@ -45,8 +44,6 @@ interface MeetingConversationProps {
 }
 
 export function MeetingConversation({ conversationId, visit, className }: MeetingConversationProps) {
-  const trpc = useTRPC()
-  const queryClient = useQueryClient()
   const { invalidateMeeting } = useInvalidation()
   const ability = useAbility()
   const conversation = useConversation({ conversationId })
@@ -79,7 +76,6 @@ export function MeetingConversation({ conversationId, visit, className }: Meetin
     await send.mutateAsync({ conversationId, body })
     if (visit) {
       // An answered reply changes the visit sheet and the cards' meter line.
-      void queryClient.invalidateQueries(trpc.meetingsRouter.conversations.forMeeting.pathFilter())
       invalidateMeeting({ meetingId: visit.meetingId })
     }
   }
@@ -97,7 +93,7 @@ export function MeetingConversation({ conversationId, visit, className }: Meetin
             }
           : undefined}
         after={visit && visit.comingUp.length > 0
-          ? <VisitComingUp items={visit.comingUp} canUpdate={visit.canUpdate} onEdit={visit.onEditComingUp} onSkip={visit.onSkipComingUp} />
+          ? <VisitComingUp items={visit.comingUp} canUpdate={visit.canUpdate} skipPending={visit.skipPending} onEdit={visit.onEditComingUp} onSkip={visit.onSkipComingUp} />
           : undefined}
         className="min-h-0 flex-1"
       />

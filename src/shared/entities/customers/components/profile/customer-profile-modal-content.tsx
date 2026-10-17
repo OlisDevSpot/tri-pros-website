@@ -2,7 +2,7 @@
 
 import type { HeroView } from './hero-view-toggle'
 import type { CustomerProfileData } from '@/shared/entities/customers/types'
-import type { CustomerProfileTab } from '@/shared/entities/customers/types/profile-modal'
+import type { CustomerProfileMeetingTab, CustomerProfileTab } from '@/shared/entities/customers/types/profile-modal'
 import { useRef, useState } from 'react'
 import { Tabs } from '@/shared/components/ui/tabs'
 import { PROFILE_RAIL_MEDIA_QUERY } from '@/shared/entities/customers/constants/profile-modal'
@@ -42,7 +42,7 @@ export function CustomerProfileModalContent({ data, defaultTab, heroAddress, her
     scrollerRef.current?.scrollTo({ top: 0 })
   }
 
-  function handleOpenMeeting(meetingId: string, nextTab: 'meetings' | 'conversation' = 'meetings') {
+  function handleOpenMeeting(meetingId: string, nextTab: CustomerProfileMeetingTab = 'meetings') {
     setActiveHighlightId(meetingId)
     showTab(nextTab)
   }

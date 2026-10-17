@@ -21,7 +21,6 @@ export function useVisitMessageActions(meetingId: string) {
   const [ResendConfirmDialog, confirmResend] = useConfirm(VISIT_RESEND_CONFIRM)
 
   function settle() {
-    void queryClient.invalidateQueries({ queryKey: sheetKey })
     invalidateMeeting({ meetingId })
   }
 

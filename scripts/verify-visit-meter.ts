@@ -190,13 +190,15 @@ const sheet: VisitSheetData = {
   phoneChangedSinceFailure: false,
   texting: { ok: true },
   conversations: [{ conversationId: 'v1', line: { id: 'l1', label: 'Main line' }, isMainLine: true, messageCount: 1 }],
-  comingUp: [],
+  comingUp: [{ kind: 'day_before_reminder', meetingId: 'm1', plannedFor: MON_6PM, body: 'Reminder' }],
   replyMatches: {},
 }
 const skippedSheet = applySkip(sheet, 'day_before_reminder', now)
 assert.equal(skippedSheet.steps[1].state, 'skipped')
 assert.equal(skippedSheet.steps[1].row?.reason, 'manual')
 assert.equal(skippedSheet.meter.nextReminder, 'skipped')
+assert.deepEqual(skippedSheet.comingUp, [])
+assert.equal(sheet.comingUp.length, 1)
 assert.equal(describeVisitStep(skippedSheet.steps[1], now).status, 'Skipped by you')
 assert.equal(skippedSheet.steps[0], sheet.steps[0])
 const undone = applyUnskip(skippedSheet, 'day_before_reminder')

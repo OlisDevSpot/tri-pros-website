@@ -4,7 +4,7 @@ import type { RefObject } from 'react'
 import type { HeroView } from './hero-view-toggle'
 import type { useCustomerEditForm } from '@/shared/entities/customers/hooks/use-customer-edit-form'
 import type { CustomerProfileData } from '@/shared/entities/customers/types'
-import type { ProfileCommands } from '@/shared/entities/customers/types/profile-modal'
+import type { CustomerProfileMeetingTab, ProfileCommands } from '@/shared/entities/customers/types/profile-modal'
 import { TabsList, TabsTrigger } from '@/shared/components/ui/tabs'
 import { Can } from '@/shared/domains/permissions/ui/can'
 import { PROFILE_TAB_LABELS } from '@/shared/entities/customers/constants/profile-modal'
@@ -21,7 +21,7 @@ interface Props {
   onClose: () => void
   onHeroViewChange: (view: HeroView) => void
   onMutationSuccess: () => void
-  onOpenMeeting: (meetingId: string) => void
+  onOpenMeeting: (meetingId: string, tab?: CustomerProfileMeetingTab) => void
   scrollerRef: RefObject<HTMLDivElement | null>
 }
 

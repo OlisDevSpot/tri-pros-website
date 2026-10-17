@@ -6,6 +6,7 @@ export function applySkip(data: VisitSheetData, kind: PausableVisitMessageKind, 
   const at = now.toISOString()
   return {
     ...data,
+    comingUp: data.comingUp.filter(item => item.kind !== kind),
     meter: kind === 'day_before_reminder' ? { ...data.meter, nextReminder: 'skipped' } : data.meter,
     steps: data.steps.map((step): VisitSheetStep => step.kind !== kind
       ? step

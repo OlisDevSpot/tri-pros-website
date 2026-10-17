@@ -2,6 +2,7 @@
 
 import type { useCustomerEditForm } from '@/shared/entities/customers/hooks/use-customer-edit-form'
 import type { CustomerProfileData } from '@/shared/entities/customers/types'
+import type { CustomerProfileMeetingTab } from '@/shared/entities/customers/types/profile-modal'
 import { TabsContent } from '@/shared/components/ui/tabs'
 import { Can } from '@/shared/domains/permissions/ui/can'
 import { CustomerConversations } from '@/shared/modules/meetings/conversations/components/customer-conversations'
@@ -18,7 +19,7 @@ interface Props {
   editForm: ReturnType<typeof useCustomerEditForm>
   highlightMeetingId?: string
   onMutationSuccess: () => void
-  onOpenMeeting: (meetingId: string, tab?: 'meetings' | 'conversation') => void
+  onOpenMeeting: (meetingId: string, tab?: CustomerProfileMeetingTab) => void
 }
 
 export function CustomerProfileTabPanels({ data, editForm, highlightMeetingId, onMutationSuccess, onOpenMeeting }: Props) {

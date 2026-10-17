@@ -77,3 +77,6 @@ export const VISIT_REPLY_MATCH_COPY: Record<VisitReplyMatch, string> = {
 export const VISIT_COMING_UP_LABEL = 'Coming up'
 
 export const VISIT_CONVERSATION_EMPTY_SUFFIX = 'The visit summary will be the first.'
+
+/** Shown when the visit stops qualifying for visit texts while its sheet is open (outcome set, or its time passed). */
+export const VISIT_SHEET_UNAVAILABLE_COPY = 'This visit no longer takes visit texts. It has a result now, or its time has passed.'
