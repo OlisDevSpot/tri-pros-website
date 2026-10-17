@@ -5,6 +5,7 @@ import type { CustomerProfileData } from '@/shared/entities/customers/types'
 import { TabsContent } from '@/shared/components/ui/tabs'
 import { Can } from '@/shared/domains/permissions/ui/can'
 import { CustomerConversations } from '@/shared/modules/meetings/conversations/components/customer-conversations'
+import { displayFirstName } from '@/shared/modules/meetings/conversations/lib/display-first-name'
 import { MeetingActionsHost } from '@/shared/modules/meetings/core/components/meeting-actions-host'
 import { ProjectActionsHost } from '@/shared/modules/projects/core/components/project-actions-host'
 import { ProposalActionsHost } from '@/shared/modules/proposals/core/components/proposal-actions-host'
@@ -38,8 +39,8 @@ export function CustomerProfileTabPanels({ data, editForm, highlightMeetingId, o
             </TabsContent>
           </Can>
           <Can permission={['read', 'VoipConversation']}>
-            <TabsContent className="mt-0 p-4 md:p-6" value="conversation">
-              <CustomerConversations key={highlightMeetingId ?? 'customer'} customerId={data.customer.id} firstName={data.customer.name.trim().split(/\s+/)[0] || null} highlightMeetingId={highlightMeetingId} />
+            <TabsContent className="mt-0 h-full p-4 md:p-6" value="conversation">
+              <CustomerConversations key={highlightMeetingId ?? 'customer'} customerId={data.customer.id} firstName={displayFirstName({ name: data.customer.name, nickname: null })} highlightMeetingId={highlightMeetingId} />
             </TabsContent>
           </Can>
         </ProjectActionsHost>

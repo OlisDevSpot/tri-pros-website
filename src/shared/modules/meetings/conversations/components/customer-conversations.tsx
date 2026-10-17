@@ -22,7 +22,7 @@ export function CustomerConversations({ customerId, firstName, highlightMeetingI
   const trpc = useTRPC()
   const ability = useAbility()
   const visitMeetingId = highlightMeetingId && ability.can('read', 'VisitMessages') ? highlightMeetingId : null
-  const sheet = useQuery(trpc.meetingsRouter.conversations.forMeeting.queryOptions(visitMeetingId ? { meetingId: visitMeetingId } : skipToken, { refetchInterval: 5000 }))
+  const sheet = useQuery(trpc.meetingsRouter.conversations.forMeeting.queryOptions(visitMeetingId ? { meetingId: visitMeetingId } : skipToken, { refetchInterval: query => (query.state.status === 'error' ? false : 5000) }))
   // A past or decided meeting has no visit sheet; the customer's own conversations stand in.
   const useList = !visitMeetingId || sheet.isError
   const list = useQuery(trpc.voipRouter.conversations.list.queryOptions(useList ? { customerId } : skipToken))
@@ -44,7 +44,7 @@ export function CustomerConversations({ customerId, firstName, highlightMeetingI
 
   const data = useList ? null : sheet.data
   return (
-    <div className="flex h-[min(70svh,40rem)] flex-col gap-3 rounded-xl border bg-card shadow-xs">
+    <div className="flex h-full min-h-80 flex-col gap-3 rounded-xl border bg-card shadow-xs">
       {conversations.length > 1 && (
         <div className="px-4 pt-3">
           <ConversationLineSwitcher conversations={conversations} value={selected.conversationId} onValueChange={setSelectedId} />
