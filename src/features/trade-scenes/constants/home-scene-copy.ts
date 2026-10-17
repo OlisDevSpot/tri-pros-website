@@ -4,7 +4,7 @@ import type { CustomerAgeGroup, HouseholdType, YearBuiltRange } from '@/shared/c
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { FoundationType, HVACComponent, HVACType, InsulationLevel, RoofType, WindowsType } from '@/shared/modules/construction/core/constants/enums'
-import type { Basis, Season, Weather } from '@/shared/modules/construction/core/types'
+import type { Basis, PartCondition, Season, Weather } from '@/shared/modules/construction/core/types'
 
 export const ERA_PHRASE = {
   'Pre-1950': 'before 1950',
@@ -101,6 +101,16 @@ export const SCENE_COPY = {
   fallback: 'The 3D home cannot start on this device. The panel still tells the story.',
   loading: 'Loading the home…',
   backToHome: 'Back to the home',
+} as const
+
+// Placeholder copy until the owner's copy pass. What the zoomed close-up says about its parts.
+export const PART_COPY = {
+  listLabel: 'What is up there',
+  peel: 'Peel it apart',
+  open: 'Open it up',
+  close: 'Close it up',
+  // Shown beside each part: what the work does to it, in the homeowner's terms.
+  condition: { retained: 'Sound', worn: 'Original', installed: 'New', absent: 'Missing' } satisfies Record<PartCondition, string>,
 } as const
 
 // What tapping each anchor opens; an anchor with no kit has no pin, so no label.

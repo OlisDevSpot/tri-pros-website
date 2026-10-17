@@ -8,7 +8,7 @@ import type { AssemblyId } from '@/shared/modules/construction/core/constants/as
 import type { BillCutAddOnId } from '@/shared/modules/construction/core/constants/bill-cut-add-ons'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { TradeSlug } from '@/shared/modules/construction/core/constants/trade-slugs'
-import type { Basis, BillCut, BillEntry, EnergyMode, FlowProfile, PropertyProfile, ResolvedPart, ThermalReadings, ThermalWalk, WaterFlow, Weather } from '@/shared/modules/construction/core/types'
+import type { Basis, BillCut, BillEntry, EnergyMode, FlowProfile, PartCondition, PropertyProfile, ResolvedPart, ThermalReadings, ThermalWalk, WaterFlow, Weather } from '@/shared/modules/construction/core/types'
 
 export interface LookDevOptions {
   treatment: MaterialTreatment
@@ -144,6 +144,61 @@ export interface SceneTargets {
 
 // What the home kit reads from the scene inputs: a narrower slice than the whole inputs, so a peel drag never redraws the house.
 export type HomeKitInputs = Pick<TradeSceneInputs, 'property' | 'weather' | 'climate'>
+
+// A covering's area, laid in a slope's own frame: x runs eave to ridge, y is the roof normal, z runs along the ridge.
+export interface CourseArea {
+  seed: number
+  worn: boolean
+  xFrom: number
+  xTo: number
+  zFrom: number
+  zTo: number
+  base: number
+}
+
+export interface ShingleCourse {
+  exposure: number
+  length: number
+  tab: number
+  gap: number
+  thickness: number
+  /** 0..1 share a tab's width may vary by; laminated architectural shingles vary, three-tab ones do not. */
+  tabJitter?: number
+}
+
+export interface TileCourse {
+  exposure: number
+  length: number
+  radius: number
+}
+
+export interface ShakeCourse {
+  exposure: number
+  length: number
+  minWidth: number
+  maxWidth: number
+  gap: number
+  thickness: number
+  /** Share of the worn shakes drawn split down the grain, and the crack each opens. */
+  splitShare?: number
+  splitGap?: number
+}
+
+// What every part renderer of an assembly kit draws from; its fade, peel and emphasis come from the part's motion around it.
+export interface PartRendererProps {
+  material: string
+  condition: PartCondition
+  form: string | null
+}
+
+// The props every registered assembly kit takes, so the host mounts any of them the same way.
+export interface AssemblyKitProps {
+  targets: AssemblyTargets
+  /** 0..1 */
+  peel: number
+  emphasizedPart: string | null
+  onEmphasize: (partId: string) => void
+}
 
 export interface BoxSpec {
   size: readonly [number, number, number]

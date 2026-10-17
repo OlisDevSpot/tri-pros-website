@@ -1,21 +1,32 @@
 'use client'
 
+import type { TradeSceneInputs } from '@/features/trade-scenes/types'
 import type { CameraFraming } from '@/shared/components/scene/types'
 
 import { useThree } from '@react-three/fiber'
 
 import { HOME_ORBIT } from '@/features/trade-scenes/constants/home-geometry'
+import { framingTowardPart } from '@/features/trade-scenes/lib/framing-toward-part'
 import { homeFramingFor } from '@/features/trade-scenes/lib/home-framing-for'
+import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-context'
 import { CameraRig } from '@/shared/components/scene/ui/camera-rig'
 
 interface HomeCameraRigProps {
   // The anchor's framing while zoomed; null shows the home.
   zoomFraming: CameraFraming | null
+  // Where the zoomed kit's emphasised part sits at a peel, as an offset from the anchor; null keeps the anchor's framing.
+  partFocus: ((partId: string, peel: number) => readonly [number, number, number] | null) | null
 }
 
 // Inside the canvas because the home's view depends on the canvas shape, which only the canvas knows. The canvas is
 // measured before its children mount, so the first framing is already the right one and the scene opens framed.
-export function HomeCameraRig({ zoomFraming }: HomeCameraRigProps) {
+// It reads the emphasis itself, so a tap on a part moves the camera without redrawing the house.
+export function HomeCameraRig({ zoomFraming, partFocus }: HomeCameraRigProps) {
   const aspect = useThree(state => state.size.width / Math.max(state.size.height, 1))
-  return <CameraRig framing={zoomFraming ?? homeFramingFor(aspect)} orbit={HOME_ORBIT} />
+  const emphasizedPart = useSceneInputs((state: TradeSceneInputs) => state.emphasizedPart)
+  // The camera follows an emphasised part as it peels; with nothing emphasised a peel drag never re-renders the rig.
+  const peel = useSceneInputs((state: TradeSceneInputs) => (state.emphasizedPart === null ? 0 : state.peel))
+  const focus = zoomFraming && partFocus && emphasizedPart !== null ? partFocus(emphasizedPart, peel) : null
+  const framing = zoomFraming && focus ? framingTowardPart(zoomFraming, focus) : zoomFraming
+  return <CameraRig framing={framing ?? homeFramingFor(aspect)} orbit={HOME_ORBIT} />
 }

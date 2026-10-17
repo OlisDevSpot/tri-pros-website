@@ -25,8 +25,9 @@ export function LookDrawer() {
           {LOOK_COPY.trigger}
         </Button>
       </SheetTrigger>
-      {/* Scoped dark like the stage it opens over, since the portal leaves the stage's scope. */}
-      <SheetContent className="dark text-foreground">
+      {/* Scoped dark like the stage it opens over, since the portal leaves the stage's scope. It stays open through a touch
+          outside it: the owner drags the scene to judge a style with the drawer still open. */}
+      <SheetContent className="dark text-foreground" onInteractOutside={event => event.preventDefault()}>
         <SheetHeader>
           <SheetTitle>{LOOK_COPY.title}</SheetTitle>
           <SheetDescription>{LOOK_COPY.description}</SheetDescription>

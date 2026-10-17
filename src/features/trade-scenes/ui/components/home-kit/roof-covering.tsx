@@ -7,7 +7,10 @@ import { BoxGeometry, CylinderGeometry } from 'three'
 
 import { COVERING_BASE, EAVE_RUN, HOUSE, SLOPE_LENGTH } from '@/features/trade-scenes/constants/home-geometry'
 import { COVERING_COLORS } from '@/features/trade-scenes/constants/home-palette'
-import { layoutShakes, layoutShingles, layoutTiles, SHAKE, SHINGLE, TILE } from '@/features/trade-scenes/lib/home-roof-layout'
+import { SHAKE, SHINGLE, TILE } from '@/features/trade-scenes/lib/home-roof-layout'
+import { layoutShakes } from '@/features/trade-scenes/lib/shake-layout'
+import { layoutShingles } from '@/features/trade-scenes/lib/shingle-layout'
+import { layoutTiles } from '@/features/trade-scenes/lib/tile-layout'
 import { useOwnedGeometry } from '@/shared/components/scene/hooks/use-owned-geometry'
 import { InstancedPieces } from '@/shared/components/scene/ui/instanced-pieces'
 
@@ -40,13 +43,13 @@ export function RoofCovering({ material, worn, zFrom, zTo, seed }: RoofCoveringP
   const courses = useMemo((): { course: Course, pieces: PieceLayout[] }[] => {
     const area = { seed, worn, xFrom: -EAVE_RUN, xTo: SLOPE_LENGTH + COVERING_BASE * Math.tan(HOUSE.pitch), zFrom, zTo, base: COVERING_BASE }
     if (material === 'tile') {
-      const { pans, caps } = layoutTiles(area)
+      const { pans, caps } = layoutTiles(area, TILE)
       return [{ course: 'pan', pieces: pans }, { course: 'cap', pieces: caps }]
     }
     if (material === 'wood-shake') {
-      return [{ course: 'shake', pieces: layoutShakes(area) }]
+      return [{ course: 'shake', pieces: layoutShakes(area, SHAKE) }]
     }
-    return [{ course: 'shingle', pieces: layoutShingles(area) }]
+    return [{ course: 'shingle', pieces: layoutShingles(area, SHINGLE) }]
   }, [material, worn, zFrom, zTo, seed])
 
   const colours = COVERING_COLORS[material ?? 'shingle'] ?? COVERING_COLORS.shingle

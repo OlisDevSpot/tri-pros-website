@@ -17,9 +17,11 @@ import { readingFromPinId } from '@/features/trade-scenes/lib/reading-pin-id'
 import { readingValue } from '@/features/trade-scenes/lib/reading-value'
 import { sceneBurstKey } from '@/features/trade-scenes/lib/scene-burst-key'
 import { AnchorPin } from '@/features/trade-scenes/ui/components/anchor-pin'
+import { AssemblyKitHost } from '@/features/trade-scenes/ui/components/assembly-kits/assembly-kit-host'
 import { BackToHomeButton } from '@/features/trade-scenes/ui/components/back-to-home-button'
 import { HomeCameraRig } from '@/features/trade-scenes/ui/components/home-kit/home-camera-rig'
 import { HomeKit } from '@/features/trade-scenes/ui/components/home-kit/home-kit'
+import { PartPins } from '@/features/trade-scenes/ui/components/panel/part-pins'
 import { ThermalLegend } from '@/features/trade-scenes/ui/components/panel/thermal-legend'
 import { ReadingPin } from '@/features/trade-scenes/ui/components/reading-pin'
 import { useSceneInputs, useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inputs-context'
@@ -48,6 +50,14 @@ export function HomeSceneCanvas() {
   // The glide aims where the pin sits, so a flat roof's zoom lands on the membrane, not on a gable that is not there.
   const anchors = HOME_ANCHORS[form]
   const zoomFraming = kit ? anchors[kit.anchor].framing : null
+  const kitTargets = zoom !== null ? targets.assemblies[zoom] : undefined
+  const kitParts = kitTargets?.parts ?? []
+  const partFocus = kit?.partFocus && kitTargets
+    ? (partId: string, peel: number) => {
+        const part = kitTargets.parts.find(candidate => candidate.id === partId && candidate.material !== null)
+        return part && kit.partFocus ? kit.partFocus(kitTargets.form, part, peel) : null
+      }
+    : null
 
   const zoomInto = (anchor: HomeAnchorId) => {
     const assembly = assemblyAtAnchor(anchor)
@@ -64,33 +74,40 @@ export function HomeSceneCanvas() {
         lights={null}
         shadows
       >
-        <HomeCameraRig zoomFraming={zoomFraming} />
+        <HomeCameraRig zoomFraming={zoomFraming} partFocus={partFocus} />
         <HomeKit targets={targets} inputs={inputs} burstKey={burstKey} ghosted={zoom !== null} thermal={thermal} onAnchorTap={zoomInto} />
+        {/* Outside the home's groups, so the home's ghost and thermal paint leave the kit alone. */}
+        <AssemblyKitHost zoom={zoom} targets={targets} form={form} />
         <ScenePinsProjector />
       </SceneShell>
 
-      <ScenePins
-        visible={id => zoom === null && (anchorFromPinId(id) !== null || readingFromPinId(id) !== null)}
-        render={(id) => {
-          const reading = readingFromPinId(id)
-          if (reading) {
-            const value = targets.readings && readingValue(targets.readings, reading)
-            // Readings exist only for a summer afternoon or a winter night, the two cases the disclosure covers.
-            return value !== null && inputs.weather !== 'rain'
-              ? <ReadingPin label={READING_COPY.labels[form][reading]} value={value} disclosure={READING_COPY.disclosure(inputs.climate, inputs.weather)} />
-              : null
-          }
-          const anchor = anchorFromPinId(id)
-          const label = anchor && ANCHOR_PIN_LABELS[anchor]
-          return anchor && label ? <AnchorPin label={label} onSelect={() => zoomInto(anchor)} /> : null
-        }}
-      />
+      {/* One overlay at a time owns the shared registry's pin elements: the home's, or the zoomed kit's parts. */}
+      {zoom !== null && <PartPins parts={kitParts} />}
+      {zoom === null && (
+        <ScenePins
+          visible={id => anchorFromPinId(id) !== null || readingFromPinId(id) !== null}
+          render={(id) => {
+            const reading = readingFromPinId(id)
+            if (reading) {
+              const value = targets.readings && readingValue(targets.readings, reading)
+              // Readings exist only for a summer afternoon or a winter night, the two cases the disclosure covers.
+              return value !== null && inputs.weather !== 'rain'
+                ? <ReadingPin label={READING_COPY.labels[form][reading]} value={value} disclosure={READING_COPY.disclosure(inputs.climate, inputs.weather)} />
+                : null
+            }
+            const anchor = anchorFromPinId(id)
+            const label = anchor && ANCHOR_PIN_LABELS[anchor]
+            return anchor && label ? <AnchorPin label={label} onSelect={() => zoomInto(anchor)} /> : null
+          }}
+        />
+      )}
 
       {thermal && <ThermalLegend />}
 
       {zoom !== null && (
         <div className="absolute top-4 left-4">
-          <BackToHomeButton onBack={() => store.setState({ zoom: null })} />
+          {/* The next zoom opens closed and unemphasised, wherever this one was left. */}
+          <BackToHomeButton onBack={() => store.setState({ zoom: null, peel: 0, emphasizedPart: null })} />
         </div>
       )}
     </ScenePinsContext>

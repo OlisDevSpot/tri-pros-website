@@ -1,0 +1,60 @@
+'use client'
+
+import type { HomeRoofForm } from '@/features/trade-scenes/constants/home-anchors'
+import type { SceneTargets, TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
+
+import { Suspense, useRef, useState } from 'react'
+
+import { ASSEMBLY_KIT_COMPONENTS } from '@/features/trade-scenes/constants/assembly-kit-components'
+import { ASSEMBLY_KITS } from '@/features/trade-scenes/constants/assembly-kits'
+import { HOME_ANCHORS } from '@/features/trade-scenes/constants/home-anchors'
+import { AssemblyKitFadeContext } from '@/features/trade-scenes/contexts/assembly-kit-fade-context'
+import { useEmphasizePart } from '@/features/trade-scenes/hooks/use-emphasize-part'
+import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-context'
+import { useEased } from '@/shared/components/scene/hooks/use-eased'
+
+interface AssemblyKitHostProps {
+  zoom: AssemblyId | null
+  targets: SceneTargets
+  // The home's roof form, which moves the roof anchor.
+  form: HomeRoofForm
+}
+
+// Mounts the zoomed assembly's kit at its anchor and crossfades it in while the home fades to a ghost; on the way back it
+// fades out first and only then unmounts. Any registered kit mounts the same way, so a new kit needs no change here.
+export function AssemblyKitHost({ zoom, targets, form }: AssemblyKitHostProps) {
+  const peel = useSceneInputs((state: TradeSceneInputs) => state.peel)
+  const emphasizedPart = useSceneInputs((state: TradeSceneInputs) => state.emphasizedPart)
+  const onEmphasize = useEmphasizePart()
+  const fade = useRef(0)
+  // The kit on screen: the zoomed one, or the one fading out after Back.
+  const [shown, setShown] = useState<AssemblyId | null>(zoom)
+  if (zoom !== null && zoom !== shown) {
+    setShown(zoom)
+  }
+
+  useEased(zoom !== null ? 1 : 0, (value) => {
+    fade.current = value
+    if (value === 0 && zoom === null) {
+      setShown(null)
+    }
+  })
+
+  const Kit = shown !== null ? ASSEMBLY_KIT_COMPONENTS[shown] : undefined
+  const kit = shown !== null ? ASSEMBLY_KITS[shown] : undefined
+  const kitTargets = shown !== null ? targets.assemblies[shown] : undefined
+  if (!Kit || !kit || !kitTargets) {
+    return null
+  }
+
+  return (
+    <AssemblyKitFadeContext value={fade}>
+      <group position={HOME_ANCHORS[form][kit.anchor].position}>
+        <Suspense fallback={null}>
+          <Kit targets={kitTargets} peel={peel} emphasizedPart={emphasizedPart} onEmphasize={onEmphasize} />
+        </Suspense>
+      </group>
+    </AssemblyKitFadeContext>
+  )
+}
