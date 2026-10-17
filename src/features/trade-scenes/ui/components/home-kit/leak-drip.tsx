@@ -13,10 +13,9 @@ interface LeakDripProps {
 }
 
 const { spot: [x, z], ceilingY, floorY, bucket, drip } = LEAK
-const WATER_Y = floorY + bucket.height * 0.6
+const WATER_Y = floorY + bucket.height * bucket.waterLine
 const FALL = ceilingY - drip.radius - WATER_Y
-// The drop gathers on the ceiling for the first part of each period, then falls under gravity into the bucket.
-const GATHER = 0.45
+const GATHER = drip.gather
 
 // Drips gather and fall at a steady rate for the whole burst; when it ends, a full drop sits on the ceiling, which is the rest pose.
 export function LeakDrip({ burst }: LeakDripProps) {

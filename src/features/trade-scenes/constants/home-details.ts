@@ -1,0 +1,60 @@
+// Metres. The small parts the house is dressed in, beside the shell's own dimensions in home-geometry.
+
+export const ROOF_TRIM = {
+  // The spaced boards an older gable is sheathed with.
+  board: { width: 0.14, gap: 0.1, thickness: 0.024 },
+  fascia: { height: 0.2, thickness: 0.035 },
+  rake: { height: 0.16, thickness: 0.035 },
+  // The gable's gutter: its section, how far it hangs past the eave and how far below it.
+  gutter: { size: 0.13, outset: 0.07, drop: 0.05 },
+} as const
+
+export const FOUNDATION = {
+  // Set back a little under the stucco, the way the slab edge sits below the weep screed, and so the two faces never fight.
+  slabSetback: 0.015,
+  vent: { long: 0.38, high: 0.13, proud: 0.012 },
+  crawlGround: { thickness: 0.02, y: 0.012 },
+  // The floor joists stand clear of the skirt by this much at each end.
+  joistInset: 0.1,
+  joistDepth: 0.2,
+  girderDepth: 0.1,
+  girderWidth: 0.1,
+  // Girders run along x at these z; a pier stands under each at these x.
+  girdersZ: [-2, 0.6, 3],
+  piersX: [-4, -1.3, 1.3, 4],
+  pierWidth: 0.24,
+} as const
+
+// A worn flat roof's blisters and patched spots, where water has sat: [x, z, size].
+export const FLAT_ROOF_PATCHES = [
+  [-4.2, -2.6, 0.9],
+  [-1.1, -1.2, 0.6],
+  [1.7, -3, 1.1],
+  [3.6, 1.6, 0.8],
+  [4.8, -0.6, 0.5],
+  [-3, -0.6, 0.7],
+] as const
+
+// [width, height, depth] off the wall.
+export const THERMOSTAT_BOX = {
+  body: [0.13, 0.13, 0.03],
+  face: [0.08, 0.05, 0.004],
+  // The face sits this far above the body's centre, and the lit display just proud of it.
+  faceRaise: 0.015,
+  displayProud: 0.0005,
+} as const
+
+export const METER_BOX = {
+  // The base plate: depth off the wall, height, width.
+  base: [0.1, 0.46, 0.32],
+  conduit: 0.04,
+  // The conduit stands this far off the wall.
+  conduitOffset: 0.03,
+  dome: { radius: 0.1, depth: 0.09, raise: 0.04 },
+} as const
+
+// The insulated line set runs from the condenser into the wall at knee height, leaving the unit this far in from its pad's edge.
+export const CONDENSER_LINE_SET = { y: 0.42, inset: 0.15, size: 0.05, z: 0.32 } as const
+
+// Under a flat roof the runs squeeze into the joist space, this far lower and this share of its depth across.
+export const LOW_SLOPE_DUCTS = { drop: 0.24, radiusShare: 0.25 } as const

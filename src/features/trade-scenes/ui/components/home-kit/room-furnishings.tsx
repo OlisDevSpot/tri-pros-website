@@ -2,7 +2,7 @@
 
 import type { BoxSpec } from '@/features/trade-scenes/types'
 
-import { FURNISHING_BOXES, HOME_FURNITURE, LAMP_GLOW_COLOR, ROOM_LIGHTS } from '@/features/trade-scenes/constants/home-furnishings'
+import { FURNISHING_BOXES, HOME_FURNITURE, LAMP_GLOW_COLOR, ROOM_LAMP_REACH, ROOM_LIGHTS } from '@/features/trade-scenes/constants/home-furnishings'
 import { FURNISHING_COLORS } from '@/features/trade-scenes/constants/home-palette'
 import { FurniturePiece } from '@/features/trade-scenes/ui/components/home-kit/furniture-piece'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
@@ -12,7 +12,6 @@ interface RoomFurnishingsProps {
 }
 
 const BUILT = Object.entries(FURNISHING_BOXES) as [keyof typeof FURNISHING_COLORS, readonly BoxSpec[]][]
-const LAMP_REACH = 6
 
 export function RoomFurnishings({ roomLight }: RoomFurnishingsProps) {
   return (
@@ -30,7 +29,7 @@ export function RoomFurnishings({ roomLight }: RoomFurnishingsProps) {
       ))}
       {/* Always mounted, dark by day: adding or removing a light recompiles every material in the scene. */}
       {ROOM_LIGHTS.map(position => (
-        <pointLight key={position.join(',')} position={[...position]} color={LAMP_GLOW_COLOR} intensity={roomLight} distance={LAMP_REACH} decay={2} />
+        <pointLight key={position.join(',')} position={[...position]} color={LAMP_GLOW_COLOR} intensity={roomLight} distance={ROOM_LAMP_REACH} decay={2} />
       ))}
     </group>
   )

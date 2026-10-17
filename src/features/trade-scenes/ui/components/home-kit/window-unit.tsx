@@ -17,12 +17,9 @@ interface WindowUnitProps {
 }
 
 const WINDOW = HOUSE_WALLS.back.openings[0]
-const { x } = EQUIPMENT.windowUnit
+const { x, inside } = EQUIPMENT.windowUnit
 const [width, height, depth] = EQUIPMENT.windowUnit.size
-// Most of the box hangs outside, the way a window unit sits on the sill with its condenser behind the house; this much of
-// it stands in from the wall's centre line.
-const INSIDE = 0.24
-const INNER_FACE = HOUSE_WALLS.back.line + INSIDE
+const INNER_FACE = HOUSE_WALLS.back.line + inside
 const Y = HOUSE.floorY + WINDOW.sill + height / 2 + 0.01
 
 const BODY: BoxSpec[] = [{ size: [width, height, depth], position: [x, Y, INNER_FACE - depth / 2] }]

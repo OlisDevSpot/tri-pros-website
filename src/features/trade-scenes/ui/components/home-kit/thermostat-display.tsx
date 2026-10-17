@@ -17,8 +17,7 @@ interface ThermostatDisplayProps {
   burst: SceneBurst
 }
 
-const FACE = [0.07, 0.044] as const
-const MARK_RADIUS = 0.006
+const { face: FACE, markRadius: MARK_RADIUS } = THERMOSTAT_DISPLAY
 
 // The setpoint and, while the equipment strains, a running mark that pulses during a burst and holds steady at rest.
 export function ThermostatDisplay({ position, setpoint, running, burst }: ThermostatDisplayProps) {

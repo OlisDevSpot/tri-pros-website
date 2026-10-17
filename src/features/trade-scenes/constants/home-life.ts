@@ -22,6 +22,9 @@ export const METER_DIAL = { turnsPerSecond: 1.8, radius: 0.07 } as const
 export const CEILING_FAN_TURNS_PER_SECOND = 1.3
 
 export const THERMOSTAT_DISPLAY = {
+  // The lit face, [width, height], and the running mark in its corner.
+  face: [0.07, 0.044],
+  markRadius: 0.006,
   // Canvas pixels for the face's text; the face itself is 8 × 5 cm.
   pixels: [128, 80] as const,
   text: '#e9f1f4',
@@ -39,8 +42,10 @@ export const LEAK = {
   // A full leak (reachesInside 1) stains this wide; the walk's share scales it down.
   stainRadius: 1.2,
   stain: { rim: '#5a4630', fill: '#8a734f' },
-  bucket: { radiusTop: 0.16, radiusBottom: 0.13, height: 0.26, color: '#7f98a8', water: '#9fb9c9' },
-  drip: { radius: 0.018, color: '#a9c8dc', periodSeconds: 1.1 },
+  // The water stands at waterLine of the pail's height.
+  bucket: { radiusTop: 0.16, radiusBottom: 0.13, height: 0.26, color: '#7f98a8', water: '#9fb9c9', waterLine: 0.6 },
+  // Each drop gathers on the ceiling for `gather` of its period, then falls under gravity.
+  drip: { radius: 0.018, color: '#a9c8dc', periodSeconds: 1.1, gather: 0.45 },
 } as const
 
 // Rain fills the sky over the whole lot but reaches the ground only around the house: a streak falling into the cut-open

@@ -19,7 +19,7 @@ export function LeakBucket() {
         <circleGeometry args={[bucket.radiusBottom, 24]} />
         <meshStandardMaterial color={bucket.color} roughness={0.55} />
       </mesh>
-      <mesh position={[0, bucket.height * 0.6, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh position={[0, bucket.height * bucket.waterLine, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <circleGeometry args={[bucket.radiusBottom + (bucket.radiusTop - bucket.radiusBottom) * 0.6 - 0.004, 24]} />
         <meshStandardMaterial color={bucket.water} roughness={0.15} metalness={0.1} />
       </mesh>

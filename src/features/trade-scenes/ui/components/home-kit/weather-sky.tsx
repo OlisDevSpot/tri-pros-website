@@ -6,7 +6,7 @@ import { Environment, Lightformer } from '@react-three/drei'
 import { useEffect, useMemo } from 'react'
 import { BackSide } from 'three'
 
-import { BOUNCE_POSITION, WEATHER_SKIES } from '@/features/trade-scenes/constants/weather-skies'
+import { BOUNCE_POSITION, SKY_RIG, WEATHER_SKIES } from '@/features/trade-scenes/constants/weather-skies'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { createSkyTexture } from '@/features/trade-scenes/ui/lib/create-sky-texture'
 
@@ -14,9 +14,7 @@ interface WeatherSkyProps {
   weather: Weather
 }
 
-const DOME_RADIUS = 95
-const SHADOW_REACH = 15
-const SHADOW_MAP = 2048
+const { domeRadius: DOME_RADIUS, shadowReach: SHADOW_REACH, shadowMapSize: SHADOW_MAP } = SKY_RIG
 
 export function WeatherSky({ weather }: WeatherSkyProps) {
   const sky = WEATHER_SKIES[weather]

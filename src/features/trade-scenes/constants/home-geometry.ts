@@ -50,6 +50,10 @@ export const LOW_SLOPE = {
   membraneThickness: 0.02,
   parapet: 0.45,
   coping: 0.05,
+  // The coping overhangs the parapet's width by this much.
+  copingOverhang: 0.05,
+  // Rolled roofing goes down in strips this wide.
+  seamSpacing: 0.9,
 } as const
 
 export const LOW_SLOPE_DECK_Y = WALL_TOP_Y + LOW_SLOPE.joistSpace
@@ -122,7 +126,9 @@ export const EQUIPMENT = {
   // Through the wall beside the bed: [width, height, depth through the wall], and how far it stands out behind the house.
   wallUnit: { x: -2.6, y: HOUSE.floorY + 1.2, size: [0.68, 0.4, 0.5] as const, outside: 0.1 },
   // On the sill of the bedroom's back window, in its left pane clear of the mullion.
-  windowUnit: { x: -4.34, size: [0.6, 0.42, 0.6] as const },
+  // Most of the box hangs outside, the way a window unit sits on the sill with its condenser behind the house; `inside` of it
+  // stands in from the wall's centre line.
+  windowUnit: { x: -4.34, size: [0.6, 0.42, 0.6] as const, inside: 0.24 },
   plenum: { position: [-0.6, WALL_TOP_Y + 0.55, -2.6] as const, size: [0.7, 0.6, 0.7] as const },
   ductRadius: 0.11,
   // Duct runs from the plenum to a register over each room, lying on the attic floor.
@@ -175,6 +181,7 @@ export const YARD = {
   walk: { size: [1.3, 0.02, 6] as const, position: [-0.6, 0.01, 7.2] as const },
   driveway: { size: [3.6, 0.02, 9] as const, position: [8.6, 0.01, 5.5] as const },
   backWall: { size: [26, 1.7, 0.2] as const, position: [0, 0.85, -9] as const },
+  trunkRadius: 0.16,
   trees: [
     { position: [-9.6, 0, -6.2] as const, height: 4.6, crown: 1.9 },
     { position: [9.8, 0, -5.4] as const, height: 3.8, crown: 1.6 },

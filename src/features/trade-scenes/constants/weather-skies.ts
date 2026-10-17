@@ -39,5 +39,8 @@ export const WEATHER_SKIES = {
   },
 } as const satisfies Record<Weather, WeatherSky>
 
+// The sky dome around the lot, and the sun's shadow camera: wide enough to cover the house and yard, sharp enough at this map size.
+export const SKY_RIG = { domeRadius: 95, shadowReach: 15, shadowMapSize: 2048 } as const
+
 // Below and in front of the house, aimed up at it: the yard's bounce, which lights the attic's undersides through the open slope.
 export const BOUNCE_POSITION = [-3, -6, 14] as const

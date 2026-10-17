@@ -137,3 +137,9 @@ export const ROOM_LIGHTS: readonly (readonly [number, number, number])[] = [
 ]
 
 export const LAMP_GLOW_COLOR = HOME_PALETTE.lampGlow
+
+// How far a room lamp's light carries.
+export const ROOM_LAMP_REACH = 6
+
+// The furniture pack's own finish is glossy; matte, it sits in the home's light.
+export const FURNITURE_MATTE_ROUGHNESS = 0.88

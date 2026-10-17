@@ -5,6 +5,7 @@ import type { PartState } from '@/features/trade-scenes/lib/part-state'
 import { useMemo } from 'react'
 import { ExtrudeGeometry, Shape } from 'three'
 
+import { ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
 import { COVERING_BASE, DOWNSPOUTS, HOUSE, RAFTER_ORIGIN_Y, RIDGE_Y, ROOF_HALF_LENGTH, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { COVERING_COLORS, HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import { facesSummerSun } from '@/features/trade-scenes/lib/faces-summer-sun'
@@ -24,7 +25,7 @@ interface GableRoofProps {
 
 const { halfLength: L, halfDepth: D, wallThickness: T, pitch } = HOUSE
 const EAVE_Y = RAFTER_ORIGIN_Y - HOUSE.eaveOverhang * Math.tan(pitch)
-const GUTTER = { size: 0.13, out: D + HOUSE.eaveOverhang + 0.07, y: EAVE_Y - 0.05 }
+const GUTTER = { size: ROOF_TRIM.gutter.size, out: D + HOUSE.eaveOverhang + ROOF_TRIM.gutter.outset, y: EAVE_Y - ROOF_TRIM.gutter.drop }
 const DOWNSPOUT = DOWNSPOUTS.pitched.size
 // The gable triangles carry on the stucco of the end walls below them, so they warm with them in the sun.
 const LEFT_GABLE_ZONE = facesSummerSun(-1, 0) ? 'sunlit' : 'exterior'

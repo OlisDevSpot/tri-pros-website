@@ -6,6 +6,7 @@ import { useMemo } from 'react'
 import { CatmullRomCurve3, TubeGeometry, Vector3 } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
+import { LOW_SLOPE_DUCTS } from '@/features/trade-scenes/constants/home-details'
 import { EQUIPMENT, LOW_SLOPE, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { EQUIPMENT_STRAIN } from '@/features/trade-scenes/constants/home-life'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
@@ -18,9 +19,8 @@ interface AtticDuctsProps {
   heatLoad: number
 }
 
-// Under a flat roof the runs squeeze into the joist space and the air handler sits in a closet below, out of sight.
-const LOW_SLOPE_DROP = 0.24
-const LOW_SLOPE_RADIUS = LOW_SLOPE.joistSpace * 0.25
+// Under a flat roof the air handler sits in a closet below, out of sight.
+const LOW_SLOPE_RADIUS = LOW_SLOPE.joistSpace * LOW_SLOPE_DUCTS.radiusShare
 
 function ductRuns(drop: number, radius: number): TubeGeometry[] {
   return EQUIPMENT.ductRuns.map((run) => {
@@ -33,7 +33,7 @@ function ductRuns(drop: number, radius: number): TubeGeometry[] {
 export function AtticDucts({ lowSlope, heatLoad }: AtticDuctsProps) {
   const bootGlow = useHeatGlow(heatLoad)
   const plenumGlow = useHeatGlow(heatLoad)
-  const drop = lowSlope ? LOW_SLOPE_DROP : 0
+  const drop = lowSlope ? LOW_SLOPE_DUCTS.drop : 0
   const radius = lowSlope ? LOW_SLOPE_RADIUS : EQUIPMENT.ductRadius
   const geometry = useOwnedGeometry(() => {
     const runs = ductRuns(drop, radius)

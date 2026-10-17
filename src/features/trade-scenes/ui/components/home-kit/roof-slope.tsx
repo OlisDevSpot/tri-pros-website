@@ -6,6 +6,7 @@ import type { PieceLayout } from '@/shared/components/scene/types'
 import { useMemo } from 'react'
 import { BoxGeometry } from 'three'
 
+import { ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
 import { EAVE_RUN, HOUSE, RAFTER_ORIGIN_Y, SLOPE_LENGTH } from '@/features/trade-scenes/constants/home-geometry'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import { framingGrid } from '@/features/trade-scenes/lib/home-roof-layout'
@@ -33,9 +34,7 @@ const DECK_END = SLOPE_LENGTH + DECK * Math.tan(pitch)
 const DECK_LENGTH = DECK_END + EAVE_RUN
 const DECK_CENTRE = (DECK_END - EAVE_RUN) / 2
 const RAFTER_LENGTH = SLOPE_LENGTH + EAVE_RUN
-const BOARD = { width: 0.14, gap: 0.1, thickness: 0.024 }
-const FASCIA = { height: 0.2, thickness: 0.035 }
-const RAKE = { height: 0.16, thickness: 0.035 }
+const { board: BOARD, fascia: FASCIA, rake: RAKE } = ROOF_TRIM
 
 // One side of the gable in the slope's own frame: x runs eave to ridge, y is the roof normal, z runs along the ridge.
 // The front slope's z points along +x in the world and the back slope's along −x, so both share one drawing.

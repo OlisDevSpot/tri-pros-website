@@ -6,14 +6,13 @@ import { useThree } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
 import { Box3, Mesh, MeshStandardMaterial, Vector3 } from 'three'
 
+import { FURNITURE_MATTE_ROUGHNESS } from '@/features/trade-scenes/constants/home-furnishings'
 import { FurnitureStandIn } from '@/features/trade-scenes/ui/components/home-kit/furniture-stand-in'
 import { useGltfAsset } from '@/shared/components/scene/hooks/use-gltf-asset'
 
 interface LoadedFurniturePieceProps {
   placement: FurniturePlacement
 }
-
-const MATTE_ROUGHNESS = 0.88
 
 export function LoadedFurniturePiece({ placement }: LoadedFurniturePieceProps) {
   const asset = useGltfAsset(placement.url)
@@ -40,7 +39,7 @@ export function LoadedFurniturePiece({ placement }: LoadedFurniturePieceProps) {
         if (colour) {
           material.color.set(colour)
         }
-        material.roughness = MATTE_ROUGHNESS
+        material.roughness = FURNITURE_MATTE_ROUGHNESS
         material.metalness = 0
       }
     }

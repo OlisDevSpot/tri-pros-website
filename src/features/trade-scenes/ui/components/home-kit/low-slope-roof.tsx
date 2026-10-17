@@ -5,6 +5,7 @@ import type { BoxSpec } from '@/features/trade-scenes/types'
 
 import { useMemo } from 'react'
 
+import { FLAT_ROOF_PATCHES } from '@/features/trade-scenes/constants/home-details'
 import { DOWNSPOUTS, HOUSE, LOW_SLOPE, LOW_SLOPE_DECK_Y, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { COVERING_COLORS, HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
@@ -38,9 +39,9 @@ const PARAPETS: BoxSpec[] = [
   { size: [T, PARAPET_HEIGHT, D - T], position: [-L + T / 2, WALL_TOP_Y + PARAPET_HEIGHT / 2, -D / 2 + T / 2] },
 ]
 
-const COPING_WIDTH = T + 0.05
+const COPING_WIDTH = T + LOW_SLOPE.copingOverhang
 const COPING: BoxSpec[] = [
-  { size: [L * 2 + 0.05, LOW_SLOPE.coping, COPING_WIDTH], position: [0, PARAPET_TOP + LOW_SLOPE.coping / 2, -D + T / 2] },
+  { size: [L * 2 + LOW_SLOPE.copingOverhang, LOW_SLOPE.coping, COPING_WIDTH], position: [0, PARAPET_TOP + LOW_SLOPE.coping / 2, -D + T / 2] },
   { size: [COPING_WIDTH, LOW_SLOPE.coping, D * 2], position: [L - T / 2, PARAPET_TOP + LOW_SLOPE.coping / 2, 0] },
   { size: [COPING_WIDTH, LOW_SLOPE.coping, D], position: [-L + T / 2, PARAPET_TOP + LOW_SLOPE.coping / 2, -D / 2] },
   // The kept front edge has no parapet over the open front, only a fascia.
@@ -48,22 +49,13 @@ const COPING: BoxSpec[] = [
 ]
 
 // Rolled roofing goes down in strips; the laps read as faint seams across the membrane.
-const SEAM_SPACING = 0.9
-const SEAMS: BoxSpec[] = Array.from({ length: Math.floor((D * 2) / SEAM_SPACING) }, (_, index) => -D + T + SEAM_SPACING * (index + 0.5))
+const SEAMS: BoxSpec[] = Array.from({ length: Math.floor((D * 2) / LOW_SLOPE.seamSpacing) }, (_, index) => -D + T + LOW_SLOPE.seamSpacing * (index + 0.5))
   .flatMap((z) => {
     const from = z < 0 ? -L + T : cutX
     return [{ size: [L - T - from, 0.004, 0.035], position: [(L - T + from) / 2, MEMBRANE_Y + LOW_SLOPE.membraneThickness + 0.002, z] } as BoxSpec]
   })
 
-// A worn flat roof shows blisters and patched spots where water has sat.
-const PATCHES: BoxSpec[] = [
-  [-4.2, -2.6, 0.9],
-  [-1.1, -1.2, 0.6],
-  [1.7, -3, 1.1],
-  [3.6, 1.6, 0.8],
-  [4.8, -0.6, 0.5],
-  [-3, -0.6, 0.7],
-].map(([x, z, size]) => ({ size: [size, 0.006, size * 0.7], position: [x, MEMBRANE_Y + LOW_SLOPE.membraneThickness + 0.003, z] }))
+const PATCHES: BoxSpec[] = FLAT_ROOF_PATCHES.map(([x, z, size]) => ({ size: [size, 0.006, size * 0.7], position: [x, MEMBRANE_Y + LOW_SLOPE.membraneThickness + 0.003, z] }))
 
 const DRAIN_SIZE = DOWNSPOUTS.lowSlope.size
 const DRAINS: BoxSpec[] = DOWNSPOUTS.lowSlope.at.flatMap(([x, z]) => [

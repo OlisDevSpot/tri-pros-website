@@ -21,8 +21,6 @@ const CROWNS = YARD.trees.flatMap(({ position: [x, , z], height, crown }) => [
   [x + crown * 0.65, height - crown * 0.35, z - 0.25, crown * 0.78] as const,
 ])
 
-const TRUNK_RADIUS = 0.16
-
 export function Yard({ ground }: YardProps) {
   return (
     <group>
@@ -34,7 +32,7 @@ export function Yard({ ground }: YardProps) {
       <MergedBoxes boxes={BACK_WALL} color={HOME_PALETTE.blockWall} radius={0.04} castShadow receiveShadow />
       {YARD.trees.map(({ position, height }) => (
         <mesh key={position.join(',')} position={[position[0], height / 2, position[2]]} castShadow>
-          <cylinderGeometry args={[TRUNK_RADIUS * 0.7, TRUNK_RADIUS, height, 10]} />
+          <cylinderGeometry args={[YARD.trunkRadius * 0.7, YARD.trunkRadius, height, 10]} />
           <meshStandardMaterial color={HOME_PALETTE.trunk} roughness={0.95} />
         </mesh>
       ))}

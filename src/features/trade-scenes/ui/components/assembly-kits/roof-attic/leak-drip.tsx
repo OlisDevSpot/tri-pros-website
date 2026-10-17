@@ -18,10 +18,10 @@ interface LeakDripProps {
 
 const { drip } = LEAK
 const RADIUS = drip.radius * KIT_DRIP.scale
-// The drop gathers under the ceiling for the first part of each period, then falls under gravity.
-const GATHER = 0.45
+const GATHER = drip.gather
 
-// The home's drip, at section scale: drops fall during a burst, and at rest the next one hangs on the ceiling.
+// The home's drip, at section scale: drops gather and fall at a steady rate for the whole burst, and at rest a full drop hangs
+// on the ceiling.
 export function LeakDrip({ at, burst }: LeakDripProps) {
   const drop = useRef<Mesh>(null)
   const phase = useRef(0)
@@ -30,7 +30,7 @@ export function LeakDrip({ at, burst }: LeakDripProps) {
 
   useBurstMotion(burst, (life, seconds) => {
     const next = phase.current + seconds / drip.periodSeconds
-    // A wound-down burst lets the drop in flight land, then holds the next one on the ceiling.
+    // Late in the burst a finished period restarts at zero rather than carrying its overshoot; the rate never slows.
     phase.current = next >= 1 && life < 0.5 ? 0 : next % 1
     const resting = life === 0 && seconds === 0
     const falling = resting ? 0 : Math.max(0, (phase.current - GATHER) / (1 - GATHER))
