@@ -1,6 +1,6 @@
 'use client'
 
-import type { HomeAnchorId } from '@/features/trade-scenes/constants/home-anchors'
+import type { HomeAnchorId, ReadingId } from '@/features/trade-scenes/constants/home-anchors'
 import type { HomeKitInputs, TradeSceneInputs } from '@/features/trade-scenes/types'
 
 import { useShallow } from 'zustand/react/shallow'
@@ -59,6 +59,15 @@ export function HomeSceneCanvas() {
       }
     : null
 
+  // One reading pin for the home and the zoomed kit alike: the same label, value and disclosure wherever it is taken.
+  const renderReading = (reading: ReadingId) => {
+    const value = targets.readings && readingValue(targets.readings, reading)
+    // Readings exist only for a summer afternoon or a winter night, the two cases the disclosure covers.
+    return value !== null && inputs.weather !== 'rain'
+      ? <ReadingPin label={READING_COPY.labels[form][reading]} value={value} disclosure={READING_COPY.disclosure(inputs.climate, inputs.weather)} />
+      : null
+  }
+
   const zoomInto = (anchor: HomeAnchorId) => {
     const assembly = assemblyAtAnchor(anchor)
     if (assembly !== null) {
@@ -77,23 +86,19 @@ export function HomeSceneCanvas() {
         <HomeCameraRig zoomFraming={zoomFraming} partFocus={partFocus} />
         <HomeKit targets={targets} inputs={inputs} burstKey={burstKey} ghosted={zoom !== null} thermal={thermal} onAnchorTap={zoomInto} />
         {/* Outside the home's groups, so the home's ghost and thermal paint leave the kit alone. */}
-        <AssemblyKitHost zoom={zoom} targets={targets} form={form} />
+        <AssemblyKitHost zoom={zoom} targets={targets} form={form} burstKey={burstKey} />
         <ScenePinsProjector />
       </SceneShell>
 
       {/* One overlay at a time owns the shared registry's pin elements: the home's, or the zoomed kit's parts. */}
-      {zoom !== null && <PartPins parts={kitParts} />}
+      {zoom !== null && <PartPins parts={kitParts} renderReading={renderReading} />}
       {zoom === null && (
         <ScenePins
           visible={id => anchorFromPinId(id) !== null || readingFromPinId(id) !== null}
           render={(id) => {
             const reading = readingFromPinId(id)
             if (reading) {
-              const value = targets.readings && readingValue(targets.readings, reading)
-              // Readings exist only for a summer afternoon or a winter night, the two cases the disclosure covers.
-              return value !== null && inputs.weather !== 'rain'
-                ? <ReadingPin label={READING_COPY.labels[form][reading]} value={value} disclosure={READING_COPY.disclosure(inputs.climate, inputs.weather)} />
-                : null
+              return renderReading(reading)
             }
             const anchor = anchorFromPinId(id)
             const label = anchor && ANCHOR_PIN_LABELS[anchor]

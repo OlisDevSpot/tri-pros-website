@@ -1,7 +1,7 @@
 import type { LookDevView, MaterialTreatment } from '@/features/trade-scenes/constants/look-dev-options'
 import type { RibbonStyle } from '@/shared/components/scene/constants/ribbon-styles'
 import type { ThermalSeason, ThermalStyle } from '@/shared/components/scene/constants/thermal-palettes'
-import type { SceneRenderer } from '@/shared/components/scene/types'
+import type { SceneBurst, SceneRenderer } from '@/shared/components/scene/types'
 import type { CustomerAgeGroup, HouseholdType } from '@/shared/constants/enums/customers'
 import type { Resolved } from '@/shared/lib/resolve-overridable'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
@@ -198,6 +198,14 @@ export interface AssemblyKitProps {
   peel: number
   emphasizedPart: string | null
   onEmphasize: (partId: string) => void
+  weather: Weather
+  climate: Climate
+  thermalCamera: boolean
+  /** The home's readings, so the section pins the same three values the home does. */
+  readings: ThermalReadings | null
+  ribbonStyle: RibbonStyle
+  // The home's burst: the kit's flows move while the home does, and hold still at rest.
+  burst: SceneBurst
 }
 
 export interface BoxSpec {

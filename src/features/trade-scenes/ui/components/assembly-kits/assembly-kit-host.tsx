@@ -5,6 +5,7 @@ import type { SceneTargets, TradeSceneInputs } from '@/features/trade-scenes/typ
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 
 import { Suspense, useRef, useState } from 'react'
+import { useShallow } from 'zustand/react/shallow'
 
 import { ASSEMBLY_KIT_COMPONENTS } from '@/features/trade-scenes/constants/assembly-kit-components'
 import { ASSEMBLY_KITS } from '@/features/trade-scenes/constants/assembly-kits'
@@ -13,19 +14,28 @@ import { AssemblyKitFadeContext } from '@/features/trade-scenes/contexts/assembl
 import { useEmphasizePart } from '@/features/trade-scenes/hooks/use-emphasize-part'
 import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-context'
 import { useEased } from '@/shared/components/scene/hooks/use-eased'
+import { useSceneBurst } from '@/shared/components/scene/hooks/use-scene-burst'
 
 interface AssemblyKitHostProps {
   zoom: AssemblyId | null
   targets: SceneTargets
   // The home's roof form, which moves the roof anchor.
   form: HomeRoofForm
+  // The home's burst key: mounted with the canvas, the host's burst starts and ends with the home's.
+  burstKey: string
+}
+
+function selectKitScene(state: TradeSceneInputs) {
+  return { weather: state.weather, climate: state.climate, thermalCamera: state.thermalCamera, ribbonStyle: state.look.ribbonStyle }
 }
 
 // Mounts the zoomed assembly's kit at its anchor and crossfades it in while the home fades to a ghost; on the way back it
 // fades out first and only then unmounts. Any registered kit mounts the same way, so a new kit needs no change here.
-export function AssemblyKitHost({ zoom, targets, form }: AssemblyKitHostProps) {
+export function AssemblyKitHost({ zoom, targets, form, burstKey }: AssemblyKitHostProps) {
   const peel = useSceneInputs((state: TradeSceneInputs) => state.peel)
   const emphasizedPart = useSceneInputs((state: TradeSceneInputs) => state.emphasizedPart)
+  const scene = useSceneInputs(useShallow(selectKitScene))
+  const burst = useSceneBurst(burstKey)
   const onEmphasize = useEmphasizePart()
   const fade = useRef(0)
   // The kit on screen: the zoomed one, or the one fading out after Back.
@@ -52,7 +62,16 @@ export function AssemblyKitHost({ zoom, targets, form }: AssemblyKitHostProps) {
     <AssemblyKitFadeContext value={fade}>
       <group position={HOME_ANCHORS[form][kit.anchor].position}>
         <Suspense fallback={null}>
-          <Kit targets={kitTargets} peel={peel} emphasizedPart={emphasizedPart} onEmphasize={onEmphasize} />
+          <Kit
+            targets={kitTargets}
+            peel={peel}
+            emphasizedPart={emphasizedPart}
+            onEmphasize={onEmphasize}
+            {...scene}
+            // Only while zoomed: a kit fading out after Back must not take the reading pins back from the home.
+            readings={zoom !== null ? targets.readings : null}
+            burst={burst}
+          />
         </Suspense>
       </group>
     </AssemblyKitFadeContext>

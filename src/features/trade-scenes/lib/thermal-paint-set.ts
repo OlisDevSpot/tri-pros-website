@@ -48,21 +48,27 @@ function tagOf(object: Object3D, root: Object3D): ResolvedTag {
   return { zone, part }
 }
 
-// The thermal shader with no depth gradient: every face of a surface reads its one temperature, with the shader's form shading.
-function createSurface(set: ThermalPaintSet, key: HomePaintKey, side: Side): ShaderMaterial {
-  const t = set.values[key]
+// The thermal camera's paint on the home's palette and scale, ramping from `inner` to `outer` up the geometry's local y. Whatever
+// fades the mesh (the home's ghost, an assembly kit's crossfade) writes the material's opacity; the shader reads it from there.
+export function createThermalShader(side: Side, inner: number, outer: number): ShaderMaterial {
   const uniforms = {
     uStops: { value: HOME_THERMAL_PALETTE.map(hex => new Color(hex)) },
-    uInner: { value: t },
-    uOuter: { value: t },
+    uInner: { value: inner },
+    uOuter: { value: outer },
     uAxis: { value: UP.clone() },
     uHalfThickness: { value: 1 },
+    uCentre: { value: 0 },
     uOpacity: { value: 1 },
   }
   const material = new ShaderMaterial({ uniforms, vertexShader: THERMAL_VERTEX_SHADER, fragmentShader: THERMAL_FRAGMENT_SHADER, side, toneMapped: false })
-  // The ghost fades the home by writing each material's opacity; the shader reads it from here, so the fade carries over.
   Object.defineProperty(uniforms.uOpacity, 'value', { get: () => material.opacity })
   return material
+}
+
+// No depth gradient on the home: every face of a surface reads its one temperature, with the shader's form shading.
+function createSurface(set: ThermalPaintSet, key: HomePaintKey, side: Side): ShaderMaterial {
+  const t = set.values[key]
+  return createThermalShader(side, t, t)
 }
 
 function surfaceFor(set: ThermalPaintSet, key: HomePaintKey, side: Side): ShaderMaterial {

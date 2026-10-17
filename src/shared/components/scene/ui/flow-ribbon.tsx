@@ -1,5 +1,6 @@
 'use client'
 
+import type { RefObject } from 'react'
 import type { RibbonStyle } from '@/shared/components/scene/constants/ribbon-styles'
 
 import { useFrame, useThree } from '@react-three/fiber'
@@ -21,9 +22,13 @@ interface FlowRibbonProps {
   intensity?: number
   style?: RibbonStyle
   speed?: number
+  /** Scrolls only while true; at rest the ribbon holds still and shows the flow by its width alone. */
+  running?: boolean
+  /** A live 0..1 the ribbon's brightness follows each frame, so it fades with whatever it is drawn in. */
+  fade?: RefObject<number>
 }
 
-export function FlowRibbon({ points, widths, color, intensity = 2.2, style = 'stream', speed = 0.6 }: FlowRibbonProps) {
+export function FlowRibbon({ points, widths, color, intensity = 2.2, style = 'stream', speed = 0.6, running = true, fade }: FlowRibbonProps) {
   const { reducedMotion } = useSceneMotion()
   const invalidate = useThree(state => state.invalidate)
   // Through the constructor, not a `uniforms` prop: R3F copies a prop's uniforms into the material's own object,
@@ -68,9 +73,11 @@ export function FlowRibbon({ points, widths, color, intensity = 2.2, style = 'st
   useEased(ringWidths, applyWidths)
 
   const target = new Color(color)
+  const easedIntensity = useRef(intensity)
   useEased([target.r, target.g, target.b, intensity] as const, ([r, g, b, nextIntensity]) => {
     uniforms.uColor.value.setRGB(r, g, b)
-    uniforms.uIntensity.value = nextIntensity
+    easedIntensity.current = nextIntensity
+    uniforms.uIntensity.value = nextIntensity * (fade?.current ?? 1)
   })
   useLayoutEffect(() => {
     uniforms.uStripes.value = RIBBON_STYLE_UNIFORMS[style].stripes
@@ -79,15 +86,18 @@ export function FlowRibbon({ points, widths, color, intensity = 2.2, style = 'st
     invalidate()
   }, [uniforms, style, invalidate])
 
-  // Turning reduced motion off must restart the scroll after the loop went idle.
+  // Turning reduced motion off, or a burst starting, must restart the scroll after the loop went idle.
   useEffect(() => {
     invalidate()
-  }, [reducedMotion, invalidate])
+  }, [reducedMotion, running, invalidate])
 
-  // A scrolling ribbon keeps asking for frames while it is on screen; with reduced motion it holds still
-  // and shows the flow by width alone.
+  // A scrolling ribbon keeps asking for frames while it runs; with reduced motion, or once it stops running, it
+  // holds still and shows the flow by width alone.
   useFrame((state, delta) => {
-    if (reducedMotion) {
+    if (fade) {
+      uniforms.uIntensity.value = easedIntensity.current * fade.current
+    }
+    if (reducedMotion || !running) {
       return
     }
     uniforms.uTime.value += delta * speed

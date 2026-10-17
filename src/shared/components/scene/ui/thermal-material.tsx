@@ -33,6 +33,7 @@ export function ThermalMaterial({ inner, outer, halfThickness, season, style = '
     uOuter: { value: outer },
     uAxis: { value: AXES[axis].clone() },
     uHalfThickness: { value: halfThickness },
+    uCentre: { value: 0 },
     uOpacity: { value: opacity },
   // Built once; every later change eases through the uniforms below instead of recompiling the shader.
   // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -1,5 +1,7 @@
-import type { HomeRoofForm } from '@/features/trade-scenes/constants/home-anchors'
+import type { HomeRoofForm, ReadingId } from '@/features/trade-scenes/constants/home-anchors'
 import type { ResolvedPart } from '@/shared/modules/construction/core/types'
+
+import { KIT_READING_SPOTS } from '@/features/trade-scenes/constants/roof-attic-flows'
 
 import {
   KIT_FOCUS,
@@ -21,6 +23,8 @@ import {
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 
 export type KitPoint = [number, number, number]
+
+type ReadingSpot = { rider: string | null } & ({ slopeAlong: number, over: number } | { point: readonly [number, number, number] })
 
 const { halfSpan, pitch, joistDepth } = PITCHED_KIT
 
@@ -110,3 +114,16 @@ export function roofAtticPartFocus(form: string | null, part: Pick<ResolvedPart,
 }
 
 export const LOW_SLOPE_PARAPET_TOP = LOW_SLOPE_ROOF_TOP + LOW_SLOPE_KIT.parapet.height
+
+// Where one of the section's readings is pinned at rest; a reading with a rider is drawn inside that part, so it rides the peel.
+export function roofAtticReadingPoint(form: HomeRoofForm, reading: ReadingId): KitPoint {
+  const spot: ReadingSpot = KIT_READING_SPOTS[form][reading]
+  if ('slopeAlong' in spot) {
+    return frontSlopePoint(spot.slopeAlong, PITCHED_COVERING_BASE + spot.over, KIT_PIN_Z)
+  }
+  return [...spot.point]
+}
+
+export function roofAtticReadingRider(form: HomeRoofForm, reading: ReadingId): string | null {
+  return KIT_READING_SPOTS[form][reading].rider
+}

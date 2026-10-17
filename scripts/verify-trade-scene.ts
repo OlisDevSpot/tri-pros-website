@@ -6,9 +6,12 @@ import type { PropertyProfile, Weather } from '@/shared/modules/construction/cor
 import assert from 'node:assert/strict'
 
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
+import { KIT_FLOW } from '@/features/trade-scenes/constants/roof-attic-flows'
 import { castResidents } from '@/features/trade-scenes/lib/cast-residents'
 import { comfortFromReadings } from '@/features/trade-scenes/lib/comfort-from-readings'
+import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { resolveScene } from '@/features/trade-scenes/lib/resolve-scene'
+import { heatRibbonPaths, rainRibbonPath } from '@/features/trade-scenes/lib/ribbon-paths'
 import { yearBuiltRanges } from '@/shared/constants/enums/customers'
 import { ROOF_ATTIC } from '@/shared/modules/construction/core/constants/assemblies/roof-attic'
 import { CLIMATE_PRESETS, CLIMATES } from '@/shared/modules/construction/core/constants/climate-presets'
@@ -281,5 +284,48 @@ assert.equal(roofAttic(noSummer).heat, null)
 assert.equal(noSummer.comfort, 'strained', 'the home still reads the weather')
 assert.ok(noSummer.readings !== null)
 assert.equal(roofAttic(resolveScene(inputs({ property: shingleR11, weather: 'rain' }), cuts)).mode, 'water', 'the registered kit draws rain')
+
+// The assembly kit's flows: the ribbons the rep points at must tell the same story as the model.
+const flatR11 = profile({ yearBuilt: '1950-1978', roofType: 'flat', insulationLevel: 'low' })
+for (const [label, property, roofScope] of [['gable', shingleR11, TEAR_OFF], ['flat', flatR11, TORCH_DOWN]] as const) {
+  const kitFlows = (weather: Weather, view: 'existing' | 'proposed', scopeIds: string[], addOns: BillCutAddOnId[], peel = 1) => {
+    const target = roofAttic(resolveScene(inputs({ property, weather, view, proposedScopeIds: scopeIds, addOns }), cuts))
+    return { target, form: homeRoofForm(target.form), peel }
+  }
+  const heatEnd = (weather: 'summer' | 'winter', view: 'existing' | 'proposed', scopeIds: string[], addOns: BillCutAddOnId[]) => {
+    const { target, form, peel } = kitFlows(weather, view, scopeIds, addOns)
+    assert.ok(target.heat, `${label} ${weather}: heat`)
+    const paths = heatRibbonPaths(form, target.parts, target.heat, weather, peel)
+    assert.ok(paths, `${label} ${weather}: heat paths`)
+    return paths
+  }
+  const build = [roofScope, ATTIC_REPLACEMENT, RADIANT_BARRIER]
+  const withoutBarrier = [roofScope, ATTIC_REPLACEMENT]
+  const today = heatEnd('summer', 'existing', [], [])
+  for (const [buildLabel, scopeIds, addOns] of [['build', build, ['cool-roof']], ['build, no cool roof', build, []], ['no barrier', withoutBarrier, ['cool-roof']], ['no barrier, no cool roof', withoutBarrier, []]] as const) {
+    const proposed = heatEnd('summer', 'proposed', [...scopeIds], [...addOns])
+    const end = (paths: typeof today) => paths.main.widths.at(-1) ?? 0
+    assert.ok(end(proposed) < end(today) * 0.6, `${label} summer ${buildLabel}: the ribbon into the room narrows well below today's`)
+    const winter = heatEnd('winter', 'proposed', [...scopeIds], [...addOns])
+    assert.equal(winter.reflected !== null, scopeIds.includes(RADIANT_BARRIER), `${label} winter ${buildLabel}: the barrier arc shows only with the barrier`)
+  }
+  assert.equal(heatEnd('winter', 'existing', [], []).reflected, null, `${label}: no barrier arc today`)
+  const coolSummer = kitFlows('summer', 'proposed', build, ['cool-roof'])
+  assert.equal(heatEnd('summer', 'proposed', build, ['cool-roof']).reflected?.widths[0], coolSummer.target.heat?.reflected, `${label}: the summer bounce is the covering's reflected share`)
+
+  const rain = (view: 'existing' | 'proposed', scopeIds: string[]) => {
+    const { target, form, peel } = kitFlows('rain', view, scopeIds, [])
+    assert.ok(target.water, `${label} rain: water`)
+    const path = rainRibbonPath(form, target.parts, target.water, peel)
+    assert.ok(path, `${label} rain: path`)
+    return path
+  }
+  const leak = rain('existing', [])
+  assert.ok(leak.drip, `${label}: today's rain reaches the ceiling and drips`)
+  assert.ok((leak.path.points.at(-1)?.[1] ?? 1) < 0, `${label}: today's rain ends under the ceiling`)
+  const shed = rain('proposed', [roofScope])
+  assert.equal(shed.drip, null, `${label}: a new roof does not drip`)
+  assert.equal(shed.path.points.at(-1)?.[2], KIT_FLOW.gutterZ, `${label}: a new roof's rain ends in the gutter`)
+}
 
 console.log('verify-trade-scene: ok')

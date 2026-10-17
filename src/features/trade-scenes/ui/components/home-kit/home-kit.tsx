@@ -135,7 +135,8 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, thermal, onAnchorT
           soakedPartIds={targets.leak.soakedPartIds}
         />
       )}
-      {thermal && targets.readings !== null && <ReadingLabels form={form} readings={targets.readings} />}
+      {/* While zoomed the assembly kit pins the readings in its section instead, under the same pin ids. */}
+      {thermal && !ghosted && targets.readings !== null && <ReadingLabels form={form} readings={targets.readings} />}
     </>
   )
 }
