@@ -1,5 +1,5 @@
 import type { HomeAnchorId, HomeRoofForm, ReadingId } from '@/features/trade-scenes/constants/home-anchors'
-import type { SavingsCategory, TradeSceneInputs, ViewMode } from '@/features/trade-scenes/types'
+import type { PanelTab, SavingsCategory, TradeSceneInputs, ViewMode } from '@/features/trade-scenes/types'
 import type { CustomerAgeGroup, HouseholdType, YearBuiltRange } from '@/shared/constants/enums/customers'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
@@ -49,14 +49,21 @@ export const ASSEMBLY_HEADINGS: Partial<Record<AssemblyId, HeadingCopy>> = {
   },
 }
 
+// Placeholder copy until the owner's copy pass. Names an assembly's group of upgrades; the heading's eyebrow says "x-rayed",
+// which reads wrong over a list of work.
+export const ASSEMBLY_LABELS: Partial<Record<AssemblyId, string>> = {
+  'roof-attic': 'Roof & attic',
+}
+
 export const SCENE_VIEW_LABELS = { existing: 'Today', proposed: 'Tri Pros build' } as const satisfies Record<TradeSceneInputs['view'], string>
 
 export const WEATHER_LABELS = { normal: 'Normal', summer: 'Summer', winter: 'Winter', rain: 'Rain' } as const satisfies Record<Weather, string>
 
+// Placeholder copy until the owner's copy pass.
+export const PANEL_TAB_LABELS = { home: 'Home', upgrades: 'Upgrades', savings: 'Savings' } as const satisfies Record<PanelTab, string>
+
 export const PANEL_COPY = {
   viewGroup: 'Today or the Tri Pros build',
-  climate: 'Climate',
-  work: 'Preview the work',
   workHint: 'Picking work switches to the Tri Pros build.',
   coolRoofHint: 'Preview a shingle or flat roof to add a cool roof.',
   // The home still shows a weather the zoomed kit cannot draw, so the panel says why the close-up has no flow.
@@ -71,10 +78,8 @@ export const DOCK_COPY = {
 } as const satisfies { view: string, weather: string, viewModes: Record<ViewMode, string>, thermalHint: string }
 
 export const PROFILE_COPY = {
-  trigger: 'Home profile',
-  intro: 'A meeting reads these from the customer profile. Here they show how each answer changes the home.',
-  home: 'The home',
-  residents: 'Who lives there',
+  climate: 'Climate',
+  residents: 'Who lives here',
   roofType: 'Roof',
   yearBuilt: 'Built',
   insulationLevel: 'Insulation today',
@@ -130,13 +135,12 @@ export const ANCHOR_PIN_LABELS: Partial<Record<HomeAnchorId, string>> = {
 // Placeholder copy until the owner's copy pass and the disclosure sign-off. The figures are claims made to a homeowner, so
 // each carries an asterisk, and no line says "your": the bill is typed in the room, not read from a record.
 export const SAVINGS_COPY = {
-  heading: 'Savings',
   billLabel: (category: SavingsCategory) => `${BILL_CATEGORY_LABELS[category]} bill`,
   billHint: 'Monthly average. Kept on this screen only.',
   billSuffix: '/mo',
   savingsOnBuild: 'Savings show with the Tri Pros build.',
   showBuild: 'Show the Tri Pros build',
-  nothingLanded: 'Preview the work above to see what it saves.',
+  nothingLanded: 'Pick work on the Upgrades tab to see what it saves.',
   // A trade with no cut in this bill shows no figure rather than $0.
   noCut: (category: SavingsCategory) => `None of the previewed work cuts the ${BILL_CATEGORY_LABELS[category].toLowerCase()} bill.`,
   cutGroup: (category: SavingsCategory) => `${BILL_CATEGORY_LABELS[category]} cut`,

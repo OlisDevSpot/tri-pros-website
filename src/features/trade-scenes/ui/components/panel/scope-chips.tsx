@@ -1,11 +1,11 @@
 'use client'
 
 import type { TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 
-import { useId, useMemo, useRef } from 'react'
+import { useId, useMemo } from 'react'
 
 import { PANEL_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
-import { HOME_PRIMARY_ASSEMBLY } from '@/features/trade-scenes/constants/scene-controls'
 import { offersCoolRoof, scopeFallbackLabel, scopeGroupsForAssembly, tradeFallbackLabel } from '@/features/trade-scenes/lib/scope-chip-options'
 import { scopePreviewPatch } from '@/features/trade-scenes/lib/scope-preview-patch'
 import { CoolRoofChip } from '@/features/trade-scenes/ui/components/panel/cool-roof-chip'
@@ -13,41 +13,35 @@ import { ScopeChipGroup } from '@/features/trade-scenes/ui/components/panel/scop
 import { useSceneInputs, useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inputs-context'
 import { useConstructionCatalog } from '@/shared/modules/construction/core/hooks/use-construction-catalog'
 
-export function ScopeChips() {
-  const zoom = useSceneInputs((state: TradeSceneInputs) => state.zoom)
-  const view = useSceneInputs((state: TradeSceneInputs) => state.view)
+interface ScopeChipsProps {
+  assemblyId: AssemblyId
+}
+
+export function ScopeChips({ assemblyId }: ScopeChipsProps) {
   const proposedScopeIds = useSceneInputs((state: TradeSceneInputs) => state.proposedScopeIds)
   const coolRoof = useSceneInputs((state: TradeSceneInputs) => state.addOns.includes('cool-roof'))
   const inputs = useSceneInputsApi<TradeSceneInputs>()
   const { scopesById, tradesBySlug } = useConstructionCatalog()
   const hintId = useId()
-  // The cool roof turns on by itself only the first time a roof that can take it is previewed, as the ROI calculator
-  // defaults it; after that, or once the agent touches the chip, it stays as set.
-  const coolRoofSettled = useRef(false)
 
-  const groups = useMemo(() => scopeGroupsForAssembly(zoom ?? HOME_PRIMARY_ASSEMBLY), [zoom])
+  const groups = useMemo(() => scopeGroupsForAssembly(assemblyId), [assemblyId])
   const coolRoofOffered = offersCoolRoof(proposedScopeIds)
 
+  // The cool roof turns on by itself only the first time a roof that can take it is previewed, as the ROI calculator
+  // defaults it; after that, or once the agent touches the chip, it stays as set.
   function previewGroup(groupScopeIds: readonly string[], nextInGroup: string[]) {
-    const { patch, settlesCoolRoof } = scopePreviewPatch(inputs.getState(), groupScopeIds, nextInGroup, coolRoofSettled.current)
-    if (settlesCoolRoof) {
-      coolRoofSettled.current = true
-    }
-    inputs.setState(patch)
+    const state = inputs.getState()
+    const { patch, settlesCoolRoof } = scopePreviewPatch(state, groupScopeIds, nextInGroup, state.coolRoofSettled)
+    inputs.setState(settlesCoolRoof ? { ...patch, coolRoofSettled: true } : patch)
   }
 
   function setCoolRoof(on: boolean) {
-    coolRoofSettled.current = true
     const others = inputs.getState().addOns.filter(addOn => addOn !== 'cool-roof')
-    inputs.setState({ addOns: on ? [...others, 'cool-roof'] : others })
+    inputs.setState({ coolRoofSettled: true, addOns: on ? [...others, 'cool-roof'] : others })
   }
 
   return (
-    <section className="grid gap-3">
-      <div className="grid gap-0.5">
-        <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{PANEL_COPY.work}</h2>
-        {view === 'existing' && <p className="text-sm text-muted-foreground">{PANEL_COPY.workHint}</p>}
-      </div>
+    <div className="grid gap-4">
       {groups.map((group) => {
         const groupOffersCoolRoof = offersCoolRoof(group.scopeIds)
         return (
@@ -65,6 +59,6 @@ export function ScopeChips() {
           </div>
         )
       })}
-    </section>
+    </div>
   )
 }

@@ -14,19 +14,19 @@ import { resolveRemodelRoiConfig } from '@/features/calculators/remodel-roi-calc
 import { ASSEMBLY_KITS } from '@/features/trade-scenes/constants/assembly-kits'
 import { INFER_EXISTING_CONDITIONS } from '@/features/trade-scenes/constants/existing-conditions'
 import * as HOME_SCENE_COPY from '@/features/trade-scenes/constants/home-scene-copy'
-import { ANCHOR_PIN_LABELS, ASSEMBLY_HEADINGS } from '@/features/trade-scenes/constants/home-scene-copy'
+import { ANCHOR_PIN_LABELS, ASSEMBLY_HEADINGS, ASSEMBLY_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
 import { KIT_FLOW } from '@/features/trade-scenes/constants/roof-attic-flows'
 import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-categories'
 import { SCENE_WEATHERS } from '@/features/trade-scenes/constants/scene-controls'
 import { castResidents } from '@/features/trade-scenes/lib/cast-residents'
 import { comfortFromReadings } from '@/features/trade-scenes/lib/comfort-from-readings'
-import { viewModeOf } from '@/features/trade-scenes/lib/view-mode-of'
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { resolveScene } from '@/features/trade-scenes/lib/resolve-scene'
-import { scopePreviewPatch } from '@/features/trade-scenes/lib/scope-preview-patch'
-import { savingsFigures } from '@/features/trade-scenes/lib/savings-figures'
 import { heatRibbonPaths, rainRibbonPath } from '@/features/trade-scenes/lib/ribbon-paths'
+import { savingsFigures } from '@/features/trade-scenes/lib/savings-figures'
+import { scopePreviewPatch } from '@/features/trade-scenes/lib/scope-preview-patch'
+import { viewModeOf } from '@/features/trade-scenes/lib/view-mode-of'
 import { yearBuiltRanges } from '@/shared/constants/enums/customers'
 import { ROOF_ATTIC } from '@/shared/modules/construction/core/constants/assemblies/roof-attic'
 import { CLIMATE_PRESETS, CLIMATES } from '@/shared/modules/construction/core/constants/climate-presets'
@@ -442,13 +442,15 @@ for (const [path, line] of screenCopy) {
   assert.ok(!/solar/i.test(line), `${path}: never solar (${line})`)
 }
 
-// A registered kit needs its existing conditions, its heading copy, its anchor's pin label and its lazy drawing, or the home
-// throws or shows a pin that opens nothing. The drawing's map loads three.js, so its keys are read from the source text.
+// A registered kit needs its existing conditions, its heading copy, its upgrades label, its anchor's pin label and its lazy
+// drawing, or the home throws, shows a pin that opens nothing, or lists work under no name. The drawing's map loads
+// three.js, so its keys are read from the source text.
 const kitComponentKeys = new Set([...readFileSync(join('src/features/trade-scenes/constants/assembly-kit-components.ts'), 'utf8').matchAll(/^\s+'([\w-]+)': dynamic\(/gm)].map(match => match[1]))
 for (const [id, kit] of Object.entries(ASSEMBLY_KITS) as [AssemblyId, AssemblyKit | undefined][]) {
   assert.ok(kit, `${id}: registered`)
   assert.ok(INFER_EXISTING_CONDITIONS[id], `${id}: existing conditions are inferred`)
   assert.ok(ASSEMBLY_HEADINGS[id], `${id}: has heading copy`)
+  assert.ok(ASSEMBLY_LABELS[id], `${id}: has a label over its upgrades`)
   assert.ok(ANCHOR_PIN_LABELS[kit.anchor], `${id}: its anchor ${kit.anchor} has a pin label`)
   assert.ok(kitComponentKeys.has(id), `${id}: has a drawing in ASSEMBLY_KIT_COMPONENTS`)
 }

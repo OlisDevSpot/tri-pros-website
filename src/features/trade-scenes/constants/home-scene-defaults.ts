@@ -19,6 +19,7 @@ export const HOME_SCENE_DEFAULTS: TradeSceneInputs = {
   zoom: null,
   proposedScopeIds: [],
   addOns: [],
+  coolRoofSettled: false,
   peel: 0,
   emphasizedPart: null,
   bills: {

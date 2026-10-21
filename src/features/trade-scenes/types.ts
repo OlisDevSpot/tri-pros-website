@@ -1,4 +1,5 @@
 import type { LookDevView, MaterialTreatment } from '@/features/trade-scenes/constants/look-dev-options'
+import type { PANEL_TABS } from '@/features/trade-scenes/constants/panel-tabs'
 import type { VIEW_MODES } from '@/features/trade-scenes/constants/view-modes'
 import type { RibbonStyle } from '@/shared/components/scene/constants/ribbon-styles'
 import type { ThermalSeason, ThermalStyle } from '@/shared/components/scene/constants/thermal-palettes'
@@ -44,6 +45,8 @@ export type SavingsCategory = 'electric' | 'gas'
 
 export type ViewMode = typeof VIEW_MODES[number]
 
+export type PanelTab = typeof PANEL_TABS[number]
+
 export interface TradeSceneInputs {
   property: PropertyProfile
   household: { type: HouseholdType | null, ageGroup: CustomerAgeGroup | null }
@@ -54,6 +57,9 @@ export interface TradeSceneInputs {
   zoom: AssemblyId | null
   proposedScopeIds: string[]
   addOns: BillCutAddOnId[]
+  // The cool roof turns on by itself only the first time a roof that can take it is previewed; kept here rather than in
+  // the chips, which unmount whenever their tab closes.
+  coolRoofSettled: boolean
   peel: number
   emphasizedPart: string | null
   bills: Record<SavingsCategory, BillEntry>
