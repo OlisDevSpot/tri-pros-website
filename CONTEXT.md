@@ -133,6 +133,11 @@ Meeting-flow step 1 (Who We Are) is a presentation, and Program will be too. Por
 - **Residents** — the people in the home, cast from household type and age group. _Avoid_: family, avatars.
 - **Burst** — the ~10 s of life after an input changes, before the scene rests.
 - **Thermal camera** — the whole-scene ironbow view with readings. Replaces "heat view".
+- **Scene panel** — the column beside the home scene: a compact heading over three tabs, Home (the home's facts), Upgrades (the work to preview) and Savings (bills and what the work saves) (`ScenePanel`). Up close the assembly screen takes its place. _Avoid_: sidebar, story panel, drawer.
+- **Rail** — the scene panel folded to a strip of icon buttons; each opens its tab, or up close the assembly screen, as a pop-out over the scene's edge, so every input stays reachable. Remembered for the session (`PanelRail`). _Avoid_: sidebar, collapsed panel.
+- **Dock** — the strip of large buttons at the scene's right edge for the switches flipped all the time: View and Weather, each opening a small pop-out (`SceneDock`). _Avoid_: toolbar, controls.
+- **View mode** — how the scene draws the home, picked in the dock's View: `partial-open` (the cutaway, the default) or `thermal` (the thermal camera) (`ViewMode`). Not Today / Tri Pros build, which is the `view` input (`existing | proposed`). _Avoid_: view (that input), layer.
+- **Assembly screen** — what the scene panel shows up close: a column of blocks defined per assembly, today `parts` (the numbered list matching the pins; on screen "Layers") and `peel` (the peel slider) (`AssemblyScreen`, `ASSEMBLY_SCREENS`). _Avoid_: section screen, zoomed panel.
 
 ## Project story terms
 
