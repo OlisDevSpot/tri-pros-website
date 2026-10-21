@@ -10,7 +10,7 @@ const SOLID_DECK = {
 export const ROOF_ATTIC = {
   id: 'roof-attic',
   trades: ['roof-and-gutters', 'attic-and-basement'],
-  modes: { summer: 'thermal', winter: 'thermal', rain: 'water' },
+  modes: { normal: 'thermal', summer: 'thermal', winter: 'thermal', rain: 'water' },
   readings: { outerGroup: 'roof' },
   forms: ['pitched', 'low-slope'],
   parts: [

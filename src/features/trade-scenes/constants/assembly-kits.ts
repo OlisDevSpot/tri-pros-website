@@ -15,7 +15,7 @@ export interface AssemblyKit {
 
 // Kept free of three.js so the pure resolver and its scripts can read it; each kit's component is attached in a separate lazy map.
 export const ASSEMBLY_KITS: Partial<Record<AssemblyId, AssemblyKit>> = {
-  'roof-attic': { anchor: 'roof', weathers: ['summer', 'winter', 'rain'], partFocus: roofAtticPartFocus },
+  'roof-attic': { anchor: 'roof', weathers: ['normal', 'summer', 'winter', 'rain'], partFocus: roofAtticPartFocus },
 }
 
 // While a part is emphasised the camera's target moves this share of the way to it, and the camera closes in by this factor.

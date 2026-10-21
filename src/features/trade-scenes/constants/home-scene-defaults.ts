@@ -13,7 +13,7 @@ export const HOME_SCENE_DEFAULTS: TradeSceneInputs = {
   },
   household: { type: null, ageGroup: null },
   view: 'existing',
-  weather: 'summer',
+  weather: 'normal',
   climate: 'inland',
   thermalCamera: false,
   zoom: null,

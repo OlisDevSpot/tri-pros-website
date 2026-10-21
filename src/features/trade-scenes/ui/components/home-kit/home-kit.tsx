@@ -9,7 +9,7 @@ import { useFrame } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
 
 import { HOME_GHOST_OPACITY, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
-import { RAIN_PRESET_SEASON } from '@/features/trade-scenes/constants/home-temperatures'
+import { RAIN_PRESET_WEATHER } from '@/features/trade-scenes/constants/home-temperatures'
 import { OWN_PAINT } from '@/features/trade-scenes/constants/home-thermal-zones'
 import { HOME_PRIMARY_ASSEMBLY } from '@/features/trade-scenes/constants/scene-controls'
 import { WEATHER_SKIES } from '@/features/trade-scenes/constants/weather-skies'
@@ -36,6 +36,7 @@ import { applyGhost } from '@/features/trade-scenes/ui/lib/apply-ghost'
 import { useEased } from '@/shared/components/scene/hooks/use-eased'
 import { useSceneBurst } from '@/shared/components/scene/hooks/use-scene-burst'
 import { CLIMATE_PRESETS } from '@/shared/modules/construction/core/constants/climate-presets'
+import { seasonOf } from '@/shared/modules/construction/core/lib/season-of'
 
 interface HomeKitProps {
   targets: SceneTargets
@@ -81,7 +82,7 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, thermal, onAnchorT
   const lowSlope = form === 'low-slope'
   const { weather, climate, property } = inputs
   const sky = WEATHER_SKIES[weather]
-  const setpoint = CLIMATE_PRESETS[climate][weather === 'rain' ? RAIN_PRESET_SEASON : weather].setpoint
+  const setpoint = CLIMATE_PRESETS[climate][weather === 'rain' ? RAIN_PRESET_WEATHER : weather].setpoint
   const leaking = targets.leak.reachesInside > 0
   const act = residentAct(weather, targets.comfort, targets.leak.reachesInside)
 
@@ -109,7 +110,7 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, thermal, onAnchorT
         />
         <Residents residents={targets.residents} act={act} burst={burst} thermal={thermal} />
         <group userData={thermalTag('interior')}>
-          <ComfortProps fanning={weather === 'summer' && targets.comfort === 'strained'} burst={burst} />
+          <ComfortProps fanning={seasonOf(weather) === 'summer' && targets.comfort === 'strained'} burst={burst} />
         </group>
         {leaking && (
           <group userData={thermalTag('interior')}>

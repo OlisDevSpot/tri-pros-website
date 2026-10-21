@@ -125,7 +125,8 @@ Meeting-flow step 1 (Who We Are) is a presentation, and Program will be too. Por
 - **Home kit** — the scene kit that draws the whole house from the property profile, with the residents, sky and yard; exposes anchors. One per app (spec `docs/superpowers/specs/2026-10-16-home-scene-design.md`).
 - **Assembly kit** — the scene kit for one assembly (`roof-attic` first), drawn at its anchor when zoomed; folder `assembly-kits/<assembly-id>/`. _Avoid_: section kit.
 - **Anchor** — a named place on the home where an assembly kit sits, plus its camera framing (`roof`, `attic`, `exterior-wall`, `yard`, `under-floor`).
-- **Weather** — `summer | winter | rain`; picks an assembly's mode (heat or water) and the sky. _Avoid_: condition (part condition owns it), season (only inside the heat walk).
+- **Weather** — `normal | summer | winter | rain`; picks an assembly's mode (heat or water) and the sky. Normal is a mild average afternoon, the default. _Avoid_: condition (part condition owns it), season (only inside the heat walk).
+- **Heat weather** — a weather whose assembly mode can be heat (every weather but rain); carries the season, sun share and flow share the heat walk reads.
 - **Climate** — `coastal | inland`, the preset behind the °F readings.
 - **Readings** — the °F estimates pinned on the thermal camera: roof surface, attic air, ceiling surface. Room air is never shown.
 - **Comfort** — `strained | fair | comfortable`, from the ceiling surface reading; drives the residents and the equipment.

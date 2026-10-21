@@ -5,10 +5,11 @@ const AT_EASE: ResidentAct = { gesture: null, blanket: false }
 // The pack's figures have idle and sitting clips only, so strain and the leak show as code-built gestures layered over them.
 // Fair comfort reads as at ease: only a strain the readings call out should change what the residents do.
 export const RESIDENT_CLIPS = {
+  normal: { strained: { gesture: 'fan', blanket: false }, fair: AT_EASE, comfortable: AT_EASE },
   summer: { strained: { gesture: 'fan', blanket: false }, fair: AT_EASE, comfortable: AT_EASE },
   winter: { strained: { gesture: 'shiver', blanket: true }, fair: AT_EASE, comfortable: AT_EASE },
   rain: { leaking: { gesture: 'look-up', blanket: false }, dry: AT_EASE },
-} as const satisfies { summer: Record<Comfort, ResidentAct>, winter: Record<Comfort, ResidentAct>, rain: Record<'leaking' | 'dry', ResidentAct> }
+} as const satisfies { normal: Record<Comfort, ResidentAct>, summer: Record<Comfort, ResidentAct>, winter: Record<Comfort, ResidentAct>, rain: Record<'leaking' | 'dry', ResidentAct> }
 
 // Sitting opens with the move from standing onto the seat, so a seated resident's clip starts once the seat is taken.
 export const RESIDENT_BASE_CLIPS = {

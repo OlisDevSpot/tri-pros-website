@@ -53,6 +53,8 @@ export const KIT_COVERING_RISE: Readonly<Record<string, number>> = {
 }
 
 export const KIT_FLOW_COLORS = {
+  // A softer warm than summer's: the mild afternoon's heat is gentle.
+  normal: '#f6a25e',
   summer: '#ff7a2f',
   // Still heat, but a cooler warm than summer's, so the season reads at once.
   winter: '#ffb45c',

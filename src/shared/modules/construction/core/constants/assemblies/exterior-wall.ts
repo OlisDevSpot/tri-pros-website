@@ -3,7 +3,7 @@ import type { Assembly } from '@/shared/modules/construction/core/types'
 export const EXTERIOR_WALL = {
   id: 'exterior-wall',
   trades: ['exterior-paint-stucco-and-siding'],
-  modes: { summer: 'thermal', winter: 'thermal' },
+  modes: { normal: 'thermal', summer: 'thermal', winter: 'thermal' },
   forms: ['stucco', 'siding'],
   parts: [
     { id: 'drywall', group: 'wall', role: 'structure', materials: { drywall: { copy: { label: 'Interior wall', detail: 'The drywall on the inside of the outside walls.' }, thermal: { rValue: 0.5 } } } },

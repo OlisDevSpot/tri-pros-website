@@ -4,7 +4,7 @@ import type { CustomerAgeGroup, HouseholdType, YearBuiltRange } from '@/shared/c
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { FoundationType, HVACComponent, HVACType, InsulationLevel, RoofType, WindowsType } from '@/shared/modules/construction/core/constants/enums'
-import type { Basis, PartCondition, Season, Weather } from '@/shared/modules/construction/core/types'
+import type { Basis, HeatWeather, PartCondition, Weather } from '@/shared/modules/construction/core/types'
 
 import { BILL_CATEGORY_LABELS } from '@/shared/modules/construction/core/constants/bill-categories'
 
@@ -34,11 +34,13 @@ export const ASSEMBLY_HEADINGS: Partial<Record<AssemblyId, HeadingCopy>> = {
     },
     lead: {
       existing: {
+        normal: 'A mild afternoon. A little of the sun\'s heat still works its way down to the ceiling.',
         summer: 'A summer afternoon. The sun bakes the roof, and the heat works its way down to the ceiling.',
         winter: 'A cold night. The warmth in the rooms below rises through the ceiling and out through the roof.',
         rain: 'A steady rain tests every layer, from the roof down to the ceiling.',
       },
       proposed: {
+        normal: 'The same mild afternoon, with the new layers in place.',
         summer: 'The same afternoon sun, with the new layers in place.',
         winter: 'The same cold night, with the new layers in place.',
         rain: 'The same steady rain, with the new layers in place.',
@@ -49,7 +51,7 @@ export const ASSEMBLY_HEADINGS: Partial<Record<AssemblyId, HeadingCopy>> = {
 
 export const SCENE_VIEW_LABELS = { existing: 'Today', proposed: 'Tri Pros build' } as const satisfies Record<TradeSceneInputs['view'], string>
 
-export const WEATHER_LABELS = { summer: 'Summer', winter: 'Winter', rain: 'Rain' } as const satisfies Record<Weather, string>
+export const WEATHER_LABELS = { normal: 'Normal', summer: 'Summer', winter: 'Winter', rain: 'Rain' } as const satisfies Record<Weather, string>
 
 export const PANEL_COPY = {
   viewGroup: 'Today or the Tri Pros build',
@@ -156,7 +158,7 @@ export const SAVINGS_COPY = {
 } as const
 
 const READING_CLIMATE_PHRASE = { coastal: 'coastal', inland: 'inland' } as const satisfies Record<Climate, string>
-const READING_SEASON_PHRASE = { summer: 'summer afternoon', winter: 'winter night' } as const satisfies Record<Season, string>
+const READING_SEASON_PHRASE = { normal: 'mild afternoon', summer: 'summer afternoon', winter: 'winter night' } as const satisfies Record<HeatWeather, string>
 
 // Placeholder until the disclosure sign-off. Every reading is an estimate: the asterisk always opens this.
 export const READING_COPY = {
@@ -167,5 +169,5 @@ export const READING_COPY = {
   } satisfies Record<HomeRoofForm, Record<ReadingId, string>>,
   unit: '°F',
   disclosureTrigger: 'How this temperature is estimated',
-  disclosure: (climate: Climate, season: Season) => `Estimate for a typical ${READING_CLIMATE_PHRASE[climate]} ${READING_SEASON_PHRASE[season]}. Real temperatures vary.`,
+  disclosure: (climate: Climate, weather: HeatWeather) => `Estimate for a typical ${READING_CLIMATE_PHRASE[climate]} ${READING_SEASON_PHRASE[weather]}. Real temperatures vary.`,
 } as const

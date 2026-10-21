@@ -67,7 +67,7 @@ export function HomeSceneCanvas() {
   // One reading pin for the home and the zoomed kit alike: the same label, value and disclosure wherever it is taken.
   const renderReading = (reading: ReadingId) => {
     const value = targets.readings && readingValue(targets.readings, reading)
-    // Readings exist only for a summer afternoon or a winter night, the two cases the disclosure covers.
+    // Readings exist only in a heat weather, the cases the disclosure covers.
     return value !== null && inputs.weather !== 'rain'
       ? <ReadingPin label={READING_COPY.labels[form][reading]} value={value} disclosure={READING_COPY.disclosure(inputs.climate, inputs.weather)} />
       : null

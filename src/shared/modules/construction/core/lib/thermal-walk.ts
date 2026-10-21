@@ -1,7 +1,7 @@
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
-import type { Assembly, ResolvedPart, Season, ThermalReadings, ThermalWalk } from '@/shared/modules/construction/core/types'
+import type { Assembly, HeatWeather, ResolvedPart, Season, ThermalReadings, ThermalWalk } from '@/shared/modules/construction/core/types'
 
-import { CAVITY_VENT_R, CLIMATE_PRESETS, INSIDE_FILM_R, NIGHT_SKY_DROP_F, OUTSIDE_FILM_R, SOLAR_GAIN_F } from '@/shared/modules/construction/core/constants/climate-presets'
+import { CAVITY_VENT_R, CLIMATE_PRESETS, HEAT_WEATHER_PROFILES, INSIDE_FILM_R, NIGHT_SKY_DROP_F, OUTSIDE_FILM_R, SOLAR_GAIN_F } from '@/shared/modules/construction/core/constants/climate-presets'
 
 type Faces = ThermalWalk['faces']
 
@@ -30,8 +30,9 @@ function walkPath(outsideIn: readonly ResolvedPart[], resistance: (part: Resolve
 
 // Steady state, in °F. The outer surface takes the sun (or the night sky); an assembly with a cavity solves its air as the node where
 // the outer path, the inner path and the venting meet. Parts are stored inside → out.
-export function thermalWalk(assembly: Assembly, parts: ResolvedPart[], season: Season, climate: Climate): ThermalWalk {
-  const { outside, setpoint } = CLIMATE_PRESETS[climate][season]
+export function thermalWalk(assembly: Assembly, parts: ResolvedPart[], weather: HeatWeather, climate: Climate): ThermalWalk {
+  const { outside, setpoint } = CLIMATE_PRESETS[climate][weather]
+  const { season, sun } = HEAT_WEATHER_PROFILES[weather]
   const outerGroup = assembly.readings?.outerGroup
   const outer = outerGroup === undefined ? parts : parts.filter(part => part.group === outerGroup)
   const inner = outerGroup === undefined ? [] : parts.filter(part => part.group !== outerGroup)
@@ -40,7 +41,7 @@ export function thermalWalk(assembly: Assembly, parts: ResolvedPart[], season: S
   // Fittings with no thermal data (a ridge vent, a gutter) sit beyond the surface and never count as it.
   const surface = outerOutsideIn.find(part => part.condition !== 'absent' && part.thermal !== null)
   const source = season === 'summer'
-    ? outside + SOLAR_GAIN_F * (1 - (surface ? reflectanceIn(surface, season) : 0))
+    ? outside + SOLAR_GAIN_F * sun * (1 - (surface ? reflectanceIn(surface, season) : 0))
     : outside - NIGHT_SKY_DROP_F
 
   // A reflector beneath the surface turns back part of what reaches it, which acts as resistance where it sits: the whole outer

@@ -1,4 +1,4 @@
-import type { Season } from '@/shared/modules/construction/core/types'
+import type { HeatWeather } from '@/shared/modules/construction/core/types'
 
 import { THERMAL_PALETTES } from '@/shared/components/scene/constants/thermal-palettes'
 import { THERMAL_SCALE_F } from '@/shared/modules/construction/core/constants/climate-presets'
@@ -6,9 +6,9 @@ import { THERMAL_SCALE_F } from '@/shared/modules/construction/core/constants/cl
 // A real thermal camera keeps one palette whatever the weather, so a colour means the same °F in every view.
 export const HOME_THERMAL_PALETTE = THERMAL_PALETTES.ironbow.summer
 
-// Southern California rain falls in the heating season, and the readings' presets only cover a summer afternoon and a
-// winter night, so a storm paints against the winter air and thermostat.
-export const RAIN_PRESET_SEASON: Season = 'winter'
+// Southern California rain falls in the heating season, and the readings' presets have no storm, so a storm paints against
+// the winter air and thermostat.
+export const RAIN_PRESET_WEATHER: HeatWeather = 'winter'
 
 // Working number, sourced before release: skin and clothes read near body heat through a thermal camera.
 export const RESIDENT_F = 98

@@ -2,7 +2,7 @@ import type { AssemblyKit } from '@/features/trade-scenes/constants/assembly-kit
 import type { AssemblyTargets, SceneResolveInputs, SceneTargets } from '@/features/trade-scenes/types'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { TradeBillCuts } from '@/shared/modules/construction/core/schemas/bill-cuts'
-import type { Assembly, FlowProfile, ResolvedPart, ThermalWalk, WaterFlow } from '@/shared/modules/construction/core/types'
+import type { Assembly, FlowProfile, HeatWeather, ResolvedPart, ThermalWalk, WaterFlow } from '@/shared/modules/construction/core/types'
 
 import { ASSEMBLY_KITS } from '@/features/trade-scenes/constants/assembly-kits'
 import { INFER_EXISTING_CONDITIONS } from '@/features/trade-scenes/constants/existing-conditions'
@@ -40,9 +40,9 @@ function resolveKitAssembly(id: AssemblyId, kit: AssemblyKit, inputs: SceneResol
   const parts = resolveAssembly(assembly, { existing, proposedScopeIds: inputs.proposedScopeIds, view: inputs.view, addOns: inputs.addOns })
 
   const modelMode = assembly.modes[weather] ?? null
-  const season = weather === 'rain' ? null : weather
-  const walk = modelMode === 'thermal' && season !== null ? thermalWalk(assembly, parts, season, climate) : null
-  const heat = modelMode === 'thermal' && season !== null ? relativeHeatFlow(assembly, parts, season, climate) : null
+  const heatWeather: HeatWeather | null = weather === 'rain' ? null : weather
+  const walk = modelMode === 'thermal' && heatWeather !== null ? thermalWalk(assembly, parts, heatWeather, climate) : null
+  const heat = modelMode === 'thermal' && heatWeather !== null ? relativeHeatFlow(assembly, parts, heatWeather, climate) : null
   const water = modelMode === 'water' ? relativeWaterFlow(parts, weather === 'rain' ? 'rain' : 'irrigation') : null
   const drawn = kit.weathers.includes(weather)
 

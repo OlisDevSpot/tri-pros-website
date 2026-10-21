@@ -1,6 +1,6 @@
 import type { BillCutAddOnId } from '@/shared/modules/construction/core/constants/bill-cut-add-ons'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
-import type { Assembly, ExistingConditions, PartMaterialDefinition, PropertyProfile, ResolvedPart, ScopeInstall, Season, ThermalReadings } from '@/shared/modules/construction/core/types'
+import type { Assembly, ExistingConditions, HeatWeather, PartMaterialDefinition, PropertyProfile, ResolvedPart, ScopeInstall, Season, ThermalReadings } from '@/shared/modules/construction/core/types'
 import assert from 'node:assert/strict'
 
 import { readFileSync } from 'node:fs'
@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs'
 import { yearBuiltRanges } from '@/shared/constants/enums/customers'
 import { ASSEMBLIES } from '@/shared/modules/construction/core/constants/assemblies'
 import { ASSEMBLY_IDS } from '@/shared/modules/construction/core/constants/assembly-ids'
-import { CLIMATES, THERMAL_SCALE_F } from '@/shared/modules/construction/core/constants/climate-presets'
+import { CLIMATE_PRESETS, CLIMATES, THERMAL_SCALE_F } from '@/shared/modules/construction/core/constants/climate-presets'
 import { insulationLevels, roofTypes } from '@/shared/modules/construction/core/constants/enums'
 import { SCOPE_INSTALLS } from '@/shared/modules/construction/core/constants/scope-installs'
 import { tradeSlugs } from '@/shared/modules/construction/core/constants/trade-slugs'
@@ -16,6 +16,7 @@ import { inferRoofAtticExistingConditions } from '@/shared/modules/construction/
 import { relativeHeatFlow } from '@/shared/modules/construction/core/lib/relative-heat-flow'
 import { relativeWaterFlow } from '@/shared/modules/construction/core/lib/relative-water-flow'
 import { resolveAssembly } from '@/shared/modules/construction/core/lib/resolve-assembly'
+import { seasonOf } from '@/shared/modules/construction/core/lib/season-of'
 import { thermalWalk } from '@/shared/modules/construction/core/lib/thermal-walk'
 
 const SEASONS = ['summer', 'winter'] as const satisfies readonly Season[]
@@ -275,7 +276,7 @@ const atticInstalls: Partial<Record<string, ScopeInstall>> = {
   'scope-cool': { assembly: 'roof-attic', trade: 'roof-and-gutters', installs: [{ part: 'covering', material: 'cool-shingle' }] },
 }
 const after = resolveAssembly(roofAttic, { existing, proposedScopeIds: ['scope-attic', 'scope-cool'], view: 'proposed' }, atticInstalls)
-const heat = (parts: ResolvedPart[], season: Season, climate: Climate = 'inland') => relativeHeatFlow(roofAttic, parts, season, climate)
+const heat = (parts: ResolvedPart[], season: HeatWeather, climate: Climate = 'inland') => relativeHeatFlow(roofAttic, parts, season, climate)
 
 const summerBefore = heat(before, 'summer')
 const summerAfter = heat(after, 'summer')
@@ -348,7 +349,7 @@ assert.equal(shareTurnedBack(before, 'winter'), 0, 'no barrier, nothing turned b
 assert.ok(heat(withBarrier, 'winter').boundaries.at(-1)! < winter.boundaries.at(-1)!, 'winter: less heat leaves through a roof with a barrier')
 
 // Readings: °F at the roof surface, the attic air and the ceiling surface, from a climate preset.
-const readingsOf = (parts: ResolvedPart[], season: Season, climate: Climate) => thermalWalk(roofAttic, parts, season, climate).readings
+const readingsOf = (parts: ResolvedPart[], season: HeatWeather, climate: Climate) => thermalWalk(roofAttic, parts, season, climate).readings
 function cavityOf(readings: ThermalReadings): number {
   assert.ok(readings.cavityAir !== null, 'the roof reads its attic air')
   return readings.cavityAir
@@ -496,6 +497,32 @@ for (const roofType of [...roofTypes, null]) {
       console.log(`${String(roofType).padEnd(10)} ${String(yearBuilt).padEnd(10)} ${view.padEnd(21)} | ${cells.join(' | ')}`)
     }
   }
+}
+
+// Normal: a mild afternoon, the summer direction at a fraction of the sun and the flow.
+const NORMAL_FLOW_SHARE = 0.35
+const fullBuild = buildOf({ part: 'covering', material: 'shingle' }, r38, barrier)
+for (const climate of CLIMATES) {
+  const today = { normal: readingsOf(before, 'normal', climate), summer: readingsOf(before, 'summer', climate) }
+  assert.ok(today.normal.outerSurface < today.summer.outerSurface, `normal/${climate}: the roof surface is cooler than summer's`)
+  const gap = (weather: 'normal' | 'summer') => readingsOf(before, weather, climate).innerSurface - readingsOf(fullBuild, weather, climate).innerSurface
+  assert.ok(gap('normal') > 0 && gap('normal') < gap('summer'), `normal/${climate}: the build still beats today, by less`)
+}
+const inlandToday = { normal: readingsOf(before, 'normal', 'inland'), summer: readingsOf(before, 'summer', 'inland') }
+assert.ok(CLIMATE_PRESETS.inland.normal.setpoint < inlandToday.normal.innerSurface && inlandToday.normal.innerSurface < inlandToday.summer.innerSurface, 'normal: inland ceiling sits between the thermostat and summer\'s')
+assert.ok(readingsOf(before, 'normal', 'coastal').innerSurface > CLIMATE_PRESETS.coastal.normal.setpoint, 'normal: coastal sun still pushes heat in')
+const normalFlow = relativeHeatFlow(roofAttic, before, 'normal', 'inland')
+const summerFlow = relativeHeatFlow(roofAttic, before, 'summer', 'inland')
+normalFlow.boundaries.forEach((boundary, index) => {
+  assert.ok(Math.abs(boundary - summerFlow.boundaries[index] * NORMAL_FLOW_SHARE) < 1e-9, `normal: ribbon ${index} carries the flow share`)
+})
+assert.equal(normalFlow.reflected, summerFlow.reflected, 'normal: the reflected share stays raw')
+assert.equal(seasonOf('normal'), 'summer')
+assert.equal(seasonOf('summer'), 'summer')
+assert.equal(seasonOf('winter'), 'winter')
+assert.equal(seasonOf('rain'), null)
+for (const id of ['roof-attic', 'exterior-wall', 'hvac-attic', 'crawl-space'] as const) {
+  assert.equal(ASSEMBLIES[id].modes.normal, 'thermal', `${id}: Normal reads as heat`)
 }
 
 console.log('✓ construction model')

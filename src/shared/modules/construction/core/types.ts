@@ -40,7 +40,8 @@ export type Basis = 'recorded' | 'era-typical' | 'typical'
 export type PartCondition = 'retained' | 'worn' | 'absent' | 'installed'
 export type PartRole = 'structure' | 'shed-water' | 'reflect' | 'insulate' | 'seal' | 'ventilate' | 'surface' | 'irrigate' | 'equipment'
 export type EnergyMode = 'thermal' | 'water'
-export type Weather = 'summer' | 'winter' | 'rain'
+export type Weather = 'normal' | 'summer' | 'winter' | 'rain'
+export type HeatWeather = Exclude<Weather, 'rain'>
 export type Season = 'summer' | 'winter'
 
 export interface PartCopy {

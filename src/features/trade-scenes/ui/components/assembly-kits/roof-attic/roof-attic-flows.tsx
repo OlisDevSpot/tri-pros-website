@@ -13,6 +13,7 @@ import { heatRibbonPaths, rainRibbonPath } from '@/features/trade-scenes/lib/rib
 import { HeatRibbons } from '@/features/trade-scenes/ui/components/assembly-kits/roof-attic/heat-ribbons'
 import { RainRibbons } from '@/features/trade-scenes/ui/components/assembly-kits/roof-attic/rain-ribbons'
 import { useEased } from '@/shared/components/scene/hooks/use-eased'
+import { seasonOf } from '@/shared/modules/construction/core/lib/season-of'
 
 interface RoofAtticFlowsProps {
   form: HomeRoofForm
@@ -23,7 +24,7 @@ interface RoofAtticFlowsProps {
   burst: SceneBurst
 }
 
-// What moves through the roof in this weather: heat on a summer afternoon or a winter night, water in a storm. A weather the kit
+// What moves through the roof in this weather: heat on a mild or summer afternoon or a winter night, water in a storm. A weather the kit
 // has no flow for draws none; the panel says so. The lines follow the parts as they peel, eased with them.
 export function RoofAtticFlows({ form, targets, weather, peel, style, burst }: RoofAtticFlowsProps) {
   const fade = useAssemblyKitFade()
@@ -31,8 +32,8 @@ export function RoofAtticFlows({ form, targets, weather, peel, style, burst }: R
   useEased(peel, setEasedPeel)
 
   if (targets.heat && weather !== 'rain') {
-    const paths = heatRibbonPaths(form, targets.parts, targets.heat, weather, easedPeel)
-    return paths && <HeatRibbons paths={paths} season={weather} style={style} running={burst.running} fade={fade} />
+    const paths = heatRibbonPaths(form, targets.parts, targets.heat, seasonOf(weather)!, easedPeel)
+    return paths && <HeatRibbons paths={paths} weather={weather} style={style} running={burst.running} fade={fade} />
   }
   if (targets.water && weather === 'rain') {
     const rain = rainRibbonPath(form, targets.parts, targets.water, easedPeel)

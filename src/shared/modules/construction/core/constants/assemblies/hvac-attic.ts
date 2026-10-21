@@ -4,7 +4,7 @@ import type { Assembly } from '@/shared/modules/construction/core/types'
 export const HVAC_ATTIC = {
   id: 'hvac-attic',
   trades: ['hvac'],
-  modes: { summer: 'thermal', winter: 'thermal' },
+  modes: { normal: 'thermal', summer: 'thermal', winter: 'thermal' },
   parts: [
     { id: 'air-handler', group: 'equipment', role: 'equipment', materials: {
       'furnace-coil': { copy: { label: 'Furnace and coil', detail: 'Heats and cools the air the ducts carry.' }, conditionCopy: { worn: { label: 'Aging furnace and coil', detail: 'Older equipment burns more for the same comfort.' } } },
