@@ -1,4 +1,5 @@
 import type { LookDevView, MaterialTreatment } from '@/features/trade-scenes/constants/look-dev-options'
+import type { VIEW_MODES } from '@/features/trade-scenes/constants/view-modes'
 import type { RibbonStyle } from '@/shared/components/scene/constants/ribbon-styles'
 import type { ThermalSeason, ThermalStyle } from '@/shared/components/scene/constants/thermal-palettes'
 import type { SceneBurst, SceneRenderer } from '@/shared/components/scene/types'
@@ -40,6 +41,8 @@ export interface HandSetFlow {
 }
 
 export type SavingsCategory = 'electric' | 'gas'
+
+export type ViewMode = typeof VIEW_MODES[number]
 
 export interface TradeSceneInputs {
   property: PropertyProfile

@@ -20,9 +20,8 @@ export function LookDrawer() {
     // Not modal: the owner judges each style on the scene itself, so nothing dims it while the drawer is open.
     <Sheet modal={false}>
       <SheetTrigger asChild>
-        <Button variant="outline" className="min-h-11">
+        <Button variant="outline" size="icon" aria-label={LOOK_COPY.trigger} className="size-11">
           <PaletteIcon aria-hidden />
-          {LOOK_COPY.trigger}
         </Button>
       </SheetTrigger>
       {/* Scoped dark like the stage it opens over, since the portal leaves the stage's scope. It stays open through a touch

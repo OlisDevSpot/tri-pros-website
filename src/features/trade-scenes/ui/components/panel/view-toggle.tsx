@@ -23,10 +23,10 @@ export function ViewToggle() {
           inputs.setState({ view: picked })
         }
       }}
-      className="grid w-full grid-cols-2 p-1"
+      className="w-max p-1 shadow-lg"
     >
       {SCENE_VIEWS.map(option => (
-        <ToggleGroupItem key={option} value={option} className="h-12 text-base font-semibold">{SCENE_VIEW_LABELS[option]}</ToggleGroupItem>
+        <ToggleGroupItem key={option} value={option} className="h-11 px-5 text-base font-semibold">{SCENE_VIEW_LABELS[option]}</ToggleGroupItem>
       ))}
     </ToggleGroup>
   )

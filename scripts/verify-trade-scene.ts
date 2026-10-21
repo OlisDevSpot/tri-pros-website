@@ -21,6 +21,7 @@ import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-ca
 import { SCENE_WEATHERS } from '@/features/trade-scenes/constants/scene-controls'
 import { castResidents } from '@/features/trade-scenes/lib/cast-residents'
 import { comfortFromReadings } from '@/features/trade-scenes/lib/comfort-from-readings'
+import { viewModeOf } from '@/features/trade-scenes/lib/view-mode-of'
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { resolveScene } from '@/features/trade-scenes/lib/resolve-scene'
 import { scopePreviewPatch } from '@/features/trade-scenes/lib/scope-preview-patch'
@@ -481,5 +482,8 @@ assert.equal(seeded.settlesCoolRoof, true, 'seeding settles the cool roof')
 const settled = scopePreviewPatch({ view: 'proposed', proposedScopeIds: [], addOns: [] }, ROOF_GROUP, [TEAR_OFF], true)
 assert.deepEqual(settled.patch.addOns, [], 'a settled cool roof is not seeded again')
 assert.equal(settled.settlesCoolRoof, false, 'nothing new is settled')
+
+assert.equal(viewModeOf(false), 'partial-open', 'no thermal camera is the partial-open view')
+assert.equal(viewModeOf(true), 'thermal', 'the thermal camera is the thermal view')
 
 console.log('verify-trade-scene: ok')

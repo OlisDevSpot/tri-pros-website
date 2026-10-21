@@ -1,5 +1,5 @@
 import type { HomeAnchorId, HomeRoofForm, ReadingId } from '@/features/trade-scenes/constants/home-anchors'
-import type { SavingsCategory, TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { SavingsCategory, TradeSceneInputs, ViewMode } from '@/features/trade-scenes/types'
 import type { CustomerAgeGroup, HouseholdType, YearBuiltRange } from '@/shared/constants/enums/customers'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
@@ -55,16 +55,20 @@ export const WEATHER_LABELS = { normal: 'Normal', summer: 'Summer', winter: 'Win
 
 export const PANEL_COPY = {
   viewGroup: 'Today or the Tri Pros build',
-  weather: 'Weather',
   climate: 'Climate',
-  thermalCamera: 'Thermal camera',
-  thermalCameraHint: 'See the heat the way an inspector\'s camera does.',
   work: 'Preview the work',
   workHint: 'Picking work switches to the Tri Pros build.',
   coolRoofHint: 'Preview a shingle or flat roof to add a cool roof.',
   // The home still shows a weather the zoomed kit cannot draw, so the panel says why the close-up has no flow.
   kitWeatherMissing: (weather: string) => `The close-up has no ${weather.toLowerCase()} view yet. The home still shows it.`,
 } as const
+
+export const DOCK_COPY = {
+  view: 'View',
+  weather: 'Weather',
+  viewModes: { 'partial-open': 'Partial open', 'thermal': 'Thermal' },
+  thermalHint: 'See the heat the way an inspector\'s camera does.',
+} as const satisfies { view: string, weather: string, viewModes: Record<ViewMode, string>, thermalHint: string }
 
 export const PROFILE_COPY = {
   trigger: 'Home profile',
