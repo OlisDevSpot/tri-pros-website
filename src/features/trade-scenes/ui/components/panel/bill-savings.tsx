@@ -20,7 +20,7 @@ interface BillSavingsProps {
 // The bill is a fact about the home, so its field always shows; what the work saves on it shows only with the build.
 export function BillSavings({ category, cut, monthly, disclosure, showsSavings }: BillSavingsProps) {
   return (
-    <div className="grid gap-2">
+    <div className="grid gap-3">
       <BillField category={category} />
       {showsSavings && (
         <>

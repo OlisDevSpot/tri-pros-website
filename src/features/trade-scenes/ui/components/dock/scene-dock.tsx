@@ -9,11 +9,9 @@ import { DockButton } from '@/features/trade-scenes/ui/components/dock/dock-butt
 import { ViewModePicker } from '@/features/trade-scenes/ui/components/dock/view-mode-picker'
 import { WeatherPicker } from '@/features/trade-scenes/ui/components/dock/weather-picker'
 import { LookDrawer } from '@/features/trade-scenes/ui/components/panel/look-drawer'
+import { ScenePopoutContent } from '@/features/trade-scenes/ui/components/scene-popout-content'
 import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-context'
-import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover'
-
-// The pop-outs open to the left, and the top padding keeps them clear of the Today / Tri Pros build toggle.
-const POPOVER_COLLISION_PADDING = { top: 80, bottom: 16, left: 16, right: 16 }
+import { Popover, PopoverTrigger } from '@/shared/components/ui/popover'
 
 export function SceneDock() {
   const weather = useSceneInputs((state: TradeSceneInputs) => state.weather)
@@ -25,19 +23,18 @@ export function SceneDock() {
         <PopoverTrigger asChild>
           <DockButton icon={VIEW_MODE_ICONS[viewModeOf(thermalCamera)]} label={DOCK_COPY.view} />
         </PopoverTrigger>
-        {/* Scoped dark like the stage it opens over, since the portal leaves the stage's scope. */}
-        <PopoverContent side="left" align="center" collisionPadding={POPOVER_COLLISION_PADDING} className="dark w-72 text-foreground">
+        <ScenePopoutContent side="left" align="center">
           <ViewModePicker />
-        </PopoverContent>
+        </ScenePopoutContent>
       </Popover>
 
       <Popover>
         <PopoverTrigger asChild>
           <DockButton icon={WEATHER_ICONS[weather]} label={DOCK_COPY.weather} />
         </PopoverTrigger>
-        <PopoverContent side="left" align="center" collisionPadding={POPOVER_COLLISION_PADDING} className="dark w-72 text-foreground">
+        <ScenePopoutContent side="left" align="center">
           <WeatherPicker />
-        </PopoverContent>
+        </ScenePopoutContent>
       </Popover>
 
       <LookDrawer />

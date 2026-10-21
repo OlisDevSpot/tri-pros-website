@@ -5,10 +5,12 @@ import type { TradeSceneInputs } from '@/features/trade-scenes/types'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 
 import { ASSEMBLY_SCREENS } from '@/features/trade-scenes/constants/assembly-screens'
+import { PANEL_SCROLL_CLASS } from '@/features/trade-scenes/constants/panel-layout'
 import { BackToHomeButton } from '@/features/trade-scenes/ui/components/back-to-home-button'
 import { AssemblyScreenBlock } from '@/features/trade-scenes/ui/components/panel/assembly-screen-block'
 import { PanelHeader } from '@/features/trade-scenes/ui/components/panel/panel-header'
 import { useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inputs-context'
+import { cn } from '@/shared/lib/utils'
 
 interface AssemblyScreenProps {
   zoom: AssemblyId
@@ -19,13 +21,15 @@ export function AssemblyScreen({ zoom, headerAction }: AssemblyScreenProps) {
   const store = useSceneInputsApi<TradeSceneInputs>()
   const blocks = ASSEMBLY_SCREENS[zoom] ?? []
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-5">
-      <div className="flex">
+    <div className="flex min-h-0 flex-1 flex-col gap-6">
+      {/* The way back and the fold share the top row, so the heading below keeps the panel's full width. */}
+      <div className="flex items-start justify-between gap-3">
         {/* The next zoom opens closed and unemphasised, wherever this one was left. */}
         <BackToHomeButton onBack={() => store.setState({ zoom: null, peel: 0, emphasizedPart: null })} />
+        {headerAction}
       </div>
-      <PanelHeader action={headerAction} />
-      <div className="-mx-5 grid min-h-0 content-start gap-4 overflow-y-auto px-5 pb-2">
+      <PanelHeader />
+      <div className={cn(PANEL_SCROLL_CLASS, '-mt-3 grid content-start gap-6')}>
         {blocks.map(block => <AssemblyScreenBlock key={block.kind} block={block} zoom={zoom} />)}
       </div>
     </div>

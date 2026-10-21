@@ -17,7 +17,7 @@ export function ScenePanel() {
       {/* Beside the scene the aside is a fixed-height column: the header stays put, and what runs long scrolls on its own.
           Stacked under the scene the aside scrolls as a whole, so nothing here is held to a height.
           Collapsed, the rail stands in and this stays mounted but hidden, so the open tab survives an expand. */}
-      <div className="flex min-h-0 flex-1 flex-col gap-5 @[47rem]/trade-scene:group-data-collapsed/stage:hidden">
+      <div className="flex min-h-0 flex-1 flex-col gap-6 @[47rem]/trade-scene:group-data-collapsed/stage:hidden">
         {zoom !== null
           ? <AssemblyScreen zoom={zoom} headerAction={collapse} />
           : (

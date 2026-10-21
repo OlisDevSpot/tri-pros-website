@@ -4,9 +4,10 @@ import type { Weather } from '@/shared/modules/construction/core/types'
 // Each weather is a time of day as much as a sky: normal is a soft clear afternoon, summer is the hard afternoon sun, winter a cold blue evening with the
 // rooms lit warm, rain a flat overcast that wets the yard.
 export const WEATHER_SKIES = {
-  // A clear, soft day, short of summer's peak glare. Working values, tuned by eye against the screenshots.
+  // A clear, soft day, short of summer's peak glare: a cleaner blue sky and a cool horizon where summer's is a warm haze.
+  // Tuned by eye against summer's still.
   normal: {
-    sky: { top: '#8ec0e6', horizon: '#e8e6d8' },
+    sky: { top: '#84b9e4', horizon: '#dee6e2' },
     sun: { position: [-8, 15, 10], color: '#fff6e6', intensity: 1.8 },
     fill: { sky: '#d6e6f2', ground: '#c8c0a6', intensity: 0.9 },
     bounce: { color: '#efe0c4', intensity: 0.55 },

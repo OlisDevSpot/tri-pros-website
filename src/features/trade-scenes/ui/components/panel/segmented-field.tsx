@@ -12,7 +12,8 @@ interface SegmentedFieldProps<T extends string> {
   options: readonly T[]
   labels: Record<T, string>
   icons?: Partial<Record<T, LucideIcon>>
-  // Long option lists wrap into rows of this many, so every option keeps a tappable width.
+  // Long option lists wrap into rows of this many, so every option keeps a tappable width. The cell is the target, so
+  // its padding stays slim and the longest label ("Unknown" in four, "Single woman" in three) fits the panel's width.
   columns?: number
   onChange: (value: T) => void
 }
@@ -39,7 +40,7 @@ export function SegmentedField<T extends string>({ label, value, options, labels
         {options.map((option) => {
           const Icon: LucideIcon | undefined = icons?.[option]
           return (
-            <ToggleGroupItem key={option} value={option} className="h-11 gap-1.5 px-2">
+            <ToggleGroupItem key={option} value={option} className="h-11 gap-1.5 px-1">
               {Icon && <Icon aria-hidden />}
               <span className="truncate">{labels[option]}</span>
             </ToggleGroupItem>

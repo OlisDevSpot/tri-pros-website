@@ -13,8 +13,8 @@ import { SavingsFigure } from '@/features/trade-scenes/ui/components/panel/savin
 import { SavingsOnBuild } from '@/features/trade-scenes/ui/components/panel/savings-on-build'
 import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-context'
 
-// The panel's one reader of the resolved savings; the fields below it read only their own inputs, so typing a bill never
-// re-renders the rest of the panel.
+// The panel's one reader of the resolved savings. Each bill is a group of its own (the bill, then what the work cuts from
+// it), and the sum sits under a rule so it reads as the total of what is above it.
 export function SavingsTab() {
   const targets = useSceneTargets()
   const view = useSceneInputs((state: TradeSceneInputs) => state.view)
@@ -30,7 +30,7 @@ export function SavingsTab() {
   const sources = SAVINGS_CATEGORIES.flatMap(category => figures.bills[category] === null ? [] : [sourceOf(cuts[category].typed)])
 
   return (
-    <div className="grid gap-5">
+    <div className="grid gap-8">
       {build && !landed && <p className="text-sm text-muted-foreground">{SAVINGS_COPY.nothingLanded}</p>}
       {SAVINGS_CATEGORIES.map(category => (
         <BillSavings
@@ -45,12 +45,14 @@ export function SavingsTab() {
       {!build && <SavingsOnBuild />}
       {landed && <RepairsLine repairsByTrade={repairsByTrade} repairsMonthly={repairsMonthly} disclosure={[disclosure.repairsSource, disclosure.vary]} />}
       {landed && figures.total !== null && (
-        <SavingsFigure
-          total
-          label={SAVINGS_COPY.total}
-          monthly={figures.total}
-          disclosure={[...new Set(sources), ...(figures.repairs === null ? [] : [disclosure.repairsSource]), vary]}
-        />
+        <div className="border-t pt-6">
+          <SavingsFigure
+            total
+            label={SAVINGS_COPY.total}
+            monthly={figures.total}
+            disclosure={[...new Set(sources), ...(figures.repairs === null ? [] : [disclosure.repairsSource]), vary]}
+          />
+        </div>
       )}
     </div>
   )

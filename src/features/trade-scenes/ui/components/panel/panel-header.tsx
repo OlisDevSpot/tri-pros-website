@@ -20,14 +20,15 @@ export function PanelHeader({ action }: PanelHeaderProps) {
   const kitWeatherMissing = zoom !== null && targets.assemblies[zoom]?.mode === null
 
   return (
-    <header className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3">
+    // The action sits beside the eyebrow and title only, so the lead below runs the panel's full width.
+    <header className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1.5">
       <div className="grid gap-1.5">
         <p className="text-xs font-bold tracking-[0.2em] text-(--presentation-accent) uppercase">{targets.heading.eyebrow}</p>
         <h1 className="text-2xl leading-tight font-semibold tracking-tight text-balance">{targets.heading.title}</h1>
-        <p className="text-sm text-pretty text-muted-foreground">{targets.heading.lead}</p>
-        {kitWeatherMissing && <p role="status" className="text-sm text-muted-foreground">{PANEL_COPY.kitWeatherMissing(WEATHER_LABELS[weather])}</p>}
       </div>
       {action}
+      <p className="col-span-2 text-sm text-pretty text-muted-foreground">{targets.heading.lead}</p>
+      {kitWeatherMissing && <p role="status" className="col-span-2 text-sm text-muted-foreground">{PANEL_COPY.kitWeatherMissing(WEATHER_LABELS[weather])}</p>}
     </header>
   )
 }
