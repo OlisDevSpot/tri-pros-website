@@ -8,7 +8,7 @@ import { useReducedMotion } from 'motion/react'
 import { useMemo, useState } from 'react'
 import { ErrorBoundary } from 'react-error-boundary'
 
-import { SCENE_DEFAULT_CAMERA } from '@/shared/components/scene/constants/scene-camera'
+import { SCENE_DEFAULT_CAMERA, SCENE_DEFAULT_FAR } from '@/shared/components/scene/constants/scene-camera'
 import { SceneMotionContext } from '@/shared/components/scene/contexts/scene-motion-context'
 import { createWebGpuRenderer } from '@/shared/components/scene/lib/create-webgpu-renderer'
 import { SceneBloom } from '@/shared/components/scene/ui/scene-bloom'
@@ -19,7 +19,7 @@ interface SceneShellProps {
   fallback: ReactNode
   renderer?: SceneRenderer
   bloom?: boolean
-  camera?: { fov: number, position: [number, number, number] }
+  camera?: { fov: number, position: [number, number, number], far?: number }
   // A scene with its own sky lights itself (a winter evening cannot share the studio key light).
   lights?: ReactNode
   shadows?: boolean
@@ -46,7 +46,7 @@ export function SceneShell({ label, fallback, renderer = 'webgl', bloom = false,
         dpr={[1, 2]}
         frameloop="demand"
         shadows={shadows}
-        camera={{ fov: camera.fov, near: 0.1, far: 120, position: camera.position }}
+        camera={{ fov: camera.fov, near: 0.1, far: camera.far ?? SCENE_DEFAULT_FAR, position: camera.position }}
         gl={renderer === 'webgpu' ? (createWebGpuRenderer as unknown as NonNullable<Parameters<typeof Canvas>[0]['gl']>) : { antialias: true }}
         fallback={fallback}
         aria-label={label}

@@ -1,6 +1,8 @@
 import type { HouseWall, RoomSpan } from '@/features/trade-scenes/types'
 import type { CameraFraming } from '@/shared/components/scene/types'
 
+import { SKY_RIG } from '@/features/trade-scenes/constants/weather-skies'
+
 // Metres. A one-story SoCal ranch, 12 × 8 m, centred on the origin: the ridge runs along x and the open front faces +z,
 // toward the camera.
 export const HOUSE = {
@@ -172,7 +174,13 @@ export const HOME_FRAMINGS = {
 
 export const TALL_BELOW_ASPECT = 1
 
-export const HOME_ORBIT = { minDistance: 3, maxDistance: 36, maxPolarAngle: 1.45 } as const
+// 1.53 rad (about 87.7 degrees) sits just above the horizon: the camera nears eye level without ever dipping under the yard's disc.
+export const HOME_ORBIT = { minDistance: 3, maxDistance: 36, maxPolarAngle: 1.53 } as const
+
+// The sky dome is centred on the origin, so a fully zoomed-out camera sees its far wall at dome radius plus orbit distance.
+// The margin keeps the dome off the far plane as the orbit target drifts from the origin.
+const CAMERA_FAR_MARGIN = 20
+export const HOME_CAMERA_FAR = SKY_RIG.domeRadius + HOME_ORBIT.maxDistance + CAMERA_FAR_MARGIN
 
 export const HOME_GHOST_OPACITY = 0.15
 

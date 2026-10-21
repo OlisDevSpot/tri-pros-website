@@ -8,6 +8,7 @@ import { useShallow } from 'zustand/react/shallow'
 
 import { ASSEMBLY_KITS } from '@/features/trade-scenes/constants/assembly-kits'
 import { HOME_ANCHORS } from '@/features/trade-scenes/constants/home-anchors'
+import { HOME_CAMERA_FAR } from '@/features/trade-scenes/constants/home-geometry'
 import { ANCHOR_PIN_LABELS, READING_COPY, SCENE_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_PRIMARY_ASSEMBLY } from '@/features/trade-scenes/constants/scene-controls'
 import { useSceneTargets } from '@/features/trade-scenes/hooks/use-scene-targets'
@@ -26,6 +27,7 @@ import { HomeSceneFallback } from '@/features/trade-scenes/ui/components/home-sc
 import { PartPins } from '@/features/trade-scenes/ui/components/panel/part-pins'
 import { ThermalLegend } from '@/features/trade-scenes/ui/components/panel/thermal-legend'
 import { ReadingPin } from '@/features/trade-scenes/ui/components/reading-pin'
+import { SCENE_DEFAULT_CAMERA } from '@/shared/components/scene/constants/scene-camera'
 import { useSceneInputs, useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inputs-context'
 import { ScenePinsContext } from '@/shared/components/scene/contexts/scene-pins-context'
 import { useScenePinRegistry } from '@/shared/components/scene/hooks/use-scene-pin-registry'
@@ -85,6 +87,7 @@ export function HomeSceneCanvas() {
       <SceneShell
         label={SCENE_COPY.label}
         fallback={<HomeSceneFallback weather={inputs.weather} renderReading={renderReading} />}
+        camera={{ ...SCENE_DEFAULT_CAMERA, far: HOME_CAMERA_FAR }}
         lights={null}
         shadows
         onPointerDown={() => setTouches(count => count + 1)}
