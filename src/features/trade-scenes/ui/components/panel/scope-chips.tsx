@@ -7,6 +7,7 @@ import { useId, useMemo, useRef } from 'react'
 import { PANEL_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_PRIMARY_ASSEMBLY } from '@/features/trade-scenes/constants/scene-controls'
 import { offersCoolRoof, scopeFallbackLabel, scopeGroupsForAssembly, tradeFallbackLabel } from '@/features/trade-scenes/lib/scope-chip-options'
+import { scopePreviewPatch } from '@/features/trade-scenes/lib/scope-preview-patch'
 import { CoolRoofChip } from '@/features/trade-scenes/ui/components/panel/cool-roof-chip'
 import { ScopeChipGroup } from '@/features/trade-scenes/ui/components/panel/scope-chip-group'
 import { useSceneInputs, useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inputs-context'
@@ -28,16 +29,11 @@ export function ScopeChips() {
   const coolRoofOffered = offersCoolRoof(proposedScopeIds)
 
   function previewGroup(groupScopeIds: readonly string[], nextInGroup: string[]) {
-    const { proposedScopeIds: current, addOns } = inputs.getState()
-    const next = [...current.filter(scopeId => !groupScopeIds.includes(scopeId)), ...nextInGroup]
-    const seedCoolRoof = !coolRoofSettled.current && offersCoolRoof(next)
-    if (seedCoolRoof) {
+    const { patch, settlesCoolRoof } = scopePreviewPatch(inputs.getState(), groupScopeIds, nextInGroup, coolRoofSettled.current)
+    if (settlesCoolRoof) {
       coolRoofSettled.current = true
     }
-    inputs.setState({
-      proposedScopeIds: next,
-      addOns: seedCoolRoof && !addOns.includes('cool-roof') ? [...addOns, 'cool-roof'] : addOns,
-    })
+    inputs.setState(patch)
   }
 
   function setCoolRoof(on: boolean) {

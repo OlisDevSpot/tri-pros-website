@@ -23,6 +23,7 @@ import { castResidents } from '@/features/trade-scenes/lib/cast-residents'
 import { comfortFromReadings } from '@/features/trade-scenes/lib/comfort-from-readings'
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { resolveScene } from '@/features/trade-scenes/lib/resolve-scene'
+import { scopePreviewPatch } from '@/features/trade-scenes/lib/scope-preview-patch'
 import { savingsFigures } from '@/features/trade-scenes/lib/savings-figures'
 import { heatRibbonPaths, rainRibbonPath } from '@/features/trade-scenes/lib/ribbon-paths'
 import { yearBuiltRanges } from '@/shared/constants/enums/customers'
@@ -460,5 +461,25 @@ for (const file of [...pureTier, 'src/features/trade-scenes/types.ts']) {
   assert.ok(!THREE_IMPORT.test(readFileSync(file, 'utf8')), `${file}: imports three.js, so it belongs under ui/`)
 }
 assert.ok(THREE_IMPORT.test('import type { Mesh } from \'three\'\n') && THREE_IMPORT.test('import {\n  useFrame,\n} from \'@react-three/fiber\'\n') && THREE_IMPORT.test('import { mergeGeometries } from \'three/examples/jsm/utils/BufferGeometryUtils.js\'\n'), 'the three.js import check catches what it guards')
+
+// Picking work on Today shows the build at once, but unticking, or any change while already on the build, never writes the view.
+const ROOF_GROUP = [TEAR_OFF, GUTTERS]
+const pickOnToday = scopePreviewPatch({ view: 'existing', proposedScopeIds: [], addOns: [] }, ROOF_GROUP, [TEAR_OFF], false)
+assert.equal(pickOnToday.patch.view, 'proposed', 'today + a pick switches to the build')
+assert.deepEqual(pickOnToday.patch.proposedScopeIds, [TEAR_OFF], 'the pick lands in the scope list')
+const untickOnToday = scopePreviewPatch({ view: 'existing', proposedScopeIds: [TEAR_OFF], addOns: [] }, ROOF_GROUP, [], false)
+assert.ok(!('view' in untickOnToday.patch), 'today + unticking stays on Today')
+const repickOnToday = scopePreviewPatch({ view: 'existing', proposedScopeIds: [TEAR_OFF], addOns: [] }, ROOF_GROUP, [TEAR_OFF], true)
+assert.ok(!('view' in repickOnToday.patch), 'today + the same set re-picked stays on Today')
+const pickOnBuild = scopePreviewPatch({ view: 'proposed', proposedScopeIds: [], addOns: [] }, ROOF_GROUP, [TEAR_OFF], false)
+assert.ok(!('view' in pickOnBuild.patch), 'build + a pick writes no view')
+const otherGroupKept = scopePreviewPatch({ view: 'existing', proposedScopeIds: [ATTIC_REPLACEMENT], addOns: [] }, ROOF_GROUP, [GUTTERS], true)
+assert.deepEqual(otherGroupKept.patch.proposedScopeIds, [ATTIC_REPLACEMENT, GUTTERS], 'scopes outside the group are kept')
+const seeded = scopePreviewPatch({ view: 'proposed', proposedScopeIds: [], addOns: [] }, ROOF_GROUP, [TEAR_OFF], false)
+assert.deepEqual(seeded.patch.addOns, ['cool-roof'], 'a tear-off seeds the cool roof the first time')
+assert.equal(seeded.settlesCoolRoof, true, 'seeding settles the cool roof')
+const settled = scopePreviewPatch({ view: 'proposed', proposedScopeIds: [], addOns: [] }, ROOF_GROUP, [TEAR_OFF], true)
+assert.deepEqual(settled.patch.addOns, [], 'a settled cool roof is not seeded again')
+assert.equal(settled.settlesCoolRoof, false, 'nothing new is settled')
 
 console.log('verify-trade-scene: ok')

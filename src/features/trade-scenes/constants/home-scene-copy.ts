@@ -60,7 +60,7 @@ export const PANEL_COPY = {
   thermalCamera: 'Thermal camera',
   thermalCameraHint: 'See the heat the way an inspector\'s camera does.',
   work: 'Preview the work',
-  workHint: 'The work shows in the Tri Pros build.',
+  workHint: 'Picking work switches to the Tri Pros build.',
   coolRoofHint: 'Preview a shingle or flat roof to add a cool roof.',
   // The home still shows a weather the zoomed kit cannot draw, so the panel says why the close-up has no flow.
   kitWeatherMissing: (weather: string) => `The close-up has no ${weather.toLowerCase()} view yet. The home still shows it.`,
