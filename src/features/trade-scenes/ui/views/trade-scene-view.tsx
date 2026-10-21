@@ -9,6 +9,7 @@ import { SceneTargetsProvider } from '@/features/trade-scenes/contexts/scene-tar
 import { SceneDock } from '@/features/trade-scenes/ui/components/dock/scene-dock'
 import { ScenePanel } from '@/features/trade-scenes/ui/components/panel/scene-panel'
 import { ViewToggle } from '@/features/trade-scenes/ui/components/panel/view-toggle'
+import { SceneStage } from '@/features/trade-scenes/ui/components/scene-stage'
 import { SceneInputsProvider } from '@/shared/components/scene/contexts/scene-inputs-context'
 import { createSceneInputs } from '@/shared/components/scene/lib/create-scene-inputs'
 
@@ -25,10 +26,9 @@ export function TradeSceneView() {
   return (
     <SceneInputsProvider store={store}>
       <SceneTargetsProvider>
-        {/* data-stage draws the scene edge to edge in the dashboard; scoped dark so every control resolves its dark tokens on the presentation ground in either scheme. */}
-        <div data-stage className="dark @container/trade-scene relative h-full overflow-hidden bg-(--presentation-ground) text-foreground">
+        <SceneStage>
           {/* Side by side from 47rem: an iPad in landscape with the app's nav open leaves the stage 48rem wide. */}
-          <div className="absolute inset-x-0 top-0 h-[54%] @[47rem]/trade-scene:inset-y-0 @[47rem]/trade-scene:right-0 @[47rem]/trade-scene:left-[22rem] @[47rem]/trade-scene:h-auto">
+          <div className="absolute inset-x-0 top-0 h-[54%] @[47rem]/trade-scene:inset-y-0 @[47rem]/trade-scene:right-0 @[47rem]/trade-scene:left-[22rem] @[47rem]/trade-scene:group-data-zoomed/stage:left-[26rem] @[47rem]/trade-scene:h-auto">
             <HomeSceneCanvas />
             <div className="absolute top-4 left-1/2 -translate-x-1/2">
               <ViewToggle />
@@ -36,10 +36,10 @@ export function TradeSceneView() {
             <SceneDock />
           </div>
 
-          <aside className="absolute inset-x-0 bottom-0 h-[46%] overflow-y-auto border-t px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] @[47rem]/trade-scene:inset-y-0 @[47rem]/trade-scene:left-0 @[47rem]/trade-scene:flex @[47rem]/trade-scene:h-auto @[47rem]/trade-scene:w-[22rem] @[47rem]/trade-scene:flex-col @[47rem]/trade-scene:overflow-hidden @[47rem]/trade-scene:border-t-0 @[47rem]/trade-scene:border-r @[47rem]/trade-scene:pt-6">
+          <aside className="absolute inset-x-0 bottom-0 h-[46%] overflow-y-auto border-t px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] @[47rem]/trade-scene:inset-y-0 @[47rem]/trade-scene:left-0 @[47rem]/trade-scene:flex @[47rem]/trade-scene:h-auto @[47rem]/trade-scene:w-[22rem] @[47rem]/trade-scene:group-data-zoomed/stage:w-[26rem] @[47rem]/trade-scene:flex-col @[47rem]/trade-scene:overflow-hidden @[47rem]/trade-scene:border-t-0 @[47rem]/trade-scene:border-r @[47rem]/trade-scene:pt-6">
             <ScenePanel />
           </aside>
-        </div>
+        </SceneStage>
       </SceneTargetsProvider>
     </SceneInputsProvider>
   )

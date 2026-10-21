@@ -6,16 +6,13 @@ import type { AssemblyId } from '@/shared/modules/construction/core/constants/as
 import { useEmphasizePart } from '@/features/trade-scenes/hooks/use-emphasize-part'
 import { useSceneTargets } from '@/features/trade-scenes/hooks/use-scene-targets'
 import { PartList } from '@/features/trade-scenes/ui/components/panel/part-list'
-import { PeelControl } from '@/features/trade-scenes/ui/components/panel/peel-control'
 import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-context'
 
-interface ZoomedPartsProps {
+interface PartsBlockProps {
   zoom: AssemblyId
 }
 
-// The close-up's controls: the peel and the numbered part list. Mounted only while zoomed, so the resolved scene is read
-// here only then.
-export function ZoomedParts({ zoom }: ZoomedPartsProps) {
+export function PartsBlock({ zoom }: PartsBlockProps) {
   const targets = useSceneTargets()
   const emphasized = useSceneInputs((state: TradeSceneInputs) => state.emphasizedPart)
   const emphasize = useEmphasizePart()
@@ -23,10 +20,5 @@ export function ZoomedParts({ zoom }: ZoomedPartsProps) {
   if (!parts) {
     return null
   }
-  return (
-    <div className="grid gap-4">
-      <PeelControl />
-      <PartList parts={parts} emphasized={emphasized} onEmphasize={emphasize} />
-    </div>
-  )
+  return <PartList parts={parts} emphasized={emphasized} onEmphasize={emphasize} />
 }

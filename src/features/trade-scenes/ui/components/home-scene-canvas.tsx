@@ -20,7 +20,6 @@ import { readingValue } from '@/features/trade-scenes/lib/reading-value'
 import { sceneBurstKey } from '@/features/trade-scenes/lib/scene-burst-key'
 import { AnchorPin } from '@/features/trade-scenes/ui/components/anchor-pin'
 import { AssemblyKitHost } from '@/features/trade-scenes/ui/components/assembly-kits/assembly-kit-host'
-import { BackToHomeButton } from '@/features/trade-scenes/ui/components/back-to-home-button'
 import { HomeCameraRig } from '@/features/trade-scenes/ui/components/home-kit/home-camera-rig'
 import { HomeKit } from '@/features/trade-scenes/ui/components/home-kit/home-kit'
 import { HomeSceneFallback } from '@/features/trade-scenes/ui/components/home-scene-fallback'
@@ -115,13 +114,6 @@ export function HomeSceneCanvas() {
             return anchor && label ? <AnchorPin label={label} onSelect={() => zoomInto(anchor)} /> : null
           }}
         />
-      )}
-
-      {zoom !== null && (
-        <div className="absolute top-4 left-4">
-          {/* The next zoom opens closed and unemphasised, wherever this one was left. */}
-          <BackToHomeButton onBack={() => store.setState({ zoom: null, peel: 0, emphasizedPart: null })} />
-        </div>
       )}
     </ScenePinsContext>
   )

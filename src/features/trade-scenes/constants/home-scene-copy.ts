@@ -114,7 +114,7 @@ export const SCENE_COPY = {
   fallback: 'The 3D home cannot start on this device. The panel still tells the story.',
   stillAlt: (weather: Weather) => `A still of the home in ${WEATHER_LABELS[weather].toLowerCase()} weather`,
   loading: 'Loading the home…',
-  backToHome: 'Back to the home',
+  backToHome: 'Whole home',
 } as const
 
 // Placeholder copy until the owner's copy pass. What the zoomed close-up says about its parts.

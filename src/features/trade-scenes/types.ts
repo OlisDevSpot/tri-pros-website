@@ -277,3 +277,6 @@ export interface WeatherSky {
   /** The warm lamps in the rooms; zero by day. */
   roomLight: number
 }
+
+// The blocks an assembly's up-close screen stacks, in order. The union grows with the first assembly that carries its own copy.
+export type AssemblyScreenBlock = { kind: 'parts' } | { kind: 'peel' }

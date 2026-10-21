@@ -12,6 +12,7 @@ import { createRemodelRoiDefaults, createTradePicks } from '@/features/calculato
 import { projectRemodelRoi } from '@/features/calculators/remodel-roi-calculator/lib/project-remodel-roi'
 import { resolveRemodelRoiConfig } from '@/features/calculators/remodel-roi-calculator/lib/resolve-config'
 import { ASSEMBLY_KITS } from '@/features/trade-scenes/constants/assembly-kits'
+import { ASSEMBLY_SCREENS } from '@/features/trade-scenes/constants/assembly-screens'
 import { INFER_EXISTING_CONDITIONS } from '@/features/trade-scenes/constants/existing-conditions'
 import * as HOME_SCENE_COPY from '@/features/trade-scenes/constants/home-scene-copy'
 import { ANCHOR_PIN_LABELS, ASSEMBLY_HEADINGS, ASSEMBLY_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
@@ -453,6 +454,7 @@ for (const [id, kit] of Object.entries(ASSEMBLY_KITS) as [AssemblyId, AssemblyKi
   assert.ok(ASSEMBLY_LABELS[id], `${id}: has a label over its upgrades`)
   assert.ok(ANCHOR_PIN_LABELS[kit.anchor], `${id}: its anchor ${kit.anchor} has a pin label`)
   assert.ok(kitComponentKeys.has(id), `${id}: has a drawing in ASSEMBLY_KIT_COMPONENTS`)
+  assert.ok((ASSEMBLY_SCREENS[id]?.length ?? 0) > 0, `${id}: has an assembly screen with at least one block`)
 }
 
 // The resolver tier stays free of three.js, so the resolver and these scripts never pull a renderer in.
