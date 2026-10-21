@@ -1,6 +1,6 @@
 # Trade scenes (3D): Epic Tracker
 
-> **Status:** 👀 **Home scene BUILT, awaiting the owner's look pick.** The foundation and the Home scene (TS1–TS3) are built on branch `feat/trade-scenes-foundation` (worktree `.worktrees/trade-scenes`), not merged. The lab page is `/dashboard/labs/trade-scene`. Next: the owner's look pick on the iPad and the open items in §2a, then TS4.
+> **Status:** 🔄 **Home scene v2 (TS3b) in brainstorm.** The foundation and the Home scene (TS1–TS3) are built on branch `feat/trade-scenes-foundation` (worktree `.worktrees/trade-scenes`), not merged. The lab page is `/dashboard/labs/trade-scene`. The owner reviewed it on 2026-10-17 and logged a large list of corrections and new requirements (§3b, R34–R59). The open items in §2a still stand unless §3b supersedes them. Next: TS3b in six projects, one at a time (§2), starting with TS3b.1 layout and inputs; then TS4.
 > **Started:** 2026-10-14.
 > **This file is the live requirements list and the improvements tally for every 3D scene.** Requirements change here first (with a change-log line), then flow into the spec. Specs, plans and commits cite the IDs (R1…, T1…, TS1…).
 
@@ -28,6 +28,13 @@ Legend: `[ ]` open · `[~]` in progress · `[x]` done · ⏸ waiting · ✗ decl
 | **TS1** | **Foundation.** Scene primitives, look-dev page, construction model (5 assemblies as data), ROI savings move, savings copy rewrite. | foundation plan | [x] built 2026-10-16, branch unmerged |
 | **TS2** | **Home scene design.** Brainstorm → spec. | §3 requirements, §4 | [x] spec approved 2026-10-16; plan next |
 | **TS3** | **Home scene build.** The lab page, home kit, `roof-attic` assembly kit, weather, thermal camera. | plan `docs/superpowers/plans/2026-10-16-home-scene.md` (18 tasks) | [~] built 2026-10-17 (unmerged), awaiting owner look pick (§2a) |
+| **TS3b** | **Home scene v2.** The owner's review of the TS3 build (§3b, R34–R59): brainstorm → spec → plan, possibly split into several plans. | §3b | [~] requirements logged 2026-10-17; split into six projects, designed one at a time in this order (owner, 2026-10-20) |
+| TS3b.1 | **Layout and inputs.** Smaller collapsible left panel that still works collapsed, right dock for scene actions, the home's facts split from the presentation, only relevant inputs shown, Normal weather, savings as their own group; folds in the black artifact and the lower camera. Laid out with `/impeccable`. | R39, R48, R49, R53, R54, R56, R57, R58, R59, R62 | [~] spec `docs/superpowers/specs/2026-10-20-home-scene-layout-and-inputs-design.md` approved 2026-10-20; plan `docs/superpowers/plans/2026-10-20-home-scene-layout-and-inputs.md` approved 2026-10-20, to be built subagent-driven |
+| TS3b.2 | **Heat through the whole home.** Hand-tuned example figures (5 °F winter gap, attic not warming with insulation), AC or furnace switched on, heat visibly moving through the house in the thermal view. | R41–R45 | [ ] |
+| TS3b.3 | **The home and its view modes.** A more complete house; Normal, Partial open, X-ray, Thermal; raised foundation with steps vs slab, with a smooth switch; rafters no longer clip the roof. | R38, R40, R34 (rafters) | [ ] |
+| TS3b.4 | **Upgrades that follow the home.** Single → double pane windows, cool paint, R-6 silver flex ducts, shingle colour, 3/4/5 ton condensers; worn existing parts so the upgrade reads as one. | R35, R36, R37, R46, R47, R50, R51 | [ ] |
+| TS3b.5 | **Tap and jump.** Tap a part to pick its upgrade; jump into any section of the house. | R52, R55 | [ ] |
+| TS3b.6 | **Better people and props.** Sourcing can run alongside the others; some downloads are the owner's by hand. | R34 (rest) | [ ] |
 | **TS4** | **Meeting integration.** "See inside", full-screen overlay, prefetch, no-WebGL path (foundation spec §5.1, §5.5). | foundation spec | [ ] |
 | **TS5+** | Section kits from the tally (§5), one at a time. | per kit | [ ] |
 
@@ -78,11 +85,11 @@ Every owner answer, with the options not taken, so a requirement can be revisite
 | R5 | **Flat roof** (low-slope, usually no attic to get into). Its story: a reflective cap sheet / reflective torch-down that turns back the sun, and leak repair where old waterproofing failed and the decking rotted. | owner, 2026-10-16 | rigid board over the deck; dense-pack into closed joist bays; waterproofing only | agreed |
 | R6 | **Stay generalized**: the same scene system must later carry roof + insulation + HVAC/ducts, dryscaping (artificial turf), pavers and their layers, and other combinations. | owner, 2026-10-16 | — | agreed |
 | R7 | **Keep a running tally of improvements** across every scene: this tracker (source) plus one row on the roadmap artifact pointing here. | owner, 2026-10-16 | tracker only; web page only | agreed |
-| R8 | **Scene shape: house, then zoom.** Open on the whole home cut open like a dollhouse (residents, sun, rooms, attic); tap the roof and the camera glides into the section where the layers peel and the heat ribbons narrow; back out to the home. | owner, 2026-10-16 | dressed section only (a room slice under the cutaway); whole house only (layers lift off in place) | agreed |
+| R8 | **Scene shape: house, then zoom.** Open on the whole home cut open like a dollhouse (residents, sun, rooms, attic); tap the roof and the camera glides into the section where the layers peel and the heat ribbons narrow; back out to the home. | owner, 2026-10-16 | dressed section only (a room slice under the cutaway); whole house only (layers lift off in place) | changed (R40, R43, R52; §6 2026-10-17) |
 | R9 | **Style: warm stylized.** Soft, rounded, matte, game-like home and residents; faceless or simple faces. Replaces the look-dev material options (clay / true materials / studio). | owner, 2026-10-16 | architectural model (white maquette, mannequins); near-realistic | agreed |
 | R10 | **Residents and the home react to comfort.** Today, summer: residents fan themselves, the AC outside strains (shakes, hot exhaust), the thermostat climbs, the meter spins fast. Tri Pros build: they relax, the AC cycles calmly, the meter slows, the monthly figure drops. Winter: blankets and a roaring heater → cozy. | owner, 2026-10-16 | ambient life only; mostly still | agreed |
-| R11 | **Thermal camera = a whole-scene toggle**: ironbow palette (black → purple → red → orange → yellow → white), a °F scale bar, spot readings (roof, attic, rooms), like an inspector's FLIR screen. | owner, 2026-10-16 | draggable lens (→ T2); both now | agreed |
-| R12 | **Temperatures come from the construction model's heat walk under a "typical day" preset** (e.g. inland SoCal July afternoon, January night); the agent picks **Coastal / Inland**; every reading carries the asterisk popover ("typical day, estimate"). Readings move honestly with insulation, barrier and cool roof. | owner, 2026-10-16 | hand-set per scene; colours only | agreed |
+| R11 | **Thermal camera = a whole-scene toggle**: ironbow palette (black → purple → red → orange → yellow → white), a °F scale bar, spot readings (roof, attic, rooms), like an inspector's FLIR screen. | owner, 2026-10-16 | draggable lens (→ T2); both now | changed (R40, R43, R52; §6 2026-10-17) |
+| R12 | **Temperatures come from the construction model's heat walk under a "typical day" preset** (e.g. inland SoCal July afternoon, January night); the agent picks **Coastal / Inland**; every reading carries the asterisk popover ("typical day, estimate"). Readings move honestly with insulation, barrier and cool roof. | owner, 2026-10-16 | hand-set per scene; colours only | changed (R40, R43, R52; §6 2026-10-17) |
 | R13 | **Rain is a third condition** (Summer / Winter / Rain) **on every roof type.** Today: water finds worn spots, tracks through to rotted decking, a ceiling stain spreads, a drip lands in a bucket. Tri Pros build: water sheds to the gutters; the home stays dry. The water-flow primitive is shared with dryscaping later. | owner, 2026-10-16 | flat roofs only; not now | agreed |
 | R14 | **Metal roofs are not modeled now**; they still draw as the nearest covering and never say "your" (D18 stands for metal). | owner, 2026-10-16 | model standing seam now | agreed (→ T1) |
 | R15 | **Residents are cast from the profile**: household type (single man, single woman, couple, family, relatives) and age group; stylized and faceless so it never reads as a portrait; unknown → a neutral couple; the agent recasts in one tap. | owner, 2026-10-16 | one fixed family; agent picks each time | agreed |
@@ -96,7 +103,7 @@ Every owner answer, with the options not taken, so a requirement can be revisite
 | R23 | **Bursts of life, then rest.** After any change (toggle, tap, zoom) the home comes alive for about 10 s (residents react, AC strains, meter spins, rain falls), then eases to a calm still frame; any touch wakes it. Keeps the iPad cool through a 1–2 h meeting and keeps the foundation's "no frames while idle" rule. | owner, 2026-10-16 | always alive at 30 fps; always alive at 60 fps | agreed |
 | R24 | **A reflective torch-down is an option, not the default.** Standard torch-down is a dark granulated cap sheet; the reflective cap sheet is a choice per job. | owner, 2026-10-16 | always reflective; agent toggles per job | agreed |
 | R25 | **"Cool roof" becomes an add-on on Roof & gutters** (the way Ducts is on HVAC), for **shingles and flat roofs**: on, it installs cool shingles or the reflective cap sheet; off, the standard covering still fixes leaks and rot but earns **no cool-roof energy cut**. The same rule applies in the ROI calculator and the scene, so their figures agree. (Today the ROI's roof cut assumes a cool roof for every roof job while the model installs standard coverings.) | owner, 2026-10-16 | flat roofs only; leave the ROI as is | agreed |
-| R26 | **Day presets drive the readings**: Coastal / Inland × summer afternoon / winter night (starting values 82 / 100 °F and 45 / 38 °F outside; setpoint 76 °F summer, 70 °F winter; to be sourced before release). Readings are roof surface, attic air and **ceiling surface**; room air is not shown (with the AC on it sits near the setpoint). Comfort and the residents' reactions come from the ceiling surface; the AC's strain comes from heat flowing in. | owner, 2026-10-16 (design §4) | — | agreed |
+| R26 | **Day presets drive the readings**: Coastal / Inland × summer afternoon / winter night (starting values 82 / 100 °F and 45 / 38 °F outside; setpoint 76 °F summer, 70 °F winter; to be sourced before release). Readings are roof surface, attic air and **ceiling surface**; room air is not shown (with the AC on it sits near the setpoint). Comfort and the residents' reactions come from the ceiling surface; the AC's strain comes from heat flowing in. | owner, 2026-10-16 (design §4) | — | changed (R40, R43, R52; §6 2026-10-17) |
 | R27 | **The radiant barrier gets a winter reflectance** (placeholder until sourced) and **cools the thermal paint too**, not only the ribbon, so paint and ribbon agree. | owner, 2026-10-16 (design §4) | — | agreed |
 | R28 | **Assemblies carry a mode per condition**: `roof-attic` = heat for Summer / Winter, water for Rain. The water walk goes outside → in and stops at the first intact water-shedding part; if every one is worn, the deck shows rot and the ceiling a stain (the section's drip, the home's bucket). The yard reuses it later. | owner, 2026-10-16 (design §4) | — | agreed |
 | R29 | **The ROI calculator's new "Cool roof" checkbox defaults on**, so every existing ROI figure stays byte-identical (`verify-remodel-roi` proves it). Tile has no cool version. | owner, 2026-10-16 (design §4) | — | agreed |
@@ -104,6 +111,80 @@ Every owner answer, with the options not taken, so a requirement can be revisite
 | R31 | **The household lives outside the construction model**: residents come from the customer's household type and age group as scene inputs. The property profile gains only what the house draws: windows and HVAC components. | owner, 2026-10-16 (design §4) | — | agreed |
 | R32 | **A new covering over spaced boards brings a plywood deck** in the drawing ("New solid decking, needed for the new roof"), whether or not redeck is previewed; shingles and tile cannot be fastened to spaced boards. Whether pricing pairs a redeck is a separate owner input. | Claude ruling in the spec self-review; owner approved with the spec, 2026-10-16 | name it "not drawn" instead | agreed |
 | R33 | **Comfort is the gap between the ceiling surface and the thermostat setting**: a gap of 1.5 °F or more is strained, 1.0 °F or less is comfortable, in either season. It replaces the spec's absolute ceiling cutoffs (86 / 80 °F summer, 62 / 66 °F winter). The model's ceiling estimate for a 1950–1978 R-11 home on an inland summer afternoon is about 80 °F, so the absolute cutoffs would never show a strained home. Checked against the model: R-11 inland summer ≈ 3.6 °F (strained), R-38 + barrier + cool roof ≈ 0.8 °F (comfortable), R-11 inland winter ≈ 1.8 °F (strained). Tuned at the look pick. | Claude ruling while writing the Home scene plan, 2026-10-16 | absolute ceiling cutoffs | open: owner confirms at plan review |
+
+### 3b. Home scene v2: the owner's review of the TS3 build (2026-10-17)
+
+The owner's first look at the built lab page: "looks great as a demo, but needs a lot of work". The list is not exhaustive. Wording below is the owner's; anything marked *(Claude's reading)* is an interpretation for the owner to confirm.
+
+**Models**
+
+| ID | Requirement | Decided | Status |
+|---|---|---|---|
+| R34 | **Better models.** The people don't look good; the house rafters clip through the roof; the HVAC condenser should look like a real condenser. | owner, 2026-10-17 | open |
+| R35 | **Condenser size swaps between 3, 4 and 5 ton systems.** *(Claude's reading: a visible size difference; no tonnage exists in the profile or the model today, so where the size comes from is an owner question.)* | owner, 2026-10-17 | open |
+| R36 | **An upgrade must truly feel like an upgrade: existing parts show wear and tear on the model**, the way the shingles already do. First case: old gutters look the same as new ones today. *(Claude's reading: applies to every part with a worn state, not just gutters.)* | owner, 2026-10-17 | open |
+| R37 | **Ducts: original ducts vs new R-6 flex ducts (reflective, silver).** The `hvac-attic` data today names the new ducts "sealed, insulated" at R-8 (`assemblies/hvac-attic.ts:15`); the owner's figure is R-6. | owner, 2026-10-17 | open |
+
+**Scene corrections**
+
+| ID | Requirement | Decided | Status |
+|---|---|---|---|
+| R38 | **The foundation is drawn the way it is built.** A raised foundation physically lifts the house, with steps up to the front door; a slab sits level on the ground. Switching between them transitions smoothly. | owner, 2026-10-17 | open |
+| R39 | **The camera allows lower angles** (more freedom in the vertical; the orbit stops at `maxPolarAngle` 1.45 today, `home-geometry.ts:175`). | owner, 2026-10-17 | open |
+| R40 | **The main home feels much more complete**, with a **view mode** input: **Normal** (the complete home, the default), **Partial open** (today's half-exposed home that shows the layers), **X-ray**, **Thermal**. Changes R11: the thermal camera becomes one of the view modes, no longer a separate toggle. | owner, 2026-10-17 | open |
+| R41 | **The HVAC can be switched on**: AC in summer, furnace in winter, when the home has them. It shows as an active cooling source in summer and an active heat source in winter. | owner, 2026-10-17 | open |
+| R42 | **Heat flows through the whole home, and it moves.** Today the heat transfer only shows in the small roof cutout, and the thermal image looks static. The idea was for the entire scene to show heat flowing through the home. If that is too complicated, rethink the approach. | owner, 2026-10-17 | open |
+
+**Copy and figures**
+
+| ID | Requirement | Decided | Status |
+|---|---|---|---|
+| R43 | **The figures are an example, not science.** Don't chase scientific resolution (too many variables to ever be accurate). Use the current numbers as the baseline and adjust them by hand. Changes R12 and R26: readings no longer have to come out of the heat walk. | owner, 2026-10-17 | agreed |
+| R44 | **Winter: the house is the heat source.** It radiates heat into the attic; without insulation that heat passes into the attic easily and warms the roof from the inside. Show about **5 °F** of difference where the build shows about 1 °F today (e.g. coastal winter attic 44 → 43 °F). *(Claude's reading: the attic and the roof underside read about 5 °F warmer Today than after the build.)* | owner, 2026-10-17 | agreed (reading to confirm) |
+| R45 | **Summer: adding insulation never shows the attic heating up** (today R-19 reads 142 °F against R-11's 140 °F, inland). Too specific to show. | owner, 2026-10-17 | agreed |
+
+**Trades data**
+
+| ID | Requirement | Decided | Status |
+|---|---|---|---|
+| R46 | **Windows are an upgrade like the others**: single pane → double pane raises efficiency and cuts heat into the home. The profile already records `windowsType` single / double, and `windows-and-doors` already carries a bill cut. | owner, 2026-10-17 | open |
+| R47 | **Exterior paint: Cool Life reflective paint vs regular water-based paint.** The `exterior-wall` data already has standard and cool paint (`assemblies/exterior-wall.ts:21-23`). | owner, 2026-10-17 | open |
+
+**Inputs**
+
+| ID | Requirement | Decided | Status |
+|---|---|---|---|
+| R48 | **Only relevant inputs show.** Any input that does nothing in the current situation is hidden or disabled. Example: on Today, the "Preview the work" inputs change nothing. | owner, 2026-10-17 | open |
+| R49 | **A Normal weather** joins Summer / Winter / Rain and is the default. Owner 2026-10-20: a real, mild average day with gentle heat (Thermal, readings and Today vs build all work, with a smaller difference). | owner, 2026-10-17 | agreed (TS3b.1 spec §6) |
+| R50 | **The upgrades offered follow the home's current state.** A home recorded with single-pane windows can be upgraded to double pane (and a double-pane home is not offered it). | owner, 2026-10-17 | open |
+| R51 | **The shingle colour can be picked.** | owner, 2026-10-17 | open |
+
+**Navigation**
+
+| ID | Requirement | Decided | Status |
+|---|---|---|---|
+| R52 | **Clickable sections around the house**: zoom in and out of different sections and "jump into" them, so the explanation flows. Extends R8 (today only the roof zooms). | owner, 2026-10-17 | open |
+| R53 | **A right dock for common scene actions** (weather, view mode, and the like). | owner, 2026-10-17 | open |
+| R54 | **Two kinds of input, kept apart.** *The home's truth*: set once for the situation (Coastal / Inland, the home profile). *The presentation*: what is shown right now (view mode, weather, the upgrades Tri Pros will do). | owner, 2026-10-17 | open |
+| R55 | **Tap a part to choose its upgrade.** Tapping the roof (or another part) offers the upgrades for it, such as a roof overlay or insulation; picking one does the same as picking it in the inputs. | owner, 2026-10-17 | open |
+| R56 | **Bills and savings move into their own group**, like the home profile: inputs that belong together and relate to the same area of the scene. Probably on the right dock. Owner 2026-10-20: a **Savings** tab in the left panel (layout C), asking for **both bills always**, whatever the weather. | owner, 2026-10-17 | agreed (TS3b.1 spec §4) |
+
+**Bugs**
+
+| ID | Requirement | Decided | Status |
+|---|---|---|---|
+| R57 | **Zoomed out, a black artifact shows behind the home.** | owner, 2026-10-17 | open |
+
+**Layout**
+
+| ID | Requirement | Decided | Status |
+|---|---|---|---|
+| R58 | **The left input panel is smaller**, at least collapsible, and still works collapsed (the scene can still be controlled). | owner, 2026-10-17 | open |
+| R59 | **Inputs are grouped to keep the mental load low** (e.g. Savings, Home profile, Scene), laid out with `/impeccable`, so the scene is easy to explain, navigate and understand. | owner, 2026-10-17 | open |
+| R60 | **Insulation: replace vs top off** are two different upgrades the rep can show and compare up close. | owner, 2026-10-20 | open |
+| R61 | **Paint copy, the owner's words:** regular water-based paint "is inefficient, cracks and fades within 8 years"; Cool Life is "reflective, great energy reduction, lifetime warranty". Claims to check against the Cool Life product terms before release. | owner, 2026-10-20 | open |
+| R62 | **Up close is a screen built from content blocks** (named layers, selling points, charts, tables, paragraphs), so each section's screen can be customized. | owner, 2026-10-20 | agreed (TS3b.1 spec §3.2) |
+| R63 | **New home facts for the mapping:** roof age ("your roof is 25 years old") and paint condition ("your paint needs work"), entered live with the homeowner. | owner, 2026-10-20 (meeting walkthrough) | open (TS3b.4) |
 
 ### 3a. What the original roof cutaway does well (carry-over candidates, owner to confirm)
 
@@ -161,3 +242,6 @@ Owner calls still open from the foundation build (wording of "your", "low" insul
 | 2026-10-16 | Design sections 2–5 approved: R23–R31 and T18 added. Home scene spec written. R32 (a deck under a new covering on spaced boards) added as a Claude ruling for the owner to confirm. |
 | 2026-10-16 | Spec approved; R32 agreed. Home scene plan written (`docs/superpowers/plans/2026-10-16-home-scene.md`). R33 (comfort from the ceiling-to-setpoint gap) replaces the spec §6.4 cutoffs; spec amended to match. |
 | 2026-10-17 | TS3 built on `feat/trade-scenes-foundation` (18 tasks, `5e0a53411..e662633b1`), unmerged; awaiting the owner's look pick and the items in §2a. R33 built as ruled: comfort from the ceiling-to-thermostat gap (strained at 1.5 °F or more, comfortable at 1.0 °F or less, working numbers). What the build changed against the spec: the readings are general (outer surface, cavity air, inner surface) and absent in rain; the kit registry is a three-free list plus a lazy component map, with framing from the home's anchors; GLBs load meshopt-only and never throw (a failed file draws its stand-in); the near roof slope and half the ceiling stay (§2a); the scene credits cool roof only when a cool covering is drawn; without 3D the readings are listed over the weather's still. The kit contract held: a throwaway `hvac-attic` kit at `attic` drew with no home-kit edit (a new kit also needs heading copy, or it borrows the roof's). Not built: pinch-out to go back (§6.7) and the era trim cues (§6.2). Owner ruling: a tile home with a tear-off draws cool white shingles and enables the Cool roof chip, because the tear-off installs a shingle roof. Owner ruling: the ROI calculator credits the 8% cool-roof cut on any roof, the scene only when a cool covering is drawn, so tile re-roofs disagree. Owner ruling, claim risk: every existing home leaks in Rain (covering inferred worn at every era, `infer-existing-conditions.ts:34`), so a recorded post-2014 home shows "What is above your ceiling" with a stain and a bucket. Owner: coastal winter Today reads comfortable for any home built after 1978, so the coastal winter story is invisible. Owner: typing a bill moves Today's meter from the heat share (about 0.55) to 1.0, as the spec mandates. Owner: a tier rule in `eslint.config.js` barring three from `features/trade-scenes/{lib,constants,types}`; a script check guards it today. Matrix findings: an empty "Preview the work" on a kit with no scopes, pins crowding, the peeled ridge vent floating, the home a flat purple box under the thermal camera. |
+| 2026-10-17 | Owner reviewed the TS3 lab page: R34–R59 added (§3b) and TS3b (Home scene v2) added to §2. Changes: R11, since the thermal camera becomes one of four view modes (R40); R12 and R26, since the figures are an example tuned by hand, no longer read off the heat walk (R43); R8, since several sections can be jumped into, not just the roof (R52). R37 changes the new-duct R-value in `hvac-attic` data from R-8 to the owner's R-6. |
+| 2026-10-20 | Owner agreed the TS3b order: six projects (TS3b.1–TS3b.6 in §2), each designed, specced and planned one at a time. TS3b.1 (layout and inputs) first. |
+| 2026-10-20 | TS3b.1 brainstorm (with `/impeccable shape`): controls grouped by topic, not stages; left panel with Home / Upgrades / Savings tabs that collapses to a working rail; right dock for view, weather and (from TS3b.2) AC/heat; up close takes over the left panel as a screen of content blocks. R49 ruled (Normal = a mild day with gentle heat), R56 ruled (Savings tab, both bills always). R60–R63 added from the meeting walkthrough. Spec written. |
