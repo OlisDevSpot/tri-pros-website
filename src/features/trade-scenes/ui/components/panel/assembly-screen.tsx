@@ -1,5 +1,6 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import type { TradeSceneInputs } from '@/features/trade-scenes/types'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 
@@ -11,9 +12,10 @@ import { useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inpu
 
 interface AssemblyScreenProps {
   zoom: AssemblyId
+  headerAction?: ReactNode
 }
 
-export function AssemblyScreen({ zoom }: AssemblyScreenProps) {
+export function AssemblyScreen({ zoom, headerAction }: AssemblyScreenProps) {
   const store = useSceneInputsApi<TradeSceneInputs>()
   const blocks = ASSEMBLY_SCREENS[zoom] ?? []
   return (
@@ -22,7 +24,7 @@ export function AssemblyScreen({ zoom }: AssemblyScreenProps) {
         {/* The next zoom opens closed and unemphasised, wherever this one was left. */}
         <BackToHomeButton onBack={() => store.setState({ zoom: null, peel: 0, emphasizedPart: null })} />
       </div>
-      <PanelHeader />
+      <PanelHeader action={headerAction} />
       <div className="-mx-5 grid min-h-0 content-start gap-4 overflow-y-auto px-5 pb-2">
         {blocks.map(block => <AssemblyScreenBlock key={block.kind} block={block} zoom={zoom} />)}
       </div>

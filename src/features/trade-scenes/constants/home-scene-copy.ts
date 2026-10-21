@@ -64,6 +64,10 @@ export const PANEL_TAB_LABELS = { home: 'Home', upgrades: 'Upgrades', savings: '
 
 export const PANEL_COPY = {
   viewGroup: 'Today or the Tri Pros build',
+  collapse: 'Hide panel',
+  expand: 'Show panel',
+  closeUp: 'Close-up',
+  railLabel: 'Panel',
   workHint: 'Picking work switches to the Tri Pros build.',
   coolRoofHint: 'Preview a shingle or flat roof to add a cool roof.',
   // The home still shows a weather the zoomed kit cannot draw, so the panel says why the close-up has no flow.
