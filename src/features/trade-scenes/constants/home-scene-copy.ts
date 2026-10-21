@@ -144,7 +144,7 @@ export const SAVINGS_COPY = {
   billSuffix: '/mo',
   savingsOnBuild: 'Savings show with the Tri Pros build.',
   showBuild: 'Show the Tri Pros build',
-  nothingLanded: 'Pick work on the Upgrades tab to see what it saves.',
+  nothingLanded: 'Pick work under Upgrades to see what it saves.',
   // A trade with no cut in this bill shows no figure rather than $0.
   noCut: (category: SavingsCategory) => `None of the previewed work cuts the ${BILL_CATEGORY_LABELS[category].toLowerCase()} bill.`,
   cutGroup: (category: SavingsCategory) => `${BILL_CATEGORY_LABELS[category]} cut`,

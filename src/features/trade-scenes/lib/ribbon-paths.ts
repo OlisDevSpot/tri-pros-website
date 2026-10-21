@@ -141,8 +141,9 @@ export function heatRibbonPaths(form: HomeRoofForm, parts: readonly ResolvedPart
   const room: RibbonPoint = [first.inner[0], first.inner[1] - KIT_FLOW.room, first.inner[2]]
 
   const main: RibbonPath = { points: [], widths: [] }
-  // The flow arrives whole; the source-side surface's reflection is the first share it loses.
-  push(main, season === 'summer' ? sky : room, 1)
+  // What reaches the surface is what the walk carries on in plus what the surface sends back, so a mild day arrives thin rather than
+  // full width and collapsing at the roof.
+  push(main, season === 'summer' ? sky : room, (heat.boundaries[0] ?? 0) + heat.reflected)
   for (const span of flowOrder) {
     const index = boundaryIndex(span.partId)
     const entry = season === 'summer' ? span.outer : span.inner

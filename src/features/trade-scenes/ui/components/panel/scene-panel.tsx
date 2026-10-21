@@ -1,6 +1,8 @@
 'use client'
 
-import type { TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { PanelTab, TradeSceneInputs } from '@/features/trade-scenes/types'
+
+import { useState } from 'react'
 
 import { AssemblyScreen } from '@/features/trade-scenes/ui/components/panel/assembly-screen'
 import { PanelCollapseButton } from '@/features/trade-scenes/ui/components/panel/panel-collapse-button'
@@ -11,6 +13,8 @@ import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-
 
 export function ScenePanel() {
   const zoom = useSceneInputs((state: TradeSceneInputs) => state.zoom)
+  // Held here, not in the tabs, because the tabs unmount while zoomed and the rep comes back to the tab they left.
+  const [tab, setTab] = useState<PanelTab>('home')
   const collapse = <PanelCollapseButton direction="collapse" />
   return (
     <>
@@ -23,7 +27,7 @@ export function ScenePanel() {
           : (
               <>
                 <PanelHeader action={collapse} />
-                <PanelTabs />
+                <PanelTabs tab={tab} onTabChange={setTab} />
               </>
             )}
       </div>

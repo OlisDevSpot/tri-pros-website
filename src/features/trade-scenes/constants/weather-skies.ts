@@ -1,8 +1,8 @@
 import type { WeatherSky } from '@/features/trade-scenes/types'
 import type { Weather } from '@/shared/modules/construction/core/types'
 
-// Each weather is a time of day as much as a sky: normal is a soft clear afternoon, summer is the hard afternoon sun, winter a cold blue evening with the
-// rooms lit warm, rain a flat overcast that wets the yard.
+// Each weather is a time of day as much as a sky: normal is a soft clear afternoon, summer is the hard afternoon sun,
+// winter a cold blue evening with the rooms lit warm, rain a flat overcast that wets the yard.
 export const WEATHER_SKIES = {
   // A clear, soft day, short of summer's peak glare: a cleaner blue sky and a cool horizon where summer's is a warm haze.
   // Tuned by eye against summer's still.

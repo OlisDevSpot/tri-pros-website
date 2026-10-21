@@ -31,5 +31,5 @@ export function relativeHeatFlow(assembly: Assembly, parts: ResolvedPart[], weat
   const { faces } = thermalWalk(assembly, parts, weather, climate)
   const temperatures: FlowProfile['parts'] = Object.fromEntries(Object.entries(faces).map(([id, face]) => [id, { inner: onThermalScale(face.inner), outer: onThermalScale(face.outer) }]))
 
-  return { boundaries: boundaries.map(boundary => boundary * flow), parts: temperatures, reflected }
+  return { boundaries: boundaries.map(boundary => boundary * flow), parts: temperatures, reflected: reflected * flow }
 }

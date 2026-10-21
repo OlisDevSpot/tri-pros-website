@@ -30,7 +30,7 @@ import { scopePreviewPatch } from '@/features/trade-scenes/lib/scope-preview-pat
 import { viewModeOf } from '@/features/trade-scenes/lib/view-mode-of'
 import { yearBuiltRanges } from '@/shared/constants/enums/customers'
 import { ROOF_ATTIC } from '@/shared/modules/construction/core/constants/assemblies/roof-attic'
-import { CLIMATE_PRESETS, CLIMATES } from '@/shared/modules/construction/core/constants/climate-presets'
+import { CLIMATE_PRESETS, CLIMATES, HEAT_WEATHER_PROFILES } from '@/shared/modules/construction/core/constants/climate-presets'
 import { insulationLevels, roofTypes } from '@/shared/modules/construction/core/constants/enums'
 import { SCOPE_INSTALLS } from '@/shared/modules/construction/core/constants/scope-installs'
 import { inferRoofAtticExistingConditions } from '@/shared/modules/construction/core/lib/assemblies/roof-attic/infer-existing-conditions'
@@ -388,6 +388,21 @@ for (const [label, property, roofScope] of [['gable', shingleR11, TEAR_OFF], ['f
   assert.equal(heatEnd('winter', 'existing', [], []).reflected, null, `${label}: no barrier arc today`)
   const coolSummer = kitFlows('summer', 'proposed', build, ['cool-roof'])
   assert.equal(heatEnd('summer', 'proposed', build, ['cool-roof']).reflected?.widths[0], coolSummer.target.heat?.reflected, `${label}: the summer bounce is the covering's reflected share`)
+
+  // Summer and winter run at full flow, so the main ribbon arrives at 1; Normal arrives at its flow share of that, continuous with what the walk carries.
+  for (const [firstLabel, view, scopeIds, addOns] of [['today', 'existing', [], []], ['build with cool roof', 'proposed', build, ['cool-roof']]] as const) {
+    const summerPaths = heatEnd('summer', view, [...scopeIds], [...addOns])
+    const winterPaths = heatEnd('winter', view, [...scopeIds], [...addOns])
+    const { target: normalTarget, form: normalForm, peel: normalPeel } = kitFlows('normal', view, [...scopeIds], [...addOns])
+    assert.ok(normalTarget.heat, `${label} normal ${firstLabel}: heat`)
+    const normalPaths = heatRibbonPaths(normalForm, normalTarget.parts, normalTarget.heat, seasonOf('normal')!, normalPeel)
+    assert.ok(normalPaths, `${label} normal ${firstLabel}: heat paths`)
+    assert.equal(summerPaths.main.widths[0], 1, `${label} summer ${firstLabel}: the ribbon still arrives whole`)
+    assert.equal(winterPaths.main.widths[0], 1, `${label} winter ${firstLabel}: the ribbon still arrives whole`)
+    assert.ok(Math.abs(normalPaths.main.widths[0] - summerPaths.main.widths[0] * HEAT_WEATHER_PROFILES.normal.flow) < 1e-9, `${label} normal ${firstLabel}: the first ribbon width is the flow share of summer's`)
+    const first = normalPaths.main.widths[0]
+    assert.ok(Math.abs(first - (normalTarget.heat.boundaries[0] + normalTarget.heat.reflected)) < 1e-9, `${label} normal ${firstLabel}: what arrives is what the walk carries plus what it sends back`)
+  }
 
   const rain = (view: 'existing' | 'proposed', scopeIds: string[]) => {
     const { target, form, peel } = kitFlows('rain', view, scopeIds, [])

@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs'
 import { yearBuiltRanges } from '@/shared/constants/enums/customers'
 import { ASSEMBLIES } from '@/shared/modules/construction/core/constants/assemblies'
 import { ASSEMBLY_IDS } from '@/shared/modules/construction/core/constants/assembly-ids'
-import { CLIMATE_PRESETS, CLIMATES, THERMAL_SCALE_F } from '@/shared/modules/construction/core/constants/climate-presets'
+import { CLIMATE_PRESETS, CLIMATES, HEAT_WEATHER_PROFILES, THERMAL_SCALE_F } from '@/shared/modules/construction/core/constants/climate-presets'
 import { insulationLevels, roofTypes } from '@/shared/modules/construction/core/constants/enums'
 import { SCOPE_INSTALLS } from '@/shared/modules/construction/core/constants/scope-installs'
 import { tradeSlugs } from '@/shared/modules/construction/core/constants/trade-slugs'
@@ -516,7 +516,8 @@ const summerFlow = relativeHeatFlow(roofAttic, before, 'summer', 'inland')
 normalFlow.boundaries.forEach((boundary, index) => {
   assert.ok(Math.abs(boundary - summerFlow.boundaries[index] * NORMAL_FLOW_SHARE) < 1e-9, `normal: ribbon ${index} carries the flow share`)
 })
-assert.equal(normalFlow.reflected, summerFlow.reflected, 'normal: the reflected share stays raw')
+assert.ok(Math.abs(normalFlow.reflected - summerFlow.reflected * NORMAL_FLOW_SHARE) < 1e-9, 'normal: the reflected share carries the flow share')
+assert.equal(NORMAL_FLOW_SHARE, HEAT_WEATHER_PROFILES.normal.flow, 'normal: the flow share pinned here is the profile\'s')
 assert.equal(seasonOf('normal'), 'summer')
 assert.equal(seasonOf('summer'), 'summer')
 assert.equal(seasonOf('winter'), 'winter')

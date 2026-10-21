@@ -2,8 +2,6 @@
 
 import type { PanelTab } from '@/features/trade-scenes/types'
 
-import { useState } from 'react'
-
 import { PANEL_TAB_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { PANEL_SCROLL_CLASS } from '@/features/trade-scenes/constants/panel-layout'
 import { PANEL_TABS } from '@/features/trade-scenes/constants/panel-tabs'
@@ -13,16 +11,19 @@ import { SavingsTab } from '@/features/trade-scenes/ui/components/panel/savings-
 import { UpgradesTab } from '@/features/trade-scenes/ui/components/panel/upgrades-tab'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/components/ui/tabs'
 
-export function PanelTabs() {
-  const [tab, setTab] = useState<PanelTab>('home')
+interface PanelTabsProps {
+  tab: PanelTab
+  onTabChange: (tab: PanelTab) => void
+}
 
+export function PanelTabs({ tab, onTabChange }: PanelTabsProps) {
   return (
     <Tabs
       value={tab}
       onValueChange={(next) => {
         const picked = PANEL_TABS.find(option => option === next)
         if (picked !== undefined) {
-          setTab(picked)
+          onTabChange(picked)
         }
       }}
       // Holds a floor of height, so whatever sits above it in the panel shrinks and scrolls before the tabs do. Beside the

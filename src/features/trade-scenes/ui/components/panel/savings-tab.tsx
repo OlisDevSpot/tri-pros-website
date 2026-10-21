@@ -13,8 +13,9 @@ import { SavingsFigure } from '@/features/trade-scenes/ui/components/panel/savin
 import { SavingsOnBuild } from '@/features/trade-scenes/ui/components/panel/savings-on-build'
 import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-context'
 
-// The panel's one reader of the resolved savings. Each bill is a group of its own (the bill, then what the work cuts from
-// it), and the sum sits under a rule so it reads as the total of what is above it.
+// Reads the resolved savings for the panel's tab and the rail's pop-out alike; it holds no state, so the two never disagree.
+// Each bill is a group of its own (the bill, then what the work cuts from it), and the sum sits under a rule so it reads as
+// the total of what is above it.
 export function SavingsTab() {
   const targets = useSceneTargets()
   const view = useSceneInputs((state: TradeSceneInputs) => state.view)

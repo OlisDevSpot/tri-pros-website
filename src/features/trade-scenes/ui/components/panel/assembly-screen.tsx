@@ -30,7 +30,11 @@ export function AssemblyScreen({ zoom, headerAction }: AssemblyScreenProps) {
       </div>
       <PanelHeader />
       <div className={cn(PANEL_SCROLL_CLASS, '-mt-3 grid content-start gap-6')}>
-        {blocks.map(block => <AssemblyScreenBlock key={block.kind} block={block} zoom={zoom} />)}
+        {/* An assembly's blocks are a fixed ordered list, so position identifies one even when a later screen repeats a kind. */}
+        {blocks.map((block, index) => (
+          // eslint-disable-next-line react/no-array-index-key
+          <AssemblyScreenBlock key={index} block={block} zoom={zoom} />
+        ))}
       </div>
     </div>
   )
