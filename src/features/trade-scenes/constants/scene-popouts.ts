@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 
 // Over a bright sky the glass's see-through fill washes out the labels on it, so a pop-out over the scene paints the
-// overlay rung solid, as the glass itself does for viewers who ask for less transparency.
+// overlay rung solid.
 export const SCENE_POPOUT_SURFACE = {
   backgroundColor: 'var(--popover)',
   backdropFilter: 'none',

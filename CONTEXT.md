@@ -137,7 +137,7 @@ Meeting-flow step 1 (Who We Are) is a presentation, and Program will be too. Por
 - **Rail** — the scene panel folded to a strip of icon buttons; each opens its tab, or up close the assembly screen, as a pop-out over the scene's edge, so every input stays reachable. Remembered for the session (`PanelRail`). _Avoid_: sidebar, collapsed panel.
 - **Dock** — the strip of large buttons at the scene's right edge for the switches flipped all the time: View and Weather, each opening a small pop-out (`SceneDock`). _Avoid_: toolbar, controls.
 - **View mode** — how the scene draws the home, picked in the dock's View: `partial-open` (the cutaway, the default) or `thermal` (the thermal camera) (`ViewMode`). Not Today / Tri Pros build, which is the `view` input (`existing | proposed`). _Avoid_: view (that input), layer.
-- **Assembly screen** — what the scene panel shows up close: a column of blocks defined per assembly, today `parts` (the numbered list matching the pins; on screen "Layers") and `peel` (the peel slider) (`AssemblyScreen`, `ASSEMBLY_SCREENS`). _Avoid_: section screen, zoomed panel.
+- **Assembly screen** — what the scene panel shows up close: a column of blocks defined per assembly, today `parts` (the numbered list of parts matching the pins) and `peel` (the peel slider) (`AssemblyScreen`, `ASSEMBLY_SCREENS`). _Avoid_: section screen, zoomed panel.
 
 ## Project story terms
 
