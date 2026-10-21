@@ -130,8 +130,8 @@ export const SAVINGS_COPY = {
   billLabel: (category: SavingsCategory) => `${BILL_CATEGORY_LABELS[category]} bill`,
   billHint: 'Monthly average. Kept on this screen only.',
   billSuffix: '/mo',
-  // Rain moves no energy bill, so the weather offers no bill field at all.
-  noBill: 'Rain moves no energy bill. Switch to summer or winter to estimate one.',
+  savingsOnBuild: 'Savings show with the Tri Pros build.',
+  showBuild: 'Show the Tri Pros build',
   nothingLanded: 'Preview the work above to see what it saves.',
   // A trade with no cut in this bill shows no figure rather than $0.
   noCut: (category: SavingsCategory) => `None of the previewed work cuts the ${BILL_CATEGORY_LABELS[category].toLowerCase()} bill.`,

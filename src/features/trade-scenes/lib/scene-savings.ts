@@ -1,11 +1,11 @@
-import type { SceneSavings, TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { SavingsCategory, SceneSavings, TradeSceneInputs } from '@/features/trade-scenes/types'
 import type { Resolved } from '@/shared/lib/resolve-overridable'
 import type { BillCutAddOnId } from '@/shared/modules/construction/core/constants/bill-cut-add-ons'
 import type { TradeSlug } from '@/shared/modules/construction/core/constants/trade-slugs'
 import type { TradeBillCuts } from '@/shared/modules/construction/core/schemas/bill-cuts'
-import type { Assembly, ResolvedPart, ScopeInstall, Weather } from '@/shared/modules/construction/core/types'
+import type { Assembly, BillCut, ResolvedPart, ScopeInstall } from '@/shared/modules/construction/core/types'
 
-import { SAVINGS_CATEGORY_BY_WEATHER } from '@/features/trade-scenes/constants/savings-categories'
+import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-categories'
 import { resolveOverridable } from '@/shared/lib/resolve-overridable'
 import { REPAIRS_PER_YEAR } from '@/shared/modules/construction/core/constants/repairs-per-year'
 import { SCOPE_INSTALLS } from '@/shared/modules/construction/core/constants/scope-installs'
@@ -16,7 +16,6 @@ interface SceneSavingsInput {
   resolved: readonly { assembly: Assembly, parts: readonly ResolvedPart[] }[]
   proposedScopeIds: readonly string[]
   addOns: readonly BillCutAddOnId[]
-  weather: Weather
   bills: TradeSceneInputs['bills']
   repairsOverrides: TradeSceneInputs['repairsOverrides']
 }
@@ -54,14 +53,16 @@ function landed({ resolved, proposedScopeIds, addOns }: SceneSavingsInput, insta
 // The same combineCuts and cutFor the ROI calculator runs, so a figure shown in the scene matches the calculator's for the same picks.
 export function sceneSavings(input: SceneSavingsInput, cuts: TradeBillCuts, installs: Partial<Record<string, ScopeInstall>> = SCOPE_INSTALLS): SceneSavings {
   const { trades, addOns } = landed(input, installs)
-  const category = SAVINGS_CATEGORY_BY_WEATHER[input.weather]
-  let cut: SceneSavings['cut'] = null
-  if (category !== null) {
+  // With nothing landed (always so in the existing view) a typed cut has nothing to apply to, so today's figures stay whole.
+  const cutOf = (category: SavingsCategory): BillCut => {
     const bill = input.bills[category]
+    if (trades.length === 0) {
+      return cutFor({ ...bill, cut: { mode: 'trades', value: null } }, [], 0)
+    }
     const { parts, combined } = combineCuts({ trades, addOns }, category, cuts)
-    // With nothing landed (always so in the existing view) a typed cut has nothing to apply to, so today's figures stay whole.
-    cut = trades.length === 0 ? cutFor({ ...bill, cut: { mode: 'trades', value: null } }, [], 0) : cutFor(bill, parts, combined)
+    return cutFor(bill, parts, combined)
   }
+  const cutsByCategory = Object.fromEntries(SAVINGS_CATEGORIES.map(category => [category, cutOf(category)])) as SceneSavings['cuts']
 
   const workingRepairs: Partial<Record<TradeSlug, number>> = REPAIRS_PER_YEAR
   const repairsByTrade: Partial<Record<TradeSlug, Resolved>> = {}
@@ -72,5 +73,5 @@ export function sceneSavings(input: SceneSavingsInput, cuts: TradeBillCuts, inst
     repairsPerYear += repairs.value
   }
 
-  return { category, cut, repairsMonthly: Math.round(repairsPerYear / 12), repairsByTrade }
+  return { cuts: cutsByCategory, repairsMonthly: Math.round(repairsPerYear / 12), repairsByTrade }
 }

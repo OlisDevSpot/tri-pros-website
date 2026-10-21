@@ -1,6 +1,6 @@
 import type { RemodelRoiFormValues } from '@/features/calculators/remodel-roi-calculator/schemas/form'
 import type { AssemblyKit } from '@/features/trade-scenes/constants/assembly-kits'
-import type { TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { SceneSavings, TradeSceneInputs } from '@/features/trade-scenes/types'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { BillCutAddOnId } from '@/shared/modules/construction/core/constants/bill-cut-add-ons'
 import type { PropertyProfile, Weather } from '@/shared/modules/construction/core/types'
@@ -17,11 +17,13 @@ import * as HOME_SCENE_COPY from '@/features/trade-scenes/constants/home-scene-c
 import { ANCHOR_PIN_LABELS, ASSEMBLY_HEADINGS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
 import { KIT_FLOW } from '@/features/trade-scenes/constants/roof-attic-flows'
+import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-categories'
 import { SCENE_WEATHERS } from '@/features/trade-scenes/constants/scene-controls'
 import { castResidents } from '@/features/trade-scenes/lib/cast-residents'
 import { comfortFromReadings } from '@/features/trade-scenes/lib/comfort-from-readings'
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { resolveScene } from '@/features/trade-scenes/lib/resolve-scene'
+import { savingsFigures } from '@/features/trade-scenes/lib/savings-figures'
 import { heatRibbonPaths, rainRibbonPath } from '@/features/trade-scenes/lib/ribbon-paths'
 import { yearBuiltRanges } from '@/shared/constants/enums/customers'
 import { ROOF_ATTIC } from '@/shared/modules/construction/core/constants/assemblies/roof-attic'
@@ -76,7 +78,7 @@ assert.equal(unknown.heading.title, 'What is above a typical ceiling')
 assert.equal(unknown.heading.eyebrow, 'Roof & attic, x-rayed')
 assert.equal(unknown.residents.length, 2, 'an all-null input casts two residents')
 assert.ok(unknown.residents.every(resident => resident.role === 'adult' && resident.age === 'middle'), 'a neutral couple')
-assert.equal(unknown.savings.cut?.bill, 0, 'no bill typed')
+assert.equal(unknown.savings.cuts.electric.bill, 0, 'no bill typed')
 assert.equal(unknown.meterSpeed, unknown.equipmentLoad, 'with no bill typed, the meter follows the heat flow')
 
 // Criterion 1: readings, paint and savings all come from the one set of resolved parts.
@@ -114,6 +116,25 @@ function checkOneScene({ label, property, existing, weather, climate, view, addO
   assert.equal(target.form, existing.form, `${label}: form`)
   assert.equal(target.basis, existing.basis, `${label}: basis`)
 
+  // A scope counts toward savings only when one of its installs lands in the resolved parts, an add-on only when its swap is drawn.
+  const installed = (id: string) => parts.find(part => part.id === id && part.condition === 'installed')
+  const landedScopes = scopeIds.flatMap(scopeId => SCOPE_INSTALLS[scopeId]!.installs.some(install => installed(install.part)) ? [SCOPE_INSTALLS[scopeId]!] : [])
+  const trades = ROOF_ATTIC.trades.filter(trade => landedScopes.some(entry => entry.trade === trade))
+  const drawnAddOns = addOns.filter(addOn => landedScopes.some(entry => entry.installs.some((install) => {
+    const swap = install.swapsWith?.[addOn]
+    return swap !== undefined && installed(install.part)?.material === swap
+  })))
+  // Bills are facts: the weather never hides one.
+  for (const category of SAVINGS_CATEGORIES) {
+    const combined = combineCuts({ trades, addOns: drawnAddOns }, category, cuts)
+    const cut = trades.length === 0 ? cutFor(BILLS[category], [], 0) : cutFor(BILLS[category], combined.parts, combined.combined)
+    assert.deepEqual(scene.savings.cuts[category], cut, `${label}: ${category} cut`)
+  }
+  // Cool shingles are drawn only by a tear-off on a pitched home, and cut only the electric bill.
+  const coolDrawn = existing.form === 'pitched' && view === 'proposed' && scopeIds.includes(TEAR_OFF) && addOns.includes('cool-roof')
+  assert.equal(scene.savings.cuts.electric.parts.some(part => part.source === 'cool-roof'), coolDrawn, `${label}: cool-roof cut only with a drawn cool covering`)
+  assert.ok(!scene.savings.cuts.gas.parts.some(part => part.source === 'cool-roof'), `${label}: cool roof never cuts gas`)
+  assert.equal(scene.meterSpeed, weather === 'rain' ? 0 : scene.savings.cuts.electric.after / scene.savings.cuts.electric.bill, `${label}: the meter follows the typed electric bill`)
   if (weather === 'rain') {
     assert.equal(target.mode, 'water', `${label}: mode`)
     assert.deepEqual(target.water, relativeWaterFlow(parts, 'rain'), `${label}: water`)
@@ -123,8 +144,6 @@ function checkOneScene({ label, property, existing, weather, climate, view, addO
     assert.equal(scene.comfort, null, `${label}: no comfort in rain`)
     assert.equal(scene.equipmentLoad, 0, `${label}: equipment rests in rain`)
     assert.equal(scene.meterSpeed, 0, `${label}: meter rests in rain`)
-    assert.equal(scene.savings.category, null, `${label}: no bill category in rain`)
-    assert.equal(scene.savings.cut, null, `${label}: no cut in rain`)
     return
   }
 
@@ -139,35 +158,18 @@ function checkOneScene({ label, property, existing, weather, climate, view, addO
   assert.equal(scene.comfort, comfortFromReadings(walk.readings, CLIMATE_PRESETS[climate][weather].setpoint), `${label}: comfort`)
   assert.equal(scene.equipmentLoad, heat.boundaries.at(-1), `${label}: equipment load`)
 
-  // A scope counts toward savings only when one of its installs lands in the resolved parts, an add-on only when its swap is drawn.
-  const installed = (id: string) => parts.find(part => part.id === id && part.condition === 'installed')
-  const landedScopes = scopeIds.flatMap(scopeId => SCOPE_INSTALLS[scopeId]!.installs.some(install => installed(install.part)) ? [SCOPE_INSTALLS[scopeId]!] : [])
-  const trades = ROOF_ATTIC.trades.filter(trade => landedScopes.some(entry => entry.trade === trade))
-  const drawnAddOns = addOns.filter(addOn => landedScopes.some(entry => entry.installs.some((install) => {
-    const swap = install.swapsWith?.[addOn]
-    return swap !== undefined && installed(install.part)?.material === swap
-  })))
-  const category = weather === 'winter' ? 'gas' : 'electric'
-  const combined = combineCuts({ trades, addOns: drawnAddOns }, category, cuts)
-  const cut = trades.length === 0 ? cutFor(BILLS[category], [], 0) : cutFor(BILLS[category], combined.parts, combined.combined)
-  // Cool shingles are drawn only by a tear-off on a pitched home, and cut only the summer electric bill.
-  const coolDrawn = existing.form === 'pitched' && view === 'proposed' && scopeIds.includes(TEAR_OFF) && addOns.includes('cool-roof')
-  assert.equal(scene.savings.cut?.parts.some(part => part.source === 'cool-roof'), coolDrawn && category === 'electric', `${label}: cool-roof cut only with a drawn cool covering`)
-  assert.equal(scene.savings.category, category, `${label}: category`)
-  assert.deepEqual(scene.savings.cut, cut, `${label}: savings cut`)
-  assert.equal(scene.meterSpeed, cut.after / cut.bill, `${label}: the meter follows the typed bill`)
   if (view === 'existing') {
-    assert.deepEqual(scene.savings.cut?.parts, [], `${label}: today saves nothing`)
+    assert.deepEqual(scene.savings.cuts.electric.parts, [], `${label}: today saves nothing`)
     assert.equal(scene.meterSpeed, 1, `${label}: today the meter runs the whole bill`)
   }
 }
 
 // The pinned savings: a pitched re-roof with cool shingles in summer cuts the attic and the cool roof; a torch-down on a pitched home lands nothing.
 const coolSummer = resolveScene(inputs({ property: profile({ yearBuilt: '1950-1978', roofType: 'shingle', insulationLevel: 'low' }), view: 'proposed', proposedScopeIds: FULL_BUILD, addOns: ['cool-roof'], bills: BILLS }), cuts)
-assert.deepEqual(coolSummer.savings.cut?.parts.map(part => part.source), ['attic-and-basement', 'cool-roof'])
+assert.deepEqual(coolSummer.savings.cuts.electric.parts.map(part => part.source), ['attic-and-basement', 'cool-roof'])
 const torchDownOnPitched = resolveScene(inputs({ property: profile({ roofType: 'shingle' }), view: 'proposed', proposedScopeIds: [TORCH_DOWN], addOns: ['cool-roof'], bills: BILLS }), cuts)
 assert.equal(roofAttic(torchDownOnPitched).parts.find(part => part.id === 'covering')?.condition, 'worn', 'a membrane cannot go on a pitched roof')
-assert.deepEqual(torchDownOnPitched.savings.cut?.parts, [], 'so the roof trade saves nothing')
+assert.deepEqual(torchDownOnPitched.savings.cuts.electric.parts, [], 'so the roof trade saves nothing')
 assert.deepEqual(torchDownOnPitched.savings.repairsByTrade, {}, 'and has no repairs to avoid')
 
 // The cool roof counts only when its covering is drawn: these land roof work but leave the covering as it is.
@@ -180,18 +182,18 @@ const noCoolCovering: [string, PropertyProfile['roofType'], string[]][] = [
 for (const [name, roofType, proposedScopeIds] of noCoolCovering) {
   const scene = resolveScene(inputs({ property: profile({ roofType }), view: 'proposed', proposedScopeIds, addOns: ['cool-roof'], bills: BILLS }), cuts)
   assert.ok(scene.savings.repairsByTrade['roof-and-gutters'], `${name}: the roof trade lands`)
-  assert.ok(!scene.savings.cut?.parts.some(part => part.source === 'cool-roof'), `${name}: no cool-roof part without a cool covering`)
+  assert.ok(!scene.savings.cuts.electric.parts.some(part => part.source === 'cool-roof'), `${name}: no cool-roof part without a cool covering`)
 }
 const coolTearOff = resolveScene(inputs({ property: profile({ roofType: 'shingle' }), view: 'proposed', proposedScopeIds: [TEAR_OFF], addOns: ['cool-roof'], bills: BILLS }), cuts)
-assert.deepEqual(coolTearOff.savings.cut?.parts, [{ source: 'cool-roof', percent: 8 }], 'a shingle tear-off draws cool shingles, so the cool roof counts')
+assert.deepEqual(coolTearOff.savings.cuts.electric.parts, [{ source: 'cool-roof', percent: 8 }], 'a shingle tear-off draws cool shingles, so the cool roof counts')
 
 // A typed cut applies to the proposed build, never to today's figures.
 const typedBills: TradeSceneInputs['bills'] = { ...BILLS, electric: { now: 300, cut: { mode: 'percent', value: 30 } } }
 const typedToday = resolveScene(inputs({ property: profile({ roofType: 'shingle' }), view: 'existing', proposedScopeIds: [TEAR_OFF], bills: typedBills }), cuts)
-assert.equal(typedToday.savings.cut?.after, typedToday.savings.cut?.bill, 'today keeps the whole bill')
+assert.equal(typedToday.savings.cuts.electric.after, typedToday.savings.cuts.electric.bill, 'today keeps the whole bill')
 assert.equal(typedToday.meterSpeed, 1, 'today the meter runs the whole bill')
 const typedProposed = resolveScene(inputs({ property: profile({ roofType: 'shingle' }), view: 'proposed', proposedScopeIds: [TEAR_OFF], bills: typedBills }), cuts)
-assert.equal(typedProposed.savings.cut?.after, 210, 'the proposed build honours the typed cut, as the ROI calculator does')
+assert.equal(typedProposed.savings.cuts.electric.after, 210, 'the proposed build honours the typed cut, as the ROI calculator does')
 assert.equal(typedProposed.meterSpeed, 0.7)
 
 // Repairs: every trade with a landed scope, working number unless overridden, monthly in whole dollars.
@@ -202,6 +204,20 @@ const overridden = resolveScene(inputs({ view: 'proposed', proposedScopeIds: [TE
 assert.deepEqual(overridden.repairsByTrade, { 'roof-and-gutters': { value: 600, source: 'input' } })
 assert.equal(overridden.repairsMonthly, 50)
 assert.equal(resolveScene(inputs({ view: 'proposed', proposedScopeIds: [TEAR_OFF], weather: 'rain' }), cuts).savings.repairsMonthly, 33, 'repairs do not depend on the weather')
+
+// Savings figures: a bill with no cut, or no typed bill, shows nothing rather than $0.
+const billCut = (bill: number, after: number): SceneSavings['cuts']['electric'] => ({ bill, parts: [], combined: bill === 0 ? 0 : 1 - after / bill, after, typed: false })
+const landedRepairs: SceneSavings['repairsByTrade'] = { 'roof-and-gutters': { value: 400, source: 'working' } }
+const oneBill = savingsFigures({ cuts: { electric: billCut(300, 210), gas: billCut(0, 0) }, repairsMonthly: 33, repairsByTrade: landedRepairs })
+assert.deepEqual(oneBill, { bills: { electric: 90, gas: null }, repairs: 33, total: 123 }, 'one bill typed, the other empty')
+const electricOnly = savingsFigures({ cuts: { electric: billCut(300, 210), gas: billCut(0, 0) }, repairsMonthly: 0, repairsByTrade: landedRepairs })
+assert.equal(electricOnly.total, null, 'a single figure has nothing to total')
+const nothingLanded = savingsFigures({ cuts: { electric: billCut(300, 300), gas: billCut(120, 120) }, repairsMonthly: 0, repairsByTrade: {} })
+assert.deepEqual(nothingLanded, { bills: { electric: null, gas: null }, repairs: null, total: null }, 'nothing landed')
+const noGasCut = savingsFigures({ cuts: { electric: billCut(300, 210), gas: billCut(120, 120) }, repairsMonthly: 33, repairsByTrade: landedRepairs })
+assert.equal(noGasCut.bills.gas, null, 'a gas bill with no cut shows no figure')
+const bothBills = savingsFigures({ cuts: { electric: billCut(300, 210), gas: billCut(120, 100) }, repairsMonthly: 33, repairsByTrade: landedRepairs })
+assert.equal(bothBills.total, 90 + 20 + 33, 'together sums the shown figures')
 
 // Criterion 3: the dollars the scene shows a homeowner equal the Remodel ROI calculator's for the same bill and picks.
 const roiConfig = resolveRemodelRoiConfig()
@@ -222,12 +238,11 @@ for (const { name, category, weather, scopeIds, addOns, picks } of roiCases) {
     const bill = { now, cut }
     const scene = resolveScene(inputs({ property: profile({ roofType: 'shingle' }), view: 'proposed', weather, proposedScopeIds: scopeIds, addOns, bills: { ...BILLS, [category]: bill } }), cuts).savings
     const roi = roiCut(category, bill, picks)
-    assert.equal(scene.category, category, `${name}: category`)
-    assert.ok(scene.cut, `${name}: a cut`)
+    const sceneCut = scene.cuts[category]
     assert.ok(roi.combined > 0, `${name} (${cut.mode}): the ROI cuts this bill, so the match is not vacuous`)
-    assert.equal(scene.cut.combined, roi.combined, `${name} (${cut.mode}): combined equals the ROI's`)
-    assert.equal(scene.cut.after, roi.after, `${name} (${cut.mode}): after equals the ROI's`)
-    assert.deepEqual(scene.cut.parts, roi.parts, `${name} (${cut.mode}): the same parts`)
+    assert.equal(sceneCut.combined, roi.combined, `${name} (${cut.mode}): combined equals the ROI's`)
+    assert.equal(sceneCut.after, roi.after, `${name} (${cut.mode}): after equals the ROI's`)
+    assert.deepEqual(sceneCut.parts, roi.parts, `${name} (${cut.mode}): the same parts`)
   }
 }
 
@@ -272,7 +287,7 @@ console.log(`  comfort gaps: today ${(strained.readings!.innerSurface - 76).toFi
 // Rain: worn layers let water through today; a re-roof stops it.
 const rainToday = resolveScene(inputs({ property: shingleR11, weather: 'rain', view: 'existing' }), cuts)
 assert.ok(rainToday.leak.reachesInside > 0, 'today the rain reaches inside')
-assert.equal(rainToday.savings.category, null)
+assert.equal(rainToday.savings.cuts.electric.bill, 0, 'rain hides no bill')
 const rainWater = roofAttic(rainToday).water!
 assert.ok(rainToday.leak.soakedPartIds.length > 0, 'worn parts soak')
 assert.deepEqual(rainToday.leak.soakedPartIds, Object.keys(rainWater.soaked).filter(id => rainWater.soaked[id] > 0), 'only parts that actually soak')
@@ -302,7 +317,7 @@ for (const view of VIEWS) {
 
 // Cool roof off: the covering stays standard and the roof cuts nothing.
 const coolOff = resolveScene(inputs({ property: shingleR11, weather: 'summer', view: 'proposed', proposedScopeIds: [TEAR_OFF], addOns: [], bills: BILLS }), cuts)
-assert.ok(!coolOff.savings.cut?.parts.some(part => part.source === 'roof-and-gutters' || part.source === 'cool-roof'), 'no roof part in the cut')
+assert.ok(!coolOff.savings.cuts.electric.parts.some(part => part.source === 'roof-and-gutters' || part.source === 'cool-roof'), 'no roof part in the cut')
 assert.equal(roofAttic(coolOff).parts.find(part => part.id === 'covering')?.material, 'shingle')
 
 // Casting.

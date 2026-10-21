@@ -104,9 +104,9 @@ export function resolveScene(inputs: SceneResolveInputs, cuts: TradeBillCuts, ki
   }
 
   const savings = sceneSavings({ ...inputs, resolved }, cuts)
-  const { cut } = savings
-  // The meter shows the cost the panel shows once a bill is typed; until then it follows the heat the equipment fights.
-  const meterSpeed = inputs.weather === 'rain' ? 0 : cut !== null && cut.bill > 0 ? cut.after / cut.bill : equipmentLoad
+  const { electric } = savings.cuts
+  // The meter is electric: it shows the cost the panel shows once that bill is typed, and until then follows the heat the equipment fights.
+  const meterSpeed = inputs.weather === 'rain' ? 0 : electric.bill > 0 ? electric.after / electric.bill : equipmentLoad
 
   return {
     assemblies: Object.fromEntries(resolved.map(entry => [entry.targets.assemblyId, entry.targets])),

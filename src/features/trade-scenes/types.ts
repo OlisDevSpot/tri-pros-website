@@ -122,8 +122,7 @@ export interface AssemblyTargets {
 }
 
 export interface SceneSavings {
-  category: SavingsCategory | null
-  cut: BillCut | null
+  cuts: Record<SavingsCategory, BillCut>
   repairsMonthly: number
   repairsByTrade: Partial<Record<TradeSlug, Resolved>>
 }
