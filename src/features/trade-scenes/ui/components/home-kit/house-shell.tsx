@@ -57,7 +57,9 @@ export function HouseShell({ foundationType, windowsType, windowGlow }: HouseShe
       </group>
       <MergedBoxes boxes={shaded} color={HOME_PALETTE.stucco} castShadow receiveShadow />
       <MergedBoxes boxes={frames} color={HOME_PALETTE.trim} radius={0.01} roughness={0.7} />
-      <MergedBoxes boxes={glass} color={HOME_PALETTE.glass} roughness={0.08} opacity={0.4} emissive={HOME_PALETTE.glassGlow} emissiveIntensity={windowGlow} />
+      <group userData={thermalTag('window')}>
+        <MergedBoxes boxes={glass} color={HOME_PALETTE.glass} roughness={0.08} opacity={0.4} emissive={HOME_PALETTE.glassGlow} emissiveIntensity={windowGlow} />
+      </group>
     </group>
   )
 }

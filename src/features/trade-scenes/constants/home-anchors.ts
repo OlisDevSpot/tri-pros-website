@@ -74,15 +74,27 @@ const OVER_RIDGE = 0.3
 const FLAT_JOIST_READING_X = -0.9
 const CEILING_READING: [number, number, number] = [-4.6, WALL_TOP_Y - HOUSE.ceilingThickness - 0.05, HOUSE.atticFrontZ]
 
-export const READING_ANCHORS: Record<HomeRoofForm, Record<SectionReadingId, [number, number, number]>> = {
+// The sunny wall is the left one, its window at z 0.4. Working numbers, tuned at the owner's review: the outside pin sits
+// on the stucco clear of the window, the inside pin on the far side of the room, the glass pin in the opening.
+const WALL_OUTSIDE_READING: [number, number, number] = [-HOUSE.halfLength - 0.05, HOUSE.floorY + 1.7, -2.2]
+const WALL_INSIDE_READING: [number, number, number] = [-HOUSE.halfLength + HOUSE.wallThickness + 0.05, HOUSE.floorY + 1.6, 2.4]
+const WINDOW_READING: [number, number, number] = [-HOUSE.halfLength + HOUSE.wallThickness, HOUSE.floorY + 1.55, 0.4]
+
+export const READING_ANCHORS: Record<HomeRoofForm, Record<ReadingId, [number, number, number]>> = {
   'pitched': {
-    roof: [ROOF_READING_X, RIDGE_Y + COVERING_BASE / Math.cos(HOUSE.pitch) + OVER_RIDGE, 0],
-    attic: SHARED_ANCHORS.attic.position,
-    ceiling: CEILING_READING,
+    'roof': [ROOF_READING_X, RIDGE_Y + COVERING_BASE / Math.cos(HOUSE.pitch) + OVER_RIDGE, 0],
+    'attic': SHARED_ANCHORS.attic.position,
+    'ceiling': CEILING_READING,
+    'wall-outside': WALL_OUTSIDE_READING,
+    'wall-inside': WALL_INSIDE_READING,
+    'window': WINDOW_READING,
   },
   'low-slope': {
-    roof: [ROOF_READING_X, LOW_SLOPE_ROOF_Y, -HOUSE.halfDepth * 0.8],
-    attic: [FLAT_JOIST_READING_X, WALL_TOP_Y + LOW_SLOPE.joistSpace * 0.8, HOUSE.atticFrontZ],
-    ceiling: CEILING_READING,
+    'roof': [ROOF_READING_X, LOW_SLOPE_ROOF_Y, -HOUSE.halfDepth * 0.8],
+    'attic': [FLAT_JOIST_READING_X, WALL_TOP_Y + LOW_SLOPE.joistSpace * 0.8, HOUSE.atticFrontZ],
+    'ceiling': CEILING_READING,
+    'wall-outside': WALL_OUTSIDE_READING,
+    'wall-inside': WALL_INSIDE_READING,
+    'window': WINDOW_READING,
   },
 }

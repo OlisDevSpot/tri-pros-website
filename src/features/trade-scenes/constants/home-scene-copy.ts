@@ -1,4 +1,4 @@
-import type { HomeAnchorId, HomeRoofForm, SectionReadingId } from '@/features/trade-scenes/constants/home-anchors'
+import type { HomeAnchorId, HomeRoofForm, ReadingId } from '@/features/trade-scenes/constants/home-anchors'
 import type { PanelTab, SavingsCategory, TradeSceneInputs, ViewMode } from '@/features/trade-scenes/types'
 import type { CustomerAgeGroup, HouseholdType, YearBuiltRange } from '@/shared/constants/enums/customers'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
@@ -172,13 +172,15 @@ export const SAVINGS_COPY = {
 const READING_CLIMATE_PHRASE = { coastal: 'coastal', inland: 'inland' } as const satisfies Record<Climate, string>
 const READING_SEASON_PHRASE = { normal: 'mild afternoon', summer: 'summer afternoon', winter: 'winter night' } as const satisfies Record<HeatWeather, string>
 
+const WALL_AND_WINDOW_LABELS = { 'wall-outside': 'Wall, outside', 'wall-inside': 'Wall, inside', 'window': 'Window glass' } as const
+
 // Placeholder until the disclosure sign-off. Every reading is an estimate: the asterisk always opens this.
 export const READING_COPY = {
   labels: {
-    'pitched': { roof: 'Roof', attic: 'Attic', ceiling: 'Ceiling' },
+    'pitched': { roof: 'Roof', attic: 'Attic', ceiling: 'Ceiling', ...WALL_AND_WINDOW_LABELS },
     // A flat roof has no attic, only the joists' depth between the deck and the ceiling.
-    'low-slope': { roof: 'Roof', attic: 'Joist space', ceiling: 'Ceiling' },
-  } satisfies Record<HomeRoofForm, Record<SectionReadingId, string>>,
+    'low-slope': { roof: 'Roof', attic: 'Joist space', ceiling: 'Ceiling', ...WALL_AND_WINDOW_LABELS },
+  } satisfies Record<HomeRoofForm, Record<ReadingId, string>>,
   unit: '°F',
   disclosureTrigger: 'How this temperature is estimated',
   disclosure: (climate: Climate, weather: HeatWeather) => `Estimate for a typical ${READING_CLIMATE_PHRASE[climate]} ${READING_SEASON_PHRASE[weather]}. Real temperatures vary.`,

@@ -1,6 +1,6 @@
 'use client'
 
-import type { HomeAnchorId, SectionReadingId } from '@/features/trade-scenes/constants/home-anchors'
+import type { HomeAnchorId, ReadingId } from '@/features/trade-scenes/constants/home-anchors'
 import type { HomeKitInputs, TradeSceneInputs } from '@/features/trade-scenes/types'
 
 import { useState } from 'react'
@@ -65,7 +65,7 @@ export function HomeSceneCanvas() {
     : null
 
   // One reading pin for the home and the zoomed kit alike: the same label, value and disclosure wherever it is taken.
-  const renderReading = (reading: SectionReadingId) => {
+  const renderReading = (reading: ReadingId) => {
     const value = targets.heat?.readings[reading]
     // Readings exist only in a heat weather, the cases the disclosure covers.
     return value !== undefined && inputs.weather !== 'rain'

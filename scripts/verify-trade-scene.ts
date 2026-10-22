@@ -19,6 +19,7 @@ import * as HOME_SCENE_COPY from '@/features/trade-scenes/constants/home-scene-c
 import { ANCHOR_PIN_LABELS, ASSEMBLY_HEADINGS, ASSEMBLY_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
 import { HEAT_FLOW_STOPPED, METER_LEVEL, STARTING_HOME_HEAT } from '@/features/trade-scenes/constants/home-heat-figures'
+import { READING_ANCHORS, READING_IDS } from '@/features/trade-scenes/constants/home-anchors'
 import { KIT_FLOW } from '@/features/trade-scenes/constants/roof-attic-flows'
 import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-categories'
 import { SCENE_WEATHERS } from '@/features/trade-scenes/constants/scene-controls'
@@ -26,6 +27,7 @@ import { castResidents } from '@/features/trade-scenes/lib/cast-residents'
 import { comfortFromReadings } from '@/features/trade-scenes/lib/comfort-from-readings'
 import { heatLaneFlows } from '@/features/trade-scenes/lib/heat-lane-flows'
 import { homeHeat } from '@/features/trade-scenes/lib/home-heat'
+import { homePaintTemperatures } from '@/features/trade-scenes/lib/home-paint-temperatures'
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { resolveScene } from '@/features/trade-scenes/lib/resolve-scene'
 import { rainRibbonPath } from '@/features/trade-scenes/lib/ribbon-paths'
@@ -606,5 +608,18 @@ assert.equal(settled.settlesCoolRoof, false, 'nothing new is settled')
 
 assert.equal(viewModeOf(false), 'partial-open', 'no thermal camera is the partial-open view')
 assert.equal(viewModeOf(true), 'thermal', 'the thermal camera is the thermal view')
+
+for (const form of ['pitched', 'low-slope'] as const) {
+  for (const id of READING_IDS) {
+    assert.ok(HOME_SCENE_COPY.READING_COPY.labels[form][id], `${form}: ${id} has a label`)
+    assert.ok(READING_ANCHORS[form][id].every(Number.isFinite), `${form}: ${id} has an anchor`)
+  }
+}
+const paintReadings = STARTING_HOME_HEAT.inland.summer.readings
+const paintRead = homePaintTemperatures({ readings: paintReadings, equipmentLoad: 0, weather: 'summer', climate: 'inland' })
+assert.equal(paintRead.sunlit, paintReadings['wall-outside'], 'the sunlit wall paints at the wall-outside reading')
+assert.equal(paintRead.window, paintReadings.window, 'the glass paints at the window reading')
+const paintRain = homePaintTemperatures({ readings: null, equipmentLoad: 0, weather: 'rain', climate: 'inland' })
+assert.ok(Number.isFinite(paintRain.window), 'the glass has a temperature in Rain')
 
 console.log('verify-trade-scene: ok')
