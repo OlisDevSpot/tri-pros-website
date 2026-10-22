@@ -5,9 +5,10 @@ import type { Group } from 'three'
 import type { PartPaint } from '@/features/trade-scenes/lib/kit-paint-temperatures'
 import type { KitPartPaint } from '@/features/trade-scenes/ui/components/assembly-kits/lib/kit-part-paint'
 
-import { useFrame, useThree } from '@react-three/fiber'
+import { useThree } from '@react-three/fiber'
 import { useLayoutEffect, useRef } from 'react'
 
+import { useSceneScan } from '@/features/trade-scenes/hooks/use-scene-scan'
 import { createKitPartPaint, paintKitPart, restoreKitPart, tintKitPart } from '@/features/trade-scenes/ui/components/assembly-kits/lib/kit-part-paint'
 import { useEased } from '@/shared/components/scene/hooks/use-eased'
 
@@ -51,11 +52,7 @@ export function PartThermalPaint({ on, paint, children }: PartThermalPaintProps)
     }
   })
 
-  useFrame((state) => {
-    if (set.current && group.current && paintKitPart(group.current, set.current)) {
-      state.invalidate()
-    }
-  })
+  useSceneScan(group, node => set.current !== null && paintKitPart(node, set.current))
 
   return <group ref={group}>{children}</group>
 }

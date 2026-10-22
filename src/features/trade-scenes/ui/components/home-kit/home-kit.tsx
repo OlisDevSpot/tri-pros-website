@@ -5,7 +5,6 @@ import type { HomeAnchorId } from '@/features/trade-scenes/constants/home-anchor
 import type { HomeKitInputs, SceneTargets } from '@/features/trade-scenes/types'
 import type { ResolvedPart } from '@/shared/modules/construction/core/types'
 
-import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 
 import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-look'
@@ -14,6 +13,7 @@ import { RAIN_PRESET_WEATHER } from '@/features/trade-scenes/constants/home-temp
 import { OWN_PAINT } from '@/features/trade-scenes/constants/home-thermal-zones'
 import { HOME_PRIMARY_ASSEMBLY } from '@/features/trade-scenes/constants/scene-controls'
 import { WEATHER_SKIES } from '@/features/trade-scenes/constants/weather-skies'
+import { useSceneScan } from '@/features/trade-scenes/hooks/use-scene-scan'
 import { homeHeatLanes } from '@/features/trade-scenes/lib/home-heat-lanes'
 import { homePaintTemperatures } from '@/features/trade-scenes/lib/home-paint-temperatures'
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
@@ -67,10 +67,11 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, thermal, onAnchorT
     }
   })
   // A part that mounts while the home is a ghost (a model finishing its load, a new covering) joins the ghost on its first frame.
-  useFrame(() => {
-    if (ghost.current < 1 && house.current) {
-      applyGhost(house.current, ghost.current)
+  const wakeGhost = useSceneScan(house, (node) => {
+    if (ghost.current < 1) {
+      applyGhost(node, ghost.current)
     }
+    return false
   })
   // The thermal camera swaps materials in and out under the ghost: whichever it hands the meshes takes the ghost's current
   // fade at once, including originals put back after the fade has moved on without them.
@@ -142,6 +143,7 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, thermal, onAnchorT
         <HomeThermalPaint
           temperatures={homePaintTemperatures({ readings: targets.heat?.readings ?? null, equipmentLoad: targets.equipmentLoad, weather, climate })}
           soakedPartIds={targets.leak.soakedPartIds}
+          onRepaint={wakeGhost}
         />
       )}
       {/* While zoomed the assembly kit pins the readings in its section instead, under the same pin ids. */}

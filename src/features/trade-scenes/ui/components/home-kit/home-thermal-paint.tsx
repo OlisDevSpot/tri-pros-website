@@ -3,10 +3,11 @@
 import type { HomePaintKey } from '@/features/trade-scenes/constants/home-thermal-zones'
 import type { ThermalPaintSet } from '@/features/trade-scenes/ui/lib/thermal-paint-set'
 
-import { useFrame, useThree } from '@react-three/fiber'
+import { useThree } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 
 import { HOME_PAINT_KEYS } from '@/features/trade-scenes/constants/home-thermal-zones'
+import { useSceneScan } from '@/features/trade-scenes/hooks/use-scene-scan'
 import { createThermalPaintSet, paintThermal, restoreThermalPaint, tintThermalPaint } from '@/features/trade-scenes/ui/lib/thermal-paint-set'
 import { useEased } from '@/shared/components/scene/hooks/use-eased'
 import { normalizeOnScale } from '@/shared/components/scene/lib/normalize-on-scale'
@@ -16,6 +17,8 @@ interface HomeThermalPaintProps {
   /** °F per paint key. */
   temperatures: Record<HomePaintKey, number>
   soakedPartIds: readonly string[]
+  /** Called when a later pass swaps paint onto a mesh, so whatever fades the home can take the new material too. */
+  onRepaint?: () => void
 }
 
 function onScale(values: readonly number[]): Record<HomePaintKey, number> {
@@ -24,9 +27,10 @@ function onScale(values: readonly number[]): Record<HomePaintKey, number> {
 
 // Mounted while the thermal camera is on: it repaints every surface the home tags, and its unmount hands each mesh back the
 // material it wore. Swapped in place, so the house's own materials are never rebuilt for it.
-export function HomeThermalPaint({ temperatures, soakedPartIds }: HomeThermalPaintProps) {
+export function HomeThermalPaint({ temperatures, soakedPartIds, onRepaint }: HomeThermalPaintProps) {
   const invalidate = useThree(state => state.invalidate)
   const scene = useThree(state => state.scene)
+  const root = useMemo(() => ({ current: scene }), [scene])
   const values = HOME_PAINT_KEYS.map(key => normalizeOnScale(temperatures[key], THERMAL_SCALE_F))
   const latest = useRef(values)
   const paint = useRef<ThermalPaintSet | null>(null)
@@ -59,10 +63,12 @@ export function HomeThermalPaint({ temperatures, soakedPartIds }: HomeThermalPai
     }
   })
 
-  useFrame((state) => {
-    if (paint.current && paintThermal(scene, paint.current, soakedRef.current)) {
-      state.invalidate()
+  useSceneScan(root, (node) => {
+    const repainted = paint.current !== null && paintThermal(node, paint.current, soakedRef.current)
+    if (repainted) {
+      onRepaint?.()
     }
+    return repainted
   })
 
   return null

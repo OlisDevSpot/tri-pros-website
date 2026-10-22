@@ -5,7 +5,7 @@ import type { ThermalTagData } from '@/features/trade-scenes/lib/thermal-tag'
 import { Color, Mesh, MeshBasicMaterial, ShaderMaterial, Vector3 } from 'three'
 
 import { HOME_THERMAL_PALETTE } from '@/features/trade-scenes/constants/home-temperatures'
-import { OWN_PAINT } from '@/features/trade-scenes/constants/home-thermal-zones'
+import { HOME_PAINT_KEYS, OWN_PAINT } from '@/features/trade-scenes/constants/home-thermal-zones'
 import { thermalPaintColor } from '@/features/trade-scenes/ui/lib/thermal-paint-color'
 import { THERMAL_FRAGMENT_SHADER, THERMAL_VERTEX_SHADER } from '@/shared/components/scene/constants/thermal-shader'
 
@@ -24,13 +24,16 @@ interface Decal {
 // Everything the thermal camera put on the home: the materials it made, and what each mesh wore before.
 export interface ThermalPaintSet {
   values: PaintValues
-  surfaces: Map<string, { key: HomePaintKey, material: ShaderMaterial }>
+  surfaces: Map<number, { key: HomePaintKey, material: ShaderMaterial }>
   decals: Map<Material, Decal>
   owned: Set<Material>
   originals: Map<Mesh, Mesh['material']>
 }
 
 const UP = new Vector3(0, 1, 0)
+const KEY_INDEX = new Map<HomePaintKey, number>(HOME_PAINT_KEYS.map((key, index) => [key, index]))
+// One record every mesh's tag is read into, so a scan allocates nothing per mesh.
+const TAG: ResolvedTag = { zone: null, part: null }
 
 export function createThermalPaintSet(values: PaintValues): ThermalPaintSet {
   return { values, surfaces: new Map(), decals: new Map(), owned: new Set(), originals: new Map() }
@@ -38,14 +41,14 @@ export function createThermalPaintSet(values: PaintValues): ThermalPaintSet {
 
 // Read fresh each pass rather than cached: a group's tag can change under a mesh (a unit starting or stopping).
 function tagOf(object: Object3D, root: Object3D): ResolvedTag {
-  let zone: ResolvedTag['zone'] = null
-  let part: string | null = null
-  for (let node: Object3D | null = object; node && (zone === null || part === null); node = node === root ? null : node.parent) {
+  TAG.zone = null
+  TAG.part = null
+  for (let node: Object3D | null = object; node && (TAG.zone === null || TAG.part === null); node = node === root ? null : node.parent) {
     const data = node.userData as ThermalTagData
-    zone ??= data.thermalZone ?? null
-    part ??= data.thermalPart ?? null
+    TAG.zone ??= data.thermalZone ?? null
+    TAG.part ??= data.thermalPart ?? null
   }
-  return { zone, part }
+  return TAG
 }
 
 // The thermal camera's paint on the home's palette and scale, ramping from `inner` to `outer` up the geometry's local y. Whatever
@@ -72,7 +75,8 @@ function createSurface(set: ThermalPaintSet, key: HomePaintKey, side: Side): Sha
 }
 
 function surfaceFor(set: ThermalPaintSet, key: HomePaintKey, side: Side): ShaderMaterial {
-  const id = `${key}:${side}`
+  // A number rather than a built string, so finding a surface allocates nothing; three's sides run 0 to 2.
+  const id = KEY_INDEX.get(key)! * 3 + side
   const found = set.surfaces.get(id)
   if (found) {
     return found.material
@@ -113,12 +117,38 @@ function paintFor(set: ThermalPaintSet, key: HomePaintKey, original: Material): 
   return original.transparent && map ? decalFor(set, key, original, map) : surfaceFor(set, key, original.side)
 }
 
-function listOf(material: Mesh['material']): Material[] {
-  return Array.isArray(material) ? material : [material]
+function materialCount(material: Mesh['material']): number {
+  return Array.isArray(material) ? material.length : 1
+}
+
+function materialAt(material: Mesh['material'], index: number): Material {
+  return Array.isArray(material) ? material[index] : material
+}
+
+function isOwned(set: ThermalPaintSet, material: Mesh['material']): boolean {
+  for (let index = 0; index < materialCount(material); index++) {
+    if (!set.owned.has(materialAt(material, index))) {
+      return false
+    }
+  }
+  return true
+}
+
+function wearsPaint(set: ThermalPaintSet, key: HomePaintKey, current: Mesh['material'], original: Mesh['material']): boolean {
+  if (materialCount(current) !== materialCount(original)) {
+    return false
+  }
+  for (let index = 0; index < materialCount(original); index++) {
+    if (paintFor(set, key, materialAt(original, index)) !== materialAt(current, index)) {
+      return false
+    }
+  }
+  return true
 }
 
 // Paints every tagged mesh under the root that is not already wearing the right paint, and returns whether anything changed.
-// Run each drawn frame, so a part that mounts while the camera is on (a new covering, a model finishing its load) is caught.
+// Run again whenever the tree or the inputs may have changed, so a part that mounts while the camera is on (a new covering,
+// a model finishing its load) is caught.
 export function paintThermal(root: Object3D, set: ThermalPaintSet, soakedParts: ReadonlySet<string>): boolean {
   let changed = false
   root.traverse((object) => {
@@ -129,9 +159,8 @@ export function paintThermal(root: Object3D, set: ThermalPaintSet, soakedParts: 
     if (tag.zone === null || tag.zone === OWN_PAINT) {
       return
     }
-    const current = listOf(object.material)
     // Anything not ours is what the home drew there, possibly a material R3F rebuilt since the last pass.
-    if (!current.every(material => set.owned.has(material))) {
+    if (!isOwned(set, object.material)) {
       set.originals.set(object, object.material)
     }
     const original = set.originals.get(object)
@@ -139,9 +168,8 @@ export function paintThermal(root: Object3D, set: ThermalPaintSet, soakedParts: 
       return
     }
     const key: HomePaintKey = tag.part !== null && soakedParts.has(tag.part) ? 'soaked' : tag.zone
-    const painted = listOf(original).map(material => paintFor(set, key, material))
-    if (painted.some((material, index) => material !== current[index]) || painted.length !== current.length) {
-      object.material = Array.isArray(original) ? painted : painted[0]
+    if (!wearsPaint(set, key, object.material, original)) {
+      object.material = Array.isArray(original) ? original.map(material => paintFor(set, key, material)) : paintFor(set, key, original)
       changed = true
     }
   })
@@ -162,7 +190,7 @@ export function tintThermalPaint(set: ThermalPaintSet, values: PaintValues): voi
 // Puts back exactly what each mesh wore and disposes only what the camera made; the home's own materials stay theirs.
 export function restoreThermalPaint(set: ThermalPaintSet): void {
   for (const [mesh, original] of set.originals) {
-    if (listOf(mesh.material).every(material => set.owned.has(material))) {
+    if (isOwned(set, mesh.material)) {
       mesh.material = original
     }
   }

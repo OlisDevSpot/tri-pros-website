@@ -7,6 +7,8 @@ import { createThermalShader } from '@/features/trade-scenes/ui/lib/thermal-pain
 interface PaintedMesh {
   original: Mesh['material']
   paint: ShaderMaterial[]
+  // The last scan that found the mesh still under the part.
+  seen: number
 }
 
 // Everything the thermal camera put on one kit part: the part's two face temperatures, and what each of its meshes wore before.
@@ -14,6 +16,7 @@ export interface KitPartPaint {
   inner: number
   outer: number
   meshes: Map<Mesh, PaintedMesh>
+  scans: number
 }
 
 function listOf(material: Mesh['material']): Material[] {
@@ -31,7 +34,7 @@ function carryFade(from: Material, to: Material): void {
 }
 
 export function createKitPartPaint(inner: number, outer: number): KitPartPaint {
-  return { inner, outer, meshes: new Map() }
+  return { inner, outer, meshes: new Map(), scans: 0 }
 }
 
 // Each mesh ramps from the part's inner face temperature at its lowest local y to the outer one at its highest, so a batt or a
@@ -51,30 +54,45 @@ function paintFor(mesh: Mesh, material: Material, set: KitPartPaint): ShaderMate
   return paint
 }
 
-// Paints every mesh under the part not already wearing its paint, and returns whether anything changed. Run each drawn frame,
-// so a mesh that mounts while the camera is on (an installed part dropping in) is caught; a mesh gone from the part is let go.
+function wearsPaint(paint: readonly ShaderMaterial[], current: Mesh['material']): boolean {
+  if (!Array.isArray(current)) {
+    return paint.length === 1 && paint[0] === current
+  }
+  if (paint.length !== current.length) {
+    return false
+  }
+  for (let index = 0; index < paint.length; index++) {
+    if (paint[index] !== current[index]) {
+      return false
+    }
+  }
+  return true
+}
+
+// Paints every mesh under the part not already wearing its paint, and returns whether anything changed. Run again whenever the
+// part's tree may have changed, so a mesh that mounts while the camera is on (an installed part dropping in) is caught; a
+// mesh gone from the part is let go.
 export function paintKitPart(root: Object3D, set: KitPartPaint): boolean {
   let changed = false
-  const seen = new Set<Mesh>()
+  const scan = ++set.scans
   root.traverse((object) => {
     if (!(object instanceof Mesh)) {
       return
     }
-    seen.add(object)
-    const current = listOf(object.material)
     const entry = set.meshes.get(object)
-    if (entry && entry.paint.length === current.length && entry.paint.every((paint, index) => paint === current[index])) {
+    if (entry && wearsPaint(entry.paint, object.material)) {
+      entry.seen = scan
       return
     }
     // Anything not ours is what the part drew there, possibly a material R3F rebuilt since the last pass.
     entry?.paint.forEach(paint => paint.dispose())
-    const paint = current.map(material => paintFor(object, material, set))
-    set.meshes.set(object, { original: object.material, paint })
+    const paint = listOf(object.material).map(material => paintFor(object, material, set))
+    set.meshes.set(object, { original: object.material, paint, seen: scan })
     object.material = Array.isArray(object.material) ? paint : paint[0]
     changed = true
   })
   for (const [mesh, entry] of set.meshes) {
-    if (!seen.has(mesh)) {
+    if (entry.seen !== scan) {
       entry.paint.forEach(paint => paint.dispose())
       set.meshes.delete(mesh)
     }

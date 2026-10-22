@@ -1,6 +1,7 @@
 import type { RemodelRoiFormValues } from '@/features/calculators/remodel-roi-calculator/schemas/form'
 import type { AssemblyKit } from '@/features/trade-scenes/constants/assembly-kits'
 import type { HomeRoofForm } from '@/features/trade-scenes/constants/home-anchors'
+import type { HomePaintKey } from '@/features/trade-scenes/constants/home-thermal-zones'
 import type { ArrowLane, HomeReadings, HomeShell, RoofHeatLane, SceneSavings, TradeSceneInputs, Vec3 } from '@/features/trade-scenes/types'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { BillCutAddOnId } from '@/shared/modules/construction/core/constants/bill-cut-add-ons'
@@ -9,6 +10,7 @@ import type { HeatWeather, PropertyProfile, ResolvedPart, Season, Weather } from
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { BoxGeometry, Group, Mesh, MeshStandardMaterial } from 'three'
 
 import { createRemodelRoiDefaults, createTradePicks } from '@/features/calculators/remodel-roi-calculator/constants/form-defaults'
 import { projectRemodelRoi } from '@/features/calculators/remodel-roi-calculator/lib/project-remodel-roi'
@@ -24,6 +26,7 @@ import { HOME_ROOF_HEAT_LANES, HOME_WALL_HEAT_LANES } from '@/features/trade-sce
 import * as HOME_SCENE_COPY from '@/features/trade-scenes/constants/home-scene-copy'
 import { ANCHOR_PIN_LABELS, ASSEMBLY_HEADINGS, ASSEMBLY_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
+import { HOME_PAINT_KEYS } from '@/features/trade-scenes/constants/home-thermal-zones'
 import { KIT_FLOW } from '@/features/trade-scenes/constants/roof-attic-flows'
 import { KIT_PEEL } from '@/features/trade-scenes/constants/roof-attic-kit'
 import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-categories'
@@ -44,6 +47,9 @@ import { rainRibbonPath } from '@/features/trade-scenes/lib/ribbon-paths'
 import { savingsFigures } from '@/features/trade-scenes/lib/savings-figures'
 import { scopePreviewPatch } from '@/features/trade-scenes/lib/scope-preview-patch'
 import { viewModeOf } from '@/features/trade-scenes/lib/view-mode-of'
+import { createKitPartPaint, paintKitPart, restoreKitPart } from '@/features/trade-scenes/ui/components/assembly-kits/lib/kit-part-paint'
+import { createThermalPaintSet, paintThermal, restoreThermalPaint } from '@/features/trade-scenes/ui/lib/thermal-paint-set'
+import { watchSubtree } from '@/features/trade-scenes/ui/lib/watch-subtree'
 import { yearBuiltRanges } from '@/shared/constants/enums/customers'
 import { ROOF_ATTIC } from '@/shared/modules/construction/core/constants/assemblies/roof-attic'
 import { CLIMATE_PRESETS, CLIMATES } from '@/shared/modules/construction/core/constants/climate-presets'
@@ -932,5 +938,50 @@ for (const [label, home] of Object.entries(KIT_HOMES)) {
 }
 console.log(`  kit arrows (inland, lanes in order): ${kitCounts.join('; ')}`)
 console.log(`  kit tightest spacing: ${[...kitTightest].map(([key, spacing]) => `${key} → ${spacing.toFixed(2)} m`).join(', ')}`)
+
+// The thermal paint and the ghost pass only rescan when the tree changes, so the watcher must see a change at any depth,
+// including inside a branch that joined after it started, and a pass over an unchanged tree must change nothing.
+const watchedRoot = new Group()
+const watchedBranch = new Group()
+watchedRoot.add(watchedBranch)
+let treeChanges = 0
+const unwatchTree = watchSubtree(watchedRoot, () => treeChanges++)
+const joined = new Group()
+watchedBranch.add(joined)
+joined.add(new Group())
+watchedBranch.remove(joined)
+joined.add(new Group())
+assert.equal(treeChanges, 3, 'the watcher sees an object join or leave at any depth, and lets a branch go when it leaves')
+unwatchTree()
+watchedBranch.add(new Group())
+assert.equal(treeChanges, 3, 'unwatched, the tree changes unseen')
+
+const paintedHome = new Group()
+paintedHome.userData = { thermalZone: 'roof' }
+const roofMesh = new Mesh(new BoxGeometry(), new MeshStandardMaterial())
+paintedHome.add(roofMesh)
+const homePaint = createThermalPaintSet(Object.fromEntries(HOME_PAINT_KEYS.map(key => [key, 0.5])) as Record<HomePaintKey, number>)
+assert.equal(paintThermal(paintedHome, homePaint, new Set()), true, 'the first pass paints the home')
+assert.equal(paintThermal(paintedHome, homePaint, new Set()), false, 'a pass over an unchanged home changes nothing')
+const rebuilt = new MeshStandardMaterial()
+roofMesh.material = rebuilt
+assert.equal(paintThermal(paintedHome, homePaint, new Set()), true, 'a material rebuilt under the camera is painted over')
+restoreThermalPaint(homePaint)
+assert.equal(roofMesh.material, rebuilt, 'the rebuilt material, not the first, is what the mesh gets back')
+
+const kitPart = new Group()
+const kitMesh = new Mesh(new BoxGeometry(), new MeshStandardMaterial())
+const kitOwn = kitMesh.material
+kitPart.add(kitMesh)
+const kitPaint = createKitPartPaint(0.2, 0.8)
+assert.equal(paintKitPart(kitPart, kitPaint), true, 'the first pass paints the part')
+assert.equal(paintKitPart(kitPart, kitPaint), false, 'a pass over an unchanged part changes nothing')
+kitPart.add(new Mesh(new BoxGeometry(), new MeshStandardMaterial()))
+assert.equal(paintKitPart(kitPart, kitPaint), true, 'a mesh that joins the part is painted')
+kitPart.remove(kitPart.children[1])
+paintKitPart(kitPart, kitPaint)
+assert.equal(kitPaint.meshes.size, 1, 'a mesh gone from the part is let go')
+restoreKitPart(kitPaint)
+assert.equal(kitMesh.material, kitOwn, 'the part gets back what it wore')
 
 console.log('verify-trade-scene: ok')
