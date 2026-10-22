@@ -112,11 +112,13 @@ export function HeatArrows({ lanes, size, fade }: HeatArrowsProps) {
   // Heat never rests while it is on screen, so the arrows ask for every next frame themselves; unmounting, reduced
   // motion, or every lane running dry (rain) is what lets the canvas go back to rendering on demand.
   useFrame((state, delta) => {
-    material.uniforms.uBrightness.value = fade?.current ?? 1
-    if (reducedMotion || total === 0) {
+    const brightness = fade?.current ?? 1
+    material.uniforms.uBrightness.value = brightness
+    // Faded all the way out they draw nothing, so they stop asking; whatever raises the fade asks for the next frame.
+    if (reducedMotion || total === 0 || brightness === 0) {
       return
     }
-    seconds.current += delta
+    seconds.current += Math.min(delta, HEAT_ARROW_LOOK.maxFrameSeconds)
     placeArrows(buffers, latestLanes.current, seconds.current)
     state.invalidate()
   })

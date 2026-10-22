@@ -16,20 +16,9 @@ function withAlpha(hex: string, alpha: number): string {
   return `rgba(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}, ${alpha})`
 }
 
-// The comet arrow, pointing along +x, drawn in code once so no image is downloaded. The quad that shows it must keep the
-// canvas's aspect, `HEIGHT / WIDTH`.
-export function createCometTexture(): CanvasTexture {
+// The tail and the notched head, in the comet's own units.
+function drawComet(context: CanvasRenderingContext2D) {
   const { head, tip, tail } = HEAT_ARROW_LOOK.colors
-  const canvas = document.createElement('canvas')
-  canvas.width = WIDTH
-  canvas.height = HEIGHT
-  const context = canvas.getContext('2d')!
-  context.translate(WIDTH / 2 - MIDDLE * PIXELS_PER_UNIT, HEIGHT / 2)
-  context.scale(PIXELS_PER_UNIT, PIXELS_PER_UNIT)
-  // A canvas shadow is the one blur every tablet browser draws; it lays a soft halo under each shape like a glow pass.
-  context.shadowColor = tail
-  context.shadowBlur = GLOW_BLUR
-
   const tailFill = context.createLinearGradient(-24, 0, -3, 0)
   tailFill.addColorStop(0, withAlpha(tail, 0))
   tailFill.addColorStop(1, withAlpha(tip, 0.95))
@@ -56,6 +45,25 @@ export function createCometTexture(): CanvasTexture {
   context.closePath()
   context.fill()
   context.stroke()
+}
+
+// The comet arrow, pointing along +x, drawn in code once so no image is downloaded. The quad that shows it must keep the
+// canvas's aspect, `HEIGHT / WIDTH`.
+export function createCometTexture(): CanvasTexture {
+  const canvas = document.createElement('canvas')
+  canvas.width = WIDTH
+  canvas.height = HEIGHT
+  const context = canvas.getContext('2d')!
+  context.translate(WIDTH / 2 - MIDDLE * PIXELS_PER_UNIT, HEIGHT / 2)
+  context.scale(PIXELS_PER_UNIT, PIXELS_PER_UNIT)
+  // A canvas shadow is the one blur every tablet browser draws, so it lays the glow. A shadow lands over whatever was drawn
+  // before it, the stroke's over the head's own fill, so the glow goes down in a pass of its own and the shapes are drawn
+  // again, crisp, on top.
+  context.shadowColor = HEAT_ARROW_LOOK.colors.tail
+  context.shadowBlur = GLOW_BLUR
+  drawComet(context)
+  context.shadowBlur = 0
+  drawComet(context)
 
   const texture = new CanvasTexture(canvas)
   texture.colorSpace = SRGBColorSpace

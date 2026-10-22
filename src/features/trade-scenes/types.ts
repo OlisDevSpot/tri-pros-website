@@ -353,3 +353,20 @@ export interface ArrowStation {
   /** 0..1: arrows fade in and out at the lane's ends instead of popping. */
   fade: number
 }
+
+// A lane's points in world metres, named as heat crosses them in summer.
+export interface RoofHeatLane {
+  sky: Vec3
+  covering: Vec3
+  atticFloor: Vec3
+  room: Vec3
+  coveringBounceTo: Vec3
+  barrier: Vec3
+  barrierBounceTo: Vec3
+}
+
+export interface WallHeatLane {
+  outside: Vec3
+  inside: Vec3
+  bounceTo: Vec3
+}

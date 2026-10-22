@@ -6,18 +6,22 @@ import type { HomeKitInputs, SceneTargets } from '@/features/trade-scenes/types'
 import type { ResolvedPart } from '@/shared/modules/construction/core/types'
 
 import { useFrame } from '@react-three/fiber'
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 
+import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-look'
 import { HOME_GHOST_OPACITY, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { RAIN_PRESET_WEATHER } from '@/features/trade-scenes/constants/home-temperatures'
 import { OWN_PAINT } from '@/features/trade-scenes/constants/home-thermal-zones'
 import { HOME_PRIMARY_ASSEMBLY } from '@/features/trade-scenes/constants/scene-controls'
 import { WEATHER_SKIES } from '@/features/trade-scenes/constants/weather-skies'
+import { homeHeatLanes } from '@/features/trade-scenes/lib/home-heat-lanes'
 import { homePaintTemperatures } from '@/features/trade-scenes/lib/home-paint-temperatures'
+import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { laidInsulationDepth } from '@/features/trade-scenes/lib/laid-insulation-depth'
 import { partState } from '@/features/trade-scenes/lib/part-state'
 import { residentAct } from '@/features/trade-scenes/lib/resident-act'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
+import { HeatArrows } from '@/features/trade-scenes/ui/components/heat-arrows'
 import { CeilingLeak } from '@/features/trade-scenes/ui/components/home-kit/ceiling-leak'
 import { ComfortProps } from '@/features/trade-scenes/ui/components/home-kit/comfort-props'
 import { Foundation } from '@/features/trade-scenes/ui/components/home-kit/foundation'
@@ -85,6 +89,10 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, thermal, onAnchorT
   const setpoint = CLIMATE_PRESETS[climate][weather === 'rain' ? RAIN_PRESET_WEATHER : weather].setpoint
   const leaking = targets.leak.reachesInside > 0
   const act = residentAct(weather, targets.comfort, targets.leak.reachesInside)
+  const roofForm = homeRoofForm(form)
+  const season = seasonOf(weather)
+  const heat = targets.heat
+  const heatLanes = useMemo(() => heat !== null && season !== null ? homeHeatLanes(roofForm, heat, season) : [], [roofForm, heat, season])
 
   return (
     <>
@@ -110,7 +118,7 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, thermal, onAnchorT
         />
         <Residents residents={targets.residents} act={act} burst={burst} thermal={thermal} />
         <group userData={thermalTag('interior')}>
-          <ComfortProps fanning={seasonOf(weather) === 'summer' && targets.comfort === 'strained'} burst={burst} />
+          <ComfortProps fanning={season === 'summer' && targets.comfort === 'strained'} burst={burst} />
         </group>
         {leaking && (
           <group userData={thermalTag('interior')}>
@@ -138,6 +146,9 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, thermal, onAnchorT
       )}
       {/* While zoomed the assembly kit pins the readings in its section instead, under the same pin ids. */}
       {thermal && !ghosted && targets.heat !== null && <ReadingLabels form={form} />}
+      {/* Unmounted rather than dimmed whenever they leave, so a hidden arrow never keeps the canvas drawing. Outside the
+          house group, so neither the ghost nor the thermal paint touches them. */}
+      {thermal && !ghosted && weather !== 'rain' && heat !== null && <HeatArrows lanes={heatLanes} size={HEAT_ARROW_LOOK.size.home} />}
     </>
   )
 }

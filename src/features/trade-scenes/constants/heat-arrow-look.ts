@@ -5,4 +5,6 @@ export const HEAT_ARROW_LOOK = {
   edgeFade: 0.12,
   colors: { head: '#e4572e', tip: '#f7d38a', tail: '#f48a3c' },
   renderOrder: 10,
+  // A long stall (a background tab, a slow first frame) moves the arrows one short step instead of jumping them along.
+  maxFrameSeconds: 0.05,
 } as const
