@@ -183,10 +183,20 @@ The customer-facing proposal page (`/proposal-flow/proposal/[proposalId]`).
 - **All cash** — a proposal whose cash down equals the contract price; derived from `cashInDeal`, never stored. _Avoid_: all-cash mode, payment mode.
 - **Proposal chapter** — one of the six sections of the proposal page, Overview → Trusted contractor → Past results → Scope of work → Funding → Next steps (`proposalSteps`). Scoped to the proposal page: in a presentation the grouping is a **Run** and in a project story a **Story phase**, and their _Avoid_ lists still bar "chapter" there. _Avoid_: step (the code's `proposalSteps` predates the term), section.
 
+## Energy impact terms
+
+The proposal's bill-savings projection and the Remodel ROI calculator share these (logic in `src/shared/modules/construction/core`). Ruled 2026-10-21 (energy impact tracker EI-D19–D22); the chapter's own label is decided at its UI exploration.
+
+- **Bill cut** — the share of a bill a trade or an add-on takes off, in percent: the team's working numbers, assuming old inefficient material is replaced with efficient material (`TRADE_BILL_CUTS`). Cuts stack multiplicatively. _Avoid_: savings rate, reduction.
+- **Bill-cutting scope** ("bill-cut scope" for short) — a scope that, on a proposal, makes its trade's bill cut count, for the bills named; only complete replacements are (all windows, full Cool Life repaint, roof tear-off/torch down/redeck/overlay, split or package HVAC, attic insulation, radiant barrier, every dryscaping scope but sod). An A/C replacement cuts only electric and a furnace replacement only gas (`BILL_CUTTING_SCOPES`). _Avoid_: qualifying scope (qualify is program eligibility), energy scope, earning scope.
+- **Electric utility** — the customer's power company, LADWP or SCE, priced at its average $/kWh; gas is always SoCalGas. Code: `electricProvider` (the `electricProviders` enum). _Avoid_: "provider" alone (service providers, finance providers and the lead-conversion provider already use it).
+- **Utility bills** — the customer's monthly electric, gas and water bills plus their electric utility, one row per customer, shared by all their proposals and settable by the homeowner through the share link (`customer_utility_bills`, stored in cents). _Avoid_: energy bills.
+
 ## Flagged ambiguities
 
 - "run" means two things: a presentation **Run** (consecutive column slides, Presentation terms) and a scheduled execution of an automation (`runAutomaticKind`, `VisitMessageRunReport`, `resolveRunInstant`). Both stay, each scoped to its section; in automation copy "run" is always the scheduled execution.
 - "sequence" was defined for visit messages only — resolved 2026-10-08: **Sequence** is the general automation kind (Automation terms); the visit-message sequence is one instance.
 - "body" is a data view's **Body** (Data view terms); on a presentation slide the word is **Content**, never body.
 - "rep" alone means a **meeting rep** (People terms). Older docs and code say "the reps who sit it" for every participant, helpers included (the analytics closer), and "specialist" for the owner rep (VoIP); both are being moved to the People terms (2026-10-16).
+- "qualify" means program eligibility (Energy Saver+ through `qualifyEnergySaver`, decided by a trade's category); whether a scope lowers a bill is a **Bill-cutting scope**, decided per scope. The two can differ: an A/C replacement qualifies for Energy Saver+ but cuts only the electric bill.
 - "campaign" means a lead-conversion provider campaign (`voip_campaigns`) and a Meta ad campaign; never a scheduled send to customers.
