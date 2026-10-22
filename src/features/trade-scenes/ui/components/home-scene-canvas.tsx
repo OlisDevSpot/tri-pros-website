@@ -16,7 +16,6 @@ import { anchorFromPinId } from '@/features/trade-scenes/lib/anchor-pin-id'
 import { assemblyAtAnchor } from '@/features/trade-scenes/lib/assembly-at-anchor'
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { readingFromPinId } from '@/features/trade-scenes/lib/reading-pin-id'
-import { readingValue } from '@/features/trade-scenes/lib/reading-value'
 import { sceneBurstKey } from '@/features/trade-scenes/lib/scene-burst-key'
 import { AnchorPin } from '@/features/trade-scenes/ui/components/anchor-pin'
 import { AssemblyKitHost } from '@/features/trade-scenes/ui/components/assembly-kits/assembly-kit-host'
@@ -67,9 +66,9 @@ export function HomeSceneCanvas() {
 
   // One reading pin for the home and the zoomed kit alike: the same label, value and disclosure wherever it is taken.
   const renderReading = (reading: SectionReadingId) => {
-    const value = targets.readings && readingValue(targets.readings, reading)
+    const value = targets.heat?.readings[reading]
     // Readings exist only in a heat weather, the cases the disclosure covers.
-    return value !== null && inputs.weather !== 'rain'
+    return value !== undefined && inputs.weather !== 'rain'
       ? <ReadingPin label={READING_COPY.labels[form][reading]} value={value} disclosure={READING_COPY.disclosure(inputs.climate, inputs.weather)} />
       : null
   }

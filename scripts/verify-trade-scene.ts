@@ -1,6 +1,6 @@
 import type { RemodelRoiFormValues } from '@/features/calculators/remodel-roi-calculator/schemas/form'
 import type { AssemblyKit } from '@/features/trade-scenes/constants/assembly-kits'
-import type { HomeShell, SceneSavings, TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { HomeReadings, HomeShell, SceneSavings, TradeSceneInputs } from '@/features/trade-scenes/types'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { BillCutAddOnId } from '@/shared/modules/construction/core/constants/bill-cut-add-ons'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
@@ -18,7 +18,7 @@ import { INFER_EXISTING_CONDITIONS } from '@/features/trade-scenes/constants/exi
 import * as HOME_SCENE_COPY from '@/features/trade-scenes/constants/home-scene-copy'
 import { ANCHOR_PIN_LABELS, ASSEMBLY_HEADINGS, ASSEMBLY_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
-import { HEAT_FLOW_STOPPED, STARTING_HOME_HEAT } from '@/features/trade-scenes/constants/home-heat-figures'
+import { HEAT_FLOW_STOPPED, METER_LEVEL, STARTING_HOME_HEAT } from '@/features/trade-scenes/constants/home-heat-figures'
 import { KIT_FLOW } from '@/features/trade-scenes/constants/roof-attic-flows'
 import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-categories'
 import { SCENE_WEATHERS } from '@/features/trade-scenes/constants/scene-controls'
@@ -28,24 +28,21 @@ import { heatLaneFlows } from '@/features/trade-scenes/lib/heat-lane-flows'
 import { homeHeat } from '@/features/trade-scenes/lib/home-heat'
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { resolveScene } from '@/features/trade-scenes/lib/resolve-scene'
-import { heatRibbonPaths, rainRibbonPath } from '@/features/trade-scenes/lib/ribbon-paths'
+import { rainRibbonPath } from '@/features/trade-scenes/lib/ribbon-paths'
 import { savingsFigures } from '@/features/trade-scenes/lib/savings-figures'
 import { scopePreviewPatch } from '@/features/trade-scenes/lib/scope-preview-patch'
 import { viewModeOf } from '@/features/trade-scenes/lib/view-mode-of'
 import { yearBuiltRanges } from '@/shared/constants/enums/customers'
 import { ROOF_ATTIC } from '@/shared/modules/construction/core/constants/assemblies/roof-attic'
-import { CLIMATE_PRESETS, CLIMATES, HEAT_WEATHER_PROFILES } from '@/shared/modules/construction/core/constants/climate-presets'
+import { CLIMATE_PRESETS, CLIMATES } from '@/shared/modules/construction/core/constants/climate-presets'
 import { insulationLevels, roofTypes } from '@/shared/modules/construction/core/constants/enums'
 import { SCOPE_INSTALLS } from '@/shared/modules/construction/core/constants/scope-installs'
 import { inferRoofAtticExistingConditions } from '@/shared/modules/construction/core/lib/assemblies/roof-attic/infer-existing-conditions'
 import { combineCuts } from '@/shared/modules/construction/core/lib/combine-cuts'
 import { cutFor } from '@/shared/modules/construction/core/lib/cut-for'
-import { relativeHeatFlow } from '@/shared/modules/construction/core/lib/relative-heat-flow'
 import { relativeWaterFlow } from '@/shared/modules/construction/core/lib/relative-water-flow'
 import { resolveAssembly } from '@/shared/modules/construction/core/lib/resolve-assembly'
 import { resolveTradeBillCuts } from '@/shared/modules/construction/core/lib/resolve-trade-bill-cuts'
-import { seasonOf } from '@/shared/modules/construction/core/lib/season-of'
-import { thermalWalk } from '@/shared/modules/construction/core/lib/thermal-walk'
 
 const VIEWS = ['existing', 'proposed'] as const
 const ADD_ON_PICKS: readonly BillCutAddOnId[][] = [[], ['cool-roof']]
@@ -86,7 +83,9 @@ assert.equal(unknown.heading.eyebrow, 'Roof & attic, x-rayed')
 assert.equal(unknown.residents.length, 2, 'an all-null input casts two residents')
 assert.ok(unknown.residents.every(resident => resident.role === 'adult' && resident.age === 'middle'), 'a neutral couple')
 assert.equal(unknown.savings.cuts.electric.bill, 0, 'no bill typed')
-assert.equal(unknown.meterSpeed, unknown.equipmentLoad, 'with no bill typed, the meter follows the heat flow')
+assert.equal(unknown.meterSpeed, METER_LEVEL.normal, 'the untyped Normal meter reads a mild month')
+assert.equal(HOME_SCENE_DEFAULTS.weather, 'normal')
+assert.equal(unknown.meterSpeed, 0.4, 'Normal on Today runs the meter at 0.4')
 
 // Criterion 1: readings, paint and savings all come from the one set of resolved parts.
 for (const roofType of roofTypes) {
@@ -141,33 +140,27 @@ function checkOneScene({ label, property, existing, weather, climate, view, addO
   const coolDrawn = existing.form === 'pitched' && view === 'proposed' && scopeIds.includes(TEAR_OFF) && addOns.includes('cool-roof')
   assert.equal(scene.savings.cuts.electric.parts.some(part => part.source === 'cool-roof'), coolDrawn, `${label}: cool-roof cut only with a drawn cool covering`)
   assert.ok(!scene.savings.cuts.gas.parts.some(part => part.source === 'cool-roof'), `${label}: cool roof never cuts gas`)
-  assert.equal(scene.meterSpeed, weather === 'rain' ? 0 : scene.savings.cuts.electric.after / scene.savings.cuts.electric.bill, `${label}: the meter follows the typed electric bill`)
   if (weather === 'rain') {
     assert.equal(target.mode, 'water', `${label}: mode`)
     assert.deepEqual(target.water, relativeWaterFlow(parts, 'rain'), `${label}: water`)
-    assert.equal(target.heat, null, `${label}: no heat in rain`)
-    assert.equal(target.walk, null, `${label}: no walk in rain`)
-    assert.equal(scene.readings, null, `${label}: no readings in rain`)
+    assert.equal(scene.heat, null, `${label}: no heat in rain`)
     assert.equal(scene.comfort, null, `${label}: no comfort in rain`)
     assert.equal(scene.equipmentLoad, 0, `${label}: equipment rests in rain`)
     assert.equal(scene.meterSpeed, 0, `${label}: meter rests in rain`)
     return
   }
 
-  const walk = thermalWalk(ROOF_ATTIC, parts, weather, climate)
-  const heat = relativeHeatFlow(ROOF_ATTIC, parts, weather, climate)
+  const heat = homeHeat(climate, weather, { parts, windows: property.windowsType, paint: 'regular' })
   assert.equal(target.mode, 'thermal', `${label}: mode`)
   assert.equal(target.water, null, `${label}: no water in ${weather}`)
-  assert.deepEqual(target.walk, walk, `${label}: walk`)
-  assert.deepEqual(scene.readings, walk.readings, `${label}: readings`)
-  assert.deepEqual(target.heat?.parts, heat.parts, `${label}: heat paint`)
-  assert.deepEqual(target.heat, heat, `${label}: heat ribbons`)
-  assert.equal(scene.comfort, comfortFromReadings(walk.readings, CLIMATE_PRESETS[climate][weather].setpoint), `${label}: comfort`)
-  assert.equal(scene.equipmentLoad, heat.boundaries.at(-1), `${label}: equipment load`)
+  assert.deepEqual(scene.heat, heat, `${label}: heat`)
+  assert.equal(scene.comfort, comfortFromReadings(heat.readings, CLIMATE_PRESETS[climate][weather].setpoint), `${label}: comfort`)
+  assert.equal(scene.equipmentLoad, heat.load, `${label}: equipment load`)
+  assert.equal(scene.meterSpeed, METER_LEVEL[weather] * (1 - scene.savings.cuts.electric.combined), `${label}: the meter follows the weather's level and the electric cut`)
 
   if (view === 'existing') {
     assert.deepEqual(scene.savings.cuts.electric.parts, [], `${label}: today saves nothing`)
-    assert.equal(scene.meterSpeed, 1, `${label}: today the meter runs the whole bill`)
+    assert.equal(scene.meterSpeed, METER_LEVEL[weather], `${label}: today the meter runs the weather's whole level`)
   }
 }
 
@@ -198,10 +191,21 @@ assert.deepEqual(coolTearOff.savings.cuts.electric.parts, [{ source: 'cool-roof'
 const typedBills: TradeSceneInputs['bills'] = { ...BILLS, electric: { now: 300, cut: { mode: 'percent', value: 30 } } }
 const typedToday = resolveScene(inputs({ property: profile({ roofType: 'shingle' }), view: 'existing', proposedScopeIds: [TEAR_OFF], bills: typedBills }), cuts)
 assert.equal(typedToday.savings.cuts.electric.after, typedToday.savings.cuts.electric.bill, 'today keeps the whole bill')
-assert.equal(typedToday.meterSpeed, 1, 'today the meter runs the whole bill')
+assert.equal(typedToday.meterSpeed, METER_LEVEL.normal, 'today the meter runs the whole level')
 const typedProposed = resolveScene(inputs({ property: profile({ roofType: 'shingle' }), view: 'proposed', proposedScopeIds: [TEAR_OFF], bills: typedBills }), cuts)
 assert.equal(typedProposed.savings.cuts.electric.after, 210, 'the proposed build honours the typed cut, as the ROI calculator does')
-assert.equal(typedProposed.meterSpeed, 0.7)
+assert.equal(typedProposed.meterSpeed, 0.4 * 0.7)
+for (const [weather, level] of [['summer', 1], ['winter', 0.5]] as const) {
+  const todayScene = resolveScene(inputs({ property: profile({ roofType: 'shingle' }), weather, view: 'existing', proposedScopeIds: [TEAR_OFF], bills: typedBills }), cuts)
+  const buildScene = resolveScene(inputs({ property: profile({ roofType: 'shingle' }), weather, view: 'proposed', proposedScopeIds: [TEAR_OFF], bills: typedBills }), cuts)
+  assert.equal(todayScene.meterSpeed, level, `${weather}: today's meter`)
+  assert.equal(buildScene.meterSpeed, level * 0.7, `${weather}: the build's meter`)
+}
+const typedAmountBills: TradeSceneInputs['bills'] = { ...BILLS, electric: { now: 300, cut: { mode: 'amount', value: 90 } } }
+const amountToday = resolveScene(inputs({ property: profile({ roofType: 'shingle' }), weather: 'winter', view: 'existing', proposedScopeIds: [TEAR_OFF], bills: typedAmountBills }), cuts)
+const amountBuild = resolveScene(inputs({ property: profile({ roofType: 'shingle' }), weather: 'winter', view: 'proposed', proposedScopeIds: [TEAR_OFF], bills: typedAmountBills }), cuts)
+assert.equal(amountToday.meterSpeed, 0.5, 'a typed $ cut leaves today alone')
+assert.equal(amountBuild.meterSpeed, 0.5 * 0.7, 'a typed $90 cut on $300 is 30%')
 
 // Repairs: every trade with a landed scope, working number unless overridden, monthly in whole dollars.
 const repairs = resolveScene(inputs({ view: 'proposed', proposedScopeIds: [TEAR_OFF, ATTIC_REPLACEMENT] }), cuts).savings
@@ -277,7 +281,7 @@ for (const roofType of [...roofTypes, null]) {
 }
 
 // Comfort: the gap between the ceiling surface and the setpoint, either way.
-const readings = (innerSurface: number) => ({ outerSurface: 0, cavityAir: null, innerSurface })
+const readings = (ceiling: number): HomeReadings => ({ 'roof': 0, 'attic': 0, ceiling, 'wall-outside': 0, 'wall-inside': 0, 'window': 0 })
 assert.equal(comfortFromReadings(readings(77.5), 76), 'strained', '1.5 °F over is strained')
 assert.equal(comfortFromReadings(readings(68.5), 70), 'strained', '1.5 °F under is strained')
 assert.equal(comfortFromReadings(readings(77.2), 76), 'fair')
@@ -286,10 +290,10 @@ assert.equal(comfortFromReadings(readings(69.4), 70), 'comfortable')
 
 const shingleR11 = profile({ yearBuilt: '1950-1978', roofType: 'shingle', insulationLevel: 'low' })
 const strained = resolveScene(inputs({ property: shingleR11, weather: 'summer', climate: 'inland', view: 'existing' }), cuts)
-assert.equal(strained.comfort, 'strained', `R-11 inland summer today (ceiling ${strained.readings?.innerSurface})`)
+assert.equal(strained.comfort, 'strained', `R-11 inland summer today (ceiling ${strained.heat?.readings.ceiling})`)
 const comfortable = resolveScene(inputs({ property: shingleR11, weather: 'summer', climate: 'inland', view: 'proposed', proposedScopeIds: FULL_BUILD, addOns: ['cool-roof'] }), cuts)
-assert.equal(comfortable.comfort, 'comfortable', `full build with cool roof inland summer (ceiling ${comfortable.readings?.innerSurface})`)
-console.log(`  comfort gaps: today ${(strained.readings!.innerSurface - 76).toFixed(2)} °F, full build ${(comfortable.readings!.innerSurface - 76).toFixed(2)} °F`)
+assert.equal(comfortable.comfort, 'comfortable', `full build with cool roof inland summer (ceiling ${comfortable.heat?.readings.ceiling})`)
+console.log(`  comfort gaps: today ${(strained.heat!.readings.ceiling - 76).toFixed(2)} °F, full build ${(comfortable.heat!.readings.ceiling - 76).toFixed(2)} °F`)
 
 // Rain: worn layers let water through today; a re-roof stops it.
 const rainToday = resolveScene(inputs({ property: shingleR11, weather: 'rain', view: 'existing' }), cuts)
@@ -308,14 +312,14 @@ assert.equal(HOME_SCENE_DEFAULTS.weather, 'normal', 'the scene opens in Normal')
 assert.equal(SCENE_WEATHERS[0], 'normal')
 const sceneIn = (weather: Weather, patch: Partial<TradeSceneInputs> = {}) => resolveScene(inputs({ property: shingleR11, weather, ...patch }), cuts)
 const normalToday = sceneIn('normal')
-assert.ok(normalToday.readings !== null && roofAttic(normalToday).mode === 'thermal' && roofAttic(normalToday).heat !== null, 'Normal draws readings, thermal mode and heat')
+assert.ok(normalToday.heat !== null && roofAttic(normalToday).mode === 'thermal', 'Normal draws readings, thermal mode and heat')
 assert.ok(normalToday.equipmentLoad < sceneIn('summer').equipmentLoad, 'normal equipment load is below summer\'s')
-const ceilingGap = (weather: Weather) => sceneIn(weather).readings!.innerSurface - sceneIn(weather, { view: 'proposed', proposedScopeIds: FULL_BUILD, addOns: ['cool-roof'] }).readings!.innerSurface
+const ceilingGap = (weather: Weather) => sceneIn(weather).heat!.readings.ceiling - sceneIn(weather, { view: 'proposed', proposedScopeIds: FULL_BUILD, addOns: ['cool-roof'] }).heat!.readings.ceiling
 assert.ok(ceilingGap('normal') < ceilingGap('summer'), 'today vs build ceiling gap: normal < summer')
 const noNormalKit: Partial<Record<AssemblyId, AssemblyKit>> = { 'roof-attic': { anchor: 'roof', weathers: ['summer', 'winter', 'rain'] } }
 const noNormal = resolveScene(inputs({ property: shingleR11, weather: 'normal' }), cuts, noNormalKit)
 assert.equal(roofAttic(noNormal).mode, null, 'a kit without Normal has no close-up mode')
-assert.ok(noNormal.readings !== null, 'the home still reads Normal')
+assert.ok(noNormal.heat !== null, 'the home still reads Normal')
 for (const view of VIEWS) {
   for (const weather of SCENE_WEATHERS) {
     assert.ok(sceneIn(weather, { view }).heading.lead.length > 0, `${view} · ${weather}: heading lead`)
@@ -356,13 +360,11 @@ const noRainKit: Partial<Record<AssemblyId, AssemblyKit>> = { 'roof-attic': { an
 const unsupported = roofAttic(resolveScene(inputs({ property: shingleR11, weather: 'rain' }), cuts, noRainKit))
 assert.equal(unsupported.mode, null, 'a kit without rain has no mode in rain')
 assert.equal(unsupported.water, null)
-assert.equal(unsupported.heat, null)
 const noSummerKit: Partial<Record<AssemblyId, AssemblyKit>> = { 'roof-attic': { anchor: 'roof', weathers: ['winter', 'rain'] } }
 const noSummer = resolveScene(inputs({ property: shingleR11, weather: 'summer' }), cuts, noSummerKit)
-assert.equal(roofAttic(noSummer).walk, null, 'a kit without summer draws no walk in summer')
-assert.equal(roofAttic(noSummer).heat, null)
+assert.equal(roofAttic(noSummer).mode, null, 'a kit without summer has no close-up mode in summer')
 assert.equal(noSummer.comfort, 'strained', 'the home still reads the weather')
-assert.ok(noSummer.readings !== null)
+assert.ok(noSummer.heat !== null)
 assert.equal(roofAttic(resolveScene(inputs({ property: shingleR11, weather: 'rain' }), cuts)).mode, 'water', 'the registered kit draws rain')
 
 // The assembly kit's flows: the ribbons the rep points at must tell the same story as the model.
@@ -372,42 +374,6 @@ for (const [label, property, roofScope] of [['gable', shingleR11, TEAR_OFF], ['f
     const target = roofAttic(resolveScene(inputs({ property, weather, view, proposedScopeIds: scopeIds, addOns }), cuts))
     return { target, form: homeRoofForm(target.form), peel }
   }
-  const heatEnd = (weather: 'summer' | 'winter', view: 'existing' | 'proposed', scopeIds: string[], addOns: BillCutAddOnId[]) => {
-    const { target, form, peel } = kitFlows(weather, view, scopeIds, addOns)
-    assert.ok(target.heat, `${label} ${weather}: heat`)
-    const paths = heatRibbonPaths(form, target.parts, target.heat, seasonOf(weather)!, peel)
-    assert.ok(paths, `${label} ${weather}: heat paths`)
-    return paths
-  }
-  const build = [roofScope, ATTIC_REPLACEMENT, RADIANT_BARRIER]
-  const withoutBarrier = [roofScope, ATTIC_REPLACEMENT]
-  const today = heatEnd('summer', 'existing', [], [])
-  for (const [buildLabel, scopeIds, addOns] of [['build', build, ['cool-roof']], ['build, no cool roof', build, []], ['no barrier', withoutBarrier, ['cool-roof']], ['no barrier, no cool roof', withoutBarrier, []]] as const) {
-    const proposed = heatEnd('summer', 'proposed', [...scopeIds], [...addOns])
-    const end = (paths: typeof today) => paths.main.widths.at(-1) ?? 0
-    assert.ok(end(proposed) < end(today) * 0.6, `${label} summer ${buildLabel}: the ribbon into the room narrows well below today's`)
-    const winter = heatEnd('winter', 'proposed', [...scopeIds], [...addOns])
-    assert.equal(winter.reflected !== null, scopeIds.includes(RADIANT_BARRIER), `${label} winter ${buildLabel}: the barrier arc shows only with the barrier`)
-  }
-  assert.equal(heatEnd('winter', 'existing', [], []).reflected, null, `${label}: no barrier arc today`)
-  const coolSummer = kitFlows('summer', 'proposed', build, ['cool-roof'])
-  assert.equal(heatEnd('summer', 'proposed', build, ['cool-roof']).reflected?.widths[0], coolSummer.target.heat?.reflected, `${label}: the summer bounce is the covering's reflected share`)
-
-  // Summer and winter run at full flow, so the main ribbon arrives at 1; Normal arrives at its flow share of that, continuous with what the walk carries.
-  for (const [firstLabel, view, scopeIds, addOns] of [['today', 'existing', [], []], ['build with cool roof', 'proposed', build, ['cool-roof']]] as const) {
-    const summerPaths = heatEnd('summer', view, [...scopeIds], [...addOns])
-    const winterPaths = heatEnd('winter', view, [...scopeIds], [...addOns])
-    const { target: normalTarget, form: normalForm, peel: normalPeel } = kitFlows('normal', view, [...scopeIds], [...addOns])
-    assert.ok(normalTarget.heat, `${label} normal ${firstLabel}: heat`)
-    const normalPaths = heatRibbonPaths(normalForm, normalTarget.parts, normalTarget.heat, seasonOf('normal')!, normalPeel)
-    assert.ok(normalPaths, `${label} normal ${firstLabel}: heat paths`)
-    assert.equal(summerPaths.main.widths[0], 1, `${label} summer ${firstLabel}: the ribbon still arrives whole`)
-    assert.equal(winterPaths.main.widths[0], 1, `${label} winter ${firstLabel}: the ribbon still arrives whole`)
-    assert.ok(Math.abs(normalPaths.main.widths[0] - summerPaths.main.widths[0] * HEAT_WEATHER_PROFILES.normal.flow) < 1e-9, `${label} normal ${firstLabel}: the first ribbon width is the flow share of summer's`)
-    const first = normalPaths.main.widths[0]
-    assert.ok(Math.abs(first - (normalTarget.heat.boundaries[0] + normalTarget.heat.reflected)) < 1e-9, `${label} normal ${firstLabel}: what arrives is what the walk carries plus what it sends back`)
-  }
-
   const rain = (view: 'existing' | 'proposed', scopeIds: string[]) => {
     const { target, form, peel } = kitFlows('rain', view, scopeIds, [])
     assert.ok(target.water, `${label} rain: water`)

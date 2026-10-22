@@ -10,7 +10,6 @@ import { KIT_FOCUS, KIT_PEEL, KIT_ROTATION_Y } from '@/features/trade-scenes/con
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { kitPaintTemperatures } from '@/features/trade-scenes/lib/kit-paint-temperatures'
 import { readingPinId } from '@/features/trade-scenes/lib/reading-pin-id'
-import { readingValue } from '@/features/trade-scenes/lib/reading-value'
 import { rotPatchSpot } from '@/features/trade-scenes/lib/ribbon-paths'
 import { roofAtticPinPoint, roofAtticReadingPoint, roofAtticReadingRider } from '@/features/trade-scenes/lib/roof-attic-kit-points'
 import { KitPart } from '@/features/trade-scenes/ui/components/assembly-kits/kit-part'
@@ -61,17 +60,15 @@ function isDrawn(part: ResolvedPart): part is ResolvedPart & { material: string 
 // apart on the slider, with a tapped part kept whole while the rest fade back. Each part remounts when its material or
 // condition changes, which is how an installed part drops in on a change of view. The weather's flow runs through it, the
 // thermal camera paints it on the home's scale, and its readings are the home's.
-export function RoofAtticKit({ targets, peel, emphasizedPart, onEmphasize, weather, climate, thermalCamera, readings, ribbonStyle, burst }: AssemblyKitProps) {
+export function RoofAtticKit({ targets, peel, emphasizedPart, onEmphasize, weather, climate, thermalCamera, heat, ribbonStyle, burst }: AssemblyKitProps) {
   const form: HomeRoofForm = homeRoofForm(targets.form)
   const drawn = targets.parts.filter(isDrawn)
   // Emphasis on a part this home does not have would fade everything to nothing in particular.
   const emphasis = drawn.some(part => part.id === emphasizedPart) ? emphasizedPart : null
   const [fx, fy, fz] = KIT_FOCUS[form]
-  const paint = kitPaintTemperatures({ parts: targets.parts, heat: targets.heat, water: targets.water, weather, climate, readings })
+  const paint = kitPaintTemperatures({ parts: targets.parts, water: targets.water, weather, climate, readings: heat?.readings ?? null })
   // The home pins its readings only under the thermal camera, and the section follows it.
-  const pinned = thermalCamera && readings
-    ? SECTION_READING_IDS.filter(reading => readingValue(readings, reading) !== null)
-    : []
+  const pinned = thermalCamera && heat ? SECTION_READING_IDS : []
   const anchorsFor = (rider: string | null) => pinned
     .filter(reading => roofAtticReadingRider(form, reading) === rider)
     .map((reading: SectionReadingId) => <SceneAnchor key={reading} id={readingPinId(reading)} position={roofAtticReadingPoint(form, reading)} />)

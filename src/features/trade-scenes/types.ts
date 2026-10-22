@@ -12,7 +12,7 @@ import type { BillCutAddOnId } from '@/shared/modules/construction/core/constant
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { WindowsType } from '@/shared/modules/construction/core/constants/enums'
 import type { TradeSlug } from '@/shared/modules/construction/core/constants/trade-slugs'
-import type { Basis, BillCut, BillEntry, EnergyMode, FlowProfile, HeatWeather, PartCondition, PropertyProfile, ResolvedPart, ThermalReadings, ThermalWalk, WaterFlow, Weather } from '@/shared/modules/construction/core/types'
+import type { Basis, BillCut, BillEntry, EnergyMode, HeatWeather, PartCondition, PropertyProfile, ResolvedPart, WaterFlow, Weather } from '@/shared/modules/construction/core/types'
 
 export interface LookDevOptions {
   treatment: MaterialTreatment
@@ -127,9 +127,7 @@ export interface AssemblyTargets {
   basis: Basis
   parts: ResolvedPart[]
   mode: EnergyMode | null
-  heat: FlowProfile | null
   water: WaterFlow | null
-  walk: ThermalWalk | null
 }
 
 export interface SceneSavings {
@@ -140,7 +138,7 @@ export interface SceneSavings {
 
 export interface SceneTargets {
   assemblies: Partial<Record<AssemblyId, AssemblyTargets>>
-  readings: ThermalReadings | null
+  heat: HomeHeat | null
   comfort: Comfort | null
   /** 0..1 */
   equipmentLoad: number
@@ -211,8 +209,8 @@ export interface AssemblyKitProps {
   weather: Weather
   climate: Climate
   thermalCamera: boolean
-  /** The home's readings, so the section pins the same three values the home does. */
-  readings: ThermalReadings | null
+  /** The home's heat, so the section pins the same values the home does. */
+  heat: HomeHeat | null
   ribbonStyle: RibbonStyle
   // The home's burst: the kit's flows move while the home does, and hold still at rest.
   burst: SceneBurst

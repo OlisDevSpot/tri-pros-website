@@ -1,12 +1,13 @@
 import type { HomePaintKey } from '@/features/trade-scenes/constants/home-thermal-zones'
+import type { HomeReadings } from '@/features/trade-scenes/types'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
-import type { ThermalReadings, Weather } from '@/shared/modules/construction/core/types'
+import type { Weather } from '@/shared/modules/construction/core/types'
 
 import { CONDENSER_FULL_LOAD_RISE_F, COOLING_FULL_LOAD_DROP_F, HEATING_FULL_LOAD_RISE_F, RAIN_PRESET_WEATHER, RESIDENT_F, SKY_F, SOAKED_DROP_F, SUNLIT_WALL_SOLAR_SHARE } from '@/features/trade-scenes/constants/home-temperatures'
 import { CLIMATE_PRESETS, HEAT_WEATHER_PROFILES, SOLAR_GAIN_F } from '@/shared/modules/construction/core/constants/climate-presets'
 
 interface HomePaintSources {
-  readings: ThermalReadings | null
+  readings: HomeReadings | null
   /** 0..1 */
   equipmentLoad: number
   weather: Weather
@@ -19,11 +20,10 @@ export function homePaintTemperatures({ readings, equipmentLoad, weather, climat
   const { outside, setpoint } = CLIMATE_PRESETS[climate][heatWeather]
   const sun = weather === 'rain' ? 0 : HEAT_WEATHER_PROFILES[weather].sun
   const soaked = outside - SOAKED_DROP_F
-  // With no readings (a storm has none) the roof and attic sit at the air outside and the ceiling at the room, close to
-  // what a winter night's walk gives.
-  const roof = readings?.outerSurface ?? outside
-  const ceiling = readings?.innerSurface ?? setpoint
-  const attic = readings === null ? outside : readings.cavityAir ?? (roof + ceiling) / 2
+  // With no readings (a storm has none) the roof and attic sit at the air outside and the ceiling at the room.
+  const roof = readings?.roof ?? outside
+  const ceiling = readings?.ceiling ?? setpoint
+  const attic = readings?.attic ?? outside
 
   return {
     roof,
@@ -31,7 +31,7 @@ export function homePaintTemperatures({ readings, equipmentLoad, weather, climat
     ceiling,
     interior: setpoint,
     exterior: outside,
-    sunlit: outside + SOLAR_GAIN_F * sun * SUNLIT_WALL_SOLAR_SHARE,
+    sunlit: readings?.['wall-outside'] ?? (outside + SOLAR_GAIN_F * sun * SUNLIT_WALL_SOLAR_SHARE),
     // The condenser stays tagged in every weather, so only a summer load runs it; the heating and cooling sides are tagged
     // only in their own weather.
     condenser: outside + CONDENSER_FULL_LOAD_RISE_F * (weather === 'summer' ? equipmentLoad : 0),

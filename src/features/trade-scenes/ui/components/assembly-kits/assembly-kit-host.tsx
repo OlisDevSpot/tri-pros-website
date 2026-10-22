@@ -69,7 +69,7 @@ export function AssemblyKitHost({ zoom, targets, form, burstKey }: AssemblyKitHo
             onEmphasize={onEmphasize}
             {...scene}
             // Only while zoomed: a kit fading out after Back must not take the reading pins back from the home.
-            readings={zoom !== null ? targets.readings : null}
+            heat={zoom !== null ? targets.heat : null}
             burst={burst}
           />
         </Suspense>

@@ -1,6 +1,5 @@
 import type { HomeRoofForm } from '@/features/trade-scenes/constants/home-anchors'
 import type { HomePaintKey } from '@/features/trade-scenes/constants/home-thermal-zones'
-import type { Weather } from '@/shared/modules/construction/core/types'
 
 import { KIT_PIN_Z } from '@/features/trade-scenes/constants/roof-attic-kit'
 
@@ -22,8 +21,6 @@ export const KIT_FLOW = {
   sky: { 'pitched': [0, 1.1], 'low-slope': [-0.3, 1] } as const satisfies Record<HomeRoofForm, Vec2>,
   // The sun the covering turns back, bounced off its slope.
   reflected: { 'pitched': [-0.6, 0.45], 'low-slope': [0.3, 0.75] } as const satisfies Record<HomeRoofForm, Vec2>,
-  // The winter warmth the radiant barrier turns back, arcing down toward the rooms.
-  barrierArc: [[0.22, -0.08], [0.42, -0.26], [0.55, -0.42]] as const satisfies readonly Vec2[],
   // Below the ceiling, into the room under it.
   room: 0.42,
   // Water rides this high over the surface it sheds along.
@@ -38,9 +35,8 @@ export const KIT_FLOW = {
   faceStationMin: 0.02,
   // Below this the flow has stopped.
   stopped: 1e-3,
-  // How hard each flow burns; the bounced flows sit back so the main flow leads.
   // Kept low enough that the core keeps its hue under the additive glow instead of burning white.
-  intensity: { main: 1.3, reflected: 1.1 },
+  intensity: { main: 1.3 },
   // Scroll speed while a burst runs.
   speed: 0.6,
 } as const
@@ -53,13 +49,8 @@ export const KIT_COVERING_RISE: Readonly<Record<string, number>> = {
 }
 
 export const KIT_FLOW_COLORS = {
-  // A softer warm than summer's: the mild afternoon's heat is gentle.
-  normal: '#f6a25e',
-  summer: '#ff7a2f',
-  // Still heat, but a cooler warm than summer's, so the season reads at once.
-  winter: '#ffb45c',
   rain: '#4fb3ff',
-} as const satisfies Record<Weather, string>
+} as const
 
 // A worn part the rain walk soaked: a dark rot patch where the water crosses it, sized by the share it soaked. A part up to
 // `throughMax` thick is stained right through, so the rot shows from the attic as well as from above.
@@ -85,15 +76,17 @@ export const KIT_READING_SPOTS = {
   },
 } as const
 
-// Which of the home's paint zones a kit part reads as when there is no heat walk to paint it from (a storm), matching the
-// groups the home tags, so the zoomed parts and the house wear one colour. Any part not listed is the roof's.
-export const KIT_PART_PAINT_ZONES: Readonly<Record<string, HomePaintKey>> = {
-  'ceiling': 'ceiling',
-  'air-sealing': 'ceiling',
-  'attic-insulation': 'attic',
-  'rafters': 'attic',
-  'radiant-barrier': 'attic',
+// The home's paint zones a kit part's two faces read as, matching the groups the home tags, so the zoomed parts and the house
+// wear one colour: the face toward the rooms, and the face toward the sky. Any part not listed is the roof's.
+export const KIT_PART_PAINT_FACES: Readonly<Record<string, { inner: HomePaintKey, outer: HomePaintKey }>> = {
+  'ceiling': { inner: 'ceiling', outer: 'attic' },
+  'air-sealing': { inner: 'ceiling', outer: 'attic' },
+  'attic-insulation': { inner: 'ceiling', outer: 'attic' },
+  'rafters': { inner: 'attic', outer: 'attic' },
+  'radiant-barrier': { inner: 'attic', outer: 'attic' },
 }
+
+export const KIT_DEFAULT_PAINT_FACES: { inner: HomePaintKey, outer: HomePaintKey } = { inner: 'attic', outer: 'roof' }
 
 // The kit's wall stubs and parapet are the house's outside walls.
 export const KIT_FRAME_PAINT_ZONE: HomePaintKey = 'exterior'

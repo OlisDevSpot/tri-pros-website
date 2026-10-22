@@ -1,31 +1,28 @@
 import type { AssemblyKit } from '@/features/trade-scenes/constants/assembly-kits'
-import type { AssemblyTargets, SceneResolveInputs, SceneTargets } from '@/features/trade-scenes/types'
+import type { AssemblyTargets, HomeShell, SceneResolveInputs, SceneTargets } from '@/features/trade-scenes/types'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { TradeBillCuts } from '@/shared/modules/construction/core/schemas/bill-cuts'
-import type { Assembly, FlowProfile, HeatWeather, ResolvedPart, ThermalWalk, WaterFlow } from '@/shared/modules/construction/core/types'
+import type { Assembly, ResolvedPart, WaterFlow } from '@/shared/modules/construction/core/types'
 
 import { ASSEMBLY_KITS } from '@/features/trade-scenes/constants/assembly-kits'
 import { INFER_EXISTING_CONDITIONS } from '@/features/trade-scenes/constants/existing-conditions'
+import { METER_LEVEL } from '@/features/trade-scenes/constants/home-heat-figures'
 import { ASSEMBLY_HEADINGS, ERA_PHRASE } from '@/features/trade-scenes/constants/home-scene-copy'
 import { castResidents } from '@/features/trade-scenes/lib/cast-residents'
 import { comfortFromReadings } from '@/features/trade-scenes/lib/comfort-from-readings'
+import { homeHeat } from '@/features/trade-scenes/lib/home-heat'
 import { sceneSavings } from '@/features/trade-scenes/lib/scene-savings'
 import { ASSEMBLIES } from '@/shared/modules/construction/core/constants/assemblies'
 import { ASSEMBLY_IDS } from '@/shared/modules/construction/core/constants/assembly-ids'
 import { CLIMATE_PRESETS } from '@/shared/modules/construction/core/constants/climate-presets'
 import { ERA_FALLBACK } from '@/shared/modules/construction/core/constants/era-defaults'
-import { relativeHeatFlow } from '@/shared/modules/construction/core/lib/relative-heat-flow'
 import { relativeWaterFlow } from '@/shared/modules/construction/core/lib/relative-water-flow'
 import { resolveAssembly } from '@/shared/modules/construction/core/lib/resolve-assembly'
-import { thermalWalk } from '@/shared/modules/construction/core/lib/thermal-walk'
 
 interface ResolvedAssembly {
   assembly: Assembly
   parts: ResolvedPart[]
   targets: AssemblyTargets
-  // The model's flows, kept even when the kit cannot draw this weather: the home still shows the weather's effect on the house.
-  walk: ThermalWalk | null
-  heat: FlowProfile | null
   water: WaterFlow | null
 }
 
@@ -35,22 +32,17 @@ function resolveKitAssembly(id: AssemblyId, kit: AssemblyKit, inputs: SceneResol
     throw new Error(`Assembly kit ${id} is registered, but nothing infers its existing conditions`)
   }
   const assembly = ASSEMBLIES[id]
-  const { weather, climate } = inputs
+  const { weather } = inputs
   const existing = infer(inputs.property)
   const parts = resolveAssembly(assembly, { existing, proposedScopeIds: inputs.proposedScopeIds, view: inputs.view, addOns: inputs.addOns })
 
   const modelMode = assembly.modes[weather] ?? null
-  const heatWeather: HeatWeather | null = weather === 'rain' ? null : weather
-  const walk = modelMode === 'thermal' && heatWeather !== null ? thermalWalk(assembly, parts, heatWeather, climate) : null
-  const heat = modelMode === 'thermal' && heatWeather !== null ? relativeHeatFlow(assembly, parts, heatWeather, climate) : null
   const water = modelMode === 'water' ? relativeWaterFlow(parts, weather === 'rain' ? 'rain' : 'irrigation') : null
   const drawn = kit.weathers.includes(weather)
 
   return {
     assembly,
     parts,
-    walk,
-    heat,
     water,
     targets: {
       assemblyId: id,
@@ -58,9 +50,7 @@ function resolveKitAssembly(id: AssemblyId, kit: AssemblyKit, inputs: SceneResol
       basis: existing.basis,
       parts,
       mode: drawn ? modelMode : null,
-      heat: drawn ? heat : null,
       water: drawn ? water : null,
-      walk: drawn ? walk : null,
     },
   }
 }
@@ -88,13 +78,17 @@ export function resolveScene(inputs: SceneResolveInputs, cuts: TradeBillCuts, ki
     return kit ? [resolveKitAssembly(id, kit, inputs)] : []
   })
 
-  // The readings name a roof surface, an attic and a ceiling, so they come from the first thermal assembly in registry order.
-  const thermal = resolved.find(entry => entry.walk !== null && entry.heat !== null)
-  const readings = thermal?.walk?.readings ?? null
-  const comfort = readings === null || inputs.weather === 'rain'
+  // The shell is the roof and attic's parts for now; no kit resolving it leaves the home as it starts.
+  const shell: HomeShell = {
+    parts: resolved.find(entry => entry.targets.assemblyId === 'roof-attic')?.parts ?? [],
+    windows: inputs.property.windowsType,
+    paint: 'regular',
+  }
+  const heat = inputs.weather === 'rain' ? null : homeHeat(inputs.climate, inputs.weather, shell)
+  const comfort = inputs.weather === 'rain' || heat === null
     ? null
-    : comfortFromReadings(readings, CLIMATE_PRESETS[inputs.climate][inputs.weather].setpoint)
-  const equipmentLoad = thermal?.heat?.boundaries.at(-1) ?? 0
+    : comfortFromReadings(heat.readings, CLIMATE_PRESETS[inputs.climate][inputs.weather].setpoint)
+  const equipmentLoad = heat?.load ?? 0
 
   const rain = inputs.weather === 'rain' ? resolved.flatMap(entry => entry.water ? [entry.water] : []) : []
   const leak = {
@@ -105,12 +99,12 @@ export function resolveScene(inputs: SceneResolveInputs, cuts: TradeBillCuts, ki
 
   const savings = sceneSavings({ ...inputs, resolved }, cuts)
   const { electric } = savings.cuts
-  // The meter is electric: it shows the cost the panel shows once that bill is typed, and until then follows the heat the equipment fights.
-  const meterSpeed = inputs.weather === 'rain' ? 0 : electric.bill > 0 ? electric.after / electric.bill : equipmentLoad
+  // The meter is electric: a month's draw in this weather, less the share the bill's cut takes off.
+  const meterSpeed = inputs.weather === 'rain' ? 0 : METER_LEVEL[inputs.weather] * (1 - electric.combined)
 
   return {
     assemblies: Object.fromEntries(resolved.map(entry => [entry.targets.assemblyId, entry.targets])),
-    readings,
+    heat,
     comfort,
     equipmentLoad,
     meterSpeed,

@@ -1,5 +1,5 @@
 import type { HomeRoofForm } from '@/features/trade-scenes/constants/home-anchors'
-import type { FlowProfile, ResolvedPart, Season, WaterFlow } from '@/shared/modules/construction/core/types'
+import type { ResolvedPart, WaterFlow } from '@/shared/modules/construction/core/types'
 
 import { KIT_COVERING_RISE, KIT_DRIP, KIT_FLOW, KIT_ROT } from '@/features/trade-scenes/constants/roof-attic-flows'
 import {
@@ -116,69 +116,6 @@ function crossSpan(path: RibbonPath, entry: RibbonPoint, exit: RibbonPoint, entr
   }
   push(path, entry, entryWidth)
   push(path, exit, exitWidth)
-}
-
-export interface HeatRibbonPaths {
-  main: RibbonPath
-  /** Summer: what the covering sends back to the sky. Winter: what the radiant barrier turns back down to the rooms. */
-  reflected: RibbonPath | null
-}
-
-// The heat ribbon's widths are the walk's boundaries, read across each part it crosses. Summer pours down from the sky; winter
-// rises from the room and escapes.
-export function heatRibbonPaths(form: HomeRoofForm, parts: readonly ResolvedPart[], heat: FlowProfile, season: Season, peel: number): HeatRibbonPaths | null {
-  const spans = lineSpans(form, parts, peel)
-  const first = spans[0]
-  const last = spans.at(-1)
-  if (!first || !last) {
-    return null
-  }
-  // The boundaries count from the source side: outside for summer, inside for winter.
-  const fromSource = season === 'summer' ? [...parts].reverse() : parts
-  const boundaryIndex = (partId: string) => fromSource.findIndex(part => part.id === partId)
-  const flowOrder = season === 'summer' ? [...spans].reverse() : spans
-  const sky = offsetBy(last.outer, KIT_FLOW.sky[form])
-  const room: RibbonPoint = [first.inner[0], first.inner[1] - KIT_FLOW.room, first.inner[2]]
-
-  const main: RibbonPath = { points: [], widths: [] }
-  // What reaches the surface is what the walk carries on in plus what the surface sends back, so a mild day arrives thin rather than
-  // full width and collapsing at the roof.
-  push(main, season === 'summer' ? sky : room, (heat.boundaries[0] ?? 0) + heat.reflected)
-  for (const span of flowOrder) {
-    const index = boundaryIndex(span.partId)
-    const entry = season === 'summer' ? span.outer : span.inner
-    const exit = season === 'summer' ? span.inner : span.outer
-    crossSpan(main, entry, exit, heat.boundaries[index], heat.boundaries[index + 1])
-  }
-  push(main, season === 'summer' ? room : sky, heat.boundaries.at(-1) ?? 0)
-
-  return { main, reflected: season === 'summer' ? summerBounce(form, last, heat.reflected) : barrierArc(spans, heat, boundaryIndex) }
-}
-
-function summerBounce(form: HomeRoofForm, surface: LineSpan, reflected: number): RibbonPath | null {
-  if (reflected <= KIT_FLOW.stopped) {
-    return null
-  }
-  const [dx, dy] = KIT_FLOW.reflected[form]
-  return {
-    points: [surface.outer, offsetBy(surface.outer, [dx * 0.5, dy * 0.5]), offsetBy(surface.outer, [dx, dy])],
-    widths: [reflected, reflected, reflected * 0.6],
-  }
-}
-
-// The barrier turns back the share it drops: the walk's boundary before it less the boundary after it.
-function barrierArc(spans: readonly LineSpan[], heat: FlowProfile, boundaryIndex: (partId: string) => number): RibbonPath | null {
-  const barrier = spans.find(span => span.partId === 'radiant-barrier')
-  if (!barrier) {
-    return null
-  }
-  const index = boundaryIndex(barrier.partId)
-  const turnedBack = heat.boundaries[index] - heat.boundaries[index + 1]
-  if (turnedBack <= KIT_FLOW.stopped) {
-    return null
-  }
-  const points = [barrier.inner, ...KIT_FLOW.barrierArc.map(step => offsetBy(barrier.inner, step))]
-  return { points, widths: points.map((_, at) => at === points.length - 1 ? turnedBack * 0.6 : turnedBack) }
 }
 
 export interface RainRibbonPath {

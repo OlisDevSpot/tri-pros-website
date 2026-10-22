@@ -132,12 +132,12 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, thermal, onAnchorT
       <HomeAnchorsLayer form={form} />
       {thermal && (
         <HomeThermalPaint
-          temperatures={homePaintTemperatures({ readings: targets.readings, equipmentLoad: targets.equipmentLoad, weather, climate })}
+          temperatures={homePaintTemperatures({ readings: targets.heat?.readings ?? null, equipmentLoad: targets.equipmentLoad, weather, climate })}
           soakedPartIds={targets.leak.soakedPartIds}
         />
       )}
       {/* While zoomed the assembly kit pins the readings in its section instead, under the same pin ids. */}
-      {thermal && !ghosted && targets.readings !== null && <ReadingLabels form={form} readings={targets.readings} />}
+      {thermal && !ghosted && targets.heat !== null && <ReadingLabels form={form} />}
     </>
   )
 }
