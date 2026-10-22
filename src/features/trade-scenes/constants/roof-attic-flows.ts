@@ -30,7 +30,7 @@ export const KIT_FLOW = {
   // A flat roof's layers sit a hand's width over its ceiling, too close to keep the arrows into the attic apart on a plumb
   // line, so the heat crosses its barrier out here and slants back to the flow line through the joist bay, clear of the
   // insulation's pin.
-  lowSlopeHeatX: -1.35,
+  lowSlopeHeatX: -1.5,
   // On the gable the heat meets the barrier this far further down the slope than it crossed the deck, slanting through the
   // rafter bay, so the arrows from the covering to the barrier have room to read apart.
   pitchedBarrierAlong: 0.4,
@@ -77,18 +77,22 @@ export const KIT_ROT = { radius: 0.55, color: '#2c2118', lift: 0.004, throughMax
 // cut end, beside the flow's end rather than inside it.
 export const KIT_DRIP = { fall: 0.5, scale: 1.8, z: KIT_PIN_Z + 0.12 } as const
 
-// Where the section's three readings are pinned, on the end facing the camera and clear of the part pins. The roof's reading
-// rides the covering and the ceiling's the ceiling as they peel; the attic's stays in the air between them.
+// Where the section's three readings are pinned. The roof's reading rides the covering and the ceiling's the ceiling as they
+// peel; the attic's stays in the air between them. Working numbers, tuned at the owner's review: the heat's arrows run
+// straight down the section just in front of its cut end, and on a tablet each label is wider than the section is deep,
+// so the labels stand either side of the arrows rather than on them. On the gable the roof's sits up the shingles away
+// from the cut end, the attic's under the back slope, the ceiling's where the ceiling meets the front wall; on a flat roof
+// the roof's and the joist space's stack at the back of the cut end and the ceiling's sits at the front wall.
 export const KIT_READING_SPOTS = {
   'pitched': {
-    roof: { rider: 'covering', slopeAlong: 1.85, over: 0.06 },
-    attic: { rider: null, point: [0.75, 0.45, KIT_PIN_Z] },
-    ceiling: { rider: 'ceiling', point: [-1.3, -0.1, KIT_PIN_Z] },
+    roof: { rider: 'covering', slopeAlong: 1.9, over: 0.06, z: KIT_PIN_Z + 1.7 },
+    attic: { rider: null, point: [1.2, 0.34, KIT_PIN_Z] },
+    ceiling: { rider: 'ceiling', point: [-1.95, -0.08, KIT_PIN_Z] },
   },
   'low-slope': {
-    roof: { rider: 'covering', point: [0.9, 0.33, KIT_PIN_Z] },
-    attic: { rider: null, point: [1.5, 0.12, KIT_PIN_Z] },
-    ceiling: { rider: 'ceiling', point: [-1.3, -0.1, KIT_PIN_Z] },
+    roof: { rider: 'covering', point: [1.5, 0.62, KIT_PIN_Z + 0.4] },
+    attic: { rider: null, point: [1.1, 0.12, KIT_PIN_Z] },
+    ceiling: { rider: 'ceiling', point: [-1.9, -0.1, KIT_PIN_Z] },
   },
 } as const
 

@@ -24,7 +24,7 @@ import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 
 export type KitPoint = [number, number, number]
 
-type ReadingSpot = { rider: string | null } & ({ slopeAlong: number, over: number } | { point: readonly [number, number, number] })
+type ReadingSpot = { rider: string | null } & ({ slopeAlong: number, over: number, z: number } | { point: readonly [number, number, number] })
 
 const { halfSpan, pitch, joistDepth } = PITCHED_KIT
 
@@ -119,7 +119,7 @@ export const LOW_SLOPE_PARAPET_TOP = LOW_SLOPE_ROOF_TOP + LOW_SLOPE_KIT.parapet.
 export function roofAtticReadingPoint(form: HomeRoofForm, reading: SectionReadingId): KitPoint {
   const spot: ReadingSpot = KIT_READING_SPOTS[form][reading]
   if ('slopeAlong' in spot) {
-    return frontSlopePoint(spot.slopeAlong, PITCHED_COVERING_BASE + spot.over, KIT_PIN_Z)
+    return frontSlopePoint(spot.slopeAlong, PITCHED_COVERING_BASE + spot.over, spot.z)
   }
   return [...spot.point]
 }
