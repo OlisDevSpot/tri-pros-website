@@ -31,7 +31,7 @@ export function homePaintTemperatures({ readings, equipmentLoad, weather, climat
     ceiling,
     interior: setpoint,
     exterior: outside,
-    sunlit: readings?.['wall-outside'] ?? (outside + SOLAR_GAIN_F * sun * SUNLIT_WALL_SOLAR_SHARE),
+    sunlit: readings?.['exterior-wall'] ?? (outside + SOLAR_GAIN_F * sun * SUNLIT_WALL_SOLAR_SHARE),
     // Glass has no reading in a storm, so it sits between the air outside and the room.
     window: readings?.window ?? (outside + setpoint) / 2,
     // The condenser stays tagged in every weather, so only a summer load runs it; the heating and cooling sides are tagged

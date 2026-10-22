@@ -7,34 +7,34 @@ import type { HeatWeather } from '@/shared/modules/construction/core/types'
 export const STARTING_HOME_HEAT: Record<Climate, Record<HeatWeather, StartingHomeHeat>> = {
   coastal: {
     normal: {
-      readings: { 'roof': 103.9, 'attic': 92.9, 'ceiling': 76.9, 'wall-outside': 85, 'wall-inside': 77.5, 'window': 80 },
+      readings: { 'roof': 103.9, 'attic': 92.9, 'ceiling': 76.9, 'exterior-wall': 85, 'window': 80 },
       flows: { roofSource: 0.35, roofPasses: [0.85, 0.6], wall: 0.17, window: 0.26 },
       load: 0.16,
     },
     summer: {
-      readings: { 'roof': 148.3, 'attic': 123.4, 'ceiling': 78.6, 'wall-outside': 106, 'wall-inside': 79, 'window': 86 },
+      readings: { 'roof': 148.3, 'attic': 123.4, 'ceiling': 78.6, 'exterior-wall': 106, 'window': 86 },
       flows: { roofSource: 0.85, roofPasses: [0.85, 0.6], wall: 0.4, window: 0.65 },
       load: 0.42,
     },
     winter: {
-      readings: { 'roof': 40.7, 'attic': 43.7, 'ceiling': 68.5, 'wall-outside': 46, 'wall-inside': 66, 'window': 55 },
+      readings: { 'roof': 40.7, 'attic': 43.7, 'ceiling': 68.5, 'exterior-wall': 46, 'window': 55 },
       flows: { roofSource: 0.7, roofPasses: [0.6, 0.9], wall: 0.4, window: 0.65 },
       load: 0.55,
     },
   },
   inland: {
     normal: {
-      readings: { 'roof': 107.9, 'attic': 96.7, 'ceiling': 77.2, 'wall-outside': 89, 'wall-inside': 77.8, 'window': 81 },
+      readings: { 'roof': 107.9, 'attic': 96.7, 'ceiling': 77.2, 'exterior-wall': 89, 'window': 81 },
       flows: { roofSource: 0.4, roofPasses: [0.85, 0.6], wall: 0.2, window: 0.3 },
       load: 0.19,
     },
     summer: {
-      readings: { 'roof': 166.1, 'attic': 140.2, 'ceiling': 79.6, 'wall-outside': 124, 'wall-inside': 81, 'window': 92 },
+      readings: { 'roof': 166.1, 'attic': 140.2, 'ceiling': 79.6, 'exterior-wall': 124, 'window': 92 },
       flows: { roofSource: 1, roofPasses: [0.85, 0.6], wall: 0.5, window: 0.8 },
       load: 0.55,
     },
     winter: {
-      readings: { 'roof': 33.8, 'attic': 37.2, 'ceiling': 68.2, 'wall-outside': 40, 'wall-inside': 65, 'window': 50 },
+      readings: { 'roof': 33.8, 'attic': 37.2, 'ceiling': 68.2, 'exterior-wall': 40, 'window': 50 },
       flows: { roofSource: 0.85, roofPasses: [0.6, 0.9], wall: 0.5, window: 0.8 },
       load: 0.61,
     },
@@ -116,8 +116,8 @@ export const WINDOW_HEAT_EFFECTS: Partial<Record<WindowsType, WeatherHeatEffects
 
 export const PAINT_HEAT_EFFECTS: Partial<Record<ExteriorPaint, WeatherHeatEffects>> = {
   cool: {
-    normal: { readings: { 'wall-outside': -6, 'wall-inside': -0.6 }, bounce: { wall: 0.25 }, load: 0.97 },
-    summer: { readings: { 'wall-outside': -14, 'wall-inside': -1.5 }, bounce: { wall: 0.35 }, load: 0.95 },
+    normal: { readings: { 'exterior-wall': -6 }, bounce: { wall: 0.25 }, load: 0.97 },
+    summer: { readings: { 'exterior-wall': -14 }, bounce: { wall: 0.35 }, load: 0.95 },
   },
 }
 

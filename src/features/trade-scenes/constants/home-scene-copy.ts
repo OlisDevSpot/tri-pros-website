@@ -172,7 +172,7 @@ export const SAVINGS_COPY = {
 const READING_CLIMATE_PHRASE = { coastal: 'coastal', inland: 'inland' } as const satisfies Record<Climate, string>
 const READING_SEASON_PHRASE = { normal: 'mild afternoon', summer: 'summer afternoon', winter: 'winter night' } as const satisfies Record<HeatWeather, string>
 
-const WALL_AND_WINDOW_LABELS = { 'wall-outside': 'Wall, outside', 'wall-inside': 'Wall, inside', 'window': 'Window glass' } as const
+const WALL_AND_WINDOW_LABELS = { 'exterior-wall': 'Exterior wall', 'window': 'Window glass' } as const
 
 // Placeholder until the disclosure sign-off. Every reading is an estimate: the asterisk always opens this.
 export const READING_COPY = {

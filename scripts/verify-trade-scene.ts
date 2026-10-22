@@ -300,7 +300,7 @@ for (const roofType of [...roofTypes, null]) {
 }
 
 // Comfort: the gap between the ceiling surface and the setpoint, either way.
-const readings = (ceiling: number): HomeReadings => ({ 'roof': 0, 'attic': 0, ceiling, 'wall-outside': 0, 'wall-inside': 0, 'window': 0 })
+const readings = (ceiling: number): HomeReadings => ({ 'roof': 0, 'attic': 0, ceiling, 'exterior-wall': 0, 'window': 0 })
 assert.equal(comfortFromReadings(readings(77.5), 76), 'strained', '1.5 °F over is strained')
 assert.equal(comfortFromReadings(readings(68.5), 70), 'strained', '1.5 °F under is strained')
 assert.equal(comfortFromReadings(readings(77.2), 76), 'fair')
@@ -475,7 +475,7 @@ for (const climate of CLIMATES) {
     const gap = (weather: HeatWeather) => todayIn(climate, weather).readings[reading] - buildIn(climate, weather).readings[reading]
     assert.ok(gap('normal') < gap('summer'), `${climate} ${reading}: the build's gap is smaller in Normal than Summer`)
   }
-  for (const reading of ['wall-outside', 'wall-inside', 'window'] as const) {
+  for (const reading of ['exterior-wall', 'window'] as const) {
     const gap = (weather: HeatWeather) => todayIn(climate, weather).readings[reading] - buildIn(climate, weather).readings[reading]
     assert.ok(gap('normal') <= gap('summer'), `${climate} ${reading}: the build's gap is no larger in Normal than Summer`)
   }
@@ -636,7 +636,7 @@ for (const form of ['pitched', 'low-slope'] as const) {
 }
 const paintReadings = STARTING_HOME_HEAT.inland.summer.readings
 const paintRead = homePaintTemperatures({ readings: paintReadings, equipmentLoad: 0, weather: 'summer', climate: 'inland' })
-assert.equal(paintRead.sunlit, paintReadings['wall-outside'], 'the sunlit wall paints at the wall-outside reading')
+assert.equal(paintRead.sunlit, paintReadings['exterior-wall'], 'the sunlit wall paints at the exterior-wall reading')
 assert.equal(paintRead.window, paintReadings.window, 'the glass paints at the window reading')
 const paintRain = homePaintTemperatures({ readings: null, equipmentLoad: 0, weather: 'rain', climate: 'inland' })
 assert.ok(Number.isFinite(paintRain.window), 'the glass has a temperature in Rain')
@@ -711,7 +711,7 @@ for (const pick of SUMMER_ROOF_LEGS) {
 }
 assert.equal(HOME_WALL_HEAT_LANES.flatMap(wall => lanesFrom(summerLanes, wall.outside, wall.inside)).length, 2, 'summer runs both wall lanes inward')
 assert.equal(bounceLanes(summerLanes).length, 0, 'a regular shingle and bare walls bounce nothing')
-assert.equal(summerLanes.length - 9 - 2, 1, 'one lane through the one window on a wall the views face, the sunny wall')
+assert.equal(summerLanes.length - 9 - 2, 5, 'one lane through every window of the house')
 assert.ok(summerLanes.every(lane => lane.count > 0), 'a lane with no arrows is dropped')
 const roomArrows = (lanes: readonly ArrowLane[]) => arrowsOn(lanesAlong(lanes, roof => [roof.atticFloor, roof.room]))
 assert.equal(roomArrows(summerLanes), 3 * heatArrowLane([], summerFlows.roof[2]).count, 'the room segments carry what gets past the insulation')
