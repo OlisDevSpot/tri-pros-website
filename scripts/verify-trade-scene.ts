@@ -403,8 +403,9 @@ for (const [label, property, roofScope] of [['gable', shingleR11, TEAR_OFF], ['f
 }
 
 // The heat figures: one hand-tuned table, composed from what the home has.
-const near = (actual: number, expected: number, tolerance: number, label: string) =>
+function near(actual: number, expected: number, tolerance: number, label: string) {
   assert.ok(Math.abs(actual - expected) <= tolerance, `${label}: ${actual} is not within ${tolerance} of ${expected}`)
+}
 const HEAT_WEATHERS: readonly HeatWeather[] = ['normal', 'summer', 'winter']
 const shellOf = (scene: ReturnType<typeof resolveScene>): HomeShell => ({ parts: roofAttic(scene).parts, windows: null, paint: 'regular' })
 const todayIn = (climate: Climate, weather: HeatWeather) => homeHeat(climate, weather, shellOf(resolveScene(inputs({ property: shingleR11, weather, climate }), cuts)))
@@ -433,8 +434,9 @@ function withMaterials(parts: readonly ResolvedPart[], swaps: Record<string, str
   const added = Object.entries(swaps).filter(([id]) => !swapped.some(part => part.id === id)).map(([id, material]) => ({ ...swapped[0]!, id, material }))
   return [...swapped, ...added]
 }
-const heatOf = (climate: Climate, weather: HeatWeather, swaps: Record<string, string | null>, shell: Partial<HomeShell> = {}) =>
-  homeHeat(climate, weather, { parts: withMaterials(todayParts, swaps), windows: null, paint: 'regular', ...shell })
+function heatOf(climate: Climate, weather: HeatWeather, swaps: Record<string, string | null>, shell: Partial<HomeShell> = {}) {
+  return homeHeat(climate, weather, { parts: withMaterials(todayParts, swaps), windows: null, paint: 'regular', ...shell })
+}
 const LADDER = [null, 'batts-r11', 'batts-r19', 'batts-r30', 'blown-r38']
 
 for (const climate of CLIMATES) {
@@ -767,8 +769,9 @@ for (const climate of CLIMATES) {
       const [today, built] = counts
       const label = `${form} ${climate} ${weather}`
       console.log(`  arrows ${label}: today ${today.inward} in / ${today.total} all, build ${built.inward} in / ${built.total} all`)
-      // The flat roof's cool membrane turns back enough to bounce even on a mild day; the counts are held on the default home.
+      // The flat roof's cool membrane turns back enough to bounce even on a mild day, so only its inward arrows are held.
       if (form !== 'pitched') {
+        assert.ok(built.inward <= today.inward, `${label}: the build lets in ${built.inward} arrows against today's ${today.inward}`)
         continue
       }
       assert.ok(weather === 'summer' ? built.inward < today.inward : built.inward <= today.inward, `${label}: the build lets in ${built.inward} arrows against today's ${today.inward}`)
@@ -807,6 +810,7 @@ for (const [label, home] of Object.entries(KIT_HOMES)) {
       return {
         sky: offsetBy(covering.outer, KIT_FLOW.sky[form]),
         covering: covering.outer,
+        atticTop: (span('attic-insulation') ?? ceiling).outer,
         room: [ceiling.inner[0], ceiling.inner[1] - KIT_FLOW.room, ceiling.inner[2]] as Vec3,
         reflectedTo: offsetBy(covering.outer, KIT_FLOW.reflected[form]),
         barrier: barrier?.inner,
@@ -815,7 +819,7 @@ for (const [label, home] of Object.entries(KIT_HOMES)) {
         deckUnderside: deck.inner,
       }
     }
-    return { form, points, lanes: (peel: number) => kitHeatLanes(form, target.parts, heat, season, peel) }
+    return { form, season, heat, points, lanes: (peel: number) => kitHeatLanes(form, target.parts, heat, season, peel) }
   }
   const roomLane = (lanes: readonly ArrowLane[], room: Vec3) => lanes.find(lane => samePoint(lane.points.at(-1), room) || samePoint(lane.points[0], room))
 
@@ -825,7 +829,10 @@ for (const [label, home] of Object.entries(KIT_HOMES)) {
   assert.ok(todayLanes.length > 0, `${label}: summer draws arrows up close`)
   assert.ok(samePoint(todayLanes[0].points[0], todayAt.sky), `${label}: summer's first lane starts in the sky`)
   assert.ok(samePoint(todayLanes[0].points.at(-1), todayAt.covering), `${label}: summer's first lane ends on the covering`)
-  assert.ok(todayLanes.some(lane => samePoint(lane.points.at(-1), todayAt.room)), `${label}: summer's last main lane ends in the room`)
+  const isBounce = (lane: ArrowLane, at: typeof todayAt) => samePoint(lane.points.at(-1), at.reflectedTo) || samePoint(lane.points.at(-1), at.barrierTo)
+  assert.ok(samePoint(todayLanes.filter(lane => !isBounce(lane, todayAt)).at(-1)?.points.at(-1), todayAt.room), `${label}: summer's last main lane ends in the room`)
+  assert.deepEqual(kitHeatLanes(today.form, [], today.heat, today.season, 0), [], `${label}: a section with no parts on the line draws no arrows`)
+  assert.deepEqual(kitHeatSpans(today.form, [], 0), [], `${label}: no parts, no spans`)
   assert.ok(todayLanes.every(lane => lane.count > 0), `${label}: a lane with no arrows is dropped`)
 
   const built = kitScene('summer', true)
@@ -857,14 +864,24 @@ for (const [label, home] of Object.entries(KIT_HOMES)) {
   todayLanes[0].points.forEach((point, index) => {
     point.forEach((value, axis) => near(peeled[index][axis] - value, coveringPeel[axis], 1e-9, `${label}: the covering's lane rides the covering's peel`))
   })
+  // An inner layer moves by its own peel, not the covering's, so the arrows ride each layer apart.
+  const builtPeeledAt = built.points(1)
+  for (const [partId, rest, lifted] of [['radiant-barrier', builtAt.barrier, builtPeeledAt.barrier], ['deck', builtAt.deckUnderside, builtPeeledAt.deckUnderside]] as const) {
+    assert.ok(rest && lifted, `${label}: the build's line crosses the ${partId}`)
+    const partPeel = KIT_PEEL[built.form][partId]
+    assert.ok(partPeel && partPeel.some((value, axis) => Math.abs(value - coveringPeel[axis]) > 1e-6), `${label}: the ${partId} peels apart from the covering`)
+    rest.forEach((value, axis) => near(lifted[axis] - value, partPeel[axis], 1e-9, `${label}: the ${partId}'s point rides the ${partId}'s peel`))
+  }
+  const pastBarrierPeeled = built.lanes(1).find(lane => samePoint(lane.points[0], builtPeeledAt.barrier) && !samePoint(lane.points.at(-1), builtPeeledAt.barrierTo))
+  assert.ok(pastBarrierPeeled, `${label}: peeled, the lane past the barrier starts on the barrier where it has peeled to`)
 
   for (const climate of CLIMATES) {
     for (const weather of HEAT_WEATHERS) {
       const [todayCount, builtCount] = [false, true].map((build) => {
         const kit = kitScene(weather, build, climate)
+        const ends = (lane: ArrowLane, point: Vec3 | undefined) => samePoint(lane.points[0], point) || samePoint(lane.points.at(-1), point)
         for (const peel of [0, 1]) {
           const at = kit.points(peel)
-          const ends = (lane: ArrowLane, point: Vec3 | undefined) => samePoint(lane.points[0], point) || samePoint(lane.points.at(-1), point)
           const role = (lane: ArrowLane) => ends(lane, at.reflectedTo)
             ? 'covering bounce'
             : ends(lane, at.barrierTo) ? 'barrier bounce' : ends(lane, at.sky) ? 'sky' : ends(lane, at.room) ? 'room' : ends(lane, at.barrierOuter) ? 'onto the barrier' : ends(lane, at.barrier) ? 'past the barrier' : 'through the roof'
@@ -882,14 +899,23 @@ for (const [label, home] of Object.entries(KIT_HOMES)) {
           }
         }
         const lanes = kit.lanes(0)
+        const at = kit.points(0)
         if (climate === 'inland' && weather !== 'normal') {
           kitCounts.push(`${label} ${weather} ${build ? 'build' : 'today'} [${lanes.map(lane => lane.count).join(', ')}]`)
         }
-        return roomLane(lanes, kit.points(0).room)?.count ?? 0
+        // The section and the whole home agree where the roof's flow is held: into the attic, and through the ceiling.
+        const intoAttic = lanes.find(lane => ends(lane, at.atticTop) && !ends(lane, at.room))?.count ?? 0
+        const throughCeiling = lanes.find(lane => ends(lane, at.atticTop) && ends(lane, at.room))?.count ?? 0
+        const homeLanes = homeHeatLanes(kit.form, kit.heat, kit.season)
+        const homeLeg = (outer: (roof: RoofHeatLane) => Vec3, inner: (roof: RoofHeatLane) => Vec3) =>
+          HOME_ROOF_HEAT_LANES[kit.form].map(roof => lanesFrom(homeLanes, ...(kit.season === 'summer' ? [outer(roof), inner(roof)] as const : [inner(roof), outer(roof)] as const))[0]?.count ?? 0)
+        const what = `${label} ${climate} ${weather} ${build ? 'build' : 'today'}`
+        assert.deepEqual(homeLeg(roof => roof.covering, roof => roof.atticFloor), [intoAttic, intoAttic, intoAttic], `${what}: up close ${intoAttic} arrows cross into the attic, as on every roof lane of the whole home`)
+        assert.deepEqual(homeLeg(roof => roof.atticFloor, roof => roof.room), [throughCeiling, throughCeiling, throughCeiling], `${what}: up close ${throughCeiling} arrows cross the ceiling, as on every roof lane of the whole home`)
+        return roomLane(lanes, at.room)?.count ?? 0
       })
-      if (label === 'gable') {
-        assert.ok(weather === 'summer' ? builtCount < todayCount : builtCount <= todayCount, `gable ${climate} ${weather}: up close the build lets ${builtCount} arrows into the room against today's ${todayCount}`)
-      }
+      const strict = label === 'gable' && weather === 'summer'
+      assert.ok(strict ? builtCount < todayCount : builtCount <= todayCount, `${label} ${climate} ${weather}: up close the build lets ${builtCount} arrows into the room against today's ${todayCount}`)
     }
   }
 }

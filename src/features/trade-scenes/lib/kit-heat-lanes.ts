@@ -67,15 +67,18 @@ export function kitHeatLanes(form: HomeRoofForm, parts: readonly ResolvedPart[],
   const flows = heatLaneFlows(heat)
   const sky: readonly Vec3[] = [offsetBy(covering.outer, KIT_FLOW.sky[form]), covering.outer]
   const toRoom = withoutRepeats([atticTop, ceiling.inner, room])
+  const summer = season === 'summer'
   // Listed outside in, each with the flow it carries counted from the heat's source, so winter, which starts in the room,
-  // takes them in the other order.
+  // takes them in the other order. Winter's heat meets the insulation before the barrier and has no sun for the barrier to
+  // turn back, so it thins at the attic floor and crosses the barrier unchanged, as the whole home's roof lanes do.
   const legs = barrier
     ? [sky, withoutRepeats([...aboveBarrier, barrier.outer]), withoutRepeats([barrier.inner, atticTop]), toRoom]
     : [sky, withoutRepeats([...aboveBarrier, atticTop]), toRoom]
-  const fromSource = barrier
-    ? [flows.roof[0], flows.pastCovering, flows.roof[1], flows.roof[2]]
-    : [...flows.roof]
-  const summer = season === 'summer'
+  const fromSource = !barrier
+    ? [...flows.roof]
+    : summer
+      ? [flows.roof[0], flows.pastCovering, flows.roof[1], flows.roof[2]]
+      : [flows.roof[0], flows.roof[1], flows.roof[1], flows.roof[2]]
   const ordered = summer ? legs : legs.map(leg => [...leg].reverse()).reverse()
   const lanes = ordered.map((points, leg) => heatArrowLane(points, fromSource[leg]))
 
