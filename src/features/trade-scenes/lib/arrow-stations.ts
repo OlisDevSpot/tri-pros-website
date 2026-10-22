@@ -23,7 +23,8 @@ export function writeArrowStations(lane: ArrowLane, seconds: number, centres: Nu
   }
   const edge = HEAT_ARROW_LOOK.edgeFade * length
   for (let i = 0; i < count; i++) {
-    const s = (((i * length / count + seconds * speed) % length) + length) % length
+    // Half a spacing in, so at the clock's start (reduced motion holds it there) no arrow sits on a faded end.
+    const s = ((((i + 0.5) * length / count + seconds * speed) % length) + length) % length
     // Zero-length legs carry no tangent, so an arrow only ever sits on a leg with length; rounding past the last leg's
     // end keeps it on that leg.
     let leg = 0

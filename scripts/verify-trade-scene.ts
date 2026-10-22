@@ -646,14 +646,25 @@ assert.ok(Math.abs(halfLane.speed - 0.775) < 1e-9, 'half the flow runs at half t
 assert.equal(heatArrowLane(ARROW_LANE_POINTS, 1).points, ARROW_LANE_POINTS, 'the lane carries its points through')
 const straightLane = { points: ARROW_LANE_POINTS, count: 4, speed: 1 }
 const atRest = arrowStations(straightLane, 0)
-assert.deepEqual(atRest.map(station => station.position[0]), [0, 0.5, 1, 1.5], 'arrows are spaced evenly along the lane')
+assert.deepEqual(atRest.map(station => station.position[0]), [0.25, 0.75, 1.25, 1.75], 'arrows are spaced evenly along the lane, half a spacing in from each end')
 assert.ok(atRest.every(station => station.direction[0] === 1 && station.direction[1] === 0 && station.direction[2] === 0), 'every arrow on a straight lane points along it')
 assert.deepEqual(arrowStations(straightLane, 2), atRest, 'one full lap brings every arrow back')
-assert.equal(arrowStations(straightLane, 0.25)[0].position[0], 0.25, 'the arrows move along the lane at its speed')
-assert.equal(atRest[0].fade, 0, 'an arrow at the start of the lane is faded out')
+assert.equal(arrowStations(straightLane, 0.25)[0].position[0], 0.5, 'the arrows move along the lane at its speed')
+// Reduced motion holds the arrows at the clock's start, so every arrow there must show or a one-arrow lane vanishes.
+for (const lane of [straightLane, { ...straightLane, count: 1 }, { ...straightLane, count: 5 }, { points: [[0, 0, 0], [0.3, 0, 0]] as const, count: 2, speed: 1 }]) {
+  const stations = arrowStations(lane, 0)
+  assert.equal(stations.length, lane.count, `at rest a lane of ${lane.count} shows ${lane.count} stations`)
+  assert.ok(stations.every(station => station.fade > 0), `at rest every one of a lane's ${lane.count} arrows is lit`)
+}
 assert.equal(atRest[2].fade, 1, 'an arrow mid-lane is fully lit')
+const atStart = arrowStations(straightLane, 1.75)[0]
+assert.deepEqual([atStart.position[0], atStart.fade], [0, 0], 'moving, an arrow at the start of the lane is faded out')
+const nearStart = arrowStations(straightLane, 1.76)[0]
+const nearEnd = arrowStations(straightLane, 1.74)[0]
+assert.ok(nearStart.position[0] < 0.02 && nearStart.fade < 0.05, `moving, an arrow just past the start is still faint (${nearStart.fade})`)
+assert.ok(nearEnd.position[0] > 1.98 && nearEnd.fade < 0.05, `moving, an arrow about to leave the end is faint (${nearEnd.fade})`)
 const bentStations = arrowStations({ points: [[0, 0, 0], [1, 0, 0], [1, 1, 0]], count: 4, speed: 1 }, 0)
-assert.deepEqual(bentStations[3].position, [1, 0.5, 0], 'an arrow past the corner sits on the second leg')
+assert.deepEqual(bentStations[3].position, [1, 0.75, 0], 'an arrow past the corner sits on the second leg')
 assert.deepEqual(bentStations[3].direction, [0, 1, 0], 'an arrow past the corner points along the second leg')
 assert.deepEqual(arrowStations({ ...straightLane, count: 0 }, 0), [], 'a lane with no arrows has no stations')
 assert.deepEqual(arrowStations({ ...straightLane, points: [[0, 0, 0]] }, 0), [], 'a lane of one point has no stations')
