@@ -15,7 +15,8 @@ import { meetingCrud } from '@/shared/entities/meetings/dal/server/crud'
 import { listUserNames } from '@/shared/entities/users/dal/server/queries'
 import { formatPhone } from '@/shared/lib/phone'
 import { meetingBusinessService } from '@/shared/modules/meetings/business/service'
-import { VISIT_MESSAGES_INELIGIBLE_REASON } from '@/shared/modules/meetings/conversations/constants/eligibility'
+import { SUMMARY_IN_FLIGHT_REASON, VISIT_MESSAGES_INELIGIBLE_REASON } from '@/shared/modules/meetings/conversations/constants/eligibility'
+import { VISIT_MESSAGE_PENDING_STALE_MS } from '@/shared/modules/meetings/conversations/constants/schedule'
 import { VISIT_MESSAGE_LABELS } from '@/shared/modules/meetings/conversations/constants/visit-step-copy'
 import { meetingMessageCrud } from '@/shared/modules/meetings/conversations/dal/server/crud'
 import { listRecipientConversations } from '@/shared/modules/meetings/conversations/dal/server/meeting-conversations'
@@ -95,28 +96,36 @@ export const meetingConversationService = {
    * The meeting welcome text. The setter sends it during the booking call, and staff resend it after a time change.
    * It also invites the homeowner to the visit's calendar event, whatever the text's outcome: the calendar sync sends
    * Google's invite. The invite is stored before the text goes: a failure while storing it leaves no text sent, so a
-   * retry texts once.
+   * retry texts once. It refuses before the invite, texting nothing, when the homeowner has no number, the visit has no
+   * main-line conversation, or a welcome text is still going out.
    */
   async sendSummary(
     ctx: ScopedContext,
     input: { meetingId: string },
   ): Promise<DalReturn<{ sms: MeetingMessage, invite: VisitInviteResult }>> {
     return dalDbOperation(async () => {
-      // The scoped read is the visibility check; the unscoped context read is for the send.
-      const meeting = dalVerifySuccess(await meetingCrud.getById(ctx, { id: input.meetingId }))
-      if (!meeting) {
-        throw new ThrowableDalError({ type: 'not-found' })
-      }
-      if (!isVisitMessageEligible(meeting, new Date())) {
-        throw new ThrowableDalError({ type: 'precondition-failed', reason: VISIT_MESSAGES_INELIGIBLE_REASON })
-      }
+      const { meeting, context, plan } = await visitFor(ctx, input.meetingId)
       const mainLine = dalVerifySuccess(await voipDidsService.getMainLineDid())
       if (!mainLine) {
         throw new ThrowableDalError({ type: 'precondition-failed', reason: 'No main line is configured.' })
       }
-      const context = await getVisitMessageContext(meeting.id)
-      if (!context) {
-        throw new ThrowableDalError({ type: 'not-found' })
+      if (resolveVisitRecipients(context).length === 0) {
+        throw new ThrowableDalError({ type: 'precondition-failed', reason: 'This homeowner has no phone number to text.' })
+      }
+      const [conversation] = await listRecipientConversations(context, mainLine.id)
+      // The main line moved after this visit was booked; a person relinks it by hand.
+      if (!conversation) {
+        throw new ThrowableDalError({ type: 'precondition-failed', reason: 'This visit has no main-line conversation.' })
+      }
+      // Read the rows, not the step: after a sent summary the step shows `sent` while a resend is still going out.
+      const inFlight = plan.messages.filter(message => message.meetingConversationId === conversation.meetingConversationId
+        && message.kind === 'visit_summary' && message.status === 'pending' && Date.parse(message.forScheduledFor) === Date.parse(meeting.scheduledFor))
+      if (inFlight.some(message => Date.now() - Date.parse(message.createdAt) <= VISIT_MESSAGE_PENDING_STALE_MS)) {
+        throw new ThrowableDalError({ type: 'precondition-failed', reason: SUMMARY_IN_FLIGHT_REASON })
+      }
+      // A send that died left its row pending; the plan already shows it failed, and the in-flight index needs it closed.
+      for (const stale of inFlight) {
+        dalVerifySuccess(await meetingMessageCrud.update(ctx, { id: stale.id, data: { status: 'failed', reason: 'send_interrupted' } }))
       }
 
       let invite: VisitInviteResult
@@ -131,20 +140,17 @@ export const meetingConversationService = {
         invite = 'invited'
       }
 
-      if (resolveVisitRecipients(context).length === 0) {
-        throw new ThrowableDalError({ type: 'precondition-failed', reason: 'This homeowner has no phone number to text.' })
-      }
-      const [conversation] = await listRecipientConversations(context, mainLine.id)
-      // The main line moved after this visit was booked; a person relinks it by hand.
-      if (!conversation) {
-        throw new ThrowableDalError({ type: 'precondition-failed', reason: 'This visit has no main-line conversation.' })
-      }
-      const pending = dalVerifySuccess(await meetingMessageCrud.create(ctx, {
+      const created = await meetingMessageCrud.create(ctx, {
         meetingConversationId: conversation.meetingConversationId,
         kind: 'visit_summary',
         forScheduledFor: meeting.scheduledFor,
         status: 'pending',
-      }))
+      })
+      // Lost the race to a press that read the rows at the same moment; its text is the one that goes.
+      if (!created.success && created.error.type === 'db-error' && isUniqueViolation(created.error.cause)) {
+        throw new ThrowableDalError({ type: 'precondition-failed', reason: SUMMARY_IN_FLIGHT_REASON })
+      }
+      const pending = dalVerifySuccess(created)
       let text: VisitTextOutcome
       try {
         text = await deliverVisitText(ctx, {
@@ -262,6 +268,7 @@ export const meetingConversationService = {
         replyMatches: replyMatchesFrom({
           meetingId: meeting.id,
           scheduledFor: meeting.scheduledFor,
+          scheduledForSetAt: meeting.scheduledForSetAt,
           inbound: conversationTexts.flat().flatMap(text => text.direction === 'inbound' ? [{ id: text.id, conversationId: text.conversationId, body: text.body, createdAt: text.createdAt }] : []),
           rows: plan.messages,
         }),

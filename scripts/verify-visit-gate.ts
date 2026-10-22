@@ -104,17 +104,19 @@ const inbound = [
 ]
 const visitTime = '2026-10-12T18:00:00.000Z'
 const confirmationReply = (conversationId: string, minute: number, meetingId = 'm1', forScheduledFor = '2026-10-12T18:00:00+00:00') => ({ meetingId, conversationId, kind: 'confirmation_reply' as const, forScheduledFor, createdAt: T(minute) })
-assert.deepEqual(replyMatchesFrom({ meetingId: 'm1', scheduledFor: visitTime, inbound, rows: [confirmationReply('c1', 4)] }), {
+assert.deepEqual(replyMatchesFrom({ meetingId: 'm1', scheduledFor: visitTime, scheduledForSetAt: T(0), inbound, rows: [confirmationReply('c1', 4)] }), {
   'v-early-yes': 'unmatched',
   'v-confirming-yes': 'matched',
   'v-late-yes': 'unmatched',
   'v-other-conversation-yes': 'unmatched',
 })
-assert.equal(replyMatchesFrom({ meetingId: 'm1', scheduledFor: visitTime, inbound, rows: [] })['v-confirming-yes'], 'unmatched')
-assert.equal(replyMatchesFrom({ meetingId: 'm2', scheduledFor: visitTime, inbound, rows: [confirmationReply('c1', 4)] })['v-confirming-yes'], 'unmatched')
-assert.deepEqual(replyMatchesFrom({ meetingId: 'm1', scheduledFor: visitTime, inbound: [], rows: [confirmationReply('c1', 4)] }), {})
+assert.equal(replyMatchesFrom({ meetingId: 'm1', scheduledFor: visitTime, scheduledForSetAt: T(0), inbound, rows: [] })['v-confirming-yes'], 'unmatched')
+assert.equal(replyMatchesFrom({ meetingId: 'm2', scheduledFor: visitTime, scheduledForSetAt: T(0), inbound, rows: [confirmationReply('c1', 4)] })['v-confirming-yes'], 'unmatched')
+assert.deepEqual(replyMatchesFrom({ meetingId: 'm1', scheduledFor: visitTime, scheduledForSetAt: T(0), inbound: [], rows: [confirmationReply('c1', 4)] }), {})
 // The visit's time was edited in place after the YES: that YES confirmed the old time, not this one.
-assert.equal(replyMatchesFrom({ meetingId: 'm1', scheduledFor: visitTime, inbound, rows: [confirmationReply('c1', 4, 'm1', '2026-10-12T17:00:00+00:00')] })['v-confirming-yes'], 'unmatched')
+assert.equal(replyMatchesFrom({ meetingId: 'm1', scheduledFor: visitTime, scheduledForSetAt: T(0), inbound, rows: [confirmationReply('c1', 4, 'm1', '2026-10-12T17:00:00+00:00')] })['v-confirming-yes'], 'unmatched')
+// The visit moved away and back: its reply for this time is from before the last move, so it confirmed an earlier booking.
+assert.equal(replyMatchesFrom({ meetingId: 'm1', scheduledFor: visitTime, scheduledForSetAt: T(10), inbound, rows: [confirmationReply('c1', 4)] })['v-confirming-yes'], 'unmatched')
 
 // drizzle wraps the driver error, so the SQLSTATE can sit on .cause
 assert.equal(isUniqueViolation({ code: '23505' }), true)
