@@ -1,7 +1,7 @@
 'use client'
 
 import type { Mesh } from 'three'
-import type { RibbonPoint } from '@/features/trade-scenes/lib/ribbon-paths'
+import type { RibbonPoint } from '@/features/trade-scenes/types'
 import type { SceneBurst } from '@/shared/components/scene/types'
 
 import { useRef } from 'react'

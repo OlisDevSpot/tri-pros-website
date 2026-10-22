@@ -5,7 +5,7 @@ import type { ArrowLane, HomeReadings, HomeShell, RoofHeatLane, SceneSavings, Tr
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { BillCutAddOnId } from '@/shared/modules/construction/core/constants/bill-cut-add-ons'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
-import type { HeatWeather, PropertyProfile, ResolvedPart, Weather } from '@/shared/modules/construction/core/types'
+import type { HeatWeather, PropertyProfile, ResolvedPart, Season, Weather } from '@/shared/modules/construction/core/types'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -25,6 +25,7 @@ import * as HOME_SCENE_COPY from '@/features/trade-scenes/constants/home-scene-c
 import { ANCHOR_PIN_LABELS, ASSEMBLY_HEADINGS, ASSEMBLY_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
 import { KIT_FLOW } from '@/features/trade-scenes/constants/roof-attic-flows'
+import { KIT_PEEL } from '@/features/trade-scenes/constants/roof-attic-kit'
 import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-categories'
 import { SCENE_WEATHERS } from '@/features/trade-scenes/constants/scene-controls'
 import { arrowStations } from '@/features/trade-scenes/lib/arrow-stations'
@@ -36,6 +37,8 @@ import { homeHeat } from '@/features/trade-scenes/lib/home-heat'
 import { homeHeatLanes } from '@/features/trade-scenes/lib/home-heat-lanes'
 import { homePaintTemperatures } from '@/features/trade-scenes/lib/home-paint-temperatures'
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
+import { kitHeatLanes, kitHeatSpans } from '@/features/trade-scenes/lib/kit-heat-lanes'
+import { offsetBy } from '@/features/trade-scenes/lib/kit-line-spans'
 import { resolveScene } from '@/features/trade-scenes/lib/resolve-scene'
 import { rainRibbonPath } from '@/features/trade-scenes/lib/ribbon-paths'
 import { savingsFigures } from '@/features/trade-scenes/lib/savings-figures'
@@ -52,6 +55,7 @@ import { cutFor } from '@/shared/modules/construction/core/lib/cut-for'
 import { relativeWaterFlow } from '@/shared/modules/construction/core/lib/relative-water-flow'
 import { resolveAssembly } from '@/shared/modules/construction/core/lib/resolve-assembly'
 import { resolveTradeBillCuts } from '@/shared/modules/construction/core/lib/resolve-trade-bill-cuts'
+import { seasonOf } from '@/shared/modules/construction/core/lib/season-of'
 
 const VIEWS = ['existing', 'proposed'] as const
 const ADD_ON_PICKS: readonly BillCutAddOnId[][] = [[], ['cool-roof']]
@@ -775,5 +779,103 @@ for (const climate of CLIMATES) {
   }
 }
 console.log(`  tightest spacing by lane: ${[...tightest].map(([key, spacing]) => `${key} → ${spacing.toFixed(2)} m`).join(', ')}`)
+
+// Up close, the arrows cross the section layer by layer, counted from the same table as the whole home: the covering and the
+// barrier turn some back, the insulation lets few through to the room, and the lanes ride the parts as they peel.
+const KIT_MIN_ARROW_SPACING = 0.5 * HEAT_ARROW_LOOK.size.kit
+const samePoint = (a: Vec3 | undefined, b: Vec3 | undefined) => a !== undefined && b !== undefined && Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 1e-9
+const KIT_HOMES = { gable: { property: shingleR11, roof: TEAR_OFF }, flat: { property: flatR11, roof: TORCH_DOWN } } as const
+const kitTightest = new Map<string, number>()
+const kitCounts: string[] = []
+for (const [label, home] of Object.entries(KIT_HOMES)) {
+  const kitScene = (weather: HeatWeather, build: boolean, climate: Climate = 'inland') => {
+    const scene = resolveScene(inputs({ property: home.property, weather, climate, ...(build ? { view: 'proposed', proposedScopeIds: [home.roof, ATTIC_REPLACEMENT, RADIANT_BARRIER], addOns: ['cool-roof'] } : {}) }), cuts)
+    const target = roofAttic(scene)
+    const heat = scene.heat
+    const season: Season | null = seasonOf(weather)
+    assert.ok(heat !== null && season !== null, `${label} ${weather}: the home has heat`)
+    const form = homeRoofForm(target.form)
+    const points = (peel: number) => {
+      const spans = kitHeatSpans(form, target.parts, peel)
+      const span = (id: string) => spans.find(candidate => candidate.partId === id)
+      const covering = span('covering')
+      const ceiling = span('ceiling')
+      assert.ok(covering && ceiling, `${label}: the line crosses the covering and the ceiling`)
+      const barrier = span('radiant-barrier')
+      return {
+        sky: offsetBy(covering.outer, KIT_FLOW.sky[form]),
+        covering: covering.outer,
+        room: [ceiling.inner[0], ceiling.inner[1] - KIT_FLOW.room, ceiling.inner[2]] as Vec3,
+        reflectedTo: offsetBy(covering.outer, KIT_FLOW.reflected[form]),
+        barrier: barrier?.inner,
+        barrierTo: barrier && offsetBy(barrier.inner, KIT_FLOW.barrierBounce[form]),
+      }
+    }
+    return { form, points, lanes: (peel: number) => kitHeatLanes(form, target.parts, heat, season, peel) }
+  }
+  const roomLane = (lanes: readonly ArrowLane[], room: Vec3) => lanes.find(lane => samePoint(lane.points.at(-1), room) || samePoint(lane.points[0], room))
+
+  const today = kitScene('summer', false)
+  const todayAt = today.points(0)
+  const todayLanes = today.lanes(0)
+  assert.ok(todayLanes.length > 0, `${label}: summer draws arrows up close`)
+  assert.ok(samePoint(todayLanes[0].points[0], todayAt.sky), `${label}: summer's first lane starts in the sky`)
+  assert.ok(samePoint(todayLanes[0].points.at(-1), todayAt.covering), `${label}: summer's first lane ends on the covering`)
+  assert.ok(todayLanes.some(lane => samePoint(lane.points.at(-1), todayAt.room)), `${label}: summer's last main lane ends in the room`)
+  assert.ok(todayLanes.every(lane => lane.count > 0), `${label}: a lane with no arrows is dropped`)
+
+  const built = kitScene('summer', true)
+  const builtAt = built.points(0)
+  const builtLanes = built.lanes(0)
+  assert.ok(builtLanes.some(lane => samePoint(lane.points[0], builtAt.covering) && samePoint(lane.points.at(-1), builtAt.reflectedTo)), `${label}: the cool covering turns arrows back`)
+  assert.ok(builtLanes.some(lane => samePoint(lane.points[0], builtAt.barrier) && samePoint(lane.points.at(-1), builtAt.barrierTo)), `${label}: the barrier turns arrows back`)
+  const todayRoom = roomLane(todayLanes, todayAt.room)?.count ?? 0
+  const builtRoom = roomLane(builtLanes, builtAt.room)?.count ?? 0
+  assert.ok(builtRoom < todayRoom, `${label}: the build lets fewer arrows into the room up close (${builtRoom} vs ${todayRoom})`)
+
+  const winter = kitScene('winter', false)
+  const winterAt = winter.points(0)
+  const winterLanes = winter.lanes(0)
+  assert.ok(samePoint(winterLanes[0]?.points[0], winterAt.room), `${label}: winter's first lane starts in the room`)
+  assert.ok(winterLanes.some(lane => samePoint(lane.points.at(-1), winterAt.sky)), `${label}: winter's heat leaves through the covering to the sky`)
+  const winterBuilt = kitScene('winter', true)
+  const winterBuiltAt = winterBuilt.points(0)
+  assert.ok(!winterBuilt.lanes(0).some(lane => samePoint(lane.points.at(-1), winterBuiltAt.reflectedTo) || samePoint(lane.points.at(-1), winterBuiltAt.barrierTo)), `${label}: winter bounces nothing`)
+
+  const coveringPeel = KIT_PEEL[today.form].covering
+  const peeled = today.lanes(1)[0].points
+  todayLanes[0].points.forEach((point, index) => {
+    point.forEach((value, axis) => near(peeled[index][axis] - value, coveringPeel[axis], 1e-9, `${label}: the covering's lane rides the covering's peel`))
+  })
+
+  for (const climate of CLIMATES) {
+    for (const weather of HEAT_WEATHERS) {
+      const [todayCount, builtCount] = [false, true].map((build) => {
+        const kit = kitScene(weather, build, climate)
+        for (const peel of [0, 1]) {
+          const at = kit.points(peel)
+          const ends = (lane: ArrowLane, point: Vec3 | undefined) => samePoint(lane.points[0], point) || samePoint(lane.points.at(-1), point)
+          const role = (lane: ArrowLane) => ends(lane, at.reflectedTo) ? 'covering bounce' : ends(lane, at.barrierTo) ? 'barrier bounce' : ends(lane, at.sky) ? 'sky' : ends(lane, at.room) ? 'room' : 'through the roof'
+          for (const lane of kit.lanes(peel)) {
+            const spacing = laneLength(lane) / lane.count
+            assert.ok(spacing >= KIT_MIN_ARROW_SPACING, `${label} ${climate} ${weather} ${build ? 'build' : 'today'} peel ${peel}: the ${role(lane)} lane of ${laneLength(lane).toFixed(2)} m holds ${lane.count} arrows, ${spacing.toFixed(2)} m apart`)
+            const key = `${label} ${role(lane)} peel ${peel}`
+            kitTightest.set(key, Math.min(kitTightest.get(key) ?? Infinity, spacing))
+          }
+        }
+        const lanes = kit.lanes(0)
+        if (climate === 'inland' && weather !== 'normal') {
+          kitCounts.push(`${label} ${weather} ${build ? 'build' : 'today'} [${lanes.map(lane => lane.count).join(', ')}]`)
+        }
+        return roomLane(lanes, kit.points(0).room)?.count ?? 0
+      })
+      if (label === 'gable') {
+        assert.ok(weather === 'summer' ? builtCount < todayCount : builtCount <= todayCount, `gable ${climate} ${weather}: up close the build lets ${builtCount} arrows into the room against today's ${todayCount}`)
+      }
+    }
+  }
+}
+console.log(`  kit arrows (inland, lanes in order): ${kitCounts.join('; ')}`)
+console.log(`  kit tightest spacing: ${[...kitTightest].map(([key, spacing]) => `${key} → ${spacing.toFixed(2)} m`).join(', ')}`)
 
 console.log('verify-trade-scene: ok')

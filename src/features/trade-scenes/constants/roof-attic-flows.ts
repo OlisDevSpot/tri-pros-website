@@ -21,6 +21,13 @@ export const KIT_FLOW = {
   sky: { 'pitched': [0, 1.1], 'low-slope': [-0.3, 1] } as const satisfies Record<HomeRoofForm, Vec2>,
   // The sun the covering turns back, bounced off its slope.
   reflected: { 'pitched': [-0.6, 0.45], 'low-slope': [0.3, 0.75] } as const satisfies Record<HomeRoofForm, Vec2>,
+  // The heat the radiant barrier turns back, short and up toward the deck it came through, so it reads as turned back
+  // under the roof rather than escaping.
+  barrierBounce: { 'pitched': [-0.35, 0.3], 'low-slope': [0.25, 0.3] } as const satisfies Record<HomeRoofForm, Vec2>,
+  // A flat roof's layers sit a hand's width over its ceiling, too close to keep the arrows into the attic apart on a plumb
+  // line, so the heat crosses them out here and slants back to the flow line through the joist bay, clear of the
+  // insulation's pin.
+  lowSlopeHeatX: -1.35,
   // Below the ceiling, into the room under it.
   room: 0.42,
   // Water rides this high over the surface it sheds along.

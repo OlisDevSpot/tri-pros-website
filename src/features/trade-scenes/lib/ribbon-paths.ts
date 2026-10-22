@@ -1,96 +1,16 @@
 import type { HomeRoofForm } from '@/features/trade-scenes/constants/home-anchors'
+import type { RibbonPoint } from '@/features/trade-scenes/types'
 import type { ResolvedPart, WaterFlow } from '@/shared/modules/construction/core/types'
 
-import { KIT_COVERING_RISE, KIT_DRIP, KIT_FLOW, KIT_ROT } from '@/features/trade-scenes/constants/roof-attic-flows'
-import {
-  KIT_GUTTER,
-  KIT_INSULATION_DEPTH,
-  KIT_PEEL,
-  LOW_SLOPE_COVERING_BASE,
-  LOW_SLOPE_KIT,
-  PITCHED_COVERING_BASE,
-  PITCHED_KIT,
-} from '@/features/trade-scenes/constants/roof-attic-kit'
+import { KIT_DRIP, KIT_FLOW, KIT_ROT } from '@/features/trade-scenes/constants/roof-attic-flows'
+import { KIT_GUTTER, LOW_SLOPE_COVERING_BASE, LOW_SLOPE_KIT, PITCHED_COVERING_BASE, PITCHED_KIT } from '@/features/trade-scenes/constants/roof-attic-kit'
+import { faceHeights, lift, lineSpans, offsetBy, SLOPED_LINE_PARTS } from '@/features/trade-scenes/lib/kit-line-spans'
 import { frontSlopePoint, gutterCentre } from '@/features/trade-scenes/lib/roof-attic-kit-points'
-
-export type RibbonPoint = [number, number, number]
 
 /** A flow's line through the kit and its share (0..1) at each point. */
 export interface RibbonPath {
   points: RibbonPoint[]
   widths: number[]
-}
-
-// Where the line crosses one part: its face toward the rooms and its face toward the sky, in the kit at this peel.
-interface LineSpan {
-  partId: string
-  inner: RibbonPoint
-  outer: RibbonPoint
-}
-
-// The parts the flow line crosses, inside → out. Every part that changes a flow sits on it; the fittings at the edges and the
-// framing the line passes between change nothing, so the line can skip them without the widths jumping.
-const LINE_PARTS = ['ceiling', 'attic-insulation', 'radiant-barrier', 'deck', 'underlayment', 'covering'] as const
-
-// A point on a part, carried where the peel has lifted that part.
-function lift(form: HomeRoofForm, partId: string, peel: number, point: readonly [number, number, number]): RibbonPoint {
-  const [dx, dy, dz] = KIT_PEEL[form][partId] ?? [0, 0, 0]
-  return [point[0] + dx * peel, point[1] + dy * peel, point[2] + dz * peel]
-}
-
-const offsetBy = (point: readonly [number, number, number], by: readonly [number, number]): RibbonPoint => [point[0] + by[0], point[1] + by[1], point[2]]
-
-function insulationDepth(form: HomeRoofForm, material: string | null): number {
-  const laid = KIT_INSULATION_DEPTH[material ?? ''] ?? 0
-  return form === 'low-slope' ? Math.min(laid, LOW_SLOPE_KIT.joistDepth - 0.01) : laid
-}
-
-function coveringRise(form: HomeRoofForm, material: string | null): number {
-  return form === 'low-slope' ? LOW_SLOPE_KIT.capSheet : KIT_COVERING_RISE[material ?? ''] ?? KIT_COVERING_RISE.default
-}
-
-// [inner, outer] heights of each line part off the rafters' top (gable, across the slope) or the ceiling's top (flat roof).
-function faceHeights(form: HomeRoofForm, part: ResolvedPart): readonly [number, number] | null {
-  const pitched = form === 'pitched'
-  const kit = pitched ? PITCHED_KIT : LOW_SLOPE_KIT
-  const base = pitched ? 0 : LOW_SLOPE_KIT.joistDepth
-  switch (part.id) {
-    case 'ceiling': return [-kit.drywall, 0]
-    case 'attic-insulation': return [0, insulationDepth(form, part.material)]
-    case 'radiant-barrier': return pitched ? [-PITCHED_KIT.rafterDepth - kit.foil, -PITCHED_KIT.rafterDepth] : [base - kit.foil, base]
-    case 'deck': return [base, base + kit.deck]
-    case 'underlayment': return [base + kit.deck + kit.membrane, base + kit.deck + kit.membrane * 2]
-    case 'covering': {
-      const under = pitched ? PITCHED_COVERING_BASE : LOW_SLOPE_COVERING_BASE
-      return [under, under + coveringRise(form, part.material)]
-    }
-    default: return null
-  }
-}
-
-const SLOPED = new Set(['radiant-barrier', 'deck', 'underlayment', 'covering'])
-
-// Where the line crosses each drawn part at this peel. On a gable it runs across the front slope's parts, then straight down
-// through the attic below where it left them; on a flat roof it is one plumb line.
-function lineSpans(form: HomeRoofForm, parts: readonly ResolvedPart[], peel: number): LineSpan[] {
-  const z = KIT_FLOW.z
-  const [atticX] = frontSlopePoint(KIT_FLOW.pitchedAlong, -PITCHED_KIT.rafterDepth)
-  const spans: LineSpan[] = []
-  for (const id of LINE_PARTS) {
-    const part = parts.find(candidate => candidate.id === id && candidate.material !== null)
-    const heights = part && faceHeights(form, part)
-    if (!part || !heights) {
-      continue
-    }
-    const at = (height: number): RibbonPoint => {
-      if (form === 'low-slope') {
-        return [KIT_FLOW.lowSlopeX, height, z]
-      }
-      return SLOPED.has(id) ? frontSlopePoint(KIT_FLOW.pitchedAlong, height, z) : [atticX, height, z]
-    }
-    spans.push({ partId: id, inner: lift(form, id, peel, at(heights[0])), outer: lift(form, id, peel, at(heights[1])) })
-  }
-  return spans
 }
 
 const distance = (a: RibbonPoint, b: RibbonPoint) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
@@ -227,7 +147,7 @@ export function rotPatchSpot(form: HomeRoofForm, part: ResolvedPart): RotSpot | 
   if (form === 'low-slope') {
     return { position: [KIT_FLOW.lowSlopeX, height, KIT_ROT.z], tilt: 0, thickness }
   }
-  if (SLOPED.has(part.id)) {
+  if (SLOPED_LINE_PARTS.has(part.id)) {
     return { position: frontSlopePoint(KIT_FLOW.pitchedAlong, height, KIT_ROT.z), tilt: PITCHED_KIT.pitch, thickness }
   }
   const [atticX] = frontSlopePoint(KIT_FLOW.pitchedAlong, -PITCHED_KIT.rafterDepth)

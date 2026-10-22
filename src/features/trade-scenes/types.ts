@@ -339,6 +339,9 @@ export interface HeatLaneFlows {
 
 export type Vec3 = readonly [number, number, number]
 
+// Mutable, so a flow's path can be built up point by point.
+export type RibbonPoint = [number, number, number]
+
 export interface ArrowLane {
   points: readonly Vec3[]
   count: number
