@@ -60,6 +60,12 @@ export function faceHeights(form: HomeRoofForm, part: ResolvedPart): readonly [n
   }
 }
 
+// Unit directions in the kit's x/y: down the roof toward its eave, and out of the roof's underside toward its top.
+export function roofAxes(form: HomeRoofForm): { towardEave: readonly [number, number], up: readonly [number, number] } {
+  const pitch = form === 'pitched' ? PITCHED_KIT.pitch : 0
+  return { towardEave: [-Math.cos(pitch), -Math.sin(pitch)], up: [-Math.sin(pitch), Math.cos(pitch)] }
+}
+
 export const SLOPED_LINE_PARTS: ReadonlySet<string> = new Set(['radiant-barrier', 'deck', 'underlayment', 'covering'])
 
 // Where the line crosses each drawn part at this peel. On a gable it runs across the front slope's parts, then straight down

@@ -21,13 +21,21 @@ export const KIT_FLOW = {
   sky: { 'pitched': [0, 1.1], 'low-slope': [-0.3, 1] } as const satisfies Record<HomeRoofForm, Vec2>,
   // The sun the covering turns back, bounced off its slope.
   reflected: { 'pitched': [-0.6, 0.45], 'low-slope': [0.3, 0.75] } as const satisfies Record<HomeRoofForm, Vec2>,
-  // The heat the radiant barrier turns back, short and up toward the deck it came through, so it reads as turned back
-  // under the roof rather than escaping.
-  barrierBounce: { 'pitched': [-0.35, 0.3], 'low-slope': [0.25, 0.3] } as const satisfies Record<HomeRoofForm, Vec2>,
+  // The heat the radiant barrier turns back, as [along the roof toward the eave, up toward the deck] from the barrier's
+  // underside. It ends under the deck even at rest, so it never paints over the covering as though it left the roof: on
+  // the gable it runs down the slope through the rafter bay; on a flat roof, whose foil is stapled to the deck, it runs
+  // sideways and a little down into the joist bay.
+  barrierBounce: { 'pitched': [0.4, 0.1], 'low-slope': [0.3, -0.04] } as const satisfies Record<HomeRoofForm, Vec2>,
   // A flat roof's layers sit a hand's width over its ceiling, too close to keep the arrows into the attic apart on a plumb
-  // line, so the heat crosses them out here and slants back to the flow line through the joist bay, clear of the
+  // line, so the heat crosses its barrier out here and slants back to the flow line through the joist bay, clear of the
   // insulation's pin.
   lowSlopeHeatX: -1.35,
+  // On the gable the heat meets the barrier this far further down the slope than it crossed the deck, slanting through the
+  // rafter bay, so the arrows from the covering to the barrier have room to read apart.
+  pitchedBarrierAlong: 0.4,
+  // Above the barrier a flat roof is thinner still, so the heat meets its covering this much further out and slants
+  // through the cap sheet, membrane and deck down to the barrier, keeping those arrows apart too.
+  lowSlopeCoveringSlant: -0.3,
   // Below the ceiling, into the room under it.
   room: 0.42,
   // Water rides this high over the surface it sheds along.

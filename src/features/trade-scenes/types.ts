@@ -330,6 +330,8 @@ export interface HomeShell {
 export interface HeatLaneFlows {
   /** In flow order from the heat's source: summer and normal sky → covering → attic → room, winter room → attic → covering → sky. */
   roof: readonly [number, number, number]
+  /** What gets past the covering and on to the radiant barrier, before the barrier turns its share back. */
+  pastCovering: number
   coveringBounce: number
   barrierBounce: number
   wall: number

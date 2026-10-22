@@ -37,8 +37,8 @@ import { homeHeat } from '@/features/trade-scenes/lib/home-heat'
 import { homeHeatLanes } from '@/features/trade-scenes/lib/home-heat-lanes'
 import { homePaintTemperatures } from '@/features/trade-scenes/lib/home-paint-temperatures'
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
-import { kitHeatLanes, kitHeatSpans } from '@/features/trade-scenes/lib/kit-heat-lanes'
-import { offsetBy } from '@/features/trade-scenes/lib/kit-line-spans'
+import { kitBarrierBounceEnd, kitHeatLanes, kitHeatSpans } from '@/features/trade-scenes/lib/kit-heat-lanes'
+import { offsetBy, roofAxes } from '@/features/trade-scenes/lib/kit-line-spans'
 import { resolveScene } from '@/features/trade-scenes/lib/resolve-scene'
 import { rainRibbonPath } from '@/features/trade-scenes/lib/ribbon-paths'
 import { savingsFigures } from '@/features/trade-scenes/lib/savings-figures'
@@ -802,13 +802,17 @@ for (const [label, home] of Object.entries(KIT_HOMES)) {
       const ceiling = span('ceiling')
       assert.ok(covering && ceiling, `${label}: the line crosses the covering and the ceiling`)
       const barrier = span('radiant-barrier')
+      const deck = span('deck')
+      assert.ok(deck, `${label}: the line crosses the deck`)
       return {
         sky: offsetBy(covering.outer, KIT_FLOW.sky[form]),
         covering: covering.outer,
         room: [ceiling.inner[0], ceiling.inner[1] - KIT_FLOW.room, ceiling.inner[2]] as Vec3,
         reflectedTo: offsetBy(covering.outer, KIT_FLOW.reflected[form]),
         barrier: barrier?.inner,
-        barrierTo: barrier && offsetBy(barrier.inner, KIT_FLOW.barrierBounce[form]),
+        barrierOuter: barrier?.outer,
+        barrierTo: barrier && kitBarrierBounceEnd(form, barrier),
+        deckUnderside: deck.inner,
       }
     }
     return { form, points, lanes: (peel: number) => kitHeatLanes(form, target.parts, heat, season, peel) }
@@ -829,6 +833,12 @@ for (const [label, home] of Object.entries(KIT_HOMES)) {
   const builtLanes = built.lanes(0)
   assert.ok(builtLanes.some(lane => samePoint(lane.points[0], builtAt.covering) && samePoint(lane.points.at(-1), builtAt.reflectedTo)), `${label}: the cool covering turns arrows back`)
   assert.ok(builtLanes.some(lane => samePoint(lane.points[0], builtAt.barrier) && samePoint(lane.points.at(-1), builtAt.barrierTo)), `${label}: the barrier turns arrows back`)
+  const toBarrier = builtLanes.find(lane => samePoint(lane.points[0], builtAt.covering) && samePoint(lane.points.at(-1), builtAt.barrierOuter))
+  const pastBarrier = builtLanes.find(lane => samePoint(lane.points[0], builtAt.barrier) && !samePoint(lane.points.at(-1), builtAt.barrierTo))
+  assert.ok(toBarrier && pastBarrier, `${label}: the build's lane through the roof stops at the barrier and starts again under it`)
+  if (label === 'gable') {
+    assert.ok(toBarrier.count > pastBarrier.count, `gable: the barrier visibly thins the arrows (${toBarrier.count} onto it, ${pastBarrier.count} past it)`)
+  }
   const todayRoom = roomLane(todayLanes, todayAt.room)?.count ?? 0
   const builtRoom = roomLane(builtLanes, builtAt.room)?.count ?? 0
   assert.ok(builtRoom < todayRoom, `${label}: the build lets fewer arrows into the room up close (${builtRoom} vs ${todayRoom})`)
@@ -855,7 +865,15 @@ for (const [label, home] of Object.entries(KIT_HOMES)) {
         for (const peel of [0, 1]) {
           const at = kit.points(peel)
           const ends = (lane: ArrowLane, point: Vec3 | undefined) => samePoint(lane.points[0], point) || samePoint(lane.points.at(-1), point)
-          const role = (lane: ArrowLane) => ends(lane, at.reflectedTo) ? 'covering bounce' : ends(lane, at.barrierTo) ? 'barrier bounce' : ends(lane, at.sky) ? 'sky' : ends(lane, at.room) ? 'room' : 'through the roof'
+          const role = (lane: ArrowLane) => ends(lane, at.reflectedTo)
+            ? 'covering bounce'
+            : ends(lane, at.barrierTo) ? 'barrier bounce' : ends(lane, at.sky) ? 'sky' : ends(lane, at.room) ? 'room' : ends(lane, at.barrierOuter) ? 'onto the barrier' : ends(lane, at.barrier) ? 'past the barrier' : 'through the roof'
+          if (at.barrierTo) {
+            // The barrier turns heat back toward the deck, never out through the roof over it.
+            const { up } = roofAxes(kit.form)
+            const overDeck = (at.barrierTo[0] - at.deckUnderside[0]) * up[0] + (at.barrierTo[1] - at.deckUnderside[1]) * up[1]
+            assert.ok(overDeck < 0, `${label} ${climate} ${weather} build peel ${peel}: the barrier's bounce ends ${overDeck.toFixed(3)} m off the deck's underside`)
+          }
           for (const lane of kit.lanes(peel)) {
             const spacing = laneLength(lane) / lane.count
             assert.ok(spacing >= KIT_MIN_ARROW_SPACING, `${label} ${climate} ${weather} ${build ? 'build' : 'today'} peel ${peel}: the ${role(lane)} lane of ${laneLength(lane).toFixed(2)} m holds ${lane.count} arrows, ${spacing.toFixed(2)} m apart`)
