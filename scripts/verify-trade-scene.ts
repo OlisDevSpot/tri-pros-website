@@ -1,9 +1,10 @@
 import type { RemodelRoiFormValues } from '@/features/calculators/remodel-roi-calculator/schemas/form'
 import type { AssemblyKit } from '@/features/trade-scenes/constants/assembly-kits'
-import type { SceneSavings, TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { HomeShell, SceneSavings, TradeSceneInputs } from '@/features/trade-scenes/types'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { BillCutAddOnId } from '@/shared/modules/construction/core/constants/bill-cut-add-ons'
-import type { PropertyProfile, Weather } from '@/shared/modules/construction/core/types'
+import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
+import type { HeatWeather, PropertyProfile, ResolvedPart, Weather } from '@/shared/modules/construction/core/types'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -17,11 +18,14 @@ import { INFER_EXISTING_CONDITIONS } from '@/features/trade-scenes/constants/exi
 import * as HOME_SCENE_COPY from '@/features/trade-scenes/constants/home-scene-copy'
 import { ANCHOR_PIN_LABELS, ASSEMBLY_HEADINGS, ASSEMBLY_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
+import { HEAT_FLOW_STOPPED, STARTING_HOME_HEAT } from '@/features/trade-scenes/constants/home-heat-figures'
 import { KIT_FLOW } from '@/features/trade-scenes/constants/roof-attic-flows'
 import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-categories'
 import { SCENE_WEATHERS } from '@/features/trade-scenes/constants/scene-controls'
 import { castResidents } from '@/features/trade-scenes/lib/cast-residents'
 import { comfortFromReadings } from '@/features/trade-scenes/lib/comfort-from-readings'
+import { heatLaneFlows } from '@/features/trade-scenes/lib/heat-lane-flows'
+import { homeHeat } from '@/features/trade-scenes/lib/home-heat'
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { resolveScene } from '@/features/trade-scenes/lib/resolve-scene'
 import { heatRibbonPaths, rainRibbonPath } from '@/features/trade-scenes/lib/ribbon-paths'
@@ -417,6 +421,138 @@ for (const [label, property, roofScope] of [['gable', shingleR11, TEAR_OFF], ['f
   const shed = rain('proposed', [roofScope])
   assert.equal(shed.drip, null, `${label}: a new roof does not drip`)
   assert.equal(shed.path.points.at(-1)?.[2], KIT_FLOW.gutterZ, `${label}: a new roof's rain ends in the gutter`)
+}
+
+// The heat figures: one hand-tuned table, composed from what the home has.
+const near = (actual: number, expected: number, tolerance: number, label: string) =>
+  assert.ok(Math.abs(actual - expected) <= tolerance, `${label}: ${actual} is not within ${tolerance} of ${expected}`)
+const HEAT_WEATHERS: readonly HeatWeather[] = ['normal', 'summer', 'winter']
+const shellOf = (scene: ReturnType<typeof resolveScene>): HomeShell => ({ parts: roofAttic(scene).parts, windows: null, paint: 'regular' })
+const todayIn = (climate: Climate, weather: HeatWeather) => homeHeat(climate, weather, shellOf(resolveScene(inputs({ property: shingleR11, weather, climate }), cuts)))
+const buildIn = (climate: Climate, weather: HeatWeather) => homeHeat(climate, weather, shellOf(resolveScene(inputs({ property: shingleR11, weather, climate, view: 'proposed', proposedScopeIds: FULL_BUILD, addOns: ['cool-roof'] }), cuts)))
+
+// The starting home is today's default home: no effect applies to it.
+for (const climate of CLIMATES) {
+  for (const weather of HEAT_WEATHERS) {
+    assert.deepEqual(todayIn(climate, weather).readings, STARTING_HOME_HEAT[climate][weather].readings, `${climate} ${weather}: today's readings are the starting home's`)
+  }
+}
+
+near(buildIn('inland', 'summer').readings.roof, 153.4, 2, 'inland summer build roof')
+near(buildIn('inland', 'summer').readings.attic, 120.6, 2, 'inland summer build attic')
+near(buildIn('inland', 'summer').readings.ceiling, 76.8, 0.5, 'inland summer build ceiling')
+near(buildIn('inland', 'summer').load, 0.094, 0.02, 'inland summer build load')
+near(todayIn('coastal', 'winter').readings.attic, 43.7, 0.5, 'coastal winter attic today')
+near(buildIn('coastal', 'winter').readings.attic, 39, 1, 'coastal winter attic build')
+near(todayIn('coastal', 'winter').readings.attic - buildIn('coastal', 'winter').readings.attic, 5, 0.5, 'R44 attic gap')
+near(todayIn('coastal', 'winter').readings.roof - buildIn('coastal', 'winter').readings.roof, 2, 0.5, 'R44 roof gap')
+
+// The default home's parts, with some materials swapped; a part the list lacks is added modelled on its neighbours.
+const todayParts = roofAttic(resolveScene(inputs({ property: shingleR11, weather: 'summer', climate: 'inland' }), cuts)).parts
+function withMaterials(parts: readonly ResolvedPart[], swaps: Record<string, string | null>): ResolvedPart[] {
+  const swapped = parts.map(part => (part.id in swaps ? { ...part, material: swaps[part.id]! } : part))
+  const added = Object.entries(swaps).filter(([id]) => !swapped.some(part => part.id === id)).map(([id, material]) => ({ ...swapped[0]!, id, material }))
+  return [...swapped, ...added]
+}
+const heatOf = (climate: Climate, weather: HeatWeather, swaps: Record<string, string | null>, shell: Partial<HomeShell> = {}) =>
+  homeHeat(climate, weather, { parts: withMaterials(todayParts, swaps), windows: null, paint: 'regular', ...shell })
+const LADDER = [null, 'batts-r11', 'batts-r19', 'batts-r30', 'blown-r38']
+
+for (const climate of CLIMATES) {
+  for (const covering of ['shingle', 'cool-shingle', 'tile']) {
+    for (const barrier of [null, 'foil']) {
+      for (const sealed of [null, 'sealed']) {
+        const ladderIn = (weather: HeatWeather) => LADDER.map(insulation => heatOf(climate, weather, { 'covering': covering, 'radiant-barrier': barrier, 'air-sealing': sealed, 'attic-insulation': insulation }).readings)
+        for (const weather of ['normal', 'summer'] as const) {
+          const rungs = ladderIn(weather)
+          for (let i = 1; i < rungs.length; i++) {
+            const label = `${climate} ${weather} ${covering} ${barrier} ${sealed} rung ${i}`
+            assert.ok(rungs[i]!.attic <= rungs[i - 1]!.attic, `${label}: the attic never rises up the ladder`)
+            assert.ok(rungs[i]!.ceiling <= rungs[i - 1]!.ceiling, `${label}: the ceiling never rises up the ladder`)
+          }
+        }
+        const winter = ladderIn('winter')
+        for (let i = 1; i < winter.length; i++) {
+          const label = `${climate} winter ${covering} ${barrier} ${sealed} rung ${i}`
+          assert.ok(winter[i]!.attic <= winter[i - 1]!.attic, `${label}: the attic never rises up the ladder`)
+          assert.ok(winter[i]!.ceiling >= winter[i - 1]!.ceiling, `${label}: the ceiling never falls up the ladder`)
+        }
+      }
+    }
+  }
+}
+
+// What the build changes is smaller on a mild afternoon than in a hot spell.
+for (const climate of CLIMATES) {
+  for (const reading of ['roof', 'attic', 'ceiling'] as const) {
+    const gap = (weather: HeatWeather) => todayIn(climate, weather).readings[reading] - buildIn(climate, weather).readings[reading]
+    assert.ok(gap('normal') < gap('summer'), `${climate} ${reading}: the build's gap is smaller in Normal than Summer`)
+  }
+  for (const reading of ['wall-outside', 'wall-inside', 'window'] as const) {
+    const gap = (weather: HeatWeather) => todayIn(climate, weather).readings[reading] - buildIn(climate, weather).readings[reading]
+    assert.ok(gap('normal') <= gap('summer'), `${climate} ${reading}: the build's gap is no larger in Normal than Summer`)
+  }
+}
+
+// Every upgrade lowers what gets through.
+for (const climate of CLIMATES) {
+  for (const weather of HEAT_WEATHERS) {
+    const through = (swaps: Record<string, string | null>, shell: Partial<HomeShell> = {}) => heatLaneFlows(heatOf(climate, weather, swaps, shell))
+    const label = `${climate} ${weather}`
+    const lowers = (better: number, worse: number, what: string) => {
+      assert.ok(better <= worse, `${label}: ${what} lets no more through`)
+      if (weather === 'summer') {
+        assert.ok(better < worse, `${label}: ${what} lets less through in summer`)
+      }
+    }
+    const r11 = through({ 'attic-insulation': 'batts-r11' }).roof[2]
+    for (const insulation of ['batts-r19', 'batts-r30', 'blown-r38']) {
+      lowers(through({ 'attic-insulation': insulation }).roof[2], r11, insulation)
+    }
+    lowers(through({ 'radiant-barrier': 'foil' }).roof[2], through({ 'radiant-barrier': null }).roof[2], 'foil')
+    lowers(through({ covering: 'cool-shingle' }).roof[2], through({ covering: 'shingle' }).roof[2], 'cool-shingle')
+    lowers(through({ 'air-sealing': 'sealed' }).roof[2], through({ 'air-sealing': null }).roof[2], 'sealed')
+    lowers(through({}, { windows: 'double' }).window, through({}, { windows: 'single' }).window, 'double windows')
+    lowers(through({}, { paint: 'cool' }).wall, through({}, { paint: 'regular' }).wall, 'cool paint')
+  }
+}
+
+// An effect applies once, however the home came to have it.
+const wornR38 = todayParts.map(part => (part.id === 'attic-insulation' ? { ...part, material: 'blown-r38', condition: 'worn' as const } : part))
+const installedR38 = wornR38.map(part => (part.id === 'attic-insulation' ? { ...part, condition: 'installed' as const } : part))
+assert.deepEqual(
+  homeHeat('inland', 'summer', { parts: wornR38, windows: null, paint: 'regular' }),
+  homeHeat('inland', 'summer', { parts: installedR38, windows: null, paint: 'regular' }),
+  'worn and installed insulation count the same',
+)
+assert.deepEqual(heatOf('coastal', 'winter', {}, { windows: null }), heatOf('coastal', 'winter', {}, { windows: 'single' }), 'unknown windows count as single')
+
+// A flat home with unknown insulation still reads and flows.
+const flatUnknown = profile({ yearBuilt: '1950-1978', roofType: 'flat', insulationLevel: null })
+for (const climate of CLIMATES) {
+  for (const weather of HEAT_WEATHERS) {
+    const shell = shellOf(resolveScene(inputs({ property: flatUnknown, weather, climate }), cuts))
+    const heat = homeHeat(climate, weather, shell)
+    const label = `flat unknown ${climate} ${weather}`
+    assert.ok(Object.values(heat.readings).every(Number.isFinite), `${label}: readings are finite`)
+    assert.ok([heat.flows.roofSource, ...heat.flows.roofPasses, heat.flows.wall, heat.flows.window, heat.load].every(Number.isFinite), `${label}: flows and load are finite`)
+    assert.ok(heatLaneFlows(heat).roof[2] > HEAT_FLOW_STOPPED, `${label}: the heat still reaches the room`)
+    if (weather === 'summer') {
+      const withR11 = homeHeat(climate, weather, { ...shell, parts: withMaterials(shell.parts, { 'attic-insulation': 'batts-r11' }) })
+      assert.ok(heat.readings.attic > withR11.readings.attic, `${label}: no insulation reads hotter than R-11`)
+    }
+  }
+}
+
+// The lane arithmetic.
+const lanes = heatLaneFlows({
+  readings: STARTING_HOME_HEAT.inland.summer.readings,
+  flows: { roofSource: 1, roofPasses: [0.5, 0.5], wall: 0.8, window: 0.3 },
+  bounce: { covering: 0.2, barrier: 0.5, wall: 0.25 },
+  load: 0.5,
+})
+for (const [actual, expected, what] of [[lanes.roof[0], 1, 'roof 0'], [lanes.roof[1], 0.2, 'roof 1'], [lanes.roof[2], 0.1, 'roof 2'], [lanes.coveringBounce, 0.2, 'covering bounce'], [lanes.barrierBounce, 0.4, 'barrier bounce'], [lanes.wall, 0.6, 'wall'], [lanes.wallBounce, 0.2, 'wall bounce'], [lanes.window, 0.3, 'window']] as const) {
+  near(actual, expected, 1e-9, `lane ${what}`)
 }
 
 // Every string the screen can show, from every copy object, says "your" only in the recorded-basis title and never mentions solar.

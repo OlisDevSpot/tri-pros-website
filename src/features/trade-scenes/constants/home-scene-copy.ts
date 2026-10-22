@@ -1,4 +1,4 @@
-import type { HomeAnchorId, HomeRoofForm, ReadingId } from '@/features/trade-scenes/constants/home-anchors'
+import type { HomeAnchorId, HomeRoofForm, SectionReadingId } from '@/features/trade-scenes/constants/home-anchors'
 import type { PanelTab, SavingsCategory, TradeSceneInputs, ViewMode } from '@/features/trade-scenes/types'
 import type { CustomerAgeGroup, HouseholdType, YearBuiltRange } from '@/shared/constants/enums/customers'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
@@ -178,7 +178,7 @@ export const READING_COPY = {
     'pitched': { roof: 'Roof', attic: 'Attic', ceiling: 'Ceiling' },
     // A flat roof has no attic, only the joists' depth between the deck and the ceiling.
     'low-slope': { roof: 'Roof', attic: 'Joist space', ceiling: 'Ceiling' },
-  } satisfies Record<HomeRoofForm, Record<ReadingId, string>>,
+  } satisfies Record<HomeRoofForm, Record<SectionReadingId, string>>,
   unit: '°F',
   disclosureTrigger: 'How this temperature is estimated',
   disclosure: (climate: Climate, weather: HeatWeather) => `Estimate for a typical ${READING_CLIMATE_PHRASE[climate]} ${READING_SEASON_PHRASE[weather]}. Real temperatures vary.`,

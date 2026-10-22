@@ -59,7 +59,10 @@ export const HOME_ANCHORS: Record<HomeRoofForm, Record<HomeAnchorId, HomeAnchor>
 }
 
 // The thermal camera's three readings, in the order a homeowner follows the heat: the roof, the space under it, the ceiling.
-export const READING_IDS = ['roof', 'attic', 'ceiling'] as const
+export const SECTION_READING_IDS = ['roof', 'attic', 'ceiling'] as const
+export type SectionReadingId = typeof SECTION_READING_IDS[number]
+
+export const READING_IDS = [...SECTION_READING_IDS, 'wall-outside', 'wall-inside', 'window'] as const
 export type ReadingId = typeof READING_IDS[number]
 
 // Every label is a DOM pin centred on its point, and the roof's own pin sits mid-roof at the cut, so from the corner-on
@@ -71,7 +74,7 @@ const OVER_RIDGE = 0.3
 const FLAT_JOIST_READING_X = -0.9
 const CEILING_READING: [number, number, number] = [-4.6, WALL_TOP_Y - HOUSE.ceilingThickness - 0.05, HOUSE.atticFrontZ]
 
-export const READING_ANCHORS: Record<HomeRoofForm, Record<ReadingId, [number, number, number]>> = {
+export const READING_ANCHORS: Record<HomeRoofForm, Record<SectionReadingId, [number, number, number]>> = {
   'pitched': {
     roof: [ROOF_READING_X, RIDGE_Y + COVERING_BASE / Math.cos(HOUSE.pitch) + OVER_RIDGE, 0],
     attic: SHARED_ANCHORS.attic.position,

@@ -1,24 +1,24 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import type { ReadingId } from '@/features/trade-scenes/constants/home-anchors'
+import type { SectionReadingId } from '@/features/trade-scenes/constants/home-anchors'
 import type { Weather } from '@/shared/modules/construction/core/types'
 
 import Image from 'next/image'
 
-import { READING_IDS } from '@/features/trade-scenes/constants/home-anchors'
+import { SECTION_READING_IDS } from '@/features/trade-scenes/constants/home-anchors'
 import { SCENE_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_SCENE_STILLS } from '@/features/trade-scenes/constants/home-scene-stills'
 
 interface HomeSceneFallbackProps {
   weather: Weather
-  renderReading: (reading: ReadingId) => ReactNode
+  renderReading: (reading: SectionReadingId) => ReactNode
 }
 
 // Without 3D the readings have no thermal camera to switch on and no point of the house to pin to, so they all stand listed
 // over the weather's still: the same pins, values and disclosures the scene would show.
 export function HomeSceneFallback({ weather, renderReading }: HomeSceneFallbackProps) {
-  const readings = READING_IDS.map(reading => ({ reading, pin: renderReading(reading) })).filter(entry => entry.pin !== null)
+  const readings = SECTION_READING_IDS.map(reading => ({ reading, pin: renderReading(reading) })).filter(entry => entry.pin !== null)
   return (
     <div className="relative size-full overflow-hidden">
       {/* Captured in a landscape pane; centred cover keeps the whole house in a portrait pane's wider, shorter crop too. */}

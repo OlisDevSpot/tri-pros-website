@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import type { ReadingId } from '@/features/trade-scenes/constants/home-anchors'
+import type { SectionReadingId } from '@/features/trade-scenes/constants/home-anchors'
 import type { TradeSceneInputs } from '@/features/trade-scenes/types'
 import type { ResolvedPart } from '@/shared/modules/construction/core/types'
 
@@ -17,7 +17,7 @@ interface PartPinsProps {
   // In the part list's order, so a pin's number is the list's number.
   parts: readonly ResolvedPart[]
   // The section pins the home's readings too, drawn exactly as the home draws them.
-  renderReading: (reading: ReadingId) => ReactNode
+  renderReading: (reading: SectionReadingId) => ReactNode
 }
 
 // The zoomed kit's pin overlay, in place of the home's: one overlay owns the shared registry's elements at a time. Part pins

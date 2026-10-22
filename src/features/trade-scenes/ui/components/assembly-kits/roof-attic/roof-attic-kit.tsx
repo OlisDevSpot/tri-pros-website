@@ -1,11 +1,11 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import type { HomeRoofForm, ReadingId } from '@/features/trade-scenes/constants/home-anchors'
+import type { HomeRoofForm, SectionReadingId } from '@/features/trade-scenes/constants/home-anchors'
 import type { AssemblyKitProps, PartRendererProps } from '@/features/trade-scenes/types'
 import type { ResolvedPart } from '@/shared/modules/construction/core/types'
 
-import { READING_IDS } from '@/features/trade-scenes/constants/home-anchors'
+import { SECTION_READING_IDS } from '@/features/trade-scenes/constants/home-anchors'
 import { KIT_FOCUS, KIT_PEEL, KIT_ROTATION_Y } from '@/features/trade-scenes/constants/roof-attic-kit'
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { kitPaintTemperatures } from '@/features/trade-scenes/lib/kit-paint-temperatures'
@@ -70,11 +70,11 @@ export function RoofAtticKit({ targets, peel, emphasizedPart, onEmphasize, weath
   const paint = kitPaintTemperatures({ parts: targets.parts, heat: targets.heat, water: targets.water, weather, climate, readings })
   // The home pins its readings only under the thermal camera, and the section follows it.
   const pinned = thermalCamera && readings
-    ? READING_IDS.filter(reading => readingValue(readings, reading) !== null)
+    ? SECTION_READING_IDS.filter(reading => readingValue(readings, reading) !== null)
     : []
   const anchorsFor = (rider: string | null) => pinned
     .filter(reading => roofAtticReadingRider(form, reading) === rider)
-    .map((reading: ReadingId) => <SceneAnchor key={reading} id={readingPinId(reading)} position={roofAtticReadingPoint(form, reading)} />)
+    .map((reading: SectionReadingId) => <SceneAnchor key={reading} id={readingPinId(reading)} position={roofAtticReadingPoint(form, reading)} />)
 
   return (
     <group rotation={[0, KIT_ROTATION_Y, 0]}>

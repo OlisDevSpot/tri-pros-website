@@ -1,3 +1,4 @@
+import type { ReadingId } from '@/features/trade-scenes/constants/home-anchors'
 import type { LookDevView, MaterialTreatment } from '@/features/trade-scenes/constants/look-dev-options'
 import type { PANEL_TABS } from '@/features/trade-scenes/constants/panel-tabs'
 import type { VIEW_MODES } from '@/features/trade-scenes/constants/view-modes'
@@ -9,8 +10,9 @@ import type { Resolved } from '@/shared/lib/resolve-overridable'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { BillCutAddOnId } from '@/shared/modules/construction/core/constants/bill-cut-add-ons'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
+import type { WindowsType } from '@/shared/modules/construction/core/constants/enums'
 import type { TradeSlug } from '@/shared/modules/construction/core/constants/trade-slugs'
-import type { Basis, BillCut, BillEntry, EnergyMode, FlowProfile, PartCondition, PropertyProfile, ResolvedPart, ThermalReadings, ThermalWalk, WaterFlow, Weather } from '@/shared/modules/construction/core/types'
+import type { Basis, BillCut, BillEntry, EnergyMode, FlowProfile, HeatWeather, PartCondition, PropertyProfile, ResolvedPart, ThermalReadings, ThermalWalk, WaterFlow, Weather } from '@/shared/modules/construction/core/types'
 
 export interface LookDevOptions {
   treatment: MaterialTreatment
@@ -280,3 +282,59 @@ export interface WeatherSky {
 
 // The blocks an assembly's up-close screen stacks, in order. The union grows with the first assembly that carries its own copy.
 export type AssemblyScreenBlock = { kind: 'parts' } | { kind: 'peel' }
+
+export type HomeReadings = Record<ReadingId, number>
+
+export interface HomeHeatFlows {
+  roofSource: number
+  roofPasses: readonly [number, number]
+  wall: number
+  window: number
+}
+
+export interface HomeHeatBounce {
+  covering: number
+  barrier: number
+  wall: number
+}
+
+export interface HomeHeat {
+  readings: HomeReadings
+  flows: HomeHeatFlows
+  bounce: HomeHeatBounce
+  /** 0..1 */
+  load: number
+}
+
+export type StartingHomeHeat = Omit<HomeHeat, 'bounce'>
+
+export interface HeatEffect {
+  /** °F added. */
+  readings?: Partial<HomeReadings>
+  /** Multipliers; roofPasses multiplies element-wise. */
+  flows?: Partial<HomeHeatFlows>
+  /** Shares added. */
+  bounce?: Partial<HomeHeatBounce>
+  /** Multiplier. */
+  load?: number
+}
+
+export type WeatherHeatEffects = Partial<Record<HeatWeather, HeatEffect>>
+
+export type ExteriorPaint = 'regular' | 'cool'
+
+export interface HomeShell {
+  parts: readonly ResolvedPart[]
+  windows: WindowsType | null
+  paint: ExteriorPaint
+}
+
+export interface HeatLaneFlows {
+  /** In flow order from the heat's source: summer and normal sky → covering → attic → room, winter room → attic → covering → sky. */
+  roof: readonly [number, number, number]
+  coveringBounce: number
+  barrierBounce: number
+  wall: number
+  wallBounce: number
+  window: number
+}
