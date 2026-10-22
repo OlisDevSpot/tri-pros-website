@@ -632,6 +632,28 @@ async function run() {
     const lateWebhook = await meetingService.conversations.recordDeliveryFailure(SYSTEM_CONTEXT, { providerMessageId: `SMsmokeout${sidCounter}` })
     const lateNotified = since(notified, at.notified).filter(entry => entry.kind === 'text_failed')
     check('S-4 a failure callback that lands after the row is finished does not tell the office a second time', lateWebhook.success && lateWebhook.data.meetingMessageId === earlyRows[0]!.id && lateNotified.length === 0, JSON.stringify({ lateWebhook, notified: lateNotified }))
+
+    // A welcome text still going out refuses a second one; nothing is texted and no second row is written.
+    const busy = await createMeeting(7)
+    await drainJobs()
+    const [busyConversation] = await db.select({ id: meetingConversations.id }).from(meetingConversations).where(eq(meetingConversations.meetingId, busy.id))
+    await db.insert(meetingMessages).values({ meetingConversationId: busyConversation!.id, kind: 'visit_summary', forScheduledFor: busy.scheduledFor, status: 'pending' })
+    const textsBeforeBusy = texts.length
+    const busySend = await meetingService.conversations.sendSummary(SYSTEM_CONTEXT, { meetingId: busy.id })
+    const busyRows = await summaryRows(busy.id)
+    check('S-5 a second welcome text while the first is still going out is refused and texts nothing', !busySend.success && texts.length === textsBeforeBusy && busyRows.length === 1 && busyRows[0]!.status === 'pending', JSON.stringify({ ok: busySend.success, rows: busyRows }))
+
+    // A resend still going out, after an earlier summary was sent, refuses too: the sent row must not hide the pending one.
+    const resent = await createMeeting(8)
+    await drainJobs()
+    const [resentConversation] = await db.select({ id: meetingConversations.id }).from(meetingConversations).where(eq(meetingConversations.meetingId, resent.id))
+    await db.insert(meetingMessages).values([
+      { meetingConversationId: resentConversation!.id, kind: 'visit_summary', forScheduledFor: resent.scheduledFor, status: 'sent' },
+      { meetingConversationId: resentConversation!.id, kind: 'visit_summary', forScheduledFor: resent.scheduledFor, status: 'pending' },
+    ])
+    const textsBeforeResend = texts.length
+    const resendSend = await meetingService.conversations.sendSummary(SYSTEM_CONTEXT, { meetingId: resent.id })
+    check('S-6 a resend while the last resend is still going out is refused and texts nothing', !resendSend.success && texts.length === textsBeforeResend && (await summaryRows(resent.id)).length === 2, JSON.stringify({ ok: resendSend.success }))
   }
 
   // T3-4. Main-line pushes go to dispatch: the office account, every dispatcher and super-admin, never an agent.

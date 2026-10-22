@@ -29,6 +29,10 @@ export const meetingMessages = pgTable('meeting_messages', {
   uniqSend: uniqueIndex('meeting_messages_send_uniq')
     .on(table.meetingConversationId, table.kind, table.forScheduledFor)
     .where(sql`${table.kind} IN ('day_before_reminder', 'rep_confirmation')`),
+  // One welcome text in flight per recipient and time: two staff pressing Send at once must not text the homeowner twice.
+  summaryInFlightUniq: uniqueIndex('meeting_messages_summary_in_flight_uniq')
+    .on(table.meetingConversationId, table.forScheduledFor)
+    .where(sql`${table.kind} = 'visit_summary' AND ${table.status} = 'pending'`),
 }))
 
 export const meetingMessagesRelations = relations(meetingMessages, ({ one }) => ({
