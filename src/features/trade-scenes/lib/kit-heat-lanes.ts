@@ -1,6 +1,5 @@
 import type { HomeRoofForm } from '@/features/trade-scenes/constants/home-anchors'
-import type { LineSpan } from '@/features/trade-scenes/lib/kit-line-spans'
-import type { ArrowLane, HomeHeat, RibbonPoint, Vec3 } from '@/features/trade-scenes/types'
+import type { ArrowLane, HomeHeat, LineSpan, RibbonPoint, Vec3 } from '@/features/trade-scenes/types'
 import type { ResolvedPart, Season } from '@/shared/modules/construction/core/types'
 
 import { KIT_FLOW } from '@/features/trade-scenes/constants/roof-attic-flows'

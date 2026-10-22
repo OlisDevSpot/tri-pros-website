@@ -1,11 +1,12 @@
 import type { HomeRoofForm } from '@/features/trade-scenes/constants/home-anchors'
 import type { HomePaintKey } from '@/features/trade-scenes/constants/home-thermal-zones'
+import type { PaintFaces } from '@/features/trade-scenes/types'
 
 import { KIT_PIN_Z } from '@/features/trade-scenes/constants/roof-attic-kit'
 
 type Vec2 = readonly [number, number]
 
-// Look numbers for the flows drawn through the roof-attic kit, in the kit's metres; tuned at the owner's look pick.
+// Working numbers, tuned at the owner's review: the flows drawn through the roof-attic kit, in the kit's metres.
 export const KIT_FLOW = {
   // A full flow (share 1) draws this wide; a share is drawn to scale, so the narrowing is the story.
   width: 0.4,
@@ -93,7 +94,7 @@ export const KIT_READING_SPOTS = {
 
 // The home's paint zones a kit part's two faces read as, matching the groups the home tags, so the zoomed parts and the house
 // wear one colour: the face toward the rooms, and the face toward the sky. Any part not listed is the roof's.
-export const KIT_PART_PAINT_FACES: Readonly<Record<string, { inner: HomePaintKey, outer: HomePaintKey }>> = {
+export const KIT_PART_PAINT_FACES: Readonly<Record<string, PaintFaces>> = {
   'ceiling': { inner: 'ceiling', outer: 'attic' },
   'air-sealing': { inner: 'ceiling', outer: 'attic' },
   'attic-insulation': { inner: 'ceiling', outer: 'attic' },
@@ -101,7 +102,7 @@ export const KIT_PART_PAINT_FACES: Readonly<Record<string, { inner: HomePaintKey
   'radiant-barrier': { inner: 'attic', outer: 'attic' },
 }
 
-export const KIT_DEFAULT_PAINT_FACES: { inner: HomePaintKey, outer: HomePaintKey } = { inner: 'attic', outer: 'roof' }
+export const KIT_DEFAULT_PAINT_FACES: PaintFaces = { inner: 'attic', outer: 'roof' }
 
 // The kit's wall stubs and parapet are the house's outside walls.
 export const KIT_FRAME_PAINT_ZONE: HomePaintKey = 'exterior'

@@ -62,7 +62,7 @@ function placeArrows(buffers: ArrowBuffers, lanes: readonly ArrowLane[], seconds
   fades.needsUpdate = true
 }
 
-// Every arrow of every lane in one instanced draw: flat comets that face the camera and slide along their lanes.
+// One instanced draw for every arrow on every lane, so however much heat the home shows it costs the tablet a single draw call.
 export function HeatArrows({ lanes, size, fade }: HeatArrowsProps) {
   const { reducedMotion } = useSceneMotion()
   const invalidate = useThree(state => state.invalidate)

@@ -1,4 +1,5 @@
 import type { ReadingId } from '@/features/trade-scenes/constants/home-anchors'
+import type { HomePaintKey } from '@/features/trade-scenes/constants/home-thermal-zones'
 import type { LookDevView, MaterialTreatment } from '@/features/trade-scenes/constants/look-dev-options'
 import type { PANEL_TABS } from '@/features/trade-scenes/constants/panel-tabs'
 import type { VIEW_MODES } from '@/features/trade-scenes/constants/view-modes'
@@ -211,6 +212,8 @@ export interface AssemblyKitProps {
   thermalCamera: boolean
   /** The home's heat, so the section pins the same values the home does. */
   heat: HomeHeat | null
+  // Off as soon as the rep backs out, while the kit is still fading: the home takes its reading pins back at once.
+  pinReadings: boolean
   ribbonStyle: RibbonStyle
   // The home's burst: the kit's flows move while the home does, and hold still at rest.
   burst: SceneBurst
@@ -343,6 +346,19 @@ export type Vec3 = readonly [number, number, number]
 
 // Mutable, so a flow's path can be built up point by point.
 export type RibbonPoint = [number, number, number]
+
+// Where the line crosses one part: its face toward the rooms and its face toward the sky, in the kit at this peel.
+export interface LineSpan {
+  partId: string
+  inner: RibbonPoint
+  outer: RibbonPoint
+}
+
+// The home's paint zones a kit part's two faces read as: the face toward the rooms, and the face toward the sky.
+export interface PaintFaces {
+  inner: HomePaintKey
+  outer: HomePaintKey
+}
 
 export interface ArrowLane {
   points: readonly Vec3[]

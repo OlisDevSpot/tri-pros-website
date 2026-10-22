@@ -1,5 +1,5 @@
 import type { HomeRoofForm } from '@/features/trade-scenes/constants/home-anchors'
-import type { RibbonPoint } from '@/features/trade-scenes/types'
+import type { LineSpan, RibbonPoint } from '@/features/trade-scenes/types'
 import type { ResolvedPart } from '@/shared/modules/construction/core/types'
 
 import { KIT_COVERING_RISE, KIT_FLOW } from '@/features/trade-scenes/constants/roof-attic-flows'
@@ -12,13 +12,6 @@ import {
   PITCHED_KIT,
 } from '@/features/trade-scenes/constants/roof-attic-kit'
 import { frontSlopePoint } from '@/features/trade-scenes/lib/roof-attic-kit-points'
-
-// Where the line crosses one part: its face toward the rooms and its face toward the sky, in the kit at this peel.
-export interface LineSpan {
-  partId: string
-  inner: RibbonPoint
-  outer: RibbonPoint
-}
 
 // The parts the flow line crosses, inside → out. Every part that changes a flow sits on it; the fittings at the edges and the
 // framing the line passes between change nothing, so the line can skip them without the widths jumping.
