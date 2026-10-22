@@ -6,9 +6,10 @@ import { COVERING_BASE, HOUSE, LOW_SLOPE_ROOF_Y, RIDGE_Y, WALL_TOP_Y } from '@/f
 const add = (point: Vec3, by: Vec3): Vec3 => [point[0] + by[0], point[1] + by[1], point[2] + by[2]]
 
 // Working numbers, tuned at the owner's review. The roof lanes come down through the back slope where the near slope is
-// cut away, between the attic pin and the roof's own pin, so every arrow lands on roof the opening shows from inside; they
-// meet the ceiling at its cut edge, where the insulation shows its depth, and carry on into the room in front of it.
-const ROOF_LANE_XS = [0.5, 1.2, 1.9] as const
+// cut away, right of the readings' column and left of the roof's own pin, so every arrow lands on roof the opening shows
+// from inside and none runs under a label; they meet the ceiling at its cut edge, where the insulation shows its depth, and
+// carry on into the room in front of it.
+const ROOF_LANE_XS = [0, 0.5, 1] as const
 // A flat roof sits just over its ceiling, so its lanes cross it further back: the longer slant down to the cut edge keeps
 // the arrows on it apart.
 const ROOF_LANE_Z: Record<HomeRoofForm, number> = { 'pitched': -0.8, 'low-slope': -1.9 }

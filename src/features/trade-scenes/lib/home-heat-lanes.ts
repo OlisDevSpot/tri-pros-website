@@ -1,14 +1,20 @@
 import type { HomeRoofForm } from '@/features/trade-scenes/constants/home-anchors'
-import type { ArrowLane, HomeHeat, Vec3 } from '@/features/trade-scenes/types'
+import type { ArrowLane, HomeHeat, HouseWall, Vec3 } from '@/features/trade-scenes/types'
 import type { Season } from '@/shared/modules/construction/core/types'
 
-import { HOUSE, HOUSE_WALLS } from '@/features/trade-scenes/constants/home-geometry'
+import { HOME_FRAMINGS, HOUSE, HOUSE_WALLS } from '@/features/trade-scenes/constants/home-geometry'
 import { HOME_ROOF_HEAT_LANES, HOME_WALL_HEAT_LANES, WINDOW_LANE_REACH } from '@/features/trade-scenes/constants/home-heat-lanes'
 import { bounceArrowLane, heatArrowLane } from '@/features/trade-scenes/lib/heat-arrow-lane'
 import { heatLaneFlows } from '@/features/trade-scenes/lib/heat-lane-flows'
 
+// The arrows draw over everything, so a window behind the house from the home's views would put its lane across the roof.
+function facesTheViews(wall: HouseWall): boolean {
+  const axis = wall.run === 'x' ? 2 : 0
+  return Object.values(HOME_FRAMINGS).every(framing => (framing.position[axis] - wall.line) * wall.outward > 0)
+}
+
 // Each window's lane, outside the glass to inside it, read off the house's own walls so a moved opening moves its arrows.
-const WINDOW_LANES: readonly (readonly [Vec3, Vec3])[] = Object.values(HOUSE_WALLS).flatMap(wall => wall.openings.map((opening) => {
+const WINDOW_LANES: readonly (readonly [Vec3, Vec3])[] = Object.values(HOUSE_WALLS).filter(facesTheViews).flatMap(wall => wall.openings.map((opening) => {
   const y = HOUSE.floorY + (opening.sill + opening.head) / 2
   const at = (across: number): Vec3 => wall.run === 'x' ? [opening.along, y, across] : [across, y, opening.along]
   return [at(wall.line + wall.outward * WINDOW_LANE_REACH), at(wall.line - wall.outward * WINDOW_LANE_REACH)] as const

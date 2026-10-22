@@ -711,7 +711,7 @@ for (const pick of SUMMER_ROOF_LEGS) {
 }
 assert.equal(HOME_WALL_HEAT_LANES.flatMap(wall => lanesFrom(summerLanes, wall.outside, wall.inside)).length, 2, 'summer runs both wall lanes inward')
 assert.equal(bounceLanes(summerLanes).length, 0, 'a regular shingle and bare walls bounce nothing')
-assert.equal(summerLanes.length - 9 - 2, 5, 'one lane through every window of the house')
+assert.equal(summerLanes.length - 9 - 2, 1, 'one lane through the one window on a wall the views face, the sunny wall')
 assert.ok(summerLanes.every(lane => lane.count > 0), 'a lane with no arrows is dropped')
 const roomArrows = (lanes: readonly ArrowLane[]) => arrowsOn(lanesAlong(lanes, roof => [roof.atticFloor, roof.room]))
 assert.equal(roomArrows(summerLanes), 3 * heatArrowLane([], summerFlows.roof[2]).count, 'the room segments carry what gets past the insulation')
