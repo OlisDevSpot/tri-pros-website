@@ -3,9 +3,8 @@ import type { ArrowLane, HomeHeat, Vec3 } from '@/features/trade-scenes/types'
 import type { Season } from '@/shared/modules/construction/core/types'
 
 import { HOUSE, HOUSE_WALLS } from '@/features/trade-scenes/constants/home-geometry'
-import { HEAT_FLOW_STOPPED } from '@/features/trade-scenes/constants/home-heat-figures'
 import { HOME_ROOF_HEAT_LANES, HOME_WALL_HEAT_LANES, WINDOW_LANE_REACH } from '@/features/trade-scenes/constants/home-heat-lanes'
-import { heatArrowLane } from '@/features/trade-scenes/lib/heat-arrow-lane'
+import { bounceArrowLane, heatArrowLane } from '@/features/trade-scenes/lib/heat-arrow-lane'
 import { heatLaneFlows } from '@/features/trade-scenes/lib/heat-lane-flows'
 
 // Each window's lane, outside the glass to inside it, read off the house's own walls so a moved opening moves its arrows.
@@ -23,8 +22,9 @@ export function homeHeatLanes(form: HomeRoofForm, heat: HomeHeat, season: Season
   const lanes: ArrowLane[] = []
   const run = (from: Vec3, to: Vec3, flow: number) => lanes.push(heatArrowLane(summer ? [from, to] : [to, from], flow))
   const bounce = (from: Vec3, to: Vec3, flow: number) => {
-    if (summer && flow > HEAT_FLOW_STOPPED) {
-      lanes.push(heatArrowLane([from, to], flow))
+    const lane = summer ? bounceArrowLane([from, to], flow) : null
+    if (lane !== null) {
+      lanes.push(lane)
     }
   }
 

@@ -9,3 +9,13 @@ export function heatArrowLane(points: readonly Vec3[], flow: number): ArrowLane 
   const speed = speedAtLeast + (speedAtFull - speedAtLeast) * Math.min(Math.max(flow, 0), 1)
   return { points, count, speed }
 }
+
+// Heat turned back is drawn only where it is worth a whole arrow: unlike a lane heat crosses, a trickle of bounce gets no
+// arrow of its own, so a mild day's cool roof never draws more arrows than the roof it replaced. A whole arrow, not one
+// rounded up from a half: inland Normal's cool roof turns back half an arrow's worth.
+export function bounceArrowLane(points: readonly Vec3[], flow: number): ArrowLane | null {
+  if (flow <= HEAT_FLOW_STOPPED || flow * HEAT_ARROW_SCALE.arrowsAtFull < 1) {
+    return null
+  }
+  return heatArrowLane(points, flow)
+}

@@ -1,5 +1,6 @@
 import type { RemodelRoiFormValues } from '@/features/calculators/remodel-roi-calculator/schemas/form'
 import type { AssemblyKit } from '@/features/trade-scenes/constants/assembly-kits'
+import type { HomeRoofForm } from '@/features/trade-scenes/constants/home-anchors'
 import type { ArrowLane, HomeReadings, HomeShell, RoofHeatLane, SceneSavings, TradeSceneInputs, Vec3 } from '@/features/trade-scenes/types'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { BillCutAddOnId } from '@/shared/modules/construction/core/constants/bill-cut-add-ons'
@@ -15,9 +16,10 @@ import { resolveRemodelRoiConfig } from '@/features/calculators/remodel-roi-calc
 import { ASSEMBLY_KITS } from '@/features/trade-scenes/constants/assembly-kits'
 import { ASSEMBLY_SCREENS } from '@/features/trade-scenes/constants/assembly-screens'
 import { INFER_EXISTING_CONDITIONS } from '@/features/trade-scenes/constants/existing-conditions'
-import { READING_ANCHORS, READING_IDS } from '@/features/trade-scenes/constants/home-anchors'
+import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-look'
+import { HOME_ROOF_FORMS, READING_ANCHORS, READING_IDS } from '@/features/trade-scenes/constants/home-anchors'
 import { HOUSE } from '@/features/trade-scenes/constants/home-geometry'
-import { HEAT_FLOW_STOPPED, METER_LEVEL, STARTING_HOME_HEAT } from '@/features/trade-scenes/constants/home-heat-figures'
+import { HEAT_ARROW_SCALE, HEAT_FLOW_STOPPED, METER_LEVEL, STARTING_HOME_HEAT } from '@/features/trade-scenes/constants/home-heat-figures'
 import { HOME_ROOF_HEAT_LANES, HOME_WALL_HEAT_LANES } from '@/features/trade-scenes/constants/home-heat-lanes'
 import * as HOME_SCENE_COPY from '@/features/trade-scenes/constants/home-scene-copy'
 import { ANCHOR_PIN_LABELS, ASSEMBLY_HEADINGS, ASSEMBLY_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
@@ -28,7 +30,7 @@ import { SCENE_WEATHERS } from '@/features/trade-scenes/constants/scene-controls
 import { arrowStations } from '@/features/trade-scenes/lib/arrow-stations'
 import { castResidents } from '@/features/trade-scenes/lib/cast-residents'
 import { comfortFromReadings } from '@/features/trade-scenes/lib/comfort-from-readings'
-import { heatArrowLane } from '@/features/trade-scenes/lib/heat-arrow-lane'
+import { bounceArrowLane, heatArrowLane } from '@/features/trade-scenes/lib/heat-arrow-lane'
 import { heatLaneFlows } from '@/features/trade-scenes/lib/heat-lane-flows'
 import { homeHeat } from '@/features/trade-scenes/lib/home-heat'
 import { homeHeatLanes } from '@/features/trade-scenes/lib/home-heat-lanes'
@@ -656,16 +658,16 @@ const ROOF_LANES = HOME_ROOF_HEAT_LANES.pitched
 function lanesFrom(lanes: readonly ArrowLane[], from: Vec3, to: Vec3) {
   return lanes.filter(lane => lane.points.length === 2 && lane.points[0] === from && lane.points[1] === to)
 }
-function lanesAlong(lanes: readonly ArrowLane[], pick: (roof: RoofHeatLane) => readonly [Vec3, Vec3]) {
-  return ROOF_LANES.flatMap(roof => lanesFrom(lanes, ...pick(roof)))
+function lanesAlong(lanes: readonly ArrowLane[], pick: (roof: RoofHeatLane) => readonly [Vec3, Vec3], form: HomeRoofForm = 'pitched') {
+  return HOME_ROOF_HEAT_LANES[form].flatMap(roof => lanesFrom(lanes, ...pick(roof)))
 }
 function arrowsOn(lanes: readonly ArrowLane[]) {
   return lanes.reduce((sum, lane) => sum + lane.count, 0)
 }
-function bounceLanes(lanes: readonly ArrowLane[]) {
+function bounceLanes(lanes: readonly ArrowLane[], form: HomeRoofForm = 'pitched') {
   return [
-    ...lanesAlong(lanes, roof => [roof.covering, roof.coveringBounceTo]),
-    ...lanesAlong(lanes, roof => [roof.barrier, roof.barrierBounceTo]),
+    ...lanesAlong(lanes, roof => [roof.covering, roof.coveringBounceTo], form),
+    ...lanesAlong(lanes, roof => [roof.barrier, roof.barrierBounceTo], form),
     ...HOME_WALL_HEAT_LANES.flatMap(wall => lanesFrom(lanes, wall.outside, wall.bounceTo)),
   ]
 }
@@ -722,5 +724,56 @@ assert.deepEqual(windowLanes(winterLanes).map(lane => [...lane.points].reverse()
 assert.ok(windowLanes(summerLanes).every(lane => lane.count === heatArrowLane([], summerFlows.window).count), 'every window carries the window flow')
 assert.deepEqual(lanesAlong(homeHeatLanes('pitched', sceneHeat({ weather: 'normal' }), 'summer'), roof => [roof.sky, roof.covering]).length, 3, 'Normal runs inward, as summer does')
 assert.notDeepEqual(HOME_ROOF_HEAT_LANES['low-slope'], HOME_ROOF_HEAT_LANES.pitched, 'a flat roof has its own roof lanes')
+// A bounce gets no one-arrow floor: less than a whole arrow's worth is not drawn, so a mild day's cool roof adds nothing.
+// A bounce gets no one-arrow floor: what rounds to no arrow is not drawn, so a mild day's cool roof adds nothing.
+assert.equal(bounceArrowLane(ARROW_LANE_POINTS, 0.05), null, 'a bounce worth less than an arrow is dropped')
+assert.equal(bounceArrowLane(ARROW_LANE_POINTS, HEAT_FLOW_STOPPED / 2), null, 'a bounce under the stop line is dropped')
+assert.deepEqual(bounceArrowLane(ARROW_LANE_POINTS, 0.5), heatArrowLane(ARROW_LANE_POINTS, 0.5), 'a bounce worth arrows runs as any lane does')
+assert.equal(bounceArrowLane(ARROW_LANE_POINTS, 0.5 / HEAT_ARROW_SCALE.arrowsAtFull), null, 'half an arrow of bounce is not rounded up to one')
+assert.equal(bounceArrowLane(ARROW_LANE_POINTS, 1 / HEAT_ARROW_SCALE.arrowsAtFull)?.count, 1, 'a whole arrow of bounce draws one')
+
+// Today against the full build with the cool roof, every climate and weather: on the default home the build never lets
+// more heat through, and on a mild or cold day never draws more arrows at all. Every lane leaves its arrows room to read apart.
+const laneLength = (lane: ArrowLane) => lane.points.slice(1).reduce((sum, point, i) => sum + Math.hypot(...point.map((value, axis) => value - lane.points[i][axis]) as [number, number, number]), 0)
+const MIN_ARROW_SPACING = 0.5 * HEAT_ARROW_LOOK.size.home
+const HOMES_BY_FORM: Record<HomeRoofForm, { property: PropertyProfile, build: string[] }> = {
+  'pitched': { property: shingleR11, build: FULL_BUILD },
+  'low-slope': { property: profile({ yearBuilt: '1950-1978', roofType: 'flat', insulationLevel: 'low' }), build: [TORCH_DOWN, ATTIC_REPLACEMENT] },
+}
+const tightest = new Map<string, number>()
+for (const climate of CLIMATES) {
+  for (const weather of HEAT_WEATHERS) {
+    const season = weather === 'winter' ? 'winter' : 'summer'
+    for (const form of HOME_ROOF_FORMS) {
+      const counts = [false, true].map((build) => {
+        const home = HOMES_BY_FORM[form]
+        const lanes = homeHeatLanes(form, sceneHeat({ property: home.property, climate, weather, ...(build ? { view: 'proposed', proposedScopeIds: home.build, addOns: ['cool-roof'] } : {}) }), season)
+        for (const lane of lanes) {
+          const spacing = laneLength(lane) / lane.count
+          assert.ok(spacing >= MIN_ARROW_SPACING, `${form} ${climate} ${weather} ${build ? 'build' : 'today'}: a lane of ${laneLength(lane).toFixed(2)} m holds ${lane.count} arrows, ${spacing.toFixed(2)} m apart`)
+          const key = `${form} ${laneLength(lane).toFixed(2)} m`
+          tightest.set(key, Math.min(tightest.get(key) ?? Infinity, spacing))
+        }
+        const bounces = bounceLanes(lanes, form)
+        if (form === 'pitched' && weather === 'normal') {
+          assert.equal(bounces.length, 0, `${form} ${climate} normal ${build ? 'build' : 'today'}: a mild day bounces nothing`)
+        }
+        return { inward: arrowsOn(lanes) - arrowsOn(bounces), total: arrowsOn(lanes) }
+      })
+      const [today, built] = counts
+      const label = `${form} ${climate} ${weather}`
+      console.log(`  arrows ${label}: today ${today.inward} in / ${today.total} all, build ${built.inward} in / ${built.total} all`)
+      // The flat roof's cool membrane turns back enough to bounce even on a mild day; the counts are held on the default home.
+      if (form !== 'pitched') {
+        continue
+      }
+      assert.ok(weather === 'summer' ? built.inward < today.inward : built.inward <= today.inward, `${label}: the build lets in ${built.inward} arrows against today's ${today.inward}`)
+      if (weather !== 'summer') {
+        assert.ok(built.total <= today.total, `${label}: the build draws ${built.total} arrows against today's ${today.total}`)
+      }
+    }
+  }
+}
+console.log(`  tightest spacing by lane: ${[...tightest].map(([key, spacing]) => `${key} → ${spacing.toFixed(2)} m`).join(', ')}`)
 
 console.log('verify-trade-scene: ok')

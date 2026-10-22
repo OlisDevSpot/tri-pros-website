@@ -9,7 +9,9 @@ const add = (point: Vec3, by: Vec3): Vec3 => [point[0] + by[0], point[1] + by[1]
 // cut away, between the attic pin and the roof's own pin, so every arrow lands on roof the opening shows from inside; they
 // meet the ceiling at its cut edge, where the insulation shows its depth, and carry on into the room in front of it.
 const ROOF_LANE_XS = [0.5, 1.2, 1.9] as const
-const ROOF_LANE_Z = -0.8
+// A flat roof sits just over its ceiling, so its lanes cross it further back: the longer slant down to the cut edge keeps
+// the arrows on it apart.
+const ROOF_LANE_Z: Record<HomeRoofForm, number> = { 'pitched': -0.8, 'low-slope': -1.9 }
 const SKY_ABOVE = 2.6
 const ATTIC_FLOOR: { y: number, z: number } = { y: WALL_TOP_Y + 0.1, z: HOUSE.atticFrontZ - 0.25 }
 const ROOM: { y: number, z: number } = { y: HOUSE.floorY + 1.1, z: 1.1 }
@@ -19,13 +21,18 @@ const BARRIER_BELOW_COVERING = 0.14
 const COVERING_BOUNCE: Vec3 = [0.3, 1.3, -0.9]
 const BARRIER_BOUNCE: Vec3 = [-0.3, 0.75, -0.5]
 
-const BACK_SLOPE_COVERING_Y = RIDGE_Y + ROOF_LANE_Z * Math.tan(HOUSE.pitch) + COVERING_BASE / Math.cos(HOUSE.pitch)
+const COVERING_Y: Record<HomeRoofForm, number> = {
+  'pitched': RIDGE_Y + ROOF_LANE_Z.pitched * Math.tan(HOUSE.pitch) + COVERING_BASE / Math.cos(HOUSE.pitch),
+  'low-slope': LOW_SLOPE_ROOF_Y,
+}
 
-function roofLane(x: number, coveringY: number): RoofHeatLane {
-  const covering: Vec3 = [x, coveringY, ROOF_LANE_Z]
-  const barrier: Vec3 = [x, coveringY - BARRIER_BELOW_COVERING, ROOF_LANE_Z]
+function roofLane(x: number, form: HomeRoofForm): RoofHeatLane {
+  const z = ROOF_LANE_Z[form]
+  const y = COVERING_Y[form]
+  const covering: Vec3 = [x, y, z]
+  const barrier: Vec3 = [x, y - BARRIER_BELOW_COVERING, z]
   return {
-    sky: [x, coveringY + SKY_ABOVE, ROOF_LANE_Z],
+    sky: [x, y + SKY_ABOVE, z],
     covering,
     atticFloor: [x, ATTIC_FLOOR.y, ATTIC_FLOOR.z],
     room: [x, ROOM.y, ROOM.z],
@@ -37,8 +44,8 @@ function roofLane(x: number, coveringY: number): RoofHeatLane {
 
 // The home's fixed roof lanes in world metres, drawn as for summer, outside in.
 export const HOME_ROOF_HEAT_LANES: Record<HomeRoofForm, readonly RoofHeatLane[]> = {
-  'pitched': ROOF_LANE_XS.map(x => roofLane(x, BACK_SLOPE_COVERING_Y)),
-  'low-slope': ROOF_LANE_XS.map(x => roofLane(x, LOW_SLOPE_ROOF_Y)),
+  'pitched': ROOF_LANE_XS.map(x => roofLane(x, 'pitched')),
+  'low-slope': ROOF_LANE_XS.map(x => roofLane(x, 'low-slope')),
 }
 
 // Working numbers, tuned at the owner's review. The sunny wall is the left one: its lanes run low on the stucco, behind its
