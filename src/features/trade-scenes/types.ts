@@ -336,3 +336,20 @@ export interface HeatLaneFlows {
   wallBounce: number
   window: number
 }
+
+export type Vec3 = readonly [number, number, number]
+
+export interface ArrowLane {
+  points: readonly Vec3[]
+  count: number
+  /** Metres per second along the lane. */
+  speed: number
+}
+
+export interface ArrowStation {
+  position: Vec3
+  /** Unit tangent of the lane where the arrow sits. */
+  direction: Vec3
+  /** 0..1: arrows fade in and out at the lane's ends instead of popping. */
+  fade: number
+}

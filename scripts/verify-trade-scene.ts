@@ -23,8 +23,10 @@ import { READING_ANCHORS, READING_IDS } from '@/features/trade-scenes/constants/
 import { KIT_FLOW } from '@/features/trade-scenes/constants/roof-attic-flows'
 import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-categories'
 import { SCENE_WEATHERS } from '@/features/trade-scenes/constants/scene-controls'
+import { arrowStations } from '@/features/trade-scenes/lib/arrow-stations'
 import { castResidents } from '@/features/trade-scenes/lib/cast-residents'
 import { comfortFromReadings } from '@/features/trade-scenes/lib/comfort-from-readings'
+import { heatArrowLane } from '@/features/trade-scenes/lib/heat-arrow-lane'
 import { heatLaneFlows } from '@/features/trade-scenes/lib/heat-lane-flows'
 import { homeHeat } from '@/features/trade-scenes/lib/home-heat'
 import { homePaintTemperatures } from '@/features/trade-scenes/lib/home-paint-temperatures'
@@ -621,5 +623,29 @@ assert.equal(paintRead.sunlit, paintReadings['wall-outside'], 'the sunlit wall p
 assert.equal(paintRead.window, paintReadings.window, 'the glass paints at the window reading')
 const paintRain = homePaintTemperatures({ readings: null, equipmentLoad: 0, weather: 'rain', climate: 'inland' })
 assert.ok(Number.isFinite(paintRain.window), 'the glass has a temperature in Rain')
+
+// Arrows on a lane: how many and how fast come from the flow alone; where each sits comes from the clock.
+const ARROW_LANE_POINTS = [[0, 0, 0], [2, 0, 0]] as const
+assert.deepEqual([heatArrowLane(ARROW_LANE_POINTS, 1).count, heatArrowLane(ARROW_LANE_POINTS, 1).speed], [5, 1.2], 'a full flow runs five arrows at full speed')
+assert.equal(heatArrowLane(ARROW_LANE_POINTS, 0.01).count, 0, 'a flow under the stop line runs no arrows')
+assert.equal(heatArrowLane(ARROW_LANE_POINTS, 0.05).count, 1, 'a trickle still runs one arrow')
+const halfLane = heatArrowLane(ARROW_LANE_POINTS, 0.5)
+assert.equal(halfLane.count, 3, 'half the flow rounds 2.5 arrows up to 3')
+assert.ok(Math.abs(halfLane.speed - 0.775) < 1e-9, 'half the flow runs at half the speed range')
+assert.equal(heatArrowLane(ARROW_LANE_POINTS, 1).points, ARROW_LANE_POINTS, 'the lane carries its points through')
+const straightLane = { points: ARROW_LANE_POINTS, count: 4, speed: 1 }
+const atRest = arrowStations(straightLane, 0)
+assert.deepEqual(atRest.map(station => station.position[0]), [0, 0.5, 1, 1.5], 'arrows are spaced evenly along the lane')
+assert.ok(atRest.every(station => station.direction[0] === 1 && station.direction[1] === 0 && station.direction[2] === 0), 'every arrow on a straight lane points along it')
+assert.deepEqual(arrowStations(straightLane, 2), atRest, 'one full lap brings every arrow back')
+assert.equal(arrowStations(straightLane, 0.25)[0].position[0], 0.25, 'the arrows move along the lane at its speed')
+assert.equal(atRest[0].fade, 0, 'an arrow at the start of the lane is faded out')
+assert.equal(atRest[2].fade, 1, 'an arrow mid-lane is fully lit')
+const bentStations = arrowStations({ points: [[0, 0, 0], [1, 0, 0], [1, 1, 0]], count: 4, speed: 1 }, 0)
+assert.deepEqual(bentStations[3].position, [1, 0.5, 0], 'an arrow past the corner sits on the second leg')
+assert.deepEqual(bentStations[3].direction, [0, 1, 0], 'an arrow past the corner points along the second leg')
+assert.deepEqual(arrowStations({ ...straightLane, count: 0 }, 0), [], 'a lane with no arrows has no stations')
+assert.deepEqual(arrowStations({ ...straightLane, points: [[0, 0, 0]] }, 0), [], 'a lane of one point has no stations')
+assert.deepEqual(arrowStations(straightLane, 0), arrowStations(straightLane, 0), 'stations are a pure function of the lane and the clock')
 
 console.log('verify-trade-scene: ok')
