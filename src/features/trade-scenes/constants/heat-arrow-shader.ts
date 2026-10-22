@@ -27,13 +27,18 @@ export const HEAT_ARROW_VERTEX_SHADER = /* glsl */ `
 export const HEAT_ARROW_FRAGMENT_SHADER = /* glsl */ `
   uniform sampler2D uMap;
   uniform float uBrightness;
+  uniform float uDaylight;
+  uniform vec3 uDaylightTint;
+  uniform vec3 uDaylightEdge;
   varying vec2 vUv;
   varying float vFade;
   void main() {
     vec4 texel = texture2D(uMap, vUv);
+    // The crisp body is nearly opaque and the glow around it faint, so the texel's alpha tells the two apart.
+    vec3 daylight = mix(uDaylightEdge, texel.rgb * uDaylightTint, smoothstep(0.35, 0.85, texel.a));
     // The glow can reach the canvas's top and bottom near the head's barbs; easing it out there hides the quad's edge.
     float rim = smoothstep(0.0, 0.08, vUv.y) * smoothstep(1.0, 0.92, vUv.y);
-    gl_FragColor = vec4(texel.rgb, texel.a * vFade * uBrightness * rim);
+    gl_FragColor = vec4(mix(texel.rgb, daylight, uDaylight), texel.a * vFade * uBrightness * rim);
     #include <colorspace_fragment>
   }
 `

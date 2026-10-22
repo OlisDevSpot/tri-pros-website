@@ -104,7 +104,7 @@ export function RoofAtticKit({ targets, peel, emphasizedPart, onEmphasize, weath
           )
         })}
         {anchorsFor(null)}
-        <RoofAtticFlows form={form} targets={targets} weather={weather} heat={heat} peel={peel} style={ribbonStyle} burst={burst} />
+        <RoofAtticFlows form={form} targets={targets} weather={weather} heat={heat} peel={peel} thermalCamera={thermalCamera} style={ribbonStyle} burst={burst} />
       </group>
     </group>
   )

@@ -23,13 +23,14 @@ interface RoofAtticFlowsProps {
   weather: Weather
   heat: HomeHeat | null
   peel: number
+  thermalCamera: boolean
   style: RibbonStyle
   burst: SceneBurst
 }
 
 // What moves through the roof in this weather: water in a storm, the home's heat in any other, in every view. A weather the
 // kit has no flow for draws none; the panel says so. The flows follow the parts as they peel, eased with them.
-export function RoofAtticFlows({ form, targets, weather, heat, peel, style, burst }: RoofAtticFlowsProps) {
+export function RoofAtticFlows({ form, targets, weather, heat, peel, thermalCamera, style, burst }: RoofAtticFlowsProps) {
   const fade = useAssemblyKitFade()
   const [easedPeel, setEasedPeel] = useState(peel)
   useEased(peel, setEasedPeel)
@@ -47,5 +48,5 @@ export function RoofAtticFlows({ form, targets, weather, heat, peel, style, burs
   if (heatLanes.length === 0) {
     return null
   }
-  return <HeatArrows lanes={heatLanes} size={HEAT_ARROW_LOOK.size.kit} fade={fade} />
+  return <HeatArrows lanes={heatLanes} size={HEAT_ARROW_LOOK.size.kit} fade={fade} daylight={!thermalCamera} />
 }

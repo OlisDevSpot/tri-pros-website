@@ -6,7 +6,7 @@ import type { ArrowLane } from '@/features/trade-scenes/types'
 
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { AdditiveBlending, DynamicDrawUsage, InstancedBufferAttribute, PlaneGeometry, ShaderMaterial } from 'three'
+import { AdditiveBlending, Color, DynamicDrawUsage, InstancedBufferAttribute, NormalBlending, PlaneGeometry, ShaderMaterial } from 'three'
 
 import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-look'
 import { HEAT_ARROW_FRAGMENT_SHADER, HEAT_ARROW_VERTEX_SHADER } from '@/features/trade-scenes/constants/heat-arrow-shader'
@@ -20,6 +20,8 @@ interface HeatArrowsProps {
   size: number
   /** A live 0..1 the arrows' brightness follows each frame, so they fade with whatever they are drawn in. */
   fade?: RefObject<number>
+  /** Drawn over the parts' own colours rather than the thermal camera's paint. */
+  daylight?: boolean
 }
 
 interface ArrowBuffers {
@@ -63,7 +65,7 @@ function placeArrows(buffers: ArrowBuffers, lanes: readonly ArrowLane[], seconds
 }
 
 // One instanced draw for every arrow on every lane, so however much heat the home shows it costs the tablet a single draw call.
-export function HeatArrows({ lanes, size, fade }: HeatArrowsProps) {
+export function HeatArrows({ lanes, size, fade, daylight = false }: HeatArrowsProps) {
   const { reducedMotion } = useSceneMotion()
   const invalidate = useThree(state => state.invalidate)
   const total = lanes.reduce((sum, lane) => sum + Math.max(lane.count, 0), 0)
@@ -77,6 +79,9 @@ export function HeatArrows({ lanes, size, fade }: HeatArrowsProps) {
         uSize: { value: size },
         uAspect: { value: image.height / image.width },
         uBrightness: { value: 1 },
+        uDaylight: { value: 0 },
+        uDaylightTint: { value: new Color(HEAT_ARROW_LOOK.daylight.tint) },
+        uDaylightEdge: { value: new Color(HEAT_ARROW_LOOK.daylight.edge) },
       },
       vertexShader: HEAT_ARROW_VERTEX_SHADER,
       fragmentShader: HEAT_ARROW_FRAGMENT_SHADER,
@@ -100,6 +105,13 @@ export function HeatArrows({ lanes, size, fade }: HeatArrowsProps) {
     material.uniforms.uSize.value = size
     invalidate()
   }, [material, size, invalidate])
+
+  // Under the thermal camera the arrows glow over the paint; in daylight added light would wash them out on pale parts.
+  useLayoutEffect(() => {
+    material.uniforms.uDaylight.value = daylight ? 1 : 0
+    material.blending = daylight ? NormalBlending : AdditiveBlending
+    invalidate()
+  }, [material, daylight, invalidate])
 
   // Under reduced motion the arrows hold still, evenly spaced, so the count still reads; this one write and frame draws
   // them. Otherwise the frame it asks for starts the loop below, which then keeps itself going.
