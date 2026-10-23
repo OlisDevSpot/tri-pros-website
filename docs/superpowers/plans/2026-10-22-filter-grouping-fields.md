@@ -10,6 +10,8 @@
 
 **Spec:** `docs/superpowers/specs/2026-10-21-data-view-filter-rules-design.md` §4 (approved 2026-10-22; O12–O14 from this plan's stress test). Tracker row FR0 in `docs/plans/2026-10-21-data-view-filter-rules-epic.md`.
 
+**Revised 2026-10-23 (O15):** built as written, then the Sit and Outcome type fields (Task 2's fields, SQL, toolbars, label maps and SQL test) were reverted in `6881478bc`: a quick filter is a preset over the existing Outcome field, built with FR5. Tasks 1 and the popover fix stand.
+
 **Stress test 2026-10-22:** four lenses; 8.5/10 on conventions. Two HIGH findings (popover overflow, commit safety), seven MEDIUM and eight LOW, all folded in below. Owner rulings O12 (popover fix in FR0), O13 (Title Case labels), O14 (colour maps retyped in FR0).
 
 ## Global Constraints

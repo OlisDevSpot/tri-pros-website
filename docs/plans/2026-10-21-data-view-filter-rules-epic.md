@@ -1,6 +1,6 @@
 # Data-view filter rules — Epic Tracker
 
-> **Status:** 🌱 **OPENED 2026-10-21.** FR1 picked; FR2 spec written and stress-tested 2026-10-22 (rulings O8–O11 folded in), awaiting owner approval. Nothing is built.
+> **Status:** 🌱 **OPENED 2026-10-21.** FR1 picked; FR2 spec approved 2026-10-22 (O8–O14), revised 2026-10-23 by O15 (a quick filter is a preset of an existing field's values). FR0 built 2026-10-23 on branch `feat/filter-grouping-fields`, unmerged.
 > **Started:** 2026-10-21, from the owner: "we should be able to quickly filter by *had a sit*" on the schedule page, which led to the deeper ask, a rule-based filter (add a rule, group by AND / OR, IS / IS NOT, fields picked from a dropdown) that every entity in every data view can use.
 > **This file is the live index of the order.** It holds no design. Cite its IDs (FR0…) in specs, plans and commits, and update it as each step lands.
 > **Baseline:** local `main` at `d914445cd` (2026-10-21).
@@ -34,14 +34,14 @@ What cannot be expressed today: OR across fields, IS NOT on any field, two rules
 
 | ID | Step | Source of truth | Status |
 |---|---|---|---|
-| **FR0** | **Filter grouping fields (quick win).** Value lists `meetingSits` / `meetingOutcomeSentiments`, generic inverse `valuesInGroups` (`stagesForBuckets` folds in), label maps in `modules/meetings/core/constants/`, meetings `sit` (Sat · Didn't Sit · Not Set) and `outcomeSentiment` ("Outcome type": Positive · Neutral · Negative · Not Set) on today's flat toolbar (`pm`, `s`); the Filters popover scrolls inside the screen (O12); sentiment colour maps typed (O14). Becomes a filter-rule field later unchanged. | spec §4 | [x] built 2026-10-23 (`b6eff2cff..5b25e4085`, branch `feat/filter-grouping-fields`), not on prod. Ship notes: "Outcome type: Negative" differs between local main and prod until `0d0d33896` ships; Sit = Sat counts project visits too, and the "Sits" quick filter that leaves them out (O7) comes with FR5 |
+| **FR0** | **Classifier value lists and their inverse.** Value lists `meetingSits` / `meetingOutcomeSentiments`, generic inverse `valuesInGroups` (`stagesForBuckets` folds in); the Filters popover scrolls inside the screen (O12); sentiment colour maps typed (O14). The Sit and Outcome type fields were built, then dropped by O15: presets over Outcome come with FR5. | spec §4 | [x] built 2026-10-23 (`1f7542e2b..` on branch `feat/filter-grouping-fields`: `b6eff2cff`, `5b25e4085`, revert `6881478bc`), unmerged, not on prod |
 | **FR1** | **Filter-builder UI warm-up.** Three directions for the rule builder, as working mocks in the app's tokens, on one private page. Owner picks one, with corrections. | `/ui-warmup` page https://claude.ai/artifact/PgC7K7kAcsdPtsuTDecGBT (A popover rules · B docked panel + quick filters · C chips in the bar) | [x] owner picked **A + B's quick-filter row** 2026-10-21, with correction O4 |
 | **FR2** | **Architecture brainstorm → spec.** | `docs/superpowers/specs/2026-10-21-data-view-filter-rules-design.md` | [~] written + builder-checked 2026-10-21; stress-tested 2026-10-22 (spec §12), O8–O11 folded in; awaiting owner approval |
 | **FR3** | **Stress-test the spec, then the plan,** against the conventions, ADRs, existing API surface and the in-flight data-view steps. Nothing is built until both pass (O5). | `/stress-test-plan` on the spec, then again on the FR0 plan and the FR4/FR5 plan | [~] spec done 2026-10-22 (7/10 on conventions as first written; amended); FR0 plan done 2026-10-22 (8.5/10, amended); FR4/FR5 plan pending |
 | **FR4** | **Core:** filter rule model + schema, is / is not, one gated `where` / `orderBy` (filter rules, flat filters, sort), nuqs codec + `dataViewHref`, per-rule derive, `filters: false` / `omit` / `quickFilters` config, `toolbar` arrays deleted, old flat links dropped (O9). **Ships in one release with FR5**, after DV3 + DV3a + DV4. | spec §5–§7, §9 | ⏸ FR3, DV4 |
 | **FR5** | **Builder UI** in `query-toolbar/`, desktop and phone, replacing the all-at-once popover and sheet bodies; reuses `SingleFilterControl`, `FilterChip`, `ToggleGroup`, `toToolbarFilters`. Same release as FR4. | spec §8 | ⏸ FR3, DV4 |
 | **FR6** | **Verification per view** with pass criteria (spec §9): records pm/pj/pc, lead-sources, kanban (no Pipeline), schedule meetings + activities, dashboard lists (no filters). Proposals / campaign leads join with DV8 / DV9; analytics out. | spec §9 | ⏸ FR5 |
-| **FR7** | **Breakdown by grouping field** (proposed): e.g. this week by outcome type, Not set its own bucket. Own spec. | — | ⏸ FR0 |
+| **FR7** | **Breakdown by classifier group** (proposed): e.g. this week by outcome type, Not set its own bucket. Own spec. | — | ⏸ FR0 |
 
 ---
 
@@ -63,19 +63,20 @@ What cannot be expressed today: OR across fields, IS NOT on any field, two rules
 
 | # | Question | Ruling |
 |---|---|---|
-| O1 | Names and labels | **As proposed** (2026-10-21): "Sit" (Sat · Didn't sit · Not set), "Outcome type" (Positive · Neutral · Negative · Not set), quick filter "Sits"; terms rule, group, quick filter, grouping field. |
+| O1 | Names and labels | **As proposed** (2026-10-21): "Sit" (Sat · Didn't sit · Not set), "Outcome type" (Positive · Neutral · Negative · Not set), quick filter "Sits"; terms rule, group, quick filter, grouping field. Superseded in part by O15: no Sit / Outcome type fields and no "filter grouping field" term. |
 | O2 | Schedule default | **Unfiltered** (2026-10-21); "Sits" one tap away. |
 | O3 | Builder direction | **A + quick filters** (2026-10-21): rules live in the existing Filters popover and phone sheet (field · IS / IS NOT · values, AND / OR groups), with a one-tap quick-filter row ("Had a sit") on top. B's docked panel and C's chip builder are not pursued. |
 | O4 | Value pickers | **Plain dropdowns from the existing primitives** (2026-10-21): the field and values controls reuse `Select` / `MultiSelect` (as `filter-controls/` does today). The warm-up's custom floating values menu (its own IS / IS NOT, count and Done) is rejected as over-built. |
 | O6 | Rule fields | **Every field the viewer's role may read** (2026-10-21), enforced on the server; per-view toolbar lists go. "An agent should not be able to filter by setter, or customers by an admin-only lead source." |
 | O7 | Project meetings and sits | **A project visit is a sit of that meeting; the "Sits" quick filter leaves project meetings out** (2026-10-21). |
-| O8 | Names (2026-10-22) | **Keep the original names, prefixed with `filter`:** filter rule, filter group, filter rule tree, filter grouping field (`FilterRule`, `FilterGroup`, `FilterRuleTree`, `filterRules`…), so they never read as CASL rules or analytics group-by. In CONTEXT.md. |
+| O8 | Names (2026-10-22) | **Keep the original names, prefixed with `filter`:** filter rule, filter group, filter rule tree, filter grouping field (`FilterRule`, `FilterGroup`, `FilterRuleTree`, `filterRules`…), so they never read as CASL rules or analytics group-by. In CONTEXT.md. Superseded in part by O15: no Sit / Outcome type fields and no "filter grouping field" term. |
 | O9 | Old filter links (2026-10-22) | **Dropped:** links with today's flat keys open unfiltered; no compatibility layer. Every link the app builds moves. |
 | O10 | View opt-outs (2026-10-22) | **Two config flags:** `filters: false` for the six dashboard lists, `omit: ['pipeline']` on the kanban. |
 | O11 | Sort gate (2026-10-22) | **Gated like filtering:** a field the role may not filter by is not sortable either (agents lose Rep / Setter / Lead source sort). |
 | O12 | Filters popover height | **Scrolls inside the screen**, fixed in FR0 (2026-10-22, FR0 plan stress test). |
 | O13 | Label casing | **Title Case**: Sat · Didn't Sit · Not Set; Positive · Neutral · Negative · Not Set (2026-10-22). |
 | O14 | Sentiment colour maps | **Retyped to `MeetingOutcomeSentiment`** in FR0 (2026-10-22). |
+| O15 | What a quick filter is | **A preset of an existing field's values** (2026-10-23): "Sat" ticks the sat outcomes in Outcome, visible and editable. The Sit / Outcome type fields are dropped; presets wait for the FR5 quick-filter row. |
 | O5 | Quality gate | **Stress-test before any code** (2026-10-21): the FR2 spec and the FR4/FR5 plan each go through `/stress-test-plan`. |
 
 ---

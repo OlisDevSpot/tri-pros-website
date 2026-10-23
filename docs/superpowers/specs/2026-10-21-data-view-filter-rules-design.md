@@ -1,16 +1,16 @@
 # Data-view filter rules — design
 
 > **Epic:** `docs/plans/2026-10-21-data-view-filter-rules-epic.md` (this is FR2; it also redefines FR0).
-> **Status:** stress-tested 2026-10-22 (`/stress-test-plan`, four lenses, 7/10 on conventions as first written); findings and owner rulings O8–O11 folded in (§12). **Approved by the owner 2026-10-22** (URL-only state kept; "filters stick per tab" left for later). FR0 plan: `docs/superpowers/plans/2026-10-22-filter-grouping-fields.md` (stress-tested 2026-10-22, 8.5/10; O12–O14); the FR4+FR5 plan follows. Each is stress-tested before code (O5).
+> **Status:** stress-tested 2026-10-22 (`/stress-test-plan`, four lenses, 7/10 on conventions as first written); findings and owner rulings O8–O11 folded in (§12). **Approved by the owner 2026-10-22** (URL-only state kept; "filters stick per tab" left for later). FR0 plan: `docs/superpowers/plans/2026-10-22-filter-grouping-fields.md` (stress-tested 2026-10-22, 8.5/10; O12–O14; built 2026-10-23, then **revised by O15**: quick filters preset an existing field's values, so the Sit and Outcome type fields were dropped); the FR4+FR5 plan follows. Each is stress-tested before code (O5).
 > **Baseline:** local `main` at `095169a44`. Facts below were read from the code on 2026-10-22; paths are cited so a builder can re-verify.
 
 ## 1. Intent
 
-Every data view (CONTEXT.md: one surface listing one entity's records through `useDataViewQuery`) can be narrowed with the same builder: add a filter rule, pick a field from a dropdown, choose **is** or **is not**, pick values, and combine filter rules with AND / OR in filter groups. Filter rules speak the business's own categories, not only raw column values: a meeting can be filtered by **Sit** (Sat · Didn't Sit · Not Set) or **Outcome type** (Positive · Neutral · Negative · Not Set), because the app already classifies outcomes that way.
+Every data view (CONTEXT.md: one surface listing one entity's records through `useDataViewQuery`) can be narrowed with the same builder: add a filter rule, pick a field from a dropdown, choose **is** or **is not**, pick values, and combine filter rules with AND / OR in filter groups. Quick filters speak the business's own categories: one tap on **Sat** or **Positive** selects exactly the outcomes the app already classifies that way (`MEETING_OUTCOME_SIT`, `MEETING_OUTCOME_SENTIMENT`), shown in the Outcome control and editable there (O15).
 
 The owner's trigger questions are instances, not the scope:
 - "Leave out 1 of 10 values" → **is not** on any field.
-- "How many real meetings did we have this week?" → the **Sit** filter grouping field, and a one-tap "Sits" quick filter on every meetings view.
+- "How many real meetings did we have this week?" → a one-tap "Sits" quick filter on every meetings view, which presets Outcome to the sat outcomes and leaves project meetings out (O7).
 
 Owner principle (2026-10-21): "We are trying to build robust systems that will scale with our app. DO NOT think single use-case." A new entity, field or classifier must reach the builder without a developer touching it.
 
@@ -18,8 +18,8 @@ Owner principle (2026-10-21): "We are trying to build robust systems that will s
 
 **Goals**
 - G1. One filter rule model for every field-list data view: filter rules (field · is / is not · values), AND / OR, one level of filter groups.
-- G2. **Filter grouping fields:** any canonical classifier map over an enum column (`Record<Value, Group>`) becomes a filterable field, compiled through its inverse. A value added to the enum and classified in the map reaches every filter with no filter code touched.
-- G3. **Quick filters:** named filter rules declared once per entity, a one-tap row on every view of that entity that allows their fields.
+- G2. **Classifier presets:** a quick filter over an enum field takes its values from the canonical classifier map through its inverse (`valuesInGroups`), never a typed list. No second field filters the same column (O15).
+- G3. **Quick filters:** named presets of existing fields' values (filter rules) declared once per entity, a one-tap row on every view of that entity that allows their fields.
 - G4. The UI is option A from the warm-up (O3): filter rules inside the existing Filters popover (desktop) and bottom sheet (below lg), quick-filter row on top. Field, operator and value pickers are the existing `Select` / `MultiSelect` and the existing per-kind filter controls (O4).
 - G5. Server and client derive the same query input from the same URL (prefetch parity), and the server stays the only place SQL is built.
 - G6. **Every field the viewer's role may filter by, and nothing else** (O6). The gate is one function per field, enforced on the server for filter rules, flat filters and sort (O11); the UI only hides what the server would ignore.
@@ -27,8 +27,8 @@ Owner principle (2026-10-21): "We are trying to build robust systems that will s
 
 **Non-goals (this spec)**
 - Saved views / user-defined quick filters stored in the DB. Quick filters are declared in code.
-- Counting / breakdown ("this week: 12 positive, 5 neutral, 3 negative, 4 not set"). It reuses the filter grouping fields but is its own step (FR7, own spec).
-- Analytics filters. Analytics keeps its own filter keys and its "Not applicable" rules; it may adopt filter grouping fields later.
+- Counting / breakdown ("this week: 12 positive, 5 neutral, 3 negative, 4 not set"). It reads the classifiers directly and is its own step (FR7, own spec).
+- Analytics filters. Analytics keeps its own filter keys and its "Not applicable" rules; it may adopt quick filters later.
 - The two legacy `fromPaginatedQuery` views (proposals, campaign leads). They join when DV8 / DV9 move them onto field lists (§7.5).
 - Nested filter groups deeper than one level; "is empty / is not empty"; text "contains"; relative dates in filter rules.
 - Multi-column or related-row classifiers (customer derived pipeline, fresh stage, campaign lead status, "unresolved meeting"). They stay fields with hand-written SQL, as customer `pipeline` already is (§4.3).
@@ -62,35 +62,26 @@ Owner principle (2026-10-21): "We are trying to build robust systems that will s
 | Grouping precedent | `PROJECT_STAGE_BUCKET` + `projectStatusBuckets` list + inverse `stagesForBuckets` (one caller) + `PROJECT_STATUS_BUCKET_LABELS` in the module | `src/shared/constants/enums/pipelines.ts:63,81,116`; `modules/projects/core/constants/status-labels.ts:3`; `project-field-sql.ts:14` |
 | Labels | `MEETING_OUTCOME_LABELS` (`not_set: 'Not Set'`) | `src/shared/entities/meetings/constants/status-colors.ts:51-52` |
 
-## 4. Filter grouping fields (FR0)
+## 4. Classifier value lists and their inverse (FR0)
 
-### 4.1 Mechanism
+Revised 2026-10-23 (O15). A quick filter is a preset: one tap selects a preconfigured subset of an existing field's values, which then show in the field's control and can be edited. "Sat" means Outcome is one of the sat outcomes. No separate field filters the same column, so the Sit and Outcome type fields built first in FR0 were removed again before merge.
 
-A filter grouping field is an ordinary `multiSelect({ values, optionLabel })` field whose values are a classifier's groups and whose SQL is `inArray(column, valuesInGroups(map, groups))`. No new filter kind: the field list, URL, chips, controls and builder treat it as any static multi-select (exactly the projects `statusBucket` pattern).
+### 4.1 What FR0 keeps
 
-- `valuesInGroups<V extends string, G extends string>(map: Record<V, G>, groups: readonly G[]): V[]` beside the classifiers in `src/shared/constants/enums/` (isomorphic; `src/shared/lib/` is acceptable if the plan finds a better home). It derives from the map, so a newly classified value reaches every filter.
-- `stagesForBuckets` is **deleted**; its one caller (`project-field-sql.ts:14`) calls `valuesInGroups(PROJECT_STAGE_BUCKET, v)` inside its existing `coalesce`. One inverse in the codebase.
-- Value lists beside the types, as `projectStatusBuckets` does: `meetingSits = ['sat', 'not_sat', 'unknown'] as const` and `meetingOutcomeSentiments = ['positive', 'neutral', 'negative', 'unset'] as const`, types derived from them. The list order is the picker order.
-- Label maps typed `Record<Group, string>` (a missing label fails tsc) in a new `src/shared/modules/meetings/core/constants/` file (new meetings code goes to the module; the projects labels live in their module too): `MEETING_SIT_LABELS = { sat: 'Sat', not_sat: "Didn't Sit", unknown: MEETING_OUTCOME_LABELS.not_set }`, `MEETING_OUTCOME_SENTIMENT_LABELS = { positive: 'Positive', neutral: 'Neutral', negative: 'Negative', unset: MEETING_OUTCOME_LABELS.not_set }`: Title Case like every other picker (O13), and "Not Set" read from the outcome labels so it has one spelling.
+- `valuesInGroups<V extends string, G extends string>(map: Record<V, G>, groups: readonly G[]): V[]` in `src/shared/lib/values-in-groups.ts`. It derives a value subset from a canonical classifier, so a preset never carries a typed list of outcomes.
+- `stagesForBuckets` is **deleted**; its one caller (`project-field-sql.ts`) calls `valuesInGroups(PROJECT_STAGE_BUCKET, v)` inside its existing `coalesce`. One inverse in the codebase. Projects' Status field (`statusBucket`) stays as it is: it is the only status axis that page offers, not a second field over a column the viewer can also pick.
+- Value lists beside the types, as `projectStatusBuckets` does: `meetingSits = ['sat', 'not_sat', 'unknown'] as const` and `meetingOutcomeSentiments = ['positive', 'neutral', 'negative', 'unset'] as const`, types derived from them.
+- The two sentiment colour maps typed `Record<MeetingOutcomeSentiment, string>` (O14), and the Filters popover scrolling inside the screen (O12).
 
-### 4.2 First filter grouping fields (meetings)
+### 4.2 Classifier presets (built in FR5)
 
-| Field id | Label | Values (order) | SQL |
-|---|---|---|---|
-| `sit` | Sit | Sat · Didn't Sit · Not Set | `inArray(meetings.meetingOutcome, valuesInGroups(MEETING_OUTCOME_SIT, v))` |
-| `outcomeSentiment` | Outcome type | Positive · Neutral · Negative · Not Set | `inArray(meetings.meetingOutcome, valuesInGroups(MEETING_OUTCOME_SENTIMENT, v))` |
+A quick filter over an enum field takes its values from the classifier: `{ field: 'outcome', value: valuesInGroups(MEETING_OUTCOME_SIT, ['sat']) }` (§7.4). Its label comes from the group (Sat · Didn't Sit; Positive · Neutral · Negative, Title Case, O13). "Not Set" stays its own outcome and is never folded into a preset. The URL holds the outcome values, so a link made before an outcome is reclassified keeps the old subset (accepted, O15).
 
-`meetingOutcome` is non-null with default `not_set` (`db/schema/meetings.ts:31`), so no `coalesce`. Edits to `meeting-fields.ts` / `meeting-field-sql.ts` stay in place (they move with the modules consolidation, not here). The per-meeting Sit differs from analytics' "Sits" count by design (CONTEXT.md, Flagged ambiguities).
+Ship note: unshipped `0d0d33896` reclassifies `rescheduled` as negative, so a Negative preset differs between local main and prod until it ships.
 
-Ship note: unshipped `0d0d33896` reclassifies `rescheduled` as negative, so "Outcome type: Negative" differs between local main and prod until it ships.
+### 4.3 Multi-column classifiers
 
-### 4.3 What is not a filter grouping field
-
-A classifier that reads more than one column or related rows (customer `derivedPipelineSql`, `computeFreshStage`, campaign lead status, "unresolved meeting") stays a field with hand-written SQL. The builder treats it the same; only the `valuesInGroups` shortcut does not apply.
-
-### 4.4 FR0 ships first
-
-FR0 = value lists, `valuesInGroups` (with `stagesForBuckets` folded in), label maps, the `sit` and `outcomeSentiment` fields, added to today's `pm` and `s` toolbar arrays. It ships before the builder and becomes a filter-rule field in FR4 with no change.
+A classifier that reads more than one column or related rows (customer `derivedPipelineSql`, `computeFreshStage`, campaign lead status, "unresolved meeting") stays a field with hand-written SQL; `valuesInGroups` does not apply.
 
 ## 5. The filter rule model
 
@@ -193,7 +184,7 @@ Declared next to the entity's field list, in the entity's module (`src/shared/mo
 export const MEETING_QUICK_FILTERS = {
   // A project visit is a sit of that meeting, but not a sales sit (O7).
   sits: { label: 'Sits', rules: [
-    { field: 'sit', value: ['sat'] },
+    { field: 'outcome', value: valuesInGroups(MEETING_OUTCOME_SIT, ['sat']) },
     { field: 'meetingType', not: true, value: meetingTypes.filter(meetingType => isProjectMeeting({ meetingType })) },
   ] },
 } as const satisfies QuickFilters<typeof MEETING_FIELDS>
@@ -204,7 +195,7 @@ export const MEETING_QUICK_FILTERS = {
 - A view shows a quick filter when all its fields are filterable there (§5.2, §6.3).
 - **Active** when the root is AND and holds each of its filter rules (deep equal). **Tap on** appends them at the root; if the root is OR, the existing root items first move into one OR filter group and the root becomes AND, so what was there keeps its meaning. **Tap off** removes exactly those filter rules.
 - Its filter rules are ordinary filter rules: they show in the builder and can be edited (after which the quick filter reads inactive).
-- First set: meetings `sits` only. More are a one-line addition; which ones is the owner's.
+- First set: meetings `sits`. Didn't Sit, Positive, Neutral and Negative presets over Outcome are proposed (2026-10-23); the FR4+FR5 plan confirms the set with the owner. More are a one-line addition.
 
 ### 7.5 Legacy views
 
@@ -247,10 +238,10 @@ New filter rule defaults: the first filterable field not yet used, is, empty val
 
 | Step | Content | Depends on |
 |---|---|---|
-| FR0 | Filter grouping fields (§4) on today's flat toolbar (`pm`, `s`) | spec approval; own plan, stress-tested |
+| FR0 | Classifier value lists, `valuesInGroups` (`stagesForBuckets` folded in), popover scroll, colour-map typing (§4) | spec approval; own plan, stress-tested |
 | FR4 + FR5 (**one release**) | Core (§5–§7): model, codec, per-rule derive, `where` / `orderBy` with the gate, `OPTION_SOURCE_GATES` / `canFilter` / `filterableIds`, input + read sites, strip deleted, `filters: false` / `omit` / `quickFilters` config, `toolbar` arrays deleted, hook union, tree edits, quick filters, `dataViewHref` + `hygieneHref`, lazy option reads; and the builder UI, chips, quick-filter row (§8). Two plans or one, but they ship together: FR4 removes what today's popover reads. | DV3 + DV3a + DV4 shipped (DV4 deletes `getCustomers` and edits the customers field list, SQL and configs; FR builds on DV3a's `data-view/query-toolbar/` paths) |
 | FR6 | Verification per view, with pass criteria: records `pm` / `pj` / `pc`, lead-sources `src` / `all`, kanban `cp` (no Pipeline field), schedule `s` meetings + activities (`s_f` vs `s_af`), dashboard lists (no filters parsed). For each: a filter rule and an is-not rule change the rows; a gated field is absent for agent and dispatcher and ignored when hand-typed; prefetch guards stay silent. | FR4 + FR5 |
-| FR7 (proposed) | Breakdown by filter grouping field (this week by outcome type: positive / neutral / negative / not set) | FR0; own spec |
+| FR7 (proposed) | Breakdown by classifier group (this week by outcome type: positive / neutral / negative / not set) | FR0; own spec |
 
 `docs/codebase-conventions/query-toolkit.md` is already stale (it names `usePaginatedQuery` as the only hook and reserves only `p,q,sort,dir,ps`); FR4 updates or deletes it per CLAUDE.md.
 
@@ -265,19 +256,20 @@ New filter rule defaults: the first filterable field not yet used, is, empty val
 ## 11. Decisions
 
 **Owner's**
-- O1. Labels: field "Sit" (Sat · Didn't sit · Not set), field "Outcome type" (Positive · Neutral · Negative · Not set), quick filter "Sits". Casing superseded by O13.
+- O1. Labels: field "Sit" (Sat · Didn't sit · Not set), field "Outcome type" (Positive · Neutral · Negative · Not set), quick filter "Sits". Casing superseded by O13; the two fields are dropped by O15 and the labels name the presets.
 - O2. The schedule opens unfiltered; "Sits" is one tap away. No per-view default filter rules.
 - O3 / O4. Option A + quick filters; plain existing pickers. O5: stress-test spec and plan.
 - O6. A filter rule can use every field the viewer's role may filter by; per-view `toolbar` lists go; the gate is enforced on the server.
 - O7. A project visit is a sit of that meeting; "Sits" leaves project meetings out.
 - "Real meetings" = sits; Not set is its own group; filters use the app's existing classifications; "terminal negative" dropped; systems, not single use cases.
-- **O8 (2026-10-22). Names:** keep the original names, prefixed with `filter` so they read as filter machinery: **filter rule**, **filter group**, **filter rule tree**, **filter grouping field** (CONTEXT.md, Data view terms). Code: `FilterRule`, `FilterGroup`, `FilterRuleTree`, `filterRuleTreeSchema`, `filterRules` / `setFilterRules` / `filterRulesKey`, `addFilterRule` …
+- **O8 (2026-10-22). Names:** keep the original names, prefixed with `filter` so they read as filter machinery: **filter rule**, **filter group**, **filter rule tree**, ~~filter grouping field~~ (dropped by O15) (CONTEXT.md, Data view terms). Code: `FilterRule`, `FilterGroup`, `FilterRuleTree`, `filterRuleTreeSchema`, `filterRules` / `setFilterRules` / `filterRulesKey`, `addFilterRule` …
 - **O9 (2026-10-22). Old filter links are dropped:** flat-key links open unfiltered; no compatibility layer.
 - **O10 (2026-10-22). View opt-outs:** `filters: false` on views with no filters (the six dashboard lists), `omit: ['pipeline']` on the kanban.
 - **O11 (2026-10-22). Sort is gated** by the same per-field gate as filtering.
 - **O12 (2026-10-22, FR0 plan stress test). The Filters popover scrolls inside the screen** (`max-h-(--radix-popover-content-available-height) overflow-y-auto` on its `PopoverContent`), fixed in FR0: twelve meetings filters overflow a 1440×900 screen.
 - **O13 (2026-10-22). Option labels are Title Case:** Sat · Didn't Sit · Not Set; Positive · Neutral · Negative · Not Set, matching the Outcome and project status pickers.
 - **O14 (2026-10-22). The two sentiment colour maps** (`status-colors.ts`, `schedule-calendar-config.ts`) are retyped to `Record<MeetingOutcomeSentiment, string>` in FR0, so a new group fails tsc.
+- **O15 (2026-10-23). A quick filter is a preset** of an existing field's values: "Sat" ticks the sat outcomes in Outcome, visible and editable. The Sit and Outcome type fields are dropped (built in FR0, removed before merge); presets come with the FR5 quick-filter row, not earlier.
 
 **Mine (please check)**
 - C1. is / is not on every kind; NULL-safe negation once in the compiler; is not on a to-many field = none match.
@@ -285,7 +277,7 @@ New filter rule defaults: the first filterable field not yet used, is, empty val
 - C3. The tree in one JSON key through one nuqs parser; links built with nuqs' serializer.
 - C4. Fixed filters and the date window stay in flat `filters`, which keeps accepting every field id and goes through the same gate.
 - C5. Quick filters are code-declared per entity, reached through the view config, shown wherever their fields are filterable; tapping on an OR root wraps it.
-- C6. Filter grouping fields are plain multi-select fields over `valuesInGroups`; `stagesForBuckets` is deleted into it.
+- C6. ~~Filter grouping fields are plain multi-select fields over `valuesInGroups`~~ (superseded by O15); `stagesForBuckets` is deleted into `valuesInGroups`.
 - C7. Legacy proposals / campaign leads keep `mode: 'flat'` until DV8 / DV9.
 - C8. Analytics and saved views out of scope.
 - C9. URL parsing never reads the ability; the gate lives in the server compiler and the UI only hides (keeps prefetch parity, survives the client ability loading late).
