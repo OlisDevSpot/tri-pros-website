@@ -106,13 +106,3 @@ export function deriveProjectStatusBucket(stage: ProjectPipelineStage | string |
   }
   return PROJECT_STAGE_BUCKET[stage as ProjectPipelineStage] ?? 'completed'
 }
-
-/**
- * The pipeline stages belonging to the given status bucket(s) — spread straight
- * into an `inArray(projects.pipelineStage, …)` predicate to group/filter by
- * derived status. The inverse of `PROJECT_STAGE_BUCKET`. Callers pass bucket
- * keys (the user-facing status axis); the raw stage list stays server-internal.
- */
-export function stagesForBuckets(buckets: readonly ProjectStatusBucket[]): ProjectPipelineStage[] {
-  return projectPipelineStages.filter(s => buckets.includes(PROJECT_STAGE_BUCKET[s]))
-}

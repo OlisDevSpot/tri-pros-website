@@ -1,4 +1,4 @@
-import type { ActivityType, MeetingOutcome } from '@/shared/constants/enums'
+import type { ActivityType, MeetingOutcome, MeetingOutcomeSentiment } from '@/shared/constants/enums'
 import { MEETING_OUTCOME_SENTIMENT, meetingOutcomes } from '@/shared/constants/enums/meetings'
 
 export const DEFAULT_HIDDEN_DAYS = [6] // Saturday
@@ -14,7 +14,7 @@ export const SKELETON_BUSINESS_HOURS_END_HOUR = 17
 // (bg-card) surface — so the card reads as a distinct, categorized surface in
 // BOTH themes. Built on theme-aware semantic tokens. (The old 5%-opacity full
 // wash over a transparent column was effectively invisible.)
-const CALENDAR_ACCENT_BY_SENTIMENT: Record<'positive' | 'negative' | 'neutral' | 'unset', string> = {
+const CALENDAR_ACCENT_BY_SENTIMENT: Record<MeetingOutcomeSentiment, string> = {
   negative: 'bg-destructive',
   positive: 'bg-success',
   neutral: 'bg-warning',

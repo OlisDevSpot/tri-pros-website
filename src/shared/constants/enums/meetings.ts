@@ -68,7 +68,8 @@ export const meetingOutcomes = [
 ] as const
 export type MeetingOutcome = (typeof meetingOutcomes)[number]
 
-export type MeetingOutcomeSentiment = 'positive' | 'neutral' | 'negative' | 'unset'
+export const meetingOutcomeSentiments = ['positive', 'neutral', 'negative', 'unset'] as const
+export type MeetingOutcomeSentiment = (typeof meetingOutcomeSentiments)[number]
 
 /**
  * THE canonical classifier for a meeting outcome's sentiment. Every color map,
@@ -105,7 +106,8 @@ export function isNegativeOutcome(outcome: MeetingOutcome): boolean {
   return MEETING_OUTCOME_SENTIMENT[outcome] === 'negative'
 }
 
-export type MeetingSit = 'sat' | 'not_sat' | 'unknown'
+export const meetingSits = ['sat', 'not_sat', 'unknown'] as const
+export type MeetingSit = (typeof meetingSits)[number]
 
 /**
  * Whether the rep physically met the homeowner. Orthogonal to sentiment: a lost

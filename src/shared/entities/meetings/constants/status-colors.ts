@@ -1,12 +1,12 @@
-import type { MeetingOutcome } from '@/shared/constants/enums'
+import type { MeetingOutcome, MeetingOutcomeSentiment } from '@/shared/constants/enums'
 import { MEETING_OUTCOME_SENTIMENT, meetingOutcomes } from '@/shared/constants/enums/meetings'
 
 /**
  * One className per sentiment — colour is a pure function of sentiment, so
  * every outcome with the same disposition looks identical (no per-outcome
- * hues). The keys are exactly the `MeetingOutcomeSentiment` union.
+ * hues).
  */
-type OutcomeColorScheme = Record<'positive' | 'negative' | 'neutral' | 'unset', string>
+type OutcomeColorScheme = Record<MeetingOutcomeSentiment, string>
 
 /**
  * Builds a complete outcome→className map by indexing the scheme with each
