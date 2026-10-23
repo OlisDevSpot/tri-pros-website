@@ -1,0 +1,38 @@
+'use client'
+
+import type { CSSProperties, ReactNode } from 'react'
+import type { CalloutOffset } from '@/features/trade-scenes/constants/home-anchors'
+
+interface CalloutPinProps {
+  /** Where the line ends and the label stands, in px from the dot. */
+  offset: CalloutOffset
+  /** The same on a narrow scene, where the house leaves no room beside it for the label. */
+  narrowOffset?: CalloutOffset
+  children: ReactNode
+}
+
+function leader(name: 'wide' | 'narrow', [dx, dy]: CalloutOffset) {
+  return {
+    [`--${name}-dx`]: `${dx}px`,
+    [`--${name}-dy`]: `${dy}px`,
+    [`--${name}-length`]: `${Math.hypot(dx, dy)}px`,
+    [`--${name}-angle`]: `${Math.atan2(dy, dx)}rad`,
+    // A line running left hangs the label to its left, so the shelf carries on the way the line goes.
+    [`--${name}-shift`]: dx < 0 ? '-100%' : '0%',
+  }
+}
+
+// The box has no size, so the projector's centring leaves its origin on the spot the reading marks. The label stands a few
+// pixels off it on screen rather than at a point in the scene, so it stays close to the house at any canvas size or angle.
+export function CalloutPin({ offset, narrowOffset = offset, children }: CalloutPinProps) {
+  const style = { ...leader('wide', offset), ...leader('narrow', narrowOffset) } as CSSProperties
+  return (
+    <div className="relative size-0" style={style}>
+      <span className="absolute top-0 left-0 h-px w-(--wide-length) origin-left rotate-(--wide-angle) bg-on-media/80 @max-[64rem]/scene-canvas:w-(--narrow-length) @max-[64rem]/scene-canvas:rotate-(--narrow-angle)" />
+      <span className="absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-on-media ring-2 ring-scrim/80" />
+      <div className="absolute top-(--wide-dy) left-(--wide-dx) translate-x-(--wide-shift) -translate-y-full border-b border-on-media/80 px-3 pb-1 @max-[64rem]/scene-canvas:top-(--narrow-dy) @max-[64rem]/scene-canvas:left-(--narrow-dx) @max-[64rem]/scene-canvas:translate-x-(--narrow-shift)">
+        {children}
+      </div>
+    </div>
+  )
+}

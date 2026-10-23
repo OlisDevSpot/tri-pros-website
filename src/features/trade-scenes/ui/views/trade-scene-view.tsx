@@ -30,7 +30,7 @@ export function TradeSceneView() {
           {/* Side by side from 47rem: an iPad in landscape with the app's nav open leaves the stage 48rem wide. Up close the
               panel widens only from a 64rem stage; narrower, the scene beside it has no room to give. The fold has no
               transition: the canvas would redraw at every width on the way, and the framing flips as it crosses square. */}
-          <div className="absolute inset-x-0 top-0 h-[54%] @[47rem]/trade-scene:inset-y-0 @[47rem]/trade-scene:right-0 @[47rem]/trade-scene:left-[22rem] @[64rem]/trade-scene:group-data-zoomed/stage:group-not-data-collapsed/stage:left-[26rem] @[47rem]/trade-scene:group-data-collapsed/stage:left-18 @[47rem]/trade-scene:h-auto">
+          <div className="@container/scene-canvas absolute inset-x-0 top-0 h-[54%] @[47rem]/trade-scene:inset-y-0 @[47rem]/trade-scene:right-0 @[47rem]/trade-scene:left-[22rem] @[64rem]/trade-scene:group-data-zoomed/stage:group-not-data-collapsed/stage:left-[26rem] @[47rem]/trade-scene:group-data-collapsed/stage:left-18 @[47rem]/trade-scene:h-auto">
             <HomeSceneCanvas />
             <div className="absolute top-4 left-1/2 -translate-x-1/2">
               <ViewToggle />

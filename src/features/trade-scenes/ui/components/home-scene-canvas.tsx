@@ -7,7 +7,7 @@ import { useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 
 import { ASSEMBLY_KITS } from '@/features/trade-scenes/constants/assembly-kits'
-import { HOME_ANCHORS } from '@/features/trade-scenes/constants/home-anchors'
+import { HOME_ANCHORS, READING_CALLOUTS } from '@/features/trade-scenes/constants/home-anchors'
 import { HOME_CAMERA_FAR } from '@/features/trade-scenes/constants/home-geometry'
 import { ANCHOR_PIN_LABELS, READING_COPY, SCENE_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_PRIMARY_ASSEMBLY } from '@/features/trade-scenes/constants/scene-controls'
@@ -19,6 +19,7 @@ import { readingFromPinId } from '@/features/trade-scenes/lib/reading-pin-id'
 import { sceneBurstKey } from '@/features/trade-scenes/lib/scene-burst-key'
 import { AnchorPin } from '@/features/trade-scenes/ui/components/anchor-pin'
 import { AssemblyKitHost } from '@/features/trade-scenes/ui/components/assembly-kits/assembly-kit-host'
+import { CalloutPin } from '@/features/trade-scenes/ui/components/callout-pin'
 import { HomeCameraRig } from '@/features/trade-scenes/ui/components/home-kit/home-camera-rig'
 import { HomeKit } from '@/features/trade-scenes/ui/components/home-kit/home-kit'
 import { HomeSceneFallback } from '@/features/trade-scenes/ui/components/home-scene-fallback'
@@ -68,9 +69,13 @@ export function HomeSceneCanvas() {
   const renderReading = (reading: ReadingId) => {
     const value = targets.heat?.readings[reading]
     // Readings exist only in a heat weather, the cases the disclosure covers.
-    return value !== undefined && inputs.weather !== 'rain'
-      ? <ReadingPin label={READING_COPY.labels[form][reading]} value={value} disclosure={READING_COPY.disclosure(inputs.climate, inputs.weather)} />
-      : null
+    if (value === undefined || inputs.weather === 'rain') {
+      return null
+    }
+    const pin = <ReadingPin label={READING_COPY.labels[form][reading]} value={value} disclosure={READING_COPY.disclosure(inputs.climate, inputs.weather)} />
+    // Up close the section's readings sit on their parts; only the whole home stands some of them off the house.
+    const callout = zoom === null ? READING_CALLOUTS[reading] : undefined
+    return callout ? <CalloutPin offset={callout.offset} narrowOffset={callout.narrowOffset}>{pin}</CalloutPin> : pin
   }
 
   const zoomInto = (anchor: HomeAnchorId) => {

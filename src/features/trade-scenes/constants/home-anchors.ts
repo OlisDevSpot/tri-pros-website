@@ -66,29 +66,45 @@ export const READING_IDS = [...SECTION_READING_IDS, 'exterior-wall', 'window'] a
 export type ReadingId = typeof READING_IDS[number]
 
 // Every label is a DOM pin centred on its point, and the roof's own pin sits mid-roof at the cut, so from the corner-on
-// views each reading needs its own patch of screen: the roof reading floats just over the ridge (a flat roof's at its back
-// edge, the part furthest up the screen), the attic over the living room, the ceiling at its cut edge in the bedroom.
-const ROOF_READING_X = 4.8
-const OVER_RIDGE = 0.3
+// views each reading needs its own patch of screen: the roof is read at the left end of its ridge, clear of the sun's arrows,
+// the attic over the living room, the ceiling at its cut edge in the bedroom.
 // The thin joist space reads lower on screen than an attic, so its label sits left of the roof's pin.
 const FLAT_JOIST_READING_X = -0.9
 const CEILING_READING: [number, number, number] = [-4.6, WALL_TOP_Y - HOUSE.ceilingThickness - 0.05, HOUSE.atticFrontZ]
 
-// The sunny wall is the left one, its window at z 0.4. Working numbers, tuned at the owner's review: the exterior wall pin sits
-// on the stucco clear of the window, the glass pin in the opening.
-const EXTERIOR_WALL_READING: [number, number, number] = [-HOUSE.halfLength - 0.05, HOUSE.floorY + 1.7, -2.2]
-const WINDOW_READING: [number, number, number] = [-HOUSE.halfLength + HOUSE.wallThickness, HOUSE.floorY + 1.55, 0.4]
+// The sunny wall is the left one, its window at z 0.4. Working numbers, tuned at the owner's review: the exterior wall is read
+// on the stucco clear of the window, the glass on its lower pane, under the arrows through its middle.
+const EXTERIOR_WALL_READING: [number, number, number] = [-HOUSE.halfLength - 0.05, HOUSE.floorY + 0.55, 3.4]
+const WINDOW_READING: [number, number, number] = [-HOUSE.halfLength + HOUSE.wallThickness, HOUSE.floorY + 1.15, 0.4]
+const ROOF_READING_X = -HOUSE.halfLength + 0.8
+
+export type CalloutOffset = readonly [number, number]
+
+export interface ReadingCallout {
+  offset: CalloutOffset
+  narrowOffset?: CalloutOffset
+}
+
+// The readings on the house's outside surfaces mark their spot with a dot and hold their labels just off the house on a short
+// line, in px on screen: the roof's above it, the wall's and window's out to its left, so the home and its arrows stay in
+// sight. A narrow scene leaves no lawn left of the house, so those two swap onto its front, stepped down clear of the
+// ceiling's pin. Working numbers, tuned at the owner's review.
+export const READING_CALLOUTS: Partial<Record<ReadingId, ReadingCallout>> = {
+  'roof': { offset: [18, -40] },
+  'exterior-wall': { offset: [-20, -8], narrowOffset: [20, 34] },
+  'window': { offset: [-20, -36], narrowOffset: [20, 20] },
+}
 
 export const READING_ANCHORS: Record<HomeRoofForm, Record<ReadingId, [number, number, number]>> = {
   'pitched': {
-    'roof': [ROOF_READING_X, RIDGE_Y + COVERING_BASE / Math.cos(HOUSE.pitch) + OVER_RIDGE, 0],
+    'roof': [ROOF_READING_X, RIDGE_Y + COVERING_BASE / Math.cos(HOUSE.pitch), 0],
     'attic': SHARED_ANCHORS.attic.position,
     'ceiling': CEILING_READING,
     'exterior-wall': EXTERIOR_WALL_READING,
     'window': WINDOW_READING,
   },
   'low-slope': {
-    'roof': [ROOF_READING_X, LOW_SLOPE_ROOF_Y, -HOUSE.halfDepth * 0.8],
+    'roof': [ROOF_READING_X, LOW_SLOPE_ROOF_Y, -HOUSE.halfDepth * 0.5],
     'attic': [FLAT_JOIST_READING_X, WALL_TOP_Y + LOW_SLOPE.joistSpace * 0.8, HOUSE.atticFrontZ],
     'ceiling': CEILING_READING,
     'exterior-wall': EXTERIOR_WALL_READING,
