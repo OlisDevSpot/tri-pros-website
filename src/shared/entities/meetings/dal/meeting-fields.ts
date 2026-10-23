@@ -1,12 +1,11 @@
 import z from 'zod'
 
-import { meetingOutcomes, meetingOutcomeSentiments, meetingSits, meetingTypes } from '@/shared/constants/enums'
+import { meetingOutcomes, meetingTypes } from '@/shared/constants/enums'
 import { proposalStatuses } from '@/shared/constants/enums/proposals'
 import { dateRange, defineFieldList, multiSelect, select } from '@/shared/dal/lib/query/field-list'
 import { PIPELINE_LABELS } from '@/shared/domains/pipelines/constants/pipeline-registry'
 import { MEETING_OUTCOME_LABELS } from '@/shared/entities/meetings/constants/status-colors'
 import { capitalize } from '@/shared/lib/formatters'
-import { MEETING_OUTCOME_SENTIMENT_LABELS, MEETING_SIT_LABELS } from '@/shared/modules/meetings/core/constants/outcome-labels'
 
 /** Every filterable and sortable meetings field; each id is both the URL key suffix and the read's filter/sort key. */
 export const MEETING_FIELDS = defineFieldList({
@@ -27,8 +26,6 @@ export const MEETING_FIELDS = defineFieldList({
     filter: multiSelect({ values: meetingOutcomes, optionLabel: outcome => MEETING_OUTCOME_LABELS[outcome] ?? outcome.replace(/_/g, ' ') }),
     sort: true,
   },
-  sit: { label: 'Sit', filter: multiSelect({ values: meetingSits, optionLabel: sit => MEETING_SIT_LABELS[sit] }) },
-  outcomeSentiment: { label: 'Outcome type', filter: multiSelect({ values: meetingOutcomeSentiments, optionLabel: sentiment => MEETING_OUTCOME_SENTIMENT_LABELS[sentiment] }) },
   customerName: { label: 'Customer', sort: true },
   pipeline: { label: 'Pipeline', filter: select({ values: ['projects', 'fresh', 'rehash', 'dead'], optionLabel: pipeline => PIPELINE_LABELS[pipeline] }) },
 })

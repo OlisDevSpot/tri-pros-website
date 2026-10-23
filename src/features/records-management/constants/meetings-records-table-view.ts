@@ -9,7 +9,7 @@ export const MEETINGS_RECORDS_TABLE_VIEW = {
   query: {
     fields: MEETING_FIELDS,
     paramPrefix: 'pm',
-    toolbar: ['meetingType', 'proposalStatus', 'trade', 'rep', 'setter', 'leadSource', 'outcome', 'sit', 'outcomeSentiment', 'scheduledFor', 'createdAt', 'pipeline'],
+    toolbar: ['meetingType', 'proposalStatus', 'trade', 'rep', 'setter', 'leadSource', 'outcome', 'scheduledFor', 'createdAt', 'pipeline'],
     // A meeting's scheduled slot is its natural axis, so this table sorts by it rather than by booking date.
     defaultSort: { sortBy: 'scheduledFor', sortDir: 'desc' },
     window: { kind: 'page', pageSize: 20, pageSizeOptions: DEFAULT_RECORDS_PAGE_SIZE_OPTIONS },

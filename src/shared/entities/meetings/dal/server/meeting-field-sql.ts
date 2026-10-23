@@ -5,7 +5,6 @@ import type { ProposalStatus } from '@/shared/constants/enums/proposals'
 import { and, desc, eq, inArray, or, sql } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 
-import { MEETING_OUTCOME_SENTIMENT, MEETING_OUTCOME_SIT } from '@/shared/constants/enums'
 import { dateRangeCondition, defineFieldSql } from '@/shared/dal/server/lib/query/field-sql'
 import { user } from '@/shared/db/schema/auth'
 import { customers } from '@/shared/db/schema/customers'
@@ -14,7 +13,6 @@ import { meetingParticipants } from '@/shared/db/schema/meeting-participants'
 import { meetings } from '@/shared/db/schema/meetings'
 import { proposals } from '@/shared/db/schema/proposals'
 import { MEETING_FIELDS } from '@/shared/entities/meetings/dal/meeting-fields'
-import { valuesInGroups } from '@/shared/lib/values-in-groups'
 import 'server-only'
 
 /** The setter's user row: `user` is already joined for the owner, so the setter needs its own alias. */
@@ -41,8 +39,6 @@ export const MEETING_FIELD_SQL = defineFieldSql(MEETING_FIELDS, {
     createdAt: v => dateRangeCondition(meetings.createdAt, v),
     scheduledFor: v => dateRangeCondition(meetings.scheduledFor, v),
     outcome: v => inArray(meetings.meetingOutcome, v),
-    sit: v => inArray(meetings.meetingOutcome, valuesInGroups(MEETING_OUTCOME_SIT, v)),
-    outcomeSentiment: v => inArray(meetings.meetingOutcome, valuesInGroups(MEETING_OUTCOME_SENTIMENT, v)),
     pipeline: (v) => {
       if (v === 'projects') {
         return sql`${meetings.projectId} IS NOT NULL`

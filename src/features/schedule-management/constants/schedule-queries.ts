@@ -19,7 +19,7 @@ export const SCHEDULE_MEETINGS_QUERY = {
   fields: MEETING_FIELDS,
   // `ROOTS.dashboard.scheduleWithMeetingHighlight` writes `s_d`; change both together.
   paramPrefix: 's',
-  toolbar: ['meetingType', 'outcome', 'sit', 'outcomeSentiment', 'trade', 'rep', 'leadSource', 'proposalStatus'],
+  toolbar: ['meetingType', 'outcome', 'trade', 'rep', 'leadSource', 'proposalStatus'],
   defaultSort: { sortBy: 'scheduledFor', sortDir: 'asc' },
   window: { kind: 'date', field: 'scheduledFor', cap: SCHEDULE_ROW_CAP, views: ['week', 'today', 'month'] },
 } as const satisfies DataViewQueryConfig<typeof MEETING_FIELDS>
