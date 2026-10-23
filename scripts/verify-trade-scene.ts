@@ -1069,6 +1069,10 @@ for (const form of HOME_ROOF_FORMS) {
 const girders = FLOOR_FRAMING.filter(b => b.size[0] > b.size[2])
 near(topOf(PIERS), bottomOf(girders), 1e-9, 'the piers meet the girders')
 near(bottomOf(PIERS) + raisedLift, 0, 1e-9, 'and stand on the ground on a raised floor')
+for (const box of FLOOR_FRAMING) {
+  assert.ok(Math.abs(box.position[0]) + box.size[0] / 2 <= HOUSE.halfLength - HOUSE.wallThickness + 1e-9, 'the floor framing stops inside the side foundation walls')
+  assert.ok(Math.abs(box.position[2]) + box.size[2] / 2 <= HOUSE.halfDepth - HOUSE.wallThickness + 1e-9, 'and inside the front and back ones')
+}
 
 const kitPart = new Group()
 const kitMesh = new Mesh(new BoxGeometry(), new MeshStandardMaterial())

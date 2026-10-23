@@ -175,11 +175,12 @@ export const CRAWL_VENTS_Z = [-2, 1.5] as const
 const UNDER_FLOOR = HOUSE.floorY - HOUSE.floorThickness
 const { joistDepth: JOIST_DEPTH, girderDepth: GIRDER_DEPTH } = FOUNDATION
 
-// Hung at fixed depths under the floor, so they ride with it on either foundation.
+// Hung at fixed depths under the floor, so they ride with it on either foundation. Every beam stops at the skirt's inner
+// faces: an end in the plane of a skirt's face would show through it.
 export const FLOOR_FRAMING: readonly BoxSpec[] = [
   ...framingGrid(-HOUSE.halfLength + HOUSE.wallThickness + FOUNDATION.joistInset, HOUSE.halfLength - HOUSE.wallThickness - FOUNDATION.joistInset, HOUSE.framingSpacing).map(x => ({
-    size: [HOUSE.joistWidth, JOIST_DEPTH, HOUSE.halfDepth * 2 - HOUSE.wallThickness],
-    position: [x, UNDER_FLOOR - JOIST_DEPTH / 2, HOUSE.wallThickness / 2],
+    size: [HOUSE.joistWidth, JOIST_DEPTH, HOUSE.halfDepth * 2 - HOUSE.wallThickness * 2],
+    position: [x, UNDER_FLOOR - JOIST_DEPTH / 2, 0],
   }) as BoxSpec),
   ...FOUNDATION.girdersZ.map(z => ({
     size: [HOUSE.halfLength * 2 - HOUSE.wallThickness * 2, GIRDER_DEPTH, FOUNDATION.girderWidth],
