@@ -2,7 +2,7 @@ import type { ReadingId } from '@/features/trade-scenes/constants/home-anchors'
 import type { HomePaintKey } from '@/features/trade-scenes/constants/home-thermal-zones'
 import type { LookDevView, MaterialTreatment } from '@/features/trade-scenes/constants/look-dev-options'
 import type { PANEL_TABS } from '@/features/trade-scenes/constants/panel-tabs'
-import type { VIEW_MODES } from '@/features/trade-scenes/constants/view-modes'
+import type { HOME_VIEWS } from '@/features/trade-scenes/constants/scene-controls'
 import type { RibbonStyle } from '@/shared/components/scene/constants/ribbon-styles'
 import type { ThermalSeason, ThermalStyle } from '@/shared/components/scene/constants/thermal-palettes'
 import type { SceneBurst, SceneRenderer } from '@/shared/components/scene/types'
@@ -46,7 +46,7 @@ export interface HandSetFlow {
 
 export type SavingsCategory = 'electric' | 'gas'
 
-export type ViewMode = typeof VIEW_MODES[number]
+export type HomeView = typeof HOME_VIEWS[number]
 
 export type PanelTab = typeof PANEL_TABS[number]
 
@@ -56,6 +56,7 @@ export interface TradeSceneInputs {
   view: 'existing' | 'proposed'
   weather: Weather
   climate: Climate
+  homeView: HomeView
   thermalCamera: boolean
   zoom: AssemblyId | null
   proposedScopeIds: string[]
@@ -70,7 +71,7 @@ export interface TradeSceneInputs {
   look: { ribbonStyle: RibbonStyle }
 }
 
-// What resolveScene reads; the drawing-only inputs (peel, emphasis, thermal camera, look) change no target, so a write to
+// What resolveScene reads; the drawing-only inputs (peel, emphasis, home view, thermal camera, look) change no target, so a write to
 // them must not re-resolve the scene.
 export type SceneResolveInputs = Pick<TradeSceneInputs, 'property' | 'household' | 'view' | 'weather' | 'climate' | 'zoom' | 'proposedScopeIds' | 'addOns' | 'bills' | 'repairsOverrides'>
 

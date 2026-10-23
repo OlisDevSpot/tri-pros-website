@@ -1,5 +1,5 @@
 import type { HomeAnchorId, HomeRoofForm, ReadingId } from '@/features/trade-scenes/constants/home-anchors'
-import type { PanelTab, SavingsCategory, TradeSceneInputs, ViewMode } from '@/features/trade-scenes/types'
+import type { HomeView, PanelTab, SavingsCategory, TradeSceneInputs } from '@/features/trade-scenes/types'
 import type { CustomerAgeGroup, HouseholdType, YearBuiltRange } from '@/shared/constants/enums/customers'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
@@ -59,6 +59,8 @@ export const SCENE_VIEW_LABELS = { existing: 'Today', proposed: 'Tri Pros build'
 
 export const WEATHER_LABELS = { normal: 'Normal', summer: 'Summer', winter: 'Winter', rain: 'Rain' } as const satisfies Record<Weather, string>
 
+export const HOME_VIEW_LABELS = { 'complete': 'Complete', 'partly-open': 'Partly open' } as const satisfies Record<HomeView, string>
+
 // Placeholder copy until the owner's copy pass.
 export const PANEL_TAB_LABELS = { home: 'Home', upgrades: 'Upgrades', savings: 'Savings' } as const satisfies Record<PanelTab, string>
 
@@ -77,9 +79,10 @@ export const PANEL_COPY = {
 export const DOCK_COPY = {
   view: 'View',
   weather: 'Weather',
-  viewModes: { 'partial-open': 'Partial open', 'thermal': 'Thermal' },
+  homeView: 'Home view',
+  thermal: 'Thermal',
   thermalHint: 'See the heat the way an inspector\'s camera does.',
-} as const satisfies { view: string, weather: string, viewModes: Record<ViewMode, string>, thermalHint: string }
+} as const satisfies { view: string, weather: string, homeView: string, thermal: string, thermalHint: string }
 
 export const PROFILE_COPY = {
   climate: 'Climate',

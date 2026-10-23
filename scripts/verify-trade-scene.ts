@@ -2,7 +2,7 @@ import type { RemodelRoiFormValues } from '@/features/calculators/remodel-roi-ca
 import type { AssemblyKit } from '@/features/trade-scenes/constants/assembly-kits'
 import type { HomeRoofForm } from '@/features/trade-scenes/constants/home-anchors'
 import type { HomePaintKey } from '@/features/trade-scenes/constants/home-thermal-zones'
-import type { ArrowLane, HomeReadings, HomeShell, RoofHeatLane, SceneSavings, TradeSceneInputs, Vec3 } from '@/features/trade-scenes/types'
+import type { ArrowLane, HomeReadings, HomeShell, RoofHeatLane, SceneResolveInputs, SceneSavings, TradeSceneInputs, Vec3 } from '@/features/trade-scenes/types'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { BillCutAddOnId } from '@/shared/modules/construction/core/constants/bill-cut-add-ons'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
@@ -30,7 +30,7 @@ import { HOME_PAINT_KEYS } from '@/features/trade-scenes/constants/home-thermal-
 import { KIT_FLOW } from '@/features/trade-scenes/constants/roof-attic-flows'
 import { KIT_PEEL } from '@/features/trade-scenes/constants/roof-attic-kit'
 import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-categories'
-import { SCENE_WEATHERS } from '@/features/trade-scenes/constants/scene-controls'
+import { HOME_VIEWS, SCENE_WEATHERS } from '@/features/trade-scenes/constants/scene-controls'
 import { arrowStations } from '@/features/trade-scenes/lib/arrow-stations'
 import { castResidents } from '@/features/trade-scenes/lib/cast-residents'
 import { comfortFromReadings } from '@/features/trade-scenes/lib/comfort-from-readings'
@@ -45,8 +45,8 @@ import { offsetBy, roofAxes } from '@/features/trade-scenes/lib/kit-line-spans'
 import { resolveScene } from '@/features/trade-scenes/lib/resolve-scene'
 import { rainRibbonPath } from '@/features/trade-scenes/lib/ribbon-paths'
 import { savingsFigures } from '@/features/trade-scenes/lib/savings-figures'
+import { sceneBurstKey } from '@/features/trade-scenes/lib/scene-burst-key'
 import { scopePreviewPatch } from '@/features/trade-scenes/lib/scope-preview-patch'
-import { viewModeOf } from '@/features/trade-scenes/lib/view-mode-of'
 import { createKitPartPaint, paintKitPart, restoreKitPart } from '@/features/trade-scenes/ui/components/assembly-kits/lib/kit-part-paint'
 import { createThermalPaintSet, paintThermal, restoreThermalPaint } from '@/features/trade-scenes/ui/lib/thermal-paint-set'
 import { watchSubtree } from '@/features/trade-scenes/ui/lib/watch-subtree'
@@ -627,8 +627,14 @@ const settled = scopePreviewPatch({ view: 'proposed', proposedScopeIds: [], addO
 assert.deepEqual(settled.patch.addOns, [], 'a settled cool roof is not seeded again')
 assert.equal(settled.settlesCoolRoof, false, 'nothing new is settled')
 
-assert.equal(viewModeOf(false), 'partial-open', 'no thermal camera is the partial-open view')
-assert.equal(viewModeOf(true), 'thermal', 'the thermal camera is the thermal view')
+assert.deepEqual(HOME_VIEWS, ['complete', 'partly-open'], 'the two home views, Complete first')
+assert.equal(HOME_SCENE_DEFAULTS.homeView, 'complete', 'the scene opens on the Complete home')
+assert.equal(HOME_SCENE_DEFAULTS.thermalCamera, false, 'the scene opens with no lens')
+// A type-level check: tsc fails here if the home view ever joins what resolveScene reads.
+const homeViewIsDrawingOnly: 'homeView' extends keyof SceneResolveInputs ? never : true = true
+assert.ok(homeViewIsDrawingOnly)
+const partlyOpen: TradeSceneInputs = { ...HOME_SCENE_DEFAULTS, homeView: 'partly-open' }
+assert.notEqual(sceneBurstKey(partlyOpen), sceneBurstKey(HOME_SCENE_DEFAULTS), 'opening the house wakes the home')
 
 for (const form of ['pitched', 'low-slope'] as const) {
   for (const id of READING_IDS) {

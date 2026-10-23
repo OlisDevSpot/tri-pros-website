@@ -15,6 +15,7 @@ export const HOME_SCENE_DEFAULTS: TradeSceneInputs = {
   view: 'existing',
   weather: 'normal',
   climate: 'inland',
+  homeView: 'complete',
   thermalCamera: false,
   zoom: null,
   proposedScopeIds: [],

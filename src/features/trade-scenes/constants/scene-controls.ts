@@ -5,6 +5,8 @@ import type { Weather } from '@/shared/modules/construction/core/types'
 
 export const SCENE_VIEWS = ['existing', 'proposed'] as const satisfies readonly TradeSceneInputs['view'][]
 
+export const HOME_VIEWS = ['complete', 'partly-open'] as const
+
 export const SCENE_WEATHERS = ['normal', 'summer', 'winter', 'rain'] as const satisfies readonly Weather[]
 
 // Until the agent zooms into another assembly, the home offers the roof's work: the roof is the story the scene opens on.
