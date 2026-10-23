@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import type { Group } from 'three'
 import type { HomeAnchorId } from '@/features/trade-scenes/constants/home-anchors'
 import type { HomeFade, HomeKitInputs, SceneTargets } from '@/features/trade-scenes/types'
@@ -10,7 +10,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react'
 
 import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-look'
 import { HOME_FADES_SHOWN } from '@/features/trade-scenes/constants/home-fades'
-import { HOME_FLOOR_Y, HOME_GHOST_OPACITY, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
+import { HOME_FLOOR_Y, HOME_GHOST_OPACITY, HOME_OPENING_RISE, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { RAIN_PRESET_WEATHER } from '@/features/trade-scenes/constants/home-temperatures'
 import { OWN_PAINT } from '@/features/trade-scenes/constants/home-thermal-zones'
 import { HOME_PRIMARY_ASSEMBLY } from '@/features/trade-scenes/constants/scene-controls'
@@ -45,6 +45,7 @@ import { WeatherSky } from '@/features/trade-scenes/ui/components/home-kit/weath
 import { Yard } from '@/features/trade-scenes/ui/components/home-kit/yard'
 import { applyGhost } from '@/features/trade-scenes/ui/lib/apply-ghost'
 import { applyHomeFloor } from '@/features/trade-scenes/ui/lib/apply-home-floor'
+import { riseFadeGroup } from '@/features/trade-scenes/ui/lib/rise-fade-group'
 import { useEased } from '@/shared/components/scene/hooks/use-eased'
 import { useSceneBurst } from '@/shared/components/scene/hooks/use-scene-burst'
 import { normalizeOnScale } from '@/shared/components/scene/lib/normalize-on-scale'
@@ -57,6 +58,8 @@ interface HomeKitProps {
   // Changes whenever the home has something new to live through; each change wakes it for one burst.
   burstKey: string
   ghosted: boolean
+  // Partly open, or up close: the Complete house's cut-away parts rise and fade off in front of the homeowner, camera still.
+  open: boolean
   thermal: boolean
   onAnchorTap: (anchor: HomeAnchorId) => void
   // Drawn on the house's lift, so it rises with the house, but outside the house group the ghost and the thermal paint touch.
@@ -66,13 +69,15 @@ interface HomeKitProps {
 const NO_PARTS: readonly ResolvedPart[] = []
 
 // The whole home, drawn once from the profile and the resolved roof: every trade's assembly kit sits at one of its anchors.
-export function HomeKit({ targets, inputs, burstKey, ghosted, thermal, onAnchorTap, children }: HomeKitProps) {
+export function HomeKit({ targets, inputs, burstKey, ghosted, open, thermal, onAnchorTap, children }: HomeKitProps) {
   const lift = useRef<Group>(null)
   const house = useRef<Group>(null)
   const ground = useRef<Group>(null)
   const groundLevel = useRef<Group>(null)
   const ghost = useRef(1)
   const levels = useRef<Record<HomeFade, number>>({ ...HOME_FADES_SHOWN })
+  // How far the house has opened, 0..1, for the arrows to follow.
+  const openShare: RefObject<number> = useRef(open ? 1 : 0)
   const burst = useSceneBurst(burstKey)
   const { weather, climate, property } = inputs
 
@@ -85,7 +90,7 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, thermal, onAnchorT
     }
   }, [])
 
-  useEased([ghosted ? HOME_GHOST_OPACITY : 1, homeFloorY(property.foundationType)], ([opacity, floorY]) => {
+  useEased([ghosted ? HOME_GHOST_OPACITY : 1, homeFloorY(property.foundationType), open ? 1 : 0], ([opacity, floorY, opened]) => {
     ghost.current = opacity
     if (lift.current && ground.current) {
       applyHomeFloor(lift.current, ground.current, floorY)
@@ -93,6 +98,12 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, thermal, onAnchorT
     const share = normalizeOnScale(floorY, { min: HOME_FLOOR_Y.slab, max: HOME_FLOOR_Y.raised })
     levels.current.raised = share
     levels.current.slab = 1 - share
+    openShare.current = opened
+    levels.current.complete = 1 - opened
+    levels.current['partly-open'] = opened
+    if (house.current) {
+      riseFadeGroup(house.current, 'complete', HOME_OPENING_RISE * opened)
+    }
     fadeHome()
   })
   // A part that mounts under a fade (a model finishing its load, a new covering, a condenser while zoomed) takes it on its

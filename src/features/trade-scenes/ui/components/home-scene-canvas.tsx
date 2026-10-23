@@ -47,6 +47,7 @@ export function HomeSceneCanvas() {
   const inputs = useSceneInputs(useShallow(selectHomeKitInputs))
   const zoom = useSceneInputs((state: TradeSceneInputs) => state.zoom)
   const thermal = useSceneInputs((state: TradeSceneInputs) => state.thermalCamera)
+  const homeView = useSceneInputs((state: TradeSceneInputs) => state.homeView)
   const inputKey = useSceneInputs(sceneBurstKey)
   // A touch on the canvas wakes a home that went still, so a rep who reaches for it mid-story sees it live again.
   const [touches, setTouches] = useState(0)
@@ -100,7 +101,8 @@ export function HomeSceneCanvas() {
         overlay={thermal && <ThermalLegend />}
       >
         <HomeCameraRig zoomFraming={zoomFraming} partFocus={partFocus} />
-        <HomeKit targets={targets} inputs={inputs} burstKey={burstKey} ghosted={zoom !== null} thermal={thermal} onAnchorTap={zoomInto}>
+        {/* Up close always opens the house, and leaves the home view as the homeowner picked it. */}
+        <HomeKit targets={targets} inputs={inputs} burstKey={burstKey} ghosted={zoom !== null} open={homeView === 'partly-open' || zoom !== null} thermal={thermal} onAnchorTap={zoomInto}>
           {/* It rides the house's lift, so it sits on its anchor at either floor height, but outside the ghosted, painted
               house group, so the home's ghost and thermal paint leave it alone. */}
           <AssemblyKitHost zoom={zoom} targets={targets} form={form} burstKey={burstKey} />

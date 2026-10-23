@@ -6,7 +6,8 @@ import type { BoxSpec } from '@/features/trade-scenes/types'
 import { useMemo } from 'react'
 
 import { FLAT_ROOF_PATCHES } from '@/features/trade-scenes/constants/home-details'
-import { HOUSE, LOW_SLOPE, LOW_SLOPE_DECK_Y, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
+import { HOME_FADE_TAGS } from '@/features/trade-scenes/constants/home-fades'
+import { FRONT_WALL, HOUSE, LOW_SLOPE, LOW_SLOPE_DECK_Y, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { COVERING_COLORS, HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import { downspoutBoxes } from '@/features/trade-scenes/lib/downspout-boxes'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
@@ -34,6 +35,14 @@ function roofArea(y: number, height: number): BoxSpec[] {
 const DECK_BOXES = roofArea(LOW_SLOPE_DECK_Y, DECK)
 const MEMBRANE_BOXES = roofArea(MEMBRANE_Y, LOW_SLOPE.membraneThickness)
 
+// The Complete house's roof over the front left, where Partly open cuts it away.
+function frontLeftArea(y: number, height: number): BoxSpec[] {
+  return [{ size: [L + cutX, height, D], position: [(cutX - L) / 2, y + height / 2, D / 2] }]
+}
+
+const COMPLETE_DECK = frontLeftArea(LOW_SLOPE_DECK_Y, DECK)
+const COMPLETE_MEMBRANE = frontLeftArea(MEMBRANE_Y, LOW_SLOPE.membraneThickness)
+
 const PARAPETS: BoxSpec[] = [
   { size: [L * 2, PARAPET_HEIGHT, T], position: [0, WALL_TOP_Y + PARAPET_HEIGHT / 2, -D + T / 2] },
   { size: [T, PARAPET_HEIGHT, D * 2 - T], position: [L - T / 2, WALL_TOP_Y + PARAPET_HEIGHT / 2, T / 2] },
@@ -45,16 +54,29 @@ const COPING: BoxSpec[] = [
   { size: [L * 2 + LOW_SLOPE.copingOverhang, LOW_SLOPE.coping, COPING_WIDTH], position: [0, PARAPET_TOP + LOW_SLOPE.coping / 2, -D + T / 2] },
   { size: [COPING_WIDTH, LOW_SLOPE.coping, D * 2], position: [L - T / 2, PARAPET_TOP + LOW_SLOPE.coping / 2, 0] },
   { size: [COPING_WIDTH, LOW_SLOPE.coping, D], position: [-L + T / 2, PARAPET_TOP + LOW_SLOPE.coping / 2, -D / 2] },
-  // The kept front edge has no parapet over the open front, only a fascia.
+]
+
+// The kept front edge has no parapet over the open front, only a fascia; the Complete house's front parapet stands there.
+const FRONT_FASCIA: BoxSpec[] = [
   { size: [L - cutX, LOW_SLOPE.joistSpace + DECK, 0.035], position: [(L + cutX) / 2, WALL_TOP_Y + (LOW_SLOPE.joistSpace + DECK) / 2, D + 0.018] },
 ]
 
+// The front wall carried up between the side parapets, and the left one's front half.
+const COPING_INNER = L - T / 2 - COPING_WIDTH / 2
+const COMPLETE_PARAPETS: BoxSpec[] = [
+  { size: [L * 2 - T * 2, PARAPET_HEIGHT, T], position: [0, WALL_TOP_Y + PARAPET_HEIGHT / 2, FRONT_WALL.line] },
+  { size: [T, PARAPET_HEIGHT, D], position: [-L + T / 2, WALL_TOP_Y + PARAPET_HEIGHT / 2, D / 2] },
+]
+const COMPLETE_COPING: BoxSpec[] = [
+  { size: [COPING_INNER * 2, LOW_SLOPE.coping, COPING_WIDTH], position: [0, PARAPET_TOP + LOW_SLOPE.coping / 2, FRONT_WALL.line] },
+  { size: [COPING_WIDTH, LOW_SLOPE.coping, D], position: [-L + T / 2, PARAPET_TOP + LOW_SLOPE.coping / 2, D / 2] },
+]
+
 // Rolled roofing goes down in strips; the laps read as faint seams across the membrane.
-const SEAMS: BoxSpec[] = Array.from({ length: Math.floor((D * 2) / LOW_SLOPE.seamSpacing) }, (_, index) => -D + T + LOW_SLOPE.seamSpacing * (index + 0.5))
-  .flatMap((z) => {
-    const from = z < 0 ? -L + T : cutX
-    return [{ size: [L - T - from, 0.004, 0.035], position: [(L - T + from) / 2, MEMBRANE_Y + LOW_SLOPE.membraneThickness + 0.002, z] } as BoxSpec]
-  })
+const SEAM_ZS = Array.from({ length: Math.floor((D * 2) / LOW_SLOPE.seamSpacing) }, (_, index) => -D + T + LOW_SLOPE.seamSpacing * (index + 0.5))
+const seam = (from: number, to: number, z: number): BoxSpec => ({ size: [to - from, 0.004, 0.035], position: [(from + to) / 2, MEMBRANE_Y + LOW_SLOPE.membraneThickness + 0.002, z] })
+const SEAMS: BoxSpec[] = SEAM_ZS.map(z => seam(z < 0 ? -L + T : cutX, L - T, z))
+const COMPLETE_SEAMS: BoxSpec[] = SEAM_ZS.filter(z => z >= 0).map(z => seam(-L + T, cutX, z))
 
 const PATCHES: BoxSpec[] = FLAT_ROOF_PATCHES.map(([x, z, size]) => ({ size: [size, 0.006, size * 0.7], position: [x, MEMBRANE_Y + LOW_SLOPE.membraneThickness + 0.003, z] }))
 
@@ -79,6 +101,24 @@ export function LowSlopeRoof({ covering, deck, gutter }: LowSlopeRoofProps) {
       <group userData={thermalTag('exterior')}>
         <MergedBoxes boxes={PARAPETS} color={HOME_PALETTE.stucco} radius={0.03} castShadow receiveShadow />
         <MergedBoxes boxes={COPING} color={HOME_PALETTE.trim} radius={0.015} roughness={0.7} />
+      </group>
+      <group userData={HOME_FADE_TAGS['partly-open']}>
+        <group userData={thermalTag('exterior')}>
+          <MergedBoxes boxes={FRONT_FASCIA} color={HOME_PALETTE.trim} radius={0.015} roughness={0.7} />
+        </group>
+      </group>
+      <group userData={HOME_FADE_TAGS.complete}>
+        <group userData={thermalTag(null, 'deck')}>
+          <MergedBoxes boxes={COMPLETE_DECK} color={deck.worn ? HOME_PALETTE.plywoodWorn : HOME_PALETTE.plywood} castShadow />
+        </group>
+        <group userData={thermalTag(null, 'covering')}>
+          <MergedBoxes boxes={COMPLETE_MEMBRANE} color={membrane} roughness={covering.worn ? 0.95 : 0.75} />
+          <MergedBoxes boxes={COMPLETE_SEAMS} color={membrane} roughness={1} />
+        </group>
+        <group userData={thermalTag('exterior')}>
+          <MergedBoxes boxes={COMPLETE_PARAPETS} color={HOME_PALETTE.stucco} radius={0.03} castShadow receiveShadow />
+          <MergedBoxes boxes={COMPLETE_COPING} color={HOME_PALETTE.trim} radius={0.015} roughness={0.7} />
+        </group>
       </group>
       {gutter.material !== null && (
         <group userData={thermalTag(null, 'gutter')}>

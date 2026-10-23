@@ -8,6 +8,7 @@ import { BoxGeometry, CylinderGeometry } from 'three'
 import { COVERING_BASE, EAVE_RUN, HOUSE, SLOPE_LENGTH } from '@/features/trade-scenes/constants/home-geometry'
 import { COVERING_COLORS } from '@/features/trade-scenes/constants/home-palette'
 import { SHAKE, SHINGLE, TILE } from '@/features/trade-scenes/lib/home-roof-layout'
+import { piecesInSpan } from '@/features/trade-scenes/lib/pieces-in-span'
 import { layoutShakes } from '@/features/trade-scenes/lib/shake-layout'
 import { layoutShingles } from '@/features/trade-scenes/lib/shingle-layout'
 import { layoutTiles } from '@/features/trade-scenes/lib/tile-layout'
@@ -19,6 +20,8 @@ interface RoofCoveringProps {
   worn: boolean
   zFrom: number
   zTo: number
+  // Wider than `zFrom..zTo` when another part of the slope lays the same courses on past either end, so no joint shows.
+  layout: readonly [number, number]
   seed: number
 }
 
@@ -32,7 +35,7 @@ function halfPipe(upper: boolean): CylinderGeometry {
 }
 
 // The covering laid course by course in the slope's own frame, each kind of piece in one instanced draw.
-export function RoofCovering({ material, worn, zFrom, zTo, seed }: RoofCoveringProps) {
+export function RoofCovering({ material, worn, zFrom, zTo, layout, seed }: RoofCoveringProps) {
   const geometries: Record<Course, BoxGeometry | CylinderGeometry> = {
     shingle: useOwnedGeometry(() => new BoxGeometry(SHINGLE.length, SHINGLE.thickness, 1), []),
     shake: useOwnedGeometry(() => new BoxGeometry(SHAKE.length, SHAKE.thickness, 1), []),
@@ -41,16 +44,17 @@ export function RoofCovering({ material, worn, zFrom, zTo, seed }: RoofCoveringP
   }
 
   const courses = useMemo((): { course: Course, pieces: PieceLayout[] }[] => {
-    const area = { seed, worn, xFrom: -EAVE_RUN, xTo: SLOPE_LENGTH + COVERING_BASE * Math.tan(HOUSE.pitch), zFrom, zTo, base: COVERING_BASE }
+    const [layoutFrom, layoutTo] = layout
+    const area = { seed, worn, xFrom: -EAVE_RUN, xTo: SLOPE_LENGTH + COVERING_BASE * Math.tan(HOUSE.pitch), zFrom: layoutFrom, zTo: layoutTo, base: COVERING_BASE }
     if (material === 'tile') {
       const { pans, caps } = layoutTiles(area, TILE)
-      return [{ course: 'pan', pieces: pans }, { course: 'cap', pieces: caps }]
+      return [{ course: 'pan', pieces: piecesInSpan(pans, zFrom, zTo, false) }, { course: 'cap', pieces: piecesInSpan(caps, zFrom, zTo, false) }]
     }
     if (material === 'wood-shake') {
-      return [{ course: 'shake', pieces: layoutShakes(area, SHAKE) }]
+      return [{ course: 'shake', pieces: piecesInSpan(layoutShakes(area, SHAKE), zFrom, zTo, true) }]
     }
-    return [{ course: 'shingle', pieces: layoutShingles(area, SHINGLE) }]
-  }, [material, worn, zFrom, zTo, seed])
+    return [{ course: 'shingle', pieces: piecesInSpan(layoutShingles(area, SHINGLE), zFrom, zTo, true) }]
+  }, [material, worn, zFrom, zTo, layout, seed])
 
   const colours = COVERING_COLORS[material ?? 'shingle'] ?? COVERING_COLORS.shingle
   const color = worn ? colours.worn : colours.new

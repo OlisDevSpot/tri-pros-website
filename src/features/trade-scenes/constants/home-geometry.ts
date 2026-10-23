@@ -89,6 +89,10 @@ export const ROOMS = {
 // In the front wall, at the head of the walk.
 export const FRONT_DOOR: WallOpening = { along: -0.6, width: 0.95, sill: 0, head: 2.1 }
 
+// Metres: the jamb's width and depth, and the shut leaf's thickness and how far it hangs in from the wall's outside face.
+// Working numbers, tuned at the owner's review.
+export const FRONT_DOOR_FRAME = { jamb: 0.06, depth: 0.12, leaf: 0.045, inset: 0.03 } as const
+
 // Doorways sit toward the back so the cut front of each partition reads as a clean wall end.
 export const PARTITION_DOOR = { along: -1.1, width: 0.9, sill: 0, head: 2.05 } as const
 
@@ -122,6 +126,27 @@ export const HOUSE_WALLS = {
     openings: [{ along: 0.6, width: 0.9, sill: 1.2, head: 2.15 }],
   },
 } as const satisfies Record<string, HouseWall>
+
+// The partitions, the floors and the side rooms' paint all end at z = `halfDepth`, the cut face Partly open shows. A front
+// wall whose outer face sat on that plane would flicker against their end faces, so it stands this far proud.
+export const FRONT_WALL_PROUD = 0.003
+
+// Only the Complete house draws it; it stays out of `HOUSE_WALLS`, so Partly open and the rooms' paint never see it.
+export const FRONT_WALL: HouseWall = {
+  run: 'x',
+  line: HOUSE.halfDepth - HOUSE.wallThickness / 2 + FRONT_WALL_PROUD,
+  outward: 1,
+  from: -HOUSE.halfLength + HOUSE.wallThickness,
+  to: HOUSE.halfLength - HOUSE.wallThickness,
+  openings: [
+    { along: -4, width: 1.4, sill: 0.95, head: 2.15 },
+    { along: 1.3, width: 1.2, sill: 0.95, head: 2.15 },
+  ],
+}
+
+// Metres the Complete house's cut-away parts rise as they fade, so the opening reads as the front lifting off. A working
+// number, tuned at the owner's review.
+export const HOME_OPENING_RISE = 0.3
 
 // Single glazing reads as a slim frame, double glazing as a deep frame holding two panes.
 export const WINDOW_FRAMES = {

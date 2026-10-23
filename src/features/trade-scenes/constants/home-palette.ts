@@ -2,6 +2,7 @@
 export const HOME_PALETTE = {
   stucco: '#e6d2b0',
   trim: '#f3ece0',
+  door: '#5d6b73',
   concrete: '#bdb4a5',
   crawlSkirt: '#cdb894',
   crawlGround: '#5b4b3c',

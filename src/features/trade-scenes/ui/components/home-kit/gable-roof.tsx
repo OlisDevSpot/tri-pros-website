@@ -6,6 +6,7 @@ import { useMemo } from 'react'
 import { ExtrudeGeometry, Shape } from 'three'
 
 import { ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
+import { HOME_FADE_TAGS } from '@/features/trade-scenes/constants/home-fades'
 import { COVERING_BASE, GUTTER_Y, HOUSE, RAFTER_ORIGIN_Y, RIDGE_Y, ROOF_HALF_LENGTH, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { COVERING_COLORS, HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import { downspoutBoxes } from '@/features/trade-scenes/lib/downspout-boxes'
@@ -27,6 +28,8 @@ interface GableRoofProps {
 const { halfLength: L, halfDepth: D, wallThickness: T, pitch } = HOUSE
 const GUTTER = { size: ROOF_TRIM.gutter.size, out: D + HOUSE.eaveOverhang + ROOF_TRIM.gutter.outset, y: GUTTER_Y }
 const DOWNSPOUT_BOXES = downspoutBoxes('pitched')
+// Both parts of the near slope lay their covering from the same end, so its courses run on across the cut unbroken.
+const NEAR_SLOPE_LAYOUT = [-ROOF_HALF_LENGTH, ROOF_HALF_LENGTH] as const
 // The gable triangles carry on the stucco of the end walls below them, so they warm with them in the sun.
 const LEFT_GABLE_ZONE = facesSummerSun(-1, 0) ? 'sunlit' : 'exterior'
 const RIGHT_GABLE_ZONE = facesSummerSun(1, 0) ? 'sunlit' : 'exterior'
@@ -63,6 +66,10 @@ export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeV
         { size: [ROOF_HALF_LENGTH - HOUSE.cutX, GUTTER.size, GUTTER.size] as const, position: [(ROOF_HALF_LENGTH + HOUSE.cutX) / 2, GUTTER.y, GUTTER.out] as const },
         ...DOWNSPOUT_BOXES,
       ], [gutter.material])
+  const completeGutter = useMemo(() => gutter.material === null
+    ? []
+    : [{ size: [ROOF_HALF_LENGTH + HOUSE.cutX, GUTTER.size, GUTTER.size] as const, position: [(HOUSE.cutX - ROOF_HALF_LENGTH) / 2, GUTTER.y, GUTTER.out] as const }], [gutter.material])
+  const gutterColour = gutter.worn ? HOME_PALETTE.gutterWorn : HOME_PALETTE.gutter
 
   return (
     <group>
@@ -78,16 +85,26 @@ export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeV
       </group>
 
       <RoofSlope face="back" zFrom={-ROOF_HALF_LENGTH} zTo={ROOF_HALF_LENGTH} trimmedEnds={['from', 'to']} covering={covering} deck={deck} underlayment={underlayment} radiantBarrier={radiantBarrier} />
-      <RoofSlope face="front" zFrom={HOUSE.cutX} zTo={ROOF_HALF_LENGTH} trimmedEnds={['to']} covering={covering} deck={deck} underlayment={underlayment} radiantBarrier={radiantBarrier} />
+      <RoofSlope face="front" zFrom={HOUSE.cutX} zTo={ROOF_HALF_LENGTH} layout={NEAR_SLOPE_LAYOUT} trimmedEnds={['to']} covering={covering} deck={deck} underlayment={underlayment} radiantBarrier={radiantBarrier} />
 
       <group userData={thermalTag(null, vented ? 'ridge-vent' : 'covering')}>
         <MergedBoxes boxes={ridge} color={vented ? HOME_PALETTE.ridgeVent : coveringColour} radius={0.025} roughness={0.85} />
       </group>
       {gutters.length > 0 && (
         <group userData={thermalTag(null, 'gutter')}>
-          <MergedBoxes boxes={gutters} color={gutter.worn ? HOME_PALETTE.gutterWorn : HOME_PALETTE.gutter} radius={0.03} roughness={0.55} castShadow />
+          <MergedBoxes boxes={gutters} color={gutterColour} radius={0.03} roughness={0.55} castShadow />
         </group>
       )}
+
+      {/* The props say z, but along the ridge the near slope runs in x. */}
+      <group userData={HOME_FADE_TAGS.complete}>
+        <RoofSlope face="front" zFrom={-ROOF_HALF_LENGTH} zTo={HOUSE.cutX} layout={NEAR_SLOPE_LAYOUT} trimmedEnds={['from']} covering={covering} deck={deck} underlayment={underlayment} radiantBarrier={radiantBarrier} />
+        {completeGutter.length > 0 && (
+          <group userData={thermalTag(null, 'gutter')}>
+            <MergedBoxes boxes={completeGutter} color={gutterColour} radius={0.03} roughness={0.55} castShadow />
+          </group>
+        )}
+      </group>
     </group>
   )
 }

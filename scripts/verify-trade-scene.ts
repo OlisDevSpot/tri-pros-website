@@ -10,7 +10,7 @@ import type { HeatWeather, PropertyProfile, ResolvedPart, Season, Weather } from
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { BoxGeometry, Group, Mesh, MeshStandardMaterial } from 'three'
+import { BoxGeometry, Group, Mesh, MeshStandardMaterial, Vector3 } from 'three'
 
 import { createRemodelRoiDefaults, createTradePicks } from '@/features/calculators/remodel-roi-calculator/constants/form-defaults'
 import { projectRemodelRoi } from '@/features/calculators/remodel-roi-calculator/lib/project-remodel-roi'
@@ -22,7 +22,7 @@ import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-lo
 import { HOME_ROOF_FORMS, READING_ANCHORS, READING_IDS } from '@/features/trade-scenes/constants/home-anchors'
 import { FOUNDATION, FRONT_STEPS } from '@/features/trade-scenes/constants/home-details'
 import { HOME_FADE_TAGS, HOME_FADES_SHOWN } from '@/features/trade-scenes/constants/home-fades'
-import { FLOOR_FRAMING, FRONT_DOOR, HOME_FLOOR_Y, HOUSE, PIERS, YARD } from '@/features/trade-scenes/constants/home-geometry'
+import { COVERING_BASE, EAVE_RUN, FLOOR_FRAMING, FRONT_DOOR, FRONT_WALL, FRONT_WALL_PROUD, HOME_FLOOR_Y, HOUSE, HOUSE_WALLS, PIERS, ROOF_HALF_LENGTH, SLOPE_LENGTH, YARD } from '@/features/trade-scenes/constants/home-geometry'
 import { HEAT_ARROW_SCALE, HEAT_FLOW_STOPPED, METER_LEVEL, STARTING_HOME_HEAT } from '@/features/trade-scenes/constants/home-heat-figures'
 import { HOME_ROOF_HEAT_LANES, HOME_WALL_HEAT_LANES } from '@/features/trade-scenes/constants/home-heat-lanes'
 import * as HOME_SCENE_COPY from '@/features/trade-scenes/constants/home-scene-copy'
@@ -45,18 +45,23 @@ import { homeHeat } from '@/features/trade-scenes/lib/home-heat'
 import { homeHeatLanes } from '@/features/trade-scenes/lib/home-heat-lanes'
 import { homePaintTemperatures } from '@/features/trade-scenes/lib/home-paint-temperatures'
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
+import { SHINGLE, TILE } from '@/features/trade-scenes/lib/home-roof-layout'
 import { kitBarrierBounceEnd, kitHeatLanes, kitHeatSpans } from '@/features/trade-scenes/lib/kit-heat-lanes'
 import { offsetBy, roofAxes } from '@/features/trade-scenes/lib/kit-line-spans'
 import { liftedFraming } from '@/features/trade-scenes/lib/lifted-framing'
+import { piecesInSpan } from '@/features/trade-scenes/lib/pieces-in-span'
 import { resolveScene } from '@/features/trade-scenes/lib/resolve-scene'
 import { rainRibbonPath } from '@/features/trade-scenes/lib/ribbon-paths'
 import { savingsFigures } from '@/features/trade-scenes/lib/savings-figures'
 import { sceneBurstKey } from '@/features/trade-scenes/lib/scene-burst-key'
 import { scopePreviewPatch } from '@/features/trade-scenes/lib/scope-preview-patch'
+import { layoutShingles } from '@/features/trade-scenes/lib/shingle-layout'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
+import { layoutTiles } from '@/features/trade-scenes/lib/tile-layout'
 import { createKitPartPaint, paintKitPart, restoreKitPart } from '@/features/trade-scenes/ui/components/assembly-kits/lib/kit-part-paint'
 import { applyGhost } from '@/features/trade-scenes/ui/lib/apply-ghost'
 import { applyHomeFloor } from '@/features/trade-scenes/ui/lib/apply-home-floor'
+import { riseFadeGroup } from '@/features/trade-scenes/ui/lib/rise-fade-group'
 import { createThermalPaintSet, paintThermal, restoreThermalPaint } from '@/features/trade-scenes/ui/lib/thermal-paint-set'
 import { watchSubtree } from '@/features/trade-scenes/ui/lib/watch-subtree'
 import { yearBuiltRanges } from '@/shared/constants/enums/customers'
@@ -1073,6 +1078,41 @@ for (const box of FLOOR_FRAMING) {
   assert.ok(Math.abs(box.position[0]) + box.size[0] / 2 <= HOUSE.halfLength - HOUSE.wallThickness + 1e-9, 'the floor framing stops inside the side foundation walls')
   assert.ok(Math.abs(box.position[2]) + box.size[2] / 2 <= HOUSE.halfDepth - HOUSE.wallThickness + 1e-9, 'and inside the front and back ones')
 }
+
+near(FRONT_WALL.line + HOUSE.wallThickness / 2, HOUSE.halfDepth + FRONT_WALL_PROUD, 1e-9, 'the front wall stands just proud of the cut face')
+assert.equal(FRONT_WALL.outward, 1)
+const frontOpenings = [...FRONT_WALL.openings, FRONT_DOOR].sort((a, b) => a.along - b.along)
+frontOpenings.forEach(o => assert.ok(o.along - o.width / 2 >= FRONT_WALL.from && o.along + o.width / 2 <= FRONT_WALL.to, 'every front opening fits its wall'))
+frontOpenings.slice(1).forEach((o, i) => assert.ok(o.along - o.width / 2 - (frontOpenings[i].along + frontOpenings[i].width / 2) >= 0.3, 'front openings keep a pier between them'))
+assert.equal(FRONT_DOOR.sill, 0, 'the door opens at the floor')
+assert.ok(!(Object.values(HOUSE_WALLS) as unknown[]).includes(FRONT_WALL), 'the open house never draws the front wall')
+
+const risingRoot = new Group()
+const risingPart = new Group()
+risingPart.userData = HOME_FADE_TAGS.complete
+const stayingPart = new Group()
+const stretchedFrame = new Group()
+stretchedFrame.scale.y = 1.7
+const stretchedPart = new Group()
+stretchedPart.userData = HOME_FADE_TAGS.complete
+stretchedFrame.add(stretchedPart)
+risingRoot.add(risingPart, stayingPart, stretchedFrame)
+riseFadeGroup(risingRoot, 'complete', 0.3)
+near(risingPart.position.y, 0.3, 1e-9, 'a part of the Complete house rises as it fades')
+assert.equal(stayingPart.position.y, 0, 'an untagged part stays put')
+risingRoot.updateMatrixWorld(true)
+near(stretchedPart.getWorldPosition(new Vector3()).y, risingPart.getWorldPosition(new Vector3()).y, 1e-9, 'a part in the stretched ground frame rises as far as the rest')
+
+// The near slope's two parts lay their covering on one grid, so no joint runs eave to ridge at the cut.
+const slopeArea = { seed: 7, worn: true, xFrom: -EAVE_RUN, xTo: SLOPE_LENGTH, zFrom: -ROOF_HALF_LENGTH, zTo: ROOF_HALF_LENGTH, base: COVERING_BASE }
+const wholeShingles = layoutShingles(slopeArea, SHINGLE)
+const leftShingles = piecesInSpan(wholeShingles, -ROOF_HALF_LENGTH, HOUSE.cutX, true)
+const rightShingles = piecesInSpan(wholeShingles, HOUSE.cutX, ROOF_HALF_LENGTH, true)
+const widthOf = (pieces: readonly { width: number }[]) => pieces.reduce((sum, piece) => sum + piece.width, 0)
+near(widthOf(leftShingles) + widthOf(rightShingles), widthOf(wholeShingles), 1e-9, 'the two parts together lay every tab of the whole slope')
+assert.ok(leftShingles.every(p => p.z + p.width / 2 <= HOUSE.cutX + 1e-9) && rightShingles.every(p => p.z - p.width / 2 >= HOUSE.cutX - 1e-9), 'and each stops at the cut')
+const { pans: wholePans } = layoutTiles(slopeArea, TILE)
+near(piecesInSpan(wholePans, -ROOF_HALF_LENGTH, HOUSE.cutX, false).length + piecesInSpan(wholePans, HOUSE.cutX, ROOF_HALF_LENGTH, false).length, wholePans.length, 0, 'every tile goes to one part, whole')
 
 const kitPart = new Group()
 const kitMesh = new Mesh(new BoxGeometry(), new MeshStandardMaterial())

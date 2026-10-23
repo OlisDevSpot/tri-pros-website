@@ -21,6 +21,8 @@ interface RoofSlopeProps {
   /** The run of the slope along the ridge, in the slope's own z. */
   zFrom: number
   zTo: number
+  /** The run the covering is laid out over; another part of the same slope past either end lays the same courses. */
+  layout?: readonly [number, number]
   covering: PartState
   deck: PartState
   underlayment: PartState
@@ -38,15 +40,19 @@ const { board: BOARD, fascia: FASCIA, rake: RAKE } = ROOF_TRIM
 
 // One side of the gable in the slope's own frame: x runs eave to ridge, y is the roof normal, z runs along the ridge.
 // The front slope's z points along +x in the world and the back slope's along −x, so both share one drawing.
-export function RoofSlope({ face, zFrom, zTo, covering, deck, underlayment, radiantBarrier, trimmedEnds }: RoofSlopeProps) {
+export function RoofSlope({ face, zFrom, zTo, layout, covering, deck, underlayment, radiantBarrier, trimmedEnds }: RoofSlopeProps) {
   const run = zTo - zFrom
+  const layoutFrom = layout?.[0] ?? zFrom
+  const layoutTo = layout?.[1] ?? zTo
+  const coveringLayout = useMemo(() => [layoutFrom, layoutTo] as const, [layoutFrom, layoutTo])
   const zMid = (zFrom + zTo) / 2
 
   const rafterGeometry = useOwnedGeometry(() => new BoxGeometry(RAFTER_LENGTH, rafterDepth, 1), [])
   const boardGeometry = useOwnedGeometry(() => new BoxGeometry(BOARD.width, BOARD.thickness, 1), [])
 
   const rafters = useMemo((): PieceLayout[] => framingGrid(-HOUSE.halfLength + rafterWidth, HOUSE.halfLength - rafterWidth, HOUSE.framingSpacing)
-    .filter(z => z >= zFrom && z <= zTo)
+    // Half open, so a rafter on the line where two parts of one slope meet is drawn by one of them.
+    .filter(z => z >= zFrom && z < zTo)
     .map(z => ({ x: (SLOPE_LENGTH - EAVE_RUN) / 2, y: -rafterDepth / 2, z, tilt: 0, width: rafterWidth, shade: 1 })), [zFrom, zTo])
 
   const boards = useMemo((): PieceLayout[] => {
@@ -96,7 +102,7 @@ export function RoofSlope({ face, zFrom, zTo, covering, deck, underlayment, radi
         )}
 
         <group userData={thermalTag(null, 'covering')}>
-          <RoofCovering material={covering.material} worn={covering.worn} zFrom={zFrom} zTo={zTo} seed={face === 'front' ? 7 : 19} />
+          <RoofCovering material={covering.material} worn={covering.worn} zFrom={zFrom} zTo={zTo} layout={coveringLayout} seed={face === 'front' ? 7 : 19} />
         </group>
 
         {/* Plumb in the world, so it is turned back against the pitch. */}

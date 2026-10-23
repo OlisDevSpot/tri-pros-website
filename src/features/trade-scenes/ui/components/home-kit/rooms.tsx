@@ -2,6 +2,7 @@
 
 import type { BoxSpec, HouseWall, RoomSpan } from '@/features/trade-scenes/types'
 
+import { HOME_FADE_TAGS } from '@/features/trade-scenes/constants/home-fades'
 import { HOUSE, HOUSE_WALLS, PARTITION_DOOR, PARTITIONS_X, ROOMS, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
@@ -52,8 +53,10 @@ const PAINT: Record<keyof typeof ROOMS, BoxSpec[]> = {
 
 const WOOD_FLOORS = [floorBox(ROOMS.bedroom), floorBox(ROOMS.living)]
 const TILE_FLOORS = [floorBox(ROOMS.kitchen)]
-const CEILING_DEPTH = HOUSE.atticFrontZ - BACK_INNER
-const CEILING: BoxSpec[] = [{ size: [L * 2 - T * 2, ceilingThickness, CEILING_DEPTH], position: [0, CEILING_Y + ceilingThickness / 2, BACK_INNER + CEILING_DEPTH / 2] }]
+const ceilingOver = (from: number, to: number): BoxSpec[] => [{ size: [L * 2 - T * 2, ceilingThickness, to - from], position: [0, CEILING_Y + ceilingThickness / 2, (from + to) / 2] }]
+const CEILING = ceilingOver(BACK_INNER, HOUSE.atticFrontZ)
+// Partly open cuts the ceiling back; the Complete house carries it on to the front wall.
+const COMPLETE_CEILING = ceilingOver(HOUSE.atticFrontZ, D - T)
 
 // A living room, a kitchen and one bedroom, open toward the camera.
 export function Rooms({ roomLight }: RoomsProps) {
@@ -66,6 +69,9 @@ export function Rooms({ roomLight }: RoomsProps) {
       <MergedBoxes boxes={PAINT.kitchen} color={ROOMS.kitchen.paint} radius={0.008} />
       <group userData={thermalTag('ceiling', 'ceiling')}>
         <MergedBoxes boxes={CEILING} color={HOME_PALETTE.ceiling} />
+        <group userData={HOME_FADE_TAGS.complete}>
+          <MergedBoxes boxes={COMPLETE_CEILING} color={HOME_PALETTE.ceiling} />
+        </group>
       </group>
       <RoomFurnishings roomLight={roomLight} />
     </group>
