@@ -19,7 +19,7 @@ import { ASSEMBLY_KITS } from '@/features/trade-scenes/constants/assembly-kits'
 import { ASSEMBLY_SCREENS } from '@/features/trade-scenes/constants/assembly-screens'
 import { INFER_EXISTING_CONDITIONS } from '@/features/trade-scenes/constants/existing-conditions'
 import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-look'
-import { HOME_ROOF_FORMS, READING_ANCHORS, READING_IDS } from '@/features/trade-scenes/constants/home-anchors'
+import { HOME_ROOF_FORMS, INSIDE_READING_IDS, READING_ANCHORS, READING_CALLOUTS, READING_IDS } from '@/features/trade-scenes/constants/home-anchors'
 import { FOUNDATION, FRONT_STEPS } from '@/features/trade-scenes/constants/home-details'
 import { HOME_FADE_TAGS, HOME_FADES_SHOWN } from '@/features/trade-scenes/constants/home-fades'
 import { COVERING_BASE, EAVE_RUN, FLOOR_FRAMING, FRONT_DOOR, FRONT_WALL, FRONT_WALL_PROUD, HOME_FLOOR_Y, HOUSE, HOUSE_WALLS, LOW_SLOPE_DECK_Y, PIERS, RIDGE_Y, ROOF_HALF_LENGTH, SLOPE_LENGTH, YARD } from '@/features/trade-scenes/constants/home-geometry'
@@ -657,6 +657,8 @@ for (const form of ['pitched', 'low-slope'] as const) {
     assert.ok(READING_ANCHORS[form][id].every(Number.isFinite), `${form}: ${id} has an anchor`)
   }
 }
+assert.ok(READING_IDS.every(id => READING_CALLOUTS[id] !== undefined), 'every reading stands on a callout')
+assert.ok(INSIDE_READING_IDS.every(id => (READING_IDS as readonly string[]).includes(id)), 'the inside readings are readings')
 const paintReadings = STARTING_HOME_HEAT.inland.summer.readings
 const paintRead = homePaintTemperatures({ readings: paintReadings, equipmentLoad: 0, weather: 'summer', climate: 'inland' })
 assert.equal(paintRead.sunlit, paintReadings['exterior-wall'], 'the sunlit wall paints at the exterior-wall reading')

@@ -7,7 +7,7 @@ import { useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 
 import { ASSEMBLY_KITS } from '@/features/trade-scenes/constants/assembly-kits'
-import { HOME_ANCHORS, READING_CALLOUTS } from '@/features/trade-scenes/constants/home-anchors'
+import { HOME_ANCHORS, INSIDE_READING_IDS, READING_CALLOUTS } from '@/features/trade-scenes/constants/home-anchors'
 import { HOME_CAMERA_FAR, HOUSE } from '@/features/trade-scenes/constants/home-geometry'
 import { ANCHOR_PIN_LABELS, READING_COPY, SCENE_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_PRIMARY_ASSEMBLY } from '@/features/trade-scenes/constants/scene-controls'
@@ -69,6 +69,8 @@ export function HomeSceneCanvas() {
       }
     : null
 
+  const open = homeView === 'partly-open' || zoom !== null
+
   // One reading pin for the home and the zoomed kit alike: the same label, value and disclosure wherever it is taken.
   const renderReading = (reading: ReadingId) => {
     const value = targets.heat?.readings[reading]
@@ -77,9 +79,13 @@ export function HomeSceneCanvas() {
       return null
     }
     const pin = <ReadingPin label={READING_COPY.labels[form][reading]} value={value} disclosure={READING_COPY.disclosure(inputs.climate, inputs.weather)} />
-    // Up close the section's readings sit on their parts; only the whole home stands some of them off the house.
-    const callout = zoom === null ? READING_CALLOUTS[reading] : undefined
-    return callout ? <CalloutPin offset={callout.offset} narrowOffset={callout.narrowOffset}>{pin}</CalloutPin> : pin
+    // Up close the section's readings sit on their parts; only the whole home stands them off the house.
+    if (zoom !== null) {
+      return pin
+    }
+    const callout = READING_CALLOUTS[reading]
+    const hollow = !open && (INSIDE_READING_IDS as readonly string[]).includes(reading)
+    return <CalloutPin offset={callout.offset} narrowOffset={callout.narrowOffset} hollow={hollow}>{pin}</CalloutPin>
   }
 
   const zoomInto = (anchor: HomeAnchorId) => {
@@ -102,7 +108,7 @@ export function HomeSceneCanvas() {
       >
         <HomeCameraRig zoomFraming={zoomFraming} partFocus={partFocus} />
         {/* Up close always opens the house, and leaves the home view as the homeowner picked it. */}
-        <HomeKit targets={targets} inputs={inputs} burstKey={burstKey} ghosted={zoom !== null} open={homeView === 'partly-open' || zoom !== null} thermal={thermal} onAnchorTap={zoomInto}>
+        <HomeKit targets={targets} inputs={inputs} burstKey={burstKey} ghosted={zoom !== null} open={open} thermal={thermal} onAnchorTap={zoomInto}>
           {/* It rides the house's lift, so it sits on its anchor at either floor height, but outside the ghosted, painted
               house group, so the home's ghost and thermal paint leave it alone. */}
           <AssemblyKitHost zoom={zoom} targets={targets} form={form} burstKey={burstKey} />

@@ -8,6 +8,8 @@ interface CalloutPinProps {
   offset: CalloutOffset
   /** The same on a narrow scene, where the house leaves no room beside it for the label. */
   narrowOffset?: CalloutOffset
+  /** A ring with a clear centre, for a reading taken inside a house that is still closed. */
+  hollow?: boolean
   children: ReactNode
 }
 
@@ -24,12 +26,12 @@ function leader(name: 'wide' | 'narrow', [dx, dy]: CalloutOffset) {
 
 // The box has no size, so the projector's centring leaves its origin on the spot the reading marks. The label stands a few
 // pixels off it on screen rather than at a point in the scene, so it stays close to the house at any canvas size or angle.
-export function CalloutPin({ offset, narrowOffset = offset, children }: CalloutPinProps) {
+export function CalloutPin({ offset, narrowOffset = offset, hollow = false, children }: CalloutPinProps) {
   const style = { ...leader('wide', offset), ...leader('narrow', narrowOffset) } as CSSProperties
   return (
     <div className="relative size-0" style={style}>
       <span className="absolute top-0 left-0 h-px w-(--wide-length) origin-left rotate-(--wide-angle) bg-on-media/80 @max-[64rem]/scene-canvas:w-(--narrow-length) @max-[64rem]/scene-canvas:rotate-(--narrow-angle)" />
-      <span className="absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-on-media ring-2 ring-scrim/80" />
+      <span className={`absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-scrim/80 inset-ring-2 inset-ring-on-media transition-colors duration-1000 motion-reduce:transition-none ${hollow ? 'bg-transparent' : 'bg-on-media'}`} />
       <div className="absolute top-(--wide-dy) left-(--wide-dx) translate-x-(--wide-shift) -translate-y-full border-b border-on-media/80 px-3 pb-1 @max-[64rem]/scene-canvas:top-(--narrow-dy) @max-[64rem]/scene-canvas:left-(--narrow-dx) @max-[64rem]/scene-canvas:translate-x-(--narrow-shift)">
         {children}
       </div>

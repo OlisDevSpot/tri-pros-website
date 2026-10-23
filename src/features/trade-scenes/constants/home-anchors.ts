@@ -65,6 +65,9 @@ export type SectionReadingId = typeof SECTION_READING_IDS[number]
 export const READING_IDS = [...SECTION_READING_IDS, 'exterior-wall', 'window'] as const
 export type ReadingId = typeof READING_IDS[number]
 
+// Taken inside the house, so they read as rings while it is Complete and fill in as it opens.
+export const INSIDE_READING_IDS = ['attic', 'ceiling'] as const
+
 // Every label is a DOM pin centred on its point, and the roof's own pin sits mid-roof at the cut, so from the corner-on
 // views each reading needs its own patch of screen: the roof is read at the left end of its ridge, clear of the sun's arrows,
 // the attic over the living room, the ceiling at its cut edge in the bedroom.
@@ -85,14 +88,16 @@ export interface ReadingCallout {
   narrowOffset?: CalloutOffset
 }
 
-// The readings on the house's outside surfaces mark their spot with a dot and hold their labels just off the house on a short
-// line, in px on screen: the roof's above it, the wall's and window's out to its left, so the home and its arrows stay in
-// sight. A narrow scene leaves no lawn left of the house, so those two swap onto its front, stepped down clear of the
-// ceiling's pin. Working numbers, tuned at the owner's review.
-export const READING_CALLOUTS: Partial<Record<ReadingId, ReadingCallout>> = {
-  'roof': { offset: [18, -40] },
+// Every reading marks its spot with a dot and holds its label just off the house on a short line, in px on screen: the roof's
+// above it, the attic's up and right, the ceiling's below, the wall's and window's out to its left, so the home and its arrows
+// stay in sight. A narrow scene leaves no lawn left of the house, so the ceiling, wall and window swap onto its front, stepped
+// apart. Working numbers, tuned by eye.
+export const READING_CALLOUTS: Record<ReadingId, ReadingCallout> = {
+  'roof': { offset: [18, -40], narrowOffset: [0, -62] },
+  'attic': { offset: [24, -30], narrowOffset: [14, -16] },
+  'ceiling': { offset: [-22, 30], narrowOffset: [22, 36] },
   'exterior-wall': { offset: [-20, -8], narrowOffset: [20, 34] },
-  'window': { offset: [-20, -36], narrowOffset: [20, 20] },
+  'window': { offset: [-20, -36], narrowOffset: [20, 40] },
 }
 
 export const READING_ANCHORS: Record<HomeRoofForm, Record<ReadingId, [number, number, number]>> = {
