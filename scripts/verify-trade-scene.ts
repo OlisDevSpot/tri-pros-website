@@ -22,9 +22,9 @@ import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-lo
 import { HOME_ROOF_FORMS, READING_ANCHORS, READING_IDS } from '@/features/trade-scenes/constants/home-anchors'
 import { FOUNDATION, FRONT_STEPS } from '@/features/trade-scenes/constants/home-details'
 import { HOME_FADE_TAGS, HOME_FADES_SHOWN } from '@/features/trade-scenes/constants/home-fades'
-import { COVERING_BASE, EAVE_RUN, FLOOR_FRAMING, FRONT_DOOR, FRONT_WALL, FRONT_WALL_PROUD, HOME_FLOOR_Y, HOUSE, HOUSE_WALLS, PIERS, ROOF_HALF_LENGTH, SLOPE_LENGTH, YARD } from '@/features/trade-scenes/constants/home-geometry'
+import { COVERING_BASE, EAVE_RUN, FLOOR_FRAMING, FRONT_DOOR, FRONT_WALL, FRONT_WALL_PROUD, HOME_FLOOR_Y, HOUSE, HOUSE_WALLS, LOW_SLOPE_DECK_Y, PIERS, RIDGE_Y, ROOF_HALF_LENGTH, SLOPE_LENGTH, YARD } from '@/features/trade-scenes/constants/home-geometry'
 import { HEAT_ARROW_SCALE, HEAT_FLOW_STOPPED, METER_LEVEL, STARTING_HOME_HEAT } from '@/features/trade-scenes/constants/home-heat-figures'
-import { HOME_ROOF_HEAT_LANES, HOME_WALL_HEAT_LANES } from '@/features/trade-scenes/constants/home-heat-lanes'
+import { HOME_COMPLETE_ROOF_HEAT_LANES, HOME_COMPLETE_WALL_HEAT_LANES, HOME_ROOF_HEAT_LANES, HOME_WALL_HEAT_LANES, LANE_STANDOFF } from '@/features/trade-scenes/constants/home-heat-lanes'
 import * as HOME_SCENE_COPY from '@/features/trade-scenes/constants/home-scene-copy'
 import { ANCHOR_PIN_LABELS, ASSEMBLY_HEADINGS, ASSEMBLY_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
@@ -42,10 +42,11 @@ import { heatLaneFlows } from '@/features/trade-scenes/lib/heat-lane-flows'
 import { homeFadeNeeded } from '@/features/trade-scenes/lib/home-fade-needed'
 import { homeFloorY } from '@/features/trade-scenes/lib/home-floor-y'
 import { homeHeat } from '@/features/trade-scenes/lib/home-heat'
-import { homeHeatLanes } from '@/features/trade-scenes/lib/home-heat-lanes'
+import { coveringStandoff, homeHeatLanes } from '@/features/trade-scenes/lib/home-heat-lanes'
 import { homePaintTemperatures } from '@/features/trade-scenes/lib/home-paint-temperatures'
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { SHINGLE, TILE } from '@/features/trade-scenes/lib/home-roof-layout'
+import { insideHouse } from '@/features/trade-scenes/lib/inside-house'
 import { kitBarrierBounceEnd, kitHeatLanes, kitHeatSpans } from '@/features/trade-scenes/lib/kit-heat-lanes'
 import { offsetBy, roofAxes } from '@/features/trade-scenes/lib/kit-line-spans'
 import { liftedFraming } from '@/features/trade-scenes/lib/lifted-framing'
@@ -724,7 +725,7 @@ function sceneHeat(overrides: Partial<TradeSceneInputs>) {
 }
 const summerHeat = sceneHeat({ weather: 'summer' })
 const summerFlows = heatLaneFlows(summerHeat)
-const summerLanes = homeHeatLanes('pitched', summerHeat, 'summer')
+const summerLanes = homeHeatLanes('pitched', summerHeat, 'summer', 'partly-open', null)
 assert.equal(ROOF_LANES.length, 3, 'three lanes cross the roof')
 assert.equal(HOME_WALL_HEAT_LANES.length, 2, 'two lanes cross the sunny wall')
 type RoofLeg = (roof: RoofHeatLane) => readonly [Vec3, Vec3]
@@ -744,14 +745,14 @@ for (const roof of ROOF_LANES) {
 }
 
 const builtHeat = sceneHeat({ weather: 'summer', view: 'proposed', proposedScopeIds: FULL_BUILD, addOns: ['cool-roof'] })
-const builtLanes = homeHeatLanes('pitched', builtHeat, 'summer')
+const builtLanes = homeHeatLanes('pitched', builtHeat, 'summer', 'partly-open', null)
 assert.equal(lanesAlong(builtLanes, roof => [roof.covering, roof.coveringBounceTo]).length, 3, 'the cool roof turns arrows back off every roof lane')
 assert.equal(lanesAlong(builtLanes, roof => [roof.barrier, roof.barrierBounceTo]).length, 3, 'the radiant barrier turns arrows back up on every roof lane')
 assert.ok(roomArrows(builtLanes) < roomArrows(summerLanes), `the build lets fewer arrows into the rooms (${roomArrows(builtLanes)} vs ${roomArrows(summerLanes)})`)
 
 const winterHeat = sceneHeat({ weather: 'winter' })
 const winterFlows = heatLaneFlows(winterHeat)
-const winterLanes = homeHeatLanes('pitched', winterHeat, 'winter')
+const winterLanes = homeHeatLanes('pitched', winterHeat, 'winter', 'partly-open', null)
 assert.equal(lanesAlong(winterLanes, roof => [roof.room, roof.atticFloor]).length, 3, 'winter roof lanes start in the room')
 assert.equal(lanesAlong(winterLanes, roof => [roof.atticFloor, roof.covering]).length, 3, 'winter carries the heat on up through the attic')
 assert.equal(lanesAlong(winterLanes, roof => [roof.covering, roof.sky]).length, 3, 'winter roof lanes end in the sky')
@@ -759,10 +760,15 @@ assert.equal(lanesAlong(winterLanes, roof => [roof.sky, roof.covering]).length, 
 assert.equal(HOME_WALL_HEAT_LANES.flatMap(wall => lanesFrom(winterLanes, wall.inside, wall.outside)).length, 2, 'winter runs both wall lanes outward')
 assert.equal(bounceLanes(winterLanes).length, 0, 'winter bounces nothing')
 assert.equal(arrowsOn(lanesAlong(winterLanes, roof => [roof.room, roof.atticFloor])), 3 * heatArrowLane([], winterFlows.roof[0]).count, 'the room side carries the heat the rooms lose')
-const builtWinterLanes = homeHeatLanes('pitched', sceneHeat({ weather: 'winter', view: 'proposed', proposedScopeIds: FULL_BUILD, addOns: ['cool-roof'] }), 'winter')
+const builtWinterLanes = homeHeatLanes('pitched', sceneHeat({ weather: 'winter', view: 'proposed', proposedScopeIds: FULL_BUILD, addOns: ['cool-roof'] }), 'winter', 'partly-open', null)
 assert.equal(bounceLanes(builtWinterLanes).length, 0, 'a cool roof bounces nothing in winter')
 
-const LISTED_POINTS = new Set<Vec3>([...ROOF_LANES.flatMap(roof => Object.values(roof)), ...HOME_WALL_HEAT_LANES.flatMap(wall => Object.values(wall))])
+const LISTED_POINTS = new Set<Vec3>([
+  ...ROOF_LANES.flatMap(roof => Object.values(roof)),
+  ...HOME_WALL_HEAT_LANES.flatMap(wall => Object.values(wall)),
+  ...HOME_ROOF_FORMS.flatMap(form => HOME_COMPLETE_ROOF_HEAT_LANES[form].flatMap(roof => Object.values(roof))),
+  ...HOME_COMPLETE_WALL_HEAT_LANES.flatMap(wall => Object.values(wall)),
+])
 const windowLanes = (lanes: readonly ArrowLane[]) => lanes.filter(lane => !lane.points.some(point => LISTED_POINTS.has(point)))
 for (const lane of windowLanes(summerLanes)) {
   const [outside, inside] = lane.points
@@ -772,7 +778,7 @@ for (const lane of windowLanes(summerLanes)) {
 }
 assert.deepEqual(windowLanes(winterLanes).map(lane => [...lane.points].reverse()), windowLanes(summerLanes).map(lane => lane.points), 'winter runs the window lanes outward')
 assert.ok(windowLanes(summerLanes).every(lane => lane.count === heatArrowLane([], summerFlows.window).count), 'every window carries the window flow')
-assert.deepEqual(lanesAlong(homeHeatLanes('pitched', sceneHeat({ weather: 'normal' }), 'summer'), roof => [roof.sky, roof.covering]).length, 3, 'Normal runs inward, as summer does')
+assert.deepEqual(lanesAlong(homeHeatLanes('pitched', sceneHeat({ weather: 'normal' }), 'summer', 'partly-open', null), roof => [roof.sky, roof.covering]).length, 3, 'Normal runs inward, as summer does')
 assert.notDeepEqual(HOME_ROOF_HEAT_LANES['low-slope'], HOME_ROOF_HEAT_LANES.pitched, 'a flat roof has its own roof lanes')
 // A bounce gets no one-arrow floor: less than a whole arrow's worth is not drawn, so a mild day's cool roof adds nothing.
 // A bounce gets no one-arrow floor: what rounds to no arrow is not drawn, so a mild day's cool roof adds nothing.
@@ -797,7 +803,7 @@ for (const climate of CLIMATES) {
     for (const form of HOME_ROOF_FORMS) {
       const counts = [false, true].map((build) => {
         const home = HOMES_BY_FORM[form]
-        const lanes = homeHeatLanes(form, sceneHeat({ property: home.property, climate, weather, ...(build ? { view: 'proposed', proposedScopeIds: home.build, addOns: ['cool-roof'] } : {}) }), season)
+        const lanes = homeHeatLanes(form, sceneHeat({ property: home.property, climate, weather, ...(build ? { view: 'proposed', proposedScopeIds: home.build, addOns: ['cool-roof'] } : {}) }), season, 'partly-open', null)
         for (const lane of lanes) {
           const spacing = laneLength(lane) / lane.count
           assert.ok(spacing >= MIN_ARROW_SPACING, `${form} ${climate} ${weather} ${build ? 'build' : 'today'}: a lane of ${laneLength(lane).toFixed(2)} m holds ${lane.count} arrows, ${spacing.toFixed(2)} m apart`)
@@ -826,6 +832,39 @@ for (const climate of CLIMATES) {
   }
 }
 console.log(`  tightest spacing by lane: ${[...tightest].map(([key, spacing]) => `${key} → ${spacing.toFixed(2)} m`).join(', ')}`)
+
+// The Complete house shows its heat only outside, up to the faces it strikes; the open house keeps the lanes above.
+assert.ok(insideHouse([0, 1, 0], 'pitched') && insideHouse([0, RIDGE_Y - 0.01, 0], 'pitched'), 'the rooms and the attic are inside the house')
+assert.ok(!insideHouse([0, RIDGE_Y + 0.01, 0], 'pitched') && !insideHouse([0, 1, HOUSE.halfDepth + 0.01], 'pitched') && !insideHouse([-HOUSE.halfLength - 0.01, 1, 0], 'pitched') && !insideHouse([0, -0.1, 0], 'pitched'), 'over the ridge, past the walls or under the grade is outside')
+assert.ok(insideHouse([0, LOW_SLOPE_DECK_Y - 0.01, 0], 'low-slope') && !insideHouse([0, LOW_SLOPE_DECK_Y + 0.01, 0], 'low-slope'), 'a flat roof\'s deck closes the house over')
+assert.ok(HOME_COMPLETE_ROOF_HEAT_LANES.pitched.every(l => l.covering[2] > 0), 'on the Complete gable the sun lands on the near slope')
+HOME_COMPLETE_ROOF_HEAT_LANES.pitched.forEach((lane, i) => near(lane.covering[1], ROOF_LANES[i].covering[1], 1e-9, 'the near slope\'s lanes land as high as the back slope\'s'))
+const completeTightest = new Map<string, number>()
+for (const form of HOME_ROOF_FORMS) {
+  for (const weather of ['summer', 'winter'] as const) {
+    for (const build of [false, true]) {
+      const home = HOMES_BY_FORM[form]
+      const label = `${form} ${weather} ${build ? 'build' : 'today'}`
+      const completeLanes = homeHeatLanes(form, sceneHeat({ property: home.property, weather, ...(build ? { view: 'proposed', proposedScopeIds: home.build, addOns: ['cool-roof'] } : {}) }), weather, 'complete', 'shingle')
+      assert.ok(completeLanes.length > 0, `${label}: the Complete house draws heat`)
+      for (const lane of completeLanes) {
+        lane.points.forEach(p => assert.ok(!insideHouse(p, form), `${label}: no arrow on the Complete house goes inside it (${p.map(value => value.toFixed(2)).join(', ')})`))
+        assert.ok(laneLength(lane) >= 2 * HEAT_ARROW_LOOK.size.home, `${label}: every outside lane is long enough to read as moving heat (${laneLength(lane).toFixed(2)} m)`)
+        const key = `${form} ${laneLength(lane).toFixed(2)} m`
+        completeTightest.set(key, Math.min(completeTightest.get(key) ?? Infinity, laneLength(lane) / lane.count))
+      }
+      assert.equal(windowLanes(completeLanes).length, Object.values(HOUSE_WALLS).reduce((sum, wall) => sum + wall.openings.length, 0) + FRONT_WALL.openings.length, `${label}: one window lane per window, the front's included`)
+    }
+  }
+}
+console.log(`  Complete tightest spacing by lane: ${[...completeTightest].map(([key, spacing]) => `${key} → ${spacing.toFixed(2)} m`).join(', ')}`)
+const nearSlope = HOME_COMPLETE_ROOF_HEAT_LANES.pitched[0]
+const winterRoof = homeHeatLanes('pitched', winterHeat, 'winter', 'complete', 'shingle')[0]
+assert.deepEqual(winterRoof.points, [[nearSlope.covering[0], nearSlope.covering[1] + coveringStandoff('shingle'), nearSlope.covering[2]], nearSlope.sky], 'winter runs each lane outward: the roof lane starts on the covering')
+const roofLaneEnd = (covering: string) => homeHeatLanes('pitched', summerHeat, 'summer', 'complete', covering)[0].points[1][1]
+assert.ok(roofLaneEnd('tile') >= roofLaneEnd('shingle') + TILE.radius * 0.8, 'arrows on tile land on the crowns')
+assert.ok(coveringStandoff('shingle') >= LANE_STANDOFF && coveringStandoff(null) === coveringStandoff('shingle'), 'a covering with no standoff of its own takes the shingles\'')
+assert.deepEqual(homeHeatLanes('pitched', summerHeat, 'summer', 'partly-open', 'tile'), summerLanes, 'the open house\'s lanes do not read the covering')
 
 // Up close, the arrows cross the section layer by layer, counted from the same table as the whole home: the covering and the
 // barrier turn some back, the insulation lets few through to the room, and the lanes ride the parts as they peel.
@@ -950,7 +989,7 @@ for (const [label, home] of Object.entries(KIT_HOMES)) {
         // The section and the whole home agree where the roof's flow is held: into the attic, and through the ceiling.
         const intoAttic = lanes.find(lane => ends(lane, at.atticTop) && !ends(lane, at.room))?.count ?? 0
         const throughCeiling = lanes.find(lane => ends(lane, at.atticTop) && ends(lane, at.room))?.count ?? 0
-        const homeLanes = homeHeatLanes(kit.form, kit.heat, kit.season)
+        const homeLanes = homeHeatLanes(kit.form, kit.heat, kit.season, 'partly-open', null)
         const homeLeg = (outer: (roof: RoofHeatLane) => Vec3, inner: (roof: RoofHeatLane) => Vec3) =>
           HOME_ROOF_HEAT_LANES[kit.form].map(roof => lanesFrom(homeLanes, ...(kit.season === 'summer' ? [outer(roof), inner(roof)] as const : [inner(roof), outer(roof)] as const))[0]?.count ?? 0)
         const what = `${label} ${climate} ${weather} ${build ? 'build' : 'today'}`

@@ -396,6 +396,15 @@ export interface WallHeatLane {
   bounceTo: Vec3
 }
 
+// The Complete house's heat stops at the face it strikes; nothing is drawn inside.
+export type CompleteRoofLane = Pick<RoofHeatLane, 'sky' | 'covering' | 'coveringBounceTo'>
+
+export interface CompleteWallLane {
+  outside: Vec3
+  face: Vec3
+  bounceTo: Vec3
+}
+
 export type HomeFade = typeof HOME_FADES[number]
 
 // How strongly each fade's parts draw, 0 (gone) to 1 (whole).

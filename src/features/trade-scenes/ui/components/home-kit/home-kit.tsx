@@ -76,8 +76,9 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, open, thermal, onA
   const groundLevel = useRef<Group>(null)
   const ghost = useRef(1)
   const levels = useRef<Record<HomeFade, number>>({ ...HOME_FADES_SHOWN })
-  // How far the house has opened, 0..1, for the arrows to follow.
+  // How far the house has opened, 0..1, for each house's arrows to follow.
   const openShare: RefObject<number> = useRef(open ? 1 : 0)
+  const completeArrowFade: RefObject<number> = useRef(open ? 0 : 1)
   const burst = useSceneBurst(burstKey)
   const { weather, climate, property } = inputs
 
@@ -99,6 +100,7 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, open, thermal, onA
     levels.current.raised = share
     levels.current.slab = 1 - share
     openShare.current = opened
+    completeArrowFade.current = 1 - opened
     levels.current.complete = 1 - opened
     levels.current['partly-open'] = opened
     if (house.current) {
@@ -133,7 +135,9 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, open, thermal, onA
   const roofForm = homeRoofForm(form)
   const season = seasonOf(weather)
   const heat = targets.heat
-  const heatLanes = useMemo(() => heat !== null && season !== null ? homeHeatLanes(roofForm, heat, season) : [], [roofForm, heat, season])
+  const covering = partState(parts, 'covering').material
+  const openHeatLanes = useMemo(() => heat !== null && season !== null ? homeHeatLanes(roofForm, heat, season, 'partly-open', covering) : [], [roofForm, heat, season, covering])
+  const completeHeatLanes = useMemo(() => heat !== null && season !== null ? homeHeatLanes(roofForm, heat, season, 'complete', covering) : [], [roofForm, heat, season, covering])
   const side = indoorSide(weather, property.hvacComponents)
   // The condenser cools; on a winter night the furnace or the unit's heater carries the load instead.
   const coolingLoad = side === 'cooling' ? targets.equipmentLoad : 0
@@ -194,9 +198,17 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, open, thermal, onA
         <HomeAnchorsLayer form={form} />
         {/* While zoomed the assembly kit pins the readings in its section instead, under the same pin ids. */}
         {thermal && !ghosted && targets.heat !== null && <ReadingLabels form={form} />}
-        {/* Unmounted rather than dimmed whenever they leave, so a hidden arrow never keeps the canvas drawing. Outside the
-            house group, so neither the ghost nor the thermal paint touches them. */}
-        {thermal && !ghosted && weather !== 'rain' && heat !== null && <HeatArrows lanes={heatLanes} size={HEAT_ARROW_LOOK.size.home} />}
+        {/* Unmounted whenever the arrows leave, so a hidden arrow never keeps the canvas drawing. While they show, the
+            Complete and the open house's sets both stay mounted and cross-fade as the house opens: a set faded to 0 stops
+            asking for frames and stops drawing. The Complete set hides behind the house's own walls and roof, so the back
+            windows' arrows show only through the open house. Outside the house group, so neither the ghost nor the thermal
+            paint touches them. */}
+        {thermal && !ghosted && weather !== 'rain' && heat !== null && (
+          <>
+            <HeatArrows lanes={completeHeatLanes} size={HEAT_ARROW_LOOK.size.home} fade={completeArrowFade} depthTest />
+            <HeatArrows lanes={openHeatLanes} size={HEAT_ARROW_LOOK.size.home} fade={openShare} />
+          </>
+        )}
         {children}
       </group>
       {thermal && (

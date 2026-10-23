@@ -1,7 +1,7 @@
 'use client'
 
 import type { RefObject } from 'react'
-import type { CanvasTexture } from 'three'
+import type { CanvasTexture, InstancedMesh } from 'three'
 import type { ArrowLane } from '@/features/trade-scenes/types'
 
 import { useFrame, useThree } from '@react-three/fiber'
@@ -22,6 +22,8 @@ interface HeatArrowsProps {
   fade?: RefObject<number>
   /** Drawn over the parts' own colours rather than the thermal camera's paint. */
   daylight?: boolean
+  /** Hidden behind whatever surface stands in front of them, rather than laid over the whole scene. */
+  depthTest?: boolean
 }
 
 interface ArrowBuffers {
@@ -79,7 +81,7 @@ function placeArrows(buffers: ArrowBuffers, lanes: readonly ArrowLane[], seconds
 }
 
 // One instanced draw for every arrow on every lane, so however much heat the home shows it costs the tablet a single draw call.
-export function HeatArrows({ lanes, size, fade, daylight = false }: HeatArrowsProps) {
+export function HeatArrows({ lanes, size, fade, daylight = false, depthTest = false }: HeatArrowsProps) {
   const { reducedMotion } = useSceneMotion()
   const invalidate = useThree(state => state.invalidate)
   const total = lanes.reduce((sum, lane) => sum + Math.max(lane.count, 0), 0)
@@ -117,6 +119,7 @@ export function HeatArrows({ lanes, size, fade, daylight = false }: HeatArrowsPr
 
   const seconds = useRef(0)
   const latestLanes = useRef(lanes)
+  const mesh = useRef<InstancedMesh>(null)
 
   useLayoutEffect(() => {
     material.uniforms.uSize.value = size
@@ -129,6 +132,11 @@ export function HeatArrows({ lanes, size, fade, daylight = false }: HeatArrowsPr
     material.blending = daylight ? NormalBlending : AdditiveBlending
     invalidate()
   }, [material, daylight, invalidate])
+
+  useLayoutEffect(() => {
+    material.depthTest = depthTest
+    invalidate()
+  }, [material, depthTest, invalidate])
 
   // Under reduced motion the arrows hold still, evenly spaced, so the count still reads; this one write and frame draws
   // them. Otherwise the frame it asks for starts the loop below, which then keeps itself going.
@@ -144,7 +152,11 @@ export function HeatArrows({ lanes, size, fade, daylight = false }: HeatArrowsPr
   useFrame((state, delta) => {
     const brightness = fade?.current ?? 1
     material.uniforms.uBrightness.value = brightness
-    // Faded all the way out they draw nothing, so they stop asking; whatever raises the fade asks for the next frame.
+    // Faded all the way out they stop drawing, even on the frames another set of arrows asks for, and stop asking;
+    // whatever raises the fade asks for the next frame.
+    if (mesh.current) {
+      mesh.current.visible = brightness > 0
+    }
     if (reducedMotion || total === 0 || brightness === 0) {
       return
     }
@@ -158,6 +170,7 @@ export function HeatArrows({ lanes, size, fade, daylight = false }: HeatArrowsPr
   }
   return (
     <instancedMesh
+      ref={mesh}
       key={total}
       args={[buffers.geometry, material, total]}
       frustumCulled={false}
