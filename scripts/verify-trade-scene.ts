@@ -301,11 +301,11 @@ for (const roofType of [...roofTypes, null]) {
 
 // Comfort: the gap between the ceiling surface and the setpoint, either way.
 const readings = (ceiling: number): HomeReadings => ({ 'roof': 0, 'attic': 0, ceiling, 'exterior-wall': 0, 'window': 0 })
-assert.equal(comfortFromReadings(readings(77.5), 76), 'strained', '1.5 °F over is strained')
-assert.equal(comfortFromReadings(readings(68.5), 70), 'strained', '1.5 °F under is strained')
-assert.equal(comfortFromReadings(readings(77.2), 76), 'fair')
-assert.equal(comfortFromReadings(readings(77), 76), 'comfortable', '1.0 °F is comfortable')
-assert.equal(comfortFromReadings(readings(69.4), 70), 'comfortable')
+assert.equal(comfortFromReadings(readings(80.2), 76), 'strained', '4.2 °F over is strained')
+assert.equal(comfortFromReadings(readings(65.8), 70), 'strained', '4.2 °F under is strained')
+assert.equal(comfortFromReadings(readings(79.5), 76), 'fair')
+assert.equal(comfortFromReadings(readings(78.8), 76), 'comfortable', '2.8 °F is comfortable')
+assert.equal(comfortFromReadings(readings(68.4), 70), 'comfortable')
 
 const shingleR11 = profile({ yearBuilt: '1950-1978', roofType: 'shingle', insulationLevel: 'low' })
 const strained = resolveScene(inputs({ property: shingleR11, weather: 'summer', climate: 'inland', view: 'existing' }), cuts)
@@ -426,7 +426,8 @@ for (const climate of CLIMATES) {
 
 near(buildIn('inland', 'summer').readings.roof, 153.4, 2, 'inland summer build roof')
 near(buildIn('inland', 'summer').readings.attic, 120.6, 2, 'inland summer build attic')
-near(buildIn('inland', 'summer').readings.ceiling, 76.8, 0.5, 'inland summer build ceiling')
+near(todayIn('inland', 'summer').readings.ceiling, 86, 0.5, 'inland summer ceiling today, under a 140 °F attic')
+near(buildIn('inland', 'summer').readings.ceiling, 78.2, 0.5, 'inland summer build ceiling')
 near(buildIn('inland', 'summer').load, 0.094, 0.02, 'inland summer build load')
 near(todayIn('coastal', 'winter').readings.attic, 43.7, 0.5, 'coastal winter attic today')
 near(buildIn('coastal', 'winter').readings.attic, 39, 1, 'coastal winter attic build')
@@ -526,7 +527,8 @@ for (const climate of CLIMATES) {
     assert.ok(heatLaneFlows(heat).roof[2] > HEAT_FLOW_STOPPED, `${label}: the heat still reaches the room`)
     if (weather === 'summer') {
       const withR11 = homeHeat(climate, weather, { ...shell, parts: withMaterials(shell.parts, { 'attic-insulation': 'batts-r11' }) })
-      assert.ok(heat.readings.attic > withR11.readings.attic, `${label}: no insulation reads hotter than R-11`)
+      assert.ok(heat.readings.ceiling > withR11.readings.ceiling, `${label}: no insulation reads a hotter ceiling than R-11`)
+      assert.equal(heat.readings.attic, withR11.readings.attic, `${label}: insulation leaves the attic as hot as it was`)
     }
   }
 }
@@ -649,15 +651,16 @@ assert.equal(heatArrowLane(ARROW_LANE_POINTS, 0.05).count, 1, 'a trickle still r
 const halfLane = heatArrowLane(ARROW_LANE_POINTS, 0.5)
 assert.equal(halfLane.count, 3, 'half the flow rounds 2.5 arrows up to 3')
 assert.ok(Math.abs(halfLane.speed - 0.775) < 1e-9, 'half the flow runs at half the speed range')
+assert.deepEqual([halfLane.flow, heatArrowLane(ARROW_LANE_POINTS, 1.1).flow, heatArrowLane(ARROW_LANE_POINTS, -0.2).flow], [0.5, 1, 0], 'the lane carries its flow, held to 0..1, for the arrows to shrink and dull by')
 assert.equal(heatArrowLane(ARROW_LANE_POINTS, 1).points, ARROW_LANE_POINTS, 'the lane carries its points through')
-const straightLane = { points: ARROW_LANE_POINTS, count: 4, speed: 1 }
+const straightLane = { points: ARROW_LANE_POINTS, count: 4, speed: 1, flow: 1 }
 const atRest = arrowStations(straightLane, 0)
 assert.deepEqual(atRest.map(station => station.position[0]), [0.25, 0.75, 1.25, 1.75], 'arrows are spaced evenly along the lane, half a spacing in from each end')
 assert.ok(atRest.every(station => station.direction[0] === 1 && station.direction[1] === 0 && station.direction[2] === 0), 'every arrow on a straight lane points along it')
 assert.deepEqual(arrowStations(straightLane, 2), atRest, 'one full lap brings every arrow back')
 assert.equal(arrowStations(straightLane, 0.25)[0].position[0], 0.5, 'the arrows move along the lane at its speed')
 // Reduced motion holds the arrows at the clock's start, so every arrow there must show or a one-arrow lane vanishes.
-for (const lane of [straightLane, { ...straightLane, count: 1 }, { ...straightLane, count: 5 }, { points: [[0, 0, 0], [0.3, 0, 0]] as const, count: 2, speed: 1 }]) {
+for (const lane of [straightLane, { ...straightLane, count: 1 }, { ...straightLane, count: 5 }, { points: [[0, 0, 0], [0.3, 0, 0]] as const, count: 2, speed: 1, flow: 1 }]) {
   const stations = arrowStations(lane, 0)
   assert.equal(stations.length, lane.count, `at rest a lane of ${lane.count} shows ${lane.count} stations`)
   assert.ok(stations.every(station => station.fade > 0), `at rest every one of a lane's ${lane.count} arrows is lit`)
@@ -669,7 +672,7 @@ const nearStart = arrowStations(straightLane, 1.76)[0]
 const nearEnd = arrowStations(straightLane, 1.74)[0]
 assert.ok(nearStart.position[0] < 0.02 && nearStart.fade < 0.05, `moving, an arrow just past the start is still faint (${nearStart.fade})`)
 assert.ok(nearEnd.position[0] > 1.98 && nearEnd.fade < 0.05, `moving, an arrow about to leave the end is faint (${nearEnd.fade})`)
-const bentStations = arrowStations({ points: [[0, 0, 0], [1, 0, 0], [1, 1, 0]], count: 4, speed: 1 }, 0)
+const bentStations = arrowStations({ points: [[0, 0, 0], [1, 0, 0], [1, 1, 0]], count: 4, speed: 1, flow: 1 }, 0)
 assert.deepEqual(bentStations[3].position, [1, 0.75, 0], 'an arrow past the corner sits on the second leg')
 assert.deepEqual(bentStations[3].direction, [0, 1, 0], 'an arrow past the corner points along the second leg')
 assert.deepEqual(arrowStations({ ...straightLane, count: 0 }, 0), [], 'a lane with no arrows has no stations')
@@ -715,6 +718,10 @@ assert.equal(summerLanes.length - 9 - 2, 5, 'one lane through every window of th
 assert.ok(summerLanes.every(lane => lane.count > 0), 'a lane with no arrows is dropped')
 const roomArrows = (lanes: readonly ArrowLane[]) => arrowsOn(lanesAlong(lanes, roof => [roof.atticFloor, roof.room]))
 assert.equal(roomArrows(summerLanes), 3 * heatArrowLane([], summerFlows.roof[2]).count, 'the room segments carry what gets past the insulation')
+for (const roof of ROOF_LANES) {
+  const legFlows = SUMMER_ROOF_LEGS.map(pick => lanesFrom(summerLanes, ...pick(roof))[0].flow)
+  assert.ok(legFlows[0] > legFlows[1] && legFlows[1] > legFlows[2], `each layer the heat crosses leaves its arrows smaller and duller (${legFlows.join(' → ')})`)
+}
 
 const builtHeat = sceneHeat({ weather: 'summer', view: 'proposed', proposedScopeIds: FULL_BUILD, addOns: ['cool-roof'] })
 const builtLanes = homeHeatLanes('pitched', builtHeat, 'summer')

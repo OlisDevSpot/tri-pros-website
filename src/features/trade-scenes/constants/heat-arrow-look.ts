@@ -8,6 +8,9 @@ export const HEAT_ARROW_LOOK = {
   // pale: there they are laid over the scene instead, the body multiplied by a deep orange so its pale tip still reads on
   // white insulation and cool coverings, and the glow turned into a dark edge.
   daylight: { tint: '#f59e6b', edge: '#3d1204' },
+  // An arrow carrying almost no heat against one at full flow: shorter, darker and greyer, so the heat a layer stops shows
+  // in each arrow and not only in how many are left.
+  weakest: { size: 0.6, brightness: 0.5, saturation: 0.4 },
   renderOrder: 10,
   // A long stall (a background tab, a slow first frame) moves the arrows one short step instead of jumping them along.
   maxFrameSeconds: 0.05,

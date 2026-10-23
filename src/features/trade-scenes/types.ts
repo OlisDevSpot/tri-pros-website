@@ -365,6 +365,8 @@ export interface ArrowLane {
   count: number
   /** Metres per second along the lane. */
   speed: number
+  /** 0..1, the heat the lane carries: its arrows shrink and dull as it drops. */
+  flow: number
 }
 
 export interface ArrowStation {

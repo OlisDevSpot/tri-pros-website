@@ -6,8 +6,9 @@ import { HEAT_ARROW_SCALE, HEAT_FLOW_STOPPED } from '@/features/trade-scenes/con
 export function heatArrowLane(points: readonly Vec3[], flow: number): ArrowLane {
   const { arrowsAtFull, speedAtFull, speedAtLeast } = HEAT_ARROW_SCALE
   const count = flow < HEAT_FLOW_STOPPED ? 0 : Math.max(1, Math.round(flow * arrowsAtFull))
-  const speed = speedAtLeast + (speedAtFull - speedAtLeast) * Math.min(Math.max(flow, 0), 1)
-  return { points, count, speed }
+  const share = Math.min(Math.max(flow, 0), 1)
+  const speed = speedAtLeast + (speedAtFull - speedAtLeast) * share
+  return { points, count, speed, flow: share }
 }
 
 // Heat turned back is drawn only where it is worth a whole arrow: unlike a lane heat crosses, a trickle of bounce gets no

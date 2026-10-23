@@ -29,6 +29,7 @@ interface ArrowBuffers {
   centres: InstancedBufferAttribute
   directions: InstancedBufferAttribute
   fades: InstancedBufferAttribute
+  flows: InstancedBufferAttribute
 }
 
 // One texture for every arrow on every lane, drawn on first use because the canvas only exists in the browser.
@@ -43,10 +44,23 @@ function createBuffers(total: number): ArrowBuffers {
   const centres = new InstancedBufferAttribute(new Float32Array(total * 3), 3).setUsage(DynamicDrawUsage)
   const directions = new InstancedBufferAttribute(new Float32Array(total * 3), 3).setUsage(DynamicDrawUsage)
   const fades = new InstancedBufferAttribute(new Float32Array(total), 1).setUsage(DynamicDrawUsage)
+  const flows = new InstancedBufferAttribute(new Float32Array(total), 1)
   geometry.setAttribute('aCentre', centres)
   geometry.setAttribute('aDirection', directions)
   geometry.setAttribute('aFade', fades)
-  return { geometry, centres, directions, fades }
+  geometry.setAttribute('aFlow', flows)
+  return { geometry, centres, directions, fades, flows }
+}
+
+// A lane's flow holds while its arrows move, so it is written when the lanes change rather than every frame.
+function weighArrows({ flows }: ArrowBuffers, lanes: readonly ArrowLane[]) {
+  let first = 0
+  for (const lane of lanes) {
+    const count = Math.max(lane.count, 0)
+    flows.array.fill(lane.flow, first, first + count)
+    first += count
+  }
+  flows.needsUpdate = true
 }
 
 function placeArrows(buffers: ArrowBuffers, lanes: readonly ArrowLane[], seconds: number) {
@@ -77,6 +91,9 @@ export function HeatArrows({ lanes, size, fade, daylight = false }: HeatArrowsPr
       uniforms: {
         uMap: { value: texture },
         uSize: { value: size },
+        uWeakestSize: { value: HEAT_ARROW_LOOK.weakest.size },
+        uWeakestBrightness: { value: HEAT_ARROW_LOOK.weakest.brightness },
+        uWeakestSaturation: { value: HEAT_ARROW_LOOK.weakest.saturation },
         uAspect: { value: image.height / image.width },
         uBrightness: { value: 1 },
         uDaylight: { value: 0 },
@@ -117,6 +134,7 @@ export function HeatArrows({ lanes, size, fade, daylight = false }: HeatArrowsPr
   // them. Otherwise the frame it asks for starts the loop below, which then keeps itself going.
   useLayoutEffect(() => {
     latestLanes.current = lanes
+    weighArrows(buffers, lanes)
     placeArrows(buffers, lanes, reducedMotion ? 0 : seconds.current)
     invalidate()
   }, [buffers, lanes, reducedMotion, invalidate])
