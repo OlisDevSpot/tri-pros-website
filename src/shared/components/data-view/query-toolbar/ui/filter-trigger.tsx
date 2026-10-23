@@ -73,7 +73,7 @@ export function QueryToolbarFilterTrigger() {
           {triggerInner}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-80 p-0">
+      <PopoverContent align="start" className="w-80 p-0 max-h-(--radix-popover-content-available-height) overflow-y-auto">
         <FilterPopoverBody />
       </PopoverContent>
     </Popover>
