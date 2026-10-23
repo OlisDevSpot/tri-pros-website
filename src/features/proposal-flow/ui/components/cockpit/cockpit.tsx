@@ -15,6 +15,7 @@ import { sowToPlaintext } from '@/shared/lib/tiptap-to-text'
 import { CustomerActionsHost } from '@/shared/modules/customers/core/components/customer-actions-host'
 import { openCustomerProfile } from '@/shared/modules/customers/core/lib/open-customer-profile'
 import { MeetingActionsHost } from '@/shared/modules/meetings/core/components/meeting-actions-host'
+import { openCreateMeeting } from '@/shared/modules/meetings/core/lib/open-create-meeting'
 import { ProposalOverviewCard } from '@/shared/modules/proposals/core/components/overview-card'
 import { ProposalActionsHost } from '@/shared/modules/proposals/core/components/proposal-actions-host'
 import { computeFinalTcp } from '@/shared/modules/proposals/core/lib/financials'
@@ -25,7 +26,6 @@ import { AgreementStep } from './agreement-step'
 import { ChoiceStep } from './choice-step'
 import { CockpitHeader } from './cockpit-header'
 import { useCockpitOpen } from './cockpit-open-context'
-import { CreateMeetingLayer } from './create-meeting-layer'
 import { CustomerRow } from './customer-row'
 import { MeetingRow } from './meeting-row'
 import { ShareStep } from './share-step'
@@ -71,11 +71,7 @@ export function Cockpit() {
 
   const customerOverrides = useMemo(() => ({
     onView: (customer: { id: string }) => openCustomerProfile({ customerId: customer.id }),
-    onScheduleMeeting: (customer: { id: string, name: string }) => openModal({
-      accessor: 'CreateMeeting',
-      Component: CreateMeetingLayer,
-      props: { customerId: customer.id, customerName: customer.name },
-    }),
+    onScheduleMeeting: (customer: { id: string, name: string }) => openCreateMeeting({ customerId: customer.id, customerName: customer.name }),
   }), [])
 
   // The hosts and the card root sit outside the sheet: its header renders outside the body, and context crosses the portal.
