@@ -1,4 +1,5 @@
 import type { ReadingId } from '@/features/trade-scenes/constants/home-anchors'
+import type { HOME_FADES } from '@/features/trade-scenes/constants/home-fades'
 import type { HomePaintKey } from '@/features/trade-scenes/constants/home-thermal-zones'
 import type { LookDevView, MaterialTreatment } from '@/features/trade-scenes/constants/look-dev-options'
 import type { PANEL_TABS } from '@/features/trade-scenes/constants/panel-tabs'
@@ -394,3 +395,8 @@ export interface WallHeatLane {
   inside: Vec3
   bounceTo: Vec3
 }
+
+export type HomeFade = typeof HOME_FADES[number]
+
+// How strongly each fade's parts draw, 0 (gone) to 1 (whole).
+export type HomeFadeLevels = Readonly<Record<HomeFade, number>>

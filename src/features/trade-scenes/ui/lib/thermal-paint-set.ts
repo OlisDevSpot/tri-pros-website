@@ -1,9 +1,11 @@
 import type { Material, Object3D, Side, Texture } from 'three'
 import type { HomePaintKey, HomeThermalZone } from '@/features/trade-scenes/constants/home-thermal-zones'
 import type { ThermalTagData } from '@/features/trade-scenes/lib/thermal-tag'
+import type { HomeFade } from '@/features/trade-scenes/types'
 
 import { Color, Mesh, MeshBasicMaterial, ShaderMaterial, Vector3 } from 'three'
 
+import { HOME_FADES } from '@/features/trade-scenes/constants/home-fades'
 import { HOME_THERMAL_PALETTE } from '@/features/trade-scenes/constants/home-temperatures'
 import { HOME_PAINT_KEYS, OWN_PAINT } from '@/features/trade-scenes/constants/home-thermal-zones'
 import { thermalPaintColor } from '@/features/trade-scenes/ui/lib/thermal-paint-color'
@@ -14,6 +16,8 @@ type PaintValues = Readonly<Record<HomePaintKey, number>>
 interface ResolvedTag {
   zone: HomeThermalZone | typeof OWN_PAINT | null
   part: string | null
+  /** One bit per fade-tagged group above the mesh, in `HOME_FADES` order. */
+  fades: number
 }
 
 interface Decal {
@@ -32,8 +36,10 @@ export interface ThermalPaintSet {
 
 const UP = new Vector3(0, 1, 0)
 const KEY_INDEX = new Map<HomePaintKey, number>(HOME_PAINT_KEYS.map((key, index) => [key, index]))
+const FADE_BIT = new Map<HomeFade, number>(HOME_FADES.map((fade, index) => [fade, 1 << index]))
+const EVERY_FADE = (1 << HOME_FADES.length) - 1
 // One record every mesh's tag is read into, so a scan allocates nothing per mesh.
-const TAG: ResolvedTag = { zone: null, part: null }
+const TAG: ResolvedTag = { zone: null, part: null, fades: 0 }
 
 export function createThermalPaintSet(values: PaintValues): ThermalPaintSet {
   return { values, surfaces: new Map(), decals: new Map(), owned: new Set(), originals: new Map() }
@@ -43,10 +49,15 @@ export function createThermalPaintSet(values: PaintValues): ThermalPaintSet {
 function tagOf(object: Object3D, root: Object3D): ResolvedTag {
   TAG.zone = null
   TAG.part = null
-  for (let node: Object3D | null = object; node && (TAG.zone === null || TAG.part === null); node = node === root ? null : node.parent) {
+  TAG.fades = 0
+  for (let node: Object3D | null = object; node && (TAG.zone === null || TAG.part === null || TAG.fades !== EVERY_FADE); node = node === root ? null : node.parent) {
     const data = node.userData as ThermalTagData
     TAG.zone ??= data.thermalZone ?? null
     TAG.part ??= data.thermalPart ?? null
+    const fade = node.userData.homeFade as HomeFade | undefined
+    if (fade !== undefined) {
+      TAG.fades |= FADE_BIT.get(fade)!
+    }
   }
   return TAG
 }
@@ -74,9 +85,11 @@ function createSurface(set: ThermalPaintSet, key: HomePaintKey, side: Side): Sha
   return createThermalShader(side, t, t)
 }
 
-function surfaceFor(set: ThermalPaintSet, key: HomePaintKey, side: Side): ShaderMaterial {
+// The ghost writes a fade onto the material, so parts under different fades never share one surface: fading a home view's
+// front wall would otherwise dim every wall of the same zone.
+function surfaceFor(set: ThermalPaintSet, key: HomePaintKey, fades: number, side: Side): ShaderMaterial {
   // A number rather than a built string, so finding a surface allocates nothing; three's sides run 0 to 2.
-  const id = KEY_INDEX.get(key)! * 3 + side
+  const id = (fades * HOME_PAINT_KEYS.length + KEY_INDEX.get(key)!) * 3 + side
   const found = set.surfaces.get(id)
   if (found) {
     return found.material
@@ -112,9 +125,9 @@ function decalFor(set: ThermalPaintSet, key: HomePaintKey, original: Material, m
   return material
 }
 
-function paintFor(set: ThermalPaintSet, key: HomePaintKey, original: Material): Material {
+function paintFor(set: ThermalPaintSet, key: HomePaintKey, fades: number, original: Material): Material {
   const map = 'map' in original ? (original.map as Texture | null) : null
-  return original.transparent && map ? decalFor(set, key, original, map) : surfaceFor(set, key, original.side)
+  return original.transparent && map ? decalFor(set, key, original, map) : surfaceFor(set, key, fades, original.side)
 }
 
 function materialCount(material: Mesh['material']): number {
@@ -134,12 +147,12 @@ function isOwned(set: ThermalPaintSet, material: Mesh['material']): boolean {
   return true
 }
 
-function wearsPaint(set: ThermalPaintSet, key: HomePaintKey, current: Mesh['material'], original: Mesh['material']): boolean {
+function wearsPaint(set: ThermalPaintSet, key: HomePaintKey, fades: number, current: Mesh['material'], original: Mesh['material']): boolean {
   if (materialCount(current) !== materialCount(original)) {
     return false
   }
   for (let index = 0; index < materialCount(original); index++) {
-    if (paintFor(set, key, materialAt(original, index)) !== materialAt(current, index)) {
+    if (paintFor(set, key, fades, materialAt(original, index)) !== materialAt(current, index)) {
       return false
     }
   }
@@ -168,8 +181,9 @@ export function paintThermal(root: Object3D, set: ThermalPaintSet, soakedParts: 
       return
     }
     const key: HomePaintKey = tag.part !== null && soakedParts.has(tag.part) ? 'soaked' : tag.zone
-    if (!wearsPaint(set, key, object.material, original)) {
-      object.material = Array.isArray(original) ? original.map(material => paintFor(set, key, material)) : paintFor(set, key, original)
+    const fades = tag.fades
+    if (!wearsPaint(set, key, fades, object.material, original)) {
+      object.material = Array.isArray(original) ? original.map(material => paintFor(set, key, fades, material)) : paintFor(set, key, fades, original)
       changed = true
     }
   })

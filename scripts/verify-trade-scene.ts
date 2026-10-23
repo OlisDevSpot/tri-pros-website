@@ -20,6 +20,7 @@ import { ASSEMBLY_SCREENS } from '@/features/trade-scenes/constants/assembly-scr
 import { INFER_EXISTING_CONDITIONS } from '@/features/trade-scenes/constants/existing-conditions'
 import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-look'
 import { HOME_ROOF_FORMS, READING_ANCHORS, READING_IDS } from '@/features/trade-scenes/constants/home-anchors'
+import { HOME_FADE_TAGS, HOME_FADES_SHOWN } from '@/features/trade-scenes/constants/home-fades'
 import { HOUSE } from '@/features/trade-scenes/constants/home-geometry'
 import { HEAT_ARROW_SCALE, HEAT_FLOW_STOPPED, METER_LEVEL, STARTING_HOME_HEAT } from '@/features/trade-scenes/constants/home-heat-figures'
 import { HOME_ROOF_HEAT_LANES, HOME_WALL_HEAT_LANES } from '@/features/trade-scenes/constants/home-heat-lanes'
@@ -36,6 +37,7 @@ import { castResidents } from '@/features/trade-scenes/lib/cast-residents'
 import { comfortFromReadings } from '@/features/trade-scenes/lib/comfort-from-readings'
 import { bounceArrowLane, heatArrowLane } from '@/features/trade-scenes/lib/heat-arrow-lane'
 import { heatLaneFlows } from '@/features/trade-scenes/lib/heat-lane-flows'
+import { homeFadeNeeded } from '@/features/trade-scenes/lib/home-fade-needed'
 import { homeHeat } from '@/features/trade-scenes/lib/home-heat'
 import { homeHeatLanes } from '@/features/trade-scenes/lib/home-heat-lanes'
 import { homePaintTemperatures } from '@/features/trade-scenes/lib/home-paint-temperatures'
@@ -47,7 +49,9 @@ import { rainRibbonPath } from '@/features/trade-scenes/lib/ribbon-paths'
 import { savingsFigures } from '@/features/trade-scenes/lib/savings-figures'
 import { sceneBurstKey } from '@/features/trade-scenes/lib/scene-burst-key'
 import { scopePreviewPatch } from '@/features/trade-scenes/lib/scope-preview-patch'
+import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { createKitPartPaint, paintKitPart, restoreKitPart } from '@/features/trade-scenes/ui/components/assembly-kits/lib/kit-part-paint'
+import { applyGhost } from '@/features/trade-scenes/ui/lib/apply-ghost'
 import { createThermalPaintSet, paintThermal, restoreThermalPaint } from '@/features/trade-scenes/ui/lib/thermal-paint-set'
 import { watchSubtree } from '@/features/trade-scenes/ui/lib/watch-subtree'
 import { yearBuiltRanges } from '@/shared/constants/enums/customers'
@@ -981,6 +985,59 @@ roofMesh.material = rebuilt
 assert.equal(paintThermal(paintedHome, homePaint, new Set()), true, 'a material rebuilt under the camera is painted over')
 restoreThermalPaint(homePaint)
 assert.equal(roofMesh.material, rebuilt, 'the rebuilt material, not the first, is what the mesh gets back')
+
+// A home view or a foundation fades only its own parts, and the thermal camera's shared paint must not carry that fade
+// onto the rest of the house.
+const fadeMesh = () => new Mesh(new BoxGeometry(), new MeshStandardMaterial())
+const scene = new Group()
+const exterior = new Group()
+exterior.userData = thermalTag('exterior')
+const root = new Group()
+const completeGroup = new Group()
+completeGroup.userData = HOME_FADE_TAGS.complete
+const raisedGroup = new Group()
+raisedGroup.userData = HOME_FADE_TAGS.raised
+const front = fadeMesh()
+const nested = fadeMesh()
+const back = fadeMesh()
+const backTwin = fadeMesh()
+scene.add(exterior)
+exterior.add(root)
+root.add(completeGroup, back, backTwin)
+completeGroup.add(front, raisedGroup)
+raisedGroup.add(nested)
+applyGhost(root, 1, { ...HOME_FADES_SHOWN, complete: 0.4 })
+near(front.material.opacity, 0.4, 1e-9, 'a part of the Complete house takes its fade')
+assert.equal(front.material.transparent, true, 'a faded part draws see-through')
+assert.equal(front.material.depthWrite, false, 'below half it stops writing depth')
+assert.equal(back.material.opacity, 1, 'the rest of the house keeps its opacity')
+assert.equal(back.material.transparent, false, 'and stays solid')
+applyGhost(root, 1, { ...HOME_FADES_SHOWN, complete: 0 })
+assert.equal(front.visible, false, 'a part faded all the way out costs no draw')
+applyGhost(root, 0.15)
+near(front.material.opacity, 0.15, 1e-9, 'with no levels, the ghost is today\'s ghost')
+assert.equal(front.visible, true, 'and the part is drawn again')
+applyGhost(root, 0.5, { ...HOME_FADES_SHOWN, complete: 0.4, raised: 0.5 })
+near(nested.material.opacity, 0.1, 1e-9, 'fades multiply with the ghost')
+// A subtree woken later still finds the fade tags above it.
+applyGhost(front, 1, { ...HOME_FADES_SHOWN, complete: 0.4 })
+near(front.material.opacity, 0.4, 1e-9, 'fade tags are read up to the scene, not only inside the root')
+// The guard the home's scan uses: a settled Partly open still needs its fade on a late mount or a repaint.
+assert.equal(homeFadeNeeded(1, HOME_FADES_SHOWN), false, 'a whole house at full strength needs no pass')
+assert.equal(homeFadeNeeded(1, { ...HOME_FADES_SHOWN, complete: 0 }), true, 'a settled Partly open does')
+assert.equal(homeFadeNeeded(0.15, HOME_FADES_SHOWN), true, 'and so does the ghost')
+const late = fadeMesh()
+completeGroup.add(late)
+applyGhost(late, 1, { ...HOME_FADES_SHOWN, complete: 0 })
+assert.equal(late.visible, false, 'a part mounted after the house opened stays hidden')
+const fadedPaint = createThermalPaintSet(Object.fromEntries(HOME_PAINT_KEYS.map(key => [key, 0.5])) as Record<HomePaintKey, number>)
+paintThermal(scene, fadedPaint, new Set())
+assert.notEqual(front.material, back.material, 'a part of the Complete house gets its own paint, so fading it leaves the back walls alone')
+assert.equal(backTwin.material, back.material, 'two parts with the same zone and no fade still share one paint')
+applyGhost(root, 1, { ...HOME_FADES_SHOWN, complete: 0.4 })
+near(front.material.opacity, 0.4, 1e-9, 'fade survives a repaint')
+assert.equal(back.material.opacity, 1, 'the back wall\'s paint stays solid')
+restoreThermalPaint(fadedPaint)
 
 const kitPart = new Group()
 const kitMesh = new Mesh(new BoxGeometry(), new MeshStandardMaterial())
