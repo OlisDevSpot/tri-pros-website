@@ -126,17 +126,19 @@ Meeting-flow step 1 (Who We Are) is a presentation, and Program will be too. Por
 - **Assembly kit** — the scene kit for one assembly (`roof-attic` first), drawn at its anchor when zoomed; folder `assembly-kits/<assembly-id>/`. _Avoid_: section kit.
 - **Anchor** — a named place on the home where an assembly kit sits, plus its camera framing (`roof`, `attic`, `exterior-wall`, `yard`, `under-floor`).
 - **Weather** — `normal | summer | winter | rain`; picks an assembly's mode (heat or water) and the sky. Normal is a mild average afternoon, the default. _Avoid_: condition (part condition owns it), season (only inside the heat walk).
+- **Home stress** — the stress a home takes over time given its condition: a leaking roof turning into mold, small earthquakes straining a raised foundation, cracks opening in the exterior walls. Upgrading lowers it; the payoff is better long-term home health and a better financial position, not only lower bills. _Avoid_: wear, wear and tear, condition (part condition owns it), strain (the AC's).
 - **Heat weather** — a weather whose assembly mode can be heat (every weather but rain); carries the season, sun share and flow share the heat walk reads.
 - **Climate** — `coastal | inland`, the preset behind the °F readings.
 - **Readings** — the °F estimates pinned on the thermal camera: roof surface, attic air, ceiling surface. Room air is never shown.
 - **Comfort** — `strained | fair | comfortable`, from the ceiling surface reading; drives the residents and the equipment.
 - **Residents** — the people in the home, cast from household type and age group. _Avoid_: family, avatars.
 - **Burst** — the ~10 s of life after an input changes, before the scene rests.
-- **Thermal camera** — the whole-scene ironbow view with readings. Replaces "heat view".
+- **Thermal camera** — the whole-scene ironbow look with readings; from TS3b.3 it is the Thermal lens. Replaces "heat view".
 - **Scene panel** — the column beside the home scene: a compact heading over three tabs, Home (the home's facts), Upgrades (the work to preview) and Savings (bills and what the work saves) (`ScenePanel`). Up close the assembly screen takes its place. _Avoid_: sidebar, story panel, drawer.
 - **Rail** — the scene panel folded to a strip of icon buttons; each opens its tab, or up close the assembly screen, as a pop-out over the scene's edge, so every input stays reachable. Remembered for the session (`PanelRail`). _Avoid_: sidebar, collapsed panel.
 - **Dock** — the strip of large buttons at the scene's right edge for the switches flipped all the time: View and Weather, each opening a small pop-out (`SceneDock`). _Avoid_: toolbar, controls.
-- **View mode** — how the scene draws the home, picked in the dock's View: `partial-open` (the cutaway, the default) or `thermal` (the thermal camera) (`ViewMode`). Not Today / Tri Pros build, which is the `view` input (`existing | proposed`). _Avoid_: view (that input), layer.
+- **Home view** — how much of the house is drawn: `complete` (the whole closed house as it looks from the street, the default) or `partly-open` (the cutaway that shows the layers). Picked in the dock's View. Replaces "view mode" from TS3b.3 (the code's `ViewMode` until then). Not Today / Tri Pros build, which is the `view` input (`existing | proposed`). _Avoid_: view (that input), view mode (the proposal pages' customer / agent), Normal (the weather), layer.
+- **Lens** — what the home is looked at through, on top of either home view. Today there is one, Thermal (the thermal camera), switched on and off; an X-ray lens is deferred, since Partly open is how the scene glances inside. _Avoid_: mode, filter, overlay.
 - **Assembly screen** — what the scene panel shows up close: a column of blocks defined per assembly, today `parts` (the numbered list of parts matching the pins) and `peel` (the peel slider) (`AssemblyScreen`, `ASSEMBLY_SCREENS`). _Avoid_: section screen, zoomed panel.
 
 ## Project story terms
