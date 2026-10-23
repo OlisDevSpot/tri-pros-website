@@ -25,6 +25,10 @@ export const FOUNDATION = {
   pierWidth: 0.24,
 } as const
 
+// Up to a raised floor's front door: as many risers as keep each under 7 3/4 in, and the stair's width across the walk.
+// Working numbers, tuned at the owner's review.
+export const FRONT_STEPS = { risers: 4, tread: 0.28, width: 1.3 } as const
+
 // A worn flat roof's blisters and patched spots, where water has sat: [x, z, size].
 export const FLAT_ROOF_PATCHES = [
   [-4.2, -2.6, 0.9],

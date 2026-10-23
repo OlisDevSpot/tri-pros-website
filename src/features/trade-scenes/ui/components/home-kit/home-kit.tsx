@@ -1,22 +1,28 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import type { Group } from 'three'
 import type { HomeAnchorId } from '@/features/trade-scenes/constants/home-anchors'
-import type { HomeKitInputs, SceneTargets } from '@/features/trade-scenes/types'
+import type { HomeFade, HomeKitInputs, SceneTargets } from '@/features/trade-scenes/types'
 import type { ResolvedPart } from '@/shared/modules/construction/core/types'
 
-import { useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 
 import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-look'
-import { HOME_GHOST_OPACITY, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
+import { HOME_FADES_SHOWN } from '@/features/trade-scenes/constants/home-fades'
+import { HOME_FLOOR_Y, HOME_GHOST_OPACITY, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { RAIN_PRESET_WEATHER } from '@/features/trade-scenes/constants/home-temperatures'
 import { OWN_PAINT } from '@/features/trade-scenes/constants/home-thermal-zones'
 import { HOME_PRIMARY_ASSEMBLY } from '@/features/trade-scenes/constants/scene-controls'
 import { WEATHER_SKIES } from '@/features/trade-scenes/constants/weather-skies'
 import { useSceneScan } from '@/features/trade-scenes/hooks/use-scene-scan'
+import { hasOutdoorUnit } from '@/features/trade-scenes/lib/has-outdoor-unit'
+import { homeFadeNeeded } from '@/features/trade-scenes/lib/home-fade-needed'
+import { homeFloorY } from '@/features/trade-scenes/lib/home-floor-y'
 import { homeHeatLanes } from '@/features/trade-scenes/lib/home-heat-lanes'
 import { homePaintTemperatures } from '@/features/trade-scenes/lib/home-paint-temperatures'
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
+import { indoorSide } from '@/features/trade-scenes/lib/indoor-side'
 import { laidInsulationDepth } from '@/features/trade-scenes/lib/laid-insulation-depth'
 import { partState } from '@/features/trade-scenes/lib/part-state'
 import { residentAct } from '@/features/trade-scenes/lib/resident-act'
@@ -24,6 +30,7 @@ import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { HeatArrows } from '@/features/trade-scenes/ui/components/heat-arrows'
 import { CeilingLeak } from '@/features/trade-scenes/ui/components/home-kit/ceiling-leak'
 import { ComfortProps } from '@/features/trade-scenes/ui/components/home-kit/comfort-props'
+import { CondenserUnit } from '@/features/trade-scenes/ui/components/home-kit/condenser-unit'
 import { Foundation } from '@/features/trade-scenes/ui/components/home-kit/foundation'
 import { HomeAnchorsLayer } from '@/features/trade-scenes/ui/components/home-kit/home-anchors-layer'
 import { HomeEquipment } from '@/features/trade-scenes/ui/components/home-kit/home-equipment'
@@ -37,8 +44,10 @@ import { Rooms } from '@/features/trade-scenes/ui/components/home-kit/rooms'
 import { WeatherSky } from '@/features/trade-scenes/ui/components/home-kit/weather-sky'
 import { Yard } from '@/features/trade-scenes/ui/components/home-kit/yard'
 import { applyGhost } from '@/features/trade-scenes/ui/lib/apply-ghost'
+import { applyHomeFloor } from '@/features/trade-scenes/ui/lib/apply-home-floor'
 import { useEased } from '@/shared/components/scene/hooks/use-eased'
 import { useSceneBurst } from '@/shared/components/scene/hooks/use-scene-burst'
+import { normalizeOnScale } from '@/shared/components/scene/lib/normalize-on-scale'
 import { CLIMATE_PRESETS } from '@/shared/modules/construction/core/constants/climate-presets'
 import { seasonOf } from '@/shared/modules/construction/core/lib/season-of'
 
@@ -50,42 +59,62 @@ interface HomeKitProps {
   ghosted: boolean
   thermal: boolean
   onAnchorTap: (anchor: HomeAnchorId) => void
+  // Drawn on the house's lift, so it rises with the house, but outside the house group the ghost and the thermal paint touch.
+  children?: ReactNode
 }
 
 const NO_PARTS: readonly ResolvedPart[] = []
 
 // The whole home, drawn once from the profile and the resolved roof: every trade's assembly kit sits at one of its anchors.
-export function HomeKit({ targets, inputs, burstKey, ghosted, thermal, onAnchorTap }: HomeKitProps) {
+export function HomeKit({ targets, inputs, burstKey, ghosted, thermal, onAnchorTap, children }: HomeKitProps) {
+  const lift = useRef<Group>(null)
   const house = useRef<Group>(null)
+  const ground = useRef<Group>(null)
+  const groundLevel = useRef<Group>(null)
   const ghost = useRef(1)
+  const levels = useRef<Record<HomeFade, number>>({ ...HOME_FADES_SHOWN })
   const burst = useSceneBurst(burstKey)
+  const { weather, climate, property } = inputs
 
-  useEased(ghosted ? HOME_GHOST_OPACITY : 1, (value) => {
-    ghost.current = value
+  const fadeHome = useCallback(() => {
     if (house.current) {
-      applyGhost(house.current, value)
+      applyGhost(house.current, ghost.current, levels.current)
     }
+    if (groundLevel.current) {
+      applyGhost(groundLevel.current, ghost.current, levels.current)
+    }
+  }, [])
+
+  useEased([ghosted ? HOME_GHOST_OPACITY : 1, homeFloorY(property.foundationType)], ([opacity, floorY]) => {
+    ghost.current = opacity
+    if (lift.current && ground.current) {
+      applyHomeFloor(lift.current, ground.current, floorY)
+    }
+    const share = normalizeOnScale(floorY, { min: HOME_FLOOR_Y.slab, max: HOME_FLOOR_Y.raised })
+    levels.current.raised = share
+    levels.current.slab = 1 - share
+    fadeHome()
   })
-  // A part that mounts while the home is a ghost (a model finishing its load, a new covering) joins the ghost on its first frame.
-  const wakeGhost = useSceneScan(house, (node) => {
-    if (ghost.current < 1) {
-      applyGhost(node, ghost.current)
+  // A part that mounts under a fade (a model finishing its load, a new covering, a condenser while zoomed) takes it on its
+  // first frame. One foundation is always faded out, so this runs at rest too.
+  const scanHome = () => {
+    if (homeFadeNeeded(ghost.current, levels.current)) {
+      fadeHome()
     }
     return false
-  })
-  // The thermal camera swaps materials in and out under the ghost: whichever it hands the meshes takes the ghost's current
-  // fade at once, including originals put back after the fade has moved on without them.
+  }
+  const wakeGhost = useSceneScan(house, scanHome)
+  useSceneScan(groundLevel, scanHome)
+  // The thermal camera swaps materials in and out under the fades: whichever it hands the meshes takes the current fade at
+  // once, including originals put back after the fade has moved on without them.
   useEffect(() => {
-    if (house.current) {
-      applyGhost(house.current, ghost.current)
-    }
-  }, [thermal])
+    fadeHome()
+  }, [thermal, fadeHome])
 
   const roof = targets.assemblies[HOME_PRIMARY_ASSEMBLY]
   const parts = roof?.parts ?? NO_PARTS
   const form = roof?.form ?? null
   const lowSlope = form === 'low-slope'
-  const { weather, climate, property } = inputs
   const sky = WEATHER_SKIES[weather]
   const setpoint = CLIMATE_PRESETS[climate][weather === 'rain' ? RAIN_PRESET_WEATHER : weather].setpoint
   const leaking = targets.leak.reachesInside > 0
@@ -94,6 +123,9 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, thermal, onAnchorT
   const season = seasonOf(weather)
   const heat = targets.heat
   const heatLanes = useMemo(() => heat !== null && season !== null ? homeHeatLanes(roofForm, heat, season) : [], [roofForm, heat, season])
+  const side = indoorSide(weather, property.hvacComponents)
+  // The condenser cools; on a winter night the furnace or the unit's heater carries the load instead.
+  const coolingLoad = side === 'cooling' ? targets.equipmentLoad : 0
 
   return (
     <>
@@ -101,33 +133,11 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, thermal, onAnchorT
       <group userData={thermalTag('exterior')}>
         <Yard ground={sky.ground} />
       </group>
-      {/* Outside air is the thermal camera's reading for any part of the house no group below names otherwise. */}
-      <group ref={house} userData={thermalTag('exterior')}>
-        <Foundation foundationType={property.foundationType} />
-        <HouseShell foundationType={property.foundationType} windowsType={property.windowsType} windowGlow={sky.windowGlow} />
-        <Rooms roomLight={sky.roomLight} />
-        <HouseRoof form={form} parts={parts} tappable={!ghosted} onTap={() => onAnchorTap('roof')} />
-        <HomeEquipment
-          hvacType={property.hvacType}
-          hvacComponents={property.hvacComponents}
-          lowSlope={lowSlope}
-          weather={weather}
-          load={targets.equipmentLoad}
-          meterSpeed={targets.meterSpeed}
-          setpoint={setpoint}
-          burst={burst}
-        />
-        <Residents residents={targets.residents} act={act} burst={burst} thermal={thermal} />
-        <group userData={thermalTag('interior')}>
-          <ComfortProps fanning={season === 'summer' && targets.comfort === 'strained'} burst={burst} />
-        </group>
-        {leaking && (
-          <group userData={thermalTag('interior')}>
-            <CeilingLeak
-              reachesInside={targets.leak.reachesInside}
-              topY={WALL_TOP_Y + laidInsulationDepth(partState(parts, 'attic-insulation').material, lowSlope)}
-              burst={burst}
-            />
+      {/* On the ground whatever the foundation, ghosted with the house. */}
+      <group ref={groundLevel}>
+        {hasOutdoorUnit(property.hvacType, property.hvacComponents) && (
+          <group userData={thermalTag(side ?? 'interior')}>
+            <CondenserUnit load={coolingLoad} burst={burst} />
           </group>
         )}
       </group>
@@ -138,7 +148,46 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, thermal, onAnchorT
           <HomeRain running={burst.running} gutters={partState(parts, 'gutter').material !== null} lowSlope={lowSlope} />
         </group>
       )}
-      <HomeAnchorsLayer form={form} />
+      {/* Untagged, so the thermal paint reaches only the house group in it, never the kit, the arrows or the anchors. */}
+      <group ref={lift}>
+        {/* Outside air is the thermal camera's reading for any part of the house no group below names otherwise. */}
+        <group ref={house} userData={thermalTag('exterior')}>
+          <Foundation ground={ground} />
+          <HouseShell windowsType={property.windowsType} windowGlow={sky.windowGlow} />
+          <Rooms roomLight={sky.roomLight} />
+          <HouseRoof form={form} parts={parts} tappable={!ghosted} onTap={() => onAnchorTap('roof')} />
+          <HomeEquipment
+            hvacType={property.hvacType}
+            hvacComponents={property.hvacComponents}
+            lowSlope={lowSlope}
+            weather={weather}
+            load={targets.equipmentLoad}
+            meterSpeed={targets.meterSpeed}
+            setpoint={setpoint}
+            burst={burst}
+          />
+          <Residents residents={targets.residents} act={act} burst={burst} thermal={thermal} />
+          <group userData={thermalTag('interior')}>
+            <ComfortProps fanning={season === 'summer' && targets.comfort === 'strained'} burst={burst} />
+          </group>
+          {leaking && (
+            <group userData={thermalTag('interior')}>
+              <CeilingLeak
+                reachesInside={targets.leak.reachesInside}
+                topY={WALL_TOP_Y + laidInsulationDepth(partState(parts, 'attic-insulation').material, lowSlope)}
+                burst={burst}
+              />
+            </group>
+          )}
+        </group>
+        <HomeAnchorsLayer form={form} />
+        {/* While zoomed the assembly kit pins the readings in its section instead, under the same pin ids. */}
+        {thermal && !ghosted && targets.heat !== null && <ReadingLabels form={form} />}
+        {/* Unmounted rather than dimmed whenever they leave, so a hidden arrow never keeps the canvas drawing. Outside the
+            house group, so neither the ghost nor the thermal paint touches them. */}
+        {thermal && !ghosted && weather !== 'rain' && heat !== null && <HeatArrows lanes={heatLanes} size={HEAT_ARROW_LOOK.size.home} />}
+        {children}
+      </group>
       {thermal && (
         <HomeThermalPaint
           temperatures={homePaintTemperatures({ readings: targets.heat?.readings ?? null, equipmentLoad: targets.equipmentLoad, weather, climate })}
@@ -146,11 +195,6 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, thermal, onAnchorT
           onRepaint={wakeGhost}
         />
       )}
-      {/* While zoomed the assembly kit pins the readings in its section instead, under the same pin ids. */}
-      {thermal && !ghosted && targets.heat !== null && <ReadingLabels form={form} />}
-      {/* Unmounted rather than dimmed whenever they leave, so a hidden arrow never keeps the canvas drawing. Outside the
-          house group, so neither the ghost nor the thermal paint touches them. */}
-      {thermal && !ghosted && weather !== 'rain' && heat !== null && <HeatArrows lanes={heatLanes} size={HEAT_ARROW_LOOK.size.home} />}
     </>
   )
 }

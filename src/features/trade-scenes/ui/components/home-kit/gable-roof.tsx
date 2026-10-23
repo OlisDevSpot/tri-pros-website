@@ -6,8 +6,9 @@ import { useMemo } from 'react'
 import { ExtrudeGeometry, Shape } from 'three'
 
 import { ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
-import { COVERING_BASE, DOWNSPOUTS, HOUSE, RAFTER_ORIGIN_Y, RIDGE_Y, ROOF_HALF_LENGTH, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
+import { COVERING_BASE, GUTTER_Y, HOUSE, RAFTER_ORIGIN_Y, RIDGE_Y, ROOF_HALF_LENGTH, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { COVERING_COLORS, HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
+import { downspoutBoxes } from '@/features/trade-scenes/lib/downspout-boxes'
 import { facesSummerSun } from '@/features/trade-scenes/lib/faces-summer-sun'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
@@ -24,9 +25,8 @@ interface GableRoofProps {
 }
 
 const { halfLength: L, halfDepth: D, wallThickness: T, pitch } = HOUSE
-const EAVE_Y = RAFTER_ORIGIN_Y - HOUSE.eaveOverhang * Math.tan(pitch)
-const GUTTER = { size: ROOF_TRIM.gutter.size, out: D + HOUSE.eaveOverhang + ROOF_TRIM.gutter.outset, y: EAVE_Y - ROOF_TRIM.gutter.drop }
-const DOWNSPOUT = DOWNSPOUTS.pitched.size
+const GUTTER = { size: ROOF_TRIM.gutter.size, out: D + HOUSE.eaveOverhang + ROOF_TRIM.gutter.outset, y: GUTTER_Y }
+const DOWNSPOUT_BOXES = downspoutBoxes('pitched')
 // The gable triangles carry on the stucco of the end walls below them, so they warm with them in the sun.
 const LEFT_GABLE_ZONE = facesSummerSun(-1, 0) ? 'sunlit' : 'exterior'
 const RIGHT_GABLE_ZONE = facesSummerSun(1, 0) ? 'sunlit' : 'exterior'
@@ -61,7 +61,7 @@ export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeV
     : [
         { size: [ROOF_HALF_LENGTH * 2, GUTTER.size, GUTTER.size] as const, position: [0, GUTTER.y, -GUTTER.out] as const },
         { size: [ROOF_HALF_LENGTH - HOUSE.cutX, GUTTER.size, GUTTER.size] as const, position: [(ROOF_HALF_LENGTH + HOUSE.cutX) / 2, GUTTER.y, GUTTER.out] as const },
-        ...DOWNSPOUTS.pitched.at.map(([x, z]) => ({ size: [DOWNSPOUT, GUTTER.y, DOWNSPOUT] as const, position: [x, GUTTER.y / 2, z] as const })),
+        ...DOWNSPOUT_BOXES,
       ], [gutter.material])
 
   return (

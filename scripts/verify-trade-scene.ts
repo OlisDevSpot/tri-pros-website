@@ -2,7 +2,7 @@ import type { RemodelRoiFormValues } from '@/features/calculators/remodel-roi-ca
 import type { AssemblyKit } from '@/features/trade-scenes/constants/assembly-kits'
 import type { HomeRoofForm } from '@/features/trade-scenes/constants/home-anchors'
 import type { HomePaintKey } from '@/features/trade-scenes/constants/home-thermal-zones'
-import type { ArrowLane, HomeReadings, HomeShell, RoofHeatLane, SceneResolveInputs, SceneSavings, TradeSceneInputs, Vec3 } from '@/features/trade-scenes/types'
+import type { ArrowLane, BoxSpec, HomeReadings, HomeShell, RoofHeatLane, SceneResolveInputs, SceneSavings, TradeSceneInputs, Vec3 } from '@/features/trade-scenes/types'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { BillCutAddOnId } from '@/shared/modules/construction/core/constants/bill-cut-add-ons'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
@@ -20,8 +20,9 @@ import { ASSEMBLY_SCREENS } from '@/features/trade-scenes/constants/assembly-scr
 import { INFER_EXISTING_CONDITIONS } from '@/features/trade-scenes/constants/existing-conditions'
 import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-look'
 import { HOME_ROOF_FORMS, READING_ANCHORS, READING_IDS } from '@/features/trade-scenes/constants/home-anchors'
+import { FOUNDATION, FRONT_STEPS } from '@/features/trade-scenes/constants/home-details'
 import { HOME_FADE_TAGS, HOME_FADES_SHOWN } from '@/features/trade-scenes/constants/home-fades'
-import { HOUSE } from '@/features/trade-scenes/constants/home-geometry'
+import { FLOOR_FRAMING, FRONT_DOOR, HOME_FLOOR_Y, HOUSE, PIERS, YARD } from '@/features/trade-scenes/constants/home-geometry'
 import { HEAT_ARROW_SCALE, HEAT_FLOW_STOPPED, METER_LEVEL, STARTING_HOME_HEAT } from '@/features/trade-scenes/constants/home-heat-figures'
 import { HOME_ROOF_HEAT_LANES, HOME_WALL_HEAT_LANES } from '@/features/trade-scenes/constants/home-heat-lanes'
 import * as HOME_SCENE_COPY from '@/features/trade-scenes/constants/home-scene-copy'
@@ -35,15 +36,18 @@ import { HOME_VIEWS, SCENE_WEATHERS } from '@/features/trade-scenes/constants/sc
 import { arrowStations } from '@/features/trade-scenes/lib/arrow-stations'
 import { castResidents } from '@/features/trade-scenes/lib/cast-residents'
 import { comfortFromReadings } from '@/features/trade-scenes/lib/comfort-from-readings'
+import { downspoutBoxes } from '@/features/trade-scenes/lib/downspout-boxes'
 import { bounceArrowLane, heatArrowLane } from '@/features/trade-scenes/lib/heat-arrow-lane'
 import { heatLaneFlows } from '@/features/trade-scenes/lib/heat-lane-flows'
 import { homeFadeNeeded } from '@/features/trade-scenes/lib/home-fade-needed'
+import { homeFloorY } from '@/features/trade-scenes/lib/home-floor-y'
 import { homeHeat } from '@/features/trade-scenes/lib/home-heat'
 import { homeHeatLanes } from '@/features/trade-scenes/lib/home-heat-lanes'
 import { homePaintTemperatures } from '@/features/trade-scenes/lib/home-paint-temperatures'
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { kitBarrierBounceEnd, kitHeatLanes, kitHeatSpans } from '@/features/trade-scenes/lib/kit-heat-lanes'
 import { offsetBy, roofAxes } from '@/features/trade-scenes/lib/kit-line-spans'
+import { liftedFraming } from '@/features/trade-scenes/lib/lifted-framing'
 import { resolveScene } from '@/features/trade-scenes/lib/resolve-scene'
 import { rainRibbonPath } from '@/features/trade-scenes/lib/ribbon-paths'
 import { savingsFigures } from '@/features/trade-scenes/lib/savings-figures'
@@ -52,6 +56,7 @@ import { scopePreviewPatch } from '@/features/trade-scenes/lib/scope-preview-pat
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { createKitPartPaint, paintKitPart, restoreKitPart } from '@/features/trade-scenes/ui/components/assembly-kits/lib/kit-part-paint'
 import { applyGhost } from '@/features/trade-scenes/ui/lib/apply-ghost'
+import { applyHomeFloor } from '@/features/trade-scenes/ui/lib/apply-home-floor'
 import { createThermalPaintSet, paintThermal, restoreThermalPaint } from '@/features/trade-scenes/ui/lib/thermal-paint-set'
 import { watchSubtree } from '@/features/trade-scenes/ui/lib/watch-subtree'
 import { yearBuiltRanges } from '@/shared/constants/enums/customers'
@@ -1038,6 +1043,32 @@ applyGhost(root, 1, { ...HOME_FADES_SHOWN, complete: 0.4 })
 near(front.material.opacity, 0.4, 1e-9, 'fade survives a repaint')
 assert.equal(back.material.opacity, 1, 'the back wall\'s paint stays solid')
 restoreThermalPaint(fadedPaint)
+
+assert.equal(homeFloorY(null), HOME_FLOOR_Y.slab, 'an unknown foundation draws as slab')
+assert.equal(homeFloorY('slab'), 0.15, 'a slab floor sits just above grade')
+assert.equal(homeFloorY('raised'), 0.75, 'a raised floor sits up over its crawl space')
+assert.ok(HOME_FLOOR_Y.raised - HOUSE.floorThickness - FOUNDATION.joistDepth >= 0.4572, 'at least 18 in under the joists')
+assert.ok(HOME_FLOOR_Y.raised / FRONT_STEPS.risers <= 0.196, 'no riser taller than 7 3/4 in')
+const lifted = liftedFraming({ position: [1, 2, 3], target: [4, 5, 6], fov: 35 }, 0.3)
+assert.deepEqual(lifted, { position: [1, 2.3, 3], target: [4, 5.3, 6], fov: 35 }, 'the zoom rises with the house')
+const lift = new Group()
+const liftedHouse = new Group()
+const ground = new Group()
+lift.add(liftedHouse)
+liftedHouse.add(ground)
+applyHomeFloor(lift, ground, HOME_FLOOR_Y.raised)
+near(lift.position.y + ground.position.y, 0, 1e-9, 'the ground frame stays on the ground')
+near(lift.position.y + ground.position.y + ground.scale.y * (HOUSE.floorY - HOUSE.floorThickness), HOME_FLOOR_Y.raised - HOUSE.floorThickness, 1e-9, 'and reaches the floor\'s underside')
+assert.ok(Math.abs(FRONT_DOOR.along - YARD.walk.position[0]) <= (YARD.walk.size[0] - FRONT_DOOR.width) / 2, 'the door opens onto the walk')
+const raisedLift = HOME_FLOOR_Y.raised - HOUSE.floorY
+const bottomOf = (boxes: readonly BoxSpec[]) => Math.min(...boxes.map(b => b.position[1] - b.size[1] / 2))
+const topOf = (boxes: readonly BoxSpec[]) => Math.max(...boxes.map(b => b.position[1] + b.size[1] / 2))
+for (const form of HOME_ROOF_FORMS) {
+  assert.ok(bottomOf(downspoutBoxes(form)) + raisedLift <= 1e-9, 'the downspouts reach the ground on a raised floor')
+}
+const girders = FLOOR_FRAMING.filter(b => b.size[0] > b.size[2])
+near(topOf(PIERS), bottomOf(girders), 1e-9, 'the piers meet the girders')
+near(bottomOf(PIERS) + raisedLift, 0, 1e-9, 'and stand on the ground on a raised floor')
 
 const kitPart = new Group()
 const kitMesh = new Mesh(new BoxGeometry(), new MeshStandardMaterial())

@@ -1,14 +1,17 @@
-import type { HouseWall, RoomSpan } from '@/features/trade-scenes/types'
+import type { BoxSpec, HouseWall, RoomSpan, WallOpening } from '@/features/trade-scenes/types'
 import type { CameraFraming } from '@/shared/components/scene/types'
 
+import { FOUNDATION, ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
 import { SKY_RIG } from '@/features/trade-scenes/constants/weather-skies'
+import { framingGrid } from '@/features/trade-scenes/lib/home-roof-layout'
 
 // Metres. A one-story SoCal ranch, 12 × 8 m, centred on the origin: the ridge runs along x and the open front faces +z,
 // toward the camera.
 export const HOUSE = {
   halfLength: 6,
   halfDepth: 4,
-  // One floor height for slab and raised alike, so every anchor stays put when the foundation changes.
+  // Trap: the height the house is drawn at, not where its floor stands. That is `homeFloorY`, by foundation; the lift group
+  // carries the difference, so every anchor keeps its place on the house.
   floorY: 0.45,
   wallHeight: 2.5,
   wallThickness: 0.16,
@@ -37,14 +40,17 @@ export const HOUSE = {
 } as const
 
 export const WALL_TOP_Y = HOUSE.floorY + HOUSE.wallHeight
-// How much slab edge shows under the stucco on a house on grade.
-export const SLAB_EDGE = 0.15
+
+// Metres above grade. A slab floor sits just above the lawn; a raised one clears the 18 in under the joists California's
+// residential code asks for, plus the framing. Working numbers, tuned at the owner's review.
+export const HOME_FLOOR_Y = { slab: 0.15, raised: 0.75 } as const
 export const RAFTER_ORIGIN_Y = WALL_TOP_Y + HOUSE.heel
 export const RIDGE_RISE = HOUSE.halfDepth * Math.tan(HOUSE.pitch)
 export const RIDGE_Y = RAFTER_ORIGIN_Y + RIDGE_RISE
 export const SLOPE_LENGTH = HOUSE.halfDepth / Math.cos(HOUSE.pitch)
 export const EAVE_RUN = HOUSE.eaveOverhang / Math.cos(HOUSE.pitch)
 export const COVERING_BASE = HOUSE.deckThickness + HOUSE.underlaymentThickness
+export const GUTTER_Y = RAFTER_ORIGIN_Y - HOUSE.eaveOverhang * Math.tan(HOUSE.pitch) - ROOF_TRIM.gutter.drop
 export const ROOF_HALF_LENGTH = HOUSE.halfLength + HOUSE.rakeOverhang
 
 export const LOW_SLOPE = {
@@ -79,6 +85,9 @@ export const ROOMS = {
   living: { from: PARTITIONS_X[0], to: PARTITIONS_X[1], paint: '#f0e4d0', floor: '#c39a6e' },
   kitchen: { from: PARTITIONS_X[1], to: INNER, paint: '#f2ebdd', floor: '#ddd3c1' },
 } as const satisfies Record<string, RoomSpan>
+
+// In the front wall, at the head of the walk.
+export const FRONT_DOOR: WallOpening = { along: -0.6, width: 0.95, sill: 0, head: 2.1 }
 
 // Doorways sit toward the back so the cut front of each partition reads as a clean wall end.
 export const PARTITION_DOOR = { along: -1.1, width: 0.9, sill: 0, head: 2.05 } as const
@@ -162,6 +171,30 @@ export const DOWNSPOUTS = {
 
 export const CRAWL_VENTS_X = [-4.5, -1.5, 1.5, 4.5] as const
 export const CRAWL_VENTS_Z = [-2, 1.5] as const
+
+const UNDER_FLOOR = HOUSE.floorY - HOUSE.floorThickness
+const { joistDepth: JOIST_DEPTH, girderDepth: GIRDER_DEPTH } = FOUNDATION
+
+// Hung at fixed depths under the floor, so they ride with it on either foundation.
+export const FLOOR_FRAMING: readonly BoxSpec[] = [
+  ...framingGrid(-HOUSE.halfLength + HOUSE.wallThickness + FOUNDATION.joistInset, HOUSE.halfLength - HOUSE.wallThickness - FOUNDATION.joistInset, HOUSE.framingSpacing).map(x => ({
+    size: [HOUSE.joistWidth, JOIST_DEPTH, HOUSE.halfDepth * 2 - HOUSE.wallThickness],
+    position: [x, UNDER_FLOOR - JOIST_DEPTH / 2, HOUSE.wallThickness / 2],
+  }) as BoxSpec),
+  ...FOUNDATION.girdersZ.map(z => ({
+    size: [HOUSE.halfLength * 2 - HOUSE.wallThickness * 2, GIRDER_DEPTH, FOUNDATION.girderWidth],
+    position: [0, UNDER_FLOOR - JOIST_DEPTH - GIRDER_DEPTH / 2, z],
+  }) as BoxSpec),
+]
+
+// Each pier hangs from its girder, sized for the raised floor, so it meets the girder at every height and stands on grade
+// once the house is up. Scaled with the ground instead, it would stop short of the girders.
+const GIRDER_BOTTOM = UNDER_FLOOR - JOIST_DEPTH - GIRDER_DEPTH
+const PIER_HEIGHT = HOME_FLOOR_Y.raised - HOUSE.floorThickness - JOIST_DEPTH - GIRDER_DEPTH
+export const PIERS: readonly BoxSpec[] = FOUNDATION.girdersZ.flatMap(z => FOUNDATION.piersX.map(x => ({
+  size: [FOUNDATION.pierWidth, PIER_HEIGHT, FOUNDATION.pierWidth],
+  position: [x, GIRDER_BOTTOM - PIER_HEIGHT / 2, z],
+}) as BoxSpec))
 
 // The opening view: the whole house, its side yard and the open front, from the front-left where the meter and the condenser
 // sit. The camera rig keeps a 4:3 width on any canvas, so a tall canvas only gains sky and lawn unless its view is its own:

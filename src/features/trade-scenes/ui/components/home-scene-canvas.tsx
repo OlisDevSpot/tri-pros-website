@@ -8,13 +8,15 @@ import { useShallow } from 'zustand/react/shallow'
 
 import { ASSEMBLY_KITS } from '@/features/trade-scenes/constants/assembly-kits'
 import { HOME_ANCHORS, READING_CALLOUTS } from '@/features/trade-scenes/constants/home-anchors'
-import { HOME_CAMERA_FAR } from '@/features/trade-scenes/constants/home-geometry'
+import { HOME_CAMERA_FAR, HOUSE } from '@/features/trade-scenes/constants/home-geometry'
 import { ANCHOR_PIN_LABELS, READING_COPY, SCENE_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_PRIMARY_ASSEMBLY } from '@/features/trade-scenes/constants/scene-controls'
 import { useSceneTargets } from '@/features/trade-scenes/hooks/use-scene-targets'
 import { anchorFromPinId } from '@/features/trade-scenes/lib/anchor-pin-id'
 import { assemblyAtAnchor } from '@/features/trade-scenes/lib/assembly-at-anchor'
+import { homeFloorY } from '@/features/trade-scenes/lib/home-floor-y'
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
+import { liftedFraming } from '@/features/trade-scenes/lib/lifted-framing'
 import { readingFromPinId } from '@/features/trade-scenes/lib/reading-pin-id'
 import { sceneBurstKey } from '@/features/trade-scenes/lib/scene-burst-key'
 import { AnchorPin } from '@/features/trade-scenes/ui/components/anchor-pin'
@@ -53,9 +55,10 @@ export function HomeSceneCanvas() {
 
   const kit = zoom !== null ? ASSEMBLY_KITS[zoom] : undefined
   const form = homeRoofForm(targets.assemblies[HOME_PRIMARY_ASSEMBLY]?.form)
-  // The glide aims where the pin sits, so a flat roof's zoom lands on the membrane, not on a gable that is not there.
+  // The glide aims where the pin sits, so a flat roof's zoom lands on the membrane, not on a gable that is not there, and
+  // at the height the foundation lifts the house to.
   const anchors = HOME_ANCHORS[form]
-  const zoomFraming = kit ? anchors[kit.anchor].framing : null
+  const zoomFraming = kit ? liftedFraming(anchors[kit.anchor].framing, homeFloorY(inputs.property.foundationType) - HOUSE.floorY) : null
   const kitTargets = zoom !== null ? targets.assemblies[zoom] : undefined
   const kitParts = kitTargets?.parts ?? []
   const partFocus = kit?.partFocus && kitTargets
@@ -97,9 +100,11 @@ export function HomeSceneCanvas() {
         overlay={thermal && <ThermalLegend />}
       >
         <HomeCameraRig zoomFraming={zoomFraming} partFocus={partFocus} />
-        <HomeKit targets={targets} inputs={inputs} burstKey={burstKey} ghosted={zoom !== null} thermal={thermal} onAnchorTap={zoomInto} />
-        {/* Outside the home's groups, so the home's ghost and thermal paint leave the kit alone. */}
-        <AssemblyKitHost zoom={zoom} targets={targets} form={form} burstKey={burstKey} />
+        <HomeKit targets={targets} inputs={inputs} burstKey={burstKey} ghosted={zoom !== null} thermal={thermal} onAnchorTap={zoomInto}>
+          {/* It rides the house's lift, so it sits on its anchor at either floor height, but outside the ghosted, painted
+              house group, so the home's ghost and thermal paint leave it alone. */}
+          <AssemblyKitHost zoom={zoom} targets={targets} form={form} burstKey={burstKey} />
+        </HomeKit>
         <ScenePinsProjector />
       </SceneShell>
 
