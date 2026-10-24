@@ -1,4 +1,5 @@
-import type { HomeRoofForm, SectionReadingId } from '@/features/trade-scenes/constants/home-anchors'
+import type { SectionReadingId } from '@/features/trade-scenes/constants/home-anchors'
+import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 import type { ResolvedPart } from '@/shared/modules/construction/core/types'
 
 import { KIT_READING_SPOTS } from '@/features/trade-scenes/constants/roof-attic-flows'
@@ -46,7 +47,7 @@ export function slopeEndFor(offset: number): number {
 export const PITCHED_RIDGE_TOP = frontSlopePoint(slopeEndFor(PITCHED_COVERING_BASE), PITCHED_COVERING_BASE)[1]
 
 // The gutter hangs on the fascia just under the drip edge: [x, y] of its centre in the kit.
-export function gutterCentre(form: HomeRoofForm): readonly [number, number] {
+export function gutterCentre(form: RoofForm): readonly [number, number] {
   if (form === 'low-slope') {
     const front = -LOW_SLOPE_KIT.halfSpan - LOW_SLOPE_KIT.overhang - LOW_SLOPE_KIT.fascia
     return [front - KIT_GUTTER.width / 2, LOW_SLOPE_KIT.joistDepth - KIT_GUTTER.height / 2]
@@ -56,7 +57,7 @@ export function gutterCentre(form: HomeRoofForm): readonly [number, number] {
   return [eaveX - PITCHED_KIT.fascia.thickness - KIT_GUTTER.width / 2, eaveTop - KIT_GUTTER.height / 2 - 0.03]
 }
 
-function insulationPin(form: HomeRoofForm, material: string | null): KitPoint {
+function insulationPin(form: RoofForm, material: string | null): KitPoint {
   const laid = KIT_INSULATION_DEPTH[material ?? ''] ?? 0
   const depth = form === 'low-slope' ? Math.min(laid, LOW_SLOPE_KIT.joistDepth - 0.01) : laid
   const [x, , z] = (form === 'low-slope' ? LOW_SLOPE_PIN_POINTS : PITCHED_PIN_POINTS)['attic-insulation']
@@ -64,7 +65,7 @@ function insulationPin(form: HomeRoofForm, material: string | null): KitPoint {
 }
 
 // Where a part's numbered pin sits at rest, in the kit's frame; the pin rides with the part as it peels.
-export function roofAtticPinPoint(form: HomeRoofForm, part: Pick<ResolvedPart, 'id' | 'material'>): KitPoint | null {
+export function roofAtticPinPoint(form: RoofForm, part: Pick<ResolvedPart, 'id' | 'material'>): KitPoint | null {
   if (part.id === 'attic-insulation') {
     return insulationPin(form, part.material)
   }
@@ -93,7 +94,7 @@ export function roofAtticPinPoint(form: HomeRoofForm, part: Pick<ResolvedPart, '
 
 // A kit point as an offset from the home's roof anchor, in the world's axes: the kit stands with its focus on the anchor,
 // turned about y to face the home's front.
-export function kitToAnchorOffset(form: HomeRoofForm, point: readonly [number, number, number]): KitPoint {
+export function kitToAnchorOffset(form: RoofForm, point: readonly [number, number, number]): KitPoint {
   const [fx, fy, fz] = KIT_FOCUS[form]
   const [dx, dy, dz] = [point[0] - fx, point[1] - fy, point[2] - fz]
   const cos = Math.cos(KIT_ROTATION_Y)
@@ -116,7 +117,7 @@ export function roofAtticPartFocus(form: string | null, part: Pick<ResolvedPart,
 export const LOW_SLOPE_PARAPET_TOP = LOW_SLOPE_ROOF_TOP + LOW_SLOPE_KIT.parapet.height
 
 // Where one of the section's readings is pinned at rest; a reading with a rider is drawn inside that part, so it rides the peel.
-export function roofAtticReadingPoint(form: HomeRoofForm, reading: SectionReadingId): KitPoint {
+export function roofAtticReadingPoint(form: RoofForm, reading: SectionReadingId): KitPoint {
   const spot: ReadingSpot = KIT_READING_SPOTS[form][reading]
   if ('slopeAlong' in spot) {
     return frontSlopePoint(spot.slopeAlong, PITCHED_COVERING_BASE + spot.over, spot.z)
@@ -124,6 +125,6 @@ export function roofAtticReadingPoint(form: HomeRoofForm, reading: SectionReadin
   return [...spot.point]
 }
 
-export function roofAtticReadingRider(form: HomeRoofForm, reading: SectionReadingId): string | null {
+export function roofAtticReadingRider(form: RoofForm, reading: SectionReadingId): string | null {
   return KIT_READING_SPOTS[form][reading].rider
 }

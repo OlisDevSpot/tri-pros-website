@@ -1,5 +1,5 @@
-import type { HomeRoofForm } from '@/features/trade-scenes/constants/home-anchors'
 import type { ArrowLane, HomeHeat, HomeView, HouseWall, Vec3 } from '@/features/trade-scenes/types'
+import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 import type { Season } from '@/shared/modules/construction/core/types'
 
 import { FRONT_WALL, HOUSE, HOUSE_WALLS } from '@/features/trade-scenes/constants/home-geometry'
@@ -42,7 +42,7 @@ export function coveringStandoff(covering: string | null): number {
 // Every lane the whole home draws for this heat. Summer heat comes in from the sky and the sun-struck walls; winter heat
 // leaves the rooms the same way out, and with no sun there is nothing to bounce. The Complete house shows only the outside
 // legs, up to the faces they strike; the covering decides how far off the roof they stop.
-export function homeHeatLanes(form: HomeRoofForm, heat: HomeHeat, season: Season, homeView: HomeView, covering: string | null): ArrowLane[] {
+export function homeHeatLanes(form: RoofForm, heat: HomeHeat, season: Season, homeView: HomeView, covering: string | null): ArrowLane[] {
   const flows = heatLaneFlows(heat)
   const summer = season === 'summer'
   const lanes: ArrowLane[] = []

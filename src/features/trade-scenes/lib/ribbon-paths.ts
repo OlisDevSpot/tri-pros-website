@@ -1,5 +1,5 @@
-import type { HomeRoofForm } from '@/features/trade-scenes/constants/home-anchors'
 import type { RibbonPoint } from '@/features/trade-scenes/types'
+import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 import type { ResolvedPart, WaterFlow } from '@/shared/modules/construction/core/types'
 
 import { KIT_DRIP, KIT_FLOW, KIT_ROT } from '@/features/trade-scenes/constants/roof-attic-flows'
@@ -48,7 +48,7 @@ const SHEDS = new Set(['surface', 'shed-water'])
 
 // The rain walks down from the sky through each part, thinning where a worn part soaks it up. A sound shedding part stops it:
 // from there it runs down that part's surface to the eave, over the drip edge and into the gutter (or off the roof without one).
-export function rainRibbonPath(form: HomeRoofForm, parts: readonly ResolvedPart[], water: WaterFlow, peel: number): RainRibbonPath | null {
+export function rainRibbonPath(form: RoofForm, parts: readonly ResolvedPart[], water: WaterFlow, peel: number): RainRibbonPath | null {
   const spans = lineSpans(form, parts, peel)
   const top = spans.at(-1)
   if (!top) {
@@ -80,7 +80,7 @@ export function rainRibbonPath(form: HomeRoofForm, parts: readonly ResolvedPart[
   return { path, drip: water.reachesInside > KIT_FLOW.stopped ? [ceiling.inner[0], ceiling.inner[1], KIT_DRIP.z] : null }
 }
 
-function sheetNormal(form: HomeRoofForm, over: number): readonly [number, number] {
+function sheetNormal(form: RoofForm, over: number): readonly [number, number] {
   if (form === 'low-slope') {
     return [0, over]
   }
@@ -89,7 +89,7 @@ function sheetNormal(form: HomeRoofForm, over: number): readonly [number, number
 
 // Down the shedding part's surface to the eave, then over the drip edge (when there is one) and into the gutter, landing in
 // its trough a little way in from the cut end so it reads as caught.
-function shedRun(path: RibbonPath, form: HomeRoofForm, parts: readonly ResolvedPart[], shedding: ResolvedPart, shed: number, peel: number): void {
+function shedRun(path: RibbonPath, form: RoofForm, parts: readonly ResolvedPart[], shedding: ResolvedPart, shed: number, peel: number): void {
   const has = (id: string) => parts.some(part => part.id === id && part.material !== null)
   const sheet = sheetNormal(form, KIT_FLOW.sheetOver)
   const height = faceHeights(form, shedding)?.[1] ?? 0
@@ -135,7 +135,7 @@ export interface RotSpot {
 
 // Where the rain crosses a soaked part, at the part's resting place (the patch rides with the part as it peels), set back from
 // the cut end onto the part itself.
-export function rotPatchSpot(form: HomeRoofForm, part: ResolvedPart): RotSpot | null {
+export function rotPatchSpot(form: RoofForm, part: ResolvedPart): RotSpot | null {
   const heights = faceHeights(form, part)
   if (!heights) {
     return null

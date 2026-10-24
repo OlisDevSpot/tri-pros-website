@@ -1,9 +1,9 @@
 'use client'
 
-import type { HomeRoofForm } from '@/features/trade-scenes/constants/home-anchors'
 import type { AssemblyTargets, HomeHeat } from '@/features/trade-scenes/types'
 import type { RibbonStyle } from '@/shared/components/scene/constants/ribbon-styles'
 import type { SceneBurst } from '@/shared/components/scene/types'
+import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 import type { Weather } from '@/shared/modules/construction/core/types'
 
 import { useMemo, useState } from 'react'
@@ -18,7 +18,7 @@ import { useEased } from '@/shared/components/scene/hooks/use-eased'
 import { seasonOf } from '@/shared/modules/construction/core/lib/season-of'
 
 interface RoofAtticFlowsProps {
-  form: HomeRoofForm
+  form: RoofForm
   targets: AssemblyTargets
   weather: Weather
   heat: HomeHeat | null

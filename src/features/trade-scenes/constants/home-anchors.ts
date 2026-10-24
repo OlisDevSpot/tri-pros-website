@@ -1,13 +1,10 @@
 import type { CameraFraming } from '@/shared/components/scene/types'
+import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 
 import { COVERING_BASE, HOUSE, LOW_SLOPE, LOW_SLOPE_ROOF_Y, RAFTER_ORIGIN_Y, RIDGE_Y, SLOPE_LENGTH, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 
 export const HOME_ANCHOR_IDS = ['roof', 'attic', 'exterior-wall', 'yard', 'under-floor'] as const
 export type HomeAnchorId = typeof HOME_ANCHOR_IDS[number]
-
-// The house draws a gable or a low-slope roof; the roof anchor moves with it, everything else stays put.
-export const HOME_ROOF_FORMS = ['pitched', 'low-slope'] as const
-export type HomeRoofForm = typeof HOME_ROOF_FORMS[number]
 
 export interface HomeAnchor {
   position: [number, number, number]
@@ -43,7 +40,7 @@ const SHARED_ANCHORS: Omit<Record<HomeAnchorId, HomeAnchor>, 'roof'> = {
 
 // One lookup for the pin, the zoom glide and the assembly kit's placement, so all three land on the same spot of the roof.
 // Pitched: mid-slope on the cut edge of the near slope, on the covering. Low-slope: the same point of the cut, on the membrane.
-export const HOME_ANCHORS: Record<HomeRoofForm, Record<HomeAnchorId, HomeAnchor>> = {
+export const HOME_ANCHORS: Record<RoofForm, Record<HomeAnchorId, HomeAnchor>> = {
   'pitched': {
     roof: roofAnchor([
       HOUSE.cutX,
@@ -101,7 +98,7 @@ export const READING_CALLOUTS: Record<ReadingId, ReadingCallout> = {
   'window': { offset: [-20, -36], narrowOffset: [20, 40] },
 }
 
-export const READING_ANCHORS: Record<HomeRoofForm, Record<ReadingId, [number, number, number]>> = {
+export const READING_ANCHORS: Record<RoofForm, Record<ReadingId, [number, number, number]>> = {
   'pitched': {
     'roof': [ROOF_READING_X, RIDGE_Y + COVERING_BASE / Math.cos(HOUSE.pitch), 0],
     'attic': SHARED_ANCHORS.attic.position,

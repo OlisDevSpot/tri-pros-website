@@ -1,5 +1,5 @@
-import type { HomeRoofForm } from '@/features/trade-scenes/constants/home-anchors'
 import type { BoxSpec } from '@/features/trade-scenes/types'
+import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 
 import { DOWNSPOUTS, GUTTER_Y, HOME_FLOOR_Y, HOUSE, LOW_SLOPE_DECK_Y } from '@/features/trade-scenes/constants/home-geometry'
 
@@ -14,7 +14,7 @@ function downspout(x: number, z: number, size: number, top: number): BoxSpec {
 }
 
 // A gable's downspouts drop from its gutters; a flat roof's from a scupper through the back parapet.
-export function downspoutBoxes(form: HomeRoofForm): BoxSpec[] {
+export function downspoutBoxes(form: RoofForm): BoxSpec[] {
   if (form === 'pitched') {
     const { size, at } = DOWNSPOUTS.pitched
     return at.map(([x, z]) => downspout(x, z, size, GUTTER_Y))

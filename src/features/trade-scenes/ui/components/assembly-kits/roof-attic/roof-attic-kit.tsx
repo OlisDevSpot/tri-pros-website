@@ -1,8 +1,9 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import type { HomeRoofForm, SectionReadingId } from '@/features/trade-scenes/constants/home-anchors'
+import type { SectionReadingId } from '@/features/trade-scenes/constants/home-anchors'
 import type { AssemblyKitProps, PartRendererProps } from '@/features/trade-scenes/types'
+import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 import type { ResolvedPart } from '@/shared/modules/construction/core/types'
 
 import { SECTION_READING_IDS } from '@/features/trade-scenes/constants/home-anchors'
@@ -61,7 +62,7 @@ function isDrawn(part: ResolvedPart): part is ResolvedPart & { material: string 
 // condition changes, which is how an installed part drops in on a change of view. The weather's flow runs through it, the
 // thermal camera paints it on the home's scale, and its readings are the home's.
 export function RoofAtticKit({ targets, peel, emphasizedPart, onEmphasize, weather, climate, thermalCamera, heat, pinReadings, ribbonStyle, burst }: AssemblyKitProps) {
-  const form: HomeRoofForm = homeRoofForm(targets.form)
+  const form: RoofForm = homeRoofForm(targets.form)
   const drawn = targets.parts.filter(isDrawn)
   // Emphasis on a part this home does not have would fade everything to nothing in particular.
   const emphasis = drawn.some(part => part.id === emphasizedPart) ? emphasizedPart : null

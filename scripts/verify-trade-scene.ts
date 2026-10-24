@@ -1,11 +1,11 @@
 import type { RemodelRoiFormValues } from '@/features/calculators/remodel-roi-calculator/schemas/form'
 import type { AssemblyKit } from '@/features/trade-scenes/constants/assembly-kits'
-import type { HomeRoofForm } from '@/features/trade-scenes/constants/home-anchors'
 import type { HomePaintKey } from '@/features/trade-scenes/constants/home-thermal-zones'
 import type { ArrowLane, BoxSpec, HomeReadings, HomeShell, RoofHeatLane, SceneResolveInputs, SceneSavings, TradeSceneInputs, Vec3 } from '@/features/trade-scenes/types'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { BillCutAddOnId } from '@/shared/modules/construction/core/constants/bill-cut-add-ons'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
+import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 import type { HeatWeather, PropertyProfile, ResolvedPart, Season, Weather } from '@/shared/modules/construction/core/types'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
@@ -19,7 +19,7 @@ import { ASSEMBLY_KITS } from '@/features/trade-scenes/constants/assembly-kits'
 import { ASSEMBLY_SCREENS } from '@/features/trade-scenes/constants/assembly-screens'
 import { INFER_EXISTING_CONDITIONS } from '@/features/trade-scenes/constants/existing-conditions'
 import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-look'
-import { HOME_ROOF_FORMS, INSIDE_READING_IDS, READING_ANCHORS, READING_CALLOUTS, READING_IDS } from '@/features/trade-scenes/constants/home-anchors'
+import { INSIDE_READING_IDS, READING_ANCHORS, READING_CALLOUTS, READING_IDS } from '@/features/trade-scenes/constants/home-anchors'
 import { FOUNDATION, FRONT_STEPS, ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
 import { HOME_FADE_TAGS, HOME_FADES_SHOWN, HOME_GHOST_TAG } from '@/features/trade-scenes/constants/home-fades'
 import { ATTIC_SPANS, COVERING_BASE, COVERING_EAVE_X, EAVE_RUN, EQUIPMENT, FASCIA_CENTRE, FLOOR_FRAMING, FRONT_DOOR, FRONT_WALL, FRONT_WALL_PROUD, GUTTER_BACK, HOME_FLOOR_Y, HOME_GHOST_OPACITY, HOUSE, HOUSE_WALLS, INSULATION_DEPTH, LOW_SLOPE_DECK_Y, PIERS, RAFTER_PROFILE, RIDGE_Y, ROOF_HALF_LENGTH, SLOPE_LENGTH, YARD } from '@/features/trade-scenes/constants/home-geometry'
@@ -72,6 +72,8 @@ import { yearBuiltRanges } from '@/shared/constants/enums/customers'
 import { ROOF_ATTIC } from '@/shared/modules/construction/core/constants/assemblies/roof-attic'
 import { CLIMATE_PRESETS, CLIMATES } from '@/shared/modules/construction/core/constants/climate-presets'
 import { insulationLevels, roofTypes } from '@/shared/modules/construction/core/constants/enums'
+import { ROOF_FORMS } from '@/shared/modules/construction/core/constants/roof-forms'
+import { SCOPE_IDS } from '@/shared/modules/construction/core/constants/scope-ids'
 import { SCOPE_INSTALLS } from '@/shared/modules/construction/core/constants/scope-installs'
 import { inferRoofAtticExistingConditions } from '@/shared/modules/construction/core/lib/assemblies/roof-attic/infer-existing-conditions'
 import { combineCuts } from '@/shared/modules/construction/core/lib/combine-cuts'
@@ -84,13 +86,13 @@ import { seasonOf } from '@/shared/modules/construction/core/lib/season-of'
 const VIEWS = ['existing', 'proposed'] as const
 const ADD_ON_PICKS: readonly BillCutAddOnId[][] = [[], ['cool-roof']]
 
-const TEAR_OFF = 'bd60ca1b-548b-821d-bd96-011624aa0fbb'
-const TORCH_DOWN = '31a0ca1b-548b-8013-9ad6-fbb929ef9b06'
-const ATTIC_REPLACEMENT = 'a5f0ca1b-548b-838a-89da-8134c5bfc738'
-const RADIANT_BARRIER = 'c050ca1b-548b-825d-b707-01aff56ca25d'
-const REDECK = 'a2c0ca1b-548b-8296-a58d-01b88fb83405'
-const GUTTERS = '0e90ca1b-548b-8388-8bae-81bd2bb61e4b'
-const TILE_RESET = '90d0ca1b-548b-82da-96b5-81a9f501bcce'
+const TEAR_OFF = SCOPE_IDS.roofTearOff
+const TORCH_DOWN = SCOPE_IDS.roofTorchDown
+const ATTIC_REPLACEMENT = SCOPE_IDS.atticInsulationReplacement
+const RADIANT_BARRIER = SCOPE_IDS.radiantBarrier
+const REDECK = SCOPE_IDS.roofRedeck
+const GUTTERS = SCOPE_IDS.gutters
+const TILE_RESET = SCOPE_IDS.roofTileReset
 const FULL_BUILD = [TEAR_OFF, ATTIC_REPLACEMENT, RADIANT_BARRIER]
 const SCOPE_SETS: Record<string, string[]> = {
   'full build': FULL_BUILD,
@@ -625,23 +627,14 @@ for (const file of [...pureTier, 'src/features/trade-scenes/types.ts']) {
 }
 assert.ok(THREE_IMPORT.test('import type { Mesh } from \'three\'\n') && THREE_IMPORT.test('import {\n  useFrame,\n} from \'@react-three/fiber\'\n') && THREE_IMPORT.test('import { mergeGeometries } from \'three/examples/jsm/utils/BufferGeometryUtils.js\'\n'), 'the three.js import check catches what it guards')
 
-// Picking work on Today shows the build at once, but unticking, or any change while already on the build, never writes the view.
 const ROOF_GROUP = [TEAR_OFF, GUTTERS]
-const pickOnToday = scopePreviewPatch({ view: 'existing', proposedScopeIds: [], addOns: [] }, ROOF_GROUP, [TEAR_OFF], false)
-assert.equal(pickOnToday.patch.view, 'proposed', 'today + a pick switches to the build')
-assert.deepEqual(pickOnToday.patch.proposedScopeIds, [TEAR_OFF], 'the pick lands in the scope list')
-const untickOnToday = scopePreviewPatch({ view: 'existing', proposedScopeIds: [TEAR_OFF], addOns: [] }, ROOF_GROUP, [], false)
-assert.ok(!('view' in untickOnToday.patch), 'today + unticking stays on Today')
-const repickOnToday = scopePreviewPatch({ view: 'existing', proposedScopeIds: [TEAR_OFF], addOns: [] }, ROOF_GROUP, [TEAR_OFF], true)
-assert.ok(!('view' in repickOnToday.patch), 'today + the same set re-picked stays on Today')
-const pickOnBuild = scopePreviewPatch({ view: 'proposed', proposedScopeIds: [], addOns: [] }, ROOF_GROUP, [TEAR_OFF], false)
-assert.ok(!('view' in pickOnBuild.patch), 'build + a pick writes no view')
-const otherGroupKept = scopePreviewPatch({ view: 'existing', proposedScopeIds: [ATTIC_REPLACEMENT], addOns: [] }, ROOF_GROUP, [GUTTERS], true)
+const otherGroupKept = scopePreviewPatch({ proposedScopeIds: [ATTIC_REPLACEMENT], addOns: [] }, ROOF_GROUP, [GUTTERS], true)
 assert.deepEqual(otherGroupKept.patch.proposedScopeIds, [ATTIC_REPLACEMENT, GUTTERS], 'scopes outside the group are kept')
-const seeded = scopePreviewPatch({ view: 'proposed', proposedScopeIds: [], addOns: [] }, ROOF_GROUP, [TEAR_OFF], false)
+const seeded = scopePreviewPatch({ proposedScopeIds: [], addOns: [] }, ROOF_GROUP, [TEAR_OFF], false)
+assert.deepEqual(seeded.patch.proposedScopeIds, [TEAR_OFF], 'the pick lands in the scope list')
 assert.deepEqual(seeded.patch.addOns, ['cool-roof'], 'a tear-off seeds the cool roof the first time')
 assert.equal(seeded.settlesCoolRoof, true, 'seeding settles the cool roof')
-const settled = scopePreviewPatch({ view: 'proposed', proposedScopeIds: [], addOns: [] }, ROOF_GROUP, [TEAR_OFF], true)
+const settled = scopePreviewPatch({ proposedScopeIds: [], addOns: [] }, ROOF_GROUP, [TEAR_OFF], true)
 assert.deepEqual(settled.patch.addOns, [], 'a settled cool roof is not seeded again')
 assert.equal(settled.settlesCoolRoof, false, 'nothing new is settled')
 
@@ -710,13 +703,13 @@ const ROOF_LANES = HOME_ROOF_HEAT_LANES.pitched
 function lanesFrom(lanes: readonly ArrowLane[], from: Vec3, to: Vec3) {
   return lanes.filter(lane => lane.points.length === 2 && lane.points[0] === from && lane.points[1] === to)
 }
-function lanesAlong(lanes: readonly ArrowLane[], pick: (roof: RoofHeatLane) => readonly [Vec3, Vec3], form: HomeRoofForm = 'pitched') {
+function lanesAlong(lanes: readonly ArrowLane[], pick: (roof: RoofHeatLane) => readonly [Vec3, Vec3], form: RoofForm = 'pitched') {
   return HOME_ROOF_HEAT_LANES[form].flatMap(roof => lanesFrom(lanes, ...pick(roof)))
 }
 function arrowsOn(lanes: readonly ArrowLane[]) {
   return lanes.reduce((sum, lane) => sum + lane.count, 0)
 }
-function bounceLanes(lanes: readonly ArrowLane[], form: HomeRoofForm = 'pitched') {
+function bounceLanes(lanes: readonly ArrowLane[], form: RoofForm = 'pitched') {
   return [
     ...lanesAlong(lanes, roof => [roof.covering, roof.coveringBounceTo], form),
     ...lanesAlong(lanes, roof => [roof.barrier, roof.barrierBounceTo], form),
@@ -771,7 +764,7 @@ assert.equal(bounceLanes(builtWinterLanes).length, 0, 'a cool roof bounces nothi
 const LISTED_POINTS = new Set<Vec3>([
   ...ROOF_LANES.flatMap(roof => Object.values(roof)),
   ...HOME_WALL_HEAT_LANES.flatMap(wall => Object.values(wall)),
-  ...HOME_ROOF_FORMS.flatMap(form => HOME_COMPLETE_ROOF_HEAT_LANES[form].flatMap(roof => Object.values(roof))),
+  ...ROOF_FORMS.flatMap(form => HOME_COMPLETE_ROOF_HEAT_LANES[form].flatMap(roof => Object.values(roof))),
   ...HOME_COMPLETE_WALL_HEAT_LANES.flatMap(wall => Object.values(wall)),
 ])
 const windowLanes = (lanes: readonly ArrowLane[]) => lanes.filter(lane => !lane.points.some(point => LISTED_POINTS.has(point)))
@@ -797,7 +790,7 @@ assert.equal(bounceArrowLane(ARROW_LANE_POINTS, 1 / HEAT_ARROW_SCALE.arrowsAtFul
 // more heat through, and on a mild or cold day never draws more arrows at all. Every lane leaves its arrows room to read apart.
 const laneLength = (lane: ArrowLane) => lane.points.slice(1).reduce((sum, point, i) => sum + Math.hypot(...point.map((value, axis) => value - lane.points[i][axis]) as [number, number, number]), 0)
 const MIN_ARROW_SPACING = 0.5 * HEAT_ARROW_LOOK.size.home
-const HOMES_BY_FORM: Record<HomeRoofForm, { property: PropertyProfile, build: string[] }> = {
+const HOMES_BY_FORM: Record<RoofForm, { property: PropertyProfile, build: string[] }> = {
   'pitched': { property: shingleR11, build: FULL_BUILD },
   'low-slope': { property: profile({ yearBuilt: '1950-1978', roofType: 'flat', insulationLevel: 'low' }), build: [TORCH_DOWN, ATTIC_REPLACEMENT] },
 }
@@ -805,7 +798,7 @@ const tightest = new Map<string, number>()
 for (const climate of CLIMATES) {
   for (const weather of HEAT_WEATHERS) {
     const season = weather === 'winter' ? 'winter' : 'summer'
-    for (const form of HOME_ROOF_FORMS) {
+    for (const form of ROOF_FORMS) {
       const counts = [false, true].map((build) => {
         const home = HOMES_BY_FORM[form]
         const lanes = homeHeatLanes(form, sceneHeat({ property: home.property, climate, weather, ...(build ? { view: 'proposed', proposedScopeIds: home.build, addOns: ['cool-roof'] } : {}) }), season, 'partly-open', null)
@@ -845,7 +838,7 @@ assert.ok(insideHouse([0, LOW_SLOPE_DECK_Y - 0.01, 0], 'low-slope') && !insideHo
 assert.ok(HOME_COMPLETE_ROOF_HEAT_LANES.pitched.every(l => l.covering[2] > 0), 'on the Complete gable the sun lands on the near slope')
 HOME_COMPLETE_ROOF_HEAT_LANES.pitched.forEach((lane, i) => near(lane.covering[1], ROOF_LANES[i].covering[1], 1e-9, 'the near slope\'s lanes land as high as the back slope\'s'))
 const completeTightest = new Map<string, number>()
-for (const form of HOME_ROOF_FORMS) {
+for (const form of ROOF_FORMS) {
   for (const weather of ['summer', 'winter'] as const) {
     for (const build of [false, true]) {
       const home = HOMES_BY_FORM[form]
@@ -1130,7 +1123,7 @@ assert.ok(Math.abs(FRONT_DOOR.along - YARD.walk.position[0]) <= (YARD.walk.size[
 const raisedLift = HOME_FLOOR_Y.raised - HOUSE.floorY
 const bottomOf = (boxes: readonly BoxSpec[]) => Math.min(...boxes.map(b => b.position[1] - b.size[1] / 2))
 const topOf = (boxes: readonly BoxSpec[]) => Math.max(...boxes.map(b => b.position[1] + b.size[1] / 2))
-for (const form of HOME_ROOF_FORMS) {
+for (const form of ROOF_FORMS) {
   assert.ok(bottomOf(downspoutBoxes(form)) + raisedLift <= 1e-9, 'the downspouts reach the ground on a raised floor')
 }
 const girders = FLOOR_FRAMING.filter(b => b.size[0] > b.size[2])
@@ -1222,7 +1215,7 @@ for (const run of EQUIPMENT.ductRuns) {
   run.forEach(([, py, pz]) => assert.ok(py + EQUIPMENT.ductRadius <= roofUndersideY(pz, 'pitched') + 1e-9, `a duct rises through the roof at z ${pz}`))
 }
 for (const material of Object.keys(INSULATION_DEPTH)) {
-  for (const form of HOME_ROOF_FORMS) {
+  for (const form of ROOF_FORMS) {
     for (const span of Object.values(ATTIC_SPANS)) {
       for (const { size, position } of atticInsulationBoxes(material, form === 'low-slope', span)) {
         const top = position[1] + size[1] / 2

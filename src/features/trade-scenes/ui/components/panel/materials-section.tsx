@@ -44,7 +44,7 @@ export function MaterialsSection() {
                     action={(
                       <span className="inline-flex items-baseline gap-1.5 text-sm font-bold text-foreground">
                         <span className="flex self-center"><RoofGlyph type="flat" /></span>
-                        {STRUCTURE_COPY.flatRoof}
+                        {ROOF_TYPE_LABELS.flat}
                       </span>
                     )}
                   />

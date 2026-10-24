@@ -1,8 +1,8 @@
 'use client'
 
-import type { HomeRoofForm } from '@/features/trade-scenes/constants/home-anchors'
 import type { SceneTargets, TradeSceneInputs } from '@/features/trade-scenes/types'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
+import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 
 import { Suspense, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
@@ -20,7 +20,7 @@ interface AssemblyKitHostProps {
   zoom: AssemblyId | null
   targets: SceneTargets
   // The home's roof form, which moves the roof anchor.
-  form: HomeRoofForm
+  form: RoofForm
   // The home's burst key: mounted with the canvas, the host's burst starts and ends with the home's.
   burstKey: string
 }

@@ -1,13 +1,13 @@
 'use client'
 
-import type { HomeRoofForm } from '@/features/trade-scenes/constants/home-anchors'
+import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 
 import { KIT_COLORS, LOW_SLOPE_KIT, PITCHED_KIT } from '@/features/trade-scenes/constants/roof-attic-kit'
 import { LOW_SLOPE_PARAPET_TOP } from '@/features/trade-scenes/lib/roof-attic-kit-points'
 import { Slab } from '@/shared/components/scene/ui/slab'
 
 interface KitWallsProps {
-  form: HomeRoofForm
+  form: RoofForm
 }
 
 // Not a part: the wall stubs under the roof, so the section reads as a slice of a house. A flat roof's back wall carries on up

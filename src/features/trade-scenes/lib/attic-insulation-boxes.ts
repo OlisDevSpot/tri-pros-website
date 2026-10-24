@@ -1,5 +1,5 @@
-import type { HomeRoofForm } from '@/features/trade-scenes/constants/home-anchors'
 import type { BoxSpec } from '@/features/trade-scenes/types'
+import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 
 import { ATTIC_EAVE_INSULATION, ATTIC_JOIST_XS, HOUSE, LOW_SLOPE, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { laidInsulationDepth } from '@/features/trade-scenes/lib/laid-insulation-depth'
@@ -19,18 +19,18 @@ export function atticJoistDepth(lowSlope: boolean): number {
   return lowSlope ? LOW_SLOPE.joistSpace : HOUSE.joistDepth
 }
 
-function formOf(lowSlope: boolean): HomeRoofForm {
+function formOf(lowSlope: boolean): RoofForm {
   return lowSlope ? 'low-slope' : 'pitched'
 }
 
-function headroom(across: number, form: HomeRoofForm): number {
+function headroom(across: number, form: RoofForm): number {
   return roofUndersideY(across, form) - WALL_TOP_Y - clearance
 }
 
 // How high the blanket lies across one side of the house, from the middle out to the wall, as runs of distance from the
 // ridge line. Laid full depth under a pitched roof's eaves it would rise through the roof, so there it steps down, each band
 // as deep as the roof clears at its outer edge, the way blown fill thins out under the eaves.
-function insulationBands(depth: number, form: HomeRoofForm): Band[] {
+function insulationBands(depth: number, form: RoofForm): Band[] {
   if (headroom(EDGE, form) >= depth) {
     return [{ from: 0, to: EDGE, top: depth }]
   }

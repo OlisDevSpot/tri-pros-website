@@ -1,6 +1,6 @@
-import type { HomeRoofForm } from '@/features/trade-scenes/constants/home-anchors'
 import type { HomePaintKey } from '@/features/trade-scenes/constants/home-thermal-zones'
 import type { PaintFaces } from '@/features/trade-scenes/types'
+import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 
 import { KIT_PIN_Z } from '@/features/trade-scenes/constants/roof-attic-kit'
 
@@ -19,14 +19,14 @@ export const KIT_FLOW = {
   // Where the line crosses a flat roof, clear of the part pins.
   lowSlopeX: -0.9,
   // From the covering to where the sun or the rain comes from, and where winter heat escapes to.
-  sky: { 'pitched': [0, 1.1], 'low-slope': [-0.3, 1] } as const satisfies Record<HomeRoofForm, Vec2>,
+  sky: { 'pitched': [0, 1.1], 'low-slope': [-0.3, 1] } as const satisfies Record<RoofForm, Vec2>,
   // The sun the covering turns back, bounced off its slope.
-  reflected: { 'pitched': [-0.6, 0.45], 'low-slope': [0.3, 0.75] } as const satisfies Record<HomeRoofForm, Vec2>,
+  reflected: { 'pitched': [-0.6, 0.45], 'low-slope': [0.3, 0.75] } as const satisfies Record<RoofForm, Vec2>,
   // The heat the radiant barrier turns back, as [along the roof toward the eave, up toward the deck] from the barrier's
   // underside. It ends under the deck even at rest, so it never paints over the covering as though it left the roof: on
   // the gable it runs down the slope through the rafter bay; on a flat roof, whose foil is stapled to the deck, it runs
   // sideways and a little down into the joist bay.
-  barrierBounce: { 'pitched': [0.4, 0.1], 'low-slope': [0.3, -0.04] } as const satisfies Record<HomeRoofForm, Vec2>,
+  barrierBounce: { 'pitched': [0.4, 0.1], 'low-slope': [0.3, -0.04] } as const satisfies Record<RoofForm, Vec2>,
   // A flat roof's layers sit a hand's width over its ceiling, too close to keep the arrows into the attic apart on a plumb
   // line, so the heat crosses its barrier out here and slants back to the flow line through the joist bay, clear of the
   // insulation's pin.

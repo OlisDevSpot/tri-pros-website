@@ -1,4 +1,4 @@
-import type { HomeAnchorId, HomeRoofForm, ReadingId } from '@/features/trade-scenes/constants/home-anchors'
+import type { HomeAnchorId, ReadingId } from '@/features/trade-scenes/constants/home-anchors'
 import type { HomeView, PanelSubTab, PanelTab, SavingsCategory, TradeSceneInputs } from '@/features/trade-scenes/types'
 import type { CustomerAgeGroup, HouseholdType, YearBuiltRange } from '@/shared/constants/enums/customers'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
@@ -66,12 +66,9 @@ export const HOME_VIEW_LABELS = { 'complete': 'Complete', 'partly-open': 'Partly
 export const PANEL_TAB_LABELS = { living: 'Living situation', home: 'Home', upgrades: 'Upgrades', savings: 'Savings' } as const satisfies Record<PanelTab, string>
 
 export const PANEL_COPY = {
-  viewGroup: 'Today or the Tri Pros build',
   collapse: 'Hide panel',
   expand: 'Show panel',
   closeUp: 'Close-up',
-  railLabel: 'Panel',
-  workHint: 'Picking work switches to the Tri Pros build.',
   coolRoofHint: 'Preview a shingle or flat roof to add a cool roof.',
   // The home still shows a weather the zoomed kit cannot draw, so the panel says why the close-up has no flow.
   kitWeatherMissing: (weather: string) => `The close-up has no ${weather.toLowerCase()} view yet. The home still shows it.`,
@@ -90,7 +87,7 @@ export const PROFILE_COPY = {
   residents: 'Who lives here',
   roofType: 'Roof',
   yearBuilt: 'Built',
-  insulationLevel: 'Insulation today',
+  insulationLevel: 'Insulation',
   foundationType: 'Foundation',
   hvacType: 'Heating & cooling',
   hvacComponents: 'Equipment',
@@ -100,7 +97,7 @@ export const PROFILE_COPY = {
   unknown: 'Not sure',
 } as const
 
-export const ROOF_TYPE_LABELS = { shingle: 'Shingle', tile: 'Tile', woodshake: 'Wood shake', flat: 'Flat', metal: 'Metal' } as const satisfies Record<RoofType, string>
+export const ROOF_TYPE_LABELS = { shingle: 'Shingle', tile: 'Tile', woodshake: 'Wood shake', flat: 'Torch down', metal: 'Metal' } as const satisfies Record<RoofType, string>
 export const YEAR_BUILT_LABELS = { 'Pre-1950': 'Before 1950', '1950-1978': '1950–1978', '1978-1998': '1978–1998', '1998-2014': '1998–2014', 'Post-2014': 'After 2014' } as const satisfies Record<YearBuiltRange, string>
 export const INSULATION_LEVEL_LABELS = { low: 'Low', medium: 'Medium', high: 'High' } as const satisfies Record<InsulationLevel, string>
 export const FOUNDATION_TYPE_LABELS = { raised: 'Raised', slab: 'Slab' } as const satisfies Record<FoundationType, string>
@@ -182,7 +179,7 @@ export const READING_COPY = {
     'pitched': { roof: 'Roof', attic: 'Attic', ceiling: 'Ceiling', ...WALL_AND_WINDOW_LABELS },
     // A flat roof has no attic, only the joists' depth between the deck and the ceiling.
     'low-slope': { roof: 'Roof', attic: 'Joist space', ceiling: 'Ceiling', ...WALL_AND_WINDOW_LABELS },
-  } satisfies Record<HomeRoofForm, Record<ReadingId, string>>,
+  } satisfies Record<RoofForm, Record<ReadingId, string>>,
   unit: '°F',
   disclosureTrigger: 'How this temperature is estimated',
   disclosure: (climate: Climate, weather: HeatWeather) => `Estimate for a typical ${READING_CLIMATE_PHRASE[climate]} ${READING_SEASON_PHRASE[weather]}. Real temperatures vary.`,
@@ -216,7 +213,7 @@ export const SCOPES_AND_ADDONS_COPY = {
   notSet: 'Not set',
 } as const
 
-export const STRUCTURE_COPY = { roofForm: 'Roof', roofMaterial: 'Roof material', flatRoof: 'Torch down' } as const
+export const STRUCTURE_COPY = { roofForm: 'Roof', roofMaterial: 'Roof material' } as const
 
 export const ROOF_FORM_LABELS = { 'pitched': 'Pitched', 'low-slope': 'Flat' } as const satisfies Record<RoofForm, string>
 

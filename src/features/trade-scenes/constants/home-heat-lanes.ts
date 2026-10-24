@@ -1,5 +1,5 @@
-import type { HomeRoofForm } from '@/features/trade-scenes/constants/home-anchors'
 import type { CompleteRoofLane, CompleteWallLane, RoofHeatLane, Vec3, WallHeatLane } from '@/features/trade-scenes/types'
+import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 
 import { COVERING_BASE, HOUSE, LOW_SLOPE_ROOF_Y, RIDGE_Y, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 
@@ -11,7 +11,7 @@ const add = (point: Vec3, by: Vec3): Vec3 => [point[0] + by[0], point[1] + by[1]
 const ROOF_LANE_XS = [0.5, 1.2, 1.9] as const
 // A flat roof sits just over its ceiling, so its lanes cross it further back: the longer slant down to the cut edge keeps
 // the arrows on it apart.
-const ROOF_LANE_Z: Record<HomeRoofForm, number> = { 'pitched': -0.8, 'low-slope': -1.9 }
+const ROOF_LANE_Z: Record<RoofForm, number> = { 'pitched': -0.8, 'low-slope': -1.9 }
 const SKY_ABOVE = 2.6
 const ATTIC_FLOOR: { y: number, z: number } = { y: WALL_TOP_Y + 0.1, z: HOUSE.atticFrontZ - 0.25 }
 const ROOM: { y: number, z: number } = { y: HOUSE.floorY + 1.1, z: 1.1 }
@@ -22,12 +22,12 @@ const COVERING_BOUNCE: Vec3 = [0.3, 1.3, -0.9]
 const BARRIER_BOUNCE: Vec3 = [-0.3, 0.75, -0.5]
 
 // The covering's base over z. The gable falls away from the ridge on both sides, so either slope reads right off it.
-const COVERING_Y: Record<HomeRoofForm, (z: number) => number> = {
+const COVERING_Y: Record<RoofForm, (z: number) => number> = {
   'pitched': z => RIDGE_Y - Math.abs(z) * Math.tan(HOUSE.pitch) + COVERING_BASE / Math.cos(HOUSE.pitch),
   'low-slope': () => LOW_SLOPE_ROOF_Y,
 }
 
-function roofLane(x: number, form: HomeRoofForm): RoofHeatLane {
+function roofLane(x: number, form: RoofForm): RoofHeatLane {
   const z = ROOF_LANE_Z[form]
   const y = COVERING_Y[form](z)
   const covering: Vec3 = [x, y, z]
@@ -44,7 +44,7 @@ function roofLane(x: number, form: HomeRoofForm): RoofHeatLane {
 }
 
 // The home's fixed roof lanes in world metres, drawn as for summer, outside in.
-export const HOME_ROOF_HEAT_LANES: Record<HomeRoofForm, readonly RoofHeatLane[]> = {
+export const HOME_ROOF_HEAT_LANES: Record<RoofForm, readonly RoofHeatLane[]> = {
   'pitched': ROOF_LANE_XS.map(x => roofLane(x, 'pitched')),
   'low-slope': ROOF_LANE_XS.map(x => roofLane(x, 'low-slope')),
 }
@@ -90,7 +90,7 @@ function nearSlopeLane(x: number): CompleteRoofLane {
 
 // The Complete house's roof lanes in world metres, drawn as for summer, outside in. The covering point is the pitched
 // covering's base, or the flat roof's membrane top; the builder stands the lane off it by the covering laid there.
-export const HOME_COMPLETE_ROOF_HEAT_LANES: Record<HomeRoofForm, readonly CompleteRoofLane[]> = {
+export const HOME_COMPLETE_ROOF_HEAT_LANES: Record<RoofForm, readonly CompleteRoofLane[]> = {
   'pitched': ROOF_LANE_XS.map(nearSlopeLane),
   'low-slope': HOME_ROOF_HEAT_LANES['low-slope'].map(({ sky, covering, coveringBounceTo }) => ({ sky, covering, coveringBounceTo })),
 }

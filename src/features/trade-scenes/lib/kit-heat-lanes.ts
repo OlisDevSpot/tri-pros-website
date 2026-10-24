@@ -1,5 +1,5 @@
-import type { HomeRoofForm } from '@/features/trade-scenes/constants/home-anchors'
 import type { ArrowLane, HomeHeat, LineSpan, RibbonPoint, Vec3 } from '@/features/trade-scenes/types'
+import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 import type { ResolvedPart, Season } from '@/shared/modules/construction/core/types'
 
 import { KIT_FLOW } from '@/features/trade-scenes/constants/roof-attic-flows'
@@ -15,7 +15,7 @@ const BARRIER = 'radiant-barrier'
 // flat roof's barrier further out and the layers above it further out again the higher they sit, so the heat slants down
 // through them. The flat roof's slant is set by each face's height at rest, so a peel carries the faces straight up without
 // bending it.
-export function kitHeatSpans(form: HomeRoofForm, parts: readonly ResolvedPart[], peel: number): LineSpan[] {
+export function kitHeatSpans(form: RoofForm, parts: readonly ResolvedPart[], peel: number): LineSpan[] {
   const spans = lineSpans(form, parts, peel)
   if (form === 'pitched') {
     const { towardEave } = roofAxes(form)
@@ -33,7 +33,7 @@ export function kitHeatSpans(form: HomeRoofForm, parts: readonly ResolvedPart[],
 }
 
 // Where the radiant barrier sends the heat it turns back: from its underside, down the roof and up toward the deck.
-export function kitBarrierBounceEnd(form: HomeRoofForm, barrier: LineSpan): Vec3 {
+export function kitBarrierBounceEnd(form: RoofForm, barrier: LineSpan): Vec3 {
   const { towardEave, up } = roofAxes(form)
   const [along, rise] = KIT_FLOW.barrierBounce[form]
   return offsetBy(barrier.inner, [towardEave[0] * along + up[0] * rise, towardEave[1] * along + up[1] * rise])
@@ -49,7 +49,7 @@ function withoutRepeats(points: readonly Vec3[]): Vec3[] {
 // to the top of the attic floor, and through that floor into the room. Each lane crosses the parts' faces where they sit at
 // this peel, so the arrows ride the layers apart. Winter's heat leaves the room the same way out, and with no sun nothing
 // bounces.
-export function kitHeatLanes(form: HomeRoofForm, parts: readonly ResolvedPart[], heat: HomeHeat, season: Season, peel: number): ArrowLane[] {
+export function kitHeatLanes(form: RoofForm, parts: readonly ResolvedPart[], heat: HomeHeat, season: Season, peel: number): ArrowLane[] {
   const spans = kitHeatSpans(form, parts, peel)
   const covering = spans.find(span => span.partId === 'covering') ?? spans.at(-1)
   const ceiling = spans.find(span => span.partId === 'ceiling') ?? spans[0]

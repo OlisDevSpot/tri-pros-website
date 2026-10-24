@@ -21,6 +21,7 @@ import { repairsRows } from '@/features/trade-scenes/lib/repairs-rows'
 import { sceneSavings } from '@/features/trade-scenes/lib/scene-savings'
 import { sceneVisibleAreaFor } from '@/features/trade-scenes/lib/scene-visible-area-for'
 import { scopePick } from '@/features/trade-scenes/lib/scope-pick'
+import { scopePreviewPatch } from '@/features/trade-scenes/lib/scope-preview-patch'
 import { stageShapeOf } from '@/features/trade-scenes/lib/stage-shape-of'
 import { ROOF_ATTIC } from '@/shared/modules/construction/core/constants/assemblies/roof-attic'
 import { REPAIRS_PER_YEAR } from '@/shared/modules/construction/core/constants/repairs-per-year'
@@ -154,6 +155,9 @@ assert.deepEqual(pick(walk, coveringId, roofOverlay).proposedScopeIds, [roofOver
 assert.deepEqual(pick(walk, coveringId, null).proposedScopeIds, [], 'no change on the covering drops the redeck')
 const insulation = pick(pickState(), 'attic-insulation', atticInsulationReplacement)
 assert.deepEqual(pick(insulation, 'attic-insulation', atticInsulationTopOff).proposedScopeIds, [atticInsulationTopOff])
+for (const view of ['existing', 'proposed'] as const) {
+  assert.ok(!('view' in scopePreviewPatch(pickState({ view }), [roofTearOff], [roofTearOff], false).patch), `a pick on ${view} writes no view`)
+}
 
 const OPENING = OPENING_PANEL_TABS
 const press = (view: 'existing' | 'proposed', zoomed: boolean, collapsed: boolean, tab: PanelTab) => pressPanelTab(OPENING, { view, zoomed, collapsed }, tab)

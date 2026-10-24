@@ -1,5 +1,5 @@
-import type { HomeRoofForm } from '@/features/trade-scenes/constants/home-anchors'
 import type { ShakeCourse, ShingleCourse, TileCourse } from '@/features/trade-scenes/types'
+import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 
 import { COVERING_COLORS, HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 
@@ -145,7 +145,7 @@ export const KIT_COVERING_COLORS: Readonly<Record<string, { worn: string, new: s
 // Where the kit sits: this point of the kit lands on the home's roof anchor, and the kit turns so its front slope faces the
 // home's front, the slope it stands in for.
 export const KIT_ROTATION_Y = Math.PI / 2
-export const KIT_FOCUS: Record<HomeRoofForm, Vec3> = {
+export const KIT_FOCUS: Record<RoofForm, Vec3> = {
   // Above the roof's middle, so a fully peeled gable keeps headroom under the top of a wide canvas.
   'pitched': [0, 0.8, 0],
   'low-slope': [0, 0.22, 0],
@@ -156,7 +156,7 @@ const LOW_SLOPE_ROOF_LIFT = 0.36
 
 // Each part's offset at full peel, in the kit's frame. The roof lifts off the attic and its parts separate upward from the
 // rafters out to the covering; the ceiling drops away and the insulation rises off it; the edge metal swings out from the eave.
-export const KIT_PEEL: Record<HomeRoofForm, Readonly<Record<string, Vec3>>> = {
+export const KIT_PEEL: Record<RoofForm, Readonly<Record<string, Vec3>>> = {
   'pitched': {
     'ceiling': [0, -0.32, 0],
     'air-sealing': [0, -0.16, 0],
