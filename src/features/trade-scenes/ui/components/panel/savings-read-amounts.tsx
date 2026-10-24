@@ -37,7 +37,7 @@ export function SavingsReadAmounts({ cuts, repairsByTrade }: SavingsReadAmountsP
       <p id={hintId} className="text-xs text-muted-foreground">{SAVINGS_COPY.readAmounts}</p>
       <ul className="flex flex-wrap gap-2">
         {amounts.map(amount => (
-          <li key={amount.id} className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-dashed border-input px-3 text-sm font-bold">
+          <li key={amount.id} className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-dashed border-input bg-card px-3 text-sm font-bold">
             {amount.label}
             {amount.value === null
               ? <span className="font-semibold text-muted-foreground">{REPAIRS_COPY.notSet}</span>

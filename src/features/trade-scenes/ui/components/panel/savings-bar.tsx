@@ -28,17 +28,18 @@ export function SavingsBar({ label, monthly, max, disclosure, children }: Saving
       {/* The stage's ground sits at the muted rung, so a muted track would vanish into it; the hairline's tone still reads. */}
       <span aria-hidden className="h-2.5 overflow-hidden rounded-full bg-border">
         {monthly !== null && (
+          // The fill is drawn whole and rounded, then cut back from the right, so a short bar keeps its round end.
           <motion.span
-            className="block h-full origin-left bg-(--presentation-accent)"
+            className="block h-full rounded-full bg-(--presentation-accent)"
             initial={false}
-            animate={{ scaleX: monthly / max }}
+            animate={{ clipPath: `inset(0 ${(1 - monthly / max) * 100}% 0 0 round 9999px)` }}
             transition={reduceMotion ? { duration: 0 } : SCENE_MOTION.transition}
           />
         )}
       </span>
       <span className="text-right text-sm font-bold tabular-nums">{monthly === null ? '—' : <CountedDollars value={monthly} />}</span>
       {monthly !== null && <span className="-ml-2"><EstimateDisclosure lines={disclosure} /></span>}
-      {children !== undefined && children !== false && <div className="col-span-full grid gap-1.5">{children}</div>}
+      {children ? <div className="col-span-full grid gap-1.5">{children}</div> : null}
     </li>
   )
 }

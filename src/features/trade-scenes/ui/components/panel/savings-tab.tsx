@@ -39,7 +39,8 @@ export function SavingsTab() {
         ),
       }
     }),
-    { id: 'repairs', label: SAVINGS_COPY.repairsBar, monthly: figures.repairs, disclosure: [disclosure.repairsSource, vary] },
+    // The R-value wording is a claim about insulation, so it never rides on the repairs figure.
+    { id: 'repairs', label: SAVINGS_COPY.repairsBar, monthly: figures.repairs, disclosure: [disclosure.repairsSource, disclosure.vary] },
   ]
   const shown = sources.flatMap(source => source.monthly === null ? [] : [{ ...source, monthly: source.monthly }])
   const sourceLines = SAVINGS_CATEGORIES.flatMap(category => figures.bills[category] === null ? [] : [sourceOf(cuts[category].typed)])
@@ -48,16 +49,19 @@ export function SavingsTab() {
     ? { label: SAVINGS_COPY.total, monthly: figures.total, disclosure: [...new Set(sourceLines), ...(figures.repairs === null ? [] : [disclosure.repairsSource]), vary] }
     : shown.length === 1 ? shown[0] : null
 
+  // Work landed but nothing saves (no bills typed, repairs set to $0): one line says so, and the bars stay only while a
+  // typed bill still offers its cut.
+  const nothingSaved = landed && lead === null
+  const offersCut = SAVINGS_CATEGORIES.some(category => cuts[category].bill > 0)
+
   return (
     <div className="grid gap-5">
-      {(!landed || lead !== null) && (
-        <div className="rounded-lg bg-tab-track p-4">
-          {lead === null
-            ? <p className="text-sm text-muted-foreground">{SAVINGS_COPY.nothingLanded}</p>
-            : <SavingsFigure label={lead.label} monthly={lead.monthly} disclosure={lead.disclosure} />}
-        </div>
-      )}
-      <SavingsBars sources={sources} />
+      <div className="rounded-lg bg-tab-track p-4">
+        {lead === null
+          ? <p className="text-sm text-muted-foreground">{nothingSaved ? SAVINGS_COPY.nothingSaved : SAVINGS_COPY.nothingLanded}</p>
+          : <SavingsFigure label={lead.label} monthly={lead.monthly} disclosure={lead.disclosure} />}
+      </div>
+      {(!nothingSaved || offersCut) && <SavingsBars sources={sources} />}
       <SavingsReadAmounts cuts={cuts} repairsByTrade={repairsByTrade} />
     </div>
   )
