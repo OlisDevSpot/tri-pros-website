@@ -9,9 +9,11 @@ import { useId } from 'react'
 import { SourceTag } from '@/features/calculators/remodel-roi-calculator/ui/components/story/source-tag'
 import { SAVINGS_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { useTradeName } from '@/features/trade-scenes/hooks/use-trade-name'
-import { MoneyField } from '@/features/trade-scenes/ui/components/panel/money-field'
 import { SavingsFigure } from '@/features/trade-scenes/ui/components/panel/savings-figure'
 import { useSceneInputs, useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inputs-context'
+import { InputGroup, InputGroupAddon, InputGroupText } from '@/shared/components/ui/input-group'
+import { MoneyField } from '@/shared/components/ui/money-field'
+import { formatAsDollars } from '@/shared/lib/formatters'
 import { REPAIRS_PER_YEAR } from '@/shared/modules/construction/core/constants/repairs-per-year'
 
 interface RepairsLineProps {
@@ -51,16 +53,18 @@ export function RepairsLine({ repairsByTrade, repairsMonthly, disclosure }: Repa
                 <span className="text-sm font-semibold">{name}</span>
                 <SourceTag tag={resolved.source === 'input' ? 'yours' : 'assumption'} className="justify-self-start" />
               </span>
-              <MoneyField
-                hideLabel
-                label={`${name} ${SAVINGS_COPY.repairsLabel.toLowerCase()}`}
-                value={overrides[trade] ?? null}
-                onChange={next => setRepairs(trade, next)}
-                prefix="$"
-                suffix={SAVINGS_COPY.repairsSuffix}
-                placeholder={(working[trade] ?? 0).toLocaleString('en-US')}
-                describedBy={hintId}
-              />
+              <InputGroup className="h-11">
+                <MoneyField
+                  aria-label={`${name} ${SAVINGS_COPY.repairsLabel.toLowerCase()}`}
+                  aria-describedby={hintId}
+                  value={overrides[trade] ?? null}
+                  onChange={next => setRepairs(trade, next)}
+                  className="h-11 flex-1 rounded-none border-0 bg-transparent shadow-none focus-visible:ring-0 dark:bg-transparent"
+                  data-slot="input-group-control"
+                  placeholder={formatAsDollars(working[trade] ?? 0)}
+                />
+                <InputGroupAddon align="inline-end"><InputGroupText>{SAVINGS_COPY.repairsSuffix}</InputGroupText></InputGroupAddon>
+              </InputGroup>
             </li>
           )
         })}
