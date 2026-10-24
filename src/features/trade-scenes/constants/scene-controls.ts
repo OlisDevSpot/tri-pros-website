@@ -1,9 +1,6 @@
-import type { TradeSceneInputs } from '@/features/trade-scenes/types'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { RoofType } from '@/shared/modules/construction/core/constants/enums'
 import type { Weather } from '@/shared/modules/construction/core/types'
-
-export const SCENE_VIEWS = ['existing', 'proposed'] as const satisfies readonly TradeSceneInputs['view'][]
 
 export const HOME_VIEWS = ['complete', 'partly-open'] as const
 

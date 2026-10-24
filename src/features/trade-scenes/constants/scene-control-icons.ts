@@ -1,10 +1,7 @@
 import type { LucideIcon } from 'lucide-react'
 import type { HomeView, PanelSubTab, PanelTab, TradeSceneInputs } from '@/features/trade-scenes/types'
-import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 
-import { ChevronDownIcon, FlameIcon, HammerIcon, HouseIcon, LayersIcon, MountainIcon, PanelLeftCloseIcon, PanelTopIcon, PanelTopOpenIcon, PiggyBankIcon, UsersIcon, WavesIcon } from 'lucide-react'
-
-export const CLIMATE_ICONS = { coastal: WavesIcon, inland: MountainIcon } as const satisfies Record<Climate, LucideIcon>
+import { ChevronDownIcon, FlameIcon, HammerIcon, HouseIcon, LayersIcon, PanelLeftCloseIcon, PanelTopIcon, PanelTopOpenIcon, PiggyBankIcon, UsersIcon } from 'lucide-react'
 
 export const HOME_VIEW_ICONS = { 'complete': PanelTopIcon, 'partly-open': PanelTopOpenIcon } as const satisfies Record<HomeView, LucideIcon>
 

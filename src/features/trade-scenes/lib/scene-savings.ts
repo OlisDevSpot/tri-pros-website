@@ -51,7 +51,7 @@ function landed({ resolved, proposedScopeIds, addOns }: SceneSavingsInput, insta
 // The same combineCuts and cutFor the ROI calculator runs, so a figure shown in the scene matches the calculator's for the same picks.
 export function sceneSavings(input: SceneSavingsInput, cuts: TradeBillCuts, installs: Partial<Record<string, ScopeInstall>> = SCOPE_INSTALLS): SceneSavings {
   const { trades, addOns } = landed(input, installs)
-  // With nothing landed (always so in the existing view) a typed cut has nothing to apply to, so today's figures stay whole.
+  // With nothing landed (always so in the existing view) a typed cut has nothing to apply to, so the existing figures stay whole.
   const cutOf = (category: SavingsCategory): BillCut => {
     const bill = input.bills[category]
     if (trades.length === 0) {

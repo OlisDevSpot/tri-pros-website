@@ -4,7 +4,6 @@ import type { SHORTCUT_COPY } from '@/features/trade-scenes/constants/home-scene
 export const SCENE_SHORTCUTS = { '1': 'normal', '2': 'summer', '3': 'winter', '4': 'rain', 'v': 'homeView', 't': 'thermal', 'b': 'build', '\\': 'panel', '?': 'sheet' } as const
 
 export type SceneShortcutKey = keyof typeof SCENE_SHORTCUTS
-export type SceneShortcutAction = typeof SCENE_SHORTCUTS[SceneShortcutKey]
 
 export const SCENE_SHORTCUT_KEYS = Object.fromEntries(Object.entries(SCENE_SHORTCUTS).map(([key, action]) => [action, key])) as {
   [Key in SceneShortcutKey as typeof SCENE_SHORTCUTS[Key]]: Key

@@ -16,7 +16,7 @@ type SavingsReadAmountsProps = Pick<SceneSavings, 'cuts' | 'repairsByTrade'>
 
 const ROW_LABELS: Partial<Record<TradeSlug, { label: keyof typeof REPAIRS_COPY.rows }>> = REPAIRS_ROW_LABELS
 
-// Read-only, and no link back: switching to Today would also switch the scene to today's home. Only the repairs rows
+// Read-only, and no link back: switching to the existing build would also switch the scene to the existing home. Only the repairs rows
 // Living situation edits show, so the hint stays true. Whole dollars, since the figures are cut from the rounded bill.
 export function SavingsReadAmounts({ cuts, repairsByTrade }: SavingsReadAmountsProps) {
   const hintId = useId()

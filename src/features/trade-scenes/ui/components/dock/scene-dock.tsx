@@ -31,7 +31,7 @@ export function SceneDock() {
   const { fold, keysButton } = dockLayoutFor({ shape, stage, keysWanted: !portrait || finePointer || keysInUse })
   // Beside the scene the strip centres on the stage but never rises under the build switch, which a narrow stage can
   // push over it; over a bottom card its region already starts below the switch.
-  const inset = portrait ? 0 : BUILD_SWITCH_CLEAR
+  const clear = portrait ? 0 : BUILD_SWITCH_CLEAR
   // A folded strip is a short column that reads as one without its dividers.
   const divider = fold === 'none' && <span aria-hidden style={DOCK_SIZES.divider} className="w-13 bg-border" />
 
@@ -39,7 +39,7 @@ export function SceneDock() {
     <div
       data-dock-strip
       data-fold={fold}
-      style={{ top: inset, bottom: inset, right: dock.gap, width: dock.width, padding: dock.padding, borderWidth: dock.border, gap: dock.spacing }}
+      style={{ top: clear, bottom: clear, right: dock.gap, width: dock.width, padding: dock.padding, borderWidth: dock.border, gap: dock.spacing }}
       className="absolute my-auto grid h-fit justify-items-center rounded-[14px] border bg-card shadow-lg"
     >
       <DockHomeView folded={fold === 'weatherAndView'} />

@@ -83,8 +83,6 @@ export const DOCK_COPY = {
 
 export const PROFILE_COPY = {
   climate: 'Climate',
-  residents: 'Who lives here',
-  roofType: 'Roof',
   yearBuilt: 'Built',
   insulationLevel: 'Insulation',
   foundationType: 'Foundation',

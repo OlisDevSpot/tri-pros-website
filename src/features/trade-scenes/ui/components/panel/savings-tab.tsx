@@ -10,7 +10,7 @@ import { SavingsBars } from '@/features/trade-scenes/ui/components/panel/savings
 import { SavingsFigure } from '@/features/trade-scenes/ui/components/panel/savings-figure'
 import { SavingsReadAmounts } from '@/features/trade-scenes/ui/components/panel/savings-read-amounts'
 
-// Reads the resolved savings for the panel's tab and the rail's pop-out alike; it holds no state, so the two never disagree.
+// Reads the resolved savings and holds no state, so it never disagrees with the scene it describes.
 // The one figure that answers "how much" leads; the bars under it say where it comes from, and the amounts at the foot say
 // what it was worked out from.
 export function SavingsTab() {
