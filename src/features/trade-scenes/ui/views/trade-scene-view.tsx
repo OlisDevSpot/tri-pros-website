@@ -44,9 +44,9 @@ export function TradeSceneView() {
                     has its size. */}
                 {stage.width > 0 && (
                   <>
-                    {/* Beside the scene the dock is centred on the stage's right edge; over a bottom card it is centred in
-                        the scene above the open card, so a fold never moves it. The region passes taps through to the
-                        canvas everywhere but on the dock. */}
+                    {/* Beside the scene the dock is centred on the stage's right edge; over a bottom card it is centred
+                        between the build switch (16 px down, 48 tall) and the open card, so a fold never moves it. The
+                        region passes taps through to the canvas everywhere but on the dock. */}
                     <div
                       data-dock-region
                       className="pointer-events-none absolute top-0 right-0 z-10 w-24 *:pointer-events-auto"

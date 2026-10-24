@@ -2,7 +2,6 @@
 
 import type { CSSProperties, ReactNode } from 'react'
 import type { SceneVisibleAreaValue } from '@/features/trade-scenes/contexts/scene-visible-area-context'
-import type { TradeSceneInputs } from '@/features/trade-scenes/types'
 
 import { useMemo, useRef } from 'react'
 
@@ -12,7 +11,6 @@ import { usePanelCollapsed } from '@/features/trade-scenes/hooks/use-panel-colla
 import { useStageSize } from '@/features/trade-scenes/hooks/use-stage-size'
 import { sceneVisibleAreaFor } from '@/features/trade-scenes/lib/scene-visible-area-for'
 import { stageShapeOf } from '@/features/trade-scenes/lib/stage-shape-of'
-import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-context'
 
 interface SceneStageProps {
   // Handed the measure as well as given it through context: the stage's own children place themselves by it.
@@ -24,7 +22,6 @@ interface SceneStageProps {
 export function SceneStage({ children }: SceneStageProps) {
   const ref = useRef<HTMLDivElement>(null)
   const stage = useStageSize(ref)
-  const zoomed = useSceneInputs((state: TradeSceneInputs) => state.zoom !== null)
   const [collapsed] = usePanelCollapsed()
   const shape = stageShapeOf(stage.width, stage.height)
 
@@ -47,8 +44,6 @@ export function SceneStage({ children }: SceneStageProps) {
       data-stage
       data-shape={stage.width > 0 ? shape : undefined}
       data-visible-narrow={visibleNarrow || undefined}
-      data-zoomed={zoomed || undefined}
-      data-collapsed={collapsed || undefined}
       style={vars}
       className="group/stage dark relative h-full overflow-hidden bg-(--presentation-ground) text-foreground"
     >

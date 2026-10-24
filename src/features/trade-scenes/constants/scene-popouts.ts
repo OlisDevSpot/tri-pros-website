@@ -8,5 +8,5 @@ export const SCENE_POPOUT_SURFACE = {
   WebkitBackdropFilter: 'none',
 } as const satisfies CSSProperties
 
-// The toggle floats 16 px from the scene's top and stands 54 px tall; the top padding keeps every pop-out a gutter below it.
+// The build switch floats 16 px from the stage's top and stands 48 px tall; the top padding keeps every pop-out clear of it.
 export const SCENE_POPOUT_COLLISION_PADDING = { top: 88, bottom: 16, left: 16, right: 16 } as const

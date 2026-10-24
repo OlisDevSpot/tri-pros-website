@@ -19,7 +19,6 @@ interface PanelSubTabsProps {
 
 export function PanelSubTabs({ tab, children, scrollClassName }: PanelSubTabsProps) {
   const { subTab, pressSubTab } = usePanelTabs()
-  const options: readonly string[] = SUB_TABS[tab]
   return (
     <Tabs
       value={subTab ?? undefined}
@@ -46,7 +45,7 @@ export function PanelSubTabs({ tab, children, scrollClassName }: PanelSubTabsPro
           )
         })}
       </TabsList>
-      {subTab !== null && options.includes(subTab) && (
+      {subTab !== null && (
         <TabsContent value={subTab} className={cn(PANEL_SCROLL_CLASS, scrollClassName)}>{children}</TabsContent>
       )}
     </Tabs>
