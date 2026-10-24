@@ -5,7 +5,7 @@ import { Vector3 } from 'three'
 
 const parentScale = new Vector3()
 
-// Lifts every group tagged with this fade by `rise`. The rise is divided by the parent's world height scale, so a part in
+// Raises every group tagged with this fade by `rise`. The rise is divided by the parent's world height scale, so a part in
 // the stretched ground frame (the front skirt) rises as far as the rest.
 export function riseFadeGroup(root: Object3D, fade: HomeFade, rise: number): void {
   root.traverse((node) => {

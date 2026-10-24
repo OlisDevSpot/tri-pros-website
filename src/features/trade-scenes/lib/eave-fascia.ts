@@ -1,7 +1,7 @@
-import type { SlopePoint } from '@/features/trade-scenes/lib/rafter-profile'
+import type { SlopePoint } from '@/features/trade-scenes/types'
 
 // The centre of the fascia in a slope's own frame. It hangs plumb against the rafter tails' plumb cut, outside them and the
-// deck's edge, with its top level with the deck's top there, so it never rises through the covering's first course.
+// deck's edge, with its inner top corner `top` above the slope's base.
 export function eaveFasciaCentre(eaveRun: number, pitch: number, fascia: { height: number, thickness: number }, top: number): SlopePoint {
   const sin = Math.sin(pitch)
   const cos = Math.cos(pitch)

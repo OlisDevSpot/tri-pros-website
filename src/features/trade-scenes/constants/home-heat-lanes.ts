@@ -21,9 +21,9 @@ const BARRIER_BELOW_COVERING = 0.14
 const COVERING_BOUNCE: Vec3 = [0.3, 1.3, -0.9]
 const BARRIER_BOUNCE: Vec3 = [-0.3, 0.75, -0.5]
 
-// Signed z, so either slope of the gable can be read off it.
+// The covering's base over z. The gable falls away from the ridge on both sides, so either slope reads right off it.
 const COVERING_Y: Record<HomeRoofForm, (z: number) => number> = {
-  'pitched': z => RIDGE_Y + z * Math.tan(HOUSE.pitch) + COVERING_BASE / Math.cos(HOUSE.pitch),
+  'pitched': z => RIDGE_Y - Math.abs(z) * Math.tan(HOUSE.pitch) + COVERING_BASE / Math.cos(HOUSE.pitch),
   'low-slope': () => LOW_SLOPE_ROOF_Y,
 }
 
@@ -67,7 +67,8 @@ export const HOME_WALL_HEAT_LANES: readonly WallHeatLane[] = WALL_LANE_ZS.map((z
 // A window's lane runs this far either side of the glass's centre, square to the wall.
 export const WINDOW_LANE_REACH = 0.9
 
-// Outside legs stop this far off the face they strike, so the Complete house hides no arrowhead in itself.
+// Outside legs stop this far off the face they strike, so the Complete house hides no arrowhead in itself. A working
+// number, tuned by eye.
 export const LANE_STANDOFF = 0.05
 
 // Working numbers, tuned at the owner's review. How far above the covering's base a roof lane stops: shingles and shakes
@@ -78,16 +79,17 @@ export const DEFAULT_COVERING_STANDOFF = 0.06
 // From the yard the sun lands on the gable's near slope, so its lanes are the back slope's mirrored across the ridge. The
 // flat roof's membrane is in sight already, so its lanes stay where they are.
 const NEAR_SLOPE_Z = -ROOF_LANE_Z.pitched
+// Working numbers, tuned by eye.
 const NEAR_SLOPE_BOUNCE: Vec3 = [0.3, 1.3, 0.9]
 
 function nearSlopeLane(x: number): CompleteRoofLane {
-  const y = COVERING_Y.pitched(-Math.abs(NEAR_SLOPE_Z))
+  const y = COVERING_Y.pitched(NEAR_SLOPE_Z)
   const covering: Vec3 = [x, y, NEAR_SLOPE_Z]
   return { sky: [x, y + SKY_ABOVE, NEAR_SLOPE_Z], covering, coveringBounceTo: add(covering, NEAR_SLOPE_BOUNCE) }
 }
 
-// The Complete house's roof lanes in world metres, drawn as for summer, outside in. The covering point is the covering's
-// base; the builder stands the lane off it by the covering laid there.
+// The Complete house's roof lanes in world metres, drawn as for summer, outside in. The covering point is the pitched
+// covering's base, or the flat roof's membrane top; the builder stands the lane off it by the covering laid there.
 export const HOME_COMPLETE_ROOF_HEAT_LANES: Record<HomeRoofForm, readonly CompleteRoofLane[]> = {
   'pitched': ROOF_LANE_XS.map(nearSlopeLane),
   'low-slope': HOME_ROOF_HEAT_LANES['low-slope'].map(({ sky, covering, coveringBounceTo }) => ({ sky, covering, coveringBounceTo })),

@@ -346,6 +346,9 @@ export interface HeatLaneFlows {
 
 export type Vec3 = readonly [number, number, number]
 
+// A point in a slope's own frame: x up the slope from the wall line's top edge, y out along the roof's normal.
+export type SlopePoint = readonly [number, number]
+
 // Mutable, so a flow's path can be built up point by point.
 export type RibbonPoint = [number, number, number]
 

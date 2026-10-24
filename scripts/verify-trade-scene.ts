@@ -1201,8 +1201,8 @@ function fasciaTop(side: 1 | -1): readonly [number, number] {
 }
 // The top edge runs from its inner corner out past the covering's first course; only the part under the covering counts.
 const [topIn, topOut] = [fasciaTop(1), fasciaTop(-1)]
-const atCoveringEdge = topOut[1] + (topIn[1] - topOut[1]) * (-EAVE_RUN - topOut[0]) / (topIn[0] - topOut[0])
-assert.ok(Math.max(topIn[1], topOut[0] < -EAVE_RUN ? atCoveringEdge : topOut[1]) <= COVERING_BASE + 1e-9, 'the fascia\'s top stays under the covering')
+const atCoveringEdge = topOut[1] + (topIn[1] - topOut[1]) * (COVERING_EAVE_X - topOut[0]) / (topIn[0] - topOut[0])
+assert.ok(Math.max(topIn[1], topOut[0] < COVERING_EAVE_X ? atCoveringEdge : topOut[1]) <= COVERING_BASE + 1e-9, 'the fascia\'s top stays under the covering')
 
 // The first course reaches out over the gutter's back lip, so no gap between roof and gutter shows from above.
 const coveringEdge = -across([COVERING_EAVE_X, COVERING_BASE])

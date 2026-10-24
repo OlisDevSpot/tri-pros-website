@@ -56,7 +56,9 @@ export const GUTTER_Y = RAFTER_ORIGIN_Y - HOUSE.eaveOverhang * Math.tan(HOUSE.pi
 export const ROOF_HALF_LENGTH = HOUSE.halfLength + HOUSE.rakeOverhang
 // In a slope's own frame, as the roof draws it.
 export const RAFTER_PROFILE = rafterProfile(EAVE_RUN, SLOPE_LENGTH, HOUSE.rafterDepth, HOUSE.pitch)
-export const FASCIA_CENTRE = eaveFasciaCentre(EAVE_RUN, HOUSE.pitch, ROOF_TRIM.fascia, HOUSE.deckThickness)
+// Plumb on a pitched roof, the fascia's outer top corner stands its thickness times the pitch's sine above the inner one;
+// that corner meets the covering's base, so the fascia never shows through the first course laid over it.
+export const FASCIA_CENTRE = eaveFasciaCentre(EAVE_RUN, HOUSE.pitch, ROOF_TRIM.fascia, COVERING_BASE - ROOF_TRIM.fascia.thickness * Math.sin(HOUSE.pitch))
 // How far out from the wall line the gutter's back lip hangs, on the fascia's face.
 export const GUTTER_BACK = HOUSE.eaveOverhang + ROOF_TRIM.fascia.thickness + ROOF_TRIM.gutter.standoff
 // Where the covering's first course starts, in a slope's own frame: it laps this far past the gutter's back lip, the way
@@ -112,7 +114,7 @@ export const ROOMS = {
   kitchen: { from: PARTITIONS_X[1], to: INNER, paint: '#f2ebdd', floor: '#ddd3c1' },
 } as const satisfies Record<string, RoomSpan>
 
-// In the front wall, at the head of the walk.
+// In the front wall, at the head of the walk. Working numbers, tuned by eye.
 export const FRONT_DOOR: WallOpening = { along: -0.6, width: 0.95, sill: 0, head: 2.1 }
 
 // Metres: the jamb's width and depth, and the shut leaf's thickness and how far it hangs in from the wall's outside face.
@@ -164,13 +166,14 @@ export const FRONT_WALL: HouseWall = {
   outward: 1,
   from: -HOUSE.halfLength + HOUSE.wallThickness,
   to: HOUSE.halfLength - HOUSE.wallThickness,
+  // Working numbers, tuned by eye.
   openings: [
     { along: -4, width: 1.4, sill: 0.95, head: 2.15 },
     { along: 1.3, width: 1.2, sill: 0.95, head: 2.15 },
   ],
 }
 
-// Metres the Complete house's cut-away parts rise as they fade, so the opening reads as the front lifting off. A working
+// Metres the Complete house's cut-away parts rise as they fade, so the opening reads as the front rising off. A working
 // number, tuned at the owner's review.
 export const HOME_OPENING_RISE = 0.3
 

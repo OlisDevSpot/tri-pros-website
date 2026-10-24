@@ -1,5 +1,4 @@
-// A point in a slope's own frame: x up the slope from the wall line's top edge, y out along the roof's normal.
-export type SlopePoint = readonly [number, number]
+import type { SlopePoint } from '@/features/trade-scenes/types'
 
 // A rafter's side, its top edge carrying the deck from the eave to the ridge. Both ends are cut plumb: one cut square to
 // the slope would carry its lower corner past the ridge and out past the fascia.
