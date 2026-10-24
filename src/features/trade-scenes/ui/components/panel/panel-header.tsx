@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import type { TradeSceneInputs } from '@/features/trade-scenes/types'
 
 import { PANEL_COPY, WEATHER_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
+import { useSceneVisibleArea } from '@/features/trade-scenes/contexts/scene-visible-area-context'
 import { useSceneTargets } from '@/features/trade-scenes/hooks/use-scene-targets'
 import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-context'
 import { cn } from '@/shared/lib/utils'
@@ -21,6 +22,9 @@ export function PanelHeader({ action, compact = false }: PanelHeaderProps) {
   const zoom = useSceneInputs((state: TradeSceneInputs) => state.zoom)
   const weather = useSceneInputs((state: TradeSceneInputs) => state.weather)
   const kitWeatherMissing = zoom !== null && targets.assemblies[zoom]?.mode === null
+  // The narrow card would wrap the compact title onto a second line and push the tab's controls down with it.
+  const narrow = useSceneVisibleArea().shape === 'narrow'
+  const compactTitle = narrow ? 'text-lg tracking-[-0.01em]' : 'text-xl tracking-[-0.01em]'
 
   return (
     <header className="grid gap-y-1.5">
@@ -31,7 +35,7 @@ export function PanelHeader({ action, compact = false }: PanelHeaderProps) {
               raised, so the part of its 44 px that reaches over the title still takes the tap. */}
           {action && <div className="relative z-10 -my-3.5 shrink-0">{action}</div>}
         </div>
-        <h1 className={cn('leading-tight font-semibold text-balance', compact ? 'text-xl tracking-[-0.01em]' : 'text-2xl tracking-tight')}>{targets.heading.title}</h1>
+        <h1 className={cn('leading-tight font-semibold text-balance', compact ? compactTitle : 'text-2xl tracking-tight')}>{targets.heading.title}</h1>
       </div>
       <p className="text-sm text-pretty text-muted-foreground">{targets.heading.lead}</p>
       {kitWeatherMissing && <p role="status" className="text-sm text-muted-foreground">{PANEL_COPY.kitWeatherMissing(WEATHER_LABELS[weather])}</p>}
