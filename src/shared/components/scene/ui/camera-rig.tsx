@@ -22,6 +22,9 @@ type AreaFractions = readonly [left: number, right: number, bottom: number]
 
 const WHOLE_CANVAS: AreaFractions = [0, 0, 0]
 
+// A cover that leaves nothing visible would divide by zero; frame a sliver instead.
+const MIN_SHARE = 1e-6
+
 // The canvas itself never resizes for what covers it: shifting the frustum keeps the scene drawn under the cover while
 // the framing centres in what is left.
 function frameVisibleArea(camera: PerspectiveCamera, size: { width: number, height: number }, [left, right, bottom]: AreaFractions) {
@@ -32,8 +35,8 @@ function frameVisibleArea(camera: PerspectiveCamera, size: { width: number, heig
     camera.clearViewOffset()
     return
   }
-  const visibleW = width * (1 - left - right)
-  const visibleH = height * (1 - bottom)
+  const visibleW = width * Math.max(1 - left - right, MIN_SHARE)
+  const visibleH = height * Math.max(1 - bottom, MIN_SHARE)
   camera.setViewOffset(visibleW, visibleH, -left * width, 0, width, height)
 }
 
@@ -42,10 +45,12 @@ export function CameraRig({ framing, orbit, visibleArea }: CameraRigProps) {
   const camera = useThree(state => state.camera) as PerspectiveCamera
   const invalidate = useThree(state => state.invalidate)
   const get = useThree(state => state.get)
-  const size = useThree(state => state.size)
-  const aspect = size.width / Math.max(size.height, 1)
+  // The numbers, not the size object, which R3F rebuilds when the canvas only moves.
+  const width = useThree(state => state.size.width)
+  const height = useThree(state => state.size.height)
+  const aspect = width / Math.max(height, 1)
   const area: AreaFractions = visibleArea ? [visibleArea.left, visibleArea.right, visibleArea.bottom] : WHOLE_CANVAS
-  const visibleAspect = aspect * Math.max(1 - area[0] - area[1], 1e-6) / Math.max(1 - area[2], 1e-6)
+  const visibleAspect = aspect * Math.max(1 - area[0] - area[1], MIN_SHARE) / Math.max(1 - area[2], MIN_SHARE)
   const fov = widenFovForAspect(framing.fov, visibleAspect)
 
   // Each eased value stops writing once settled, so the user's orbit is theirs until the framing changes again; the
@@ -76,13 +81,22 @@ export function CameraRig({ framing, orbit, visibleArea }: CameraRigProps) {
     applied.current = value
     frameVisibleArea(camera, get().size, value)
   })
-  // R3F resets the camera's aspect on every canvas resize, which would undo the offset until the area next changes.
+  // R3F resets the camera's aspect on every canvas resize, which would stretch the view until the area next changes.
   useLayoutEffect(() => {
     if (applied.current) {
-      frameVisibleArea(camera, size, applied.current)
+      frameVisibleArea(camera, { width, height }, applied.current)
       invalidate()
     }
-  }, [camera, size, invalidate])
+  }, [camera, width, height, invalidate])
+  // A rig that stops being given an area hands back the whole canvas once, and nothing re-applies the old offset.
+  const framesArea = visibleArea !== undefined
+  useLayoutEffect(() => {
+    if (!framesArea && applied.current) {
+      applied.current = null
+      frameVisibleArea(camera, { width, height }, WHOLE_CANVAS)
+      invalidate()
+    }
+  }, [framesArea, camera, width, height, invalidate])
 
   return (
     <OrbitControls

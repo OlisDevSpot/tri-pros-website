@@ -24,13 +24,14 @@ interface HomeCameraRigProps {
 // The canvas fills the stage, so its shape changes only with the window: a fold only shifts the view and keeps the user's orbit.
 // It reads the emphasis itself, so a tap on a part moves the camera without redrawing the house.
 export function HomeCameraRig({ zoomFraming, partFocus }: HomeCameraRigProps) {
-  const size = useThree(state => state.size)
-  const aspect = size.width / Math.max(size.height, 1)
-  const { area } = useSceneVisibleArea()
+  const aspect = useThree(state => state.size.width / Math.max(state.size.height, 1))
+  // Shares of the stage's own measure, the one the card is placed by: a canvas still catching up with a resize then gets
+  // the shares it is about to have, and nothing re-eases when it lands.
+  const { area, stage } = useSceneVisibleArea()
   const visibleArea: VisibleArea = {
-    left: area.left / Math.max(size.width, 1),
-    right: area.right / Math.max(size.width, 1),
-    bottom: area.bottom / Math.max(size.height, 1),
+    left: area.left / Math.max(stage.width, 1),
+    right: area.right / Math.max(stage.width, 1),
+    bottom: area.bottom / Math.max(stage.height, 1),
   }
   const emphasizedPart = useSceneInputs((state: TradeSceneInputs) => state.emphasizedPart)
   // The camera follows an emphasised part as it peels; with nothing emphasised a peel drag never re-renders the rig.
