@@ -5,8 +5,8 @@ interface NotSureLinkProps {
   onPress: () => void
 }
 
-// Quiet on purpose: "Not sure" is an answer the rep rarely gives, so it must not compete with the real choices. The hit
-// area reaches past the text to a full 44 px without growing the label row.
+// Quiet on purpose: not knowing is the fallback, so it must not compete with the real choices. The hit area reaches past
+// the text to a full 44 px without growing the label row.
 export function NotSureLink({ pressed, onPress }: NotSureLinkProps) {
   return (
     <button

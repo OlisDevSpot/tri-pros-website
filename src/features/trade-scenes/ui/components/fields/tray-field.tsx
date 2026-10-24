@@ -73,6 +73,8 @@ export function TrayField<T extends string>({ id, label, value, options, labels,
             className="grid w-full grid-cols-[repeat(auto-fill,minmax(72px,1fr))] gap-1.5"
           >
             {tiles.map(option => (
+              // An off tile keeps its sunken fill on hover and brightens its text, as a segmented option does; the
+              // toggle's hover wash would swap the well for a lighter fill.
               <ToggleGroupItem
                 key={option}
                 value={option}
