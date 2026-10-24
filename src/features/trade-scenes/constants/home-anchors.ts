@@ -89,13 +89,14 @@ export interface ReadingCallout {
 }
 
 // Every reading marks its spot with a dot and holds its label just off the house on a short line, in px on screen: the roof's
-// above it, the attic's up and right, the ceiling's below, the wall's and window's out to its left, so the home and its arrows
-// stay in sight. A narrow scene leaves no lawn left of the house, so the ceiling, wall and window swap onto its front, stepped
-// apart. Working numbers, tuned by eye.
+// above it, the attic's up and to its left, the ceiling's beside it, the wall's and window's out to its left, so the home and
+// its arrows stay in sight. The sun's arrows land on the roof just right of the attic's dot, so its label keeps off them. A
+// narrow scene leaves no lawn left of the house, so the ceiling, wall and window swap onto its front, stepped apart, and the
+// attic's label can only sit up and right, high enough that the arrowheads show under it. Working numbers, tuned by eye.
 export const READING_CALLOUTS: Record<ReadingId, ReadingCallout> = {
-  'roof': { offset: [18, -40], narrowOffset: [0, -62] },
-  'attic': { offset: [24, -30], narrowOffset: [14, -16] },
-  'ceiling': { offset: [-22, 30], narrowOffset: [22, 36] },
+  'roof': { offset: [18, -40], narrowOffset: [0, -70] },
+  'attic': { offset: [-24, -20], narrowOffset: [8, -26] },
+  'ceiling': { offset: [-22, 16], narrowOffset: [22, 36] },
   'exterior-wall': { offset: [-20, -8], narrowOffset: [20, 34] },
   'window': { offset: [-20, -36], narrowOffset: [20, 40] },
 }

@@ -95,9 +95,12 @@ const INNER = HOUSE.halfLength - HOUSE.wallThickness
 const BACK_INNER = -HOUSE.halfDepth + HOUSE.wallThickness
 
 export const ATTIC_JOIST_XS = framingGrid(-INNER + HOUSE.joistWidth, INNER - HOUSE.joistWidth, HOUSE.framingSpacing)
+// The open joists and batts stop this far behind the cut. A blown blanket's cut face lies right on it with rounded edges, so
+// joist ends flush with that face speckle through it and peek out under its rounding. A working number, tuned by eye.
+const ATTIC_CUT_SETBACK = 0.03
 // Partly open cuts the attic floor back with the ceiling; the Complete house carries it on to the front wall.
 export const ATTIC_SPANS = {
-  open: { from: BACK_INNER, to: HOUSE.atticFrontZ },
+  open: { from: BACK_INNER, to: HOUSE.atticFrontZ - ATTIC_CUT_SETBACK },
   complete: { from: HOUSE.atticFrontZ, to: HOUSE.halfDepth - HOUSE.wallThickness },
 } as const
 
