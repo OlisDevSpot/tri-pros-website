@@ -146,8 +146,6 @@ export const SAVINGS_COPY = {
   billLabel: (category: SavingsCategory) => `${BILL_CATEGORY_LABELS[category]} bill`,
   billHint: 'Monthly average. Kept on this screen only.',
   billSuffix: '/mo',
-  savingsOnBuild: 'Savings show with the Tri Pros build.',
-  showBuild: 'Show the Tri Pros build',
   nothingLanded: 'Pick work under Upgrades to see what it saves.',
   // A trade with no cut in this bill shows no figure rather than $0.
   noCut: (category: SavingsCategory) => `None of the previewed work cuts the ${BILL_CATEGORY_LABELS[category].toLowerCase()} bill.`,
@@ -159,6 +157,8 @@ export const SAVINGS_COPY = {
   repairsFigure: 'On repairs & upkeep',
   repairsHint: 'What the work replaces costs to keep up each year.',
   repairsSuffix: '/yr',
+  repairsBar: 'Roof upkeep',
+  readAmounts: 'Change these in Today › Living situation',
   total: 'Together',
   figure: { before: 'about', after: 'a month less' },
   disclosureTrigger: 'How this estimate is made',

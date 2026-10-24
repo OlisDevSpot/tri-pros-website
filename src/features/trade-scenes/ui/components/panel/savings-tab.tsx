@@ -1,60 +1,64 @@
 'use client'
 
-import type { TradeSceneInputs } from '@/features/trade-scenes/types'
-
 import { SAVINGS_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-categories'
 import { useSceneTargets } from '@/features/trade-scenes/hooks/use-scene-targets'
 import { installsInsulation } from '@/features/trade-scenes/lib/installs-insulation'
 import { savingsFigures } from '@/features/trade-scenes/lib/savings-figures'
-import { BillSavings } from '@/features/trade-scenes/ui/components/panel/bill-savings'
-import { RepairsLine } from '@/features/trade-scenes/ui/components/panel/repairs-line'
+import { CutOverride } from '@/features/trade-scenes/ui/components/panel/cut-override'
+import { SavingsBars } from '@/features/trade-scenes/ui/components/panel/savings-bars'
 import { SavingsFigure } from '@/features/trade-scenes/ui/components/panel/savings-figure'
-import { SavingsOnBuild } from '@/features/trade-scenes/ui/components/panel/savings-on-build'
-import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-context'
+import { SavingsReadAmounts } from '@/features/trade-scenes/ui/components/panel/savings-read-amounts'
 
 // Reads the resolved savings for the panel's tab and the rail's pop-out alike; it holds no state, so the two never disagree.
-// Each bill is a group of its own (the bill, then what the work cuts from it), and the sum sits under a rule so it reads as
-// the total of what is above it.
+// The one figure that answers "how much" leads; the bars under it say where it comes from, and the amounts at the foot say
+// what it was worked out from.
 export function SavingsTab() {
   const targets = useSceneTargets()
-  const view = useSceneInputs((state: TradeSceneInputs) => state.view)
-  const { cuts, repairsMonthly, repairsByTrade } = targets.savings
+  const { cuts, repairsByTrade } = targets.savings
   const { disclosure } = SAVINGS_COPY
 
-  const build = view === 'proposed'
   // Every landed trade carries a repairs entry, so it is also the test for "the preview draws some work".
-  const landed = build && Object.keys(repairsByTrade).length > 0
+  const landed = Object.keys(repairsByTrade).length > 0
   const figures = savingsFigures(targets.savings)
   const vary = installsInsulation(targets.assemblies) ? disclosure.rValue : disclosure.vary
   const sourceOf = (typed: boolean) => typed ? disclosure.typedSource : disclosure.tradesSource
-  const sources = SAVINGS_CATEGORIES.flatMap(category => figures.bills[category] === null ? [] : [sourceOf(cuts[category].typed)])
+  const sources = [
+    ...SAVINGS_CATEGORIES.map((category) => {
+      const cut = cuts[category]
+      return {
+        id: category,
+        label: SAVINGS_COPY.billLabel(category),
+        monthly: figures.bills[category],
+        disclosure: [sourceOf(cut.typed), vary],
+        children: landed && cut.bill > 0 && (
+          <>
+            {!cut.typed && cut.parts.length === 0 && <p className="text-xs text-muted-foreground">{SAVINGS_COPY.noCut(category)}</p>}
+            <CutOverride category={category} cut={cut} />
+          </>
+        ),
+      }
+    }),
+    { id: 'repairs', label: SAVINGS_COPY.repairsBar, monthly: figures.repairs, disclosure: [disclosure.repairsSource, vary] },
+  ]
+  const shown = sources.flatMap(source => source.monthly === null ? [] : [{ ...source, monthly: source.monthly }])
+  const sourceLines = SAVINGS_CATEGORIES.flatMap(category => figures.bills[category] === null ? [] : [sourceOf(cuts[category].typed)])
+  // "Together" sums two or more; with one source saving, that source leads on its own rather than leaving the top empty.
+  const lead = figures.total !== null
+    ? { label: SAVINGS_COPY.total, monthly: figures.total, disclosure: [...new Set(sourceLines), ...(figures.repairs === null ? [] : [disclosure.repairsSource]), vary] }
+    : shown.length === 1 ? shown[0] : null
 
   return (
-    <div className="grid gap-8">
-      {build && !landed && <p className="text-sm text-muted-foreground">{SAVINGS_COPY.nothingLanded}</p>}
-      {SAVINGS_CATEGORIES.map(category => (
-        <BillSavings
-          key={category}
-          category={category}
-          cut={cuts[category]}
-          monthly={figures.bills[category]}
-          disclosure={[sourceOf(cuts[category].typed), vary]}
-          showsSavings={landed && cuts[category].bill > 0}
-        />
-      ))}
-      {!build && <SavingsOnBuild />}
-      {landed && <RepairsLine repairsByTrade={repairsByTrade} repairsMonthly={repairsMonthly} disclosure={[disclosure.repairsSource, disclosure.vary]} />}
-      {landed && figures.total !== null && (
-        <div className="border-t pt-6">
-          <SavingsFigure
-            total
-            label={SAVINGS_COPY.total}
-            monthly={figures.total}
-            disclosure={[...new Set(sources), ...(figures.repairs === null ? [] : [disclosure.repairsSource]), vary]}
-          />
+    <div className="grid gap-5">
+      {(!landed || lead !== null) && (
+        <div className="rounded-lg bg-tab-track p-4">
+          {lead === null
+            ? <p className="text-sm text-muted-foreground">{SAVINGS_COPY.nothingLanded}</p>
+            : <SavingsFigure label={lead.label} monthly={lead.monthly} disclosure={lead.disclosure} />}
         </div>
       )}
+      <SavingsBars sources={sources} />
+      <SavingsReadAmounts cuts={cuts} repairsByTrade={repairsByTrade} />
     </div>
   )
 }
