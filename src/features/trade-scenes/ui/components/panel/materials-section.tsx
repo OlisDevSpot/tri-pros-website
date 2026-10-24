@@ -66,7 +66,12 @@ export function MaterialsSection() {
           label={PROFILE_COPY.windowsType}
           value={windows}
           {...HOME_PROFILE_CHOICES.windowsType}
-          labelAction={<NotSureLink pressed={windows === UNKNOWN_CHOICE} onPress={() => setProperty({ windowsType: null })} />}
+          labelAction={(
+            <span className="inline-flex items-baseline gap-1.5">
+              {windows !== UNKNOWN_CHOICE && <span className="text-sm font-bold text-foreground">{HOME_PROFILE_CHOICES.windowsType.labels[windows]}</span>}
+              <NotSureLink pressed={windows === UNKNOWN_CHOICE} onPress={() => setProperty({ windowsType: null })} />
+            </span>
+          )}
           onChange={choice => setProperty({ windowsType: fromChoice(choice) })}
         />
         <ScaleField label={PROFILE_COPY.insulationLevel} value={toChoice(property.insulationLevel)} {...HOME_PROFILE_CHOICES.insulationLevel} onChange={choice => setProperty({ insulationLevel: fromChoice(choice) })} />
