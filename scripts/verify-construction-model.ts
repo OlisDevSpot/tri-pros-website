@@ -1,6 +1,5 @@
 import type { BillCutAddOnId } from '@/shared/modules/construction/core/constants/bill-cut-add-ons'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
-import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 import type { Assembly, ExistingConditions, HeatWeather, PartMaterialDefinition, PropertyProfile, ResolvedPart, ScopeInstall, Season, ThermalReadings } from '@/shared/modules/construction/core/types'
 import assert from 'node:assert/strict'
 
@@ -236,7 +235,7 @@ assert.equal(shakeDeck(['cool-roof']), 'plywood', 'only the swapped material nee
 function neutralExisting(id: keyof typeof ASSEMBLIES): ExistingConditions {
   const assembly: Assembly = ASSEMBLIES[id]
   return {
-    form: (assembly.forms?.[0] as RoofForm | undefined) ?? null,
+    form: assembly.forms?.[0] ?? null,
     parts: Object.fromEntries(assembly.parts.map(part => [part.id, { material: Object.keys(part.materials)[0], condition: 'worn' as const }])),
     basis: 'typical',
   }

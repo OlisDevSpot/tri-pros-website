@@ -3,7 +3,6 @@ import type { AssemblyId } from '@/shared/modules/construction/core/constants/as
 import type { BillCutAddOnId } from '@/shared/modules/construction/core/constants/bill-cut-add-ons'
 import type { CutMode } from '@/shared/modules/construction/core/constants/cut-modes'
 import type { FoundationType, HVACComponent, HVACType, InsulationLevel, RoofType, WindowsType } from '@/shared/modules/construction/core/constants/enums'
-import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 import type { TradeSlug } from '@/shared/modules/construction/core/constants/trade-slugs'
 
 export type CutSource = TradeSlug | BillCutAddOnId
@@ -89,7 +88,7 @@ export interface ExistingPart {
 }
 
 export interface ExistingConditions {
-  form: RoofForm | null
+  form: string | null
   parts: Readonly<Record<string, ExistingPart>>
   basis: Basis
 }
