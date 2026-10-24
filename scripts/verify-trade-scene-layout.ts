@@ -68,22 +68,27 @@ assert.equal(offered('deck', 'shingle', [roofOverlay]).blocked, 'needs-tear-off'
 assert.equal(offered('deck', 'woodshake', [roofTearOff]).blocked, 'base-included')
 const needsBase = ROOF_ATTIC.parts.find(part => part.id === 'covering')?.materials.shingle.needsBase
 assert.ok(needsBase)
-assert.equal(baseIncludedLabel(ID, [roofTearOff]), needsBase.copy.label)
+assert.equal(baseIncludedLabel(ID, [roofTearOff], existingParts(ID, profile({ roofType: 'woodshake' }))), needsBase.copy.label)
+assert.equal(baseIncludedLabel(ID, [roofTearOff], existingParts(ID, profile({ roofType: 'shingle' }))), null, 'a plywood deck stays, so no base is included')
 
 // keepOffered.
 assert.deepEqual(keep([roofTearOff, roofRedeck, gutters], 'shingle'), [roofTearOff, roofRedeck, gutters])
 assert.deepEqual(keep([roofOverlay, roofRedeck], 'shingle'), [roofOverlay])
+assert.deepEqual(keep([roofTearOff, roofRedeck], 'tile'), [])
 assert.deepEqual(keep([roofTearOff, roofRedeck, radiantBarrier], 'metal'), [radiantBarrier])
 assert.deepEqual(keep([roofTearOff, roofRedeck, radiantBarrier], null), [radiantBarrier])
 
 // alsoNewLabels.
 const tearOffAlso = alsoNewLabels(ID, profile({ roofType: 'shingle' }), roofTearOff)
-const shingleParts = existingParts(ID, profile({ roofType: 'shingle' }))
 assert.ok(tearOffAlso.includes('Synthetic underlayment'), 'a tear-off lists the underlayment')
 for (const label of ['Architectural shingles', 'New solid decking', 'Solid decking']) {
   assert.ok(!tearOffAlso.includes(label), `a tear-off does not list "${label}"`)
 }
-assert.ok(shingleParts.length > 0)
+const shakeAlso = alsoNewLabels(ID, profile({ roofType: 'woodshake' }), roofTearOff)
+assert.ok(shakeAlso.includes('Synthetic underlayment'))
+for (const label of ['Architectural shingles', 'New solid decking', 'Solid decking']) {
+  assert.ok(!shakeAlso.includes(label), `a wood-shake tear-off does not list "${label}"`)
+}
 
 // Verbs.
 for (const id of Object.keys(SCOPE_INSTALLS)) {

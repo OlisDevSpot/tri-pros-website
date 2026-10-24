@@ -49,7 +49,7 @@ export function existingParts(assemblyId: AssemblyId, property: PropertyProfile)
   return resolveAssembly(ASSEMBLIES[assemblyId], { existing: INFER_EXISTING_CONDITIONS[assemblyId]!(property), proposedScopeIds: [], view: 'existing' })
 }
 
-// The bases the picked scopes' installed materials bring with them.
+// A base only counts as included when the existing part is one the base replaces; otherwise it stays and is offered on its own.
 function picksBases(assemblyId: AssemblyId, picks: readonly string[]) {
   const assembly = ASSEMBLIES[assemblyId]
   return picks.flatMap((pick) => {
@@ -64,6 +64,11 @@ function picksBases(assemblyId: AssemblyId, picks: readonly string[]) {
   })
 }
 
+function includedBase(partId: string, ctx: Pick<OfferContext, 'picks' | 'existing' | 'assemblyId'>) {
+  const existingMaterial = ctx.existing.find(part => part.id === partId)?.material
+  return picksBases(ctx.assemblyId, ctx.picks).find(base => base.part === partId && existingMaterial != null && base.replaces.includes(existingMaterial))
+}
+
 export function offeredScopes(offer: PartOffer, ctx: OfferContext): { scopeIds: ScopeId[], blocked: OfferBlockedReason | null } {
   if (!offer.dependsOnRoof) {
     return { scopeIds: offer.scopeIds, blocked: null }
@@ -71,12 +76,12 @@ export function offeredScopes(offer: PartOffer, ctx: OfferContext): { scopeIds: 
   if (ctx.roofType === null) {
     return { scopeIds: [], blocked: 'roof-not-set' }
   }
-  const onRoof = offer.scopeIds.filter(id => SCOPES_BY_EXISTING_ROOF[ctx.roofType!].includes(id))
+  const roofType = ctx.roofType
+  const onRoof = offer.scopeIds.filter(id => SCOPES_BY_EXISTING_ROOF[roofType].includes(id))
   if (onRoof.length === 0) {
     return { scopeIds: [], blocked: 'nothing-on-roof' }
   }
-  const existingMaterial = ctx.existing.find(part => part.id === offer.partId)?.material
-  if (picksBases(ctx.assemblyId, ctx.picks).some(base => base.part === offer.partId && existingMaterial != null && base.replaces.includes(existingMaterial))) {
+  if (includedBase(offer.partId, ctx)) {
     return { scopeIds: [], blocked: 'base-included' }
   }
   if (offer.partId === 'deck' && !redeckAllowed(ctx.picks)) {
@@ -85,8 +90,9 @@ export function offeredScopes(offer: PartOffer, ctx: OfferContext): { scopeIds: 
   return { scopeIds: onRoof, blocked: null }
 }
 
-export function baseIncludedLabel(assemblyId: AssemblyId, picks: readonly string[]): string | null {
-  return picksBases(assemblyId, picks)[0]?.copy.label ?? null
+export function baseIncludedLabel(assemblyId: AssemblyId, picks: readonly string[], existing: readonly ResolvedPart[]): string | null {
+  const bases = picksBases(assemblyId, picks)
+  return bases.flatMap(base => includedBase(base.part, { assemblyId, picks, existing }) ?? []).at(0)?.copy.label ?? null
 }
 
 export function keepOffered(picks: readonly string[], ctx: Omit<OfferContext, 'picks'>): string[] {
