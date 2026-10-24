@@ -3,7 +3,9 @@ import type { CameraFraming } from '@/shared/components/scene/types'
 
 import { FOUNDATION, ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
 import { SKY_RIG } from '@/features/trade-scenes/constants/weather-skies'
+import { eaveFasciaCentre } from '@/features/trade-scenes/lib/eave-fascia'
 import { framingGrid } from '@/features/trade-scenes/lib/home-roof-layout'
+import { rafterProfile } from '@/features/trade-scenes/lib/rafter-profile'
 
 // Metres. A one-story SoCal ranch, 12 × 8 m, centred on the origin: the ridge runs along x and the open front faces +z,
 // toward the camera.
@@ -52,6 +54,9 @@ export const EAVE_RUN = HOUSE.eaveOverhang / Math.cos(HOUSE.pitch)
 export const COVERING_BASE = HOUSE.deckThickness + HOUSE.underlaymentThickness
 export const GUTTER_Y = RAFTER_ORIGIN_Y - HOUSE.eaveOverhang * Math.tan(HOUSE.pitch) - ROOF_TRIM.gutter.drop
 export const ROOF_HALF_LENGTH = HOUSE.halfLength + HOUSE.rakeOverhang
+// In a slope's own frame, as the roof draws it.
+export const RAFTER_PROFILE = rafterProfile(EAVE_RUN, SLOPE_LENGTH, HOUSE.rafterDepth, HOUSE.pitch)
+export const FASCIA_CENTRE = eaveFasciaCentre(EAVE_RUN, HOUSE.pitch, ROOF_TRIM.fascia, HOUSE.deckThickness)
 
 export const LOW_SLOPE = {
   joistSpace: 0.3,

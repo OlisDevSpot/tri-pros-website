@@ -20,9 +20,9 @@ import { ASSEMBLY_SCREENS } from '@/features/trade-scenes/constants/assembly-scr
 import { INFER_EXISTING_CONDITIONS } from '@/features/trade-scenes/constants/existing-conditions'
 import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-look'
 import { HOME_ROOF_FORMS, INSIDE_READING_IDS, READING_ANCHORS, READING_CALLOUTS, READING_IDS } from '@/features/trade-scenes/constants/home-anchors'
-import { FOUNDATION, FRONT_STEPS } from '@/features/trade-scenes/constants/home-details'
+import { FOUNDATION, FRONT_STEPS, ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
 import { HOME_FADE_TAGS, HOME_FADES_SHOWN } from '@/features/trade-scenes/constants/home-fades'
-import { COVERING_BASE, EAVE_RUN, FLOOR_FRAMING, FRONT_DOOR, FRONT_WALL, FRONT_WALL_PROUD, HOME_FLOOR_Y, HOUSE, HOUSE_WALLS, LOW_SLOPE_DECK_Y, PIERS, RIDGE_Y, ROOF_HALF_LENGTH, SLOPE_LENGTH, YARD } from '@/features/trade-scenes/constants/home-geometry'
+import { COVERING_BASE, EAVE_RUN, FASCIA_CENTRE, FLOOR_FRAMING, FRONT_DOOR, FRONT_WALL, FRONT_WALL_PROUD, HOME_FLOOR_Y, HOUSE, HOUSE_WALLS, LOW_SLOPE_DECK_Y, PIERS, RAFTER_PROFILE, RIDGE_Y, ROOF_HALF_LENGTH, SLOPE_LENGTH, YARD } from '@/features/trade-scenes/constants/home-geometry'
 import { HEAT_ARROW_SCALE, HEAT_FLOW_STOPPED, METER_LEVEL, STARTING_HOME_HEAT } from '@/features/trade-scenes/constants/home-heat-figures'
 import { HOME_COMPLETE_ROOF_HEAT_LANES, HOME_COMPLETE_WALL_HEAT_LANES, HOME_ROOF_HEAT_LANES, HOME_WALL_HEAT_LANES, LANE_STANDOFF } from '@/features/trade-scenes/constants/home-heat-lanes'
 import * as HOME_SCENE_COPY from '@/features/trade-scenes/constants/home-scene-copy'
@@ -1154,6 +1154,34 @@ near(widthOf(leftShingles) + widthOf(rightShingles), widthOf(wholeShingles), 1e-
 assert.ok(leftShingles.every(p => p.z + p.width / 2 <= HOUSE.cutX + 1e-9) && rightShingles.every(p => p.z - p.width / 2 >= HOUSE.cutX - 1e-9), 'and each stops at the cut')
 const { pans: wholePans } = layoutTiles(slopeArea, TILE)
 near(piecesInSpan(wholePans, -ROOF_HALF_LENGTH, HOUSE.cutX, false).length + piecesInSpan(wholePans, HOUSE.cutX, ROOF_HALF_LENGTH, false).length, wholePans.length, 0, 'every tile goes to one part, whole')
+
+// No rafter shows through the roof. In a slope's own frame every rafter stays under the deck and its ends stay on the
+// ridge's plane and the eave's; the fascia hangs outside the tails and the deck's edge, hides each tail's cut end, and its
+// top never rises through the covering laid over it.
+const { pitch: PITCH } = HOUSE
+const across = ([x, y]: readonly [number, number]) => x * Math.cos(PITCH) - y * Math.sin(PITCH)
+const upward = ([x, y]: readonly [number, number]) => x * Math.sin(PITCH) + y * Math.cos(PITCH)
+assert.ok(RAFTER_PROFILE.every(([, y]) => y <= 1e-9), 'no rafter rises above the deck\'s underside')
+const rafterReach = Math.max(...RAFTER_PROFILE.map(across))
+assert.ok(rafterReach <= HOUSE.halfDepth + 1e-9, `a rafter reaches ${(rafterReach - HOUSE.halfDepth).toFixed(4)} m past the ridge`)
+assert.ok(RAFTER_PROFILE.every(point => across(point) >= -HOUSE.eaveOverhang - 1e-9), 'nor past the eave')
+const { thickness: FASCIA_T, height: FASCIA_H } = ROOF_TRIM.fascia
+const fasciaOuter = across(FASCIA_CENTRE) - FASCIA_T / 2
+const eaveEnds: (readonly [number, number])[] = [...RAFTER_PROFILE, [-EAVE_RUN, 0], [-EAVE_RUN, COVERING_BASE]]
+const outThroughFascia = Math.max(...eaveEnds.map(point => fasciaOuter - across(point)))
+assert.ok(outThroughFascia <= 1e-9, `the eave's ends poke ${outThroughFascia.toFixed(4)} m out through the fascia`)
+const tailBottom = Math.min(...RAFTER_PROFILE.filter(point => across(point) < HOUSE.halfDepth / 2).map(upward))
+assert.ok(upward(FASCIA_CENTRE) - FASCIA_H / 2 <= tailBottom + 1e-9, 'the fascia hides each tail\'s cut end')
+function fasciaTop(side: 1 | -1): readonly [number, number] {
+  return [
+    FASCIA_CENTRE[0] + (FASCIA_H / 2) * Math.sin(PITCH) + side * (FASCIA_T / 2) * Math.cos(PITCH),
+    FASCIA_CENTRE[1] + (FASCIA_H / 2) * Math.cos(PITCH) - side * (FASCIA_T / 2) * Math.sin(PITCH),
+  ]
+}
+// The top edge runs from its inner corner out past the covering's first course; only the part under the covering counts.
+const [topIn, topOut] = [fasciaTop(1), fasciaTop(-1)]
+const atCoveringEdge = topOut[1] + (topIn[1] - topOut[1]) * (-EAVE_RUN - topOut[0]) / (topIn[0] - topOut[0])
+assert.ok(Math.max(topIn[1], topOut[0] < -EAVE_RUN ? atCoveringEdge : topOut[1]) <= COVERING_BASE + 1e-9, 'the fascia\'s top stays under the covering')
 
 const kitPart = new Group()
 const kitMesh = new Mesh(new BoxGeometry(), new MeshStandardMaterial())

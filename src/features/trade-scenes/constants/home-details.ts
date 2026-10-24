@@ -5,8 +5,8 @@ export const ROOF_TRIM = {
   board: { width: 0.14, gap: 0.1, thickness: 0.024 },
   fascia: { height: 0.2, thickness: 0.035 },
   rake: { height: 0.16, thickness: 0.035 },
-  // The gable's gutter: its section, how far it hangs past the eave and how far below it.
-  gutter: { size: 0.13, outset: 0.07, drop: 0.05 },
+  // The gable's gutter: its section, the gap it hangs off the fascia by and how far below the eave it sits.
+  gutter: { size: 0.13, standoff: 0.005, drop: 0.05 },
 } as const
 
 export const FOUNDATION = {

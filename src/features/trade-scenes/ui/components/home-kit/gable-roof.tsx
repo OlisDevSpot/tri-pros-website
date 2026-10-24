@@ -26,7 +26,8 @@ interface GableRoofProps {
 }
 
 const { halfLength: L, halfDepth: D, wallThickness: T, pitch } = HOUSE
-const GUTTER = { size: ROOF_TRIM.gutter.size, out: D + HOUSE.eaveOverhang + ROOF_TRIM.gutter.outset, y: GUTTER_Y }
+const { fascia: FASCIA, gutter: GUTTER_TRIM } = ROOF_TRIM
+const GUTTER = { size: GUTTER_TRIM.size, out: D + HOUSE.eaveOverhang + FASCIA.thickness + GUTTER_TRIM.standoff + GUTTER_TRIM.size / 2, y: GUTTER_Y }
 const DOWNSPOUT_BOXES = downspoutBoxes('pitched')
 // Both parts of the near slope lay their covering from the same end, so its courses run on across the cut unbroken.
 const NEAR_SLOPE_LAYOUT = [-ROOF_HALF_LENGTH, ROOF_HALF_LENGTH] as const
