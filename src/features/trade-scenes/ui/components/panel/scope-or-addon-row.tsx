@@ -94,9 +94,9 @@ export function ScopeOrAddonRow({ offer, property, picks, existing, coolRoof, sc
               </span>
             )
           : (
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-                <InfoIcon aria-hidden className="size-3.5 shrink-0" />
-                {SCOPES_AND_ADDONS_COPY.blocked[blocked]}
+              <span className="inline-flex items-start gap-1.5 text-xs font-semibold text-muted-foreground">
+                <InfoIcon aria-hidden className="mt-px size-3.5 shrink-0" />
+                <span className="text-pretty">{SCOPES_AND_ADDONS_COPY.blocked[blocked]}</span>
               </span>
             )}
       </div>
