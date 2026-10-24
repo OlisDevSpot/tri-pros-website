@@ -1,8 +1,12 @@
 export const SCENE_LAYOUT = {
   portraitBelowWidth: 600,
   narrowBelowWidth: 800,
-  card: { gap: 16, width: 372, narrowWidth: 320 },
-  bottomCard: { gap: 12, share: 0.46 },
+  card: { gap: 16, width: 372, narrowWidth: 320, padding: 18 },
+  bottomCard: { gap: 12, share: 0.46, padding: 20 },
+  // How far past the stage edge a folded card goes beyond its own size, so its shadow leaves with it.
+  shadowReach: 40,
+  // Whatever sits under the build switch starts `clearance` below it.
+  buildSwitch: { top: 16, height: 48, clearance: 16 },
   dock: { width: 64, gap: 16 },
   knob: { long: 88, short: 22, hit: 44 },
   calloutNarrowBelow: 1024,

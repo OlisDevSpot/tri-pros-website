@@ -48,7 +48,7 @@ export function PanelKnob() {
       <span
         style={bottom ? undefined : { width: short, height: long }}
         className={cn(
-          'surface-overlay grid place-items-center border bg-popover shadow-lg group-hover/knob:bg-control-hover group-focus-visible/knob:ring-[3px] group-focus-visible/knob:ring-ring/50',
+          'grid place-items-center border bg-card shadow-lg group-hover/knob:bg-control-hover group-focus-visible/knob:ring-[3px] group-focus-visible/knob:ring-ring/50',
           bottom ? 'h-7 w-26 rounded-t-[14px] border-b-0' : 'rounded-r-xl border-l-0',
         )}
       >

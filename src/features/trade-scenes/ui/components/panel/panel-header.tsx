@@ -9,7 +9,7 @@ import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-
 import { cn } from '@/shared/lib/utils'
 
 interface PanelHeaderProps {
-  // A control pinned to the heading's right edge, beside the title rather than under it.
+  // A control pinned to the heading's right edge, on the eyebrow's line.
   action?: ReactNode
   // The card's size: a smaller title, so the tab's own controls start higher.
   compact?: boolean
@@ -23,15 +23,18 @@ export function PanelHeader({ action, compact = false }: PanelHeaderProps) {
   const kitWeatherMissing = zoom !== null && targets.assemblies[zoom]?.mode === null
 
   return (
-    // The action sits beside the eyebrow and title only, so the lead below runs the panel's full width.
-    <header className={cn('grid grid-cols-[minmax(0,1fr)_auto] items-start gap-y-1.5', compact ? 'gap-x-2' : 'gap-x-3')}>
+    <header className="grid gap-y-1.5">
       <div className={cn('grid', compact ? 'gap-1' : 'gap-1.5')}>
-        <p className="text-xs font-bold tracking-[0.2em] text-(--presentation-accent) uppercase">{targets.heading.eyebrow}</p>
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-xs font-bold tracking-[0.2em] text-(--presentation-accent) uppercase">{targets.heading.eyebrow}</p>
+          {/* It reaches past the eyebrow's line rather than growing it, so the title below keeps the full width and its place;
+              raised, so the part of its 44 px that reaches over the title still takes the tap. */}
+          {action && <div className="relative z-10 -my-3.5 shrink-0">{action}</div>}
+        </div>
         <h1 className={cn('leading-tight font-semibold text-balance', compact ? 'text-xl tracking-[-0.01em]' : 'text-2xl tracking-tight')}>{targets.heading.title}</h1>
       </div>
-      {action}
-      <p className="col-span-2 text-sm text-pretty text-muted-foreground">{targets.heading.lead}</p>
-      {kitWeatherMissing && <p role="status" className="col-span-2 text-sm text-muted-foreground">{PANEL_COPY.kitWeatherMissing(WEATHER_LABELS[weather])}</p>}
+      <p className="text-sm text-pretty text-muted-foreground">{targets.heading.lead}</p>
+      {kitWeatherMissing && <p role="status" className="text-sm text-muted-foreground">{PANEL_COPY.kitWeatherMissing(WEATHER_LABELS[weather])}</p>}
     </header>
   )
 }

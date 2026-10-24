@@ -74,7 +74,7 @@ export function TrayField<T extends string>({ id, label, value, options, labels,
               // The picked tile goes with the tray, so focus returns to the row instead of falling to the page.
               triggerRef.current?.focus()
             }}
-            className="grid w-full grid-cols-[repeat(auto-fill,minmax(72px,1fr))] gap-1.5"
+            className="grid w-full grid-cols-[repeat(auto-fill,minmax(72px,1fr))] items-stretch gap-1.5"
           >
             {tiles.map(option => (
               // An off tile keeps its sunken fill on hover and brightens its text, as a segmented option does; the

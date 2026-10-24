@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react'
 import type { PanelSubTab, PanelTab, PanelTabsState, TradeSceneInputs } from '@/features/trade-scenes/types'
 
-import { createContext, use, useMemo, useState } from 'react'
+import { createContext, use, useId, useMemo, useState } from 'react'
 
 import { OPENING_PANEL_TABS } from '@/features/trade-scenes/constants/panel-tabs'
 import { usePanelCollapsed } from '@/features/trade-scenes/hooks/use-panel-collapsed'
@@ -16,6 +16,8 @@ interface PanelTabsValue {
   pressTab: (tab: PanelTab) => void
   pressBuild: (view: TradeSceneInputs['view']) => void
   pressSubTab: (sub: PanelSubTab) => void
+  // The build switch's tabs live outside the card they control, so the ids that tie the two are made here.
+  ids: { panel: string, tab: (tab: PanelTab) => string }
 }
 
 const PanelTabsContext = createContext<PanelTabsValue | null>(null)
@@ -30,6 +32,7 @@ export function PanelTabsProvider({ children }: PanelTabsProviderProps) {
   const [collapsed, setCollapsed] = usePanelCollapsed()
   const view = useSceneInputs((state: TradeSceneInputs) => state.view)
   const store = useSceneInputsApi<TradeSceneInputs>()
+  const idBase = useId()
 
   const value = useMemo<PanelTabsValue>(() => {
     const tab = tabs.lastTab[view]
@@ -47,8 +50,9 @@ export function PanelTabsProvider({ children }: PanelTabsProviderProps) {
       // A build end only switches the build: up close stays up close, and a folded card stays folded.
       pressBuild: next => store.setState({ view: next }),
       pressSubTab: sub => setTabs(current => pressSubTab(current, sub)),
+      ids: { panel: `${idBase}panel`, tab: open => `${idBase}tab-${open}` },
     }
-  }, [tabs, view, collapsed, store, setCollapsed])
+  }, [tabs, view, collapsed, store, setCollapsed, idBase])
 
   return <PanelTabsContext value={value}>{children}</PanelTabsContext>
 }

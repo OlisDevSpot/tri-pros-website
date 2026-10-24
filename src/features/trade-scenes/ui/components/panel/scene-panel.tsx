@@ -26,7 +26,7 @@ import { cn } from '@/shared/lib/utils'
 // can unmount up close and come back on the tab and sub-tab the rep left.
 export function ScenePanel() {
   const zoom = useSceneInputs((state: TradeSceneInputs) => state.zoom)
-  const { tab, subTab } = usePanelTabs()
+  const { tab, subTab, ids } = usePanelTabs()
   const { shape } = useSceneVisibleArea()
   const [, setCollapsed] = usePanelCollapsed()
   const bottom = shape === 'portrait'
@@ -49,8 +49,6 @@ export function ScenePanel() {
     return <AssemblyScreen zoom={zoom} headerAction={foldButton} />
   }
 
-  // The scroll column's bleed matches the card's padding, so its scrollbar sits on the card's edge.
-  const bleed = bottom ? undefined : '-mx-4.5 px-4.5'
   const body = subTab === 'household' || subTab === 'repairs'
     ? <LivingTab subTab={subTab} />
     : subTab === 'structure' || subTab === 'materials'
@@ -58,11 +56,11 @@ export function ScenePanel() {
       : tab === 'upgrades' ? <ScopesAndAddons /> : <SavingsTab />
 
   return (
-    <>
+    <div role="tabpanel" id={ids.panel} aria-labelledby={ids.tab(tab)} className={cn('flex min-h-0 flex-1 flex-col', bottom ? 'gap-3' : 'gap-3.5')}>
       <PanelHeader compact action={foldButton} />
       {tab === 'living' || tab === 'home'
-        ? <PanelSubTabs tab={tab} scrollClassName={bleed}>{body}</PanelSubTabs>
-        : <div className={cn(PANEL_SCROLL_CLASS, bleed)}>{body}</div>}
-    </>
+        ? <PanelSubTabs tab={tab}>{body}</PanelSubTabs>
+        : <div className={PANEL_SCROLL_CLASS}>{body}</div>}
+    </div>
   )
 }

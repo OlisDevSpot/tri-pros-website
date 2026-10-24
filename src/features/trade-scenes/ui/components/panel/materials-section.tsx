@@ -10,8 +10,8 @@ import { fromChoice, toChoice, withUnknown } from '@/features/trade-scenes/lib/p
 import { FieldLabelRow } from '@/features/trade-scenes/ui/components/fields/field-label-row'
 import { HvacGlyph } from '@/features/trade-scenes/ui/components/fields/glyphs/hvac-glyph'
 import { RoofGlyph } from '@/features/trade-scenes/ui/components/fields/glyphs/roof-glyph'
-import { NotSureLink } from '@/features/trade-scenes/ui/components/fields/not-sure-link'
 import { ScaleField } from '@/features/trade-scenes/ui/components/fields/scale-field'
+import { SlimPairValue } from '@/features/trade-scenes/ui/components/fields/slim-pair-value'
 import { TrayField } from '@/features/trade-scenes/ui/components/fields/tray-field'
 import { TrayGroup } from '@/features/trade-scenes/ui/components/fields/tray-group'
 import { SegmentedField } from '@/features/trade-scenes/ui/components/panel/segmented-field'
@@ -67,10 +67,10 @@ export function MaterialsSection() {
           value={windows}
           {...HOME_PROFILE_CHOICES.windowsType}
           labelAction={(
-            <span className="inline-flex items-baseline gap-1.5">
-              {windows !== UNKNOWN_CHOICE && <span className="text-sm font-bold text-foreground">{HOME_PROFILE_CHOICES.windowsType.labels[windows]}</span>}
-              <NotSureLink pressed={windows === UNKNOWN_CHOICE} onPress={() => setProperty({ windowsType: null })} />
-            </span>
+            <SlimPairValue
+              label={windows === UNKNOWN_CHOICE ? null : HOME_PROFILE_CHOICES.windowsType.labels[windows]}
+              notSure={{ pressed: windows === UNKNOWN_CHOICE, onPress: () => setProperty({ windowsType: null }) }}
+            />
           )}
           onChange={choice => setProperty({ windowsType: fromChoice(choice) })}
         />

@@ -8,16 +8,14 @@ import { SUB_TABS } from '@/features/trade-scenes/constants/panel-tabs'
 import { SUB_TAB_ICONS } from '@/features/trade-scenes/constants/scene-control-icons'
 import { usePanelTabs } from '@/features/trade-scenes/contexts/panel-tabs-context'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/components/ui/tabs'
-import { cn } from '@/shared/lib/utils'
 
 interface PanelSubTabsProps {
   tab: keyof typeof SUB_TABS
   // The open sub-tab's body; only the open one is mounted, and the provider remembers which it was.
   children: ReactNode
-  scrollClassName?: string
 }
 
-export function PanelSubTabs({ tab, children, scrollClassName }: PanelSubTabsProps) {
+export function PanelSubTabs({ tab, children }: PanelSubTabsProps) {
   const { subTab, pressSubTab } = usePanelTabs()
   return (
     <Tabs
@@ -46,7 +44,7 @@ export function PanelSubTabs({ tab, children, scrollClassName }: PanelSubTabsPro
         })}
       </TabsList>
       {subTab !== null && (
-        <TabsContent value={subTab} className={cn(PANEL_SCROLL_CLASS, scrollClassName)}>{children}</TabsContent>
+        <TabsContent value={subTab} className={PANEL_SCROLL_CLASS}>{children}</TabsContent>
       )}
     </Tabs>
   )

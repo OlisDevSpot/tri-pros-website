@@ -7,6 +7,7 @@ import { BUILD_SWITCH } from '@/features/trade-scenes/constants/build-switch'
 import { PANEL_TAB_LABELS, SCENE_VIEW_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { BUILD_TABS } from '@/features/trade-scenes/constants/panel-tabs'
 import { PANEL_TAB_ICONS } from '@/features/trade-scenes/constants/scene-control-icons'
+import { usePanelTabs } from '@/features/trade-scenes/contexts/panel-tabs-context'
 import { cn } from '@/shared/lib/utils'
 
 interface BuildSwitchTabsProps {
@@ -33,6 +34,9 @@ function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
 
 export function BuildSwitchTabs({ build, open, selected, compact, onPress }: BuildSwitchTabsProps) {
   const tabs = BUILD_TABS[build]
+  const { ids } = usePanelTabs()
+  // Up close the card shows the close-up, not a tab's panel, so no tab claims it.
+  const controls = open && selected !== null ? ids.panel : undefined
   const away = build === 'existing' ? -BUILD_SWITCH.setSlidePx : BUILD_SWITCH.setSlidePx
   return (
     <div
@@ -52,12 +56,14 @@ export function BuildSwitchTabs({ build, open, selected, compact, onPress }: Bui
             key={tab}
             type="button"
             role="tab"
+            id={ids.tab(tab)}
             aria-selected={isSelected}
+            aria-controls={controls}
             // With none open (up close) the first tab takes the stop, so the set is still one Tab key away.
             tabIndex={isSelected || (selected === null && index === 0) ? 0 : -1}
             onClick={() => onPress(tab)}
             className={cn(
-              'relative inline-flex h-7.5 shrink-0 items-center gap-1.5 rounded-full px-2.75 text-sm font-bold whitespace-nowrap text-muted-foreground outline-none after:absolute after:inset-x-0 after:-inset-y-1.75 hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-selected:text-foreground',
+              'relative inline-flex h-7.5 shrink-0 items-center gap-1.25 rounded-full px-2.5 text-sm font-bold whitespace-nowrap text-muted-foreground outline-none after:absolute after:inset-x-0 after:-inset-y-1.75 hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-selected:text-foreground',
               build === 'proposed' && 'aria-selected:text-primary-foreground',
             )}
           >

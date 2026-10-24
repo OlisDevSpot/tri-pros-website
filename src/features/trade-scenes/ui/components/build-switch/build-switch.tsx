@@ -2,7 +2,7 @@
 
 import type { TradeSceneInputs } from '@/features/trade-scenes/types'
 
-import { motion, useReducedMotion } from 'motion/react'
+import { animate, motion, useMotionValue, useReducedMotion } from 'motion/react'
 import { useLayoutEffect, useRef, useState } from 'react'
 
 import { BUILD_SWITCH_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
@@ -53,7 +53,9 @@ export function BuildSwitch({ compact }: BuildSwitchProps) {
   const { area, stage } = useSceneVisibleArea()
   const reduceMotion = useReducedMotion()
   const barRef = useRef<HTMLDivElement>(null)
+  const placedRef = useRef(false)
   const [placement, setPlacement] = useState<Placement>(UNPLACED)
+  const shift = useMotionValue(0)
   const selected = zoomed ? null : tab
 
   // The spotlight and the lozenge are read off the buttons they sit under, so a label's width (or a late font) never
@@ -82,25 +84,36 @@ export function BuildSwitch({ compact }: BuildSwitchProps) {
 
   // Centred over the scene the card and dock leave uncovered, but never under the card: a narrow stage's visible area
   // can be slimmer than the bar.
-  const { gap } = SCENE_LAYOUT.card
+  const { card, buildSwitch } = SCENE_LAYOUT
   const half = placement.bar / 2
   const centred = (area.left - area.right) / 2
-  const clearOfCard = area.left + gap + half - stage.width / 2
-  const x = Math.min(Math.max(centred, clearOfCard), stage.width / 2 - gap - half)
+  const clearOfCard = area.left + card.gap + half - stage.width / 2
+  const x = Math.min(Math.max(centred, clearOfCard), stage.width / 2 - card.gap - half)
+
+  // The first placement lands before the first paint as it is, so the bar never slides in on load; after that it moves
+  // with the card.
+  useLayoutEffect(() => {
+    if (placement.bar === 0) {
+      return
+    }
+    if (!placedRef.current || reduceMotion) {
+      placedRef.current = true
+      shift.set(x)
+      return
+    }
+    const controls = animate(shift, x, SCENE_MOTION.transition)
+    return () => controls.stop()
+  }, [x, placement.bar, reduceMotion, shift])
 
   return (
-    <motion.div
-      className="absolute top-4 left-1/2 z-20 -translate-x-1/2"
-      initial={false}
-      animate={{ x }}
-      transition={reduceMotion ? { duration: 0 } : SCENE_MOTION.transition}
-    >
+    <motion.div className="absolute left-1/2 z-20 -translate-x-1/2" style={{ top: buildSwitch.top, x: shift }}>
       <div
         ref={barRef}
         role="group"
         aria-label={BUILD_SWITCH_COPY.label}
         data-build-switch
-        className="surface-overlay relative flex items-center rounded-full border bg-popover p-1 shadow-lg"
+        style={{ height: buildSwitch.height }}
+        className="relative flex items-center rounded-full border bg-card p-1 shadow-lg"
       >
         {placement.spotlight && (
           <span

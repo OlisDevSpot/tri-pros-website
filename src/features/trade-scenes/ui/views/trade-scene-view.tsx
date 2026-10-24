@@ -5,6 +5,7 @@ import { useState } from 'react'
 
 import { SCENE_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
+import { SCENE_LAYOUT } from '@/features/trade-scenes/constants/scene-layout'
 import { PanelTabsProvider } from '@/features/trade-scenes/contexts/panel-tabs-context'
 import { SceneTargetsProvider } from '@/features/trade-scenes/contexts/scene-targets-context'
 import { buildSwitchCompact } from '@/features/trade-scenes/lib/build-switch-compact'
@@ -22,6 +23,8 @@ const HomeSceneCanvas = dynamic(() => import('@/features/trade-scenes/ui/compone
   ssr: false,
   loading: () => <p className="grid h-full place-items-center text-sm text-muted-foreground">{SCENE_COPY.loading}</p>,
 })
+
+const { buildSwitch } = SCENE_LAYOUT
 
 export function TradeSceneView() {
   // One store per open scene: seeded once, discarded when the page closes.
@@ -45,13 +48,13 @@ export function TradeSceneView() {
                 {stage.width > 0 && (
                   <>
                     {/* Beside the scene the dock is centred on the stage's right edge; over a bottom card it is centred
-                        between the build switch (16 px down, 48 tall) and the open card, so a fold never moves it. The
-                        region passes taps through to the canvas everywhere but on the dock. */}
+                        between the build switch and the open card, so a fold never moves it. The region passes taps
+                        through to the canvas everywhere but on the dock. */}
                     <div
                       data-dock-region
                       className="pointer-events-none absolute top-0 right-0 z-10 w-24 *:pointer-events-auto"
                       style={shape === 'portrait'
-                        ? { top: 80, bottom: sceneVisibleAreaFor({ shape, collapsed: false, ...stage }).bottom }
+                        ? { top: buildSwitch.top + buildSwitch.height + buildSwitch.clearance, bottom: sceneVisibleAreaFor({ shape, collapsed: false, ...stage }).bottom }
                         : { bottom: 0 }}
                     >
                       <SceneDock />
