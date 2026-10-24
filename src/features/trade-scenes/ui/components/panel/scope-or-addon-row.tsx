@@ -76,7 +76,7 @@ export function ScopeOrAddonRow({ offer, property, picks, existing, coolRoof, sc
   const name = (
     <span className="grid min-w-0 flex-1 gap-0.5 text-left">
       <span id={nameId} className="text-sm font-bold">{PART_LABELS[offer.partId]}</span>
-      <span className="text-xs text-muted-foreground">{existingState}</span>
+      {existingState && <span className="text-xs text-muted-foreground">{existingState}</span>}
     </span>
   )
 
@@ -111,7 +111,7 @@ export function ScopeOrAddonRow({ offer, property, picks, existing, coolRoof, sc
       <button
         type="button"
         aria-expanded={open}
-        aria-controls={optionsId}
+        aria-controls={open ? optionsId : undefined}
         onClick={() => onOpenChange(!open)}
         className="flex min-h-14 w-full cursor-pointer items-center gap-2 rounded-md px-1 py-2.5 outline-none hover:bg-row-hover focus-visible:ring-[3px] focus-visible:ring-ring/50 pressed:bg-row-press"
       >
@@ -142,7 +142,7 @@ export function ScopeOrAddonRow({ offer, property, picks, existing, coolRoof, sc
               <ToggleGroupItem
                 key={value}
                 value={value}
-                className="group/option h-auto min-h-11 justify-start gap-2.5 rounded-lg bg-tab-track px-3 py-2 text-left text-sm font-semibold whitespace-normal first:rounded-lg last:rounded-lg data-[state=off]:hover:bg-tab-track data-[state=on]:bg-control-selected"
+                className="group/option h-auto min-h-11 justify-start gap-2.5 rounded-lg bg-tab-track px-3 py-2 text-left text-sm font-semibold whitespace-normal first:rounded-lg last:rounded-lg data-[state=off]:hover:bg-tab-track data-[state=on]:bg-control-selected data-[state=on]:text-foreground"
               >
                 <span aria-hidden className="size-4 shrink-0 rounded-full border-2 border-indicator group-hover/option:border-muted-foreground group-data-[state=on]/option:border-5 group-data-[state=on]/option:border-primary" />
                 <span className="grid gap-0.5">
@@ -156,7 +156,7 @@ export function ScopeOrAddonRow({ offer, property, picks, existing, coolRoof, sc
           </ToggleGroup>
           {holdsCoolRoof && (
             <>
-              <CoolRoofChip pressed={coolRoof} disabled={!coolRoofOffered} describedBy={coolRoofOffered ? undefined : hintId} onPressedChange={setCoolRoof} />
+              <CoolRoofChip pressed={coolRoof && coolRoofOffered} disabled={!coolRoofOffered} describedBy={coolRoofOffered ? undefined : hintId} onPressedChange={setCoolRoof} />
               {!coolRoofOffered && <p id={hintId} className="px-1 text-xs text-muted-foreground">{PANEL_COPY.coolRoofHint}</p>}
             </>
           )}
