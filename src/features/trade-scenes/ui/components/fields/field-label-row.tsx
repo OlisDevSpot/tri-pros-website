@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 
 interface FieldLabelRowProps {
-  id: string
+  // Only a row that labels a control needs one.
+  id?: string
   label: string
   action?: ReactNode
 }

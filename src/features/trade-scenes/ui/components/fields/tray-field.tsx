@@ -32,7 +32,10 @@ export function TrayField<T extends string>({ id, label, value, options, labels,
     // The accordion's own height keyframes and clipping are turned off: the tray reveals on transform and opacity only,
     // and a clipped tray would cut the focus ring of its edge tiles. Important, because the keyframe classes match with
     // the same specificity and come later in the sheet.
-    <AccordionItem value={id} className="border-0 *:data-[slot=accordion-content]:animate-none! *:data-[slot=accordion-content]:overflow-visible">
+    // No border override: any width set here beats the section's divider, so the item keeps the accordion's hairline
+    // under every row but the last, the same rule the section draws.
+    // Radix wraps the row in an h3, and headings take the display face; the row reads in the body face like every field.
+    <AccordionItem value={id} className="[&>h3]:[font-family:inherit] *:data-[slot=accordion-content]:animate-none! *:data-[slot=accordion-content]:overflow-visible">
       <AccordionTrigger
         ref={triggerRef}
         // The row stays as slim as the study's, and its hit area reaches 44 px past it.

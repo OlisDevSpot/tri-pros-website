@@ -2,8 +2,6 @@
 
 import type { TradeSceneInputs } from '@/features/trade-scenes/types'
 
-import { useId } from 'react'
-
 import { HOME_PROFILE_CHOICES } from '@/features/trade-scenes/constants/home-profile-choices'
 import { PROFILE_COPY, ROOF_TYPE_LABELS, STRUCTURE_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { PROFILE_ROOF_TYPES, UNKNOWN_CHOICE } from '@/features/trade-scenes/constants/scene-controls'
@@ -24,7 +22,6 @@ import { roofFormOf } from '@/shared/modules/construction/core/lib/roof-form-of'
 export function MaterialsSection() {
   const property = useSceneInputs((state: TradeSceneInputs) => state.property)
   const setProperty = useSetProperty()
-  const flatRoofId = useId()
   const roofForm = roofFormOf(property.roofType)
   const roofTypes = withUnknown(
     PROFILE_ROOF_TYPES.filter(type => roofForm === null || roofFormOf(type) === roofForm),
@@ -38,19 +35,20 @@ export function MaterialsSection() {
       <div className="grid divide-y divide-border *:py-2.5">
         {roofForm === 'low-slope'
           ? (
-              // A flat roof takes one material, so there is nothing to open: the row reads like a closed tray without its
-              // chevron.
-              <div className="flex min-h-9 items-center">
-                <FieldLabelRow
-                  id={flatRoofId}
-                  label={STRUCTURE_COPY.roofMaterial}
-                  action={(
-                    <span className="inline-flex items-baseline gap-1.5 text-sm font-bold text-foreground">
-                      <span className="flex self-center"><RoofGlyph type="flat" /></span>
-                      {STRUCTURE_COPY.flatRoof}
-                    </span>
-                  )}
-                />
+              // A flat roof takes one material, so there is nothing to open: a closed tray's row without its chevron. The
+              // inner box carries the row's height, as a tray's trigger does, so the section's padding stays outside it.
+              <div>
+                <div className="flex min-h-9 items-center">
+                  <FieldLabelRow
+                    label={STRUCTURE_COPY.roofMaterial}
+                    action={(
+                      <span className="inline-flex items-baseline gap-1.5 text-sm font-bold text-foreground">
+                        <span className="flex self-center"><RoofGlyph type="flat" /></span>
+                        {STRUCTURE_COPY.flatRoof}
+                      </span>
+                    )}
+                  />
+                </div>
               </div>
             )
           : (
