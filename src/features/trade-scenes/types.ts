@@ -412,3 +412,13 @@ export type HomeFade = typeof HOME_FADES[number]
 
 // How strongly each fade's parts draw, 0 (gone) to 1 (whole).
 export type HomeFadeLevels = Readonly<Record<HomeFade, number>>
+
+// One prop shape for every choice field, so a field's `HOME_PROFILE_CHOICES` entry spreads straight in. `value` and
+// `options` carry UNKNOWN_CHOICE when the field offers "Not sure".
+export interface ChoiceFieldProps<T extends string> {
+  label: string
+  value: T
+  options: readonly T[]
+  labels: Record<T, string>
+  onChange: (next: T) => void
+}

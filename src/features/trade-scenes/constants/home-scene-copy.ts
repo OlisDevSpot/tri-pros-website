@@ -96,7 +96,7 @@ export const PROFILE_COPY = {
   windowsType: 'Windows',
   householdType: 'Household',
   ageGroup: 'Age group',
-  unknown: 'Unknown',
+  unknown: 'Not sure',
 } as const
 
 export const ROOF_TYPE_LABELS = { shingle: 'Shingle', tile: 'Tile', woodshake: 'Wood shake', flat: 'Flat', metal: 'Metal' } as const satisfies Record<RoofType, string>
