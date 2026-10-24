@@ -8,7 +8,7 @@ import { cn } from '@/shared/lib/utils'
 interface CalloutPinProps {
   /** Where the line ends and the label stands, in px from the dot. */
   offset: CalloutOffset
-  /** The same on a narrow scene, where the house leaves no room beside it for the label. */
+  /** The same where the scene's visible area is narrow, where the house leaves no room beside it for the label. */
   narrowOffset?: CalloutOffset
   /** A ring with a clear centre, for a reading taken inside the house while the house is Complete. */
   hollow?: boolean
@@ -32,10 +32,10 @@ export function CalloutPin({ offset, narrowOffset = offset, hollow = false, chil
   const style = { ...leader('wide', offset), ...leader('narrow', narrowOffset) } as CSSProperties
   return (
     <div className="relative size-0" style={style}>
-      <span className="absolute top-0 left-0 h-px w-(--wide-length) origin-left rotate-(--wide-angle) bg-on-media/80 @max-[64rem]/scene-canvas:w-(--narrow-length) @max-[64rem]/scene-canvas:rotate-(--narrow-angle)" />
+      <span className="absolute top-0 left-0 h-px w-(--wide-length) origin-left rotate-(--wide-angle) bg-on-media/80 group-data-visible-narrow/stage:w-(--narrow-length) group-data-visible-narrow/stage:rotate-(--narrow-angle)" />
       {/* The dot fills and empties over the house's opening ease, so it keeps pace with the walls. */}
       <span className={cn('absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-scrim/80 inset-ring-2 inset-ring-on-media transition-colors duration-1000 motion-reduce:transition-none', hollow ? 'bg-transparent' : 'bg-on-media')} />
-      <div className="absolute top-(--wide-dy) left-(--wide-dx) translate-x-(--wide-shift) -translate-y-full border-b border-on-media/80 px-3 pb-1 @max-[64rem]/scene-canvas:top-(--narrow-dy) @max-[64rem]/scene-canvas:left-(--narrow-dx) @max-[64rem]/scene-canvas:translate-x-(--narrow-shift)">
+      <div className="absolute top-(--wide-dy) left-(--wide-dx) translate-x-(--wide-shift) -translate-y-full border-b border-on-media/80 px-3 pb-1 group-data-visible-narrow/stage:top-(--narrow-dy) group-data-visible-narrow/stage:left-(--narrow-dx) group-data-visible-narrow/stage:translate-x-(--narrow-shift)">
         {children}
       </div>
     </div>

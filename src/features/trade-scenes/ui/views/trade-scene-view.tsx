@@ -39,7 +39,7 @@ export function TradeSceneView() {
               <>
                 {/* Full size whatever the card does: a canvas resized by a fold redraws stretched and then reframes. Its
                     own stacking context keeps the pins under the card. */}
-                <div className="@container/scene-canvas absolute inset-0 isolate">
+                <div className="absolute inset-0 isolate">
                   <HomeSceneCanvas />
                 </div>
 
