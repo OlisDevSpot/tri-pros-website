@@ -10,9 +10,11 @@ import { cn } from '@/shared/lib/utils'
 interface ShortcutKeysDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
+  // Opened by a key or a button, never by its own trigger, so the opener decides where focus goes back to.
+  onCloseAutoFocus: (event: Event) => void
 }
 
-export function ShortcutKeysDialog({ open, onOpenChange }: ShortcutKeysDialogProps) {
+export function ShortcutKeysDialog({ open, onOpenChange, onCloseAutoFocus }: ShortcutKeysDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {/* Scoped dark like the stage it opens over, since the portal leaves the stage's scope. Its caps are read aloud, not
@@ -20,6 +22,7 @@ export function ShortcutKeysDialog({ open, onOpenChange }: ShortcutKeysDialogPro
       <DialogContent
         showCloseButton={false}
         aria-describedby={undefined}
+        onCloseAutoFocus={onCloseAutoFocus}
         overlayClassName="bg-[oklch(var(--presentation-scrim)/0.55)]"
         className="dark w-105 gap-3 rounded-[12px] border-0 bg-popover px-6 py-5.5 text-foreground shadow-lg outline-none sm:max-w-105"
       >

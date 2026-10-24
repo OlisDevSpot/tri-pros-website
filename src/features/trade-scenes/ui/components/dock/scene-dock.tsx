@@ -9,47 +9,57 @@ import { SCENE_SHORTCUT_KEYS } from '@/features/trade-scenes/constants/scene-sho
 import { useSceneVisibleArea } from '@/features/trade-scenes/contexts/scene-visible-area-context'
 import { useOpenShortcutSheet } from '@/features/trade-scenes/contexts/shortcut-sheet-context'
 import { useKeysInUse } from '@/features/trade-scenes/hooks/use-keys-in-use'
+import { dockLayoutFor } from '@/features/trade-scenes/lib/dock-layout-for'
 import { DockHomeView } from '@/features/trade-scenes/ui/components/dock/dock-home-view'
 import { DockThermal } from '@/features/trade-scenes/ui/components/dock/dock-thermal'
 import { DockWeather } from '@/features/trade-scenes/ui/components/dock/dock-weather'
 import { Keycap } from '@/features/trade-scenes/ui/components/keycap'
 import { LookDrawer } from '@/features/trade-scenes/ui/components/panel/look-drawer'
+import { useMediaQuery } from '@/shared/hooks/use-media-query'
 import { cn } from '@/shared/lib/utils'
 
 const { buildSwitch, dock } = SCENE_LAYOUT
 const BUILD_SWITCH_CLEAR = buildSwitch.top + buildSwitch.height + buildSwitch.clearance
 
 export function SceneDock() {
-  const { shape } = useSceneVisibleArea()
+  const { shape, stage } = useSceneVisibleArea()
   const [keysInUse] = useKeysInUse()
+  const finePointer = useMediaQuery('(pointer: fine)')
   const openSheet = useOpenShortcutSheet()
   const portrait = shape === 'portrait'
+  // A touch screen over a bottom card has no use for the sheet until a key is pressed.
+  const { fold, keysButton } = dockLayoutFor({ shape, stage, keysWanted: !portrait || finePointer || keysInUse })
   // Beside the scene the strip centres on the stage but never rises under the build switch, which a narrow stage can
   // push over it; over a bottom card its region already starts below the switch.
   const inset = portrait ? 0 : BUILD_SWITCH_CLEAR
-  // A phone's strip has only the room between the build switch and the card, and the folded strip reads as one column
-  // without its dividers.
-  const divider = !portrait && <span aria-hidden className="my-0.5 h-px w-13 bg-border" />
+  // A folded strip is a short column that reads as one without its dividers.
+  const divider = fold === 'none' && <span aria-hidden className="my-0.5 h-px w-13 bg-border" />
 
   return (
-    <div style={{ top: inset, bottom: inset, right: dock.gap }} className="absolute my-auto grid h-fit justify-items-center gap-1.5 rounded-[14px] border bg-card p-1.5 shadow-lg">
-      <DockHomeView />
+    <div
+      data-dock-strip
+      data-fold={fold}
+      style={{ top: inset, bottom: inset, right: dock.gap, width: dock.width, padding: dock.padding, borderWidth: dock.border, gap: dock.spacing }}
+      className="absolute my-auto grid h-fit justify-items-center rounded-[14px] border bg-card shadow-lg"
+    >
+      <DockHomeView folded={fold === 'weatherAndView'} />
       <DockThermal />
       {divider}
-      <DockWeather folded={portrait} />
+      <DockWeather folded={fold !== 'none'} />
       {divider}
-      <button
-        type="button"
-        aria-label={SHORTCUT_COPY.title}
-        aria-keyshortcuts={SCENE_SHORTCUT_KEYS.sheet}
-        onClick={openSheet}
-        // A touch screen without keys has no use for the sheet until a key is pressed; the 40 px button reaches a 44 px
-        // hit area into the gaps either side.
-        className={cn(DOCK_BUTTON_CLASS, 'min-h-10 after:absolute after:inset-x-0 after:-inset-y-0.5', portrait && !keysInUse && 'hidden pointer-fine:grid')}
-      >
-        <KeyboardIcon aria-hidden className="size-4.5" />
-        <Keycap keyLabel={SCENE_SHORTCUT_KEYS.sheet} />
-      </button>
+      {keysButton && (
+        <button
+          type="button"
+          aria-label={SHORTCUT_COPY.title}
+          aria-keyshortcuts={SCENE_SHORTCUT_KEYS.sheet}
+          onClick={openSheet}
+          // The 40 px button reaches a 44 px hit area into the gaps either side.
+          className={cn(DOCK_BUTTON_CLASS, 'min-h-10 after:absolute after:inset-x-0 after:-inset-y-0.5')}
+        >
+          <KeyboardIcon aria-hidden className="size-4.5" />
+          <Keycap keyLabel={SCENE_SHORTCUT_KEYS.sheet} />
+        </button>
+      )}
       <LookDrawer />
     </div>
   )

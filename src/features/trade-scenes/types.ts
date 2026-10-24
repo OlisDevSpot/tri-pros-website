@@ -4,6 +4,7 @@ import type { HomePaintKey } from '@/features/trade-scenes/constants/home-therma
 import type { LookDevView, MaterialTreatment } from '@/features/trade-scenes/constants/look-dev-options'
 import type { PANEL_TABS, SUB_TABS } from '@/features/trade-scenes/constants/panel-tabs'
 import type { HOME_VIEWS } from '@/features/trade-scenes/constants/scene-controls'
+import type { DOCK_FOLDS } from '@/features/trade-scenes/constants/scene-dock'
 import type { RibbonStyle } from '@/shared/components/scene/constants/ribbon-styles'
 import type { ThermalSeason, ThermalStyle } from '@/shared/components/scene/constants/thermal-palettes'
 import type { SceneBurst, SceneRenderer } from '@/shared/components/scene/types'
@@ -438,3 +439,6 @@ export interface SceneVisibleArea {
   right: number
   bottom: number
 }
+
+// How far the dock folds to fit the room it is given, in the order it folds.
+export type DockFold = typeof DOCK_FOLDS[number]

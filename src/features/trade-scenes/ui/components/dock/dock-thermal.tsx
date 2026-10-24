@@ -32,7 +32,7 @@ export function DockThermal() {
       <THERMAL_ICON aria-hidden className="size-4.5" />
       {DOCK_COPY.thermal}
       {/* The camera's own ramp, lit when it is on; no text sits on it, so the label reads the same either way. */}
-      <span aria-hidden style={{ backgroundImage: RAMP }} className="h-1 w-7 rounded-full opacity-35 transition-opacity group-aria-pressed/dock:opacity-100 motion-reduce:transition-none" />
+      <span aria-hidden style={{ backgroundImage: RAMP }} className="h-1 w-7 rounded-full opacity-35 group-aria-pressed/dock:opacity-100" />
       <span id={hintId} className="sr-only">{DOCK_COPY.thermalHint}</span>
       <Keycap keyLabel={SCENE_SHORTCUT_KEYS.thermal.toUpperCase()} />
     </button>

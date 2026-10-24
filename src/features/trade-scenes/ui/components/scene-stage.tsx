@@ -28,7 +28,19 @@ export function SceneStage({ children }: SceneStageProps) {
   const [collapsed] = usePanelCollapsed()
   const shape = stageShapeOf(stage.width, stage.height)
   const [sheetOpen, setSheetOpen] = useState(false)
-  const openSheet = useCallback(() => setSheetOpen(true), [])
+  // Whatever had focus when the sheet opened (the dock's button, or body after a tap on the scene) gets it back.
+  const sheetOpener = useRef<Element | null>(null)
+  const openSheet = useCallback(() => {
+    sheetOpener.current = document.activeElement
+    setSheetOpen(true)
+  }, [])
+  const returnFocus = useCallback((event: Event) => {
+    event.preventDefault()
+    const opener = sheetOpener.current
+    if (opener instanceof HTMLElement && opener.isConnected) {
+      opener.focus()
+    }
+  }, [])
   useSceneShortcuts(ref, openSheet)
 
   const layout = useMemo<SceneVisibleAreaValue>(
@@ -56,7 +68,7 @@ export function SceneStage({ children }: SceneStageProps) {
       <SceneVisibleAreaProvider value={layout}>
         <ShortcutSheetProvider openSheet={openSheet}>{children(layout)}</ShortcutSheetProvider>
       </SceneVisibleAreaProvider>
-      <ShortcutKeysDialog open={sheetOpen} onOpenChange={setSheetOpen} />
+      <ShortcutKeysDialog open={sheetOpen} onOpenChange={setSheetOpen} onCloseAutoFocus={returnFocus} />
     </div>
   )
 }

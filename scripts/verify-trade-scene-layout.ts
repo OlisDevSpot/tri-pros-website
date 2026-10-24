@@ -14,6 +14,7 @@ import { SCENE_LAYOUT } from '@/features/trade-scenes/constants/scene-layout'
 import { SCENE_SHORTCUTS, SHORTCUT_SHEET_ROWS } from '@/features/trade-scenes/constants/scene-shortcuts'
 import { SCOPE_VERBS } from '@/features/trade-scenes/constants/scope-verbs'
 import { buildSwitchCompact } from '@/features/trade-scenes/lib/build-switch-compact'
+import { dockHeightFor, dockLayoutFor } from '@/features/trade-scenes/lib/dock-layout-for'
 import { pressPanelTab, pressSubTab } from '@/features/trade-scenes/lib/panel-tab-press'
 import { alsoNewLabels, baseIncludedLabel, existingParts, keepOffered, offeredScopes, partOffers } from '@/features/trade-scenes/lib/part-offers'
 import { propertyPatch } from '@/features/trade-scenes/lib/property-patch'
@@ -185,12 +186,25 @@ assert.equal(stageShapeOf(820, 1180), 'portrait')
 assert.equal(stageShapeOf(764, 1000), 'portrait')
 assert.equal(stageShapeOf(390, 844), 'portrait')
 assert.equal(stageShapeOf(599, 300), 'portrait')
-assert.deepEqual(sceneVisibleAreaFor({ shape: 'landscape', collapsed: false, width: 1440, height: 900 }), { left: 388, right: 80, bottom: 0 })
-assert.deepEqual(sceneVisibleAreaFor({ shape: 'landscape', collapsed: true, width: 1440, height: 900 }), { left: 0, right: 80, bottom: 0 })
-assert.deepEqual(sceneVisibleAreaFor({ shape: 'narrow', collapsed: false, width: 768, height: 700 }), { left: 336, right: 80, bottom: 0 })
-assert.deepEqual(sceneVisibleAreaFor({ shape: 'narrow', collapsed: true, width: 768, height: 700 }), { left: 0, right: 80, bottom: 0 })
+assert.deepEqual(sceneVisibleAreaFor({ shape: 'landscape', collapsed: false, width: 1440, height: 900 }), { left: 388, right: 94, bottom: 0 })
+assert.deepEqual(sceneVisibleAreaFor({ shape: 'landscape', collapsed: true, width: 1440, height: 900 }), { left: 0, right: 94, bottom: 0 })
+assert.deepEqual(sceneVisibleAreaFor({ shape: 'narrow', collapsed: false, width: 768, height: 700 }), { left: 336, right: 94, bottom: 0 })
+assert.deepEqual(sceneVisibleAreaFor({ shape: 'narrow', collapsed: true, width: 768, height: 700 }), { left: 0, right: 94, bottom: 0 })
 assert.deepEqual(sceneVisibleAreaFor({ shape: 'portrait', collapsed: false, width: 820, height: 1180 }), { left: 0, right: 0, bottom: 555 })
 assert.deepEqual(sceneVisibleAreaFor({ shape: 'portrait', collapsed: true, width: 820, height: 1180 }), { left: 0, right: 0, bottom: 0 })
+// The dock folds only as far as the room between the build switch and the card asks: an iPad landscape inside the
+// browser's bars folds the weather, a short phone the home view as well, and the keys button gives way last.
+assert.equal(dockHeightFor('none', true), 574, 'the whole strip stands as the study measured it')
+assert.equal(dockHeightFor('weather', true), 360)
+assert.equal(dockHeightFor('weather', false), 314)
+assert.deepEqual(dockLayoutFor({ shape: 'landscape', stage: { width: 1440, height: 900 }, keysWanted: true }), { fold: 'none', keysButton: true })
+assert.deepEqual(dockLayoutFor({ shape: 'landscape', stage: { width: 1024, height: 768 }, keysWanted: true }), { fold: 'none', keysButton: true })
+assert.deepEqual(dockLayoutFor({ shape: 'landscape', stage: { width: 1024, height: 690 }, keysWanted: true }), { fold: 'weather', keysButton: true })
+assert.deepEqual(dockLayoutFor({ shape: 'portrait', stage: { width: 820, height: 1180 }, keysWanted: false }), { fold: 'none', keysButton: false })
+assert.deepEqual(dockLayoutFor({ shape: 'portrait', stage: { width: 820, height: 1180 }, keysWanted: true }), { fold: 'weather', keysButton: true })
+assert.deepEqual(dockLayoutFor({ shape: 'portrait', stage: { width: 390, height: 844 }, keysWanted: true }), { fold: 'weather', keysButton: true })
+assert.deepEqual(dockLayoutFor({ shape: 'portrait', stage: { width: 375, height: 667 }, keysWanted: false }), { fold: 'weatherAndView', keysButton: false })
+assert.deepEqual(dockLayoutFor({ shape: 'portrait', stage: { width: 375, height: 667 }, keysWanted: true }), { fold: 'weatherAndView', keysButton: false })
 assert.equal(buildSwitchCompact('narrow', 768), true)
 assert.equal(buildSwitchCompact('portrait', 599), true)
 assert.equal(buildSwitchCompact('portrait', 820), false)

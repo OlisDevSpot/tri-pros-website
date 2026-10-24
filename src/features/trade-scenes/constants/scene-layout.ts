@@ -7,7 +7,9 @@ export const SCENE_LAYOUT = {
   shadowReach: 40,
   // Whatever sits under the build switch starts `clearance` below it.
   buildSwitch: { top: 16, height: 48, clearance: 16 },
-  dock: { width: 64, gap: 16 },
+  // The strip: 64 px tiles inside its padding and edge (64 + 2 × (6 + 1) = 78 wide), `gap` from the stage's edge. The
+  // heights are what each kind of control stands, so the strip's height is known before it is laid out.
+  dock: { width: 78, gap: 16, padding: 6, border: 1, spacing: 6, tile: 58, keys: 40, look: 44, divider: 5, trayGap: 8 },
   knob: { long: 88, short: 22, hit: 44 },
   calloutNarrowBelow: 1024,
 } as const
