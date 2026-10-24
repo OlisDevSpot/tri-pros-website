@@ -1,0 +1,116 @@
+import type { TradeSlug } from '@/shared/modules/construction/core/constants/trade-slugs'
+import type { PropertyProfile } from '@/shared/modules/construction/core/types'
+import assert from 'node:assert/strict'
+
+import { PART_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
+import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
+import { REPAIRS_ROW_LABELS } from '@/features/trade-scenes/constants/repairs-row-labels'
+import { PROFILE_ROOF_TYPES } from '@/features/trade-scenes/constants/scene-controls'
+import { SCOPE_VERBS } from '@/features/trade-scenes/constants/scope-verbs'
+import { alsoNewLabels, baseIncludedLabel, existingParts, keepOffered, offeredScopes, partOffers } from '@/features/trade-scenes/lib/part-offers'
+import { repairsFigure } from '@/features/trade-scenes/lib/repairs-figure'
+import { repairsRows } from '@/features/trade-scenes/lib/repairs-rows'
+import { sceneSavings } from '@/features/trade-scenes/lib/scene-savings'
+import { ROOF_ATTIC } from '@/shared/modules/construction/core/constants/assemblies/roof-attic'
+import { REPAIRS_PER_YEAR } from '@/shared/modules/construction/core/constants/repairs-per-year'
+import { SCOPE_IDS } from '@/shared/modules/construction/core/constants/scope-ids'
+import { SCOPE_INSTALLS } from '@/shared/modules/construction/core/constants/scope-installs'
+import { SCOPES_BY_EXISTING_ROOF } from '@/shared/modules/construction/core/constants/scopes-by-existing-roof'
+import { resolveTradeBillCuts } from '@/shared/modules/construction/core/lib/resolve-trade-bill-cuts'
+
+const ID = 'roof-attic'
+const profile = (patch: Partial<PropertyProfile>): PropertyProfile => ({ ...HOME_SCENE_DEFAULTS.property, roofType: null, ...patch })
+function offerOf(partId: string) {
+  const offer = partOffers(ID).find(candidate => candidate.partId === partId)
+  assert.ok(offer, `${partId} has an offer`)
+  return offer
+}
+function offered(partId: string, roofType: PropertyProfile['roofType'], picks: readonly string[] = []) {
+  return offeredScopes(offerOf(partId), { roofType, picks, existing: existingParts(ID, profile({ roofType })), assemblyId: ID })
+}
+const keep = (picks: string[], roofType: PropertyProfile['roofType']) => keepOffered(picks, { roofType, existing: existingParts(ID, profile({ roofType })), assemblyId: ID })
+
+const { roofOverlay, roofTearOff, roofRedeck, gutters, radiantBarrier, atticInsulationReplacement, atticInsulationTopOff } = SCOPE_IDS
+
+// Part order.
+const offers = partOffers(ID)
+assert.deepEqual(offers.map(offer => offer.partId), ['covering', 'deck', 'radiant-barrier', 'attic-insulation', 'air-sealing', 'gutter'])
+assert.deepEqual(offers.filter(offer => offer.dependsOnRoof).map(offer => offer.partId), ['covering', 'deck'])
+for (const offer of offers) {
+  assert.ok(PART_LABELS[offer.partId], `${offer.partId}: has a label`)
+}
+
+// Each roof type with no picks.
+for (const roofType of PROFILE_ROOF_TYPES) {
+  const coverings = SCOPES_BY_EXISTING_ROOF[roofType].filter(id => id !== roofRedeck)
+  const covering = offered('covering', roofType)
+  const deck = offered('deck', roofType)
+  assert.deepEqual(covering.scopeIds, coverings, `${roofType}: the covering offers its R81 scopes`)
+  assert.equal(covering.blocked, coverings.length === 0 ? 'nothing-on-roof' : null, `${roofType}: covering`)
+  assert.deepEqual(deck.scopeIds, [], `${roofType}: the deck offers nothing with no picks`)
+  assert.equal(deck.blocked, roofType === 'metal' ? 'nothing-on-roof' : 'needs-tear-off', `${roofType}: deck`)
+}
+
+// No roof type.
+assert.equal(offered('covering', null).blocked, 'roof-not-set')
+assert.equal(offered('deck', null).blocked, 'roof-not-set')
+for (const roofType of [null, 'metal'] as const) {
+  const insulation = offered('attic-insulation', roofType)
+  assert.deepEqual(insulation.scopeIds, [atticInsulationReplacement, atticInsulationTopOff], `${roofType}: insulation still offered`)
+  assert.equal(insulation.blocked, null)
+}
+
+// The deck follows the covering.
+assert.deepEqual(offered('deck', 'shingle', [roofTearOff]), { scopeIds: [roofRedeck], blocked: null })
+assert.equal(offered('deck', 'shingle', [roofOverlay]).blocked, 'needs-tear-off')
+
+// The deck's base.
+assert.equal(offered('deck', 'woodshake', [roofTearOff]).blocked, 'base-included')
+const needsBase = ROOF_ATTIC.parts.find(part => part.id === 'covering')?.materials.shingle.needsBase
+assert.ok(needsBase)
+assert.equal(baseIncludedLabel(ID, [roofTearOff]), needsBase.copy.label)
+
+// keepOffered.
+assert.deepEqual(keep([roofTearOff, roofRedeck, gutters], 'shingle'), [roofTearOff, roofRedeck, gutters])
+assert.deepEqual(keep([roofOverlay, roofRedeck], 'shingle'), [roofOverlay])
+assert.deepEqual(keep([roofTearOff, roofRedeck, radiantBarrier], 'metal'), [radiantBarrier])
+assert.deepEqual(keep([roofTearOff, roofRedeck, radiantBarrier], null), [radiantBarrier])
+
+// alsoNewLabels.
+const tearOffAlso = alsoNewLabels(ID, profile({ roofType: 'shingle' }), roofTearOff)
+const shingleParts = existingParts(ID, profile({ roofType: 'shingle' }))
+assert.ok(tearOffAlso.includes('Synthetic underlayment'), 'a tear-off lists the underlayment')
+for (const label of ['Architectural shingles', 'New solid decking', 'Solid decking']) {
+  assert.ok(!tearOffAlso.includes(label), `a tear-off does not list "${label}"`)
+}
+assert.ok(shingleParts.length > 0)
+
+// Verbs.
+for (const id of Object.keys(SCOPE_INSTALLS)) {
+  assert.ok((SCOPE_VERBS as Record<string, string>)[id], `${id}: has a verb`)
+}
+
+// repairsRows.
+const rows = repairsRows(profile({}))
+assert.deepEqual(rows.map(row => row.trade), ['roof-and-gutters', 'windows-and-doors', 'exterior-paint-stucco-and-siding', 'hvac'])
+assert.deepEqual(rows.map(row => row.working), [400, 200, 150, 600])
+assert.equal(rows.find(row => row.trade === 'hvac')?.note, 'not set')
+assert.equal(rows.find(row => row.trade === 'exterior-paint-stucco-and-siding')?.note, null)
+for (const [trade, figure] of Object.entries(REPAIRS_PER_YEAR) as [TradeSlug, number][]) {
+  assert.ok(figure <= 0 || trade in REPAIRS_ROW_LABELS, `${trade}: a working repairs figure has a row`)
+}
+
+// repairsFigure.
+const overrides = { 'roof-and-gutters': 600 }
+assert.equal(repairsFigure(['roof-and-gutters'], overrides).monthly, 50)
+const savings = sceneSavings({
+  resolved: [{ assembly: ROOF_ATTIC, parts: existingParts(ID, profile({ roofType: 'shingle' })).map(part => (part.id === 'covering' ? { ...part, condition: 'installed' as const } : part)) }],
+  proposedScopeIds: [roofTearOff],
+  addOns: [],
+  bills: HOME_SCENE_DEFAULTS.bills,
+  repairsOverrides: overrides,
+}, resolveTradeBillCuts())
+assert.ok(Object.keys(savings.repairsByTrade).length > 0, 'the savings credit a trade')
+assert.equal(savings.repairsMonthly, repairsFigure(Object.keys(savings.repairsByTrade) as TradeSlug[], overrides).monthly)
+
+console.log('✓ trade scene layout')

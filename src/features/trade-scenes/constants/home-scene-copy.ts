@@ -188,3 +188,31 @@ export const READING_COPY = {
   disclosureTrigger: 'How this temperature is estimated',
   disclosure: (climate: Climate, weather: HeatWeather) => `Estimate for a typical ${READING_CLIMATE_PHRASE[climate]} ${READING_SEASON_PHRASE[weather]}. Real temperatures vary.`,
 } as const
+
+// Placeholders until the owner's copy pass.
+export const REPAIRS_COPY = {
+  rows: { roof: 'Roof', windows: 'Windows', paint: 'Exterior paint', hvac: 'Heating & cooling' },
+  notSet: 'not set',
+  perYear: '/yr',
+  total: 'Running and keeping up this home today',
+  perMonth: 'a month*',
+  lead: 'The build\'s savings start from these.',
+} as const
+
+export const PART_LABELS: Record<string, string> = {
+  'covering': 'Roof covering',
+  'deck': 'Deck',
+  'radiant-barrier': 'Radiant barrier',
+  'attic-insulation': 'Attic insulation',
+  'air-sealing': 'Air sealing',
+  'gutter': 'Gutters',
+}
+
+export const SCOPES_AND_ADDONS_COPY = {
+  noChange: 'No change',
+  verbs: { overlay: 'Overlay', torchDown: 'Torch down', tearOff: 'Tear-off', tileReset: 'Tile reset', redeck: 'Redeck', add: 'Add', topOff: 'Top off', replace: 'Replace', seal: 'Seal', new: 'New' },
+  coolRoof: '(cool roof)',
+  alsoNew: (list: string) => `Also new: ${list}`,
+  blocked: { 'roof-not-set': 'Set the roof material under Today › Home', 'nothing-on-roof': 'Nothing offered on a metal roof yet', 'needs-tear-off': 'Needs a tear-off: an overlay keeps the old roof on' },
+  notSet: 'Not set',
+} as const
