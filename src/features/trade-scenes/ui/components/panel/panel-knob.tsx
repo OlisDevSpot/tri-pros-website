@@ -7,8 +7,10 @@ import { flushSync } from 'react-dom'
 
 import { PANEL_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { SCENE_LAYOUT } from '@/features/trade-scenes/constants/scene-layout'
+import { SCENE_SHORTCUT_KEYS } from '@/features/trade-scenes/constants/scene-shortcuts'
 import { useSceneVisibleArea } from '@/features/trade-scenes/contexts/scene-visible-area-context'
 import { usePanelCollapsed } from '@/features/trade-scenes/hooks/use-panel-collapsed'
+import { Keycap } from '@/features/trade-scenes/ui/components/keycap'
 import { SCENE_MOTION } from '@/shared/components/scene/constants/scene-motion'
 import { cn } from '@/shared/lib/utils'
 
@@ -37,6 +39,7 @@ export function PanelKnob() {
       data-panel-knob
       aria-label={PANEL_COPY.expand}
       title={PANEL_COPY.expand}
+      aria-keyshortcuts={SCENE_SHORTCUT_KEYS.panel}
       inert={!collapsed}
       onClick={unfold}
       initial={false}
@@ -48,11 +51,12 @@ export function PanelKnob() {
       <span
         style={bottom ? undefined : { width: short, height: long }}
         className={cn(
-          'grid place-items-center border bg-card shadow-lg group-hover/knob:bg-control-hover group-focus-visible/knob:ring-[3px] group-focus-visible/knob:ring-ring/50',
+          'relative grid place-items-center border bg-card shadow-lg group-hover/knob:bg-control-hover group-focus-visible/knob:ring-[3px] group-focus-visible/knob:ring-ring/50',
           bottom ? 'h-7 w-26 rounded-t-[14px] border-b-0' : 'rounded-r-xl border-l-0',
         )}
       >
         <span className={cn('rounded-full bg-muted-foreground', bottom ? 'h-0.75 w-8.5' : 'h-6.5 w-0.75')} />
+        <Keycap keyLabel={SCENE_SHORTCUT_KEYS.panel} />
       </span>
     </motion.button>
   )

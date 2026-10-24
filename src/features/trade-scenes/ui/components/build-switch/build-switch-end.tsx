@@ -7,6 +7,8 @@ import { motion } from 'motion/react'
 
 import { BUILD_SWITCH_COPY, SCENE_VIEW_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { BUILD_END_ICONS } from '@/features/trade-scenes/constants/scene-control-icons'
+import { SCENE_SHORTCUT_KEYS } from '@/features/trade-scenes/constants/scene-shortcuts'
+import { Keycap } from '@/features/trade-scenes/ui/components/keycap'
 import { cn } from '@/shared/lib/utils'
 
 interface BuildSwitchEndProps {
@@ -25,6 +27,7 @@ export function BuildSwitchEnd({ build, pressed, compact, x, onPress }: BuildSwi
       type="button"
       data-build-end={build}
       aria-pressed={pressed}
+      aria-keyshortcuts={SCENE_SHORTCUT_KEYS.build}
       onClick={onPress}
       style={{ x }}
       className={cn(
@@ -36,6 +39,9 @@ export function BuildSwitchEnd({ build, pressed, compact, x, onPress }: BuildSwi
     >
       {Icon && <Icon aria-hidden className="size-3.75" />}
       {compact ? BUILD_SWITCH_COPY.compact[build] : SCENE_VIEW_LABELS[build]}
+      {/* Raised into the bar's padding above the label, on the corner toward the middle: the outer corners round away
+          under the bar's clip. */}
+      <Keycap keyLabel={SCENE_SHORTCUT_KEYS.build.toUpperCase()} className={build === 'existing' ? '-top-1 right-0' : '-top-1 right-auto left-0'} />
     </motion.button>
   )
 }

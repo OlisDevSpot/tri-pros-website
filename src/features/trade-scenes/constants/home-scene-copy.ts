@@ -220,3 +220,5 @@ export const ROOF_FORM_LABELS = { 'pitched': 'Pitched', 'low-slope': 'Flat' } as
 export const SUB_TAB_LABELS = { household: 'Household', repairs: 'Upkeep & Bills', structure: 'Structure', materials: 'Current materials' } as const satisfies Record<PanelSubTab, string>
 
 export const BUILD_SWITCH_COPY = { label: 'Today or the Tri Pros build', compact: { existing: 'Today', proposed: 'Build' } } as const
+
+export const SHORTCUT_COPY = { title: 'Shortcut keys', lines: { weather: 'Weather: Normal, Summer, Winter, Rain', homeView: 'Complete or Partly open', thermal: 'Thermal on or off', build: 'Today or the Tri Pros build', panel: 'Hide or show the panel', sheet: 'These keys' } } as const

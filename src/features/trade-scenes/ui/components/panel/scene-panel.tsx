@@ -8,9 +8,11 @@ import { flushSync } from 'react-dom'
 import { PANEL_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { PANEL_SCROLL_CLASS } from '@/features/trade-scenes/constants/panel-layout'
 import { PANEL_COLLAPSE_ICONS } from '@/features/trade-scenes/constants/scene-control-icons'
+import { SCENE_SHORTCUT_KEYS } from '@/features/trade-scenes/constants/scene-shortcuts'
 import { usePanelTabs } from '@/features/trade-scenes/contexts/panel-tabs-context'
 import { useSceneVisibleArea } from '@/features/trade-scenes/contexts/scene-visible-area-context'
 import { usePanelCollapsed } from '@/features/trade-scenes/hooks/use-panel-collapsed'
+import { Keycap } from '@/features/trade-scenes/ui/components/keycap'
 import { AssemblyScreen } from '@/features/trade-scenes/ui/components/panel/assembly-screen'
 import { HomeTab } from '@/features/trade-scenes/ui/components/panel/home-tab'
 import { LivingTab } from '@/features/trade-scenes/ui/components/panel/living-tab'
@@ -40,8 +42,9 @@ export function ScenePanel() {
   }
 
   const foldButton = (
-    <Button variant="ghost" size="icon" aria-label={PANEL_COPY.collapse} title={PANEL_COPY.collapse} className="size-11 [&_svg:not([class*='size-'])]:size-4.5" onClick={fold}>
+    <Button variant="ghost" size="icon" aria-label={PANEL_COPY.collapse} title={PANEL_COPY.collapse} aria-keyshortcuts={SCENE_SHORTCUT_KEYS.panel} className="relative size-11 [&_svg:not([class*='size-'])]:size-4.5" onClick={fold}>
       <FoldIcon aria-hidden />
+      <Keycap keyLabel={SCENE_SHORTCUT_KEYS.panel} />
     </Button>
   )
 

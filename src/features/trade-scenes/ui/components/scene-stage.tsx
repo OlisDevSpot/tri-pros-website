@@ -3,14 +3,16 @@
 import type { CSSProperties, ReactNode } from 'react'
 import type { SceneVisibleAreaValue } from '@/features/trade-scenes/contexts/scene-visible-area-context'
 
-import { useMemo, useRef } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 
 import { SCENE_LAYOUT } from '@/features/trade-scenes/constants/scene-layout'
 import { SceneVisibleAreaProvider } from '@/features/trade-scenes/contexts/scene-visible-area-context'
 import { usePanelCollapsed } from '@/features/trade-scenes/hooks/use-panel-collapsed'
+import { useSceneShortcuts } from '@/features/trade-scenes/hooks/use-scene-shortcuts'
 import { useStageSize } from '@/features/trade-scenes/hooks/use-stage-size'
 import { sceneVisibleAreaFor } from '@/features/trade-scenes/lib/scene-visible-area-for'
 import { stageShapeOf } from '@/features/trade-scenes/lib/stage-shape-of'
+import { ShortcutKeysDialog } from '@/features/trade-scenes/ui/components/shortcut-keys-dialog'
 
 interface SceneStageProps {
   // Handed the measure as well as given it through context: the stage's own children place themselves by it.
@@ -24,6 +26,9 @@ export function SceneStage({ children }: SceneStageProps) {
   const stage = useStageSize(ref)
   const [collapsed] = usePanelCollapsed()
   const shape = stageShapeOf(stage.width, stage.height)
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const openSheet = useCallback(() => setSheetOpen(true), [])
+  useSceneShortcuts(ref, openSheet)
 
   const layout = useMemo<SceneVisibleAreaValue>(
     () => ({ area: sceneVisibleAreaFor({ shape, collapsed, ...stage }), shape, stage }),
@@ -48,6 +53,7 @@ export function SceneStage({ children }: SceneStageProps) {
       className="group/stage dark relative h-full overflow-hidden bg-(--presentation-ground) text-foreground"
     >
       <SceneVisibleAreaProvider value={layout}>{children(layout)}</SceneVisibleAreaProvider>
+      <ShortcutKeysDialog open={sheetOpen} onOpenChange={setSheetOpen} />
     </div>
   )
 }
