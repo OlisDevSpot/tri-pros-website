@@ -1,19 +1,24 @@
 'use client'
 
-import type { TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { PanelTab, TradeSceneInputs } from '@/features/trade-scenes/types'
 
-import { animate, motion, useMotionValue, useReducedMotion } from 'motion/react'
+import { motion, useMotionTemplate, useTransform } from 'motion/react'
 import { useLayoutEffect, useRef, useState } from 'react'
 
 import { BUILD_SWITCH_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
+import { BUILD_TABS } from '@/features/trade-scenes/constants/panel-tabs'
 import { SCENE_LAYOUT } from '@/features/trade-scenes/constants/scene-layout'
 import { usePanelTabs } from '@/features/trade-scenes/contexts/panel-tabs-context'
 import { useSceneVisibleArea } from '@/features/trade-scenes/contexts/scene-visible-area-context'
+import { useGlide } from '@/features/trade-scenes/hooks/use-glide'
 import { BuildSwitchEnd } from '@/features/trade-scenes/ui/components/build-switch/build-switch-end'
+import { BuildSwitchLozenge } from '@/features/trade-scenes/ui/components/build-switch/build-switch-lozenge'
+import { BuildSwitchPill } from '@/features/trade-scenes/ui/components/build-switch/build-switch-pill'
+import { BuildSwitchSpotlight } from '@/features/trade-scenes/ui/components/build-switch/build-switch-spotlight'
 import { BuildSwitchTabs } from '@/features/trade-scenes/ui/components/build-switch/build-switch-tabs'
-import { SCENE_MOTION } from '@/shared/components/scene/constants/scene-motion'
 import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-context'
-import { cn } from '@/shared/lib/utils'
+
+type Build = TradeSceneInputs['view']
 
 interface BuildSwitchProps {
   compact: boolean
@@ -24,26 +29,55 @@ interface Span {
   width: number
 }
 
-interface Placement {
-  bar: number
-  spotlight: Span | null
-  lozenge: Span | null
+interface SetMeasure {
+  width: number
+  // From the set's own left edge.
+  tabs: Partial<Record<PanelTab, Span>>
 }
 
-const UNPLACED: Placement = { bar: 0, spotlight: null, lozenge: null }
+interface Measure {
+  pad: number
+  ends: Record<Build, number>
+  sets: Record<Build, SetMeasure>
+}
 
-function spanIn(bar: HTMLElement, from: Element | null, to: Element | null = from): Span | null {
-  if (from === null || to === null) {
-    return null
+// Read without the transforms that move things, so a measure taken mid-switch is the same as one taken at rest.
+function measure(bar: HTMLElement): Measure {
+  const widthOf = (selector: string) => bar.querySelector(selector)?.getBoundingClientRect().width ?? 0
+  const setOf = (build: Build): SetMeasure => {
+    const set = bar.querySelector(`[data-build-tabs="${build}"]`)
+    const box = set?.getBoundingClientRect()
+    const buttons = set?.querySelectorAll('[role="tab"]') ?? []
+    const tabs: SetMeasure['tabs'] = {}
+    BUILD_TABS[build].forEach((tab, index) => {
+      const r = buttons[index]?.getBoundingClientRect()
+      if (r && box) {
+        tabs[tab] = { x: r.left - box.left, width: r.width }
+      }
+    })
+    return { width: box?.width ?? 0, tabs }
   }
-  const origin = bar.getBoundingClientRect().left + bar.clientLeft
-  const left = from.getBoundingClientRect().left
-  return { x: left - origin, width: to.getBoundingClientRect().right - left }
+  return {
+    pad: Number.parseFloat(getComputedStyle(bar).paddingLeft),
+    ends: { existing: widthOf('[data-build-end="existing"]'), proposed: widthOf('[data-build-end="proposed"]') },
+    sets: { existing: setOf('existing'), proposed: setOf('proposed') },
+  }
 }
 
-function samePlacement(a: Placement, b: Placement): boolean {
-  const same = (s: Span | null, t: Span | null) => s === t || (s !== null && t !== null && s.x === t.x && s.width === t.width)
-  return a.bar === b.bar && same(a.spotlight, b.spotlight) && same(a.lozenge, b.lozenge)
+// The middle is laid out at the wider set's width for good, and the open set sits centred in it. A narrower set leaves
+// `slack` either side, which the ends close over and the bar's clip trims, so the bar's box never resizes.
+function geometryOf(m: Measure, view: Build, selected: PanelTab | null) {
+  const middle = Math.max(m.sets.existing.width, m.sets.proposed.width)
+  const width = 2 * m.pad + m.ends.existing + middle + m.ends.proposed
+  const rest = { existing: (middle - m.sets.existing.width) / 2, proposed: (middle - m.sets.proposed.width) / 2 }
+  const slack = rest[view]
+  const middleLeft = m.pad + m.ends.existing
+  const spotlight = view === 'existing'
+    ? { from: m.pad + slack, to: middleLeft + middle - slack }
+    : { from: middleLeft + slack, to: width - m.pad - slack }
+  const tab = selected === null ? undefined : m.sets[view].tabs[selected]
+  const lozenge = tab ? { from: middleLeft + slack + tab.x, to: middleLeft + slack + tab.x + tab.width } : null
+  return { middle, width, rest, slack, spotlight, lozenge }
 }
 
 export function BuildSwitch({ compact }: BuildSwitchProps) {
@@ -51,95 +85,72 @@ export function BuildSwitch({ compact }: BuildSwitchProps) {
   const zoomed = useSceneInputs((state: TradeSceneInputs) => state.zoom !== null)
   const { tab, pressTab, pressBuild } = usePanelTabs()
   const { area, stage } = useSceneVisibleArea()
-  const reduceMotion = useReducedMotion()
   const barRef = useRef<HTMLDivElement>(null)
-  const placedRef = useRef(false)
-  const [placement, setPlacement] = useState<Placement>(UNPLACED)
-  const shift = useMotionValue(0)
+  const [measured, setMeasured] = useState<Measure | null>(null)
   const selected = zoomed ? null : tab
 
-  // The spotlight and the lozenge are read off the buttons they sit under, so a label's width (or a late font) never
-  // leaves them short.
+  // Both sets are measured once laid out, and again when the fonts land, since a late font changes every width.
   useLayoutEffect(() => {
     const bar = barRef.current
     if (bar === null) {
       return
     }
-    const place = () => {
-      const end = bar.querySelector(`[data-build-end="${view}"]`)
-      const middle = bar.querySelector('[data-build-middle]')
-      const next: Placement = {
-        bar: bar.offsetWidth,
-        spotlight: view === 'existing' ? spanIn(bar, end, middle) : spanIn(bar, middle, end),
-        lozenge: spanIn(bar, bar.querySelector(`[data-build-tabs="${view}"] [aria-selected="true"]`)),
+    let live = true
+    const take = () => {
+      if (live) {
+        // eslint-disable-next-line react-hooks-extra/no-direct-set-state-in-use-effect -- read off the laid-out buttons, before paint
+        setMeasured(measure(bar))
       }
-      // eslint-disable-next-line react-hooks-extra/no-direct-set-state-in-use-effect -- read off the laid-out buttons, before paint
-      setPlacement(current => samePlacement(current, next) ? current : next)
     }
-    place()
-    const observer = new ResizeObserver(place)
-    observer.observe(bar)
-    return () => observer.disconnect()
-  }, [view, selected, compact])
+    take()
+    void document.fonts.ready.then(take)
+    return () => {
+      live = false
+    }
+  }, [compact])
+
+  const geometry = measured && geometryOf(measured, view, selected)
 
   // Centred over the scene the card and dock leave uncovered, but never under the card: a narrow stage's visible area
   // can be slimmer than the bar.
   const { card, buildSwitch } = SCENE_LAYOUT
-  const half = placement.bar / 2
+  const half = geometry ? geometry.width / 2 - geometry.slack : 0
   const centred = (area.left - area.right) / 2
   const clearOfCard = area.left + card.gap + half - stage.width / 2
   const x = Math.min(Math.max(centred, clearOfCard), stage.width / 2 - card.gap - half)
 
-  // The first placement lands before the first paint as it is, so the bar never slides in on load; after that it moves
-  // with the card.
-  useLayoutEffect(() => {
-    if (placement.bar === 0) {
-      return
-    }
-    if (!placedRef.current || reduceMotion) {
-      placedRef.current = true
-      shift.set(x)
-      return
-    }
-    const controls = animate(shift, x, SCENE_MOTION.transition)
-    return () => controls.stop()
-  }, [x, placement.bar, reduceMotion, shift])
+  const shift = useGlide(geometry && x)
+  const slack = useGlide(geometry && geometry.slack)
+  const shadowScale = useGlide(geometry && 1 - (2 * geometry.slack) / geometry.width)
+  const closeIn = useTransform(slack, value => -value)
+  const barClip = useMotionTemplate`inset(0px ${slack}px 0px ${slack}px round 999px)`
+  // Open above and below, so the tabs' hit areas still reach 44 px past the middle.
+  const middleClip = useMotionTemplate`inset(-8px ${slack}px -8px ${slack}px)`
 
   return (
-    <motion.div className="absolute left-1/2 z-20 -translate-x-1/2" style={{ top: buildSwitch.top, x: shift }}>
-      <div
+    // The box stays as wide as the widest the bar gets, so only what the clip shows takes a tap.
+    <motion.div className="pointer-events-none absolute left-1/2 z-20 -translate-x-1/2" style={{ top: buildSwitch.top, x: shift }}>
+      {/* The bar's shadow is the one part left unclipped, so it is drawn beneath and narrowed by scale: soft, it reads the same. */}
+      <motion.span aria-hidden className="absolute inset-0 rounded-full shadow-lg" style={{ scaleX: shadowScale }} />
+      <motion.div
         ref={barRef}
         role="group"
         aria-label={BUILD_SWITCH_COPY.label}
         data-build-switch
-        style={{ height: buildSwitch.height }}
-        className="relative flex items-center rounded-full border bg-card p-1 shadow-lg"
+        style={{ height: buildSwitch.height, clipPath: barClip }}
+        className="pointer-events-auto relative flex items-center rounded-full bg-card p-1.25"
       >
-        {placement.spotlight && (
-          <span
-            aria-hidden
-            className={cn(
-              'absolute inset-y-1 left-0 rounded-full ring-1 ring-inset',
-              view === 'existing' ? 'bg-muted ring-control-border' : 'bg-control-selected ring-(--presentation-accent)/35',
-            )}
-            style={{ width: placement.spotlight.width, transform: `translateX(${placement.spotlight.x}px)` }}
-          />
-        )}
-        {placement.lozenge && (
-          <span
-            aria-hidden
-            className={cn('absolute top-2 left-0 h-7.5 rounded-full shadow-xs', view === 'existing' ? 'bg-tab-active' : 'bg-primary')}
-            style={{ width: placement.lozenge.width, transform: `translateX(${placement.lozenge.x}px)` }}
-          />
-        )}
-        <BuildSwitchEnd build="existing" pressed={view === 'existing'} compact={compact} onPress={() => pressBuild('existing')} />
-        {/* Clipped across only, so the tabs' hit areas still reach 44 px above and below the middle. */}
-        <div data-build-middle className="relative h-9.5 overflow-x-clip">
-          <BuildSwitchTabs build="existing" open={view === 'existing'} selected={selected} compact={compact} onPress={pressTab} />
-          <BuildSwitchTabs build="proposed" open={view === 'proposed'} selected={selected} compact={compact} onPress={pressTab} />
-        </div>
-        <BuildSwitchEnd build="proposed" pressed={view === 'proposed'} compact={compact} onPress={() => pressBuild('proposed')} />
-      </div>
+        {/* The fill keeps the shadow token for its inner top light; its drop falls outside the clip. */}
+        <BuildSwitchPill clipPath={barClip} edgeClassName="bg-border" fillClassName="rounded-full bg-(--card) shadow-lg" />
+        {geometry && <BuildSwitchSpotlight view={view} from={geometry.spotlight.from} to={geometry.spotlight.to} barWidth={geometry.width} />}
+        {geometry && <BuildSwitchLozenge view={view} span={geometry.lozenge} barWidth={geometry.width} />}
+        <BuildSwitchEnd build="existing" pressed={view === 'existing'} compact={compact} x={slack} onPress={() => pressBuild('existing')} />
+        <motion.div data-build-middle className="relative h-9.5 shrink-0" style={{ width: geometry?.middle, clipPath: middleClip }}>
+          <BuildSwitchTabs build="existing" open={view === 'existing'} rest={geometry && geometry.rest.existing} selected={selected} compact={compact} onPress={pressTab} />
+          <BuildSwitchTabs build="proposed" open={view === 'proposed'} rest={geometry && geometry.rest.proposed} selected={selected} compact={compact} onPress={pressTab} />
+        </motion.div>
+        <BuildSwitchEnd build="proposed" pressed={view === 'proposed'} compact={compact} x={closeIn} onPress={() => pressBuild('proposed')} />
+      </motion.div>
     </motion.div>
   )
 }

@@ -3,17 +3,23 @@
 import type { KeyboardEvent } from 'react'
 import type { PanelTab, TradeSceneInputs } from '@/features/trade-scenes/types'
 
+import { motion } from 'motion/react'
+
 import { BUILD_SWITCH } from '@/features/trade-scenes/constants/build-switch'
 import { PANEL_TAB_LABELS, SCENE_VIEW_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { BUILD_TABS } from '@/features/trade-scenes/constants/panel-tabs'
 import { PANEL_TAB_ICONS } from '@/features/trade-scenes/constants/scene-control-icons'
 import { usePanelTabs } from '@/features/trade-scenes/contexts/panel-tabs-context'
+import { useGlide } from '@/features/trade-scenes/hooks/use-glide'
 import { cn } from '@/shared/lib/utils'
 
 interface BuildSwitchTabsProps {
   build: TradeSceneInputs['view']
   // The open build's set sits in the middle; the other waits beyond its own end, out of reach.
   open: boolean
+  // Where the set rests in the middle when open: the middle is laid out at the wider set's width, and a narrower set sits
+  // centred in it. Null until both sets are measured.
+  rest: number | null
   // Null up close: no tab is open while the card shows the close-up.
   selected: PanelTab | null
   compact: boolean
@@ -32,21 +38,24 @@ function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
   }
 }
 
-export function BuildSwitchTabs({ build, open, selected, compact, onPress }: BuildSwitchTabsProps) {
+export function BuildSwitchTabs({ build, open, rest, selected, compact, onPress }: BuildSwitchTabsProps) {
   const tabs = BUILD_TABS[build]
   const { ids } = usePanelTabs()
   // Up close the card shows the close-up, not a tab's panel, so no tab claims it.
   const controls = open && selected !== null ? ids.panel : undefined
   const away = build === 'existing' ? -BUILD_SWITCH.setSlidePx : BUILD_SWITCH.setSlidePx
+  const x = useGlide(rest === null ? null : rest + (open ? 0 : away))
+  const opacity = useGlide(open ? 1 : 0)
   return (
-    <div
+    <motion.div
       role="tablist"
       aria-label={SCENE_VIEW_LABELS[build]}
       data-build-tabs={build}
       inert={!open}
       onKeyDown={moveFocus}
-      style={open ? undefined : { transform: `translateX(${away}px)` }}
-      className={cn('flex h-full items-center gap-0.5 px-1', open ? 'relative' : 'pointer-events-none absolute inset-y-0 left-0 opacity-0')}
+      style={{ x, opacity }}
+      // Max-content wide, so each set measures its own tabs whatever the middle is laid out at.
+      className={cn('absolute inset-y-0 left-0 flex w-max items-center gap-0.5 px-1', !open && 'pointer-events-none')}
     >
       {tabs.map((tab, index) => {
         const Icon = PANEL_TAB_ICONS[tab]
@@ -72,6 +81,6 @@ export function BuildSwitchTabs({ build, open, selected, compact, onPress }: Bui
           </button>
         )
       })}
-    </div>
+    </motion.div>
   )
 }
