@@ -1,6 +1,8 @@
 'use client'
 
 import type { ThreeEvent } from '@react-three/fiber'
+import type { Ref } from 'react'
+import type { Group } from 'three'
 import type { ResolvedPart } from '@/shared/modules/construction/core/types'
 
 import { partState } from '@/features/trade-scenes/lib/part-state'
@@ -16,10 +18,12 @@ interface HouseRoofProps {
   // Off while zoomed: the ghosted roof surrounds the assembly kit and must let its taps through.
   tappable: boolean
   onTap: () => void
+  // Holds the attic floor, which the home hides whenever nothing can see into the attic.
+  attic: Ref<Group>
 }
 
 // The form and every part come from the resolved roof, never the profile: metal arrives here already drawn as its nearest covering.
-export function HouseRoof({ form, parts, tappable, onTap }: HouseRoofProps) {
+export function HouseRoof({ form, parts, tappable, onTap, attic }: HouseRoofProps) {
   const lowSlope = form === 'low-slope'
   const covering = partState(parts, 'covering')
   const deck = partState(parts, 'deck')
@@ -35,7 +39,9 @@ export function HouseRoof({ form, parts, tappable, onTap }: HouseRoofProps) {
 
   return (
     <group onClick={handleClick} userData={thermalTag('roof')}>
-      <AtticFloor lowSlope={lowSlope} insulation={partState(parts, 'attic-insulation')} />
+      <group ref={attic}>
+        <AtticFloor lowSlope={lowSlope} insulation={partState(parts, 'attic-insulation')} />
+      </group>
       {lowSlope
         ? <LowSlopeRoof covering={covering} deck={deck} gutter={gutter} />
         : (

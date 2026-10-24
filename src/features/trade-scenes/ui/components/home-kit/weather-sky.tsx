@@ -3,6 +3,7 @@
 import type { Weather } from '@/shared/modules/construction/core/types'
 
 import { Environment, Lightformer } from '@react-three/drei'
+import { useThree } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
 import { BackSide } from 'three'
 
@@ -12,14 +13,29 @@ import { createSkyTexture } from '@/features/trade-scenes/ui/lib/create-sky-text
 
 interface WeatherSkyProps {
   weather: Weather
+  thermal: boolean
 }
 
 const { domeRadius: DOME_RADIUS, shadowReach: SHADOW_REACH, shadowMapSize: SHADOW_MAP } = SKY_RIG
 
-export function WeatherSky({ weather }: WeatherSkyProps) {
+export function WeatherSky({ weather, thermal }: WeatherSkyProps) {
   const sky = WEATHER_SKIES[weather]
   const texture = useMemo(() => createSkyTexture(sky.sky.top, sky.sky.horizon), [sky.sky.top, sky.sky.horizon])
   useEffect(() => () => texture.dispose(), [texture])
+
+  // The thermal camera's paint takes no light, so the sun's shadow is never seen under it; redrawing the shadow map each
+  // frame would cost the tablet a whole extra pass. Held rather than switched off at the light, which would rebuild every
+  // lit material's shader on the way out and back.
+  const shadowMap = useThree(state => state.gl.shadowMap)
+  const invalidate = useThree(state => state.invalidate)
+  useEffect(() => {
+    shadowMap.autoUpdate = !thermal
+    shadowMap.needsUpdate = !thermal
+    invalidate()
+    return () => {
+      shadowMap.autoUpdate = true
+    }
+  }, [shadowMap, thermal, invalidate])
 
   return (
     <>

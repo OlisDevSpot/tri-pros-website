@@ -21,8 +21,8 @@ import { INFER_EXISTING_CONDITIONS } from '@/features/trade-scenes/constants/exi
 import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-look'
 import { HOME_ROOF_FORMS, INSIDE_READING_IDS, READING_ANCHORS, READING_CALLOUTS, READING_IDS } from '@/features/trade-scenes/constants/home-anchors'
 import { FOUNDATION, FRONT_STEPS, ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
-import { HOME_FADE_TAGS, HOME_FADES_SHOWN } from '@/features/trade-scenes/constants/home-fades'
-import { ATTIC_SPANS, COVERING_BASE, COVERING_EAVE_X, EAVE_RUN, EQUIPMENT, FASCIA_CENTRE, FLOOR_FRAMING, FRONT_DOOR, FRONT_WALL, FRONT_WALL_PROUD, GUTTER_BACK, HOME_FLOOR_Y, HOUSE, HOUSE_WALLS, INSULATION_DEPTH, LOW_SLOPE_DECK_Y, PIERS, RAFTER_PROFILE, RIDGE_Y, ROOF_HALF_LENGTH, SLOPE_LENGTH, YARD } from '@/features/trade-scenes/constants/home-geometry'
+import { HOME_FADE_TAGS, HOME_FADES_SHOWN, HOME_GHOST_TAG } from '@/features/trade-scenes/constants/home-fades'
+import { ATTIC_SPANS, COVERING_BASE, COVERING_EAVE_X, EAVE_RUN, EQUIPMENT, FASCIA_CENTRE, FLOOR_FRAMING, FRONT_DOOR, FRONT_WALL, FRONT_WALL_PROUD, GUTTER_BACK, HOME_FLOOR_Y, HOME_GHOST_OPACITY, HOUSE, HOUSE_WALLS, INSULATION_DEPTH, LOW_SLOPE_DECK_Y, PIERS, RAFTER_PROFILE, RIDGE_Y, ROOF_HALF_LENGTH, SLOPE_LENGTH, YARD } from '@/features/trade-scenes/constants/home-geometry'
 import { HEAT_ARROW_SCALE, HEAT_FLOW_STOPPED, METER_LEVEL, STARTING_HOME_HEAT } from '@/features/trade-scenes/constants/home-heat-figures'
 import { HOME_COMPLETE_ROOF_HEAT_LANES, HOME_COMPLETE_WALL_HEAT_LANES, HOME_ROOF_HEAT_LANES, HOME_WALL_HEAT_LANES, LANE_STANDOFF } from '@/features/trade-scenes/constants/home-heat-lanes'
 import { LEAK } from '@/features/trade-scenes/constants/home-life'
@@ -1092,6 +1092,24 @@ applyGhost(root, 1, { ...HOME_FADES_SHOWN, complete: 0.4 })
 near(front.material.opacity, 0.4, 1e-9, 'fade survives a repaint')
 assert.equal(back.material.opacity, 1, 'the back wall\'s paint stays solid')
 restoreThermalPaint(fadedPaint)
+// The yard reads outside air like the house's walls, but the house's ghost must not dim it up close.
+const yardScene = new Group()
+const yardGroup = new Group()
+yardGroup.userData = thermalTag('exterior')
+const yardMesh = fadeMesh()
+yardGroup.add(yardMesh)
+const ghostedHouse = new Group()
+ghostedHouse.userData = { ...thermalTag('exterior'), ...HOME_GHOST_TAG }
+const houseWall = fadeMesh()
+ghostedHouse.add(houseWall)
+yardScene.add(yardGroup, ghostedHouse)
+const yardPaint = createThermalPaintSet(Object.fromEntries(HOME_PAINT_KEYS.map(key => [key, 0.5])) as Record<HomePaintKey, number>)
+paintThermal(yardScene, yardPaint, new Set())
+assert.notEqual(yardMesh.material, houseWall.material, 'the yard gets its own paint, apart from the ghosted house\'s walls')
+applyGhost(ghostedHouse, HOME_GHOST_OPACITY)
+near(houseWall.material.opacity, HOME_GHOST_OPACITY, 1e-9, 'the house\'s walls take the ghost')
+assert.equal(yardMesh.material.opacity, 1, 'and the yard stays at full strength')
+restoreThermalPaint(yardPaint)
 
 assert.equal(homeFloorY(null), HOME_FLOOR_Y.slab, 'an unknown foundation draws as slab')
 assert.equal(homeFloorY('slab'), 0.15, 'a slab floor sits just above grade')

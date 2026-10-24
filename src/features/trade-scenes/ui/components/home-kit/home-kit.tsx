@@ -1,15 +1,16 @@
 'use client'
 
 import type { ReactNode, RefObject } from 'react'
-import type { Group } from 'three'
+import type { Group, Object3D } from 'three'
 import type { HomeAnchorId } from '@/features/trade-scenes/constants/home-anchors'
 import type { HomeFade, HomeKitInputs, SceneTargets } from '@/features/trade-scenes/types'
 import type { ResolvedPart } from '@/shared/modules/construction/core/types'
 
+import { useThree } from '@react-three/fiber'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 
 import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-look'
-import { HOME_FADES_SHOWN } from '@/features/trade-scenes/constants/home-fades'
+import { HOME_FADES_SHOWN, HOME_GHOST_TAG } from '@/features/trade-scenes/constants/home-fades'
 import { HOME_FLOOR_Y, HOME_GHOST_OPACITY, HOME_OPENING_RISE } from '@/features/trade-scenes/constants/home-geometry'
 import { LEAK } from '@/features/trade-scenes/constants/home-life'
 import { RAIN_PRESET_WEATHER } from '@/features/trade-scenes/constants/home-temperatures'
@@ -68,6 +69,8 @@ interface HomeKitProps {
 }
 
 const NO_PARTS: readonly ResolvedPart[] = []
+const RAISED_SHARE = { min: HOME_FLOOR_Y.slab, max: HOME_FLOOR_Y.raised } as const
+const HOUSE_TAG = Object.freeze({ ...thermalTag('exterior'), ...HOME_GHOST_TAG })
 
 // The whole home, drawn once from the profile and the resolved roof: every trade's assembly kit sits at one of its anchors.
 export function HomeKit({ targets, inputs, burstKey, ghosted, open, thermal, onAnchorTap, children }: HomeKitProps) {
@@ -75,13 +78,22 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, open, thermal, onA
   const house = useRef<Group>(null)
   const ground = useRef<Group>(null)
   const groundLevel = useRef<Group>(null)
+  const attic = useRef<Group>(null)
+  const ducts = useRef<Group>(null)
+  const rooms = useRef<Group>(null)
+  const roomLife = useRef<Group>(null)
+  // Settled Complete, at full strength and with the floor at rest.
+  const sealed = useRef(false)
+  const lastOpened = useRef<number | null>(null)
   const ghost = useRef(1)
   const levels = useRef<Record<HomeFade, number>>({ ...HOME_FADES_SHOWN })
   // How far the house has opened, 0..1, for each house's arrows to follow.
   const openShare: RefObject<number> = useRef(open ? 1 : 0)
   const completeArrowFade: RefObject<number> = useRef(open ? 0 : 1)
   const burst = useSceneBurst(burstKey)
+  const invalidate = useThree(state => state.invalidate)
   const { weather, climate, property } = inputs
+  const floorY = homeFloorY(property.foundationType)
 
   const fadeHome = useCallback(() => {
     if (house.current) {
@@ -92,38 +104,72 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, open, thermal, onA
     }
   }, [])
 
-  useEased([ghosted ? HOME_GHOST_OPACITY : 1, homeFloorY(property.foundationType), open ? 1 : 0], ([opacity, floorY, opened]) => {
+  // A settled Complete house draws nothing it cannot show: no window looks into the attic, and under the thermal camera the
+  // paint turns the glass solid, so the rooms and everyone in them go out of sight too. Group flags, so they never fight
+  // the ghost's per-mesh ones; the paint and the fades still reach what they hide, so it is right the frame it shows again.
+  const hideUnseen = useCallback((thermalOn: boolean) => {
+    const atticShown = !sealed.current
+    const roomsShown = !(sealed.current && thermalOn)
+    if (attic.current) {
+      attic.current.visible = atticShown
+    }
+    if (ducts.current) {
+      ducts.current.visible = atticShown
+    }
+    if (rooms.current) {
+      rooms.current.visible = roomsShown
+    }
+    if (roomLife.current) {
+      roomLife.current.visible = roomsShown
+    }
+  }, [])
+
+  useEased([ghosted ? HOME_GHOST_OPACITY : 1, floorY, open ? 1 : 0], ([opacity, easedFloorY, opened]) => {
     ghost.current = opacity
     if (lift.current && ground.current) {
-      applyHomeFloor(lift.current, ground.current, floorY)
+      applyHomeFloor(lift.current, ground.current, easedFloorY)
     }
-    const share = normalizeOnScale(floorY, { min: HOME_FLOOR_Y.slab, max: HOME_FLOOR_Y.raised })
+    const share = normalizeOnScale(easedFloorY, RAISED_SHARE)
     levels.current.raised = share
     levels.current.slab = 1 - share
     openShare.current = opened
     completeArrowFade.current = 1 - opened
     levels.current.complete = 1 - opened
     levels.current['partly-open'] = opened
-    if (house.current) {
-      riseFadeGroup(house.current, 'complete', HOME_OPENING_RISE * opened)
+    if (opened !== lastOpened.current) {
+      lastOpened.current = opened
+      if (house.current) {
+        riseFadeGroup(house.current, 'complete', HOME_OPENING_RISE * opened)
+      }
+      // The arrows read their fade in their own frame, which may run before this one; the ease asks for no frame once it
+      // settles (under reduced motion, its first), so this one lets them draw the final fade.
+      invalidate()
     }
+    // The inside shows again on the first frame the house starts to open, the ghost comes in, or the floor moves.
+    sealed.current = opacity === 1 && opened === 0 && easedFloorY === floorY
+    hideUnseen(thermal)
     fadeHome()
   })
   // A part that mounts under a fade (a model finishing its load, a new covering, a condenser while zoomed) takes it on its
   // first frame. One foundation is always faded out, so this runs at rest too.
-  const scanHome = () => {
+  const scanHome = (root: Object3D) => {
     if (homeFadeNeeded(ghost.current, levels.current)) {
-      fadeHome()
+      applyGhost(root, ghost.current, levels.current)
     }
     return false
   }
-  const wakeGhost = useSceneScan(house, scanHome)
-  useSceneScan(groundLevel, scanHome)
+  const wakeHouse = useSceneScan(house, scanHome)
+  const wakeGround = useSceneScan(groundLevel, scanHome)
+  const wakeGhost = useCallback(() => {
+    wakeHouse()
+    wakeGround()
+  }, [wakeHouse, wakeGround])
   // The thermal camera swaps materials in and out under the fades: whichever it hands the meshes takes the current fade at
   // once, including originals put back after the fade has moved on without them.
   useEffect(() => {
+    hideUnseen(thermal)
     fadeHome()
-  }, [thermal, fadeHome])
+  }, [thermal, hideUnseen, fadeHome])
 
   const roof = targets.assemblies[HOME_PRIMARY_ASSEMBLY]
   const parts = roof?.parts ?? NO_PARTS
@@ -145,12 +191,12 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, open, thermal, onA
 
   return (
     <>
-      <WeatherSky weather={weather} />
+      <WeatherSky weather={weather} thermal={thermal} />
       <group userData={thermalTag('exterior')}>
         <Yard ground={sky.ground} />
       </group>
       {/* On the ground whatever the foundation, ghosted with the house. */}
-      <group ref={groundLevel}>
+      <group ref={groundLevel} userData={HOME_GHOST_TAG}>
         {hasOutdoorUnit(property.hvacType, property.hvacComponents) && (
           <group userData={thermalTag(side ?? 'interior')}>
             <CondenserUnit load={coolingLoad} burst={burst} />
@@ -167,11 +213,13 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, open, thermal, onA
       {/* Untagged, so the thermal paint reaches only the house group in it, never the kit, the arrows or the anchors. */}
       <group ref={lift}>
         {/* Outside air is the thermal camera's reading for any part of the house no group below names otherwise. */}
-        <group ref={house} userData={thermalTag('exterior')}>
+        <group ref={house} userData={HOUSE_TAG}>
           <Foundation ground={ground} />
           <HouseShell windowsType={property.windowsType} windowGlow={sky.windowGlow} />
-          <Rooms roomLight={sky.roomLight} />
-          <HouseRoof form={form} parts={parts} tappable={!ghosted} onTap={() => onAnchorTap('roof')} />
+          <group ref={rooms}>
+            <Rooms roomLight={sky.roomLight} />
+          </group>
+          <HouseRoof form={form} parts={parts} tappable={!ghosted} onTap={() => onAnchorTap('roof')} attic={attic} />
           <HomeEquipment
             hvacType={property.hvacType}
             hvacComponents={property.hvacComponents}
@@ -181,20 +229,23 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, open, thermal, onA
             meterSpeed={targets.meterSpeed}
             setpoint={setpoint}
             burst={burst}
+            ducts={ducts}
           />
-          <Residents residents={targets.residents} act={act} burst={burst} thermal={thermal} />
-          <group userData={thermalTag('interior')}>
-            <ComfortProps fanning={season === 'summer' && targets.comfort === 'strained'} burst={burst} />
-          </group>
-          {leaking && (
+          <group ref={roomLife}>
+            <Residents residents={targets.residents} act={act} burst={burst} thermal={thermal} />
             <group userData={thermalTag('interior')}>
-              <CeilingLeak
-                reachesInside={targets.leak.reachesInside}
-                topY={atticInsulationTop(partState(parts, 'attic-insulation').material, lowSlope, LEAK.spot[1])}
-                burst={burst}
-              />
+              <ComfortProps fanning={season === 'summer' && targets.comfort === 'strained'} burst={burst} />
             </group>
-          )}
+            {leaking && (
+              <group userData={thermalTag('interior')}>
+                <CeilingLeak
+                  reachesInside={targets.leak.reachesInside}
+                  topY={atticInsulationTop(partState(parts, 'attic-insulation').material, lowSlope, LEAK.spot[1])}
+                  burst={burst}
+                />
+              </group>
+            )}
+          </group>
         </group>
         <HomeAnchorsLayer form={form} />
         {/* While zoomed the assembly kit pins the readings in its section instead, under the same pin ids. */}

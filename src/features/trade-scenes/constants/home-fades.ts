@@ -15,3 +15,7 @@ export const HOME_FADE_TAGS: Readonly<Record<HomeFade, Readonly<{ homeFade: Home
   'raised': tagFor('raised'),
   'slab': tagFor('slab'),
 })
+
+// The `userData` of a root the home's ghost fades (the house, and what stands on the ground beside it). The thermal paint
+// keeps what lies under one apart from the same zone's paint elsewhere, so the ghost never dims the yard with the house.
+export const HOME_GHOST_TAG: Readonly<{ homeGhost: true }> = Object.freeze({ homeGhost: true })

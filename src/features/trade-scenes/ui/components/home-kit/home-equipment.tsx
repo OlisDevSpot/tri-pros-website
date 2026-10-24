@@ -1,5 +1,7 @@
 'use client'
 
+import type { Ref } from 'react'
+import type { Group } from 'three'
 import type { SceneBurst } from '@/shared/components/scene/types'
 import type { HVACComponent, HVACType } from '@/shared/modules/construction/core/constants/enums'
 import type { Weather } from '@/shared/modules/construction/core/types'
@@ -27,9 +29,11 @@ interface HomeEquipmentProps {
   meterSpeed: number
   setpoint: number
   burst: SceneBurst
+  // Holds the attic's ducts, which the home hides whenever nothing can see into the attic.
+  ducts: Ref<Group>
 }
 
-export function HomeEquipment({ hvacType, hvacComponents, lowSlope, weather, load, meterSpeed, setpoint, burst }: HomeEquipmentProps) {
+export function HomeEquipment({ hvacType, hvacComponents, lowSlope, weather, load, meterSpeed, setpoint, burst, ducts }: HomeEquipmentProps) {
   // Unknown draws as central, the common SoCal system.
   const type = hvacType ?? 'central'
   const side = indoorSide(weather, hvacComponents)
@@ -42,7 +46,7 @@ export function HomeEquipment({ hvacType, hvacComponents, lowSlope, weather, loa
     <group userData={thermalTag(side ?? 'interior')}>
       {/* The ducts lie in the attic air until the system pushes warm or cold air through them. */}
       {type === 'central' && (
-        <group userData={thermalTag(side ?? 'attic')}>
+        <group ref={ducts} userData={thermalTag(side ?? 'attic')}>
           <AtticDucts lowSlope={lowSlope} heatLoad={heatLoad} />
         </group>
       )}

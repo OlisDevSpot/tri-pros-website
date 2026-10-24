@@ -16,7 +16,7 @@ type PaintValues = Readonly<Record<HomePaintKey, number>>
 interface ResolvedTag {
   zone: HomeThermalZone | typeof OWN_PAINT | null
   part: string | null
-  /** One bit per fade-tagged group above the mesh, in `HOME_FADES` order. */
+  /** One bit per fade-tagged group above the mesh, in `HOME_FADES` order, and one more for a root the ghost fades. */
   fades: number
 }
 
@@ -37,7 +37,8 @@ export interface ThermalPaintSet {
 const UP = new Vector3(0, 1, 0)
 const KEY_INDEX = new Map<HomePaintKey, number>(HOME_PAINT_KEYS.map((key, index) => [key, index]))
 const FADE_BIT = new Map<HomeFade, number>(HOME_FADES.map((fade, index) => [fade, 1 << index]))
-const EVERY_FADE = (1 << HOME_FADES.length) - 1
+const GHOST_BIT = 1 << HOME_FADES.length
+const EVERY_FADE = (GHOST_BIT << 1) - 1
 // One record every mesh's tag is read into, so a scan allocates nothing per mesh.
 const TAG: ResolvedTag = { zone: null, part: null, fades: 0 }
 
@@ -57,6 +58,9 @@ function tagOf(object: Object3D, root: Object3D): ResolvedTag {
     const fade = node.userData.homeFade as HomeFade | undefined
     if (fade !== undefined) {
       TAG.fades |= FADE_BIT.get(fade)!
+    }
+    if (node.userData.homeGhost === true) {
+      TAG.fades |= GHOST_BIT
     }
   }
   return TAG
@@ -86,7 +90,7 @@ function createSurface(set: ThermalPaintSet, key: HomePaintKey, side: Side): Sha
 }
 
 // The ghost writes a fade onto the material, so parts under different fades never share one surface: fading a home view's
-// front wall would otherwise dim every wall of the same zone.
+// front wall would otherwise dim every wall of the same zone, and ghosting the house would dim the yard.
 function surfaceFor(set: ThermalPaintSet, key: HomePaintKey, fades: number, side: Side): ShaderMaterial {
   // A number rather than a built string, so finding a surface allocates nothing; three's sides run 0 to 2.
   const id = (fades * HOME_PAINT_KEYS.length + KEY_INDEX.get(key)!) * 3 + side
