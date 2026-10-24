@@ -20,7 +20,9 @@ export function BuildSwitchLozenge({ view, span, barWidth }: BuildSwitchLozengeP
   const proposed = useGlide(view === 'proposed' ? 1 : 0)
   const clipPath = useMotionTemplate`inset(0px ${right}px 0px ${left}px round 999px)`
   return (
-    // A box shadow would fall outside the clip, so the shadow is drawn off the clipped shape.
+    // A box shadow would fall outside the clip, so the shadow is drawn off the clipped shape. The token works as a
+    // drop-shadow only because the stage is always `.dark`: the light scheme's --shadow-xs carries a spread, which
+    // drop-shadow() rejects.
     <motion.span aria-hidden className="absolute inset-x-0 inset-y-2.25 drop-shadow-(--shadow-xs)" style={{ opacity: shown }}>
       <motion.span className="absolute inset-0 bg-tab-active" style={{ clipPath }} />
       <motion.span className="absolute inset-0 bg-primary" style={{ clipPath, opacity: proposed }} />

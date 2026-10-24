@@ -121,7 +121,8 @@ export function BuildSwitch({ compact }: BuildSwitchProps) {
 
   const shift = useGlide(geometry && x)
   const slack = useGlide(geometry && geometry.slack)
-  const shadowScale = useGlide(geometry && 1 - (2 * geometry.slack) / geometry.width)
+  // A bar measured at no width (laid out hidden) keeps its shadow whole rather than scaling by NaN.
+  const shadowScale = useGlide(geometry && (geometry.width > 0 ? 1 - (2 * geometry.slack) / geometry.width : 1))
   const closeIn = useTransform(slack, value => -value)
   const barClip = useMotionTemplate`inset(0px ${slack}px 0px ${slack}px round 999px)`
   // Open above and below, so the tabs' hit areas still reach 44 px past the middle.
