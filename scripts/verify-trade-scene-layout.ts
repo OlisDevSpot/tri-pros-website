@@ -1,3 +1,5 @@
+import type { TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { ScopeId } from '@/shared/modules/construction/core/constants/scope-ids'
 import type { TradeSlug } from '@/shared/modules/construction/core/constants/trade-slugs'
 import type { PropertyProfile } from '@/shared/modules/construction/core/types'
 import assert from 'node:assert/strict'
@@ -8,9 +10,11 @@ import { REPAIRS_ROW_LABELS } from '@/features/trade-scenes/constants/repairs-ro
 import { PROFILE_ROOF_TYPES } from '@/features/trade-scenes/constants/scene-controls'
 import { SCOPE_VERBS } from '@/features/trade-scenes/constants/scope-verbs'
 import { alsoNewLabels, baseIncludedLabel, existingParts, keepOffered, offeredScopes, partOffers } from '@/features/trade-scenes/lib/part-offers'
+import { propertyPatch } from '@/features/trade-scenes/lib/property-patch'
 import { repairsFigure } from '@/features/trade-scenes/lib/repairs-figure'
 import { repairsRows } from '@/features/trade-scenes/lib/repairs-rows'
 import { sceneSavings } from '@/features/trade-scenes/lib/scene-savings'
+import { scopePick } from '@/features/trade-scenes/lib/scope-pick'
 import { ROOF_ATTIC } from '@/shared/modules/construction/core/constants/assemblies/roof-attic'
 import { REPAIRS_PER_YEAR } from '@/shared/modules/construction/core/constants/repairs-per-year'
 import { SCOPE_IDS } from '@/shared/modules/construction/core/constants/scope-ids'
@@ -30,7 +34,7 @@ function offered(partId: string, roofType: PropertyProfile['roofType'], picks: r
 }
 const keep = (picks: string[], roofType: PropertyProfile['roofType']) => keepOffered(picks, { roofType, existing: existingParts(ID, profile({ roofType })), assemblyId: ID })
 
-const { roofOverlay, roofTearOff, roofRedeck, gutters, radiantBarrier, atticInsulationReplacement, atticInsulationTopOff } = SCOPE_IDS
+const { roofTorchDown, roofOverlay, roofTearOff, roofRedeck, gutters, radiantBarrier, atticInsulationReplacement, atticInsulationTopOff } = SCOPE_IDS
 
 // Part order.
 const offers = partOffers(ID)
@@ -117,5 +121,31 @@ const savings = sceneSavings({
 }, resolveTradeBillCuts())
 assert.ok(Object.keys(savings.repairsByTrade).length > 0, 'the savings credit a trade')
 assert.equal(savings.repairsMonthly, repairsFigure(Object.keys(savings.repairsByTrade) as TradeSlug[], overrides).monthly)
+
+// propertyPatch.
+const shingleState = { property: profile({ roofType: 'shingle' }), proposedScopeIds: [roofTearOff, roofRedeck, radiantBarrier] }
+assert.deepEqual(propertyPatch(shingleState, { roofType: 'metal' }).proposedScopeIds, [radiantBarrier])
+assert.deepEqual(propertyPatch(shingleState, { roofType: null }).proposedScopeIds, [radiantBarrier])
+assert.deepEqual(propertyPatch(shingleState, { roofType: 'woodshake' }).proposedScopeIds, [roofTearOff, radiantBarrier])
+assert.ok(!('proposedScopeIds' in propertyPatch(shingleState, { hvacType: 'central' })), 'no roofType, no picks written')
+assert.equal(propertyPatch(shingleState, { roofType: 'metal' }).property.roofType, 'metal')
+assert.deepEqual(propertyPatch({ property: profile({ roofType: 'flat' }), proposedScopeIds: [roofTorchDown, roofRedeck] }, { roofType: 'shingle' }).proposedScopeIds, [])
+
+// scopePick.
+const pickState = (patch: Partial<TradeSceneInputs> = {}): TradeSceneInputs => ({ ...HOME_SCENE_DEFAULTS, property: profile({ roofType: 'shingle' }), ...patch })
+const pickOf = (partId: string) => offerOf(partId)
+function pick(state: TradeSceneInputs, partId: string, picked: ScopeId | null): TradeSceneInputs {
+  return { ...state, ...scopePick(state, pickOf(partId), picked) }
+}
+const coveringId = partOffers(ID).find(offer => (offer.scopeIds as string[]).includes(roofTearOff))!.partId
+let walk = pick(pickState(), coveringId, roofTearOff)
+assert.equal(walk.coolRoofSettled, true, 'the first covering pick settles the cool roof')
+assert.ok(walk.addOns.includes('cool-roof'), 'and adds the cool-roof add-on')
+walk = pick(walk, 'deck', roofRedeck)
+assert.deepEqual(walk.proposedScopeIds, [roofTearOff, roofRedeck])
+assert.deepEqual(pick(walk, coveringId, roofOverlay).proposedScopeIds, [roofOverlay], 'overlay drops the redeck')
+assert.deepEqual(pick(walk, coveringId, null).proposedScopeIds, [], 'no change on the covering drops the redeck')
+const insulation = pick(pickState(), 'attic-insulation', atticInsulationReplacement)
+assert.deepEqual(pick(insulation, 'attic-insulation', atticInsulationTopOff).proposedScopeIds, [atticInsulationTopOff])
 
 console.log('✓ trade scene layout')
