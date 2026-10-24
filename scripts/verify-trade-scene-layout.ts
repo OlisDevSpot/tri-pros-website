@@ -1,20 +1,26 @@
-import type { TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { PanelTab, TradeSceneInputs } from '@/features/trade-scenes/types'
 import type { ScopeId } from '@/shared/modules/construction/core/constants/scope-ids'
 import type { TradeSlug } from '@/shared/modules/construction/core/constants/trade-slugs'
 import type { PropertyProfile } from '@/shared/modules/construction/core/types'
 import assert from 'node:assert/strict'
 
+import { BUILD_SWITCH } from '@/features/trade-scenes/constants/build-switch'
 import { PART_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
+import { BUILD_TABS, OPENING_PANEL_TABS, PANEL_TABS } from '@/features/trade-scenes/constants/panel-tabs'
 import { REPAIRS_ROW_LABELS } from '@/features/trade-scenes/constants/repairs-row-labels'
 import { PROFILE_ROOF_TYPES } from '@/features/trade-scenes/constants/scene-controls'
+import { SCENE_LAYOUT } from '@/features/trade-scenes/constants/scene-layout'
 import { SCOPE_VERBS } from '@/features/trade-scenes/constants/scope-verbs'
+import { pressPanelTab, pressSubTab } from '@/features/trade-scenes/lib/panel-tab-press'
 import { alsoNewLabels, baseIncludedLabel, existingParts, keepOffered, offeredScopes, partOffers } from '@/features/trade-scenes/lib/part-offers'
 import { propertyPatch } from '@/features/trade-scenes/lib/property-patch'
 import { repairsFigure } from '@/features/trade-scenes/lib/repairs-figure'
 import { repairsRows } from '@/features/trade-scenes/lib/repairs-rows'
 import { sceneSavings } from '@/features/trade-scenes/lib/scene-savings'
+import { sceneVisibleAreaFor } from '@/features/trade-scenes/lib/scene-visible-area-for'
 import { scopePick } from '@/features/trade-scenes/lib/scope-pick'
+import { stageShapeOf } from '@/features/trade-scenes/lib/stage-shape-of'
 import { ROOF_ATTIC } from '@/shared/modules/construction/core/constants/assemblies/roof-attic'
 import { REPAIRS_PER_YEAR } from '@/shared/modules/construction/core/constants/repairs-per-year'
 import { SCOPE_IDS } from '@/shared/modules/construction/core/constants/scope-ids'
@@ -147,5 +153,37 @@ assert.deepEqual(pick(walk, coveringId, roofOverlay).proposedScopeIds, [roofOver
 assert.deepEqual(pick(walk, coveringId, null).proposedScopeIds, [], 'no change on the covering drops the redeck')
 const insulation = pick(pickState(), 'attic-insulation', atticInsulationReplacement)
 assert.deepEqual(pick(insulation, 'attic-insulation', atticInsulationTopOff).proposedScopeIds, [atticInsulationTopOff])
+
+const OPENING = OPENING_PANEL_TABS
+const press = (view: 'existing' | 'proposed', zoomed: boolean, collapsed: boolean, tab: PanelTab) => pressPanelTab(OPENING, { view, zoomed, collapsed }, tab)
+const withLast = (existing: PanelTab, proposed: PanelTab) => ({ ...OPENING, lastTab: { existing, proposed } })
+assert.deepEqual(press('existing', false, false, 'home'), { tabs: withLast('home', 'upgrades'), view: 'existing', leaveCloseUp: false, collapsed: false })
+assert.deepEqual(press('existing', false, false, 'living'), { tabs: OPENING, view: 'existing', leaveCloseUp: false, collapsed: true })
+assert.deepEqual(press('existing', false, true, 'living'), { tabs: OPENING, view: 'existing', leaveCloseUp: false, collapsed: false })
+assert.deepEqual(press('existing', false, true, 'savings'), { tabs: withLast('living', 'savings'), view: 'proposed', leaveCloseUp: false, collapsed: false })
+assert.deepEqual(press('existing', false, false, 'savings'), { tabs: withLast('living', 'savings'), view: 'proposed', leaveCloseUp: false, collapsed: false })
+assert.deepEqual(press('proposed', true, false, 'upgrades'), { tabs: OPENING, view: 'proposed', leaveCloseUp: true, collapsed: false })
+assert.deepEqual(press('proposed', true, true, 'upgrades'), { tabs: OPENING, view: 'proposed', leaveCloseUp: true, collapsed: false })
+assert.deepEqual(press('proposed', true, false, 'home'), { tabs: withLast('home', 'upgrades'), view: 'existing', leaveCloseUp: true, collapsed: false })
+const subbed = pressSubTab(OPENING, 'materials')
+assert.equal(subbed.lastSubTab.home, 'materials')
+assert.equal(subbed.lastSubTab.living, 'household', 'a sub-tab press leaves the other tab alone')
+const buildTabs = [...BUILD_TABS.existing, ...BUILD_TABS.proposed]
+assert.deepEqual([...buildTabs].sort(), [...PANEL_TABS].sort(), 'every tab belongs to exactly one build')
+assert.equal(new Set(buildTabs).size, buildTabs.length)
+assert.equal(BUILD_SWITCH.setSlidePx, 56)
+assert.equal(SCENE_LAYOUT.card.width, 372)
+assert.equal(stageShapeOf(1440, 900), 'landscape')
+assert.equal(stageShapeOf(768, 700), 'narrow')
+assert.equal(stageShapeOf(820, 1180), 'portrait')
+assert.equal(stageShapeOf(764, 1000), 'portrait')
+assert.equal(stageShapeOf(390, 844), 'portrait')
+assert.equal(stageShapeOf(599, 300), 'portrait')
+assert.deepEqual(sceneVisibleAreaFor({ shape: 'landscape', collapsed: false, width: 1440, height: 900 }), { left: 388, right: 80, bottom: 0 })
+assert.deepEqual(sceneVisibleAreaFor({ shape: 'landscape', collapsed: true, width: 1440, height: 900 }), { left: 0, right: 80, bottom: 0 })
+assert.deepEqual(sceneVisibleAreaFor({ shape: 'narrow', collapsed: false, width: 768, height: 700 }), { left: 336, right: 80, bottom: 0 })
+assert.deepEqual(sceneVisibleAreaFor({ shape: 'narrow', collapsed: true, width: 768, height: 700 }), { left: 0, right: 80, bottom: 0 })
+assert.deepEqual(sceneVisibleAreaFor({ shape: 'portrait', collapsed: false, width: 820, height: 1180 }), { left: 0, right: 0, bottom: 555 })
+assert.deepEqual(sceneVisibleAreaFor({ shape: 'portrait', collapsed: true, width: 820, height: 1180 }), { left: 0, right: 0, bottom: 0 })
 
 console.log('✓ trade scene layout')

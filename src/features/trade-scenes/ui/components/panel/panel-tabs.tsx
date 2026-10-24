@@ -7,6 +7,7 @@ import { PANEL_SCROLL_CLASS } from '@/features/trade-scenes/constants/panel-layo
 import { PANEL_TABS } from '@/features/trade-scenes/constants/panel-tabs'
 import { PANEL_TAB_ICONS } from '@/features/trade-scenes/constants/scene-control-icons'
 import { HomeTab } from '@/features/trade-scenes/ui/components/panel/home-tab'
+import { LivingTab } from '@/features/trade-scenes/ui/components/panel/living-tab'
 import { SavingsTab } from '@/features/trade-scenes/ui/components/panel/savings-tab'
 import { ScopesAndAddons } from '@/features/trade-scenes/ui/components/panel/scopes-and-addons'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/components/ui/tabs'
@@ -41,6 +42,7 @@ export function PanelTabs({ tab, onTabChange }: PanelTabsProps) {
           )
         })}
       </TabsList>
+      <TabsContent value="living" className={PANEL_SCROLL_CLASS}><LivingTab subTab="household" /></TabsContent>
       <TabsContent value="home" className={PANEL_SCROLL_CLASS}><HomeTab /></TabsContent>
       <TabsContent value="upgrades" className={PANEL_SCROLL_CLASS}><ScopesAndAddons /></TabsContent>
       <TabsContent value="savings" className={PANEL_SCROLL_CLASS}><SavingsTab /></TabsContent>

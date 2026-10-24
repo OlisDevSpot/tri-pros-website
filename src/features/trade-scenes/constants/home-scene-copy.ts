@@ -1,5 +1,5 @@
 import type { HomeAnchorId, HomeRoofForm, ReadingId } from '@/features/trade-scenes/constants/home-anchors'
-import type { HomeView, PanelTab, SavingsCategory, TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { HomeView, PanelSubTab, PanelTab, SavingsCategory, TradeSceneInputs } from '@/features/trade-scenes/types'
 import type { CustomerAgeGroup, HouseholdType, YearBuiltRange } from '@/shared/constants/enums/customers'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
@@ -63,7 +63,7 @@ export const WEATHER_LABELS = { normal: 'Normal', summer: 'Summer', winter: 'Win
 export const HOME_VIEW_LABELS = { 'complete': 'Complete', 'partly-open': 'Partly open' } as const satisfies Record<HomeView, string>
 
 // Placeholder copy until the owner's copy pass.
-export const PANEL_TAB_LABELS = { home: 'Home', upgrades: 'Upgrades', savings: 'Savings' } as const satisfies Record<PanelTab, string>
+export const PANEL_TAB_LABELS = { living: 'Living situation', home: 'Home', upgrades: 'Upgrades', savings: 'Savings' } as const satisfies Record<PanelTab, string>
 
 export const PANEL_COPY = {
   viewGroup: 'Today or the Tri Pros build',
@@ -221,3 +221,7 @@ export const SCOPES_AND_ADDONS_COPY = {
 export const STRUCTURE_COPY = { roofForm: 'Roof', roofMaterial: 'Roof material', flatRoof: 'Torch down' } as const
 
 export const ROOF_FORM_LABELS = { 'pitched': 'Pitched', 'low-slope': 'Flat' } as const satisfies Record<RoofForm, string>
+
+export const SUB_TAB_LABELS = { household: 'Household', repairs: 'Upkeep & Bills', structure: 'Structure', materials: 'Current materials' } as const satisfies Record<PanelSubTab, string>
+
+export const BUILD_SWITCH_COPY = { label: 'Today or the Tri Pros build', compact: { existing: 'Today', proposed: 'Build' } } as const
