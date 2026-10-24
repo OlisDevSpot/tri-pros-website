@@ -12,6 +12,7 @@ import { REPAIRS_ROW_LABELS } from '@/features/trade-scenes/constants/repairs-ro
 import { PROFILE_ROOF_TYPES } from '@/features/trade-scenes/constants/scene-controls'
 import { SCENE_LAYOUT } from '@/features/trade-scenes/constants/scene-layout'
 import { SCOPE_VERBS } from '@/features/trade-scenes/constants/scope-verbs'
+import { buildSwitchCompact } from '@/features/trade-scenes/lib/build-switch-compact'
 import { pressPanelTab, pressSubTab } from '@/features/trade-scenes/lib/panel-tab-press'
 import { alsoNewLabels, baseIncludedLabel, existingParts, keepOffered, offeredScopes, partOffers } from '@/features/trade-scenes/lib/part-offers'
 import { propertyPatch } from '@/features/trade-scenes/lib/property-patch'
@@ -185,5 +186,9 @@ assert.deepEqual(sceneVisibleAreaFor({ shape: 'narrow', collapsed: false, width:
 assert.deepEqual(sceneVisibleAreaFor({ shape: 'narrow', collapsed: true, width: 768, height: 700 }), { left: 0, right: 80, bottom: 0 })
 assert.deepEqual(sceneVisibleAreaFor({ shape: 'portrait', collapsed: false, width: 820, height: 1180 }), { left: 0, right: 0, bottom: 555 })
 assert.deepEqual(sceneVisibleAreaFor({ shape: 'portrait', collapsed: true, width: 820, height: 1180 }), { left: 0, right: 0, bottom: 0 })
+assert.equal(buildSwitchCompact('narrow', 768), true)
+assert.equal(buildSwitchCompact('portrait', 599), true)
+assert.equal(buildSwitchCompact('portrait', 820), false)
+assert.equal(buildSwitchCompact('landscape', 1440), false)
 
 console.log('✓ trade scene layout')

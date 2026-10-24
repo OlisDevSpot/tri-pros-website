@@ -18,7 +18,8 @@ interface PressResult {
 }
 
 function buildOf(tab: PanelTab): Build {
-  return BUILD_TABS.existing.includes(tab) ? 'existing' : 'proposed'
+  const existingTabs: readonly PanelTab[] = BUILD_TABS.existing
+  return existingTabs.includes(tab) ? 'existing' : 'proposed'
 }
 
 export function pressPanelTab(tabs: PanelTabsState, ctx: PressContext, tab: PanelTab): PressResult {
