@@ -8,7 +8,7 @@ import { PANEL_TABS } from '@/features/trade-scenes/constants/panel-tabs'
 import { PANEL_TAB_ICONS } from '@/features/trade-scenes/constants/scene-control-icons'
 import { HomeTab } from '@/features/trade-scenes/ui/components/panel/home-tab'
 import { SavingsTab } from '@/features/trade-scenes/ui/components/panel/savings-tab'
-import { UpgradesTab } from '@/features/trade-scenes/ui/components/panel/upgrades-tab'
+import { ScopesAndAddons } from '@/features/trade-scenes/ui/components/panel/scopes-and-addons'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/components/ui/tabs'
 
 interface PanelTabsProps {
@@ -42,7 +42,7 @@ export function PanelTabs({ tab, onTabChange }: PanelTabsProps) {
         })}
       </TabsList>
       <TabsContent value="home" className={PANEL_SCROLL_CLASS}><HomeTab /></TabsContent>
-      <TabsContent value="upgrades" className={PANEL_SCROLL_CLASS}><UpgradesTab /></TabsContent>
+      <TabsContent value="upgrades" className={PANEL_SCROLL_CLASS}><ScopesAndAddons /></TabsContent>
       <TabsContent value="savings" className={PANEL_SCROLL_CLASS}><SavingsTab /></TabsContent>
     </Tabs>
   )
