@@ -254,7 +254,7 @@ export const PIERS: readonly BoxSpec[] = FOUNDATION.girdersZ.flatMap(z => FOUNDA
 
 // The opening view: the whole house, its side yard and the open front, from the front-left where the meter and the condenser
 // sit. The camera rig keeps a 4:3 width of whatever part of the scene is visible, so each view is centred on the house and
-// fills about 92% of that width: beside an open card the house still runs edge to edge, never under the card or the dock.
+// fills about 92% of that width: beside an open card the house still runs edge to edge without going under it.
 // Wide stages look low and nearly square-on, under the ceiling into the rooms; tall ones look higher and more corner-on, so
 // the depth of the house fills the extra height.
 export const HOME_FRAMINGS = {
