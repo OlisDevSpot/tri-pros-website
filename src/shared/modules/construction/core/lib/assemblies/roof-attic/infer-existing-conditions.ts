@@ -2,6 +2,7 @@ import type { Basis, ExistingConditions, PropertyProfile } from '@/shared/module
 
 import { ERA_FALLBACK, INSULATION_BY_ERA } from '@/shared/modules/construction/core/constants/era-defaults'
 import { BATTS_BY_LEVEL, COVERING_BY_ROOF, ERAS_WITH_DRIP_EDGE, EXACT_ROOFS } from '@/shared/modules/construction/core/constants/roof-attic-inference'
+import { roofFormOf } from '@/shared/modules/construction/core/lib/roof-form-of'
 
 function basisFor(property: PropertyProfile): Basis {
   if (property.yearBuilt === null) {
@@ -19,7 +20,7 @@ export function inferRoofAtticExistingConditions(property: PropertyProfile): Exi
   const deck = roofType === 'woodshake' ? 'spaced-boards' : 'plywood'
 
   return {
-    form: roofType === 'flat' ? 'low-slope' : 'pitched',
+    form: roofFormOf(roofType),
     basis: basisFor(property),
     parts: {
       'ceiling': { material: 'drywall', condition: 'retained' },

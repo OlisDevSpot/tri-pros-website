@@ -1,5 +1,6 @@
 import type { BillCutAddOnId } from '@/shared/modules/construction/core/constants/bill-cut-add-ons'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
+import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 import type { Assembly, ExistingConditions, HeatWeather, PartMaterialDefinition, PropertyProfile, ResolvedPart, ScopeInstall, Season, ThermalReadings } from '@/shared/modules/construction/core/types'
 import assert from 'node:assert/strict'
 
@@ -10,12 +11,16 @@ import { ASSEMBLIES } from '@/shared/modules/construction/core/constants/assembl
 import { ASSEMBLY_IDS } from '@/shared/modules/construction/core/constants/assembly-ids'
 import { CLIMATE_PRESETS, CLIMATES, HEAT_WEATHER_PROFILES, THERMAL_SCALE_F } from '@/shared/modules/construction/core/constants/climate-presets'
 import { insulationLevels, roofTypes } from '@/shared/modules/construction/core/constants/enums'
+import { SCOPE_IDS } from '@/shared/modules/construction/core/constants/scope-ids'
 import { SCOPE_INSTALLS } from '@/shared/modules/construction/core/constants/scope-installs'
+import { SCOPES_BY_EXISTING_ROOF } from '@/shared/modules/construction/core/constants/scopes-by-existing-roof'
 import { tradeSlugs } from '@/shared/modules/construction/core/constants/trade-slugs'
 import { inferRoofAtticExistingConditions } from '@/shared/modules/construction/core/lib/assemblies/roof-attic/infer-existing-conditions'
+import { redeckAllowed } from '@/shared/modules/construction/core/lib/redeck-allowed'
 import { relativeHeatFlow } from '@/shared/modules/construction/core/lib/relative-heat-flow'
 import { relativeWaterFlow } from '@/shared/modules/construction/core/lib/relative-water-flow'
 import { resolveAssembly } from '@/shared/modules/construction/core/lib/resolve-assembly'
+import { roofFormOf } from '@/shared/modules/construction/core/lib/roof-form-of'
 import { seasonOf } from '@/shared/modules/construction/core/lib/season-of'
 import { thermalWalk } from '@/shared/modules/construction/core/lib/thermal-walk'
 
@@ -145,14 +150,13 @@ assert.equal(inferRoofAtticExistingConditions(profile({ roofType: 'flat', insula
 assert.equal(inferRoofAtticExistingConditions(profile({ roofType: 'flat', insulationLevel: 'low' })).parts['attic-insulation'].material, 'batts-r11')
 
 // A new covering that cannot be fastened to spaced boards brings its solid deck.
-const TEAR_OFF = 'bd60ca1b-548b-821d-bd96-011624aa0fbb'
 for (const roofType of roofTypes) {
-  const parts = resolveAssembly(roofAttic, { existing: inferRoofAtticExistingConditions(profile({ roofType })), proposedScopeIds: [TEAR_OFF], view: 'proposed' })
+  const parts = resolveAssembly(roofAttic, { existing: inferRoofAtticExistingConditions(profile({ roofType })), proposedScopeIds: [SCOPE_IDS.roofTearOff], view: 'proposed' })
   const covering = parts.find(part => part.id === 'covering')!.material
   const deck = parts.find(part => part.id === 'deck')!.material
   assert.ok(!(['shingle', 'cool-shingle', 'tile'].includes(covering!) && deck === 'spaced-boards'), `tear-off on ${roofType} never leaves a covering on spaced boards`)
 }
-const shakeTearOff = resolveAssembly(roofAttic, { existing: shakeHome, proposedScopeIds: [TEAR_OFF], view: 'proposed' }).find(part => part.id === 'deck')!
+const shakeTearOff = resolveAssembly(roofAttic, { existing: shakeHome, proposedScopeIds: [SCOPE_IDS.roofTearOff], view: 'proposed' }).find(part => part.id === 'deck')!
 assert.equal(shakeTearOff.material, 'plywood')
 assert.equal(shakeTearOff.condition, 'installed')
 assert.equal(shakeTearOff.label, 'New solid decking, needed for the new roof')
@@ -206,26 +210,23 @@ assert.throws(() => installShingle(withShingleBase({ part: 'chimney', replaces: 
 assert.throws(() => installShingle(withShingleBase({ part: 'deck', replaces: ['spaced-boards'], with: 'osb' })), /shingle.*osb.*deck/, 'needsBase with an unknown material')
 
 // The cool roof is an add-on on Roof & gutters: it swaps the covering only where the scope names a swap.
-const ROOF_OVERLAY = '32f0ca1b-548b-804e-9fa1-f5009c68668e'
-const ROOF_TORCH_DOWN = '31a0ca1b-548b-8013-9ad6-fbb929ef9b06'
-const TILE_RESET = '90d0ca1b-548b-82da-96b5-81a9f501bcce'
 const tileHome = inferRoofAtticExistingConditions(profile({ roofType: 'tile' }))
 function proposedPart(form: ExistingConditions, scopeId: string, addOns: readonly BillCutAddOnId[] | undefined, partId: string) {
   return resolveAssembly(roofAttic, { existing: form, proposedScopeIds: [scopeId], view: 'proposed', addOns }).find(part => part.id === partId)!
 }
-assert.equal(proposedPart(existing, TEAR_OFF, [], 'covering').material, 'shingle', 'tear-off without the cool roof installs standard shingles')
-assert.equal(proposedPart(existing, TEAR_OFF, undefined, 'covering').material, 'shingle', 'no add-ons by default')
-assert.equal(proposedPart(existing, TEAR_OFF, ['ducts'], 'covering').material, 'shingle', 'an add-on with no swap leaves the covering alone')
-assert.equal(proposedPart(existing, TEAR_OFF, ['cool-roof'], 'covering').material, 'cool-shingle', 'tear-off with the cool roof installs cool shingles')
-assert.equal(proposedPart(existing, TEAR_OFF, ['cool-roof'], 'covering').condition, 'installed')
-assert.equal(proposedPart(existing, ROOF_OVERLAY, ['cool-roof'], 'covering').material, 'cool-shingle', 'overlay with the cool roof installs cool shingles')
-assert.equal(proposedPart(flat, ROOF_TORCH_DOWN, [], 'covering').material, 'membrane', 'torch down without the cool roof')
-assert.equal(proposedPart(flat, ROOF_TORCH_DOWN, ['cool-roof'], 'covering').material, 'cool-membrane', 'torch down with the cool roof installs a cool membrane')
-assert.equal(proposedPart(tileHome, TILE_RESET, ['cool-roof'], 'covering').material, 'tile', 'tile reset ignores the cool roof')
-assert.equal(proposedPart(existing, TEAR_OFF, ['cool-roof'], 'covering').thermal?.reflectance, 0.3, 'the swapped covering carries its own thermal data')
+assert.equal(proposedPart(existing, SCOPE_IDS.roofTearOff, [], 'covering').material, 'shingle', 'tear-off without the cool roof installs standard shingles')
+assert.equal(proposedPart(existing, SCOPE_IDS.roofTearOff, undefined, 'covering').material, 'shingle', 'no add-ons by default')
+assert.equal(proposedPart(existing, SCOPE_IDS.roofTearOff, ['ducts'], 'covering').material, 'shingle', 'an add-on with no swap leaves the covering alone')
+assert.equal(proposedPart(existing, SCOPE_IDS.roofTearOff, ['cool-roof'], 'covering').material, 'cool-shingle', 'tear-off with the cool roof installs cool shingles')
+assert.equal(proposedPart(existing, SCOPE_IDS.roofTearOff, ['cool-roof'], 'covering').condition, 'installed')
+assert.equal(proposedPart(existing, SCOPE_IDS.roofOverlay, ['cool-roof'], 'covering').material, 'cool-shingle', 'overlay with the cool roof installs cool shingles')
+assert.equal(proposedPart(flat, SCOPE_IDS.roofTorchDown, [], 'covering').material, 'membrane', 'torch down without the cool roof')
+assert.equal(proposedPart(flat, SCOPE_IDS.roofTorchDown, ['cool-roof'], 'covering').material, 'cool-membrane', 'torch down with the cool roof installs a cool membrane')
+assert.equal(proposedPart(tileHome, SCOPE_IDS.roofTileReset, ['cool-roof'], 'covering').material, 'tile', 'tile reset ignores the cool roof')
+assert.equal(proposedPart(existing, SCOPE_IDS.roofTearOff, ['cool-roof'], 'covering').thermal?.reflectance, 0.3, 'the swapped covering carries its own thermal data')
 // The swap runs before the deck pass, so cool shingles over spaced boards still bring their solid deck.
-assert.equal(proposedPart(shakeHome, TEAR_OFF, ['cool-roof'], 'covering').material, 'cool-shingle')
-assert.equal(proposedPart(shakeHome, TEAR_OFF, ['cool-roof'], 'deck').material, 'plywood', 'cool shingles on a shake home bring solid decking')
+assert.equal(proposedPart(shakeHome, SCOPE_IDS.roofTearOff, ['cool-roof'], 'covering').material, 'cool-shingle')
+assert.equal(proposedPart(shakeHome, SCOPE_IDS.roofTearOff, ['cool-roof'], 'deck').material, 'plywood', 'cool shingles on a shake home bring solid decking')
 const shakesOrCool: Partial<Record<string, ScopeInstall>> = { s: { assembly: 'roof-attic', trade: 'roof-and-gutters', installs: [{ part: 'covering', material: 'wood-shake', swapsWith: { 'cool-roof': 'cool-shingle' } }] } }
 const shakeDeck = (addOns: readonly BillCutAddOnId[]) => resolveAssembly(roofAttic, { existing: shakeHome, proposedScopeIds: ['s'], view: 'proposed', addOns }, shakesOrCool).find(part => part.id === 'deck')!.material
 assert.equal(shakeDeck([]), 'spaced-boards', 'shakes need no solid deck')
@@ -235,7 +236,7 @@ assert.equal(shakeDeck(['cool-roof']), 'plywood', 'only the swapped material nee
 function neutralExisting(id: keyof typeof ASSEMBLIES): ExistingConditions {
   const assembly: Assembly = ASSEMBLIES[id]
   return {
-    form: assembly.forms?.[0] ?? null,
+    form: (assembly.forms?.[0] as RoofForm | undefined) ?? null,
     parts: Object.fromEntries(assembly.parts.map(part => [part.id, { material: Object.keys(part.materials)[0], condition: 'worn' as const }])),
     basis: 'typical',
   }
@@ -376,7 +377,7 @@ for (const season of SEASONS) {
 }
 
 // Each improvement moves the reading it should.
-const roofTearOff = (addOns: readonly BillCutAddOnId[]) => resolveAssembly(roofAttic, { existing, proposedScopeIds: [TEAR_OFF], view: 'proposed', addOns })
+const roofTearOff = (addOns: readonly BillCutAddOnId[]) => resolveAssembly(roofAttic, { existing, proposedScopeIds: [SCOPE_IDS.roofTearOff], view: 'proposed', addOns })
 for (const climate of CLIMATES) {
   assert.ok(readingsOf(buildOf(r38), 'summer', climate).innerSurface < readingsOf(before, 'summer', climate).innerSurface, `${climate}: R-38 cools the ceiling in summer`)
   assert.ok(readingsOf(roofTearOff(['cool-roof']), 'summer', climate).outerSurface < readingsOf(roofTearOff([]), 'summer', climate).outerSurface, `${climate}: the cool roof cools the roof surface`)
@@ -394,17 +395,13 @@ for (const parts of [before, after, withBarrier]) {
 }
 
 // Every reading and face across roof type × era × insulation × view × climate × season sits on the thermal scale.
-const AIR_SEALING = '32f0ca1b-548b-80da-a907-ee6613d8d94e'
-const INSULATION_REPLACEMENT = 'a5f0ca1b-548b-838a-89da-8134c5bfc738'
-const RADIANT_BARRIER = 'c050ca1b-548b-825d-b707-01aff56ca25d'
-const GUTTERS = '0e90ca1b-548b-8388-8bae-81bd2bb61e4b'
 const readingViews = ['existing', 'proposed', 'proposed + cool roof'] as const
 function viewParts(home: ExistingConditions, view: (typeof readingViews)[number]): ResolvedPart[] {
   if (view === 'existing') {
     return resolveAssembly(roofAttic, { existing: home, proposedScopeIds: [], view: 'existing' })
   }
-  const roofScope = home.form === 'low-slope' ? ROOF_TORCH_DOWN : home.parts.covering.material === 'tile' ? TILE_RESET : TEAR_OFF
-  const proposedScopeIds = [roofScope, AIR_SEALING, INSULATION_REPLACEMENT, RADIANT_BARRIER, GUTTERS]
+  const roofScope = home.form === 'low-slope' ? SCOPE_IDS.roofTorchDown : home.parts.covering.material === 'tile' ? SCOPE_IDS.roofTileReset : SCOPE_IDS.roofTearOff
+  const proposedScopeIds = [roofScope, SCOPE_IDS.airSealing, SCOPE_IDS.atticInsulationReplacement, SCOPE_IDS.radiantBarrier, SCOPE_IDS.gutters]
   return resolveAssembly(roofAttic, { existing: home, proposedScopeIds, view: 'proposed', addOns: view === 'proposed' ? [] : ['cool-roof'] })
 }
 const inScale = (value: number) => Number.isFinite(value) && value >= THERMAL_SCALE_F.min && value <= THERMAL_SCALE_F.max
@@ -451,17 +448,16 @@ const turfYard = lawnYard.map(part => part.id === 'surface' ? { ...part, materia
 assert.equal(relativeWaterFlow(turfYard, 'irrigation').boundaries[0], 0, 'turf with the sprinklers removed draws nothing')
 
 // Rain: a worn covering lets it through to the deck; a new roof sheds all of it.
-const REDECK = 'a2c0ca1b-548b-8296-a58d-01b88fb83405'
 const rainOn = (home: ExistingConditions, scopeIds: string[]) => relativeWaterFlow(resolveAssembly(roofAttic, { existing: home, proposedScopeIds: scopeIds, view: scopeIds.length ? 'proposed' : 'existing' }), 'rain')
 const rainBefore = rainOn(existing, [])
 console.log(`rain, existing 1950-1978 shingle: reachesInside ${rainBefore.reachesInside}, soaked ${JSON.stringify(rainBefore.soaked)}`)
 assert.ok(rainBefore.reachesInside > 0 && rainBefore.soaked.deck > 0, 'rain finds the worn shingle build and soaks its deck')
-for (const [name, home, scope] of [['tear-off', existing, TEAR_OFF], ['overlay', existing, ROOF_OVERLAY], ['torch-down', flat, ROOF_TORCH_DOWN], ['tile reset', tileHome, TILE_RESET]] as const) {
+for (const [name, home, scope] of [['tear-off', existing, SCOPE_IDS.roofTearOff], ['overlay', existing, SCOPE_IDS.roofOverlay], ['torch-down', flat, SCOPE_IDS.roofTorchDown], ['tile reset', tileHome, SCOPE_IDS.roofTileReset]] as const) {
   const rain = rainOn(home, [scope])
   assert.equal(rain.shed, 1, `${name} sheds all the rain`)
   assert.equal(rain.reachesInside, 0, `${name} keeps the ceiling dry`)
 }
-const redecked = rainOn(existing, [REDECK])
+const redecked = rainOn(existing, [SCOPE_IDS.roofRedeck])
 assert.ok(redecked.reachesInside > 0 && redecked.soaked.deck === undefined, 'a new deck under worn shingles does not rot, and the rain still gets in')
 
 // No proposed build, however partial, lets more rain inside than the home lets in today: every subset of the roof-attic scopes, with and without the cool roof.
@@ -524,6 +520,25 @@ assert.equal(seasonOf('winter'), 'winter')
 assert.equal(seasonOf('rain'), null)
 for (const id of ['roof-attic', 'exterior-wall', 'hvac-attic', 'crawl-space'] as const) {
   assert.equal(ASSEMBLIES[id].modes.normal, 'thermal', `${id}: Normal reads as heat`)
+}
+
+assert.deepEqual(Object.values(SCOPE_IDS).sort(), Object.keys(SCOPE_INSTALLS).sort(), 'every installed scope has a name, and every name an install')
+const roofWork = Object.keys(SCOPE_INSTALLS).filter(id => SCOPE_INSTALLS[id]!.installs.some(install => install.part === 'covering' || install.part === 'deck'))
+assert.deepEqual([...new Set(Object.values(SCOPES_BY_EXISTING_ROOF).flat())].sort(), roofWork.sort(), 'R81 lists exactly the covering and deck work')
+assert.deepEqual(SCOPES_BY_EXISTING_ROOF, {
+  shingle: [SCOPE_IDS.roofOverlay, SCOPE_IDS.roofTearOff, SCOPE_IDS.roofRedeck],
+  flat: [SCOPE_IDS.roofTorchDown, SCOPE_IDS.roofRedeck],
+  tile: [SCOPE_IDS.roofTileReset, SCOPE_IDS.roofRedeck],
+  woodshake: [SCOPE_IDS.roofTearOff, SCOPE_IDS.roofRedeck],
+  metal: [],
+}, 'R81')
+for (const [picks, allowed] of [[[], false], [[SCOPE_IDS.roofOverlay], false], [[SCOPE_IDS.roofTearOff], true], [[SCOPE_IDS.roofTorchDown], true], [[SCOPE_IDS.roofTileReset], true], [[SCOPE_IDS.gutters], false]] as const) {
+  assert.equal(redeckAllowed(picks), allowed, `redeck with ${picks.join(',') || 'nothing'}`)
+}
+assert.equal(roofFormOf(null), null)
+for (const roofType of roofTypes) {
+  assert.equal(roofFormOf(roofType), roofType === 'flat' ? 'low-slope' : 'pitched', `${roofType}: form`)
+  assert.equal(inferRoofAtticExistingConditions(profile({ roofType })).form, roofFormOf(roofType), `${roofType}: the inference uses roofFormOf`)
 }
 
 console.log('✓ construction model')
