@@ -4,6 +4,7 @@ import type { CustomerAgeGroup, HouseholdType, YearBuiltRange } from '@/shared/c
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { FoundationType, HVACComponent, HVACType, InsulationLevel, RoofType, WindowsType } from '@/shared/modules/construction/core/constants/enums'
+import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 import type { Basis, HeatWeather, PartCondition, Weather } from '@/shared/modules/construction/core/types'
 
 import { BILL_CATEGORY_LABELS } from '@/shared/modules/construction/core/constants/bill-categories'
@@ -216,3 +217,7 @@ export const SCOPES_AND_ADDONS_COPY = {
   blocked: { 'roof-not-set': 'Set the roof material under Today › Home', 'nothing-on-roof': 'Nothing offered on a metal roof yet', 'needs-tear-off': 'Needs a tear-off: an overlay keeps the old roof on' },
   notSet: 'Not set',
 } as const
+
+export const STRUCTURE_COPY = { roofForm: 'Roof', roofMaterial: 'Roof material', flatRoof: 'Torch down' } as const
+
+export const ROOF_FORM_LABELS = { 'pitched': 'Pitched', 'low-slope': 'Flat' } as const satisfies Record<RoofForm, string>
