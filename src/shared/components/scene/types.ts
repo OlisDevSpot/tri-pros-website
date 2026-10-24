@@ -31,3 +31,10 @@ export interface SceneBurst {
   /** Live 0 to 1; read inside useFrame only. */
   progress: () => number
 }
+
+// Fractions of the canvas (0 to 1) from each edge to where the part of the scene nothing covers starts.
+export interface VisibleArea {
+  left: number
+  right: number
+  bottom: number
+}

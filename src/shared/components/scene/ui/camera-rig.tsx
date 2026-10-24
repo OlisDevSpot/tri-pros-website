@@ -2,11 +2,11 @@
 
 import type { ComponentRef } from 'react'
 import type { PerspectiveCamera } from 'three'
-import type { CameraFraming } from '@/shared/components/scene/types'
+import type { CameraFraming, VisibleArea } from '@/shared/components/scene/types'
 
 import { OrbitControls } from '@react-three/drei'
 import { useThree } from '@react-three/fiber'
-import { useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 
 import { useEased } from '@/shared/components/scene/hooks/use-eased'
 import { widenFovForAspect } from '@/shared/components/scene/lib/widen-fov-for-aspect'
@@ -14,13 +14,39 @@ import { widenFovForAspect } from '@/shared/components/scene/lib/widen-fov-for-a
 interface CameraRigProps {
   framing: CameraFraming
   orbit: { minDistance: number, maxDistance: number, maxPolarAngle: number }
+  // The part of the canvas nothing covers; the camera frames that part, as if it were the whole canvas.
+  visibleArea?: VisibleArea
 }
 
-export function CameraRig({ framing, orbit }: CameraRigProps) {
+type AreaFractions = readonly [left: number, right: number, bottom: number]
+
+const WHOLE_CANVAS: AreaFractions = [0, 0, 0]
+
+// The canvas itself never resizes for what covers it: shifting the frustum keeps the scene drawn under the cover while
+// the framing centres in what is left.
+function frameVisibleArea(camera: PerspectiveCamera, size: { width: number, height: number }, [left, right, bottom]: AreaFractions) {
+  const { width, height } = size
+  if (left === 0 && right === 0 && bottom === 0) {
+    // clearViewOffset leaves the visible area's aspect behind.
+    camera.aspect = width / Math.max(height, 1)
+    camera.clearViewOffset()
+    return
+  }
+  const visibleW = width * (1 - left - right)
+  const visibleH = height * (1 - bottom)
+  camera.setViewOffset(visibleW, visibleH, -left * width, 0, width, height)
+}
+
+export function CameraRig({ framing, orbit, visibleArea }: CameraRigProps) {
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null)
   const camera = useThree(state => state.camera) as PerspectiveCamera
-  const aspect = useThree(state => state.size.width / Math.max(state.size.height, 1))
-  const fov = widenFovForAspect(framing.fov, aspect)
+  const invalidate = useThree(state => state.invalidate)
+  const get = useThree(state => state.get)
+  const size = useThree(state => state.size)
+  const aspect = size.width / Math.max(size.height, 1)
+  const area: AreaFractions = visibleArea ? [visibleArea.left, visibleArea.right, visibleArea.bottom] : WHOLE_CANVAS
+  const visibleAspect = aspect * Math.max(1 - area[0] - area[1], 1e-6) / Math.max(1 - area[2], 1e-6)
+  const fov = widenFovForAspect(framing.fov, visibleAspect)
 
   // Each eased value stops writing once settled, so the user's orbit is theirs until the framing changes again; the
   // seeds start a glide from the live camera so it never snaps back to the previous framing first.
@@ -39,6 +65,24 @@ export function CameraRig({ framing, orbit }: CameraRigProps) {
     camera.fov = value
     camera.updateProjectionMatrix()
   }, () => camera.fov)
+
+  // Eased as fractions: in pixels a card's width would take twice as long to settle. Only the view shifts, never the
+  // camera, so a fold keeps the user's orbit.
+  const applied = useRef<AreaFractions | null>(null)
+  useEased(area, (value) => {
+    if (!visibleArea) {
+      return
+    }
+    applied.current = value
+    frameVisibleArea(camera, get().size, value)
+  })
+  // R3F resets the camera's aspect on every canvas resize, which would undo the offset until the area next changes.
+  useLayoutEffect(() => {
+    if (applied.current) {
+      frameVisibleArea(camera, size, applied.current)
+      invalidate()
+    }
+  }, [camera, size, invalidate])
 
   return (
     <OrbitControls
