@@ -38,7 +38,7 @@ export function SavingsBar({ label, monthly, max, disclosure, children }: Saving
         )}
       </span>
       <span className="text-right text-sm font-bold tabular-nums">{monthly === null ? '—' : <CountedDollars value={monthly} />}</span>
-      {monthly !== null && <span className="-ml-2"><EstimateDisclosure lines={disclosure} /></span>}
+      {monthly !== null && <EstimateDisclosure lines={disclosure} />}
       {children ? <div className="col-span-full grid gap-1.5">{children}</div> : null}
     </li>
   )

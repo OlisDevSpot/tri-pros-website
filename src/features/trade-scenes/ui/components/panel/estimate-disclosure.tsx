@@ -13,8 +13,9 @@ export function EstimateDisclosure({ lines }: EstimateDisclosureProps) {
     <Popover>
       <PopoverTrigger
         aria-label={SAVINGS_COPY.disclosureTrigger}
-        // 32 px drawn, 44 px to the finger, like the readings' asterisk.
-        className="relative grid size-8 shrink-0 place-items-center rounded-full text-lg leading-none font-semibold text-muted-foreground after:absolute after:-inset-1.5 hover:bg-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        // As wide as its glyph in the line, so it sits on the word before it as a footnote mark does; the 32 px circle it
+        // lights and its 44 px reach are drawn round it.
+        className="relative isolate inline-grid h-8 w-[1ch] shrink-0 place-items-center text-lg leading-none font-semibold text-muted-foreground outline-none before:absolute before:top-1/2 before:left-1/2 before:-z-10 before:size-8 before:-translate-1/2 before:rounded-full after:absolute after:top-1/2 after:left-1/2 after:size-11 after:-translate-1/2 hover:text-foreground hover:before:bg-hover focus-visible:before:ring-2 focus-visible:before:ring-ring"
       >
         *
       </PopoverTrigger>

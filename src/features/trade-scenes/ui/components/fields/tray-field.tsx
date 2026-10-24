@@ -9,9 +9,9 @@ import { useId, useRef } from 'react'
 
 import { FIELD_GLYPH_STROKE } from '@/features/trade-scenes/constants/field-glyphs'
 import { UNKNOWN_CHOICE } from '@/features/trade-scenes/constants/scene-controls'
+import { TRAY_REVEAL_TRANSITION } from '@/features/trade-scenes/constants/tray-reveal'
 import { useTrayGroup } from '@/features/trade-scenes/contexts/tray-group-context'
 import { FieldLabelRow } from '@/features/trade-scenes/ui/components/fields/field-label-row'
-import { SCENE_MOTION } from '@/shared/components/scene/constants/scene-motion'
 import { AccordionContent, AccordionItem, AccordionTrigger } from '@/shared/components/ui/accordion'
 import { ToggleGroup, ToggleGroupItem } from '@/shared/components/ui/toggle-group'
 
@@ -38,8 +38,9 @@ export function TrayField<T extends string>({ id, label, value, options, labels,
     <AccordionItem value={id} className="[&>h3]:[font-family:inherit] *:data-[slot=accordion-content]:animate-none! *:data-[slot=accordion-content]:overflow-visible">
       <AccordionTrigger
         ref={triggerRef}
-        // The row stays as slim as the study's, and its hit area reaches 44 px past it.
-        className="relative min-h-9 items-center gap-2 py-0 after:absolute after:inset-x-0 after:-inset-y-1 hover:no-underline [&>svg]:translate-y-0"
+        // The row stays as slim as the study's, and its hit area reaches 44 px past it. The tray closes at once, so the
+        // chevron turns back at once too.
+        className="relative min-h-9 items-center gap-2 py-0 after:absolute after:inset-x-0 after:-inset-y-1 hover:no-underline [&[data-state=closed]>svg]:transition-none [&>svg]:translate-y-0"
       >
         <FieldLabelRow
           id={labelId}
@@ -58,8 +59,7 @@ export function TrayField<T extends string>({ id, label, value, options, labels,
         <motion.div
           initial={reduceMotion ? false : { opacity: 0, y: 4, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          // A tray is a quick reveal under the finger, not a move of the scene, so it runs shorter than the scene's timing.
-          transition={{ ...SCENE_MOTION.transition, duration: 0.2 }}
+          transition={TRAY_REVEAL_TRANSITION}
         >
           <ToggleGroup
             type="single"

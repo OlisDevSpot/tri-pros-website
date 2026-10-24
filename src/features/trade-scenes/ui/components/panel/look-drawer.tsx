@@ -6,6 +6,7 @@ import { PaletteIcon } from 'lucide-react'
 
 import { LOOK_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { RIBBON_STYLE_LABELS } from '@/features/trade-scenes/constants/look-dev-options'
+import { DOCK_SIZES } from '@/features/trade-scenes/constants/scene-dock'
 import { SegmentedField } from '@/features/trade-scenes/ui/components/panel/segmented-field'
 import { RIBBON_STYLES } from '@/shared/components/scene/constants/ribbon-styles'
 import { useSceneInputs, useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inputs-context'
@@ -20,7 +21,7 @@ export function LookDrawer() {
     // Not modal: the owner judges each style on the scene itself, so nothing dims it while the drawer is open.
     <Sheet modal={false}>
       <SheetTrigger asChild>
-        <Button variant="outline" size="icon" aria-label={LOOK_COPY.trigger} className="size-11">
+        <Button variant="outline" size="icon" aria-label={LOOK_COPY.trigger} style={DOCK_SIZES.look}>
           <PaletteIcon aria-hidden />
         </Button>
       </SheetTrigger>

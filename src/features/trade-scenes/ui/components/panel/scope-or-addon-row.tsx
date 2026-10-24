@@ -12,11 +12,11 @@ import { useId } from 'react'
 import { PANEL_COPY, PART_COPY, PART_LABELS, ROOF_TYPE_LABELS, SCOPES_AND_ADDONS_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_PRIMARY_ASSEMBLY } from '@/features/trade-scenes/constants/scene-controls'
 import { SCOPE_VERBS } from '@/features/trade-scenes/constants/scope-verbs'
+import { TRAY_REVEAL_TRANSITION } from '@/features/trade-scenes/constants/tray-reveal'
 import { alsoNewLabels, baseIncludedLabel, offeredScopes } from '@/features/trade-scenes/lib/part-offers'
 import { offersCoolRoof } from '@/features/trade-scenes/lib/scope-chip-options'
 import { scopePick } from '@/features/trade-scenes/lib/scope-pick'
 import { CoolRoofChip } from '@/features/trade-scenes/ui/components/panel/cool-roof-chip'
-import { SCENE_MOTION } from '@/shared/components/scene/constants/scene-motion'
 import { useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inputs-context'
 import { ToggleGroup, ToggleGroupItem } from '@/shared/components/ui/toggle-group'
 import { toneClasses } from '@/shared/constants/status-tones'
@@ -125,15 +125,23 @@ export function ScopeOrAddonRow({ offer, property, picks, existing, coolRoof, sc
                 {showsCoolRoof && ` ${SCOPES_AND_ADDONS_COPY.coolRoof}`}
               </span>
             )}
-        <ChevronDownIcon aria-hidden className={cn('size-4 shrink-0 text-muted-foreground transition-transform duration-200', open && 'rotate-180')} />
+        {/* It turns with the options as they open, and back at once as they go. */}
+        <motion.span
+          aria-hidden
+          initial={false}
+          animate={{ rotate: open ? 180 : 0 }}
+          transition={open && !reduceMotion ? TRAY_REVEAL_TRANSITION : { duration: 0 }}
+          className="flex shrink-0 text-muted-foreground"
+        >
+          <ChevronDownIcon className="size-4" />
+        </motion.span>
       </button>
       {open && (
         <motion.div
           id={optionsId}
           initial={reduceMotion ? false : { opacity: 0, y: 4, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          // The options open under the finger, not as a move of the scene, so they run shorter than the scene's timing.
-          transition={{ ...SCENE_MOTION.transition, duration: 0.2 }}
+          transition={TRAY_REVEAL_TRANSITION}
           className="grid gap-1 pt-1 pb-3"
         >
           <ToggleGroup type="single" aria-labelledby={nameId} value={picked ?? NO_CHANGE} onValueChange={pick} className="grid w-full gap-1">

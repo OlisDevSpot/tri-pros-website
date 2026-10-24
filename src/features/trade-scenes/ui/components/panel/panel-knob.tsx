@@ -56,6 +56,13 @@ export function PanelKnob() {
       >
         <span className={cn('rounded-full bg-muted-foreground', bottom ? 'h-0.75 w-8.5' : 'h-6.5 w-0.75')} />
         <Keycap keyLabel={SCENE_SHORTCUT_KEYS.panel} />
+        {/* A pointer learns what the slim tab does before the tap; its name already says so to assistive tech. The
+            portrait stage's bottom tab is a touch target, and a touch has no hover. */}
+        {!bottom && (
+          <span aria-hidden className="pointer-events-none absolute top-1/2 left-[calc(100%+8px)] -translate-y-1/2 rounded-md bg-popover px-2 py-1 text-xs font-bold whitespace-nowrap text-foreground opacity-0 shadow-lg transition-opacity group-hover/knob:opacity-100 group-focus-visible/knob:opacity-100 motion-reduce:transition-none">
+            {PANEL_COPY.expand}
+          </span>
+        )}
       </span>
     </motion.button>
   )

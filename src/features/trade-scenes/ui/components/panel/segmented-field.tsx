@@ -26,7 +26,9 @@ export function SegmentedField<T extends string>({ label, value, options, labels
   const slim = size === 'slim'
   const shown = slim ? options.filter(option => option !== UNKNOWN_CHOICE) : options
   return (
-    <div className="grid gap-1.5">
+    // A slim pair's track carries an edge the study's pill has not, so it sits 2 px closer to its label and the row keeps
+    // the study's rhythm.
+    <div className={cn('grid', slim ? 'gap-1' : 'gap-1.5')}>
       <FieldLabelRow id={labelId} label={label} action={labelAction} />
       <ToggleGroup
         aria-labelledby={labelId}

@@ -7,7 +7,7 @@ import { useId } from 'react'
 import { DOCK_COPY, HOME_VIEW_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_VIEW_ICONS } from '@/features/trade-scenes/constants/scene-control-icons'
 import { HOME_VIEWS } from '@/features/trade-scenes/constants/scene-controls'
-import { DOCK_BUTTON_CLASS } from '@/features/trade-scenes/constants/scene-dock'
+import { DOCK_BUTTON_CLASS, DOCK_SIZES } from '@/features/trade-scenes/constants/scene-dock'
 import { SCENE_LAYOUT } from '@/features/trade-scenes/constants/scene-layout'
 import { SCENE_SHORTCUT_KEYS } from '@/features/trade-scenes/constants/scene-shortcuts'
 import { DockTray } from '@/features/trade-scenes/ui/components/dock/dock-tray'
@@ -40,6 +40,7 @@ export function DockHomeView({ folded }: DockHomeViewProps) {
           inputs.setState({ homeView: view })
           onPicked?.()
         }}
+        style={DOCK_SIZES.tile}
         className={DOCK_BUTTON_CLASS}
       >
         <Icon aria-hidden className="size-4.5" />
@@ -60,7 +61,7 @@ export function DockHomeView({ folded }: DockHomeViewProps) {
       opener={props => (
         <>
           {/* The key flips the view without opening the tray, so the cap is a hint and the button claims no key. */}
-          <button type="button" {...props} aria-describedby={currentId} className={DOCK_BUTTON_CLASS}>
+          <button type="button" {...props} aria-describedby={currentId} style={DOCK_SIZES.tile} className={DOCK_BUTTON_CLASS}>
             <Current aria-hidden className="size-4.5" />
             {DOCK_COPY.homeView}
             <Keycap keyLabel={VIEW_KEY.toUpperCase()} />

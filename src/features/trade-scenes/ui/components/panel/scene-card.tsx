@@ -5,9 +5,8 @@ import type { TradeSceneInputs } from '@/features/trade-scenes/types'
 
 import { motion, useReducedMotion } from 'motion/react'
 
-import { PANEL_COPY, PANEL_TAB_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
+import { PANEL_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { SCENE_LAYOUT } from '@/features/trade-scenes/constants/scene-layout'
-import { usePanelTabs } from '@/features/trade-scenes/contexts/panel-tabs-context'
 import { useSceneVisibleArea } from '@/features/trade-scenes/contexts/scene-visible-area-context'
 import { usePanelCollapsed } from '@/features/trade-scenes/hooks/use-panel-collapsed'
 import { ScenePanel } from '@/features/trade-scenes/ui/components/panel/scene-panel'
@@ -16,7 +15,6 @@ import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-
 import { cn } from '@/shared/lib/utils'
 
 export function SceneCard() {
-  const { tab } = usePanelTabs()
   const zoomed = useSceneInputs((state: TradeSceneInputs) => state.zoom !== null)
   const { shape, stage } = useSceneVisibleArea()
   const [collapsed] = usePanelCollapsed()
@@ -28,7 +26,8 @@ export function SceneCard() {
 
   return (
     <motion.aside
-      aria-label={zoomed ? PANEL_COPY.closeUp : PANEL_TAB_LABELS[tab]}
+      // Off the close-up, the tab panel inside already carries the open tab's name; naming the card too says it twice.
+      aria-label={zoomed ? PANEL_COPY.closeUp : undefined}
       // Folded, it stays mounted with every field as it was, out of reach and off the stage.
       inert={collapsed}
       initial={false}

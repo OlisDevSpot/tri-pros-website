@@ -3,7 +3,7 @@
 import { KeyboardIcon } from 'lucide-react'
 
 import { SHORTCUT_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
-import { DOCK_BUTTON_CLASS } from '@/features/trade-scenes/constants/scene-dock'
+import { DOCK_BUTTON_CLASS, DOCK_SIZES } from '@/features/trade-scenes/constants/scene-dock'
 import { SCENE_LAYOUT } from '@/features/trade-scenes/constants/scene-layout'
 import { SCENE_SHORTCUT_KEYS } from '@/features/trade-scenes/constants/scene-shortcuts'
 import { useSceneVisibleArea } from '@/features/trade-scenes/contexts/scene-visible-area-context'
@@ -33,7 +33,7 @@ export function SceneDock() {
   // push over it; over a bottom card its region already starts below the switch.
   const inset = portrait ? 0 : BUILD_SWITCH_CLEAR
   // A folded strip is a short column that reads as one without its dividers.
-  const divider = fold === 'none' && <span aria-hidden className="my-0.5 h-px w-13 bg-border" />
+  const divider = fold === 'none' && <span aria-hidden style={DOCK_SIZES.divider} className="w-13 bg-border" />
 
   return (
     <div
@@ -53,8 +53,9 @@ export function SceneDock() {
           aria-label={SHORTCUT_COPY.title}
           aria-keyshortcuts={SCENE_SHORTCUT_KEYS.sheet}
           onClick={openSheet}
+          style={DOCK_SIZES.keys}
           // The 40 px button reaches a 44 px hit area into the gaps either side.
-          className={cn(DOCK_BUTTON_CLASS, 'min-h-10 after:absolute after:inset-x-0 after:-inset-y-0.5')}
+          className={cn(DOCK_BUTTON_CLASS, 'after:absolute after:inset-x-0 after:-inset-y-0.5')}
         >
           <KeyboardIcon aria-hidden className="size-4.5" />
           <Keycap keyLabel={SCENE_SHORTCUT_KEYS.sheet} />

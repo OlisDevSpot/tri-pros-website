@@ -19,9 +19,10 @@ export function SavingsFigure({ label, monthly, disclosure }: SavingsFigureProps
       <p className="flex flex-wrap items-baseline gap-x-1.5">
         <span className="text-sm font-semibold text-muted-foreground">{SAVINGS_COPY.figure.before}</span>
         <span className="font-sans text-4xl leading-none font-semibold"><CountedDollars value={monthly} /></span>
-        <span className="text-base font-semibold text-muted-foreground">{SAVINGS_COPY.figure.after}</span>
-        {/* The trigger is wider than its glyph, so it is pulled in until the asterisk sits on "less" as a footnote mark does. */}
-        <span className="-ml-4"><EstimateDisclosure lines={disclosure} /></span>
+        <span className="text-base font-semibold text-muted-foreground">
+          {SAVINGS_COPY.figure.after}
+          <EstimateDisclosure lines={disclosure} />
+        </span>
       </p>
     </div>
   )

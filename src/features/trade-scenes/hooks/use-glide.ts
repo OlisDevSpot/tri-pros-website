@@ -22,8 +22,8 @@ export function useGlide(target: number | null): MotionValue<number> {
     // (useMotionTemplate, useTransform) drops its subscription during every commit that re-renders it and takes it back in
     // its own layout effect, so a jump made here can land while nobody is listening. An instant animation applies on the
     // next frame, after the commit and before paint.
-    // Placed only once the value has landed: a placement stopped before its frame (Strict Mode runs every effect twice)
-    // must still land instantly next time, not slide in.
+    // Marked placed from onComplete, which motion calls on a later microtask (a zero-length move cannot be stopped), not
+    // here: Strict Mode runs this effect twice in one commit, and its second run must place instantly too, not slide in.
     const placed = () => {
       placedRef.current = true
     }
