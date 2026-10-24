@@ -4,6 +4,7 @@ import { SCENE_MOTION } from '@/shared/components/scene/constants/scene-motion'
 import { applyRingWidths } from '@/shared/components/scene/lib/apply-ring-widths'
 import { buildUnitTube, RIBBON_RADIAL_SEGMENTS } from '@/shared/components/scene/lib/build-unit-tube'
 import { dampValue, easeStepSeconds, isSettled } from '@/shared/components/scene/lib/damp-value'
+import { mixValue } from '@/shared/components/scene/lib/mix-value'
 import { samplePalette } from '@/shared/components/scene/lib/sample-palette'
 import { sampleProfile } from '@/shared/components/scene/lib/sample-profile'
 
@@ -32,6 +33,11 @@ assert.equal(isSettled([0, 0], [0, 0.01]), false)
 assert.equal(easeStepSeconds(true, 3), SCENE_MOTION.restFrameSeconds)
 assert.equal(easeStepSeconds(false, 0.05), 0.05)
 assert.ok(dampValue(0, 1, easeStepSeconds(true, 3)) < 0.1, 'first frame from rest stays under 10%')
+
+// A tween mixes from where the value was toward the target by the curve's progress, per component.
+assert.equal(mixValue(2, 4, 0.25), 2.5)
+assert.deepEqual(mixValue([0, 10, -4] as const, [1, 10, 0] as const, 0.5), [0.5, 10, -2])
+assert.deepEqual(mixValue([0.3, 0.1, 0] as const, [0, 0.1, 0] as const, 1), [0, 0.1, 0], 'progress 1 lands on the target')
 
 const stops = [[0, 0, 0], [0.25, 0, 0], [0.5, 0, 0], [0.75, 0, 0], [1, 0, 0]] as const
 assert.deepEqual(samplePalette(stops, 0), [0, 0, 0], 'cold end')
