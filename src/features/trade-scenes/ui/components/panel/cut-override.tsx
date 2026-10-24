@@ -6,10 +6,9 @@ import type { BillCut } from '@/shared/modules/construction/core/types'
 import { SAVINGS_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { useTradeName } from '@/features/trade-scenes/hooks/use-trade-name'
 import { cutSourceLabel } from '@/features/trade-scenes/lib/cut-source-label'
+import { UnitMoneyField } from '@/features/trade-scenes/ui/components/fields/unit-money-field'
 import { UnitNumberField } from '@/features/trade-scenes/ui/components/panel/unit-number-field'
 import { useSceneInputs, useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inputs-context'
-import { InputGroup, InputGroupAddon, InputGroupText } from '@/shared/components/ui/input-group'
-import { MoneyField } from '@/shared/components/ui/money-field'
 import { ToggleGroup, ToggleGroupItem } from '@/shared/components/ui/toggle-group'
 import { CUT_MODE_LABELS, CUT_MODES } from '@/shared/modules/construction/core/constants/cut-modes'
 
@@ -50,18 +49,13 @@ export function CutOverride({ category, cut }: CutOverrideProps) {
       </ToggleGroup>
       {mode === 'trades' && cut.parts.length > 0 && <p className="text-xs text-muted-foreground">{`−${Math.round(cut.combined * 1000) / 10}% · ${cut.parts.map(part => cutSourceLabel(part.source, tradeName)).join(', ')}`}</p>}
       {mode === 'amount' && (
-        <InputGroup className="h-11 w-auto has-[>[data-align=inline-end]]:[&>input]:pr-0.5">
-          <MoneyField
-            cents
-            aria-label={`${label}: ${SAVINGS_COPY.cutValue.amount}`}
-            value={value}
-            onChange={next => setCut({ mode, value: next })}
-            className="box-content h-11 w-[9ch] rounded-none border-0 bg-transparent py-0 text-right font-bold shadow-none focus-visible:ring-0 dark:bg-transparent"
-            data-slot="input-group-control"
-            placeholder="$0"
-          />
-          <InputGroupAddon align="inline-end"><InputGroupText>{SAVINGS_COPY.cutSuffix.amount}</InputGroupText></InputGroupAddon>
-        </InputGroup>
+        <UnitMoneyField
+          cents
+          aria-label={`${label}: ${SAVINGS_COPY.cutValue.amount}`}
+          value={value}
+          onChange={next => setCut({ mode, value: next })}
+          unit={SAVINGS_COPY.cutSuffix.amount}
+        />
       )}
       {mode === 'percent' && (
         <UnitNumberField

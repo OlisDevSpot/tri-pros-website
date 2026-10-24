@@ -7,10 +7,9 @@ import { useId } from 'react'
 
 import { SourceTag } from '@/features/calculators/remodel-roi-calculator/ui/components/story/source-tag'
 import { REPAIRS_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
+import { UnitMoneyField } from '@/features/trade-scenes/ui/components/fields/unit-money-field'
 import { useSceneInputs, useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inputs-context'
-import { InputGroup, InputGroupAddon, InputGroupText } from '@/shared/components/ui/input-group'
 import { Label } from '@/shared/components/ui/label'
-import { MoneyField } from '@/shared/components/ui/money-field'
 import { formatAsDollars } from '@/shared/lib/formatters'
 import { resolveOverridable } from '@/shared/lib/resolve-overridable'
 
@@ -38,18 +37,7 @@ export function RepairsRowField({ row }: RepairsRowFieldProps) {
           <SourceTag tag={source === 'input' ? 'yours' : 'assumption'} />
         </span>
       </span>
-      {/* The digits sit right against the unit, and the field is as wide as the figure it holds. */}
-      <InputGroup className="h-11 w-auto has-[>[data-align=inline-end]]:[&>input]:pr-0.5">
-        <MoneyField
-          id={id}
-          value={override}
-          onChange={setRepairs}
-          className="box-content h-11 w-[8ch] rounded-none border-0 bg-transparent py-0 text-right font-bold shadow-none focus-visible:ring-0 dark:bg-transparent"
-          data-slot="input-group-control"
-          placeholder={formatAsDollars(row.working)}
-        />
-        <InputGroupAddon align="inline-end"><InputGroupText>{REPAIRS_COPY.perYear}</InputGroupText></InputGroupAddon>
-      </InputGroup>
+      <UnitMoneyField id={id} value={override} onChange={setRepairs} unit={REPAIRS_COPY.perYear} placeholder={formatAsDollars(row.working)} />
     </li>
   )
 }
