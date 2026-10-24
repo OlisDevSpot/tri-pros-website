@@ -253,12 +253,13 @@ export const PIERS: readonly BoxSpec[] = FOUNDATION.girdersZ.flatMap(z => FOUNDA
 }) as BoxSpec))
 
 // The opening view: the whole house, its side yard and the open front, from the front-left where the meter and the condenser
-// sit. The camera rig keeps a 4:3 width on any canvas, so a tall canvas only gains sky and lawn unless its view is its own:
-// wide canvases look low and nearly square-on, under the ceiling into the rooms; tall ones look higher and more corner-on,
-// so the depth of the house fills the extra height.
+// sit. The camera rig keeps a 4:3 width of whatever part of the scene is visible, so each view is centred on the house and
+// fills about 92% of that width: beside an open card the house still runs edge to edge, never under the card or the dock.
+// Wide stages look low and nearly square-on, under the ceiling into the rooms; tall ones look higher and more corner-on, so
+// the depth of the house fills the extra height.
 export const HOME_FRAMINGS = {
-  wide: { position: [-9.8, 7.2, 23.7], target: [-0.3, 1.6, 0], fov: 30 },
-  tall: { position: [-9.6, 9.2, 20.6], target: [-0.5, 2.2, 0.3], fov: 30 },
+  wide: { position: [-8.1, 6.5, 21.9], target: [0.6, 1.4, 0.2], fov: 30 },
+  tall: { position: [-9, 8.6, 21.4], target: [0.5, 1.3, 0.2], fov: 30 },
 } as const satisfies Record<string, CameraFraming>
 
 export const TALL_BELOW_ASPECT = 1
