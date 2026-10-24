@@ -1,0 +1,62 @@
+'use client'
+
+import type { ReactNode } from 'react'
+import type { PanelSubTab, PanelTab, PanelTabsState, TradeSceneInputs } from '@/features/trade-scenes/types'
+
+import { createContext, use, useMemo, useState } from 'react'
+
+import { OPENING_PANEL_TABS } from '@/features/trade-scenes/constants/panel-tabs'
+import { usePanelCollapsed } from '@/features/trade-scenes/hooks/use-panel-collapsed'
+import { pressPanelTab, pressSubTab } from '@/features/trade-scenes/lib/panel-tab-press'
+import { useSceneInputs, useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inputs-context'
+
+interface PanelTabsValue {
+  tab: PanelTab
+  subTab: PanelSubTab | null
+  pressTab: (tab: PanelTab) => void
+  pressBuild: (view: TradeSceneInputs['view']) => void
+  pressSubTab: (sub: PanelSubTab) => void
+}
+
+const PanelTabsContext = createContext<PanelTabsValue | null>(null)
+
+interface PanelTabsProviderProps {
+  children: ReactNode
+}
+
+// Held above the stage, because the build switch and the card both press it, and the card's body unmounts up close.
+export function PanelTabsProvider({ children }: PanelTabsProviderProps) {
+  const [tabs, setTabs] = useState<PanelTabsState>(OPENING_PANEL_TABS)
+  const [collapsed, setCollapsed] = usePanelCollapsed()
+  const view = useSceneInputs((state: TradeSceneInputs) => state.view)
+  const store = useSceneInputsApi<TradeSceneInputs>()
+
+  const value = useMemo<PanelTabsValue>(() => {
+    const tab = tabs.lastTab[view]
+    return {
+      tab,
+      subTab: tab === 'living' || tab === 'home' ? tabs.lastSubTab[tab] : null,
+      pressTab: (next) => {
+        const state = store.getState()
+        const press = pressPanelTab(tabs, { view: state.view, zoomed: state.zoom !== null, collapsed }, next)
+        setTabs(press.tabs)
+        // One write, so the scene never draws the new build still up close.
+        store.setState(press.leaveCloseUp ? { view: press.view, zoom: null, peel: 0, emphasizedPart: null } : { view: press.view })
+        setCollapsed(press.collapsed)
+      },
+      // A build end only switches the build: up close stays up close, and a folded card stays folded.
+      pressBuild: next => store.setState({ view: next }),
+      pressSubTab: sub => setTabs(current => pressSubTab(current, sub)),
+    }
+  }, [tabs, view, collapsed, store, setCollapsed])
+
+  return <PanelTabsContext value={value}>{children}</PanelTabsContext>
+}
+
+export function usePanelTabs(): PanelTabsValue {
+  const value = use(PanelTabsContext)
+  if (!value) {
+    throw new Error('usePanelTabs must be used inside a PanelTabsProvider')
+  }
+  return value
+}

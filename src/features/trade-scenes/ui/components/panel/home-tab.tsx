@@ -1,7 +1,14 @@
 'use client'
 
-import { HomeFacts } from '@/features/trade-scenes/ui/components/panel/home-facts'
+import type { PanelTabsState } from '@/features/trade-scenes/types'
 
-export function HomeTab() {
-  return <HomeFacts />
+import { MaterialsSection } from '@/features/trade-scenes/ui/components/panel/materials-section'
+import { StructureSection } from '@/features/trade-scenes/ui/components/panel/structure-section'
+
+interface HomeTabProps {
+  subTab: PanelTabsState['lastSubTab']['home']
+}
+
+export function HomeTab({ subTab }: HomeTabProps) {
+  return subTab === 'structure' ? <StructureSection /> : <MaterialsSection />
 }

@@ -1,37 +1,68 @@
 'use client'
 
-import type { PanelTab, TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { MouseEvent } from 'react'
+import type { TradeSceneInputs } from '@/features/trade-scenes/types'
 
-import { useState } from 'react'
+import { flushSync } from 'react-dom'
 
+import { PANEL_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
+import { PANEL_SCROLL_CLASS } from '@/features/trade-scenes/constants/panel-layout'
+import { PANEL_COLLAPSE_ICONS } from '@/features/trade-scenes/constants/scene-control-icons'
+import { usePanelTabs } from '@/features/trade-scenes/contexts/panel-tabs-context'
+import { useSceneVisibleArea } from '@/features/trade-scenes/contexts/scene-visible-area-context'
+import { usePanelCollapsed } from '@/features/trade-scenes/hooks/use-panel-collapsed'
 import { AssemblyScreen } from '@/features/trade-scenes/ui/components/panel/assembly-screen'
-import { PanelCollapseButton } from '@/features/trade-scenes/ui/components/panel/panel-collapse-button'
+import { HomeTab } from '@/features/trade-scenes/ui/components/panel/home-tab'
+import { LivingTab } from '@/features/trade-scenes/ui/components/panel/living-tab'
 import { PanelHeader } from '@/features/trade-scenes/ui/components/panel/panel-header'
-import { PanelRail } from '@/features/trade-scenes/ui/components/panel/panel-rail'
-import { PanelTabs } from '@/features/trade-scenes/ui/components/panel/panel-tabs'
+import { PanelSubTabs } from '@/features/trade-scenes/ui/components/panel/panel-sub-tabs'
+import { SavingsTab } from '@/features/trade-scenes/ui/components/panel/savings-tab'
+import { ScopesAndAddons } from '@/features/trade-scenes/ui/components/panel/scopes-and-addons'
 import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-context'
+import { Button } from '@/shared/components/ui/button'
+import { cn } from '@/shared/lib/utils'
 
+// The card's contents: the open tab, or the close-up while zoomed. Which tab is open lives above the stage, so the body
+// can unmount up close and come back on the tab and sub-tab the rep left.
 export function ScenePanel() {
   const zoom = useSceneInputs((state: TradeSceneInputs) => state.zoom)
-  // Held here, not in the tabs, because the tabs unmount while zoomed and the rep comes back to the tab they left.
-  const [tab, setTab] = useState<PanelTab>('home')
-  const collapse = <PanelCollapseButton direction="collapse" />
+  const { tab, subTab } = usePanelTabs()
+  const { shape } = useSceneVisibleArea()
+  const [, setCollapsed] = usePanelCollapsed()
+  const bottom = shape === 'portrait'
+  const FoldIcon = PANEL_COLLAPSE_ICONS[bottom ? 'bottom' : 'side']
+
+  function fold(event: MouseEvent<HTMLButtonElement>) {
+    const stageElement = event.currentTarget.closest('[data-stage]')
+    // eslint-disable-next-line react-dom/no-flush-sync -- the knob is inert until this fold renders, and inert takes no focus
+    flushSync(() => setCollapsed(true))
+    stageElement?.querySelector<HTMLElement>('[data-panel-knob]')?.focus()
+  }
+
+  const foldButton = (
+    <Button variant="ghost" size="icon" aria-label={PANEL_COPY.collapse} title={PANEL_COPY.collapse} className="size-11 [&_svg:not([class*='size-'])]:size-4.5" onClick={fold}>
+      <FoldIcon aria-hidden />
+    </Button>
+  )
+
+  if (zoom !== null) {
+    return <AssemblyScreen zoom={zoom} headerAction={foldButton} />
+  }
+
+  // The scroll column's bleed matches the card's padding, so its scrollbar sits on the card's edge.
+  const bleed = bottom ? undefined : '-mx-4.5 px-4.5'
+  const body = subTab === 'household' || subTab === 'repairs'
+    ? <LivingTab subTab={subTab} />
+    : subTab === 'structure' || subTab === 'materials'
+      ? <HomeTab subTab={subTab} />
+      : tab === 'upgrades' ? <ScopesAndAddons /> : <SavingsTab />
+
   return (
     <>
-      {/* Beside the scene the aside is a fixed-height column: the header stays put, and what runs long scrolls on its own.
-          Stacked under the scene the aside scrolls as a whole, so nothing here is held to a height.
-          Collapsed, the rail stands in and this stays mounted but hidden, so the open tab survives an expand. */}
-      <div className="flex min-h-0 flex-1 flex-col gap-6 @[47rem]/trade-scene:group-data-collapsed/stage:hidden">
-        {zoom !== null
-          ? <AssemblyScreen zoom={zoom} headerAction={collapse} />
-          : (
-              <>
-                <PanelHeader action={collapse} />
-                <PanelTabs tab={tab} onTabChange={setTab} />
-              </>
-            )}
-      </div>
-      <PanelRail />
+      <PanelHeader compact action={foldButton} />
+      {tab === 'living' || tab === 'home'
+        ? <PanelSubTabs tab={tab} scrollClassName={bleed}>{body}</PanelSubTabs>
+        : <div className={cn(PANEL_SCROLL_CLASS, bleed)}>{body}</div>}
     </>
   )
 }
