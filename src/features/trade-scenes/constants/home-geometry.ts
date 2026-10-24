@@ -57,6 +57,13 @@ export const ROOF_HALF_LENGTH = HOUSE.halfLength + HOUSE.rakeOverhang
 // In a slope's own frame, as the roof draws it.
 export const RAFTER_PROFILE = rafterProfile(EAVE_RUN, SLOPE_LENGTH, HOUSE.rafterDepth, HOUSE.pitch)
 export const FASCIA_CENTRE = eaveFasciaCentre(EAVE_RUN, HOUSE.pitch, ROOF_TRIM.fascia, HOUSE.deckThickness)
+// How far out from the wall line the gutter's back lip hangs, on the fascia's face.
+export const GUTTER_BACK = HOUSE.eaveOverhang + ROOF_TRIM.fascia.thickness + ROOF_TRIM.gutter.standoff
+// Where the covering's first course starts, in a slope's own frame: it laps this far past the gutter's back lip, the way
+// shingles run out over a drip edge, so no gap shows between the roof and the gutter from above. A working number, tuned
+// by eye.
+const COVERING_LAP = 0.015
+export const COVERING_EAVE_X = (COVERING_BASE * Math.sin(HOUSE.pitch) - GUTTER_BACK - COVERING_LAP) / Math.cos(HOUSE.pitch)
 
 export const LOW_SLOPE = {
   joistSpace: 0.3,
@@ -72,6 +79,10 @@ export const LOW_SLOPE = {
 export const LOW_SLOPE_DECK_Y = WALL_TOP_Y + LOW_SLOPE.joistSpace
 export const LOW_SLOPE_ROOF_Y = LOW_SLOPE_DECK_Y + HOUSE.deckThickness + LOW_SLOPE.membraneThickness
 
+// Where the roof comes down toward the eaves a blanket stops this far under it, stepping down in this many bands. Working
+// numbers, tuned by eye.
+export const ATTIC_EAVE_INSULATION = { clearance: 0.015, steps: 3 } as const
+
 // Depth of each insulation as laid, the tell being whether it covers the joist tops.
 export const INSULATION_DEPTH: Readonly<Record<string, number>> = {
   'batts-r11': 0.09,
@@ -82,6 +93,13 @@ export const INSULATION_DEPTH: Readonly<Record<string, number>> = {
 
 const INNER = HOUSE.halfLength - HOUSE.wallThickness
 const BACK_INNER = -HOUSE.halfDepth + HOUSE.wallThickness
+
+export const ATTIC_JOIST_XS = framingGrid(-INNER + HOUSE.joistWidth, INNER - HOUSE.joistWidth, HOUSE.framingSpacing)
+// Partly open cuts the attic floor back with the ceiling; the Complete house carries it on to the front wall.
+export const ATTIC_SPANS = {
+  open: { from: BACK_INNER, to: HOUSE.atticFrontZ },
+  complete: { from: HOUSE.atticFrontZ, to: HOUSE.halfDepth - HOUSE.wallThickness },
+} as const
 
 export const PARTITIONS_X = [-2, HOUSE.cutX] as const
 
@@ -170,13 +188,14 @@ export const EQUIPMENT = {
   // Most of the box hangs outside, the way a window unit sits on the sill with its condenser behind the house; `inside` of it
   // stands in from the wall's centre line.
   windowUnit: { x: -4.34, size: [0.6, 0.42, 0.6] as const, inside: 0.24 },
-  plenum: { position: [-0.6, WALL_TOP_Y + 0.55, -2.6] as const, size: [0.7, 0.6, 0.7] as const },
+  // Toward the ridge, where the attic has the headroom for it under the rafters, standing just clear of the joists.
+  plenum: { position: [-0.6, WALL_TOP_Y + 0.385, -1.55] as const, size: [0.7, 0.45, 0.7] as const },
   ductRadius: 0.11,
   // Duct runs from the plenum to a register over each room, lying on the attic floor.
   ductRuns: [
-    [[-0.95, WALL_TOP_Y + 0.4, -2.4], [-2.4, WALL_TOP_Y + 0.38, -1.8], [-4, WALL_TOP_Y + 0.36, -0.5]],
-    [[-0.25, WALL_TOP_Y + 0.4, -2.3], [0.1, WALL_TOP_Y + 0.38, -1.4], [0.4, WALL_TOP_Y + 0.36, -0.5]],
-    [[-0.25, WALL_TOP_Y + 0.42, -2.75], [2, WALL_TOP_Y + 0.38, -2.4], [4.2, WALL_TOP_Y + 0.36, -0.6]],
+    [[-0.95, WALL_TOP_Y + 0.38, -1.5], [-2.4, WALL_TOP_Y + 0.37, -1.3], [-4, WALL_TOP_Y + 0.36, -0.5]],
+    [[-0.25, WALL_TOP_Y + 0.38, -1.4], [0.1, WALL_TOP_Y + 0.37, -1], [0.4, WALL_TOP_Y + 0.36, -0.5]],
+    [[-0.25, WALL_TOP_Y + 0.4, -1.75], [2, WALL_TOP_Y + 0.38, -2], [4.2, WALL_TOP_Y + 0.36, -0.6]],
   ] as const,
 } as const
 

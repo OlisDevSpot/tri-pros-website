@@ -22,9 +22,10 @@ import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-lo
 import { HOME_ROOF_FORMS, INSIDE_READING_IDS, READING_ANCHORS, READING_CALLOUTS, READING_IDS } from '@/features/trade-scenes/constants/home-anchors'
 import { FOUNDATION, FRONT_STEPS, ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
 import { HOME_FADE_TAGS, HOME_FADES_SHOWN } from '@/features/trade-scenes/constants/home-fades'
-import { COVERING_BASE, EAVE_RUN, FASCIA_CENTRE, FLOOR_FRAMING, FRONT_DOOR, FRONT_WALL, FRONT_WALL_PROUD, HOME_FLOOR_Y, HOUSE, HOUSE_WALLS, LOW_SLOPE_DECK_Y, PIERS, RAFTER_PROFILE, RIDGE_Y, ROOF_HALF_LENGTH, SLOPE_LENGTH, YARD } from '@/features/trade-scenes/constants/home-geometry'
+import { ATTIC_SPANS, COVERING_BASE, COVERING_EAVE_X, EAVE_RUN, EQUIPMENT, FASCIA_CENTRE, FLOOR_FRAMING, FRONT_DOOR, FRONT_WALL, FRONT_WALL_PROUD, GUTTER_BACK, HOME_FLOOR_Y, HOUSE, HOUSE_WALLS, INSULATION_DEPTH, LOW_SLOPE_DECK_Y, PIERS, RAFTER_PROFILE, RIDGE_Y, ROOF_HALF_LENGTH, SLOPE_LENGTH, YARD } from '@/features/trade-scenes/constants/home-geometry'
 import { HEAT_ARROW_SCALE, HEAT_FLOW_STOPPED, METER_LEVEL, STARTING_HOME_HEAT } from '@/features/trade-scenes/constants/home-heat-figures'
 import { HOME_COMPLETE_ROOF_HEAT_LANES, HOME_COMPLETE_WALL_HEAT_LANES, HOME_ROOF_HEAT_LANES, HOME_WALL_HEAT_LANES, LANE_STANDOFF } from '@/features/trade-scenes/constants/home-heat-lanes'
+import { LEAK } from '@/features/trade-scenes/constants/home-life'
 import * as HOME_SCENE_COPY from '@/features/trade-scenes/constants/home-scene-copy'
 import { ANCHOR_PIN_LABELS, ASSEMBLY_HEADINGS, ASSEMBLY_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
@@ -34,6 +35,7 @@ import { KIT_PEEL } from '@/features/trade-scenes/constants/roof-attic-kit'
 import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-categories'
 import { HOME_VIEWS, SCENE_WEATHERS } from '@/features/trade-scenes/constants/scene-controls'
 import { arrowStations } from '@/features/trade-scenes/lib/arrow-stations'
+import { atticInsulationBoxes, atticInsulationTop } from '@/features/trade-scenes/lib/attic-insulation-boxes'
 import { castResidents } from '@/features/trade-scenes/lib/cast-residents'
 import { comfortFromReadings } from '@/features/trade-scenes/lib/comfort-from-readings'
 import { downspoutBoxes } from '@/features/trade-scenes/lib/downspout-boxes'
@@ -53,6 +55,7 @@ import { liftedFraming } from '@/features/trade-scenes/lib/lifted-framing'
 import { piecesInSpan } from '@/features/trade-scenes/lib/pieces-in-span'
 import { resolveScene } from '@/features/trade-scenes/lib/resolve-scene'
 import { rainRibbonPath } from '@/features/trade-scenes/lib/ribbon-paths'
+import { roofUndersideY } from '@/features/trade-scenes/lib/roof-underside'
 import { savingsFigures } from '@/features/trade-scenes/lib/savings-figures'
 import { sceneBurstKey } from '@/features/trade-scenes/lib/scene-burst-key'
 import { scopePreviewPatch } from '@/features/trade-scenes/lib/scope-preview-patch'
@@ -1145,7 +1148,7 @@ risingRoot.updateMatrixWorld(true)
 near(stretchedPart.getWorldPosition(new Vector3()).y, risingPart.getWorldPosition(new Vector3()).y, 1e-9, 'a part in the stretched ground frame rises as far as the rest')
 
 // The near slope's two parts lay their covering on one grid, so no joint runs eave to ridge at the cut.
-const slopeArea = { seed: 7, worn: true, xFrom: -EAVE_RUN, xTo: SLOPE_LENGTH, zFrom: -ROOF_HALF_LENGTH, zTo: ROOF_HALF_LENGTH, base: COVERING_BASE }
+const slopeArea = { seed: 7, worn: true, xFrom: COVERING_EAVE_X, xTo: SLOPE_LENGTH, zFrom: -ROOF_HALF_LENGTH, zTo: ROOF_HALF_LENGTH, base: COVERING_BASE }
 const wholeShingles = layoutShingles(slopeArea, SHINGLE)
 const leftShingles = piecesInSpan(wholeShingles, -ROOF_HALF_LENGTH, HOUSE.cutX, true)
 const rightShingles = piecesInSpan(wholeShingles, HOUSE.cutX, ROOF_HALF_LENGTH, true)
@@ -1182,6 +1185,39 @@ function fasciaTop(side: 1 | -1): readonly [number, number] {
 const [topIn, topOut] = [fasciaTop(1), fasciaTop(-1)]
 const atCoveringEdge = topOut[1] + (topIn[1] - topOut[1]) * (-EAVE_RUN - topOut[0]) / (topIn[0] - topOut[0])
 assert.ok(Math.max(topIn[1], topOut[0] < -EAVE_RUN ? atCoveringEdge : topOut[1]) <= COVERING_BASE + 1e-9, 'the fascia\'s top stays under the covering')
+
+// The first course reaches out over the gutter's back lip, so no gap between roof and gutter shows from above.
+const coveringEdge = -across([COVERING_EAVE_X, COVERING_BASE])
+assert.ok(coveringEdge >= GUTTER_BACK - 1e-9, `the covering stops ${(GUTTER_BACK - coveringEdge).toFixed(3)} m short of the gutter`)
+
+// Nothing in the attic pokes through the roof: the plenum stays under the rafters, the ducts it feeds start on it and stay
+// under the deck, and every blanket of insulation stays under the roof's underside wherever it is laid.
+const underRafters = (z: number) => roofUndersideY(z, 'pitched') - HOUSE.rafterDepth / Math.cos(PITCH)
+const { position: [plenumX, plenumY, plenumZ], size: [plenumW, plenumH, plenumD] } = EQUIPMENT.plenum
+for (const z of [plenumZ - plenumD / 2, plenumZ + plenumD / 2]) {
+  const over = plenumY + plenumH / 2 - underRafters(z)
+  assert.ok(over <= 1e-9, `the plenum's top stands ${over.toFixed(3)} m over the rafters' underside at z ${z.toFixed(2)}`)
+}
+for (const run of EQUIPMENT.ductRuns) {
+  const [x, y, z] = run[0]
+  assert.ok(Math.abs(x - plenumX) <= plenumW / 2 + 1e-9 && Math.abs(y - plenumY) <= plenumH / 2 + 1e-9 && Math.abs(z - plenumZ) <= plenumD / 2 + 1e-9, 'each duct run starts on the plenum')
+  run.forEach(([, py, pz]) => assert.ok(py + EQUIPMENT.ductRadius <= roofUndersideY(pz, 'pitched') + 1e-9, `a duct rises through the roof at z ${pz}`))
+}
+for (const material of Object.keys(INSULATION_DEPTH)) {
+  for (const form of HOME_ROOF_FORMS) {
+    for (const span of Object.values(ATTIC_SPANS)) {
+      for (const { size, position } of atticInsulationBoxes(material, form === 'low-slope', span)) {
+        const top = position[1] + size[1] / 2
+        const over = Math.max(...[position[2] - size[2] / 2, position[2] + size[2] / 2].map(z => top - roofUndersideY(z, form)))
+        assert.ok(over <= 1e-9, `${material} under a ${form} roof rises ${over.toFixed(3)} m through it`)
+      }
+    }
+    const [leakX, leakZ] = LEAK.spot
+    const overLeak = atticInsulationBoxes(material, form === 'low-slope', leakZ < 0 ? ATTIC_SPANS.open : ATTIC_SPANS.complete)
+      .filter(({ size, position }) => Math.abs(leakX - position[0]) <= size[0] / 2 && Math.abs(leakZ - position[2]) <= size[2] / 2)
+    near(atticInsulationTop(material, form === 'low-slope', leakZ), Math.max(...overLeak.map(({ size, position }) => position[1] + size[1] / 2)), 1e-9, `the leak soaks down from ${material}'s top`)
+  }
+}
 
 const kitPart = new Group()
 const kitMesh = new Mesh(new BoxGeometry(), new MeshStandardMaterial())

@@ -10,12 +10,14 @@ import { useCallback, useEffect, useMemo, useRef } from 'react'
 
 import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-look'
 import { HOME_FADES_SHOWN } from '@/features/trade-scenes/constants/home-fades'
-import { HOME_FLOOR_Y, HOME_GHOST_OPACITY, HOME_OPENING_RISE, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
+import { HOME_FLOOR_Y, HOME_GHOST_OPACITY, HOME_OPENING_RISE } from '@/features/trade-scenes/constants/home-geometry'
+import { LEAK } from '@/features/trade-scenes/constants/home-life'
 import { RAIN_PRESET_WEATHER } from '@/features/trade-scenes/constants/home-temperatures'
 import { OWN_PAINT } from '@/features/trade-scenes/constants/home-thermal-zones'
 import { HOME_PRIMARY_ASSEMBLY } from '@/features/trade-scenes/constants/scene-controls'
 import { WEATHER_SKIES } from '@/features/trade-scenes/constants/weather-skies'
 import { useSceneScan } from '@/features/trade-scenes/hooks/use-scene-scan'
+import { atticInsulationTop } from '@/features/trade-scenes/lib/attic-insulation-boxes'
 import { hasOutdoorUnit } from '@/features/trade-scenes/lib/has-outdoor-unit'
 import { homeFadeNeeded } from '@/features/trade-scenes/lib/home-fade-needed'
 import { homeFloorY } from '@/features/trade-scenes/lib/home-floor-y'
@@ -23,7 +25,6 @@ import { homeHeatLanes } from '@/features/trade-scenes/lib/home-heat-lanes'
 import { homePaintTemperatures } from '@/features/trade-scenes/lib/home-paint-temperatures'
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { indoorSide } from '@/features/trade-scenes/lib/indoor-side'
-import { laidInsulationDepth } from '@/features/trade-scenes/lib/laid-insulation-depth'
 import { partState } from '@/features/trade-scenes/lib/part-state'
 import { residentAct } from '@/features/trade-scenes/lib/resident-act'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
@@ -189,7 +190,7 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, open, thermal, onA
             <group userData={thermalTag('interior')}>
               <CeilingLeak
                 reachesInside={targets.leak.reachesInside}
-                topY={WALL_TOP_Y + laidInsulationDepth(partState(parts, 'attic-insulation').material, lowSlope)}
+                topY={atticInsulationTop(partState(parts, 'attic-insulation').material, lowSlope, LEAK.spot[1])}
                 burst={burst}
               />
             </group>

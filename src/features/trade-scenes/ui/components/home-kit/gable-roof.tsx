@@ -7,7 +7,7 @@ import { ExtrudeGeometry, Shape } from 'three'
 
 import { ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
 import { HOME_FADE_TAGS } from '@/features/trade-scenes/constants/home-fades'
-import { COVERING_BASE, GUTTER_Y, HOUSE, RAFTER_ORIGIN_Y, RIDGE_Y, ROOF_HALF_LENGTH, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
+import { COVERING_BASE, GUTTER_BACK, GUTTER_Y, HOUSE, RAFTER_ORIGIN_Y, RIDGE_Y, ROOF_HALF_LENGTH, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { COVERING_COLORS, HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import { downspoutBoxes } from '@/features/trade-scenes/lib/downspout-boxes'
 import { facesSummerSun } from '@/features/trade-scenes/lib/faces-summer-sun'
@@ -26,8 +26,7 @@ interface GableRoofProps {
 }
 
 const { halfLength: L, halfDepth: D, wallThickness: T, pitch } = HOUSE
-const { fascia: FASCIA, gutter: GUTTER_TRIM } = ROOF_TRIM
-const GUTTER = { size: GUTTER_TRIM.size, out: D + HOUSE.eaveOverhang + FASCIA.thickness + GUTTER_TRIM.standoff + GUTTER_TRIM.size / 2, y: GUTTER_Y }
+const GUTTER = { size: ROOF_TRIM.gutter.size, out: D + GUTTER_BACK + ROOF_TRIM.gutter.size / 2, y: GUTTER_Y }
 const DOWNSPOUT_BOXES = downspoutBoxes('pitched')
 // Both parts of the near slope lay their covering from the same end, so its courses run on across the cut unbroken.
 const NEAR_SLOPE_LAYOUT = [-ROOF_HALF_LENGTH, ROOF_HALF_LENGTH] as const

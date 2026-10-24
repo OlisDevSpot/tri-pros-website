@@ -5,7 +5,7 @@ import type { PieceLayout } from '@/shared/components/scene/types'
 import { useMemo } from 'react'
 import { BoxGeometry, CylinderGeometry } from 'three'
 
-import { COVERING_BASE, EAVE_RUN, HOUSE, SLOPE_LENGTH } from '@/features/trade-scenes/constants/home-geometry'
+import { COVERING_BASE, COVERING_EAVE_X, HOUSE, SLOPE_LENGTH } from '@/features/trade-scenes/constants/home-geometry'
 import { COVERING_COLORS } from '@/features/trade-scenes/constants/home-palette'
 import { SHAKE, SHINGLE, TILE } from '@/features/trade-scenes/lib/home-roof-layout'
 import { piecesInSpan } from '@/features/trade-scenes/lib/pieces-in-span'
@@ -45,7 +45,7 @@ export function RoofCovering({ material, worn, zFrom, zTo, layout, seed }: RoofC
 
   const courses = useMemo((): { course: Course, pieces: PieceLayout[] }[] => {
     const [layoutFrom, layoutTo] = layout
-    const area = { seed, worn, xFrom: -EAVE_RUN, xTo: SLOPE_LENGTH + COVERING_BASE * Math.tan(HOUSE.pitch), zFrom: layoutFrom, zTo: layoutTo, base: COVERING_BASE }
+    const area = { seed, worn, xFrom: COVERING_EAVE_X, xTo: SLOPE_LENGTH + COVERING_BASE * Math.tan(HOUSE.pitch), zFrom: layoutFrom, zTo: layoutTo, base: COVERING_BASE }
     if (material === 'tile') {
       const { pans, caps } = layoutTiles(area, TILE)
       return [{ course: 'pan', pieces: piecesInSpan(pans, zFrom, zTo, false) }, { course: 'cap', pieces: piecesInSpan(caps, zFrom, zTo, false) }]
