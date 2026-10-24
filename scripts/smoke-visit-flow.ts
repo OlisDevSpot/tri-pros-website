@@ -14,19 +14,21 @@ import type { ScopedContext } from '@/shared/dal/server/types'
 import type { GCalEvent, GCalEventInput, GCalSendUpdates } from '@/shared/services/providers/google-calendar/types'
 import process from 'node:process'
 import { Client as QstashClient } from '@upstash/qstash'
-import { and, eq, inArray, like, or } from 'drizzle-orm'
+import { and, eq, gte, inArray, isNull, like, lt, ne, or } from 'drizzle-orm'
 import { isProductionData } from '@/shared/config/data-target'
 import env from '@/shared/config/server-env'
 import { dalVerifySuccess } from '@/shared/dal/server/lib/helpers'
 import { permit } from '@/shared/dal/server/lib/permissions/permit'
 import { SYSTEM_CONTEXT } from '@/shared/dal/server/types'
 import { db } from '@/shared/db'
+import { user } from '@/shared/db/schema/auth'
 import { customerNotes } from '@/shared/db/schema/customer-notes'
 import { customers } from '@/shared/db/schema/customers'
 import { meetingConversations } from '@/shared/db/schema/meeting-conversations'
 import { meetingMessages } from '@/shared/db/schema/meeting-messages'
 import { meetingParticipants } from '@/shared/db/schema/meeting-participants'
 import { meetings } from '@/shared/db/schema/meetings'
+import { visitMessagePauses } from '@/shared/db/schema/visit-message-pauses'
 import { voipConversations } from '@/shared/db/schema/voip-conversations'
 import { voipDids } from '@/shared/db/schema/voip-dids'
 import { voipMessages } from '@/shared/db/schema/voip-messages'
@@ -34,6 +36,9 @@ import { defineAbilitiesFor } from '@/shared/domains/permissions/abilities'
 import { customerCrud } from '@/shared/entities/customers/dal/server/crud'
 import { voipDidServerSpec } from '@/shared/entities/voip-dids/lib/server-spec'
 import { getSystemOwnerId } from '@/shared/entities/users/dal/server/system'
+import { listUsersByRoles } from '@/shared/entities/users/dal/server/queries'
+import { addCalendarDays, businessDateTime, businessToday } from '@/shared/lib/business-time'
+import { runWindowFor } from '@/shared/modules/meetings/conversations/lib/run-window'
 import { toNationalDigits } from '@/shared/lib/phone'
 import { listMeetingConversations } from '@/shared/modules/meetings/conversations/dal/server/meeting-conversations'
 import { claimAutomaticSend } from '@/shared/modules/meetings/conversations/dal/server/mutations'
@@ -46,7 +51,7 @@ import { getConversationByLine } from '@/shared/modules/voip/conversations/dal/s
 import { voipConversationServerSpec } from '@/shared/modules/voip/conversations/server-spec'
 import { voipConversationService } from '@/shared/modules/voip/conversations/service'
 import { quickMessageService } from '@/shared/modules/voip/quick-messages/service'
-import { notificationService } from '@/shared/services/notification.service'
+import { dispatchRecipientIds, notificationService } from '@/shared/services/notification.service'
 import { GCalRequestError, googleCalendarClient } from '@/shared/services/providers/google-calendar/client'
 import { twilioClient } from '@/shared/services/providers/twilio/client'
 import { deleteMeetingEventJob } from '@/shared/services/providers/upstash/jobs/delete-meeting-event'
@@ -56,6 +61,7 @@ import { webPushClient } from '@/shared/services/providers/web-push/client'
 import { schedulingService } from '@/shared/services/scheduling.service'
 import { complianceService } from '@/shared/services/voip/compliance.service'
 import { voipDidsService } from '@/shared/services/voip/voip-dids.service'
+import { meetingMessageCrud } from '@/shared/modules/meetings/conversations/dal/server/crud'
 import { voipMessageService } from '@/shared/modules/voip/messages/service'
 /* eslint-enable perfectionist/sort-imports */
 
@@ -70,7 +76,7 @@ const INTERNAL_MARKER = 'SMOKE-INTERNAL-ONLY'
 
 interface TextSent { to: string, body: string }
 interface CalendarCall { op: 'create' | 'update' | 'delete', eventId: string, sendUpdates: GCalSendUpdates, event?: GCalEventInput }
-interface Notified { kind: 'reply' | 'opt_out' | 'text_failed', customerName: string, meetingId: string | null }
+interface Notified { kind: 'reply' | 'opt_out' | 'text_failed' | 'confirmed', customerName: string, meetingId: string | null }
 
 const texts: TextSent[] = []
 const calendar: CalendarCall[] = []
@@ -107,13 +113,22 @@ function since<T>(list: T[], from: number) {
 ;(notificationService as any).notifyVisitTextFailed = async (params: { meetingId: string, customerName: string }) => {
   notified.push({ kind: 'text_failed', customerName: params.customerName, meetingId: params.meetingId })
 }
+;(notificationService as any).notifyHomeownerConfirmed = async (params: { meetingId: string, customerName: string }) => {
+  notified.push({ kind: 'confirmed', customerName: params.customerName, meetingId: params.meetingId })
+}
 
 const realSendMessage = twilioClient.sendMessage.bind(twilioClient)
 let sidCounter = 0
+let twilioFailure: Error | null = null
 ;(twilioClient as any).sendMessage = async (params: { to: string, body: string }) => {
   texts.push({ to: params.to, body: params.body })
   if (LIVE) {
     return realSendMessage(params as any)
+  }
+  if (twilioFailure) {
+    const failure = twilioFailure
+    twilioFailure = null
+    throw failure
   }
   return { sid: `SMsmokeout${++sidCounter}`, status: 'queued' }
 }
@@ -226,12 +241,12 @@ let agentCtx: ScopedContext
 let inboundCounter = 0
 let mainLineE164 = ''
 
-async function createMeeting(daysAhead: number, visitNote?: string) {
+async function createMeeting(daysAhead: number, visitNote?: string, at?: Date) {
   const created = await meetingService.create(SYSTEM_CONTEXT, {
     customerId: customerId!,
     ownerId: await getSystemOwnerId(),
     meetingType: 'Fresh',
-    scheduledFor: new Date(Date.now() + daysAhead * DAY).toISOString(),
+    scheduledFor: (at ?? new Date(Date.now() + daysAhead * DAY)).toISOString(),
     visitNote,
   } as any)
   if (!created.success) {
@@ -297,6 +312,16 @@ async function gateChecks(visitId: string, smokeCustomerId: string) {
   const afterUndo = await meetingService.conversations.forMeeting(dispatcherCtx, { meetingId: visitId })
   const reminderState = (data: typeof afterSkip) => data.success ? data.data.steps.find(step => step.kind === 'day_before_reminder')?.state : 'error'
   check('G5 a dispatcher skips the reminder, then undoes it', skipped.success && undone.success && reminderState(afterSkip) === 'skipped' && reminderState(afterUndo) === 'scheduled', `${reminderState(afterSkip)} → ${reminderState(afterUndo)}`)
+
+  const racing = await Promise.all([
+    meetingService.conversations.skip(dispatcherCtx, { meetingId: visitId, kind: 'day_before_reminder' }),
+    meetingService.conversations.skip(dispatcherCtx, { meetingId: visitId, kind: 'day_before_reminder' }),
+  ])
+  const winners = racing.filter(result => result.success)
+  const losers = racing.filter(result => !result.success)
+  const raceReason = losers[0] && !losers[0].success && losers[0].error.type === 'precondition-failed' ? losers[0].error.reason : undefined
+  const racingUndone = await meetingService.conversations.unskip(dispatcherCtx, { meetingId: visitId, kind: 'day_before_reminder' })
+  check('G5b two skips of one text give one success and the already-sent message, not a db error', winners.length === 1 && losers.length === 1 && raceReason === 'This text was already sent or skipped for this time.' && racingUndone.success, JSON.stringify(racing.map(result => result.success ? 'ok' : result.error)))
 
   const [visitConversation] = await listMeetingConversations([visitId])
   const systemLabelsFor = (textIds: string[]) => meetingService.conversations.labelsForTexts(dispatcherCtx, { textIds })
@@ -402,8 +427,9 @@ async function run() {
   at = mark()
   const yes = await reply(e164(SMOKE_PHONE), 'Yes', 'START')
   const confirmedRow = await readMeeting(visit.id)
-  check('2 YES from the homeowner confirms and thanks them', yes.action === 'confirmed' && yes.meetingId === visit.id && confirmedRow.homeownerConfirmedAt != null
-  && since(texts, at.texts).length === 1 && since(notified, at.notified).length === 0, `action ${yes.action}, texts ${since(texts, at.texts).length}, office notified ${since(notified, at.notified).length}`)
+  const yesNotified = since(notified, at.notified)
+  check('2 YES from the homeowner confirms and thanks them; the visit\'s people hear only that it is confirmed', yes.action === 'confirmed' && yes.meetingId === visit.id && confirmedRow.homeownerConfirmedAt != null
+  && since(texts, at.texts).length === 1 && yesNotified.length === 1 && yesNotified[0]!.kind === 'confirmed' && yesNotified[0]!.meetingId === visit.id, `action ${yes.action}, texts ${since(texts, at.texts).length}, notified ${JSON.stringify(yesNotified)}`)
   const visitMessages = await listChainMessages([visit.id])
   check('2b the confirmation reply is a visit message on the visit\'s conversation', visitMessages.some(message => message.kind === 'confirmation_reply' && message.conversationId === bookedConversations[0]?.conversationId), JSON.stringify(visitMessages.map(message => message.kind)))
 
@@ -491,6 +517,156 @@ async function run() {
   const cancelCalls = since(calendar, at.calendar)
   check('8 cancel deletes the event and Google emails the homeowner', cancelled.success && cancelCalls.length === 1 && cancelCalls[0].op === 'delete' && cancelCalls[0].sendUpdates === 'all', JSON.stringify(cancelCalls.map(c => ({ op: c.op, sendUpdates: c.sendUpdates }))))
 
+  // T3. Two visits on one number: a YES answers the visit texted there last. Faked only: each summary invites the homeowner.
+  if (!LIVE) {
+    const sooner = await createMeeting(1)
+    const later = await createMeeting(2)
+    await drainJobs()
+    dalVerifySuccess(await meetingService.conversations.sendSummary(SYSTEM_CONTEXT, { meetingId: sooner.id }))
+    await drainJobs()
+    at = mark()
+    const soonerYes = await reply(e164(SMOKE_PHONE), 'Yes', 'START')
+    const soonerNotified = since(notified, at.notified)
+    dalVerifySuccess(await meetingService.conversations.sendSummary(SYSTEM_CONTEXT, { meetingId: later.id }))
+    await drainJobs()
+    at = mark()
+    const laterYes = await reply(e164(SMOKE_PHONE), 'Yes', 'START')
+    const laterRow = await readMeeting(later.id)
+    const laterNotified = since(notified, at.notified)
+    check('T3-1 with two visits on one number, a YES confirms the one texted last and pushes its confirmation once', soonerYes.action === 'confirmed' && soonerYes.meetingId === sooner.id
+    && soonerNotified.length === 1 && soonerNotified[0]!.kind === 'confirmed' && soonerNotified[0]!.meetingId === sooner.id
+    && laterYes.action === 'confirmed' && laterYes.meetingId === later.id && laterRow.homeownerConfirmedAt != null
+    && laterNotified.length === 1 && laterNotified[0]!.kind === 'confirmed' && laterNotified[0]!.meetingId === later.id && laterNotified[0]!.customerName === customerName, JSON.stringify({ sooner: soonerYes, later: laterYes, laterConfirmedAt: laterRow.homeownerConfirmedAt, notified: [...soonerNotified, ...laterNotified] }))
+
+    at = mark()
+    const again = await reply(e164(SMOKE_PHONE), 'Yes', 'START')
+    const againNotified = since(notified, at.notified)
+    check('T3-2 another YES to the confirmed visit confirms nothing and reaches dispatch', again.action === 'already_confirmed' && again.meetingId === later.id
+    && againNotified.length === 1 && againNotified[0]!.kind === 'reply' && againNotified[0]!.meetingId === later.id, JSON.stringify({ again, notified: againNotified }))
+
+    const replyMatchValues = (sheet: Awaited<ReturnType<typeof meetingService.conversations.forMeeting>>) => sheet.success ? Object.values(sheet.data.replyMatches) : []
+    const beforeEdit = await meetingService.conversations.forMeeting(dispatcherCtx, { meetingId: later.id })
+    const timeEdit = await meetingService.update(SYSTEM_CONTEXT, { id: later.id, data: { scheduledFor: new Date(Date.parse(laterRow.scheduledFor) + 60 * 60 * 1000).toISOString() } } as any)
+    await drainJobs()
+    const afterEdit = await meetingService.conversations.forMeeting(dispatcherCtx, { meetingId: later.id })
+    const editedRow = await readMeeting(later.id)
+    check('T3-3 a time edited in place leaves the old YES unmatched', timeEdit.success && editedRow.homeownerConfirmedAt == null
+    && replyMatchValues(beforeEdit).filter(match => match === 'matched').length === 1
+    && afterEdit.success && replyMatchValues(afterEdit).length > 0 && !replyMatchValues(afterEdit).includes('matched'), JSON.stringify({ edit: timeEdit.success || timeEdit.error, before: beforeEdit.success ? beforeEdit.data.replyMatches : beforeEdit.error, after: afterEdit.success ? afterEdit.data.replyMatches : afterEdit.error }))
+  }
+
+  // S. The summary's visit message is written before its text goes, so no outcome is lost between the two. Faked only: each summary invites the homeowner.
+  if (!LIVE) {
+    const summaryRows = async (meetingId: string) => db
+      .select({ id: meetingMessages.id, status: meetingMessages.status, reason: meetingMessages.reason, voipMessageId: meetingMessages.voipMessageId })
+      .from(meetingMessages)
+      .innerJoin(meetingConversations, eq(meetingConversations.id, meetingMessages.meetingConversationId))
+      .where(and(eq(meetingConversations.meetingId, meetingId), eq(meetingMessages.kind, 'visit_summary')))
+
+    const plain = await createMeeting(3)
+    await drainJobs()
+    const plainSend = await meetingService.conversations.sendSummary(SYSTEM_CONTEXT, { meetingId: plain.id })
+    const plainRows = await summaryRows(plain.id)
+    check('S-1 the summary row ends sent with its text, and exactly one row exists', plainSend.success && plainRows.length === 1 && plainRows[0]!.status === 'sent' && plainRows[0]!.voipMessageId != null, JSON.stringify(plainRows))
+
+    const broken = await createMeeting(4)
+    await drainJobs()
+    const realSendToConversation = voipMessageService.sendToConversation
+    ;(voipMessageService as any).sendToConversation = async () => {
+      throw new Error('smoke: send fell over')
+    }
+    let brokenSend: Awaited<ReturnType<typeof meetingService.conversations.sendSummary>>
+    try {
+      brokenSend = await meetingService.conversations.sendSummary(SYSTEM_CONTEXT, { meetingId: broken.id })
+    }
+    finally {
+      ;(voipMessageService as any).sendToConversation = realSendToConversation
+    }
+    const brokenRows = await summaryRows(broken.id)
+    check('S-2 a send that throws fails the call and leaves the one row failed, not pending', !brokenSend.success && brokenRows.length === 1 && brokenRows[0]!.status === 'failed' && brokenRows[0]!.reason === 'send_error', JSON.stringify({ ok: brokenSend.success, rows: brokenRows }))
+
+    const brokenSheet = await meetingService.conversations.forMeeting(dispatcherCtx, { meetingId: broken.id })
+    check('S-2c a summary that failed with no text does not lock Send again', brokenSheet.success && brokenSheet.data.phoneChangedSinceFailure === true, JSON.stringify(brokenSheet.success && brokenSheet.data.phoneChangedSinceFailure))
+
+    const refused = await createMeeting(5)
+    await drainJobs()
+    twilioFailure = new Error('smoke: Twilio refused')
+    const refusedSend = await meetingService.conversations.sendSummary(SYSTEM_CONTEXT, { meetingId: refused.id })
+    twilioFailure = null
+    const refusedRows = await summaryRows(refused.id)
+    check('S-2b a text Twilio refuses ends the one row failed, not pending', refusedSend.success && refusedRows.length === 1 && refusedRows[0]!.status === 'failed', JSON.stringify(refusedRows))
+
+    // The callback lands after the text's SID is stored and before the outcome is written.
+    const early = await createMeeting(6)
+    await drainJobs()
+    at = mark()
+    const realUpdate = meetingMessageCrud.update
+    let landed = false
+    ;(meetingMessageCrud as any).update = async (...args: Parameters<typeof realUpdate>) => {
+      if (!landed) {
+        landed = true
+        const providerMessageId = `SMsmokeout${sidCounter}`
+        dalVerifySuccess(await voipMessageService.applyStatusCallback(SYSTEM_CONTEXT, { providerMessageId, twilioStatus: 'failed', errorCode: 30003, at: new Date().toISOString() }))
+        dalVerifySuccess(await meetingService.conversations.recordDeliveryFailure(SYSTEM_CONTEXT, { providerMessageId }))
+      }
+      return realUpdate(...args)
+    }
+    let earlySend: Awaited<ReturnType<typeof meetingService.conversations.sendSummary>>
+    try {
+      earlySend = await meetingService.conversations.sendSummary(SYSTEM_CONTEXT, { meetingId: early.id })
+    }
+    finally {
+      ;(meetingMessageCrud as any).update = realUpdate
+    }
+    const earlyRows = await summaryRows(early.id)
+    const earlyNotified = since(notified, at.notified).filter(entry => entry.kind === 'text_failed')
+    check('S-3 a failure callback that lands before the outcome write still fails the row and tells the office once', landed && earlySend.success && earlyRows.length === 1 && earlyRows[0]!.status === 'failed'
+    && earlyNotified.length === 1 && earlyNotified[0]!.meetingId === early.id, JSON.stringify({ rows: earlyRows, notified: earlyNotified }))
+
+    // A text the carrier refused keeps Send again locked. (A thrown Twilio refusal cannot be faked here: under tsx the SDK's RestException import is not a class, so the send path ends in a db error instead.)
+    const earlySheet = await meetingService.conversations.forMeeting(dispatcherCtx, { meetingId: early.id })
+    check('S-3b a summary whose text the carrier refused keeps Send again locked until the phone changes', earlyRows[0]?.voipMessageId != null && earlySheet.success && earlySheet.data.phoneChangedSinceFailure === false, JSON.stringify({ voipMessageId: earlyRows[0]?.voipMessageId, locked: earlySheet.success && !earlySheet.data.phoneChangedSinceFailure }))
+
+    // The callback's own lookup lands after the outcome write: the office was already told once.
+    at = mark()
+    const lateWebhook = await meetingService.conversations.recordDeliveryFailure(SYSTEM_CONTEXT, { providerMessageId: `SMsmokeout${sidCounter}` })
+    const lateNotified = since(notified, at.notified).filter(entry => entry.kind === 'text_failed')
+    check('S-4 a failure callback that lands after the row is finished does not tell the office a second time', lateWebhook.success && lateWebhook.data.meetingMessageId === earlyRows[0]!.id && lateNotified.length === 0, JSON.stringify({ lateWebhook, notified: lateNotified }))
+
+    // A welcome text still going out refuses a second one; nothing is texted and no second row is written.
+    const busy = await createMeeting(7)
+    await drainJobs()
+    const [busyConversation] = await db.select({ id: meetingConversations.id }).from(meetingConversations).where(eq(meetingConversations.meetingId, busy.id))
+    await db.insert(meetingMessages).values({ meetingConversationId: busyConversation!.id, kind: 'visit_summary', forScheduledFor: busy.scheduledFor, status: 'pending' })
+    const textsBeforeBusy = texts.length
+    const busySend = await meetingService.conversations.sendSummary(SYSTEM_CONTEXT, { meetingId: busy.id })
+    const busyRows = await summaryRows(busy.id)
+    check('S-5 a second welcome text while the first is still going out is refused and texts nothing', !busySend.success && texts.length === textsBeforeBusy && busyRows.length === 1 && busyRows[0]!.status === 'pending', JSON.stringify({ ok: busySend.success, rows: busyRows }))
+
+    // A resend still going out, after an earlier summary was sent, refuses too: the sent row must not hide the pending one.
+    const resent = await createMeeting(8)
+    await drainJobs()
+    const [resentConversation] = await db.select({ id: meetingConversations.id }).from(meetingConversations).where(eq(meetingConversations.meetingId, resent.id))
+    await db.insert(meetingMessages).values([
+      { meetingConversationId: resentConversation!.id, kind: 'visit_summary', forScheduledFor: resent.scheduledFor, status: 'sent' },
+      { meetingConversationId: resentConversation!.id, kind: 'visit_summary', forScheduledFor: resent.scheduledFor, status: 'pending' },
+    ])
+    const textsBeforeResend = texts.length
+    const resendSend = await meetingService.conversations.sendSummary(SYSTEM_CONTEXT, { meetingId: resent.id })
+    check('S-6 a resend while the last resend is still going out is refused and texts nothing', !resendSend.success && texts.length === textsBeforeResend && (await summaryRows(resent.id)).length === 2, JSON.stringify({ ok: resendSend.success }))
+  }
+
+  // T3-4. Main-line pushes go to dispatch: the office account, every dispatcher and super-admin, never an agent.
+  const audience = await dispatchRecipientIds()
+  const audienceRoles = await db.select({ id: user.id, role: user.role }).from(user).where(inArray(user.id, audience))
+  const dispatchUsers = dalVerifySuccess(await listUsersByRoles(['dispatcher', 'super-admin']))
+  const expectedAudience = new Set([officeUserId, ...dispatchUsers.map(u => u.id)])
+  check('T3-4 the dispatch audience is the office account plus every dispatcher and super-admin, and no agent', audience.includes(officeUserId)
+  && !audienceRoles.some(row => row.role === 'agent') && audience.length === expectedAudience.size && audience.every(id => expectedAudience.has(id)), JSON.stringify({ audience: audienceRoles, dispatchUsers: dispatchUsers.length }))
+  if (dispatchUsers.length === 0) {
+    gap('T3-4 the dispatch audience', 'the dev database has no dispatcher or super-admin, so only the office account was checked')
+  }
+
   // D. The line rules against the real database.
   at = mark()
   const lineSend = await voipMessageService.sendToConversation(dispatcherCtx, { conversationId: bookedConversations[0]!.conversationId, body: 'Smoke: dispatcher on the main line', agentUserId: dispatcherCtx.actor.userId })
@@ -571,6 +747,116 @@ async function run() {
     jobQueue.reverse()
     await drainJobs()
     check('R3 a late cancellation delete leaves an un-cancelled visit on the calendar', await linkedEventIsLive(fresh.id), `linked ${(await readMeeting(fresh.id)).gcalEventId ?? 'none'}, live ${await linkedEventIsLive(fresh.id)}`)
+  }
+
+  // RR. The 6 PM run itself, against the dev database. Faked only: the run texts every visit it finds on its day.
+  // Each visit sits on its own day far enough out that the booking itself is before the run, so the run window holds
+  // that visit; a day whose window holds a real dev meeting is never used.
+  if (!LIVE) {
+    await complianceService.removeFromDnc({ customerId: customerId! })
+    // A pause the smoke did not insert is left alone, but it makes RR-4/RR-5 pass without proving anything and leaves dev paused.
+    const leftoverPause = await db.select().from(visitMessagePauses).where(eq(visitMessagePauses.kind, 'day_before_reminder'))
+    if (leftoverPause.length > 0) {
+      gap('RR start: a day_before_reminder pause already exists', `dev is paused by a row the smoke did not insert (${JSON.stringify(leftoverPause)}); resume it from the dashboard, then rerun`)
+    }
+    const runStartedAt = new Date().toISOString()
+    const smokeIds = () => new Set(meetingIds)
+    // Every window is checked before its run: a run claims and texts every meeting in its window, so a real dev
+    // meeting there would get rows on a real customer's conversation. Such a day is skipped, never run.
+    const realOn = async (day: string) => {
+      const window = runWindowFor('day_before_reminder', businessDateTime(addCalendarDays(day, -1), 18, 0))
+      return db.select({ id: meetings.id }).from(meetings).where(and(gte(meetings.scheduledFor, window.from), lt(meetings.scheduledFor, window.to), or(isNull(meetings.customerId), ne(meetings.customerId, customerId!))))
+    }
+    const realCandidates: string[] = []
+    const usedDays = new Set<string>()
+    const visitOn = async (fromDaysAhead: number) => {
+      let daysAhead = fromDaysAhead
+      let day = addCalendarDays(businessToday(), daysAhead)
+      while (usedDays.has(day) || (await realOn(day)).length > 0) {
+        if (!usedDays.has(day)) {
+          realCandidates.push(`${day}: skipped, real meeting in window`)
+        }
+        day = addCalendarDays(businessToday(), ++daysAhead)
+      }
+      usedDays.add(day)
+      realCandidates.push(`${day}: 0 real`)
+      const visitRow = await createMeeting(daysAhead, undefined, businessDateTime(day, 10, 0))
+      await drainJobs()
+      return { id: visitRow.id, day, sixPm: businessDateTime(addCalendarDays(day, -1), 18, 0) }
+    }
+    const runAt = async (visit: { day: string, sixPm: Date }, now: Date = visit.sixPm) => {
+      if ((await realOn(visit.day)).length > 0) {
+        gap(`RR run on ${visit.day}`, 'a real dev meeting appeared in the run window; the run was not executed')
+        return null
+      }
+      return dalVerifySuccess(await meetingService.conversations.sendDayBeforeReminders(SYSTEM_CONTEXT, { now }))
+    }
+    const reminderRows = (meetingId: string) => db
+      .select({ status: meetingMessages.status, reason: meetingMessages.reason, conversationId: meetingConversations.conversationId })
+      .from(meetingMessages)
+      .innerJoin(meetingConversations, eq(meetingConversations.id, meetingMessages.meetingConversationId))
+      .where(and(eq(meetingConversations.meetingId, meetingId), eq(meetingMessages.kind, 'day_before_reminder')))
+    const mine = <T extends { meetingId: string }>(list: T[]) => list.filter(entry => smokeIds().has(entry.meetingId))
+
+    const plain = await visitOn(10)
+    const plainLink = (await listMeetingConversations([plain.id]))[0]
+    at = mark()
+    const first = await runAt(plain)
+    const firstTexts = since(texts, at.texts)
+    const firstRows = await reminderRows(plain.id)
+    check('RR-1 the 6 PM run texts the visit once and records one sent reminder on its conversation', first != null && first.runAt != null && JSON.stringify(mine(first.sent.map(meetingId => ({ meetingId }))).map(entry => entry.meetingId)) === JSON.stringify([plain.id])
+    && firstTexts.length === 1 && firstRows.length === 1 && firstRows[0]!.status === 'sent' && firstRows[0]!.conversationId === plainLink?.conversationId, JSON.stringify({ runAt: first?.runAt, sent: first?.sent, texts: firstTexts.length, rows: firstRows, windows: realCandidates }))
+
+    at = mark()
+    const second = await runAt(plain)
+    check('RR-2 the same run again sends nothing and records nothing new', second != null && mine(second.sent.map(meetingId => ({ meetingId }))).length === 0 && since(texts, at.texts).length === 0 && (await reminderRows(plain.id)).length === 1, JSON.stringify({ sent: second?.sent, texts: since(texts, at.texts).length, skipped: second?.skipped }))
+
+    const custom = await visitOn(11)
+    const customText = `Hi {{first_name}} SMOKE-OVERRIDE-WORDING, see you at {{visit_time}}: {{visit_link}}`
+    const customSet = await meetingService.conversations.setOverride(dispatcherCtx, { meetingId: custom.id, templateKey: 'day_before_reminder_unconfirmed', body: customText })
+    at = mark()
+    const customRun = await runAt(custom)
+    const customSent = since(texts, at.texts).filter(text => text.body.includes('SMOKE-OVERRIDE-WORDING'))
+    check('RR-3 the visit\'s own wording is the text the run sends', customSet.success && customRun != null && customRun.sent.includes(custom.id) && customSent.length === 1, JSON.stringify({ set: customSet.success || customSet.error, sent: customRun?.sent, bodies: since(texts, at.texts).map(text => text.body.slice(0, 80)) }))
+
+    const paused = await visitOn(12)
+    const pausedBefore = await db.select().from(visitMessagePauses).where(eq(visitMessagePauses.kind, 'day_before_reminder'))
+    let pausedRun: Awaited<ReturnType<typeof runAt>> = null
+    let pauseDuring: unknown[] = []
+    let insertedPauseKind: string | null = null
+    at = mark()
+    try {
+      if (pausedBefore.length === 0) {
+        const [inserted] = await db.insert(visitMessagePauses).values({ kind: 'day_before_reminder' }).returning({ kind: visitMessagePauses.kind })
+        insertedPauseKind = inserted?.kind ?? null
+      }
+      pauseDuring = await db.select().from(visitMessagePauses).where(eq(visitMessagePauses.kind, 'day_before_reminder'))
+      pausedRun = await runAt(paused)
+    }
+    finally {
+      if (insertedPauseKind) {
+        await db.delete(visitMessagePauses).where(eq(visitMessagePauses.kind, 'day_before_reminder'))
+      }
+    }
+    const pausedAfter = await db.select().from(visitMessagePauses).where(eq(visitMessagePauses.kind, 'day_before_reminder'))
+    const pausedRows = await reminderRows(paused.id)
+    check('RR-4 a paused kind records one paused skip and sends no text', pausedRun != null && pauseDuring.length === 1 && mine(pausedRun.skipped).some(entry => entry.meetingId === paused.id && entry.reason === 'paused')
+    && pausedRows.length === 1 && pausedRows[0]!.status === 'skipped' && pausedRows[0]!.reason === 'paused' && since(texts, at.texts).length === 0, JSON.stringify({ skipped: pausedRun?.skipped, rows: pausedRows, texts: since(texts, at.texts).length }))
+    check('RR-5 the pause setting is back exactly as it was', JSON.stringify(pausedAfter) === JSON.stringify(pausedBefore), JSON.stringify({ before: pausedBefore, after: pausedAfter }))
+
+    const unlinked = await visitOn(13)
+    await db.delete(meetingConversations).where(eq(meetingConversations.meetingId, unlinked.id))
+    at = mark()
+    const unlinkedRun = await runAt(unlinked)
+    check('RR-6 a visit whose conversation is on another line fails as no_main_line_conversation and is not texted', unlinkedRun != null && mine(unlinkedRun.failed).some(entry => entry.meetingId === unlinked.id && entry.reason === 'no_main_line_conversation')
+    && since(texts, at.texts).length === 0, JSON.stringify({ failed: unlinkedRun?.failed, texts: since(texts, at.texts).length }))
+
+    at = mark()
+    const lateRun = await runAt(plain, businessDateTime(addCalendarDays(plain.day, -1), 21, 5))
+    check('RR-7 a delivery at 9:05 PM is not the run: no run instant, no text', lateRun != null && lateRun.runAt === null && lateRun.candidates === 0 && since(texts, at.texts).length === 0, JSON.stringify(lateRun))
+
+    const strayRows = await db.select({ id: meetingMessages.id, meetingId: meetingConversations.meetingId }).from(meetingMessages).innerJoin(meetingConversations, eq(meetingConversations.id, meetingMessages.meetingConversationId)).where(gte(meetingMessages.createdAt, runStartedAt))
+    check('RR-8 the runs wrote visit messages only for smoke visits', strayRows.every(row => smokeIds().has(row.meetingId)), JSON.stringify({ stray: strayRows.filter(row => !smokeIds().has(row.meetingId)), windows: realCandidates }))
   }
 }
 

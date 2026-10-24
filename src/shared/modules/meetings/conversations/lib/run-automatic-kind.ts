@@ -3,14 +3,14 @@ import type { PausableVisitMessageKind } from '@/shared/modules/meetings/convers
 
 import { dalVerifySuccess } from '@/shared/dal/server/lib/helpers'
 import { SYSTEM_CONTEXT } from '@/shared/dal/server/types'
-import { getRescheduleChain } from '@/shared/entities/meetings/dal/server/queries'
+import { getRescheduleChain } from '@/shared/entities/meetings/dal/server/reschedule-chain'
 import { getMainLineDid } from '@/shared/entities/voip-dids/dal/server/queries'
-import { meetingMessageCrud } from '@/shared/modules/meetings/conversations/dal/server/crud'
 import { listRecipientConversations } from '@/shared/modules/meetings/conversations/dal/server/meeting-conversations'
 import { claimAutomaticSend, recordAutomaticSkip } from '@/shared/modules/meetings/conversations/dal/server/mutations'
 import { listChainMessages, listVisitMessageContexts } from '@/shared/modules/meetings/conversations/dal/server/queries'
 import { getTemplateBodies, listPausedKinds } from '@/shared/modules/meetings/conversations/dal/server/settings'
 import { deliverVisitText } from '@/shared/modules/meetings/conversations/lib/deliver-visit-text'
+import { finishVisitMessage } from '@/shared/modules/meetings/conversations/lib/finish-visit-message'
 import { planVisitMessages } from '@/shared/modules/meetings/conversations/lib/plan-visit-messages'
 import { recipientVisitMessages } from '@/shared/modules/meetings/conversations/lib/recipient-visit-messages'
 import { resolveRunInstant } from '@/shared/modules/meetings/conversations/lib/resolve-run-instant'
@@ -96,15 +96,15 @@ export async function runAutomaticKind(ctx: ScopedContext, kind: PausableVisitMe
           continue
         }
         const outcome = await deliverVisitText(ctx, { context, conversationId: target.conversationId, templateKey: templateKeyFor(kind, step.variant), bodies })
-        dalVerifySuccess(await meetingMessageCrud.update(ctx, { id: claim.id, data: outcome }))
-        if (outcome.status === 'sent') {
+        const finished = await finishVisitMessage(ctx, { message: { ...claim, meetingId: meeting.id }, outcome })
+        if (finished.status === 'sent') {
           report.sent.push(meeting.id)
         }
-        else if (outcome.status === 'skipped') {
-          report.skipped.push({ meetingId: meeting.id, reason: outcome.reason ?? 'dnc' })
+        else if (finished.status === 'skipped') {
+          report.skipped.push({ meetingId: meeting.id, reason: finished.reason ?? 'dnc' })
         }
         else {
-          report.failed.push({ meetingId: meeting.id, reason: outcome.reason ?? 'text_failed' })
+          report.failed.push({ meetingId: meeting.id, reason: finished.reason ?? 'text_failed' })
         }
       }
     }

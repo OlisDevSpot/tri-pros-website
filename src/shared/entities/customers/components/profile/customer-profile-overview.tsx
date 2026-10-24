@@ -2,6 +2,7 @@
 
 import type { useCustomerEditForm } from '@/shared/entities/customers/hooks/use-customer-edit-form'
 import type { CustomerProfileData } from '@/shared/entities/customers/types'
+import type { CustomerProfileMeetingTab } from '@/shared/entities/customers/types/profile-modal'
 
 import { CustomerTimeline } from '../timeline/customer-timeline'
 import { CustomerProfileDetails } from './customer-profile-details'
@@ -10,7 +11,7 @@ import { CustomerRecordingPlayer } from './customer-recording-player'
 interface Props {
   data: CustomerProfileData
   editForm: ReturnType<typeof useCustomerEditForm>
-  onOpenMeeting: (meetingId: string) => void
+  onOpenMeeting: (meetingId: string, tab?: CustomerProfileMeetingTab) => void
 }
 
 export function CustomerProfileOverview({ data, editForm, onOpenMeeting }: Props) {

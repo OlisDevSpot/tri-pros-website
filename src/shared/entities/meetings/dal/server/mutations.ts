@@ -4,7 +4,7 @@ import type { HomeownerConfirmation } from '@/shared/constants/enums/meetings'
 import type { DalReturn, ScopedContext } from '@/shared/dal/server/types'
 import type { Meeting } from '@/shared/db/schema'
 
-import { and, eq, isNotNull, isNull } from 'drizzle-orm'
+import { and, eq, isNull } from 'drizzle-orm'
 
 import { dalDbOperation, dalVerifySuccess } from '@/shared/dal/server/lib/helpers'
 import { ThrowableDalError } from '@/shared/dal/server/types'
@@ -111,15 +111,6 @@ export async function handOffVisit(input: { fromMeetingId: string, toMeetingId: 
       await copyMeetingConversations({ fromMeetingId: input.fromMeetingId, toMeetingId: input.toMeetingId }, tx)
     })
   })
-}
-
-/** Plain writes, not crud updates: the calendar sync calls these, and a crud update would dispatch another sync. */
-export async function recordHomeownerInviteRefusal(meetingId: string): Promise<void> {
-  await db.update(meetings).set({ homeownerInviteRefusedAt: new Date().toISOString() }).where(eq(meetings.id, meetingId))
-}
-
-export async function clearHomeownerInviteRefusal(meetingId: string): Promise<void> {
-  await db.update(meetings).set({ homeownerInviteRefusedAt: null }).where(and(eq(meetings.id, meetingId), isNotNull(meetings.homeownerInviteRefusedAt)))
 }
 
 /**

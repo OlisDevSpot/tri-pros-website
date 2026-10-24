@@ -16,7 +16,7 @@ import { meetingMessages } from '@/shared/db/schema/meeting-messages'
 import { meetingParticipants } from '@/shared/db/schema/meeting-participants'
 import { meetings } from '@/shared/db/schema/meetings'
 import { voipMessages } from '@/shared/db/schema/voip-messages'
-import { getRescheduleChain } from '@/shared/entities/meetings/dal/server/queries'
+import { getRescheduleChain } from '@/shared/entities/meetings/dal/server/reschedule-chain'
 
 export interface VisitMessageContext {
   meeting: Pick<Meeting, 'id' | 'customerId' | 'ownerId' | 'scheduledFor' | 'scheduledForSetAt' | 'meetingType' | 'meetingOutcome' | 'confirmedAt' | 'homeownerConfirmedAt' | 'homeownerConfirmedVia' | 'shareToken' | 'visitNote' | 'homeownerInvitedAt' | 'visitMessageOverridesJSON'>
@@ -159,8 +159,9 @@ export function eligibleVisitWhere(now: Date): SQL {
 }
 
 /**
- * The visit a reply is about, with the meeting conversation it arrived on: the soonest eligible visit in the next 7 days that is
- * linked to the reply's conversation and whose chain sent a visit message into that same conversation.
+ * The visit a reply is about, with the meeting conversation it arrived on. Among the eligible visits in the next 7 days that are
+ * linked to the reply's conversation and whose chain sent a visit message into it, the homeowner is answering the one texted
+ * there last; on the same instant, the sooner visit.
  */
 export async function findReplyTargetMeeting(input: { conversationId: string, now: Date }): Promise<{ context: VisitMessageContext, meetingConversationId: string } | null> {
   const linked = await db
@@ -176,14 +177,23 @@ export async function findReplyTargetMeeting(input: { conversationId: string, no
     eligibleVisitWhere(input.now),
     lt(meetings.scheduledFor, new Date(input.now.getTime() + REPLY_MATCH_WINDOW_MS).toISOString()),
   )!)
+  let target: { context: VisitMessageContext, lastSentAt: number } | null = null
+  // Candidates come soonest first, so only a strictly later text replaces the pick.
   for (const candidate of candidates) {
     const chain = await getRescheduleChain(SYSTEM_CONTEXT, { meetingId: candidate.meeting.id })
     const messages = await listChainMessages(chain.success ? chain.data : [candidate.meeting.id])
-    if (messages.some(message => message.status === 'sent' && message.conversationId === input.conversationId)) {
-      return { context: candidate, meetingConversationId: meetingConversationIdByMeeting.get(candidate.meeting.id)! }
+    const sentAt = messages
+      .filter(message => message.status === 'sent' && message.conversationId === input.conversationId)
+      .map(message => Date.parse(message.createdAt))
+    if (sentAt.length === 0) {
+      continue
+    }
+    const lastSentAt = Math.max(...sentAt)
+    if (!target || lastSentAt > target.lastSentAt) {
+      target = { context: candidate, lastSentAt }
     }
   }
-  return null
+  return target ? { context: target.context, meetingConversationId: meetingConversationIdByMeeting.get(target.context.meeting.id)! } : null
 }
 
 /** The visit message behind a Twilio SID, for status callbacks. */

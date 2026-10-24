@@ -5,6 +5,7 @@ import type { ComponentProps, ReactNode } from 'react'
 import type { MeetingOutcome } from '@/shared/constants/enums'
 import type { Meeting } from '@/shared/db/schema/meetings'
 import type { Proposal } from '@/shared/db/schema/proposals'
+import type { VisitMeter as VisitMeterData } from '@/shared/modules/meetings/conversations/types'
 import type { SowTradeScope } from '@/shared/modules/proposals/core/types'
 
 import { formatDistanceToNow } from 'date-fns'
@@ -13,13 +14,14 @@ import React, { createContext, useCallback, useMemo } from 'react'
 
 import { AddressAction } from '@/shared/components/contact-actions/ui/address-action'
 import { PhoneAction } from '@/shared/components/contact-actions/ui/phone-action'
-import { StatusDropdownCell } from '@/shared/components/data-table/ui/status-dropdown-cell'
+import { StatusDropdownCell } from '@/shared/components/data-view/table/ui/status-dropdown-cell'
 import { DateTimePicker } from '@/shared/components/date-time-picker'
 import { isClickAction } from '@/shared/components/entities/entity-actions/types'
 import { EntityActionMenu } from '@/shared/components/entities/entity-actions/ui/entity-action-menu'
 import { EntityList } from '@/shared/components/entities/entity-list/ui/entity-list'
 import { HybridPopoverTooltip } from '@/shared/components/hybridPopoverTooltip'
 import { Badge } from '@/shared/components/ui/badge'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip'
 import { selectableMeetingOutcomes } from '@/shared/constants/enums'
 import { useAbility } from '@/shared/domains/permissions/client'
 import { MeetingOutcomeBadge } from '@/shared/entities/meetings/components/meeting-outcome-badge'
@@ -33,6 +35,9 @@ import { UserOverviewCard } from '@/shared/entities/users/components/overview-ca
 import { formatBusinessTime } from '@/shared/lib/business-time'
 import { formatMeetingShortStamp } from '@/shared/lib/formatters'
 import { cn } from '@/shared/lib/utils'
+import { VisitMeter } from '@/shared/modules/meetings/conversations/components/visit-meter'
+import { openVisitSheet } from '@/shared/modules/meetings/conversations/lib/open-visit-sheet'
+import { meterAriaLabel } from '@/shared/modules/meetings/conversations/lib/visit-meter-copy'
 import { useMeetingActionsHost } from '@/shared/modules/meetings/core/components/meeting-actions-host'
 import { ProposalOverviewCard } from '@/shared/modules/proposals/core/components/overview-card'
 
@@ -63,6 +68,8 @@ export type MeetingOverviewCardData
       customerState?: string | null
       customerZip?: string | null
       proposals?: MeetingOverviewCardProposal[]
+      /** Null or absent where no meter applies (project meetings, decided or past visits, viewers without visit messages, lists that do not load it). */
+      visitMeter?: VisitMeterData | null
     }
 
 export type MeetingFieldConfig
@@ -576,6 +583,40 @@ function ContextMenuWrapper({ children }: { children: ReactNode }) {
   return <>{children}</>
 }
 
+// Its click opens the visit sheet and never the card's own View.
+function VisitMeterPart({ variant = 'line', className }: { variant?: 'line' | 'strips', className?: string }) {
+  const { meeting } = useMeetingOverviewCard()
+  const ability = useAbility()
+  if (!meeting.visitMeter || !ability.can('read', 'VisitMessages')) {
+    return null
+  }
+  const label = meterAriaLabel(meeting.visitMeter)
+  const button = (
+    <button
+      type="button"
+      aria-label={`Visit messages. ${label}`}
+      className={cn('flex w-full min-w-0 cursor-pointer items-center rounded-sm text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50', className)}
+      // dnd-kit's keyboard sensor on the card root starts a drag on Space and Enter; the button's own activation still runs.
+      onKeyDown={event => event.stopPropagation()}
+      onClick={(event) => {
+        event.stopPropagation()
+        openVisitSheet(meeting.id)
+      }}
+    >
+      <VisitMeter meter={meeting.visitMeter} variant={variant} className="w-full" />
+    </button>
+  )
+  if (variant === 'line') {
+    return button
+  }
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{button}</TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  )
+}
+
 // ── Compound export ────────────────────────────────────────────────────────────
 
 export const MeetingOverviewCard = Object.assign(MeetingOverviewCardRoot, {
@@ -590,5 +631,6 @@ export const MeetingOverviewCard = Object.assign(MeetingOverviewCardRoot, {
   Trades,
   Proposals,
   Actions,
+  VisitMeter: VisitMeterPart,
   ContextMenu: ContextMenuWrapper,
 })

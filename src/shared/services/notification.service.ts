@@ -4,10 +4,11 @@ import { NEW_LEAD_NOTIFICATION_EMAILS } from '@/shared/constants/company/new-lea
 import { SYSTEM_OWNER_EMAIL } from '@/shared/constants/system-users'
 import { systemContext } from '@/shared/dal/server/lib/contexts'
 import { dalVerifySuccess } from '@/shared/dal/server/lib/helpers'
+import { rolesWithAbility } from '@/shared/domains/permissions/lib/roles-with-ability'
 import { customerCrud } from '@/shared/entities/customers/dal/server/crud'
 import { getParticipantsForMeeting } from '@/shared/entities/meetings/dal/server/participants'
 import { getByIdWithJoins } from '@/shared/entities/meetings/dal/server/queries'
-import { getUserIdsByEmails } from '@/shared/entities/users/dal/server/queries'
+import { getUserIdsByEmails, listUsersByRoles } from '@/shared/entities/users/dal/server/queries'
 import { getSystemOwnerId } from '@/shared/entities/users/dal/server/system'
 import { formatBusinessDayTime } from '@/shared/lib/business-time'
 import { emailService } from '@/shared/services/email.service'
@@ -21,10 +22,19 @@ function buildCustomerLabel(customer: { name: string | null, address: string | n
   return customer.address ? `${name}, ${customer.address}` : name
 }
 
-// Every visit-message alert goes to the meeting's participants and the office account.
-async function visitRecipientIds(meetingId: string | null): Promise<string[]> {
+const DISPATCH_ROLES = rolesWithAbility('read', 'VisitMessages')
+
+// Agents see none of the pre-visit texting, so replies to it are dispatch's, and an opt-out is a compliance matter dispatch owns whichever line the STOP came in on; both go, with failures, to the office account and the roles that read visit messages.
+export async function dispatchRecipientIds(): Promise<string[]> {
   const systemOwnerId = await getSystemOwnerId()
-  const participants = meetingId ? (await getParticipantsForMeeting(meetingId)).map(p => p.userId) : []
+  const dispatch = dalVerifySuccess(await listUsersByRoles(DISPATCH_ROLES))
+  return [...new Set([systemOwnerId, ...dispatch.map(u => u.id)])]
+}
+
+// A confirmed visit is the one thing about the pre-visit texting its people hear about.
+async function visitRecipientIds(meetingId: string): Promise<string[]> {
+  const systemOwnerId = await getSystemOwnerId()
+  const participants = (await getParticipantsForMeeting(meetingId)).map(p => p.userId)
   return [...new Set([...participants, systemOwnerId])]
 }
 
@@ -239,7 +249,7 @@ function createNotificationService() {
 
     /** A visit summary text did not arrive (a landline, a carrier failure): a person has to call. */
     notifyVisitTextFailed: async (params: { meetingId: string, customerName: string, scheduledFor: string }) => {
-      const result = await webPushClient.sendToUsers(await visitRecipientIds(params.meetingId), {
+      const result = await webPushClient.sendToUsers(await dispatchRecipientIds(), {
         title: `Text failed | ${params.customerName}`,
         body: `Text to ${params.customerName} failed, call them about ${formatBusinessDayTime(params.scheduledFor)}.`,
         navigate: ROOTS.dashboard.scheduleWithMeetingHighlight(params.meetingId, params.scheduledFor),
@@ -250,9 +260,21 @@ function createNotificationService() {
       }
     },
 
+    notifyHomeownerConfirmed: async (params: { meetingId: string, customerName: string, scheduledFor: string }) => {
+      const result = await webPushClient.sendToUsers(await visitRecipientIds(params.meetingId), {
+        title: `Confirmed | ${params.customerName}`,
+        body: `${params.customerName} confirmed ${formatBusinessDayTime(params.scheduledFor)}.`,
+        navigate: ROOTS.dashboard.scheduleWithMeetingHighlight(params.meetingId, params.scheduledFor),
+        urgency: 'normal',
+      })
+      if (result.failed > 0 || result.errors.length > 0) {
+        console.warn(`[notificationService] notifyHomeownerConfirmed partial failure:`, result)
+      }
+    },
+
     /** A homeowner wrote something only a person can answer. Staff answer by calling. */
     notifyHomeownerReply: async (params: { meetingId: string | null, scheduledFor: string | null, customerName: string, body: string, hasPhoto: boolean }) => {
-      const result = await webPushClient.sendToUsers(await visitRecipientIds(params.meetingId), {
+      const result = await webPushClient.sendToUsers(await dispatchRecipientIds(), {
         title: `Reply | ${params.customerName}`,
         body: params.body.trim() || !params.hasPhoto ? `${params.customerName} replied: ${pushExcerpt(params.body)}` : `${params.customerName} sent a photo`,
         navigate: params.meetingId ? ROOTS.dashboard.scheduleWithMeetingHighlight(params.meetingId, params.scheduledFor) : ROOTS.dashboard.customers.root(),
@@ -265,7 +287,7 @@ function createNotificationService() {
 
     notifyHomeownerOptedOut: async (params: { meetingId: string | null, scheduledFor: string | null, customerName: string, body: string }) => {
       const about = params.scheduledFor ? ` Call them about ${formatBusinessDayTime(params.scheduledFor)}.` : ''
-      const result = await webPushClient.sendToUsers(await visitRecipientIds(params.meetingId), {
+      const result = await webPushClient.sendToUsers(await dispatchRecipientIds(), {
         title: `Opted out | ${params.customerName}`,
         body: `${params.customerName} texted '${pushExcerpt(params.body)}' and is opted out of texts.${about}`,
         navigate: params.meetingId ? ROOTS.dashboard.scheduleWithMeetingHighlight(params.meetingId, params.scheduledFor) : ROOTS.dashboard.customers.root(),

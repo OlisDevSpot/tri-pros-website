@@ -1,6 +1,7 @@
 import type { DalReturn, ScopedContext } from '@/shared/dal/server/types'
 import type { MeetingMessage } from '@/shared/db/schema/meeting-messages'
 import type { PausableVisitMessageKind, VisitInviteResult, VisitMessageTemplateKey } from '@/shared/modules/meetings/conversations/constants/kinds'
+import type { VisitTextOutcome } from '@/shared/modules/meetings/conversations/lib/deliver-visit-text'
 import type { VisitMessageRunReport } from '@/shared/modules/meetings/conversations/lib/run-automatic-kind'
 import type { VisitMessageStep, VisitSheetData } from '@/shared/modules/meetings/conversations/types'
 import type { MessagingInboundWebhookPayload } from '@/shared/services/providers/twilio/schemas/messaging'
@@ -14,7 +15,8 @@ import { meetingCrud } from '@/shared/entities/meetings/dal/server/crud'
 import { listUserNames } from '@/shared/entities/users/dal/server/queries'
 import { formatPhone } from '@/shared/lib/phone'
 import { meetingBusinessService } from '@/shared/modules/meetings/business/service'
-import { VISIT_MESSAGES_INELIGIBLE_REASON } from '@/shared/modules/meetings/conversations/constants/eligibility'
+import { SUMMARY_IN_FLIGHT_REASON, VISIT_MESSAGES_INELIGIBLE_REASON } from '@/shared/modules/meetings/conversations/constants/eligibility'
+import { VISIT_MESSAGE_PENDING_STALE_MS } from '@/shared/modules/meetings/conversations/constants/schedule'
 import { VISIT_MESSAGE_LABELS } from '@/shared/modules/meetings/conversations/constants/visit-step-copy'
 import { meetingMessageCrud } from '@/shared/modules/meetings/conversations/dal/server/crud'
 import { listRecipientConversations } from '@/shared/modules/meetings/conversations/dal/server/meeting-conversations'
@@ -25,8 +27,10 @@ import { loadVisitPlan } from '@/shared/modules/meetings/conversations/dal/serve
 import { comingUpFrom } from '@/shared/modules/meetings/conversations/lib/coming-up-from'
 import { deliverVisitText } from '@/shared/modules/meetings/conversations/lib/deliver-visit-text'
 import { displayFirstName } from '@/shared/modules/meetings/conversations/lib/display-first-name'
+import { finishVisitMessage } from '@/shared/modules/meetings/conversations/lib/finish-visit-message'
 import { isVisitMessageEligible } from '@/shared/modules/meetings/conversations/lib/is-visit-message-eligible'
 import { matchReplyKeyword } from '@/shared/modules/meetings/conversations/lib/match-reply-keyword'
+import { recordVisitTextFailure } from '@/shared/modules/meetings/conversations/lib/record-visit-text-failure'
 import { replyMatchesFrom } from '@/shared/modules/meetings/conversations/lib/reply-matches-from'
 import { resolveVisitRecipients } from '@/shared/modules/meetings/conversations/lib/resolve-visit-recipients'
 import { runAutomaticKind } from '@/shared/modules/meetings/conversations/lib/run-automatic-kind'
@@ -83,17 +87,7 @@ export const meetingConversationService = {
       if (!message) {
         return { meetingMessageId: null }
       }
-      dalVerifySuccess(await meetingMessageCrud.update(ctx, { id: message.id, data: { status: 'failed', reason: null } }))
-      if (message.kind === 'visit_summary') {
-        const context = await getVisitMessageContext(message.meetingId)
-        if (context) {
-          await notificationService.notifyVisitTextFailed({
-            meetingId: message.meetingId,
-            customerName: context.customer?.name ?? 'the homeowner',
-            scheduledFor: context.meeting.scheduledFor,
-          })
-        }
-      }
+      await recordVisitTextFailure(message)
       return { meetingMessageId: message.id }
     })
   },
@@ -102,28 +96,36 @@ export const meetingConversationService = {
    * The meeting welcome text. The setter sends it during the booking call, and staff resend it after a time change.
    * It also invites the homeowner to the visit's calendar event, whatever the text's outcome: the calendar sync sends
    * Google's invite. The invite is stored before the text goes: a failure while storing it leaves no text sent, so a
-   * retry texts once.
+   * retry texts once. It refuses before the invite, texting nothing, when the homeowner has no number, the visit has no
+   * main-line conversation, or a welcome text is still going out.
    */
   async sendSummary(
     ctx: ScopedContext,
     input: { meetingId: string },
   ): Promise<DalReturn<{ sms: MeetingMessage, invite: VisitInviteResult }>> {
     return dalDbOperation(async () => {
-      // The scoped read is the visibility check; the unscoped context read is for the send.
-      const meeting = dalVerifySuccess(await meetingCrud.getById(ctx, { id: input.meetingId }))
-      if (!meeting) {
-        throw new ThrowableDalError({ type: 'not-found' })
-      }
-      if (!isVisitMessageEligible(meeting, new Date())) {
-        throw new ThrowableDalError({ type: 'precondition-failed', reason: VISIT_MESSAGES_INELIGIBLE_REASON })
-      }
+      const { meeting, context, plan } = await visitFor(ctx, input.meetingId)
       const mainLine = dalVerifySuccess(await voipDidsService.getMainLineDid())
       if (!mainLine) {
         throw new ThrowableDalError({ type: 'precondition-failed', reason: 'No main line is configured.' })
       }
-      const context = await getVisitMessageContext(meeting.id)
-      if (!context) {
-        throw new ThrowableDalError({ type: 'not-found' })
+      if (resolveVisitRecipients(context).length === 0) {
+        throw new ThrowableDalError({ type: 'precondition-failed', reason: 'This homeowner has no phone number to text.' })
+      }
+      const [conversation] = await listRecipientConversations(context, mainLine.id)
+      // The main line moved after this visit was booked; a person relinks it by hand.
+      if (!conversation) {
+        throw new ThrowableDalError({ type: 'precondition-failed', reason: 'This visit has no main-line conversation.' })
+      }
+      // Read the rows, not the step: after a sent summary the step shows `sent` while a resend is still going out.
+      const inFlight = plan.messages.filter(message => message.meetingConversationId === conversation.meetingConversationId
+        && message.kind === 'visit_summary' && message.status === 'pending' && Date.parse(message.forScheduledFor) === Date.parse(meeting.scheduledFor))
+      if (inFlight.some(message => Date.now() - Date.parse(message.createdAt) <= VISIT_MESSAGE_PENDING_STALE_MS)) {
+        throw new ThrowableDalError({ type: 'precondition-failed', reason: SUMMARY_IN_FLIGHT_REASON })
+      }
+      // A send that died left its row pending; the plan already shows it failed, and the in-flight index needs it closed.
+      for (const stale of inFlight) {
+        dalVerifySuccess(await meetingMessageCrud.update(ctx, { id: stale.id, data: { status: 'failed', reason: 'send_interrupted' } }))
       }
 
       let invite: VisitInviteResult
@@ -138,30 +140,39 @@ export const meetingConversationService = {
         invite = 'invited'
       }
 
-      if (resolveVisitRecipients(context).length === 0) {
-        throw new ThrowableDalError({ type: 'precondition-failed', reason: 'This homeowner has no phone number to text.' })
-      }
-      const [conversation] = await listRecipientConversations(context, mainLine.id)
-      // The main line moved after this visit was booked; a person relinks it by hand.
-      if (!conversation) {
-        throw new ThrowableDalError({ type: 'precondition-failed', reason: 'This visit has no main-line conversation.' })
-      }
-      const text = await deliverVisitText(ctx, {
-        context,
-        conversationId: conversation.conversationId,
-        templateKey: 'visit_summary',
-        bodies: await getTemplateBodies(),
-        mediaUrl: [publicUrl('/api/company/vcard')],
-        agentUserId: ctx.actor.userId,
-      })
-      const sms = dalVerifySuccess(await meetingMessageCrud.create(ctx, {
+      const created = await meetingMessageCrud.create(ctx, {
         meetingConversationId: conversation.meetingConversationId,
         kind: 'visit_summary',
         forScheduledFor: meeting.scheduledFor,
-        status: text.status,
-        reason: text.reason,
-        voipMessageId: text.voipMessageId,
-      }))
+        status: 'pending',
+      })
+      // Lost the race to a press that read the rows at the same moment; its text is the one that goes.
+      if (!created.success && created.error.type === 'db-error' && isUniqueViolation(created.error.cause)) {
+        throw new ThrowableDalError({ type: 'precondition-failed', reason: SUMMARY_IN_FLIGHT_REASON })
+      }
+      const pending = dalVerifySuccess(created)
+      let text: VisitTextOutcome
+      try {
+        text = await deliverVisitText(ctx, {
+          context,
+          conversationId: conversation.conversationId,
+          templateKey: 'visit_summary',
+          bodies: await getTemplateBodies(),
+          mediaUrl: [publicUrl('/api/company/vcard')],
+          agentUserId: ctx.actor.userId,
+        })
+      }
+      catch (error) {
+        // The send's own error is the one the caller needs, not a failure to record it.
+        try {
+          dalVerifySuccess(await meetingMessageCrud.update(ctx, { id: pending.id, data: { status: 'failed', reason: 'send_error' } }))
+        }
+        catch (recordError) {
+          console.error('[sendSummary] could not mark the visit message failed', { meetingId: meeting.id, recordError })
+        }
+        throw error
+      }
+      const sms = await finishVisitMessage(ctx, { message: { ...pending, meetingId: meeting.id }, outcome: text })
 
       return { sms, invite }
     })
@@ -245,8 +256,8 @@ export const meetingConversationService = {
         comingUp: comingUpFrom({ meetingId: meeting.id, steps: plan.steps, bodies: plan.bodies, overrides: plan.overrides, vars: plan.vars }),
         invite: { invitedAt: meeting.homeownerInvitedAt, refusedAt: meeting.homeownerInviteRefusedAt },
         vars: plan.vars,
-        // A different number is a different conversation, so a failure recorded on another conversation means the phone changed.
-        phoneChangedSinceFailure: failedSummary === undefined || failedSummary.conversationId !== recipient?.conversationId,
+        // Only a text the carrier refused locks "Send again" until the phone changes. A failure with no text (the send threw, or was interrupted) says nothing about the number, and a different conversation means the phone changed.
+        phoneChangedSinceFailure: failedSummary === undefined || failedSummary.voipMessageId == null || failedSummary.conversationId !== recipient?.conversationId,
         texting: textingStatus({
           hasPhone: resolveVisitRecipients(context).length > 0,
           hasConversation: recipient != null,
@@ -256,6 +267,8 @@ export const meetingConversationService = {
         conversations: conversations.map(({ lastMessageAt: _lastMessageAt, ...row }) => row),
         replyMatches: replyMatchesFrom({
           meetingId: meeting.id,
+          scheduledFor: meeting.scheduledFor,
+          scheduledForSetAt: meeting.scheduledForSetAt,
           inbound: conversationTexts.flat().flatMap(text => text.direction === 'inbound' ? [{ id: text.id, conversationId: text.conversationId, body: text.body, createdAt: text.createdAt }] : []),
           rows: plan.messages,
         }),
@@ -397,6 +410,8 @@ export const meetingConversationService = {
       if (reply && confirms) {
         const confirmation = dalVerifySuccess(await meetingBusinessService.confirmByHomeowner(ctx, { meetingId: reply.context.meeting.id, via: 'sms_reply' }))
         if (!confirmation.confirmed) {
+          // Nothing changed, so a person has to read what the homeowner wrote.
+          await notificationService.notifyHomeownerReply({ meetingId, scheduledFor, customerName, body: input.body, hasPhoto: input.mediaCount > 0 })
           return { action: 'already_confirmed', meetingId }
         }
         const outcome = await deliverVisitText(ctx, { context: reply.context, conversationId: recorded.conversationId, templateKey: 'confirmation_reply', bodies: await getTemplateBodies() })

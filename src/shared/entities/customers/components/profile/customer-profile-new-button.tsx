@@ -17,7 +17,7 @@ export function CustomerProfileNewButton({ className, onToggle, open }: Props) {
       aria-controls={PROFILE_NEW_SHEET_ID}
       aria-expanded={open}
       className={cn(
-        'relative z-10 flex h-14 min-w-0 flex-col items-center justify-end gap-1 rounded-xl text-xs font-semibold text-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+        'relative z-10 flex h-14 min-w-0 flex-col items-center justify-end gap-1 rounded-xl text-xs font-medium tracking-tight text-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
         className,
       )}
       onClick={onToggle}

@@ -4,6 +4,7 @@ import type { VisitMessageStep } from '@/shared/modules/meetings/conversations/t
 
 import assert from 'node:assert/strict'
 
+import { isUniqueViolation } from '@/shared/db/lib/pg-errors'
 import { VISIT_MESSAGE_TEMPLATE_DEFAULTS } from '@/shared/modules/meetings/conversations/constants/templates'
 import { comingUpFrom } from '@/shared/modules/meetings/conversations/lib/coming-up-from'
 import { pickRecipientConversations } from '@/shared/modules/meetings/conversations/lib/pick-recipient-conversations'
@@ -101,15 +102,28 @@ const inbound = [
   { id: 'v-late-yes', conversationId: 'c1', body: 'YES', createdAt: T(5) },
   { id: 'v-other-conversation-yes', conversationId: 'c2', body: 'yes', createdAt: T(2) },
 ]
-const confirmationReply = (conversationId: string, minute: number, meetingId = 'm1') => ({ meetingId, conversationId, kind: 'confirmation_reply' as const, createdAt: T(minute) })
-assert.deepEqual(replyMatchesFrom({ meetingId: 'm1', inbound, rows: [confirmationReply('c1', 4)] }), {
+const visitTime = '2026-10-12T18:00:00.000Z'
+const confirmationReply = (conversationId: string, minute: number, meetingId = 'm1', forScheduledFor = '2026-10-12T18:00:00+00:00') => ({ meetingId, conversationId, kind: 'confirmation_reply' as const, forScheduledFor, createdAt: T(minute) })
+assert.deepEqual(replyMatchesFrom({ meetingId: 'm1', scheduledFor: visitTime, scheduledForSetAt: T(0), inbound, rows: [confirmationReply('c1', 4)] }), {
   'v-early-yes': 'unmatched',
   'v-confirming-yes': 'matched',
   'v-late-yes': 'unmatched',
   'v-other-conversation-yes': 'unmatched',
 })
-assert.equal(replyMatchesFrom({ meetingId: 'm1', inbound, rows: [] })['v-confirming-yes'], 'unmatched')
-assert.equal(replyMatchesFrom({ meetingId: 'm2', inbound, rows: [confirmationReply('c1', 4)] })['v-confirming-yes'], 'unmatched')
-assert.deepEqual(replyMatchesFrom({ meetingId: 'm1', inbound: [], rows: [confirmationReply('c1', 4)] }), {})
+assert.equal(replyMatchesFrom({ meetingId: 'm1', scheduledFor: visitTime, scheduledForSetAt: T(0), inbound, rows: [] })['v-confirming-yes'], 'unmatched')
+assert.equal(replyMatchesFrom({ meetingId: 'm2', scheduledFor: visitTime, scheduledForSetAt: T(0), inbound, rows: [confirmationReply('c1', 4)] })['v-confirming-yes'], 'unmatched')
+assert.deepEqual(replyMatchesFrom({ meetingId: 'm1', scheduledFor: visitTime, scheduledForSetAt: T(0), inbound: [], rows: [confirmationReply('c1', 4)] }), {})
+// The visit's time was edited in place after the YES: that YES confirmed the old time, not this one.
+assert.equal(replyMatchesFrom({ meetingId: 'm1', scheduledFor: visitTime, scheduledForSetAt: T(0), inbound, rows: [confirmationReply('c1', 4, 'm1', '2026-10-12T17:00:00+00:00')] })['v-confirming-yes'], 'unmatched')
+// The visit moved away and back: its reply for this time is from before the last move, so it confirmed an earlier booking.
+assert.equal(replyMatchesFrom({ meetingId: 'm1', scheduledFor: visitTime, scheduledForSetAt: T(10), inbound, rows: [confirmationReply('c1', 4)] })['v-confirming-yes'], 'unmatched')
+
+// drizzle wraps the driver error, so the SQLSTATE can sit on .cause
+assert.equal(isUniqueViolation({ code: '23505' }), true)
+assert.equal(isUniqueViolation({ cause: { code: '23505' } }), true)
+assert.equal(isUniqueViolation({ code: '23503' }), false)
+assert.equal(isUniqueViolation({ cause: { code: '23503' } }), false)
+assert.equal(isUniqueViolation(null), false)
+assert.equal(isUniqueViolation('23505'), false)
 
 console.log('✅ visit gate shapers verified')

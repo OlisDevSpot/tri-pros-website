@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react'
 import type { CustomerProfileTab, NewSheetChoice } from '@/shared/entities/customers/types/profile-modal'
-import { ActivityIcon, CalendarIcon, FileTextIcon, FolderIcon, StickyNoteIcon } from 'lucide-react'
+import { ActivityIcon, CalendarIcon, FileTextIcon, FolderIcon, MessagesSquareIcon, StickyNoteIcon } from 'lucide-react'
 import { BREAKPOINTS } from '@/shared/constants/css-breakpoints'
 
 // The rail needs 380px beside a usable pane; below md the profile is the phone arrangement.
@@ -14,12 +14,21 @@ export const PROFILE_TAB_LABELS: Record<CustomerProfileTab, string> = {
   overview: 'Overview',
   meetings: 'Meetings',
   projects: 'Projects',
+  conversation: 'Conversation',
 }
 
 export const PROFILE_TAB_ICONS: Record<CustomerProfileTab, LucideIcon> = {
   overview: ActivityIcon,
   meetings: CalendarIcon,
   projects: FolderIcon,
+  conversation: MessagesSquareIcon,
+}
+
+/** Literal class strings, one per column count, so Tailwind detects them; a template string would be purged. */
+export const PROFILE_TAB_BAR_COLUMNS: Record<3 | 4 | 5, string> = {
+  3: 'grid-cols-3',
+  4: 'grid-cols-4',
+  5: 'grid-cols-5',
 }
 
 export const NEW_SHEET_ITEMS: { id: NewSheetChoice, label: string, description?: string, icon: LucideIcon }[] = [
