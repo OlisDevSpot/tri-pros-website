@@ -2,7 +2,7 @@ import type { ReadingId } from '@/features/trade-scenes/constants/home-anchors'
 import type { HOME_FADES } from '@/features/trade-scenes/constants/home-fades'
 import type { HomePaintKey } from '@/features/trade-scenes/constants/home-thermal-zones'
 import type { LookDevView, MaterialTreatment } from '@/features/trade-scenes/constants/look-dev-options'
-import type { PANEL_TABS, SUB_TABS } from '@/features/trade-scenes/constants/panel-tabs'
+import type { BUILD_TABS, PANEL_TABS, SUB_TABS } from '@/features/trade-scenes/constants/panel-tabs'
 import type { HOME_VIEWS } from '@/features/trade-scenes/constants/scene-controls'
 import type { DOCK_FOLDS } from '@/features/trade-scenes/constants/scene-dock'
 import type { RibbonStyle } from '@/shared/components/scene/constants/ribbon-styles'
@@ -427,7 +427,7 @@ export interface ChoiceFieldProps<T extends string> {
 export type PanelSubTab = typeof SUB_TABS[keyof typeof SUB_TABS][number]
 
 export interface PanelTabsState {
-  lastTab: Record<TradeSceneInputs['view'], PanelTab>
+  lastTab: { existing: typeof BUILD_TABS.existing[number], proposed: typeof BUILD_TABS.proposed[number] }
   lastSubTab: { living: typeof SUB_TABS.living[number], home: typeof SUB_TABS.home[number] }
 }
 

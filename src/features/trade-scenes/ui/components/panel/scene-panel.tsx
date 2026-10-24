@@ -12,6 +12,7 @@ import { SCENE_SHORTCUT_KEYS } from '@/features/trade-scenes/constants/scene-sho
 import { usePanelTabs } from '@/features/trade-scenes/contexts/panel-tabs-context'
 import { useSceneVisibleArea } from '@/features/trade-scenes/contexts/scene-visible-area-context'
 import { usePanelCollapsed } from '@/features/trade-scenes/hooks/use-panel-collapsed'
+import { hasSubTabs, isSubTabOf } from '@/features/trade-scenes/lib/sub-tabs-of'
 import { Keycap } from '@/features/trade-scenes/ui/components/keycap'
 import { AssemblyScreen } from '@/features/trade-scenes/ui/components/panel/assembly-screen'
 import { HomeTab } from '@/features/trade-scenes/ui/components/panel/home-tab'
@@ -53,16 +54,16 @@ export function ScenePanel() {
     return <AssemblyScreen zoom={zoom} headerAction={foldButton} />
   }
 
-  const body = subTab === 'household' || subTab === 'repairs'
+  const body = isSubTabOf('living', subTab)
     ? <LivingTab subTab={subTab} />
-    : subTab === 'structure' || subTab === 'materials'
+    : isSubTabOf('home', subTab)
       ? <HomeTab subTab={subTab} />
       : tab === 'upgrades' ? <ScopesAndAddons /> : <SavingsTab />
 
   return (
     <div role="tabpanel" id={ids.panel} aria-labelledby={ids.tab(tab)} className={cn('flex min-h-0 flex-1 flex-col', bottom ? 'gap-3' : 'gap-3.5')}>
       <PanelHeader compact action={foldButton} />
-      {tab === 'living' || tab === 'home'
+      {hasSubTabs(tab)
         ? <PanelSubTabs tab={tab}>{body}</PanelSubTabs>
         : <div className={PANEL_SCROLL_CLASS}>{body}</div>}
     </div>

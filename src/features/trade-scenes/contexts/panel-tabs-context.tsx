@@ -8,6 +8,7 @@ import { createContext, use, useId, useMemo, useState } from 'react'
 import { OPENING_PANEL_TABS } from '@/features/trade-scenes/constants/panel-tabs'
 import { usePanelCollapsed } from '@/features/trade-scenes/hooks/use-panel-collapsed'
 import { pressPanelTab, pressSubTab } from '@/features/trade-scenes/lib/panel-tab-press'
+import { hasSubTabs } from '@/features/trade-scenes/lib/sub-tabs-of'
 import { useSceneInputs, useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inputs-context'
 
 interface PanelTabsValue {
@@ -38,7 +39,7 @@ export function PanelTabsProvider({ children }: PanelTabsProviderProps) {
     const tab = tabs.lastTab[view]
     return {
       tab,
-      subTab: tab === 'living' || tab === 'home' ? tabs.lastSubTab[tab] : null,
+      subTab: hasSubTabs(tab) ? tabs.lastSubTab[tab] : null,
       pressTab: (next) => {
         const state = store.getState()
         const press = pressPanelTab(tabs, { view: state.view, zoomed: state.zoom !== null, collapsed }, next)
