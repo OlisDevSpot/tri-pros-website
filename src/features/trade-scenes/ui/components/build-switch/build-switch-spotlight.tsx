@@ -24,7 +24,8 @@ export function BuildSwitchSpotlight({ view, from, to, barWidth }: BuildSwitchSp
   const clipPath = useMotionTemplate`inset(0px ${right}px 0px ${left}px round 999px)`
   return (
     <span aria-hidden className="absolute inset-x-0 inset-y-1.25">
-      <BuildSwitchPill clipPath={clipPath} edgeClassName="bg-control-border" fillClassName="bg-muted" />
+      {/* Today is a track sunk into the bar, so its tabs read as one group and the open tab lifts out of it. */}
+      <BuildSwitchPill clipPath={clipPath} edgeClassName="bg-control-border" fillClassName="bg-tab-track" />
       <motion.span className="absolute inset-0" style={{ opacity: proposed }}>
         {/* The accent edge is a wash over the fill, as an inset ring is. */}
         <BuildSwitchPill

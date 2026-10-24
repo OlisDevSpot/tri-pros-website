@@ -9,6 +9,7 @@ import { SCOPE_INSTALLS } from '@/shared/modules/construction/core/constants/sco
 import { SCOPES_BY_EXISTING_ROOF } from '@/shared/modules/construction/core/constants/scopes-by-existing-roof'
 import { redeckAllowed } from '@/shared/modules/construction/core/lib/redeck-allowed'
 import { resolveAssembly } from '@/shared/modules/construction/core/lib/resolve-assembly'
+import { roofFormOf } from '@/shared/modules/construction/core/lib/roof-form-of'
 
 export interface PartOffer {
   partId: string
@@ -16,7 +17,7 @@ export interface PartOffer {
   dependsOnRoof: boolean
 }
 
-export type OfferBlockedReason = 'roof-not-set' | 'nothing-on-roof' | 'needs-tear-off' | 'base-included'
+export type OfferBlockedReason = 'roof-not-set' | 'nothing-on-roof' | 'needs-tear-off' | 'base-included' | 'needs-an-attic'
 
 interface OfferContext {
   roofType: RoofType | null
@@ -69,9 +70,21 @@ function includedBase(partId: string, ctx: Pick<OfferContext, 'picks' | 'existin
   return picksBases(ctx.assemblyId, ctx.picks).find(base => base.part === partId && existingMaterial != null && base.replaces.includes(existingMaterial))
 }
 
+// A scope whose material cannot be built on the home's form (a radiant barrier under a flat roof) is never offered. An
+// unset roof draws as shingles, so nothing is held back until the roof is set.
+function buildsOn(assemblyId: AssemblyId, scopeId: ScopeId, roofType: RoofType | null): boolean {
+  const form = roofType === null ? null : roofFormOf(roofType)
+  const parts = ASSEMBLIES[assemblyId].parts
+  return form === null || (SCOPE_INSTALLS[scopeId]?.installs ?? []).every(({ part, material }) => {
+    const forms = parts.find(candidate => candidate.id === part)?.materials[material]?.forms
+    return forms === undefined || forms.includes(form)
+  })
+}
+
 export function offeredScopes(offer: PartOffer, ctx: OfferContext): { scopeIds: ScopeId[], blocked: OfferBlockedReason | null } {
   if (!offer.dependsOnRoof) {
-    return { scopeIds: offer.scopeIds, blocked: null }
+    const buildable = offer.scopeIds.filter(id => buildsOn(ctx.assemblyId, id, ctx.roofType))
+    return buildable.length === 0 ? { scopeIds: [], blocked: 'needs-an-attic' } : { scopeIds: buildable, blocked: null }
   }
   if (ctx.roofType === null) {
     return { scopeIds: [], blocked: 'roof-not-set' }
@@ -96,7 +109,7 @@ export function baseIncludedLabel(assemblyId: AssemblyId, picks: readonly string
 }
 
 export function keepOffered(picks: readonly string[], ctx: Omit<OfferContext, 'picks'>): string[] {
-  const offers = partOffers(ctx.assemblyId).filter(offer => offer.dependsOnRoof)
+  const offers = partOffers(ctx.assemblyId)
   let kept = [...picks]
   for (;;) {
     const next = kept.filter((pick) => {

@@ -3,7 +3,7 @@ import type { InsulationLevel, RoofType } from '@/shared/modules/construction/co
 
 import { roofTypes } from '@/shared/modules/construction/core/constants/enums'
 
-export const BATTS_BY_LEVEL = { low: 'batts-r11', medium: 'batts-r19', high: 'batts-r30' } as const satisfies Record<InsulationLevel, string>
+export const BATTS_BY_LEVEL = { none: null, low: 'batts-r11', medium: 'batts-r19', high: 'batts-r30' } as const satisfies Record<InsulationLevel, string | null>
 
 export const COVERING_BY_ROOF = { shingle: 'shingle', tile: 'tile', flat: 'membrane', metal: 'shingle', woodshake: 'wood-shake' } as const satisfies Record<RoofType, string>
 

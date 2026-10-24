@@ -7,6 +7,9 @@ const SOLID_DECK = {
   copy: { label: 'New solid decking, needed for the new roof', detail: 'Shingles and tile cannot be fastened to spaced boards, so solid decking goes down first.' },
 } as const
 
+// Worked from inside the attic. A flat roof's joists are closed between ceiling and deck, with no attic to crawl through.
+const NEEDS_AN_ATTIC = ['pitched'] as const
+
 export const ROOF_ATTIC = {
   id: 'roof-attic',
   trades: ['roof-and-gutters', 'attic-and-basement'],
@@ -18,7 +21,7 @@ export const ROOF_ATTIC = {
       drywall: { copy: { label: 'Ceiling', detail: 'Ceiling joists and drywall. The line between the attic and the living room.' }, thermal: { rValue: 0.5 } },
     } },
     { id: 'air-sealing', group: 'attic', role: 'seal', absentCopy: { label: 'Open gaps', detail: 'Light fixtures, pipes and wiring leave holes that let attic air pour into the house.' }, materials: {
-      sealed: { copy: { label: 'Air sealing', detail: 'Every gap into the living space foamed or caulked shut before insulation goes down.' } },
+      sealed: { copy: { label: 'Air sealing', detail: 'Every gap into the living space foamed or caulked shut before insulation goes down.' }, forms: NEEDS_AN_ATTIC },
     } },
     { id: 'attic-insulation', group: 'attic', role: 'insulate', absentCopy: { label: 'No insulation', detail: 'Nothing between the summer attic and the ceiling.' }, materials: {
       'batts-r11': { copy: { label: 'R-11 insulation', detail: 'Thin and settled. The summer sun comes straight through the ceiling.' }, thermal: { rValue: 11 } },
@@ -31,7 +34,7 @@ export const ROOF_ATTIC = {
     } },
     { id: 'radiant-barrier', group: 'roof', role: 'reflect', absentCopy: { label: 'No radiant barrier', detail: 'The deck radiates the sun\'s heat straight down into the attic.' }, materials: {
       // The winter reflectance is a working number, sourced before release.
-      foil: { copy: { label: 'Radiant barrier', detail: 'A reflective layer under the deck that turns back most of the heat the roof radiates.' }, thermal: { reflectance: 0.6, winterReflectance: 0.2 } },
+      foil: { copy: { label: 'Radiant barrier', detail: 'A reflective layer under the deck that turns back most of the heat the roof radiates.' }, thermal: { reflectance: 0.6, winterReflectance: 0.2 }, forms: NEEDS_AN_ATTIC },
     } },
     { id: 'deck', group: 'roof', role: 'structure', materials: {
       'spaced-boards': { copy: { label: 'Spaced board sheathing', detail: 'Built for wood shakes. The gaps leave nothing solid to nail a modern roof into.' }, thermal: { rValue: 0.3 } },

@@ -1,6 +1,7 @@
 import type { ExteriorPaint, StartingHomeHeat, WeatherHeatEffects } from '@/features/trade-scenes/types'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { WindowsType } from '@/shared/modules/construction/core/constants/enums'
+import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 import type { HeatWeather } from '@/shared/modules/construction/core/types'
 
 // Working numbers, tuned at the owner's review: every figure in this file is hand-set, not computed.
@@ -105,6 +106,17 @@ export const PART_HEAT_EFFECTS: Readonly<Record<string, Readonly<Record<string, 
       summer: { readings: { ceiling: -0.6 }, flows: { roofPasses: [1, 0.92] }, load: 0.95 },
       winter: { readings: { attic: -0.5, ceiling: 0.8 }, flows: { roofSource: 0.9 }, load: 0.9 },
     },
+  },
+}
+
+// The starting home is a vented attic. A flat roof's joist space is shallow and barely vented, so the deck's heat has
+// little air to spread into and nowhere to leave by: the space runs hotter and the ceiling under it far hotter, and on a
+// winter night the thin space holds back less of the cold.
+export const ROOF_FORM_HEAT_EFFECTS: Partial<Record<RoofForm, WeatherHeatEffects>> = {
+  'low-slope': {
+    normal: { readings: { attic: 7, ceiling: 6 }, flows: { roofPasses: [1.1, 1.35] }, load: 1.3 },
+    summer: { readings: { attic: 16, ceiling: 14 }, flows: { roofPasses: [1.1, 1.35] }, load: 1.35 },
+    winter: { readings: { attic: -3, ceiling: -4 }, flows: { roofPasses: [1.2, 1.1] }, load: 1.15 },
   },
 }
 

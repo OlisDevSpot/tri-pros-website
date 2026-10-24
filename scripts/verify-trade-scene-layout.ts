@@ -15,21 +15,25 @@ import { SCENE_SHORTCUTS, SHORTCUT_SHEET_ROWS } from '@/features/trade-scenes/co
 import { SCOPE_VERBS } from '@/features/trade-scenes/constants/scope-verbs'
 import { buildSwitchCompact } from '@/features/trade-scenes/lib/build-switch-compact'
 import { dockHeightFor, dockLayoutFor } from '@/features/trade-scenes/lib/dock-layout-for'
+import { homeHeat } from '@/features/trade-scenes/lib/home-heat'
 import { pressPanelTab, pressSubTab } from '@/features/trade-scenes/lib/panel-tab-press'
 import { alsoNewLabels, baseIncludedLabel, existingParts, keepOffered, offeredScopes, partOffers } from '@/features/trade-scenes/lib/part-offers'
 import { propertyPatch } from '@/features/trade-scenes/lib/property-patch'
 import { repairsFigure } from '@/features/trade-scenes/lib/repairs-figure'
 import { repairsRows } from '@/features/trade-scenes/lib/repairs-rows'
+import { resolveScene } from '@/features/trade-scenes/lib/resolve-scene'
 import { sceneSavings } from '@/features/trade-scenes/lib/scene-savings'
 import { sceneVisibleAreaFor } from '@/features/trade-scenes/lib/scene-visible-area-for'
 import { scopePick } from '@/features/trade-scenes/lib/scope-pick'
 import { scopePreviewPatch } from '@/features/trade-scenes/lib/scope-preview-patch'
 import { stageShapeOf } from '@/features/trade-scenes/lib/stage-shape-of'
 import { ROOF_ATTIC } from '@/shared/modules/construction/core/constants/assemblies/roof-attic'
+import { CLIMATES } from '@/shared/modules/construction/core/constants/climate-presets'
 import { REPAIRS_PER_YEAR } from '@/shared/modules/construction/core/constants/repairs-per-year'
 import { SCOPE_IDS } from '@/shared/modules/construction/core/constants/scope-ids'
 import { SCOPE_INSTALLS } from '@/shared/modules/construction/core/constants/scope-installs'
 import { SCOPES_BY_EXISTING_ROOF } from '@/shared/modules/construction/core/constants/scopes-by-existing-roof'
+import { inferRoofAtticExistingConditions } from '@/shared/modules/construction/core/lib/assemblies/roof-attic/infer-existing-conditions'
 import { resolveTradeBillCuts } from '@/shared/modules/construction/core/lib/resolve-trade-bill-cuts'
 
 const ID = 'roof-attic'
@@ -44,7 +48,7 @@ function offered(partId: string, roofType: PropertyProfile['roofType'], picks: r
 }
 const keep = (picks: string[], roofType: PropertyProfile['roofType']) => keepOffered(picks, { roofType, existing: existingParts(ID, profile({ roofType })), assemblyId: ID })
 
-const { roofTorchDown, roofOverlay, roofTearOff, roofRedeck, gutters, radiantBarrier, atticInsulationReplacement, atticInsulationTopOff } = SCOPE_IDS
+const { roofTorchDown, roofOverlay, roofTearOff, roofRedeck, gutters, radiantBarrier, airSealing, atticInsulationReplacement, atticInsulationTopOff } = SCOPE_IDS
 
 // Part order.
 const offers = partOffers(ID)
@@ -91,6 +95,34 @@ assert.deepEqual(keep([roofOverlay, roofRedeck], 'shingle'), [roofOverlay])
 assert.deepEqual(keep([roofTearOff, roofRedeck], 'tile'), [])
 assert.deepEqual(keep([roofTearOff, roofRedeck, radiantBarrier], 'metal'), [radiantBarrier])
 assert.deepEqual(keep([roofTearOff, roofRedeck, radiantBarrier], null), [radiantBarrier])
+
+// Under a flat roof there is no attic to work from: no radiant barrier, no air sealing; insulation is still offered.
+for (const partId of ['radiant-barrier', 'air-sealing']) {
+  assert.deepEqual(offered(partId, 'flat'), { scopeIds: [], blocked: 'needs-an-attic' }, `flat: ${partId} is not offered`)
+  for (const roofType of [null, 'shingle', 'tile', 'woodshake', 'metal'] as const) {
+    assert.equal(offered(partId, roofType).blocked, null, `${roofType}: ${partId} is offered`)
+  }
+}
+assert.deepEqual(offered('attic-insulation', 'flat').scopeIds, [atticInsulationReplacement, atticInsulationTopOff], 'flat: insulation still offered')
+assert.deepEqual(keep([roofTorchDown, radiantBarrier, airSealing, atticInsulationTopOff], 'flat'), [roofTorchDown, atticInsulationTopOff], 'a flat roof drops the attic-only picks')
+
+// No insulation is a level the rep can record, and it draws the attic floor bare.
+const bare = inferRoofAtticExistingConditions(profile({ yearBuilt: '1950-1978', roofType: 'shingle', insulationLevel: 'none' }))
+assert.deepEqual(bare.parts['attic-insulation'], { material: null, condition: 'absent' })
+assert.equal(bare.basis, 'recorded', 'none is a recorded level, not a guess')
+
+// A flat roof's ceiling runs far hotter than a vented attic's, insulation alike, and colder on a winter night.
+for (const climate of CLIMATES) {
+  const ceilingOf = (roofType: 'shingle' | 'flat', weather: 'normal' | 'summer' | 'winter') => {
+    const scene = resolveScene({ ...HOME_SCENE_DEFAULTS, property: profile({ yearBuilt: '1950-1978', roofType, insulationLevel: 'low' }), weather, climate }, resolveTradeBillCuts())
+    assert.ok(scene.heat)
+    return scene.heat.readings.ceiling
+  }
+  assert.ok(ceilingOf('flat', 'summer') - ceilingOf('shingle', 'summer') >= 10, `${climate}: a flat summer ceiling reads at least 10 °F hotter`)
+  assert.ok(ceilingOf('flat', 'normal') > ceilingOf('shingle', 'normal'), `${climate}: a flat ceiling is warmer on a mild day`)
+  assert.ok(ceilingOf('flat', 'winter') < ceilingOf('shingle', 'winter'), `${climate}: a flat ceiling is colder on a winter night`)
+}
+assert.equal(homeHeat('inland', 'summer', { parts: [], form: 'pitched', windows: null, paint: 'regular' }).readings.ceiling, 86, 'a pitched home with nothing on it reads the starting ceiling')
 
 // alsoNewLabels.
 const tearOffAlso = alsoNewLabels(ID, profile({ roofType: 'shingle' }), roofTearOff)
@@ -216,5 +248,6 @@ assert.equal(buildSwitchCompact('landscape', 1440), false)
 // The shortcut-keys dialog is the one place every key is listed, so each key the stage handles has a line, once.
 const sheetKeys: string[] = SHORTCUT_SHEET_ROWS.flatMap(row => [...row.keys])
 assert.deepEqual([...sheetKeys].sort(), Object.keys(SCENE_SHORTCUTS).sort(), 'the dialog lists every shortcut key once, and no other')
+assert.equal(SCENE_SHORTCUTS['/'], 'panel', 'slash folds and unfolds the card')
 
 console.log('✓ trade scene layout')

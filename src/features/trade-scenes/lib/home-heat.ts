@@ -3,7 +3,7 @@ import type { Climate } from '@/shared/modules/construction/core/constants/clima
 import type { HeatWeather } from '@/shared/modules/construction/core/types'
 
 import { READING_IDS } from '@/features/trade-scenes/constants/home-anchors'
-import { BOUNCE_MAX, PAINT_HEAT_EFFECTS, PART_HEAT_EFFECTS, STARTING_HOME_HEAT, WINDOW_HEAT_EFFECTS } from '@/features/trade-scenes/constants/home-heat-figures'
+import { BOUNCE_MAX, PAINT_HEAT_EFFECTS, PART_HEAT_EFFECTS, ROOF_FORM_HEAT_EFFECTS, STARTING_HOME_HEAT, WINDOW_HEAT_EFFECTS } from '@/features/trade-scenes/constants/home-heat-figures'
 
 const clamp = (value: number, max: number) => Math.min(max, Math.max(0, value))
 
@@ -36,7 +36,7 @@ function applied(heat: HomeHeat, effect: HeatEffect | undefined): HomeHeat {
 
 // A part's condition never matters: an effect applies once, however the home came to have it.
 export function homeHeat(climate: Climate, weather: HeatWeather, shell: HomeShell): HomeHeat {
-  let heat: HomeHeat = { ...STARTING_HOME_HEAT[climate][weather], bounce: { covering: 0, barrier: 0, wall: 0 } }
+  let heat: HomeHeat = applied({ ...STARTING_HOME_HEAT[climate][weather], bounce: { covering: 0, barrier: 0, wall: 0 } }, ROOF_FORM_HEAT_EFFECTS[shell.form]?.[weather])
   for (const [partId, byMaterial] of Object.entries(PART_HEAT_EFFECTS)) {
     const part = shell.parts.find(candidate => candidate.id === partId)
     if (part) {

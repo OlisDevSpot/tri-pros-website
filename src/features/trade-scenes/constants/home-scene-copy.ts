@@ -96,7 +96,7 @@ export const PROFILE_COPY = {
 
 export const ROOF_TYPE_LABELS = { shingle: 'Shingle', tile: 'Tile', woodshake: 'Wood shake', flat: 'Torch down', metal: 'Metal' } as const satisfies Record<RoofType, string>
 export const YEAR_BUILT_LABELS = { 'Pre-1950': 'Before 1950', '1950-1978': '1950–1978', '1978-1998': '1978–1998', '1998-2014': '1998–2014', 'Post-2014': 'After 2014' } as const satisfies Record<YearBuiltRange, string>
-export const INSULATION_LEVEL_LABELS = { low: 'Low', medium: 'Medium', high: 'High' } as const satisfies Record<InsulationLevel, string>
+export const INSULATION_LEVEL_LABELS = { none: 'None', low: 'Low', medium: 'Medium', high: 'High' } as const satisfies Record<InsulationLevel, string>
 export const FOUNDATION_TYPE_LABELS = { raised: 'Raised', slab: 'Slab' } as const satisfies Record<FoundationType, string>
 export const HVAC_TYPE_LABELS = { 'central': 'Central', 'wall-mounted': 'Wall unit', 'portable': 'Portable' } as const satisfies Record<HVACType, string>
 export const HVAC_COMPONENT_LABELS = { furnace: 'Furnace', ac: 'AC', both: 'Both' } as const satisfies Record<HVACComponent, string>
@@ -206,7 +206,7 @@ export const SCOPES_AND_ADDONS_COPY = {
   verbs: { overlay: 'Overlay', torchDown: 'Torch down', tearOff: 'Tear-off', tileReset: 'Tile reset', redeck: 'Redeck', add: 'Add', topOff: 'Top off', replace: 'Replace', seal: 'Seal', new: 'New' },
   coolRoof: '(cool roof)',
   alsoNew: (list: string) => `Also new: ${list}`,
-  blocked: { 'roof-not-set': 'Set the roof material under Today › Home', 'nothing-on-roof': 'Nothing offered on a metal roof yet', 'needs-tear-off': 'Needs a tear-off: an overlay keeps the old roof on' },
+  blocked: { 'roof-not-set': 'Set the roof material under Today › Home', 'nothing-on-roof': 'Nothing offered on a metal roof yet', 'needs-tear-off': 'Needs a tear-off: an overlay keeps the old roof on', 'needs-an-attic': 'Not possible under a flat roof: there is no attic to work from' },
   notSet: 'Not set',
 } as const
 

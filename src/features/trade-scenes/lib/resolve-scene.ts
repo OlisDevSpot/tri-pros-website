@@ -11,6 +11,7 @@ import { ASSEMBLY_HEADINGS, ERA_PHRASE } from '@/features/trade-scenes/constants
 import { castResidents } from '@/features/trade-scenes/lib/cast-residents'
 import { comfortFromReadings } from '@/features/trade-scenes/lib/comfort-from-readings'
 import { homeHeat } from '@/features/trade-scenes/lib/home-heat'
+import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { sceneSavings } from '@/features/trade-scenes/lib/scene-savings'
 import { ASSEMBLIES } from '@/shared/modules/construction/core/constants/assemblies'
 import { ASSEMBLY_IDS } from '@/shared/modules/construction/core/constants/assembly-ids'
@@ -79,8 +80,10 @@ export function resolveScene(inputs: SceneResolveInputs, cuts: TradeBillCuts, ki
   })
 
   // The shell is the roof and attic's parts for now; no kit resolving it leaves the home as it starts.
+  const roofAttic = resolved.find(entry => entry.targets.assemblyId === 'roof-attic')
   const shell: HomeShell = {
-    parts: resolved.find(entry => entry.targets.assemblyId === 'roof-attic')?.parts ?? [],
+    parts: roofAttic?.parts ?? [],
+    form: homeRoofForm(roofAttic?.targets.form),
     windows: inputs.property.windowsType,
     paint: 'regular',
   }

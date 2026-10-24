@@ -17,6 +17,7 @@ export function inferRoofAtticExistingConditions(property: PropertyProfile): Exi
   const roofType = property.roofType ?? 'shingle'
   // Era insulation is a guess about attic floors; under a flat roof the joist space is unknown, so draw none until it is recorded.
   const level = property.insulationLevel ?? (roofType === 'flat' ? null : INSULATION_BY_ERA[era])
+  const batts = level === null ? null : BATTS_BY_LEVEL[level]
   const deck = roofType === 'woodshake' ? 'spaced-boards' : 'plywood'
 
   return {
@@ -25,7 +26,7 @@ export function inferRoofAtticExistingConditions(property: PropertyProfile): Exi
     parts: {
       'ceiling': { material: 'drywall', condition: 'retained' },
       'air-sealing': { material: null, condition: 'absent' },
-      'attic-insulation': level === null ? { material: null, condition: 'absent' } : { material: BATTS_BY_LEVEL[level], condition: 'worn' },
+      'attic-insulation': batts === null ? { material: null, condition: 'absent' } : { material: batts, condition: 'worn' },
       'rafters': { material: 'lumber', condition: 'retained' },
       'radiant-barrier': { material: null, condition: 'absent' },
       'deck': { material: deck, condition: 'worn' },

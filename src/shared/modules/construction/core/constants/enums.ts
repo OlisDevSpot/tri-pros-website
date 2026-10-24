@@ -40,7 +40,8 @@ export type HVACComponent = (typeof hvacComponents)[number]
 export const windowsTypes = ['single', 'double'] as const
 export type WindowsType = (typeof windowsTypes)[number]
 
-export const insulationLevels = ['low', 'medium', 'high'] as const
+// Some homes have no attic insulation at all, so none is a level the rep can record.
+export const insulationLevels = ['none', 'low', 'medium', 'high'] as const
 export type InsulationLevel = (typeof insulationLevels)[number]
 
 export const foundationTypes = ['raised', 'slab'] as const

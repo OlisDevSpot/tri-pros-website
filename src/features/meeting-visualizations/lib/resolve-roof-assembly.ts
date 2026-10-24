@@ -14,7 +14,7 @@ import { LAYER_COPY } from '@/features/meeting-visualizations/constants/roof-cut
 // climate zone, and the field team has not yet confirmed the depth they blow in across the service area.
 const TRI_PROS_ATTIC_R_VALUE = 38
 
-const R_VALUE_BY_LEVEL: Record<InsulationLevel, number> = { low: 11, medium: 19, high: 30 }
+const R_VALUE_BY_LEVEL: Record<InsulationLevel, number> = { none: 0, low: 11, medium: 19, high: 30 }
 
 // Installed depth per R-value, so the drawing's blanket height is honest relative to the joists.
 const INCHES_BY_R_VALUE: Record<number, number> = { 11: 3.5, 19: 6.25, 30: 10, 38: 13 }
@@ -65,10 +65,12 @@ export function resolveRoofAssembly(profile: CutawayProfile, scope: CutawayScope
     layer('drip-edge', 'roof', roofUpgraded ? 'new' : hasDripEdge ? 'aged' : 'missing', hasDripEdge ? LAYER_COPY['drip-edge'].new : LAYER_COPY['drip-edge'].missing),
     layer('covering', 'roof', roofUpgraded ? 'new' : 'aged', LAYER_COPY.covering[coveringKey]),
     layer('ridge-vent', 'roof', roofUpgraded ? 'new' : 'missing', roofUpgraded ? LAYER_COPY['ridge-vent'].new : LAYER_COPY['ridge-vent'].missing),
-    layer('insulation', 'attic', atticUpgraded ? 'new' : 'aged', {
-      label: `R-${insulationRValue} ${insulationCopy.label.toLowerCase()}`,
-      detail: insulationCopy.detail,
-    }),
+    insulationRValue === 0
+      ? layer('insulation', 'attic', 'missing', LAYER_COPY.insulation.missing)
+      : layer('insulation', 'attic', atticUpgraded ? 'new' : 'aged', {
+          label: `R-${insulationRValue} ${insulationCopy.label.toLowerCase()}`,
+          detail: insulationCopy.detail,
+        }),
     layer('ceiling', 'attic', 'existing', LAYER_COPY.ceiling.existing),
   ]
 

@@ -42,6 +42,7 @@ export const LAYER_COPY = {
   'insulation': {
     aged: { label: 'Insulation', detail: 'Thin and settled. The summer sun comes straight through the ceiling.' },
     new: { label: 'Blown-in insulation', detail: 'A deep, even blanket that covers the joists completely.' },
+    missing: { label: 'No insulation', detail: 'Nothing between the summer attic and the ceiling.' },
   },
   'ceiling': {
     existing: { label: 'Your ceiling', detail: 'Ceiling joists and drywall. The line between the attic and your living room.' },
