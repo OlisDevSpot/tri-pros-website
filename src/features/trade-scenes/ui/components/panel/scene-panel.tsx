@@ -20,6 +20,7 @@ import { PanelHeader } from '@/features/trade-scenes/ui/components/panel/panel-h
 import { PanelSubTabs } from '@/features/trade-scenes/ui/components/panel/panel-sub-tabs'
 import { SavingsTab } from '@/features/trade-scenes/ui/components/panel/savings-tab'
 import { ScopesAndAddons } from '@/features/trade-scenes/ui/components/panel/scopes-and-addons'
+import { foldFocusTarget } from '@/features/trade-scenes/ui/lib/panel-fold-focus'
 import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-context'
 import { Button } from '@/shared/components/ui/button'
 import { cn } from '@/shared/lib/utils'
@@ -38,7 +39,7 @@ export function ScenePanel() {
     const stageElement = event.currentTarget.closest('[data-stage]')
     // eslint-disable-next-line react-dom/no-flush-sync -- the knob is inert until this fold renders, and inert takes no focus
     flushSync(() => setCollapsed(true))
-    stageElement?.querySelector<HTMLElement>('[data-panel-knob]')?.focus()
+    foldFocusTarget(stageElement)?.focus()
   }
 
   const foldButton = (

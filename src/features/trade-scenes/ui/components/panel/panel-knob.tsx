@@ -11,6 +11,7 @@ import { SCENE_SHORTCUT_KEYS } from '@/features/trade-scenes/constants/scene-sho
 import { useSceneVisibleArea } from '@/features/trade-scenes/contexts/scene-visible-area-context'
 import { usePanelCollapsed } from '@/features/trade-scenes/hooks/use-panel-collapsed'
 import { Keycap } from '@/features/trade-scenes/ui/components/keycap'
+import { unfoldFocusTarget } from '@/features/trade-scenes/ui/lib/panel-fold-focus'
 import { SCENE_MOTION } from '@/shared/components/scene/constants/scene-motion'
 import { cn } from '@/shared/lib/utils'
 
@@ -28,9 +29,7 @@ export function PanelKnob() {
     const stageElement = event.currentTarget.closest('[data-stage]')
     // eslint-disable-next-line react-dom/no-flush-sync -- the build switch's tab is focusable only once this unfold renders
     flushSync(() => setCollapsed(false))
-    const openTab = stageElement?.querySelector<HTMLElement>('[data-build-switch] [role="tab"][aria-selected="true"]')
-    const openEnd = stageElement?.querySelector<HTMLElement>('[data-build-switch] [aria-pressed="true"]')
-    ;(openTab ?? openEnd)?.focus()
+    unfoldFocusTarget(stageElement)?.focus()
   }
 
   return (

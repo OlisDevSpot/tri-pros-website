@@ -11,6 +11,7 @@ import { BUILD_TABS, OPENING_PANEL_TABS, PANEL_TABS } from '@/features/trade-sce
 import { REPAIRS_ROW_LABELS } from '@/features/trade-scenes/constants/repairs-row-labels'
 import { PROFILE_ROOF_TYPES } from '@/features/trade-scenes/constants/scene-controls'
 import { SCENE_LAYOUT } from '@/features/trade-scenes/constants/scene-layout'
+import { SCENE_SHORTCUTS, SHORTCUT_SHEET_ROWS } from '@/features/trade-scenes/constants/scene-shortcuts'
 import { SCOPE_VERBS } from '@/features/trade-scenes/constants/scope-verbs'
 import { buildSwitchCompact } from '@/features/trade-scenes/lib/build-switch-compact'
 import { pressPanelTab, pressSubTab } from '@/features/trade-scenes/lib/panel-tab-press'
@@ -194,5 +195,9 @@ assert.equal(buildSwitchCompact('narrow', 768), true)
 assert.equal(buildSwitchCompact('portrait', 599), true)
 assert.equal(buildSwitchCompact('portrait', 820), false)
 assert.equal(buildSwitchCompact('landscape', 1440), false)
+
+// The shortcut-keys dialog is the one place every key is listed, so each key the stage handles has a line, once.
+const sheetKeys: string[] = SHORTCUT_SHEET_ROWS.flatMap(row => [...row.keys])
+assert.deepEqual([...sheetKeys].sort(), Object.keys(SCENE_SHORTCUTS).sort(), 'the dialog lists every shortcut key once, and no other')
 
 console.log('✓ trade scene layout')

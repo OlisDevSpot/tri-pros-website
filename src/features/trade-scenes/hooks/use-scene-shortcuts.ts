@@ -5,11 +5,13 @@ import type { SceneShortcutKey } from '@/features/trade-scenes/constants/scene-s
 import type { TradeSceneInputs } from '@/features/trade-scenes/types'
 
 import { useEffect } from 'react'
+import { flushSync } from 'react-dom'
 
 import { SCENE_SHORTCUTS } from '@/features/trade-scenes/constants/scene-shortcuts'
 import { usePanelTabs } from '@/features/trade-scenes/contexts/panel-tabs-context'
 import { useKeysInUse } from '@/features/trade-scenes/hooks/use-keys-in-use'
 import { usePanelCollapsed } from '@/features/trade-scenes/hooks/use-panel-collapsed'
+import { foldFocusTarget, unfoldFocusTarget } from '@/features/trade-scenes/ui/lib/panel-fold-focus'
 import { useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inputs-context'
 import { isUnclaimedKey } from '@/shared/lib/is-unclaimed-key'
 
@@ -49,9 +51,18 @@ export function useSceneShortcuts(stageRef: RefObject<HTMLElement | null>, openS
         case 'build':
           pressBuild(state.view === 'existing' ? 'proposed' : 'existing')
           return
-        case 'panel':
-          setCollapsed(!collapsed)
+        case 'panel': {
+          const held = document.activeElement
+          // eslint-disable-next-line react-dom/no-flush-sync -- the side going inert is known only once this write renders
+          flushSync(() => setCollapsed(!collapsed))
+          // Focus leaves only the side this write made inert, for the target a tap on the fold or the knob gives it;
+          // focus anywhere else on the stage stays put.
+          if (held instanceof HTMLElement && held.closest('[inert]')) {
+            const stage = stageRef.current
+            ;(collapsed ? unfoldFocusTarget(stage) : foldFocusTarget(stage))?.focus()
+          }
           return
+        }
         case 'sheet':
           openSheet()
           return
