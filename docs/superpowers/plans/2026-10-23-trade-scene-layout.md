@@ -49,7 +49,7 @@
 - **Tokens (C10).**
   - Colours come from tokens only. A picked tile is `bg-control-selected`; a picked pill keeps the segmented on state (`bg-tab-active`).
   - The check uses `toneClasses('success').text`; focus rings use `--ring`; the accent is `--presentation-accent`.
-  - The card's inner clip carries `surface-overlay`, never a bare `bg-(--popover)`.
+  - The card's inner clip sits on the stage's card rung (`bg-card`, a 1 px `border`; C8 as amended 2026-10-24).
 - **Motion.** Animate only `transform`, `opacity` and `clip-path`. DOM motion uses `SCENE_MOTION.transition` through `motion/react`.
 - **Code style.** Comments say why, never what. Follow the file's comment density, one component per file, named exports, no barrels. A context's consumer hook lives in the context file (as `scene-inputs-context.tsx` does).
 - **Visual floor (D28).**
@@ -58,7 +58,7 @@
 
 ## Review Focus
 
-1. **The roof material changes after picks.** A shingle roof with Tear-off and Redeck picked is switched to Metal, to "Not sure" or to Wood shake. The picks the new roof cannot take must leave `proposedScopeIds` in the same write, and the row must read "No change". Pinned in Task 3 (`propertyPatch`) and Task 11 (Playwright).
+1. **The roof material changes after picks.** A shingle roof with Tear-off and Redeck picked is switched to Metal, to "Not sure" or to Wood shake. The picks the new roof cannot take must leave `proposedScopeIds` in the same write; a part the new roof still offers work on reads "No change", and a Metal or unset roof's parts show their blocked reasons instead (spec §6, amended 2026-10-24). Pinned in Task 3 (`propertyPatch`) and Task 11 (Playwright).
 2. **The R3F aspect trap.** With the card open, the window is resized or the app nav folds. R3F resets `camera.aspect`, so the house must stay centred in the visible area, not in the canvas. Pinned in Task 14 (resize and nav-fold samples).
 3. **Keys while typing or held.** Typing "1" in a bill field must not switch the weather. Holding `T` must toggle Thermal once. Pressing `\` after folding from the card's own button must still unfold. Pinned in Task 13.
 4. **A narrow landscape stage.** An iPad at 1024 with the nav open leaves 768 px. The card must be 320 px with compact ends, and the card, build switch, dock and knob boxes must not overlap. The same check runs at 390×844. Pinned in Tasks 10, 11 and 18.
@@ -555,7 +555,7 @@ for (const roofType of roofTypes) {
     - the spotlight and the lozenge are absolutely positioned; this task places them statically, and Task 12 adds the motion;
     - it is centred over the visible area by `translateX((area.left − area.right) / 2)` on `SCENE_MOTION.transition`.
   - `SceneCard()`:
-    - two elements: an outer frame (shadow, the studies' radius) and an inner clip (`surface-overlay bg-popover`, overflow, a 1 px light edge; C8);
+    - two elements: an outer frame (shadow, the studies' radius) and an inner clip (`bg-card`, overflow, a 1 px `border`; C8 as amended);
     - its contents: `PanelHeader compact` with the fold button, `PanelSubTabs` (underline tabs, for `living` and `home` only), then one scroll column (`PANEL_SCROLL_CLASS`); up close it shows `AssemblyScreen` instead;
     - landscape: 16 px off three edges, 372 or 320 wide; portrait: the bottom card, 12 px off three edges and 46% of the stage tall;
     - it slides out by `motion` `x` (landscape) or `y` (portrait) on `SCENE_MOTION.transition`; folded, it is `inert` and nothing in it unmounts.
@@ -582,7 +582,7 @@ for (const roofType of roofTypes) {
     - every control's hit box is at least 44 px.
   - **Roof:**
     - on Home › Structure, tap Pitched on a flat roof: the pill stays on Pitched, and the material reads Shingle;
-    - set the roof material to Metal after picking Tear-off and Redeck: both picks are gone, and the rows read "No change" (Review Focus 1).
+    - set the roof material to Metal after picking Tear-off and Redeck: both picks are gone, and the rows show Metal's blocked reason (Review Focus 1).
   - **Reduced motion** (`emulateMedia({ reducedMotion: 'reduce' })`): the card and the knob reach their end state in the first frame.
 
   Save the shots as `SDD/shots/t11-*.png` and read each one.
@@ -663,20 +663,20 @@ for (const roofType of roofTypes) {
 - Produces:
   - `interface VisibleArea { left: number, right: number, bottom: number }`: fractions of the canvas, 0..1, from each edge to where the uncovered area starts.
   - `CameraRig({ framing, orbit, visibleArea? }: { …, visibleArea?: VisibleArea })`. With no `visibleArea` it behaves exactly as today. With one:
-    - it eases `[left, right, bottom]` with `useEased` (fractions, not pixels: §4.1);
+    - it tweens `[left, right, bottom]` with `useTweened` on `SCENE_MOTION.transition`, the card's own curve and clock (fractions, not pixels: §4.1; amended 2026-10-24, it was `useEased`);
     - in `apply` it reads `size` from `useThree.getState()` and calls the spec's formula verbatim, `camera.setViewOffset(visibleW, visibleH, −left·W, 0, W, H)` with `visibleW = W·(1 − left − right)` and `visibleH = H·(1 − bottom)`; at all-zero it calls `camera.clearViewOffset()`;
     - it keeps the last applied fractions in a ref and re-applies them in a `useLayoutEffect` on `size`, so no frame draws at the bare canvas aspect after a resize (the R3F aspect trap, Review Focus 2);
-    - the fov target becomes `widenFovForAspect(framing.fov, visibleAspectOfTarget)`.
+    - the fov is `widenFovForAspect(easedFramingFov, visibleAspectOfTheTweenedArea)`, worked out in the same step as the offset, so the lens widens in step with the slide.
   - `HomeCameraRig` reads `useSceneVisibleArea()` and passes `visibleArea` as fractions of `size`. `homeFramingFor` keeps reading the **canvas** aspect, which is now the stage's (C1: a fold never swaps the framing).
 
 - [ ] **Step 1: Implement.**
 - [ ] **Step 2:** `pnpm tsc`, `pnpm lint`, `pnpm tsx scripts/verify-scene-primitives.ts`, and both trade-scene scripts.
 - [ ] **Step 3: Playwright jitter check** at 1440×900 and 1024×768, following the traps in memory `reference-measuring-ui-jitter.md`.
-  - Each animation frame, sample the canvas box and the house's projected centre. The centre is the centre of the roof anchor pin's DOM box: `ScenePinsProjector` re-projects it every frame through the same matrix, so no probe enters the code.
+  - Each animation frame, sample the canvas box and the house's framed centre: the orbit target projected through the camera, read from the R3F store reached through a pin anchor, so no probe enters the code. The roof anchor pin's DOM box is sampled beside it as a second probe (amended 2026-10-24: the pin sits on the house's cut end, so it was a proxy that hid a miss).
   - Expected:
     - the canvas box never changes;
-    - the centre moves monotonically, with no frame jumping more than 2% of the stage width;
-    - at rest with the card open, the centre is within ±2% of the visible area's centre; folded, within ±2% of the stage's centre.
+    - the framed centre moves monotonically, with no frame jumping more than 2% of the stage width;
+    - at rest, card open or folded, the framed centre is within ±2% of the visible area's centre (folded, the stage less the dock).
   - Repeat after a window resize and after an app-nav fold with the card open.
   - Then **C1**: orbit by a drag, fold, unfold. The camera position is unchanged to 3 decimals.
 
@@ -713,7 +713,7 @@ for (const roofType of roofTypes) {
 - Produces: `SceneDock()`, a vertical strip at the right edge, from the top:
   - **Home view:** two buttons with `aria-pressed`, `HOME_VIEW_LABELS`.
   - **Thermal:** one toggle, with a ramp swatch from `HOME_THERMAL_PALETTE` beside its label and `DOCK_COPY.thermalHint` as its description.
-  - **Weather:** four `WeatherTile`s, each showing the thumbnail of `HOME_SCENE_STILLS[weather]` with its label. On a portrait stage these fold into one `DockWeather` button that opens the four tiles as a tray (C7).
+  - **Weather:** four `WeatherTile`s, each showing the thumbnail of `HOME_SCENE_STILLS[weather]` with its label. On a portrait stage these always fold into one `DockWeather` button that opens the four tiles as a tray; any stage too short for the strip folds them by measured room, then the home view, then drops the keys button (C7 as amended 2026-10-24).
   - **The shortcut-keys button** (keyboard glyph). On portrait it shows only under the `pointer-fine:` variant or once keys are in use.
   - **`LookDrawer`** at the foot.
 
