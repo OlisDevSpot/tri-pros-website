@@ -48,9 +48,17 @@ export function useSceneShortcuts(stageRef: RefObject<HTMLElement | null>, openS
         case 'thermal':
           store.setState({ thermalCamera: !state.thermalCamera })
           return
-        case 'build':
-          pressBuild(state.view === 'existing' ? 'proposed' : 'existing')
+        case 'build': {
+          const held = document.activeElement
+          // eslint-disable-next-line react-dom/no-flush-sync -- the tab set going inert is known only once this write renders
+          flushSync(() => pressBuild(state.view === 'existing' ? 'proposed' : 'existing'))
+          // Focus on a tab of the set this write made inert, or on a control of the tab it took off the card, goes to the
+          // tab now open, as unfolding the card sends it.
+          if (held instanceof HTMLElement && (held.closest('[inert]') || !held.isConnected)) {
+            unfoldFocusTarget(stageRef.current)?.focus()
+          }
           return
+        }
         case 'panel': {
           const held = document.activeElement
           // eslint-disable-next-line react-dom/no-flush-sync -- the side going inert is known only once this write renders

@@ -1,6 +1,6 @@
 'use client'
 
-import { motion } from 'motion/react'
+import { motion, useReducedMotion } from 'motion/react'
 
 import { READING_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_THERMAL_PALETTE, THERMAL_LEGEND_TICKS } from '@/features/trade-scenes/constants/home-temperatures'
@@ -13,11 +13,12 @@ import { THERMAL_SCALE_F } from '@/shared/modules/construction/core/constants/cl
 // scene's visible area, clear of the card and the dock, and glides with a fold.
 export function ThermalLegend() {
   const { area } = useSceneVisibleArea()
+  const reduceMotion = useReducedMotion()
   return (
     <motion.div
       initial={false}
       animate={{ x: area.left, y: -area.bottom }}
-      transition={SCENE_MOTION.transition}
+      transition={reduceMotion ? { duration: 0 } : SCENE_MOTION.transition}
       className="pointer-events-none absolute bottom-4 left-4 h-44 rounded-xl bg-scrim/70 py-3 pr-3 pl-2.5 text-on-media shadow-lg"
     >
       <ThermalScaleBar scale={THERMAL_SCALE_F} palette={HOME_THERMAL_PALETTE} unit={READING_COPY.unit} ticks={THERMAL_LEGEND_TICKS} />
