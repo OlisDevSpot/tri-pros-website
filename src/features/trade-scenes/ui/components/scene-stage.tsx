@@ -7,6 +7,7 @@ import { useCallback, useMemo, useRef, useState } from 'react'
 
 import { SCENE_LAYOUT } from '@/features/trade-scenes/constants/scene-layout'
 import { SceneVisibleAreaProvider } from '@/features/trade-scenes/contexts/scene-visible-area-context'
+import { ShortcutSheetProvider } from '@/features/trade-scenes/contexts/shortcut-sheet-context'
 import { usePanelCollapsed } from '@/features/trade-scenes/hooks/use-panel-collapsed'
 import { useSceneShortcuts } from '@/features/trade-scenes/hooks/use-scene-shortcuts'
 import { useStageSize } from '@/features/trade-scenes/hooks/use-stage-size'
@@ -52,7 +53,9 @@ export function SceneStage({ children }: SceneStageProps) {
       style={vars}
       className="group/stage dark relative h-full overflow-hidden bg-(--presentation-ground) text-foreground"
     >
-      <SceneVisibleAreaProvider value={layout}>{children(layout)}</SceneVisibleAreaProvider>
+      <SceneVisibleAreaProvider value={layout}>
+        <ShortcutSheetProvider openSheet={openSheet}>{children(layout)}</ShortcutSheetProvider>
+      </SceneVisibleAreaProvider>
       <ShortcutKeysDialog open={sheetOpen} onOpenChange={setSheetOpen} />
     </div>
   )

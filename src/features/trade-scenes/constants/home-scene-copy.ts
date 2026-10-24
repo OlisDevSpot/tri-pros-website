@@ -75,12 +75,11 @@ export const PANEL_COPY = {
 } as const
 
 export const DOCK_COPY = {
-  view: 'View',
   weather: 'Weather',
   homeView: 'Home view',
   thermal: 'Thermal',
   thermalHint: 'See the heat the way an inspector\'s camera does.',
-} as const satisfies { view: string, weather: string, homeView: string, thermal: string, thermalHint: string }
+} as const satisfies { weather: string, homeView: string, thermal: string, thermalHint: string }
 
 export const PROFILE_COPY = {
   climate: 'Climate',
