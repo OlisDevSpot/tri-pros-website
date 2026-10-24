@@ -50,13 +50,13 @@ export function CutOverride({ category, cut }: CutOverrideProps) {
       </ToggleGroup>
       {mode === 'trades' && cut.parts.length > 0 && <p className="text-xs text-muted-foreground">{`−${Math.round(cut.combined * 1000) / 10}% · ${cut.parts.map(part => cutSourceLabel(part.source, tradeName)).join(', ')}`}</p>}
       {mode === 'amount' && (
-        <InputGroup className="h-11 w-40">
+        <InputGroup className="h-11 w-auto has-[>[data-align=inline-end]]:[&>input]:pr-0.5">
           <MoneyField
             cents
             aria-label={`${label}: ${SAVINGS_COPY.cutValue.amount}`}
             value={value}
             onChange={next => setCut({ mode, value: next })}
-            className="h-11 flex-1 rounded-none border-0 bg-transparent shadow-none focus-visible:ring-0 dark:bg-transparent"
+            className="box-content h-11 w-[9ch] rounded-none border-0 bg-transparent py-0 text-right font-bold shadow-none focus-visible:ring-0 dark:bg-transparent"
             data-slot="input-group-control"
             placeholder="$0"
           />
