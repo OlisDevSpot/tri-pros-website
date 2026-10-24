@@ -4,7 +4,7 @@ import { withUnknown } from '@/features/trade-scenes/lib/profile-choice'
 import { customerAgeGroups, householdTypes, yearBuiltRanges } from '@/shared/constants/enums/customers'
 import { foundationTypes, hvacComponents, hvacTypes, insulationLevels, windowsTypes } from '@/shared/modules/construction/core/constants/enums'
 
-// Every field may be off the record, so each offers Unknown: the home then draws its typical fallback.
+// Every field may be off the record, so each offers "Not sure": the home then draws its typical fallback.
 export const HOME_PROFILE_CHOICES = {
   roofType: withUnknown(PROFILE_ROOF_TYPES, ROOF_TYPE_LABELS, PROFILE_COPY.unknown),
   yearBuilt: withUnknown(yearBuiltRanges, YEAR_BUILT_LABELS, PROFILE_COPY.unknown),

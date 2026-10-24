@@ -44,7 +44,7 @@ export function ScaleField<T extends string>({ label, value, options, labels, on
           )}
         >
           <motion.span
-            className="absolute inset-0 origin-left bg-primary"
+            className="absolute inset-0 origin-left bg-(--presentation-accent)"
             initial={false}
             animate={{ scaleX: chosen > 0 ? chosen / (stops.length - 1) : 0 }}
             transition={transition}
@@ -57,8 +57,8 @@ export function ScaleField<T extends string>({ label, value, options, labels, on
             className={cn(
               'pointer-events-none absolute top-1/2 size-5 -translate-1/2 rounded-full border-4',
               index === chosen
-                ? 'border-foreground bg-primary ring-4 ring-primary/25'
-                : index < chosen ? 'border-primary bg-primary' : 'border-indicator bg-(--card)',
+                ? 'border-foreground bg-(--presentation-accent) ring-4 ring-(--presentation-accent)/25'
+                : index < chosen ? 'border-(--presentation-accent) bg-(--presentation-accent)' : 'border-indicator bg-(--card)',
             )}
             style={{ left: at(index) }}
             initial={false}
@@ -69,7 +69,6 @@ export function ScaleField<T extends string>({ label, value, options, labels, on
         ))}
         <RadioGroup
           aria-labelledby={labelId}
-          orientation="horizontal"
           value={value}
           onValueChange={(next) => {
             const picked = stops.find(option => option === next)
@@ -85,7 +84,7 @@ export function ScaleField<T extends string>({ label, value, options, labels, on
               value={option}
               aria-label={labels[option]}
               style={{ left: at(index) }}
-              className="absolute top-1/2 size-8.5 -translate-1/2 cursor-pointer border-0 bg-transparent shadow-none after:absolute after:-inset-1.25 after:rounded-full hover:bg-hover *:data-[slot=radio-group-indicator]:hidden"
+              className="absolute top-1/2 size-8.5 -translate-1/2 cursor-pointer border-0 bg-transparent shadow-none after:absolute after:-inset-1.25 after:rounded-full hover:bg-hover focus-visible:ring-(--presentation-accent)/50 *:data-[slot=radio-group-indicator]:hidden"
             />
           ))}
         </RadioGroup>

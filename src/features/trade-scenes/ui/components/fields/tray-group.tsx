@@ -11,7 +11,7 @@ interface TrayGroupProps {
   children: ReactNode
 }
 
-// One tray open at a time across a section: opening one closes the last, and a pick closes its own.
+// The open tray is held here, not in each field, so opening one tray closes the last and a pick can close its own.
 export function TrayGroup({ children }: TrayGroupProps) {
   const [openTray, setOpenTray] = useState('')
   const group = useMemo(() => ({ closeTray: () => setOpenTray('') }), [])

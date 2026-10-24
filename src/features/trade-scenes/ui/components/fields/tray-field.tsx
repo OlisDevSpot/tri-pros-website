@@ -20,7 +20,7 @@ interface TrayFieldProps<T extends string> extends ChoiceFieldProps<T> {
   glyph?: (option: T) => ReactNode
 }
 
-// A long list folded into one row: the row shows the pick, and tapping it opens a tray of picture tiles under it.
+// A long list costs one row until it is opened, so the card stays short enough to scan while the house stays in view.
 export function TrayField<T extends string>({ id, label, value, options, labels, glyph, onChange }: TrayFieldProps<T>) {
   const labelId = useId()
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -29,9 +29,10 @@ export function TrayField<T extends string>({ id, label, value, options, labels,
   const tiles = [...options.filter(option => option !== UNKNOWN_CHOICE), ...options.filter(option => option === UNKNOWN_CHOICE)]
 
   return (
-    // The accordion's own height animation and clipping are turned off: the tray reveals on transform and opacity only,
-    // and a clipped tray would cut the focus ring of its edge tiles.
-    <AccordionItem value={id} className="border-0 *:data-[slot=accordion-content]:animate-none *:data-[slot=accordion-content]:overflow-visible">
+    // The accordion's own height keyframes and clipping are turned off: the tray reveals on transform and opacity only,
+    // and a clipped tray would cut the focus ring of its edge tiles. Important, because the keyframe classes match with
+    // the same specificity and come later in the sheet.
+    <AccordionItem value={id} className="border-0 *:data-[slot=accordion-content]:animate-none! *:data-[slot=accordion-content]:overflow-visible">
       <AccordionTrigger
         ref={triggerRef}
         // The row stays as slim as the study's, and its hit area reaches 44 px past it.

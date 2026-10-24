@@ -13,7 +13,7 @@ export function NotSureLink({ pressed, onPress }: NotSureLinkProps) {
       type="button"
       aria-pressed={pressed}
       onClick={onPress}
-      className="relative min-h-7 shrink-0 rounded-sm px-1 py-0.5 text-xs font-bold whitespace-nowrap text-muted-foreground underline decoration-dotted underline-offset-3 outline-none after:absolute after:inset-x-0 after:-inset-y-2 hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-pressed:text-primary"
+      className="relative min-h-7 shrink-0 rounded-sm px-1 py-0.5 text-xs font-bold whitespace-nowrap text-muted-foreground underline decoration-dotted underline-offset-3 outline-none after:absolute after:inset-x-0 after:-inset-y-2 hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-pressed:text-(--presentation-accent)"
     >
       {PROFILE_COPY.unknown}
     </button>
