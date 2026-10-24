@@ -192,16 +192,19 @@ assert.deepEqual(sceneVisibleAreaFor({ shape: 'narrow', collapsed: false, width:
 assert.deepEqual(sceneVisibleAreaFor({ shape: 'narrow', collapsed: true, width: 768, height: 700 }), { left: 0, right: 94, bottom: 0 })
 assert.deepEqual(sceneVisibleAreaFor({ shape: 'portrait', collapsed: false, width: 820, height: 1180 }), { left: 0, right: 0, bottom: 555 })
 assert.deepEqual(sceneVisibleAreaFor({ shape: 'portrait', collapsed: true, width: 820, height: 1180 }), { left: 0, right: 0, bottom: 0 })
-// The dock folds only as far as the room between the build switch and the card asks: an iPad landscape inside the
-// browser's bars folds the weather, a short phone the home view as well, and the keys button gives way last.
+assert.deepEqual(sceneVisibleAreaFor({ shape: 'portrait', collapsed: false, width: 0, height: 0 }), { left: 0, right: 0, bottom: 0 }, 'an unmeasured stage covers nothing')
+// Over a bottom card the weather always folds; otherwise the dock folds only as far as the room between the build switch
+// and the card asks: an iPad landscape inside the browser's bars folds the weather, a short phone the home view as well,
+// and the keys button gives way last.
 assert.equal(dockHeightFor('none', true), 574, 'the whole strip stands as the study measured it')
 assert.equal(dockHeightFor('weather', true), 360)
 assert.equal(dockHeightFor('weather', false), 314)
 assert.deepEqual(dockLayoutFor({ shape: 'landscape', stage: { width: 1440, height: 900 }, keysWanted: true }), { fold: 'none', keysButton: true })
 assert.deepEqual(dockLayoutFor({ shape: 'landscape', stage: { width: 1024, height: 768 }, keysWanted: true }), { fold: 'none', keysButton: true })
 assert.deepEqual(dockLayoutFor({ shape: 'landscape', stage: { width: 1024, height: 690 }, keysWanted: true }), { fold: 'weather', keysButton: true })
-assert.deepEqual(dockLayoutFor({ shape: 'portrait', stage: { width: 820, height: 1180 }, keysWanted: false }), { fold: 'none', keysButton: false })
-assert.deepEqual(dockLayoutFor({ shape: 'portrait', stage: { width: 820, height: 1180 }, keysWanted: true }), { fold: 'weather', keysButton: true })
+assert.deepEqual(dockLayoutFor({ shape: 'portrait', stage: { width: 820, height: 1180 }, keysWanted: false }), { fold: 'weather', keysButton: false }, 'a portrait stage folds the weather even with room for the strip')
+assert.deepEqual(dockLayoutFor({ shape: 'portrait', stage: { width: 820, height: 1180 }, keysWanted: true }), { fold: 'weather', keysButton: true }, 'a first key press only adds the keys button')
+assert.deepEqual(dockLayoutFor({ shape: 'portrait', stage: { width: 1024, height: 1366 }, keysWanted: true }), { fold: 'weather', keysButton: true })
 assert.deepEqual(dockLayoutFor({ shape: 'portrait', stage: { width: 390, height: 844 }, keysWanted: true }), { fold: 'weather', keysButton: true })
 assert.deepEqual(dockLayoutFor({ shape: 'portrait', stage: { width: 375, height: 667 }, keysWanted: false }), { fold: 'weatherAndView', keysButton: false })
 assert.deepEqual(dockLayoutFor({ shape: 'portrait', stage: { width: 375, height: 667 }, keysWanted: true }), { fold: 'weatherAndView', keysButton: false })

@@ -27,15 +27,19 @@ export function dockHeightFor(fold: DockFold, keysButton: boolean): number {
   return tiles * tile + dividers * divider + (keysButton ? keys : 0) + look + (items - 1) * spacing + 2 * (padding + border)
 }
 
+// Over a bottom card the weather always folds, so a first key press that brings the keys button never reflows the strip
+// mid-presentation; beside the scene it folds only where the stage is too short, as an iPad inside the browser's bars is.
 // The room is what the build switch above and the open card below leave; the bottom card's room is taken with the card
 // open, so a fold never refolds the dock. Where even the last fold is too tall the keys button gives way: the `?` key
 // still opens the sheet.
 export function dockLayoutFor({ shape, stage, keysWanted }: DockLayoutInput): DockLayout {
   const { buildSwitch } = SCENE_LAYOUT
   const clear = buildSwitch.top + buildSwitch.height + buildSwitch.clearance
-  const room = shape === 'portrait'
+  const portrait = shape === 'portrait'
+  const room = portrait
     ? stage.height - clear - sceneVisibleAreaFor({ shape, collapsed: false, ...stage }).bottom
     : stage.height - 2 * clear
-  const fold = DOCK_FOLDS.find(next => dockHeightFor(next, keysWanted) <= room)
+  const folds = portrait ? DOCK_FOLDS.filter(next => next !== 'none') : DOCK_FOLDS
+  const fold = folds.find(next => dockHeightFor(next, keysWanted) <= room)
   return fold ? { fold, keysButton: keysWanted } : { fold: DOCK_FOLDS[DOCK_FOLDS.length - 1], keysButton: false }
 }

@@ -9,7 +9,13 @@ interface SceneVisibleAreaInput {
   height: number
 }
 
-export function sceneVisibleAreaFor({ shape, collapsed, height }: SceneVisibleAreaInput): SceneVisibleArea {
+// A stage not yet measured has nothing on it to keep clear of.
+const NOTHING_COVERED: SceneVisibleArea = { left: 0, right: 0, bottom: 0 }
+
+export function sceneVisibleAreaFor({ shape, collapsed, width, height }: SceneVisibleAreaInput): SceneVisibleArea {
+  if (width === 0 || height === 0) {
+    return NOTHING_COVERED
+  }
   const { card, bottomCard, dock } = SCENE_LAYOUT
   if (shape === 'portrait') {
     return { left: 0, right: 0, bottom: collapsed ? 0 : Math.round(height * bottomCard.share) + bottomCard.gap }
