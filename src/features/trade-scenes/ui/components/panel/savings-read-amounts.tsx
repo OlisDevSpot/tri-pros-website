@@ -7,14 +7,12 @@ import type { TradeSlug } from '@/shared/modules/construction/core/constants/tra
 import { useId } from 'react'
 
 import { REPAIRS_COPY, SAVINGS_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
-import { REPAIRS_ROW_LABELS } from '@/features/trade-scenes/constants/repairs-row-labels'
+import { REPAIRS_TRADE_LABELS } from '@/features/trade-scenes/constants/repairs-trade-labels'
 import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-categories'
 import { formatAsDollars } from '@/shared/lib/formatters'
 import { BILL_CATEGORY_LABELS } from '@/shared/modules/construction/core/constants/bill-categories'
 
 type SavingsReadAmountsProps = Pick<SceneSavings, 'cuts' | 'repairsByTrade'>
-
-const ROW_LABELS: Partial<Record<TradeSlug, { label: keyof typeof REPAIRS_COPY.rows }>> = REPAIRS_ROW_LABELS
 
 // Read-only, and no link back: switching to the existing build would also switch the scene to the existing home. Only the repairs rows
 // Living situation edits show, so the hint stays true. Whole dollars, since the figures are cut from the rounded bill.
@@ -27,8 +25,8 @@ export function SavingsReadAmounts({ cuts, repairsByTrade }: SavingsReadAmountsP
       value: cuts[category].bill > 0 ? `${formatAsDollars(cuts[category].bill)}${SAVINGS_COPY.billSuffix}` : null,
     })),
     ...(Object.entries(repairsByTrade) as [TradeSlug, Resolved][]).flatMap(([trade, repairs]) => {
-      const row = ROW_LABELS[trade]
-      return row === undefined ? [] : [{ id: trade, label: REPAIRS_COPY.rows[row.label], value: `${formatAsDollars(repairs.value)}${SAVINGS_COPY.repairsSuffix}` }]
+      const label = REPAIRS_TRADE_LABELS[trade]
+      return label === undefined ? [] : [{ id: trade, label, value: `${formatAsDollars(repairs.value)}${SAVINGS_COPY.repairsSuffix}` }]
     }),
   ]
 

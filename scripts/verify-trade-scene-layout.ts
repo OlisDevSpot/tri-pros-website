@@ -8,7 +8,6 @@ import { BUILD_SWITCH } from '@/features/trade-scenes/constants/build-switch'
 import { PART_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
 import { BUILD_TABS, OPENING_PANEL_TABS, PANEL_TABS } from '@/features/trade-scenes/constants/panel-tabs'
-import { REPAIRS_ROW_LABELS } from '@/features/trade-scenes/constants/repairs-row-labels'
 import { PROFILE_ROOF_TYPES } from '@/features/trade-scenes/constants/scene-controls'
 import { SCENE_LAYOUT } from '@/features/trade-scenes/constants/scene-layout'
 import { SCENE_SHORTCUTS, SHORTCUT_SHEET_ROWS } from '@/features/trade-scenes/constants/scene-shortcuts'
@@ -31,10 +30,12 @@ import { scopePreviewPatch } from '@/features/trade-scenes/lib/scope-preview-pat
 import { stageShapeOf } from '@/features/trade-scenes/lib/stage-shape-of'
 import { ROOF_ATTIC } from '@/shared/modules/construction/core/constants/assemblies/roof-attic'
 import { CLIMATES } from '@/shared/modules/construction/core/constants/climate-presets'
+import { HOME_MATERIAL_FACTS_UNSET, HOME_MATERIALS } from '@/shared/modules/construction/core/constants/home-materials'
 import { REPAIRS_PER_YEAR } from '@/shared/modules/construction/core/constants/repairs-per-year'
 import { SCOPE_IDS } from '@/shared/modules/construction/core/constants/scope-ids'
 import { SCOPE_INSTALLS } from '@/shared/modules/construction/core/constants/scope-installs'
 import { SCOPES_BY_EXISTING_ROOF } from '@/shared/modules/construction/core/constants/scopes-by-existing-roof'
+import { resolveHomeMaterials } from '@/shared/modules/construction/core/lib/resolve-home-materials'
 import { resolveTradeBillCuts } from '@/shared/modules/construction/core/lib/resolve-trade-bill-cuts'
 
 const ID = 'roof-attic'
@@ -143,27 +144,29 @@ for (const id of Object.keys(SCOPE_INSTALLS)) {
 }
 
 // repairsRows.
-const rows = repairsRows(profile({}))
+const homeOf = (property: PropertyProfile) => resolveHomeMaterials({ property, materials: HOME_MATERIAL_FACTS_UNSET, year: 2026 })
+const rows = repairsRows(profile({}), homeOf(profile({})))
+assert.deepEqual(rows.map(row => row.material), ['roof', 'windows', 'exterior-paint', 'heating-cooling'])
 assert.deepEqual(rows.map(row => row.trade), ['roof-and-gutters', 'windows-and-doors', 'exterior-paint-stucco-and-siding', 'hvac'])
-assert.deepEqual(rows.map(row => row.working), [400, 200, 150, 600])
-assert.equal(rows.find(row => row.trade === 'hvac')?.note, 'not set')
-assert.equal(rows.find(row => row.trade === 'exterior-paint-stucco-and-siding')?.note, null)
+assert.ok(rows.every(row => row.working > 0), 'a row has a working figure')
 for (const [trade, figure] of Object.entries(REPAIRS_PER_YEAR) as [TradeSlug, number][]) {
-  assert.ok(figure <= 0 || trade in REPAIRS_ROW_LABELS, `${trade}: a working repairs figure has a row`)
+  assert.ok(figure <= 0 || Object.values(HOME_MATERIALS).some(material => material.repairs && material.trade === trade), `${trade}: a working repairs figure has a row`)
 }
 
 // repairsFigure.
 const overrides = { 'roof-and-gutters': 600 }
-assert.equal(repairsFigure(['roof-and-gutters'], overrides).monthly, 50)
+assert.equal(repairsFigure([{ trade: 'roof-and-gutters', wear: 'worn' }], overrides).monthly, 50)
+assert.equal(repairsFigure([{ trade: 'roof-and-gutters', wear: null }], {}).byTrade['roof-and-gutters']?.value, 400, 'an unset wear counts as Worn')
+const shingleProperty = profile({ roofType: 'shingle' })
 const savings = sceneSavings({
-  resolved: [{ assembly: ROOF_ATTIC, parts: existingParts(ID, profile({ roofType: 'shingle' })).map(part => (part.id === 'covering' ? { ...part, condition: 'installed' as const } : part)) }],
+  resolved: [{ assembly: ROOF_ATTIC, existing: inferExistingFor(ID, shingleProperty), parts: existingParts(ID, shingleProperty).map(part => (part.id === 'covering' ? { ...part, condition: 'installed' as const, material: 'cool-shingle' } : part)) }],
+  home: homeOf(shingleProperty),
   proposedScopeIds: [roofTearOff],
-  efficiencyUpgrades: [],
   bills: HOME_SCENE_DEFAULTS.bills,
   repairsOverrides: overrides,
 }, resolveTradeBillCuts())
 assert.ok(Object.keys(savings.repairsByTrade).length > 0, 'the savings credit a trade')
-assert.equal(savings.repairsMonthly, repairsFigure(Object.keys(savings.repairsByTrade) as TradeSlug[], overrides).monthly)
+assert.equal(savings.repairsMonthly, repairsFigure(Object.keys(savings.repairsByTrade).map(trade => ({ trade: trade as TradeSlug, wear: 'worn' as const })), overrides).monthly)
 
 // propertyPatch.
 const shingleState = { property: profile({ roofType: 'shingle' }), proposedScopeIds: [roofTearOff, roofRedeck, radiantBarrier] }

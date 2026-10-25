@@ -6,6 +6,7 @@ import { useId } from 'react'
 
 import { REPAIRS_COPY, SAVINGS_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-categories'
+import { useSceneTargets } from '@/features/trade-scenes/hooks/use-scene-targets'
 import { repairsFigure } from '@/features/trade-scenes/lib/repairs-figure'
 import { repairsRows } from '@/features/trade-scenes/lib/repairs-rows'
 import { UnitMoneyField } from '@/features/trade-scenes/ui/components/fields/unit-money-field'
@@ -21,12 +22,13 @@ export function RepairsSection() {
   const bills = useSceneInputs((state: TradeSceneInputs) => state.bills)
   const property = useSceneInputs((state: TradeSceneInputs) => state.property)
   const overrides = useSceneInputs((state: TradeSceneInputs) => state.repairsOverrides)
+  const { home } = useSceneTargets()
   const inputs = useSceneInputsApi<TradeSceneInputs>()
   const fieldId = useId()
   const hintId = useId()
   const repairsId = useId()
-  const rows = repairsRows(property)
-  const repairs = repairsFigure(rows.map(row => row.trade), overrides)
+  const rows = repairsRows(property, home)
+  const repairs = repairsFigure(rows, overrides)
   const monthly = (bills.electric.now ?? 0) + (bills.gas.now ?? 0) + repairs.monthly
 
   function setBill(category: SavingsCategory, next: number | null) {
@@ -56,7 +58,7 @@ export function RepairsSection() {
       <section aria-labelledby={repairsId} className="grid">
         <p id={repairsId} className="text-xs font-bold tracking-wider text-muted-foreground uppercase">{SAVINGS_COPY.repairsLabel}</p>
         <ul className="grid divide-y divide-border *:py-2.5">
-          {rows.map(row => <RepairsRowField key={row.trade} row={row} />)}
+          {rows.map(row => <RepairsRowField key={row.material} row={row} />)}
         </ul>
       </section>
       <div className="grid gap-1 border-t border-border pt-3">

@@ -1,76 +1,95 @@
 import type { SavingsCategory, SceneSavings, TradeSceneInputs } from '@/features/trade-scenes/types'
-import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
+import type { BillCutAddOnId } from '@/shared/modules/construction/core/constants/bill-cut-add-ons'
+import type { Wear } from '@/shared/modules/construction/core/constants/enums'
 import type { TradeSlug } from '@/shared/modules/construction/core/constants/trade-slugs'
 import type { TradeBillCuts } from '@/shared/modules/construction/core/schemas/bill-cuts'
-import type { Assembly, BillCut, ResolvedPart, ScopeInstall } from '@/shared/modules/construction/core/types'
+import type { Assembly, BillCut, ExistingConditions, ResolvedHomeMaterials, ResolvedPart, ScopeInstall } from '@/shared/modules/construction/core/types'
 
 import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-categories'
 import { repairsFigure } from '@/features/trade-scenes/lib/repairs-figure'
+import { HOME_MATERIAL_IDS } from '@/shared/modules/construction/core/constants/home-material-ids'
+import { HOME_MATERIALS } from '@/shared/modules/construction/core/constants/home-materials'
 import { SCOPE_INSTALLS } from '@/shared/modules/construction/core/constants/scope-installs'
 import { combineCuts } from '@/shared/modules/construction/core/lib/combine-cuts'
 import { cutFor } from '@/shared/modules/construction/core/lib/cut-for'
+import { installKind } from '@/shared/modules/construction/core/lib/install-kind'
 
 interface SceneSavingsInput {
-  resolved: readonly { assembly: Assembly, parts: readonly ResolvedPart[] }[]
+  resolved: readonly { assembly: Assembly, parts: readonly ResolvedPart[], existing: ExistingConditions }[]
+  home: ResolvedHomeMaterials
   proposedScopeIds: readonly string[]
-  efficiencyUpgrades: readonly EfficiencyUpgradeId[]
   bills: TradeSceneInputs['bills']
   repairsOverrides: TradeSceneInputs['repairsOverrides']
 }
 
 interface Landed {
-  trades: TradeSlug[]
-  // The trades whose bill cut applies: a trade that only cuts through an efficiency upgrade waits for that upgrade's material to be drawn.
-  cutTrades: TradeSlug[]
+  baseTrades: TradeSlug[]
+  addOns: BillCutAddOnId[]
+  addOnTrades: TradeSlug[]
+  repairs: { trade: TradeSlug, wear: Wear | null }[]
 }
 
-// Tri Pros sells cool roofs, so the roof's own cut is the cool covering's.
-const UPGRADE_GATED_TRADES: Partial<Record<TradeSlug, EfficiencyUpgradeId>> = { 'roof-and-gutters': 'cool-roof' }
+// The scene credits only work it draws, part by part. A bill moves only for an installed part that beats what the home has there (a
+// like-for-like part earns nothing), while repairs are avoided by any part a material that carries repairs draws, once per material.
+function landed({ resolved, home, proposedScopeIds }: SceneSavingsInput, installs: Partial<Record<string, ScopeInstall>>): Landed {
+  const baseTrades = new Set<TradeSlug>()
+  const addOns = new Set<BillCutAddOnId>()
+  const addOnTrades = new Set<TradeSlug>()
+  const repairs = new Map<TradeSlug, Wear | null>()
+  const credited = new Set<string>()
 
-// The scene credits only work it draws. A previewed scope counts once one of its installs lands in the parts (the existing view installs
-// nothing, and a covering the home's form cannot hold is skipped); a gated trade's cut counts once the material its upgrade swaps in is drawn.
-function landed({ resolved, proposedScopeIds, efficiencyUpgrades }: SceneSavingsInput, installs: Partial<Record<string, ScopeInstall>>): Landed {
-  const trades = new Set<TradeSlug>()
-  const drawnUpgrades = new Set<EfficiencyUpgradeId>()
-  for (const { assembly, parts } of resolved) {
-    const installedPart = (id: string, material?: string) => parts.some(part => part.id === id && part.condition === 'installed' && (material === undefined || part.material === material))
-    const entries = proposedScopeIds.flatMap((scopeId) => {
-      const entry = installs[scopeId]
-      return entry?.assembly === assembly.id && entry.installs.some(install => installedPart(install.part)) ? [entry] : []
-    })
-    for (const trade of assembly.trades) {
-      if (entries.some(entry => entry.trade === trade)) {
-        trades.add(trade)
+  for (const { assembly, parts, existing } of resolved) {
+    for (const part of parts) {
+      if (part.condition !== 'installed' || part.material === null) {
+        continue
       }
-    }
-    for (const upgrade of efficiencyUpgrades) {
-      if (entries.some(entry => entry.installs.some(install => install.swapsWith?.[upgrade] !== undefined && installedPart(install.part, install.swapsWith[upgrade])))) {
-        drawnUpgrades.add(upgrade)
+      const scope = proposedScopeIds.map(id => installs[id]).find(entry => entry?.assembly === assembly.id && entry.installs.some(install => install.part === part.id))
+      const definition = assembly.parts.find(candidate => candidate.id === part.id)
+      if (!scope || !definition) {
+        continue
+      }
+      if (installKind(definition, existing.parts[part.id]?.material ?? null, part.material) === 'saves-energy') {
+        const addOn = definition.materials[part.material]?.cut
+        if (addOn) {
+          addOns.add(addOn)
+          addOnTrades.add(scope.trade)
+        }
+        else {
+          baseTrades.add(scope.trade)
+        }
+      }
+      for (const id of HOME_MATERIAL_IDS) {
+        const material = home[id]
+        const { repairs: carriesRepairs, trade, parts: drawn } = HOME_MATERIALS[id]
+        if (carriesRepairs && material && !material.absent && !credited.has(id) && drawn.some(entry => entry.assembly === assembly.id && entry.part === part.id)) {
+          credited.add(id)
+          repairs.set(trade, material.wear)
+        }
       }
     }
   }
-  const cutTrades = [...trades].filter((trade) => {
-    const gate = UPGRADE_GATED_TRADES[trade]
-    return gate === undefined || drawnUpgrades.has(gate)
-  })
-  return { trades: [...trades], cutTrades }
+  // Cuts read in the assemblies' trade order, whatever order the parts happen to draw in.
+  const tradeOrder = resolved.flatMap(({ assembly }) => assembly.trades)
+  const inOrder = (trades: Set<TradeSlug>) => [...trades].sort((a, b) => tradeOrder.indexOf(a) - tradeOrder.indexOf(b))
+  return { baseTrades: inOrder(baseTrades), addOns: [...addOns], addOnTrades: inOrder(addOnTrades), repairs: [...repairs].map(([trade, wear]) => ({ trade, wear })) }
 }
 
 // The same combineCuts and cutFor the ROI calculator runs, so a figure shown in the scene matches the calculator's for the same picks.
 export function sceneSavings(input: SceneSavingsInput, cuts: TradeBillCuts, installs: Partial<Record<string, ScopeInstall>> = SCOPE_INSTALLS): SceneSavings {
-  const { trades, cutTrades } = landed(input, installs)
-  // With no cut earned (always so in the existing view, and for a regular covering) a typed cut has nothing to apply to, so the figures stay whole.
+  const { baseTrades, addOns, addOnTrades, repairs } = landed(input, installs)
+  const earned = baseTrades.length > 0 || addOns.length > 0
+  // With no cut earned (always so in the existing view, and for a like-for-like build) a typed cut has nothing to apply to, so the figures stay whole.
   const cutOf = (category: SavingsCategory): BillCut => {
     const bill = input.bills[category]
-    if (cutTrades.length === 0) {
+    if (!earned) {
       return cutFor({ ...bill, cut: { mode: 'trades', value: null } }, [], 0)
     }
-    const { parts, combined } = combineCuts({ trades: cutTrades, addOns: [] }, category, cuts)
+    const { parts, combined } = combineCuts({ trades: baseTrades, addOns, addOnTrades }, category, cuts)
     return cutFor(bill, parts, combined)
   }
   const cutsByCategory = Object.fromEntries(SAVINGS_CATEGORIES.map(category => [category, cutOf(category)])) as SceneSavings['cuts']
 
-  const { byTrade: repairsByTrade, monthly: repairsMonthly } = repairsFigure(trades, input.repairsOverrides)
+  const { byTrade: repairsByTrade, monthly: repairsMonthly } = repairsFigure(repairs, input.repairsOverrides)
 
   return { cuts: cutsByCategory, repairsMonthly, repairsByTrade }
 }

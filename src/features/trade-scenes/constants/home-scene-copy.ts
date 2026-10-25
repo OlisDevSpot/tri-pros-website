@@ -4,7 +4,8 @@ import type { CustomerAgeGroup, HouseholdType, YearBuiltRange } from '@/shared/c
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
-import type { FoundationType, HVACComponent, HVACType, InsulationLevel, RoofType, WindowsType } from '@/shared/modules/construction/core/constants/enums'
+import type { AcTons, CrawlInsulation, DuctMaterial, ExteriorPaint, FoundationType, GutterOption, HVACComponent, HVACType, InsulationLevel, RoofType, Wear, WindowsType } from '@/shared/modules/construction/core/constants/enums'
+import type { HomeMaterialId } from '@/shared/modules/construction/core/constants/home-material-ids'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 import type { Basis, HeatWeather, PartCondition, Weather } from '@/shared/modules/construction/core/types'
 
@@ -185,8 +186,8 @@ export const READING_COPY = {
 
 // Placeholders until the owner's copy pass.
 export const REPAIRS_COPY = {
-  rows: { roof: 'Roof', windows: 'Windows', paint: 'Exterior paint', hvac: 'Heating & cooling' },
   notSet: 'not set',
+  wearNotSet: 'Condition not set',
   perYear: '/yr',
   total: 'Running and keeping up this home today',
   perMonth: 'a month*',
@@ -229,3 +230,11 @@ export const BUILD_SWITCH_COPY = { label: 'Today or the Tri Pros build', compact
 export const SHORTCUT_COPY = { title: 'Shortcut keys', lines: { weather: 'Weather: Normal, Summer, Winter, Rain', homeView: 'Complete or Partly open', thermal: 'Thermal on or off', build: 'Today or the Tri Pros build', panel: 'Hide or show the panel', wholeHome: 'Back to the whole home, from up close', sheet: 'These keys' }, keyNames: { escape: 'Esc' } } as const
 
 export const EFFICIENCY_UPGRADE_LABELS = { 'cool-roof': 'Cool roof', 'r8-ducts': 'Step up to R-8' } as const satisfies Partial<Record<EfficiencyUpgradeId, string>>
+
+export const WEAR_LABELS = { new: 'New', good: 'Good', fair: 'Fair', worn: 'Worn', failing: 'Failing' } as const satisfies Record<Wear, string>
+export const HOME_MATERIAL_LABELS = { 'roof': 'Roof & gutters', 'attic-insulation': 'Attic insulation', 'windows': 'Windows', 'exterior-paint': 'Exterior paint', 'heating-cooling': 'Heating & cooling', 'ducts': 'Ducts', 'crawl-insulation': 'Crawl space insulation' } as const satisfies Record<HomeMaterialId, string>
+export const EXTERIOR_PAINT_LABELS = { regular: 'Water-based paint', cool: 'Cool Life reflective paint' } as const satisfies Record<ExteriorPaint, string>
+export const GUTTER_LABELS = { present: 'Gutters', none: 'No gutters' } as const satisfies Record<GutterOption, string>
+export const DUCT_LABELS = { 'original-flex': 'Original', 'r6-silver-flex': 'R-6 silver flex', 'r8-flex': 'R-8 flex' } as const satisfies Record<DuctMaterial, string>
+export const CRAWL_INSULATION_LABELS = { none: 'None', insulated: 'Insulated' } as const satisfies Record<CrawlInsulation, string>
+export const AC_TON_LABELS = { 3: '3 ton', 4: '4 ton', 5: '5 ton' } as const satisfies Record<AcTons, string>

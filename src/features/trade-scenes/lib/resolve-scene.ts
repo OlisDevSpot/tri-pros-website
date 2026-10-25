@@ -2,7 +2,7 @@ import type { AssemblyKit } from '@/features/trade-scenes/constants/assembly-kit
 import type { AssemblyTargets, HomeShell, SceneResolveInputs, SceneTargets } from '@/features/trade-scenes/types'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { TradeBillCuts } from '@/shared/modules/construction/core/schemas/bill-cuts'
-import type { Assembly, HomeFacts, ResolvedHomeMaterials, ResolvedPart, WaterFlow } from '@/shared/modules/construction/core/types'
+import type { Assembly, ExistingConditions, HomeFacts, ResolvedHomeMaterials, ResolvedPart, WaterFlow } from '@/shared/modules/construction/core/types'
 
 import { ASSEMBLY_KITS } from '@/features/trade-scenes/constants/assembly-kits'
 import { INFER_EXISTING_CONDITIONS } from '@/features/trade-scenes/constants/existing-conditions'
@@ -25,6 +25,7 @@ import { resolveHomeMaterials, wearInForce } from '@/shared/modules/construction
 interface ResolvedAssembly {
   assembly: Assembly
   parts: ResolvedPart[]
+  existing: ExistingConditions
   targets: AssemblyTargets
   water: WaterFlow | null
 }
@@ -55,6 +56,7 @@ function resolveHomeAssembly(id: Exclude<AssemblyId, 'yard-ground'>, kit: Assemb
   return {
     assembly,
     parts,
+    existing,
     water,
     targets: {
       assemblyId: id,
@@ -113,7 +115,7 @@ export function resolveScene(inputs: SceneResolveInputs, cuts: TradeBillCuts, ki
     soakedPartIds: rain.flatMap(water => Object.keys(water.soaked).filter(id => water.soaked[id] > 0)),
   }
 
-  const savings = sceneSavings({ ...inputs, resolved }, cuts)
+  const savings = sceneSavings({ ...inputs, resolved, home }, cuts)
   const { electric } = savings.cuts
   // The meter is electric: a month's draw in this weather, less the share the bill's cut takes off.
   const meterSpeed = inputs.weather === 'rain' ? 0 : METER_LEVEL[inputs.weather] * (1 - electric.combined)
