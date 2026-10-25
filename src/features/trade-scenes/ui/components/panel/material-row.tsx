@@ -31,7 +31,6 @@ export function MaterialRow({ id, material, open, onOpenChange }: MaterialRowPro
   const property = useSceneInputs((state: TradeSceneInputs) => state.property)
   const gutters = useSceneInputs((state: TradeSceneInputs) => state.homeMaterials.gutters)
   const acTons = useSceneInputs((state: TradeSceneInputs) => state.homeMaterials.acTons)
-  const nameId = useId()
   const choicesId = useId()
   const reduceMotion = useReducedMotion()
   useCrawlCameraFocus(open && id === 'crawl-insulation')
@@ -70,7 +69,7 @@ export function MaterialRow({ id, material, open, onOpenChange }: MaterialRowPro
           className="grid min-w-0 cursor-pointer gap-0.5 rounded-md py-2.5 pr-1 text-left outline-none hover:bg-row-hover focus-visible:ring-[3px] focus-visible:ring-ring/50 pressed:bg-row-press"
         >
           <span className="flex items-start gap-1.5 text-sm leading-tight font-bold">
-            <span id={nameId}>{name}</span>
+            <span>{name}</span>
             <motion.span
               aria-hidden
               initial={false}

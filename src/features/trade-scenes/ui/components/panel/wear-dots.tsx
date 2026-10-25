@@ -14,7 +14,7 @@ import { wears } from '@/shared/modules/construction/core/constants/enums'
 import { ageBandOf } from '@/shared/modules/construction/core/lib/age-band-of'
 import { bandsOf } from '@/shared/modules/construction/core/lib/resolve-home-materials'
 
-const ARROW_STEPS: Partial<Record<string, number>> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
+const ARROW_STEPS: Partial<Record<string, number>> = { ArrowRight: 1, ArrowLeft: -1 }
 
 interface WearDotsProps {
   material: ResolvedHomeMaterial
