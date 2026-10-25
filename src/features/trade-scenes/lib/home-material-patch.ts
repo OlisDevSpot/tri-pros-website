@@ -2,13 +2,14 @@ import type { HomeMaterialChange, TradeSceneInputs } from '@/features/trade-scen
 import type { HomeMaterialId } from '@/shared/modules/construction/core/constants/home-material-ids'
 import type { HomeMaterialFacts, PropertyProfile, ReplaceableField } from '@/shared/modules/construction/core/types'
 
+import { keepEfficiencyUpgrades } from '@/features/trade-scenes/lib/keep-efficiency-upgrades'
 import { keepOffered } from '@/features/trade-scenes/lib/part-offers'
 import { propertyPatch } from '@/features/trade-scenes/lib/property-patch'
 import { HOME_MATERIAL_IDS } from '@/shared/modules/construction/core/constants/home-material-ids'
 import { HOME_MATERIALS } from '@/shared/modules/construction/core/constants/home-materials'
 import { resolveHomeMaterials } from '@/shared/modules/construction/core/lib/resolve-home-materials'
 
-type PatchState = Pick<TradeSceneInputs, 'property' | 'homeMaterials' | 'proposedScopeIds'>
+type PatchState = Pick<TradeSceneInputs, 'property' | 'homeMaterials' | 'proposedScopeIds' | 'efficiencyUpgrades'>
 
 // These two options live on the property profile; the others are recorded beside the wear.
 function isPropertyField(field: ReplaceableField): field is 'insulationLevel' | 'windowsType' {
@@ -22,7 +23,8 @@ function withoutWear(materials: HomeMaterialFacts, id: HomeMaterialId): HomeMate
 
 // The picks are trimmed against the facts the write leaves, in the same write, so a New material never keeps a pick it can no longer take.
 function settled(state: PatchState, property: PropertyProfile, materials: HomeMaterialFacts, year: number): Partial<TradeSceneInputs> {
-  return { property, homeMaterials: materials, proposedScopeIds: keepOffered(state.proposedScopeIds, { property, materials, year }) }
+  const proposedScopeIds = keepOffered(state.proposedScopeIds, { property, materials, year })
+  return { property, homeMaterials: materials, proposedScopeIds, efficiencyUpgrades: keepEfficiencyUpgrades(state.efficiencyUpgrades, proposedScopeIds) }
 }
 
 function writeOption(state: PatchState, field: ReplaceableField, value: string | null, year: number, clearWear: boolean): Partial<TradeSceneInputs> {
@@ -31,10 +33,9 @@ function writeOption(state: PatchState, field: ReplaceableField, value: string |
   const before = optionOf(state.property, state.homeMaterials)
 
   if (isPropertyField(field)) {
-    const nextProperty = { ...state.property, [field]: value }
-    // A new material is a new part: its recorded wear described the old one.
-    const materials = id && (clearWear || optionOf(nextProperty, state.homeMaterials) !== before) ? withoutWear(state.homeMaterials, id) : state.homeMaterials
-    return { ...propertyPatch({ ...state, homeMaterials: materials }, { [field]: value }, year), homeMaterials: materials }
+    // propertyPatch clears the wear of a material whose option changes; going back to the era guess clears it whatever the option.
+    const materials = id && clearWear ? withoutWear(state.homeMaterials, id) : state.homeMaterials
+    return propertyPatch({ ...state, homeMaterials: materials }, { [field]: value }, year)
   }
   const recorded = { ...state.homeMaterials, [field]: value } as HomeMaterialFacts
   const materials = id && (clearWear || optionOf(state.property, recorded) !== before) ? withoutWear(recorded, id) : recorded

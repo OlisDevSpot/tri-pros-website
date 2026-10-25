@@ -179,13 +179,13 @@ assert.ok(Object.keys(savings.repairsByTrade).length > 0, 'the savings credit a 
 assert.equal(savings.repairsMonthly, repairsFigure(Object.keys(savings.repairsByTrade).map(trade => ({ trade: trade as TradeSlug, wear: 'worn' as const })), overrides).monthly)
 
 // propertyPatch.
-const shingleState = { property: profile({ roofType: 'shingle' }), homeMaterials: HOME_MATERIAL_FACTS_UNSET, proposedScopeIds: [roofTearOff, roofRedeck, radiantBarrier] }
+const shingleState = { property: profile({ roofType: 'shingle' }), homeMaterials: HOME_MATERIAL_FACTS_UNSET, efficiencyUpgrades: ['cool-roof' as const], proposedScopeIds: [roofTearOff, roofRedeck, radiantBarrier] }
 assert.deepEqual(propertyPatch(shingleState, { roofType: 'metal' }, YEAR).proposedScopeIds, [radiantBarrier])
 assert.deepEqual(propertyPatch(shingleState, { roofType: null }, YEAR).proposedScopeIds, [radiantBarrier])
 assert.deepEqual(propertyPatch(shingleState, { roofType: 'woodshake' }, YEAR).proposedScopeIds, [roofTearOff, radiantBarrier])
 assert.deepEqual(propertyPatch(shingleState, { hvacType: 'central' }, YEAR).proposedScopeIds, shingleState.proposedScopeIds, 'a write that changes nothing offered keeps every pick')
 assert.equal(propertyPatch(shingleState, { roofType: 'metal' }, YEAR).property.roofType, 'metal')
-assert.deepEqual(propertyPatch({ property: profile({ roofType: 'flat' }), homeMaterials: HOME_MATERIAL_FACTS_UNSET, proposedScopeIds: [roofTorchDown, roofRedeck] }, { roofType: 'shingle' }, YEAR).proposedScopeIds, [])
+assert.deepEqual(propertyPatch({ property: profile({ roofType: 'flat' }), homeMaterials: HOME_MATERIAL_FACTS_UNSET, efficiencyUpgrades: ['cool-roof'], proposedScopeIds: [roofTorchDown, roofRedeck] }, { roofType: 'shingle' }, YEAR).proposedScopeIds, [])
 
 // scopePick.
 const pickState = (patch: Partial<TradeSceneInputs> = {}): TradeSceneInputs => ({ ...HOME_SCENE_DEFAULTS, property: profile({ roofType: 'shingle' }), ...patch })
@@ -250,6 +250,13 @@ for (const assemblyId of ASSEMBLY_IDS) {
 }
 const wallUnit = propertyPatch(state({ property: sixties, proposedScopeIds: [SCOPE_IDS.splitSystemReplacement, SCOPE_IDS.airDuctsReplacement] }), { hvacType: 'wall-mounted' }, YEAR)
 assert.deepEqual(wallUnit.proposedScopeIds, [], 'a wall unit drops the system and duct picks')
+const r8Ducts = state({ property: sixties, proposedScopeIds: [SCOPE_IDS.airDuctsReplacement], efficiencyUpgrades: ['cool-roof', 'r8-ducts'] })
+assert.deepEqual(propertyPatch(r8Ducts, { hvacType: 'wall-mounted' }, YEAR).efficiencyUpgrades, ['cool-roof'], 'a wall unit takes the ducts pick and its R-8')
+assert.deepEqual(homeMaterialPatch(r8Ducts, { kind: 'wear', id: 'ducts', wear: 'new' }, YEAR).efficiencyUpgrades, ['cool-roof'], 'New ducts take the pick and its R-8')
+assert.deepEqual(propertyPatch(r8Ducts, { hvacType: 'central' }, YEAR).efficiencyUpgrades, ['cool-roof', 'r8-ducts'], 'a kept ducts pick keeps its R-8')
+const goodWindows = state({ property: sixties, homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, wear: { windows: 'good' } } })
+assert.equal(propertyPatch(goodWindows, { windowsType: 'double' }, YEAR).homeMaterials.wear.windows, undefined, 'a property write of a new window type clears the wear')
+assert.equal(propertyPatch(goodWindows, { windowsType: 'single' }, YEAR).homeMaterials.wear.windows, 'good', 'the same window type keeps it')
 const unitGroup = upgradeRows({ property: { ...sixties, hvacType: 'wall-mounted' }, materials: HOME_MATERIAL_FACTS_UNSET, year: YEAR }, [], []).find(system => system.id === 'heating-cooling')!
 assert.deepEqual(unitGroup.rows.map(row => row.blocked), ['no-offer-for-unit'])
 const packageGroup = upgradeRows({ property: { ...sixties, hvacType: 'package-unit', hvacComponents: 'furnace' }, materials: HOME_MATERIAL_FACTS_UNSET, year: YEAR }, [], []).find(system => system.id === 'heating-cooling')!
