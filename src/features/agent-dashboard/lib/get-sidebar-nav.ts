@@ -4,6 +4,7 @@ import type { AppAbility } from '@/shared/domains/permissions/types'
 
 import {
   BarChart3Icon,
+  BoxIcon,
   CalculatorIcon,
   CalendarIcon,
   FileTextIcon,
@@ -73,6 +74,15 @@ export function getSidebarNav(ability: AppAbility): SidebarNavConfig {
       label: 'Schedule',
       enabled: ability.can('read', 'Meeting'),
       aliases: ['calendar', 'appointments', 'agenda'],
+    },
+    {
+      href: ROOTS.dashboard.tradeSceneLab(),
+      icon: BoxIcon,
+      label: 'Trade scene',
+      // The installed app has no other way into the labs; the labs layout still guards the page itself.
+      // eslint-disable-next-line node/prefer-global/process
+      enabled: process.env.NODE_ENV === 'development' && ability.can('manage', 'all'),
+      aliases: ['3d', 'scene', 'lab'],
     },
     {
       href: ROOTS.dashboard.calculators(),
