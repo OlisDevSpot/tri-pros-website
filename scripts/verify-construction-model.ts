@@ -626,6 +626,14 @@ assert.equal(installKind(ducts, 'r6-silver-flex', 'r8-flex'), 'saves-energy', 'R
 assert.equal(installKind(ducts, 'r8-flex', 'r6-silver-flex'), 'like-for-like')
 const insulation = ASSEMBLIES['roof-attic'].parts.find(part => part.id === 'attic-insulation')!
 assert.equal(installKind(insulation, 'batts-r30', 'blown-r38'), 'saves-energy', 'high (R-30) → R-38 saves a little')
+// The existing roof is never cool, so a regular covering over any existing roof is like for like and a cool one always saves.
+const coveringPart = ASSEMBLIES['roof-attic'].parts.find(part => part.id === 'covering')!
+for (const roofType of roofTypes) {
+  const existingCovering = inferRoofAtticExistingConditions(facts(profile({ roofType })), resolveHomeMaterials(facts(profile({ roofType })))).parts.covering?.material
+  assert.ok(existingCovering, `${roofType}: has an existing covering`)
+  assert.equal(installKind(coveringPart, existingCovering, 'shingle'), 'like-for-like', `${roofType}: a regular shingle is like for like`)
+  assert.equal(installKind(coveringPart, existingCovering, 'cool-shingle'), 'saves-energy', `${roofType}: cool shingles save`)
+}
 const gutter = ASSEMBLIES['roof-attic'].parts.find(part => part.id === 'gutter')!
 assert.equal(installKind(gutter, null, 'aluminum'), 'like-for-like', 'gutters carry no energy rank')
 const radiantBarrier = ASSEMBLIES['roof-attic'].parts.find(part => part.id === 'radiant-barrier')!

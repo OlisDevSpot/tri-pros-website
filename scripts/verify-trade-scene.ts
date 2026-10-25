@@ -172,8 +172,8 @@ function checkOneScene({ label, property, existing, weather, climate, view, effi
   // A bill moves only for an installed part that beats what the home has there: the cool covering, the new insulation, the radiant barrier's add-on.
   const installed = (id: string) => parts.some(part => part.id === id && part.condition === 'installed')
   const covering = parts.find(part => part.id === 'covering')
-  const coveringBeatsExisting = installed('covering') && covering?.material !== existing.parts.covering?.material
-  const baseTrades = ROOF_ATTIC.trades.filter(trade => (trade === 'roof-and-gutters' && coveringBeatsExisting) || (trade === 'attic-and-basement' && installed('attic-insulation')))
+  const coolCovering = installed('covering') && covering?.material?.startsWith('cool-') === true
+  const baseTrades = ROOF_ATTIC.trades.filter(trade => (trade === 'roof-and-gutters' && coolCovering) || (trade === 'attic-and-basement' && installed('attic-insulation')))
   const addOns = installed('radiant-barrier') ? ['radiant-barrier' as const] : []
   const earned = baseTrades.length > 0 || addOns.length > 0
   // Bills are facts: the weather never hides one.
@@ -182,8 +182,8 @@ function checkOneScene({ label, property, existing, weather, climate, view, effi
     const cut = earned ? cutFor(BILLS[category], combined.parts, combined.combined) : cutFor(BILLS[category], [], 0)
     assert.deepEqual(scene.savings.cuts[category], cut, `${label}: ${category} cut`)
   }
-  // The roof's cut counts only for a covering that beats the existing one, and cool shingles do; it never cuts gas.
-  assert.equal(scene.savings.cuts.electric.parts.some(part => part.source === 'roof-and-gutters'), coveringBeatsExisting, `${label}: the roof's cut only with a covering that beats the existing one`)
+  // The existing roof is never cool, so only a cool covering earns the roof's cut; it never cuts gas.
+  assert.equal(scene.savings.cuts.electric.parts.some(part => part.source === 'roof-and-gutters'), coolCovering, `${label}: the roof's cut only with a cool covering`)
   assert.ok(!scene.savings.cuts.gas.parts.some(part => part.source === 'roof-and-gutters'), `${label}: cool roof never cuts gas`)
   if (weather === 'rain') {
     assert.equal(target.mode, 'water', `${label}: mode`)
@@ -405,6 +405,9 @@ assert.deepEqual(systemAndDucts.savings.cuts.gas.parts.map(part => part.percent)
 const regularTearOff = at({ property: profile({ roofType: 'shingle' }), view: 'proposed', proposedScopeIds: [SCOPE_IDS.roofTearOff], efficiencyUpgrades: [], bills: BILLS })
 assert.equal(regularTearOff.savings.cuts.electric.combined, 0, 'cool off: a regular shingle over the existing roof is like for like')
 assert.ok((regularTearOff.savings.repairsByTrade['roof-and-gutters']?.value ?? 0) > 0, 'and its repairs are still credited')
+const woodShakeTearOff = at({ property: profile({ roofType: 'woodshake' }), view: 'proposed', proposedScopeIds: [SCOPE_IDS.roofTearOff], efficiencyUpgrades: [], bills: BILLS })
+assert.equal(woodShakeTearOff.savings.cuts.electric.combined, 0, 'a regular shingle over wood shake is like for like')
+assert.ok((woodShakeTearOff.savings.repairsByTrade['roof-and-gutters']?.value ?? 0) > 0, 'and its repairs are still credited')
 const barrierOnly = at({ property: profile({ roofType: 'shingle' }), view: 'proposed', proposedScopeIds: [SCOPE_IDS.radiantBarrier], bills: BILLS })
 assert.deepEqual(barrierOnly.savings.cuts.electric.parts, [{ source: 'radiant-barrier', percent: 5 }], 'radiant barrier alone: its add-on, not the insulation base')
 const rows = repairsRows(sixtiesSingle, resolveHomeMaterials({ property: sixtiesSingle, materials: { ...HOME_MATERIAL_FACTS_UNSET, wear: { roof: 'worn' } }, year: YEAR }))
