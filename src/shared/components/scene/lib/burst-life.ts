@@ -7,10 +7,10 @@ function smoothstep(from: number, to: number, value: number): number {
 
 // 1 while a burst is in full swing, falling to 0 as it ends: a pace for motion that is already under way (a figure's clip).
 export function burstSettle(progress: number): number {
-  return 1 - smoothstep(SCENE_BURST.settleFrom, 1, progress)
+  return 1 - smoothstep(1 - SCENE_BURST.settleSeconds / SCENE_BURST.seconds, 1, progress)
 }
 
 // 0 at the input, 1 in full swing, 0 again at rest: how much of a strain, a spin or a shake shows at this point of a burst.
 export function burstLife(progress: number): number {
-  return smoothstep(0, SCENE_BURST.swellUntil, progress) * burstSettle(progress)
+  return smoothstep(0, SCENE_BURST.swellSeconds / SCENE_BURST.seconds, progress) * burstSettle(progress)
 }

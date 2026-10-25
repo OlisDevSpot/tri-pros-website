@@ -12,11 +12,11 @@ first.setState({ a: 2 })
 assert.equal(first.getState().a, 2, 'setState is readable through getState')
 assert.equal(second.getState().a, 1, 'two open scenes do not share inputs')
 
-assert.equal(SCENE_BURST.seconds, 10)
+assert.equal(SCENE_BURST.seconds, 120)
 
 assert.equal(burstProgress(3, 3), 0, 'burst starts at 0')
-assert.equal(burstProgress(3, 8), 0.5, 'half-way at 5 s')
-assert.equal(burstProgress(3, 13), 1, 'done at 10 s')
+assert.equal(burstProgress(3, 63), 0.5, 'half-way at 1 minute')
+assert.equal(burstProgress(3, 123), 1, 'done at 2 minutes')
 assert.equal(burstProgress(3, 500), 1, 'clamped at 1')
 assert.equal(burstProgress(3, 1), 0, 'clamped at 0')
 
