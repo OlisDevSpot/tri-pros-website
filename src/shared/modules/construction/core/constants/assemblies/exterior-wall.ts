@@ -19,8 +19,8 @@ export const EXTERIOR_WALL = {
       'siding': { copy: { label: 'Siding', detail: 'Boards or panels over the wall.' }, thermal: { rValue: 0.6 } },
     } },
     { id: 'paint', group: 'finish', role: 'reflect', absentCopy: { label: 'Unpainted', detail: 'Bare finish that soaks up the sun.' }, materials: {
-      standard: { copy: { label: 'Paint', detail: 'Ordinary exterior paint.' }, conditionCopy: { worn: { label: 'Faded paint', detail: 'Chalky, cracked paint that no longer seals or reflects.' } }, thermal: { reflectance: 0.25 } },
-      cool: { copy: { label: 'Cool exterior coating', detail: 'A reflective coating that keeps sun-facing walls cooler.' }, thermal: { reflectance: 0.6 } },
+      standard: { copy: { label: 'Paint', detail: 'Ordinary exterior paint.' }, conditionCopy: { worn: { label: 'Faded paint', detail: 'Chalky, cracked paint that no longer seals or reflects.' } }, thermal: { reflectance: 0.25 }, energyRank: 0 },
+      cool: { copy: { label: 'Cool exterior coating', detail: 'A reflective coating that keeps sun-facing walls cooler.' }, thermal: { reflectance: 0.6 }, energyRank: 1 },
     } },
   ],
 } as const satisfies Assembly

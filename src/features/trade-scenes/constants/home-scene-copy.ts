@@ -200,11 +200,18 @@ export const PART_LABELS: Record<string, string> = {
   'attic-insulation': 'Attic insulation',
   'air-sealing': 'Air sealing',
   'gutter': 'Gutters',
+  'glazing': 'Window glass',
+  'frame': 'Window frames',
+  'paint': 'Exterior paint',
+  'air-handler': 'Air handler',
+  'package-unit': 'Package unit',
+  'duct-runs': 'Ducts',
+  'floor-insulation': 'Floor insulation',
 }
 
 export const SCOPES_AND_ADDONS_COPY = {
   noChange: 'No change',
-  verbs: { overlay: 'Overlay', torchDown: 'Torch down', tearOff: 'Tear-off', tileReset: 'Tile reset', redeck: 'Redeck', add: 'Add', topOff: 'Top off', replace: 'Replace', seal: 'Seal', new: 'New' },
+  verbs: { overlay: 'Overlay', torchDown: 'Torch down', tearOff: 'Tear-off', tileReset: 'Tile reset', redeck: 'Redeck', add: 'Add', topOff: 'Top off', replace: 'Replace', seal: 'Seal', new: 'New', repaint: 'Repaint' },
   coolRoof: '(cool roof)',
   alsoNew: (list: string) => `Also new: ${list}`,
   blocked: { 'roof-not-set': 'Set the roof material under Today › Home', 'nothing-on-roof': 'Nothing offered on a metal roof yet', 'needs-tear-off': 'Needs a tear-off: an overlay keeps the old roof on', 'needs-an-attic': 'Not possible under a flat roof: there is no attic to work from' },
@@ -221,4 +228,4 @@ export const BUILD_SWITCH_COPY = { label: 'Today or the Tri Pros build', compact
 
 export const SHORTCUT_COPY = { title: 'Shortcut keys', lines: { weather: 'Weather: Normal, Summer, Winter, Rain', homeView: 'Complete or Partly open', thermal: 'Thermal on or off', build: 'Today or the Tri Pros build', panel: 'Hide or show the panel', wholeHome: 'Back to the whole home, from up close', sheet: 'These keys' }, keyNames: { escape: 'Esc' } } as const
 
-export const EFFICIENCY_UPGRADE_LABELS = { 'cool-roof': 'Cool roof' } as const satisfies Partial<Record<EfficiencyUpgradeId, string>>
+export const EFFICIENCY_UPGRADE_LABELS = { 'cool-roof': 'Cool roof', 'r8-ducts': 'Step up to R-8' } as const satisfies Partial<Record<EfficiencyUpgradeId, string>>

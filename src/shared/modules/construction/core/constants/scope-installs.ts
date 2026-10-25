@@ -29,4 +29,12 @@ export const SCOPE_INSTALLS: Partial<Record<string, ScopeInstall>> = {
   [SCOPE_IDS.atticInsulationReplacement]: { assembly: 'roof-attic', trade: 'attic-and-basement', installs: [{ part: 'attic-insulation', material: 'blown-r38' }] },
   [SCOPE_IDS.atticInsulationTopOff]: { assembly: 'roof-attic', trade: 'attic-and-basement', installs: [{ part: 'attic-insulation', material: 'blown-r38' }] },
   [SCOPE_IDS.radiantBarrier]: { assembly: 'roof-attic', trade: 'attic-and-basement', installs: [{ part: 'radiant-barrier', material: 'foil' }] },
+  // The glazing comes first: a scope is filed under its first install's part.
+  [SCOPE_IDS.windowReplacement]: { assembly: 'windows', trade: 'windows-and-doors', installs: [{ part: 'glazing', material: 'double-pane' }, { part: 'frame', material: 'vinyl-frame' }] },
+  [SCOPE_IDS.coolLifeRepaint]: { assembly: 'exterior-wall', trade: 'exterior-paint-stucco-and-siding', installs: [{ part: 'paint', material: 'cool' }] },
+  // A full system, so a furnace-only home gains a condenser.
+  [SCOPE_IDS.splitSystemReplacement]: { assembly: 'hvac-attic', trade: 'hvac', installs: [{ part: 'air-handler', material: 'high-efficiency' }, { part: 'condenser', material: 'high-seer' }, { part: 'refrigerant-lines', material: 'copper' }] },
+  [SCOPE_IDS.packageUnitReplacement]: { assembly: 'hvac-attic', trade: 'hvac', installs: [{ part: 'package-unit', material: 'high-efficiency-package' }] },
+  [SCOPE_IDS.airDuctsReplacement]: { assembly: 'hvac-attic', trade: 'hvac', installs: [{ part: 'duct-runs', material: 'r6-silver-flex', swapsWith: { 'r8-ducts': 'r8-flex' } }] },
+  [SCOPE_IDS.crawlSpaceInsulation]: { assembly: 'crawl-space', trade: 'foundation-and-crawl-space', installs: [{ part: 'floor-insulation', material: 'batts-r19' }] },
 }

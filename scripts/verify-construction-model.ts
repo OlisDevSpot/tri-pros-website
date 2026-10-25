@@ -12,13 +12,17 @@ import { CLIMATE_PRESETS, CLIMATES, HEAT_WEATHER_PROFILES, THERMAL_SCALE_F } fro
 import { insulationLevels, roofTypes, wears } from '@/shared/modules/construction/core/constants/enums'
 import { HOME_MATERIAL_IDS } from '@/shared/modules/construction/core/constants/home-material-ids'
 import { HOME_MATERIALS } from '@/shared/modules/construction/core/constants/home-materials'
+import { OWENS_CORNING_SHINGLES } from '@/shared/modules/construction/core/constants/owens-corning-shingles'
 import { SCOPE_IDS } from '@/shared/modules/construction/core/constants/scope-ids'
 import { SCOPE_INSTALLS } from '@/shared/modules/construction/core/constants/scope-installs'
 import { SCOPES_BY_EXISTING_ROOF } from '@/shared/modules/construction/core/constants/scopes-by-existing-roof'
+import { TRADE_BILL_CUTS } from '@/shared/modules/construction/core/constants/trade-bill-cuts'
 import { tradeSlugs } from '@/shared/modules/construction/core/constants/trade-slugs'
 import { ageBandOf } from '@/shared/modules/construction/core/lib/age-band-of'
 import { inferRoofAtticExistingConditions } from '@/shared/modules/construction/core/lib/assemblies/roof-attic/infer-existing-conditions'
+import { combineCuts } from '@/shared/modules/construction/core/lib/combine-cuts'
 import { homeAge } from '@/shared/modules/construction/core/lib/home-age'
+import { installKind } from '@/shared/modules/construction/core/lib/install-kind'
 import { redeckAllowed } from '@/shared/modules/construction/core/lib/redeck-allowed'
 import { relativeHeatFlow } from '@/shared/modules/construction/core/lib/relative-heat-flow'
 import { relativeWaterFlow } from '@/shared/modules/construction/core/lib/relative-water-flow'
@@ -603,5 +607,34 @@ for (const yearBuilt of [...yearBuiltRanges, null]) {
 }
 const notSure = facts(profile({ yearBuilt: '1950-1978' }), { exteriorPaint: null, ducts: null })
 assert.deepEqual(resolveHomeMaterials(notSure)['exterior-paint'], resolveHomeMaterials(facts(profile({ yearBuilt: '1950-1978' })))['exterior-paint'], '"Not sure" is the era guess')
+
+// Which installs save energy: the installed material has a rank and the existing one is absent, unranked or lower.
+const glazing = ASSEMBLIES.windows.parts.find(part => part.id === 'glazing')!
+assert.equal(installKind(glazing, 'single-pane', 'double-pane'), 'saves-energy')
+assert.equal(installKind(glazing, 'double-pane', 'double-pane'), 'like-for-like', 'double over double')
+const ducts = ASSEMBLIES['hvac-attic'].parts.find(part => part.id === 'duct-runs')!
+assert.equal(installKind(ducts, 'original-flex', 'r6-silver-flex'), 'saves-energy')
+assert.equal(installKind(ducts, 'r6-silver-flex', 'r8-flex'), 'saves-energy', 'R-6 → R-8 still saves')
+assert.equal(installKind(ducts, 'r8-flex', 'r6-silver-flex'), 'like-for-like')
+const insulation = ASSEMBLIES['roof-attic'].parts.find(part => part.id === 'attic-insulation')!
+assert.equal(installKind(insulation, 'batts-r30', 'blown-r38'), 'saves-energy', 'high (R-30) → R-38 saves a little')
+const gutter = ASSEMBLIES['roof-attic'].parts.find(part => part.id === 'gutter')!
+assert.equal(installKind(gutter, null, 'aluminum'), 'like-for-like', 'gutters carry no energy rank')
+const radiantBarrier = ASSEMBLIES['roof-attic'].parts.find(part => part.id === 'radiant-barrier')!
+assert.equal(installKind(radiantBarrier, null, 'foil'), 'saves-energy')
+const airSealing = ASSEMBLIES['roof-attic'].parts.find(part => part.id === 'air-sealing')!
+assert.equal(installKind(airSealing, null, 'sealed'), 'like-for-like', 'air sealing moves no bill')
+assert.deepEqual(combineCuts({ trades: [], addOns: ['radiant-barrier'], addOnTrades: ['attic-and-basement'] }, 'electric', TRADE_BILL_CUTS).parts, [{ source: 'radiant-barrier', percent: 5 }], 'radiant barrier alone: its own add-on')
+assert.equal(SCOPE_INSTALLS[SCOPE_IDS.crawlSpaceInsulation]!.trade, 'foundation-and-crawl-space', 'the foundation system owns crawl insulation')
+const ductsOnly = combineCuts({ trades: [], addOns: ['ducts'], addOnTrades: ['hvac'] }, 'electric', TRADE_BILL_CUTS)
+assert.deepEqual(ductsOnly.parts, [{ source: 'ducts', percent: 5 }], 'ducts alone earn only their +5')
+assert.deepEqual(combineCuts({ trades: ['hvac'], addOns: ['ducts'] }, 'gas', TRADE_BILL_CUTS).parts.map(part => part.percent), [20, 5], 'the calculator\'s call is unchanged')
+assert.deepEqual(TRADE_BILL_CUTS['foundation-and-crawl-space'], { base: { electric: 2, gas: 5 } })
+assert.equal(OWENS_CORNING_SHINGLES.length, 17)
+assert.ok(OWENS_CORNING_SHINGLES.every(color => color.agedSri >= 16), 'every colour meets Title 24')
+assert.deepEqual(OWENS_CORNING_SHINGLES.filter(color => color.line === 'cool' && color.agedSri >= 20).map(color => color.name).sort(), ['Amber', 'Oyster Shell', 'Shasta White', 'Sierra Gray'])
+for (const [scopeId, entry] of Object.entries(SCOPE_INSTALLS)) {
+  assert.ok((ASSEMBLIES[entry!.assembly].trades as readonly string[]).includes(entry!.trade), `${scopeId}: its trade belongs to ${entry!.assembly}`)
+}
 
 console.log('✓ construction model')

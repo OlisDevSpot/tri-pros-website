@@ -14,4 +14,10 @@ export const SCOPE_VERBS = {
   [SCOPE_IDS.atticInsulationReplacement]: 'replace',
   [SCOPE_IDS.atticInsulationTopOff]: 'topOff',
   [SCOPE_IDS.radiantBarrier]: 'add',
+  [SCOPE_IDS.windowReplacement]: 'replace',
+  [SCOPE_IDS.coolLifeRepaint]: 'repaint',
+  [SCOPE_IDS.splitSystemReplacement]: 'replace',
+  [SCOPE_IDS.packageUnitReplacement]: 'replace',
+  [SCOPE_IDS.airDuctsReplacement]: 'replace',
+  [SCOPE_IDS.crawlSpaceInsulation]: 'add',
 } as const satisfies Record<ScopeId, keyof typeof SCOPES_AND_ADDONS_COPY.verbs>

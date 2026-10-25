@@ -7,15 +7,17 @@ import type { CutPart } from '@/shared/modules/construction/core/types'
 interface Picks<T extends TradeSlug> {
   trades: readonly T[]
   addOns: readonly BillCutAddOnId[]
+  // The trades whose add-ons count, when that is not the trades whose base cut counts.
+  addOnTrades?: readonly T[]
 }
 
 // Each cut takes its share of what the previous ones left, so the combined cut can never pass 100%.
-export function combineCuts<T extends TradeSlug>({ trades, addOns }: Picks<T>, category: BillCategory, cuts: TradeBillCuts): { parts: CutPart<T | BillCutAddOnId>[], combined: number } {
+export function combineCuts<T extends TradeSlug>({ trades, addOns, addOnTrades = trades }: Picks<T>, category: BillCategory, cuts: TradeBillCuts): { parts: CutPart<T | BillCutAddOnId>[], combined: number } {
   const parts: CutPart<T | BillCutAddOnId>[] = trades.flatMap((trade) => {
     const percent = cuts[trade]?.base[category]
     return percent ? [{ source: trade, percent }] : []
   })
-  for (const trade of trades) {
+  for (const trade of addOnTrades) {
     for (const addOn of addOns) {
       const percent = cuts[trade]?.addOns?.[addOn]?.[category]
       if (percent) {

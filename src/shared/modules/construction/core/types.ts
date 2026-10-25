@@ -5,6 +5,7 @@ import type { CutMode } from '@/shared/modules/construction/core/constants/cut-m
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
 import type { AcTons, CrawlInsulation, DuctMaterial, ExteriorPaint, FoundationType, GutterOption, HVACComponent, HVACType, InsulationLevel, RoofType, Wear, WindowsType } from '@/shared/modules/construction/core/constants/enums'
 import type { HomeMaterialId } from '@/shared/modules/construction/core/constants/home-material-ids'
+import type { OwensCorningColorId } from '@/shared/modules/construction/core/constants/owens-corning-shingles'
 import type { TradeSlug } from '@/shared/modules/construction/core/constants/trade-slugs'
 
 export type CutSource = TradeSlug | BillCutAddOnId
@@ -58,6 +59,10 @@ export interface PartMaterialDefinition {
   forms?: readonly string[]
   thermal?: { rValue?: number, reflectance?: number, winterReflectance?: number }
   water?: { demand?: number, passThrough?: number }
+  // Higher saves more energy; a material without one never saves.
+  energyRank?: number
+  // A saving install of this material earns this add-on of its scope's trade instead of the trade's base cut.
+  cut?: BillCutAddOnId
   // Installing this material also installs `with` on `part` when that part currently holds one of `replaces`.
   needsBase?: { part: string, replaces: readonly string[], with: string, copy: PartCopy }
 }
@@ -153,7 +158,13 @@ export type ReplaceableField = 'insulationLevel' | 'windowsType' | 'exteriorPain
 
 export type OfferKind = 'saves-energy' | 'like-for-like'
 
-export type OwensCorningColorId = string
+export interface ShingleColor {
+  id: string
+  line: 'cool' | 'cool-plus'
+  name: string
+  hex: string
+  agedSri: number
+}
 
 export interface HomeMaterialFacts {
   wear: Partial<Record<HomeMaterialId, Wear>>
