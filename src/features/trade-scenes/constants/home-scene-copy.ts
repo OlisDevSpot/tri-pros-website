@@ -194,7 +194,7 @@ export const REPAIRS_COPY = {
 
 export const PART_LABELS: Record<string, string> = {
   'covering': 'Roof covering',
-  'deck': 'Deck',
+  'deck': 'Roof redeck',
   'radiant-barrier': 'Radiant barrier',
   'attic-insulation': 'Attic insulation',
   'air-sealing': 'Air sealing',
