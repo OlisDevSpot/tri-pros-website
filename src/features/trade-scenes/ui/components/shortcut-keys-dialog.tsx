@@ -4,6 +4,7 @@ import { Fragment } from 'react'
 
 import { SHORTCUT_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { KEYCAP_CLASS, SHORTCUT_SHEET_ROWS } from '@/features/trade-scenes/constants/scene-shortcuts'
+import { keycapLabel } from '@/features/trade-scenes/lib/keycap-label'
 import { Dialog, DialogContent, DialogTitle } from '@/shared/components/ui/dialog'
 import { cn } from '@/shared/lib/utils'
 
@@ -31,7 +32,7 @@ export function ShortcutKeysDialog({ open, onOpenChange, onCloseAutoFocus }: Sho
           {SHORTCUT_SHEET_ROWS.map(row => (
             <Fragment key={row.line}>
               <dt className="flex gap-1">
-                {row.keys.map(key => <kbd key={key} className={cn(KEYCAP_CLASS, 'h-5 min-w-5.5')}>{key.toUpperCase()}</kbd>)}
+                {row.keys.map(key => <kbd key={key} className={cn(KEYCAP_CLASS, 'h-5 min-w-5.5')}>{keycapLabel(key)}</kbd>)}
               </dt>
               <dd>{SHORTCUT_COPY.lines[row.line]}</dd>
             </Fragment>

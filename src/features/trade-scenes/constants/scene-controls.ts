@@ -1,8 +1,12 @@
+import type { TradeSceneInputs } from '@/features/trade-scenes/types'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { RoofType } from '@/shared/modules/construction/core/constants/enums'
 import type { Weather } from '@/shared/modules/construction/core/types'
 
 export const HOME_VIEWS = ['complete', 'partly-open'] as const
+
+// Leaving a close-up for the whole home: the next zoom opens closed and unemphasised, wherever this one was left.
+export const LEAVE_CLOSE_UP = { zoom: null, peel: 0, emphasizedPart: null } as const satisfies Partial<TradeSceneInputs>
 
 export const SCENE_WEATHERS = ['normal', 'summer', 'winter', 'rain'] as const satisfies readonly Weather[]
 

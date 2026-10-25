@@ -7,6 +7,7 @@ import type { TradeSceneInputs } from '@/features/trade-scenes/types'
 import { useEffect } from 'react'
 import { flushSync } from 'react-dom'
 
+import { LEAVE_CLOSE_UP } from '@/features/trade-scenes/constants/scene-controls'
 import { SCENE_SHORTCUTS } from '@/features/trade-scenes/constants/scene-shortcuts'
 import { usePanelTabs } from '@/features/trade-scenes/contexts/panel-tabs-context'
 import { useKeysInUse } from '@/features/trade-scenes/hooks/use-keys-in-use'
@@ -37,10 +38,14 @@ export function useSceneShortcuts(stageRef: RefObject<HTMLElement | null>, openS
       if (!isShortcutKey(key)) {
         return
       }
-      event.preventDefault()
-      markInUse()
       const state = store.getState()
       const action = SCENE_SHORTCUTS[key]
+      // Escape only means something up close; elsewhere it is left to whatever else listens for it.
+      if (action === 'wholeHome' && state.zoom === null) {
+        return
+      }
+      event.preventDefault()
+      markInUse()
       switch (action) {
         case 'homeView':
           store.setState({ homeView: state.homeView === 'complete' ? 'partly-open' : 'complete' })
@@ -68,6 +73,16 @@ export function useSceneShortcuts(stageRef: RefObject<HTMLElement | null>, openS
           if (held instanceof HTMLElement && held.closest('[inert]')) {
             const stage = stageRef.current
             ;(collapsed ? unfoldFocusTarget(stage) : foldFocusTarget(stage))?.focus()
+          }
+          return
+        }
+        case 'wholeHome': {
+          const held = document.activeElement
+          // eslint-disable-next-line react-dom/no-flush-sync -- the close-up's controls leave only once this write renders
+          flushSync(() => store.setState(LEAVE_CLOSE_UP))
+          // Focus on a control of the close-up went with it, so it goes to the tab now open, as unfolding the card sends it.
+          if (held instanceof HTMLElement && !held.isConnected) {
+            unfoldFocusTarget(stageRef.current)?.focus()
           }
           return
         }

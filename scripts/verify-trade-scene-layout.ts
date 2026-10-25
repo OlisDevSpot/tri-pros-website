@@ -249,5 +249,6 @@ assert.equal(buildSwitchCompact('landscape', 1440), false)
 const sheetKeys: string[] = SHORTCUT_SHEET_ROWS.flatMap(row => [...row.keys])
 assert.deepEqual([...sheetKeys].sort(), Object.keys(SCENE_SHORTCUTS).sort(), 'the dialog lists every shortcut key once, and no other')
 assert.equal(SCENE_SHORTCUTS['/'], 'panel', 'slash folds and unfolds the card')
+assert.equal(SCENE_SHORTCUTS.escape, 'wholeHome', 'Escape leaves a close-up for the whole home')
 
 console.log('✓ trade scene layout')

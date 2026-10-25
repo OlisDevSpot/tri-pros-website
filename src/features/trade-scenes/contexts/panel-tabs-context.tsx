@@ -6,6 +6,7 @@ import type { PanelSubTab, PanelTab, PanelTabsState, TradeSceneInputs } from '@/
 import { createContext, use, useId, useMemo, useState } from 'react'
 
 import { OPENING_PANEL_TABS } from '@/features/trade-scenes/constants/panel-tabs'
+import { LEAVE_CLOSE_UP } from '@/features/trade-scenes/constants/scene-controls'
 import { usePanelCollapsed } from '@/features/trade-scenes/hooks/use-panel-collapsed'
 import { pressPanelTab, pressSubTab } from '@/features/trade-scenes/lib/panel-tab-press'
 import { hasSubTabs } from '@/features/trade-scenes/lib/sub-tabs-of'
@@ -45,7 +46,7 @@ export function PanelTabsProvider({ children }: PanelTabsProviderProps) {
         const press = pressPanelTab(tabs, { view: state.view, zoomed: state.zoom !== null, collapsed }, next)
         setTabs(press.tabs)
         // One write, so the scene never draws the new build still up close.
-        store.setState(press.leaveCloseUp ? { view: press.view, zoom: null, peel: 0, emphasizedPart: null } : { view: press.view })
+        store.setState(press.leaveCloseUp ? { view: press.view, ...LEAVE_CLOSE_UP } : { view: press.view })
         setCollapsed(press.collapsed)
       },
       // A build end only switches the build: up close stays up close, and a folded card stays folded.
