@@ -17,6 +17,7 @@ import { buildSwitchCompact } from '@/features/trade-scenes/lib/build-switch-com
 import { dockHeightFor, dockLayoutFor } from '@/features/trade-scenes/lib/dock-layout-for'
 import { efficiencyUpgradePatch } from '@/features/trade-scenes/lib/efficiency-upgrade-patch'
 import { homeHeat } from '@/features/trade-scenes/lib/home-heat'
+import { inferExistingFor } from '@/features/trade-scenes/lib/infer-existing-for'
 import { pressPanelTab, pressSubTab } from '@/features/trade-scenes/lib/panel-tab-press'
 import { alsoNewLabels, baseIncludedLabel, existingParts, keepOffered, offeredScopes, partOffers } from '@/features/trade-scenes/lib/part-offers'
 import { propertyPatch } from '@/features/trade-scenes/lib/property-patch'
@@ -34,7 +35,6 @@ import { REPAIRS_PER_YEAR } from '@/shared/modules/construction/core/constants/r
 import { SCOPE_IDS } from '@/shared/modules/construction/core/constants/scope-ids'
 import { SCOPE_INSTALLS } from '@/shared/modules/construction/core/constants/scope-installs'
 import { SCOPES_BY_EXISTING_ROOF } from '@/shared/modules/construction/core/constants/scopes-by-existing-roof'
-import { inferRoofAtticExistingConditions } from '@/shared/modules/construction/core/lib/assemblies/roof-attic/infer-existing-conditions'
 import { resolveTradeBillCuts } from '@/shared/modules/construction/core/lib/resolve-trade-bill-cuts'
 
 const ID = 'roof-attic'
@@ -108,7 +108,7 @@ assert.deepEqual(offered('attic-insulation', 'flat').scopeIds, [atticInsulationR
 assert.deepEqual(keep([roofTorchDown, radiantBarrier, airSealing, atticInsulationTopOff], 'flat'), [roofTorchDown, atticInsulationTopOff], 'a flat roof drops the attic-only picks')
 
 // No insulation is a level the rep can record, and it draws the attic floor bare.
-const bare = inferRoofAtticExistingConditions(profile({ yearBuilt: '1950-1978', roofType: 'shingle', insulationLevel: 'none' }))
+const bare = inferExistingFor('roof-attic', profile({ yearBuilt: '1950-1978', roofType: 'shingle', insulationLevel: 'none' }))
 assert.deepEqual(bare.parts['attic-insulation'], { material: null, condition: 'absent' })
 assert.equal(bare.basis, 'recorded', 'none is a recorded level, not a guess')
 

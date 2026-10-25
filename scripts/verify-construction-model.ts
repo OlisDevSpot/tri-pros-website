@@ -11,7 +11,7 @@ import { ASSEMBLY_IDS } from '@/shared/modules/construction/core/constants/assem
 import { CLIMATE_PRESETS, CLIMATES, HEAT_WEATHER_PROFILES, THERMAL_SCALE_F } from '@/shared/modules/construction/core/constants/climate-presets'
 import { insulationLevels, roofTypes, wears } from '@/shared/modules/construction/core/constants/enums'
 import { HOME_MATERIAL_IDS } from '@/shared/modules/construction/core/constants/home-material-ids'
-import { HOME_MATERIALS } from '@/shared/modules/construction/core/constants/home-materials'
+import { HOME_MATERIAL_FACTS_UNSET, HOME_MATERIALS } from '@/shared/modules/construction/core/constants/home-materials'
 import { OWENS_CORNING_SHINGLES } from '@/shared/modules/construction/core/constants/owens-corning-shingles'
 import { SCOPE_IDS } from '@/shared/modules/construction/core/constants/scope-ids'
 import { SCOPE_INSTALLS } from '@/shared/modules/construction/core/constants/scope-installs'
@@ -19,7 +19,11 @@ import { SCOPES_BY_EXISTING_ROOF } from '@/shared/modules/construction/core/cons
 import { TRADE_BILL_CUTS } from '@/shared/modules/construction/core/constants/trade-bill-cuts'
 import { tradeSlugs } from '@/shared/modules/construction/core/constants/trade-slugs'
 import { ageBandOf } from '@/shared/modules/construction/core/lib/age-band-of'
+import { inferCrawlSpaceExistingConditions } from '@/shared/modules/construction/core/lib/assemblies/crawl-space/infer-existing-conditions'
+import { inferExteriorWallExistingConditions } from '@/shared/modules/construction/core/lib/assemblies/exterior-wall/infer-existing-conditions'
+import { inferHvacAtticExistingConditions } from '@/shared/modules/construction/core/lib/assemblies/hvac-attic/infer-existing-conditions'
 import { inferRoofAtticExistingConditions } from '@/shared/modules/construction/core/lib/assemblies/roof-attic/infer-existing-conditions'
+import { inferWindowsExistingConditions } from '@/shared/modules/construction/core/lib/assemblies/windows/infer-existing-conditions'
 import { combineCuts } from '@/shared/modules/construction/core/lib/combine-cuts'
 import { homeAge } from '@/shared/modules/construction/core/lib/home-age'
 import { installKind } from '@/shared/modules/construction/core/lib/install-kind'
@@ -115,13 +119,17 @@ assert.equal(ASSEMBLIES['crawl-space'].appliesTo?.({ yearBuilt: null, roofType: 
 assert.deepEqual([...ASSEMBLIES['crawl-space'].trades].sort(), ['attic-and-basement', 'foundation-and-crawl-space'], 'the crawl space belongs to attic and basement and to foundation and crawl space, raised foundations only')
 
 const roofAttic = ASSEMBLIES['roof-attic']
+function inferRoof(property: PropertyProfile) {
+  const homeFacts = facts(property)
+  return inferRoofAtticExistingConditions(homeFacts, resolveHomeMaterials(homeFacts))
+}
 const profile = (patch: Partial<PropertyProfile>): PropertyProfile => ({ yearBuilt: '1950-1978', roofType: 'shingle', foundationType: 'slab', hvacType: 'central', insulationLevel: 'low', windowsType: null, hvacComponents: null, ...patch })
 
 // Basis: "recorded" only when every input was recorded and draws exactly.
 for (const roofType of [...roofTypes, null]) {
   for (const yearBuilt of [...yearBuiltRanges, null]) {
     for (const insulationLevel of [...insulationLevels, null]) {
-      const existing = inferRoofAtticExistingConditions(profile({ roofType, yearBuilt, insulationLevel }))
+      const existing = inferRoof(profile({ roofType, yearBuilt, insulationLevel }))
       const exact = roofType === 'shingle' || roofType === 'tile' || roofType === 'flat' || roofType === 'woodshake'
       const expected = yearBuilt === null ? 'typical' : exact && insulationLevel !== null ? 'recorded' : 'era-typical'
       assert.equal(existing.basis, expected, `basis for ${roofType}/${yearBuilt}/${insulationLevel}`)
@@ -135,33 +143,33 @@ for (const roofType of [...roofTypes, null]) {
 }
 
 // Form and covering follow the roof type.
-assert.equal(inferRoofAtticExistingConditions(profile({ roofType: 'flat' })).form, 'low-slope')
-assert.equal(inferRoofAtticExistingConditions(profile({ roofType: 'flat' })).parts.covering.material, 'membrane')
-assert.equal(inferRoofAtticExistingConditions(profile({ roofType: 'tile' })).parts.covering.material, 'tile')
-assert.equal(inferRoofAtticExistingConditions(profile({ roofType: 'metal' })).parts.covering.material, 'shingle', 'nearest drawing')
-const shakeHome = inferRoofAtticExistingConditions(profile({ roofType: 'woodshake' }))
+assert.equal(inferRoof(profile({ roofType: 'flat' })).form, 'low-slope')
+assert.equal(inferRoof(profile({ roofType: 'flat' })).parts.covering.material, 'membrane')
+assert.equal(inferRoof(profile({ roofType: 'tile' })).parts.covering.material, 'tile')
+assert.equal(inferRoof(profile({ roofType: 'metal' })).parts.covering.material, 'shingle', 'nearest drawing')
+const shakeHome = inferRoof(profile({ roofType: 'woodshake' }))
 assert.equal(shakeHome.parts.covering.material, 'wood-shake', 'shakes draw as themselves')
 assert.equal(shakeHome.parts.deck.material, 'spaced-boards', 'shakes sit on spaced boards')
 assert.equal(shakeHome.basis, 'recorded', 'a recorded wood-shake profile is exact')
-assert.equal(inferRoofAtticExistingConditions(profile({ insulationLevel: 'medium' })).parts['attic-insulation'].material, 'batts-r19')
-assert.equal(inferRoofAtticExistingConditions(profile({ insulationLevel: null, yearBuilt: 'Post-2014' })).parts['attic-insulation'].material, 'batts-r30', 'era fallback')
+assert.equal(inferRoof(profile({ insulationLevel: 'medium' })).parts['attic-insulation'].material, 'batts-r19')
+assert.equal(inferRoof(profile({ insulationLevel: null, yearBuilt: 'Post-2014' })).parts['attic-insulation'].material, 'batts-r30', 'era fallback')
 
 // Spaced boards only ever sit under wood shakes.
 for (const yearBuilt of yearBuiltRanges) {
   for (const roofType of roofTypes) {
-    const deck = inferRoofAtticExistingConditions(profile({ roofType, yearBuilt })).parts.deck.material
+    const deck = inferRoof(profile({ roofType, yearBuilt })).parts.deck.material
     assert.equal(deck, roofType === 'woodshake' ? 'spaced-boards' : 'plywood', `deck for ${roofType}/${yearBuilt}`)
   }
 }
 
 // A low-slope roof with no recorded insulation draws no batts; a recorded level still does.
-assert.equal(inferRoofAtticExistingConditions(profile({ roofType: 'flat', insulationLevel: null })).parts['attic-insulation'].material, null, 'no era guess under a flat roof')
-assert.equal(inferRoofAtticExistingConditions(profile({ roofType: 'flat', insulationLevel: null })).parts['attic-insulation'].condition, 'absent')
-assert.equal(inferRoofAtticExistingConditions(profile({ roofType: 'flat', insulationLevel: 'low' })).parts['attic-insulation'].material, 'batts-r11')
+assert.equal(inferRoof(profile({ roofType: 'flat', insulationLevel: null })).parts['attic-insulation'].material, null, 'no era guess under a flat roof')
+assert.equal(inferRoof(profile({ roofType: 'flat', insulationLevel: null })).parts['attic-insulation'].condition, 'absent')
+assert.equal(inferRoof(profile({ roofType: 'flat', insulationLevel: 'low' })).parts['attic-insulation'].material, 'batts-r11')
 
 // A new covering that cannot be fastened to spaced boards brings its solid deck.
 for (const roofType of roofTypes) {
-  const parts = resolveAssembly(roofAttic, { existing: inferRoofAtticExistingConditions(profile({ roofType })), proposedScopeIds: [SCOPE_IDS.roofTearOff], view: 'proposed' })
+  const parts = resolveAssembly(roofAttic, { existing: inferRoof(profile({ roofType })), proposedScopeIds: [SCOPE_IDS.roofTearOff], view: 'proposed' })
   const covering = parts.find(part => part.id === 'covering')!.material
   const deck = parts.find(part => part.id === 'deck')!.material
   assert.ok(!(['shingle', 'cool-shingle', 'tile'].includes(covering!) && deck === 'spaced-boards'), `tear-off on ${roofType} never leaves a covering on spaced boards`)
@@ -172,16 +180,16 @@ assert.equal(shakeTearOff.condition, 'installed')
 assert.equal(shakeTearOff.label, 'New solid decking, needed for the new roof')
 
 // A low-slope roof has no ridge vent part at all.
-const flat = inferRoofAtticExistingConditions(profile({ roofType: 'flat' }))
+const flat = inferRoof(profile({ roofType: 'flat' }))
 assert.ok(!resolveAssembly(roofAttic, { existing: flat, proposedScopeIds: [], view: 'existing' }).some(part => part.id === 'ridge-vent'))
-assert.ok(resolveAssembly(roofAttic, { existing: inferRoofAtticExistingConditions(profile({})), proposedScopeIds: [], view: 'existing' }).some(part => part.id === 'ridge-vent'))
+assert.ok(resolveAssembly(roofAttic, { existing: inferRoof(profile({})), proposedScopeIds: [], view: 'existing' }).some(part => part.id === 'ridge-vent'))
 
 // Proposed view installs what the previewed scopes install; the existing view ignores them.
 const fakeInstalls: Partial<Record<string, ScopeInstall>> = {
   'scope-reroof': { assembly: 'roof-attic', trade: 'roof-and-gutters', installs: [{ part: 'covering', material: 'cool-shingle' }, { part: 'ice-and-water', material: 'membrane' }] },
   'scope-elsewhere': { assembly: 'exterior-wall', trade: 'exterior-paint-stucco-and-siding', installs: [{ part: 'paint', material: 'cool' }] },
 }
-const existing = inferRoofAtticExistingConditions(profile({}))
+const existing = inferRoof(profile({}))
 const proposed = resolveAssembly(roofAttic, { existing, proposedScopeIds: ['scope-reroof', 'scope-elsewhere', 'scope-unknown'], view: 'proposed' }, fakeInstalls)
 const covering = proposed.find(part => part.id === 'covering')!
 assert.equal(covering.material, 'cool-shingle')
@@ -220,7 +228,7 @@ assert.throws(() => installShingle(withShingleBase({ part: 'chimney', replaces: 
 assert.throws(() => installShingle(withShingleBase({ part: 'deck', replaces: ['spaced-boards'], with: 'osb' })), /shingle.*osb.*deck/, 'needsBase with an unknown material')
 
 // The cool roof is an add-on on Roof & gutters: it swaps the covering only where the scope names a swap.
-const tileHome = inferRoofAtticExistingConditions(profile({ roofType: 'tile' }))
+const tileHome = inferRoof(profile({ roofType: 'tile' }))
 function proposedPart(form: ExistingConditions, scopeId: string, efficiencyUpgrades: readonly EfficiencyUpgradeId[] | undefined, partId: string) {
   return resolveAssembly(roofAttic, { existing: form, proposedScopeIds: [scopeId], view: 'proposed', efficiencyUpgrades }).find(part => part.id === partId)!
 }
@@ -417,7 +425,7 @@ const inScale = (value: number) => Number.isFinite(value) && value >= THERMAL_SC
 for (const roofType of [...roofTypes, null]) {
   for (const yearBuilt of [...yearBuiltRanges, null]) {
     for (const insulationLevel of [...insulationLevels, null]) {
-      const home = inferRoofAtticExistingConditions(profile({ roofType, yearBuilt, insulationLevel }))
+      const home = inferRoof(profile({ roofType, yearBuilt, insulationLevel }))
       for (const view of readingViews) {
         const parts = viewParts(home, view)
         for (const season of SEASONS) {
@@ -436,7 +444,7 @@ for (const roofType of [...roofTypes, null]) {
 }
 
 // A flat roof with no recorded insulation still reads through the joist space.
-const flatUnknown = resolveAssembly(roofAttic, { existing: inferRoofAtticExistingConditions(profile({ roofType: 'flat', insulationLevel: null })), proposedScopeIds: [], view: 'existing' })
+const flatUnknown = resolveAssembly(roofAttic, { existing: inferRoof(profile({ roofType: 'flat', insulationLevel: null })), proposedScopeIds: [], view: 'existing' })
 assert.equal(flatUnknown.find(part => part.id === 'attic-insulation')!.condition, 'absent')
 for (const season of SEASONS) {
   for (const climate of CLIMATES) {
@@ -475,7 +483,7 @@ const scopeSets = Array.from({ length: 2 ** roofAtticScopeIds.length }, (_, mask
 let rainBuildsChecked = 0
 for (const roofType of [...roofTypes, null]) {
   for (const yearBuilt of [...yearBuiltRanges, null]) {
-    const home = inferRoofAtticExistingConditions(profile({ roofType, yearBuilt }))
+    const home = inferRoof(profile({ roofType, yearBuilt }))
     const today = relativeWaterFlow(resolveAssembly(roofAttic, { existing: home, proposedScopeIds: [], view: 'existing' }), 'rain').reachesInside
     for (const proposedScopeIds of scopeSets) {
       for (const efficiencyUpgrades of [[], ['cool-roof']] as const) {
@@ -493,7 +501,7 @@ const degrees = (value: number | null) => value === null ? '-' : value.toFixed(0
 console.log(`${'roof type'.padEnd(10)} ${'era'.padEnd(10)} ${'view'.padEnd(21)} | ${SEASONS.flatMap(season => CLIMATES.map(climate => `${climate} ${season}`.padEnd(14))).join(' | ')}`)
 for (const roofType of [...roofTypes, null]) {
   for (const yearBuilt of [...yearBuiltRanges, null]) {
-    const home = inferRoofAtticExistingConditions(profile({ roofType, yearBuilt, insulationLevel: null }))
+    const home = inferRoof(profile({ roofType, yearBuilt, insulationLevel: null }))
     for (const view of readingViews) {
       const cells = SEASONS.flatMap(season => CLIMATES.map((climate) => {
         const readings = readingsOf(viewParts(home, view), season, climate)
@@ -547,7 +555,7 @@ for (const [picks, allowed] of [[[], false], [[SCOPE_IDS.roofOverlay], false], [
 assert.equal(roofFormOf(null), null)
 for (const roofType of roofTypes) {
   assert.equal(roofFormOf(roofType), roofType === 'flat' ? 'low-slope' : 'pitched', `${roofType}: form`)
-  assert.equal(inferRoofAtticExistingConditions(profile({ roofType })).form, roofFormOf(roofType), `${roofType}: the inference uses roofFormOf`)
+  assert.equal(inferRoof(profile({ roofType })).form, roofFormOf(roofType), `${roofType}: the inference uses roofFormOf`)
 }
 
 // Home materials: wear, age bands, and the era's first guess.
@@ -636,5 +644,49 @@ assert.deepEqual(OWENS_CORNING_SHINGLES.filter(color => color.line === 'cool' &&
 for (const [scopeId, entry] of Object.entries(SCOPE_INSTALLS)) {
   assert.ok((ASSEMBLIES[entry!.assembly].trades as readonly string[]).includes(entry!.trade), `${scopeId}: its trade belongs to ${entry!.assembly}`)
 }
+
+// Existing parts follow the home's materials and their wear.
+const roofParts = (f: HomeFacts) => inferRoofAtticExistingConditions(f, resolveHomeMaterials(f)).parts
+const newRoof = roofParts(facts(profile({}), { wear: { roof: 'new' } }))
+assert.equal(newRoof.covering.condition, 'retained', 'wear New: kept')
+assert.equal(newRoof.covering.wear, 'new')
+assert.equal(roofParts(facts(profile({}), { wear: { roof: 'fair' } })).covering.condition, 'worn', 'any other wear: worn')
+assert.equal(roofParts(facts(profile({}))).ceiling.condition, 'retained', 'the ceiling never follows the roof')
+assert.equal(roofParts(facts(profile({}), { gutters: 'none' })).gutter.condition, 'absent')
+for (const roofType of roofTypes) {
+  assert.ok(!roofParts(facts(profile({ roofType }))).covering.material?.startsWith('cool-'), `${roofType}: the existing roof is never cool`)
+}
+assert.equal(roofParts(facts(profile({ roofType: 'flat', insulationLevel: null })))['attic-insulation'].condition, 'absent', 'the low-slope rule is the resolver\'s')
+assert.equal(roofParts(facts(profile({ insulationLevel: 'none' })))['attic-insulation'].condition, 'absent', 'none recorded: absent')
+const hvacFor = (patch: Partial<PropertyProfile>) => inferHvacAtticExistingConditions(facts(profile(patch)), resolveHomeMaterials(facts(profile(patch))))
+assert.equal(hvacFor({ hvacType: 'package-unit' }).form, 'package')
+assert.equal(hvacFor({}).form, 'split')
+assert.equal(hvacFor({ hvacComponents: 'furnace' }).parts.condenser.condition, 'absent', 'a furnace alone has no condenser')
+assert.equal(hvacFor({ yearBuilt: '1950-1978' }).parts['duct-runs'].material, 'original-flex')
+const crawl = (f: HomeFacts) => inferCrawlSpaceExistingConditions(f, resolveHomeMaterials(f)).parts['floor-insulation']
+assert.equal(crawl(facts(profile({ foundationType: 'raised' }))).condition, 'absent')
+assert.equal(crawl(facts(profile({ foundationType: 'raised' }), { crawlInsulation: 'insulated', wear: { 'crawl-insulation': 'good' } })).material, 'batts-r19')
+const windowsFor = (patch: Partial<PropertyProfile>) => inferWindowsExistingConditions(facts(profile(patch)), resolveHomeMaterials(facts(profile(patch)))).parts
+assert.equal(windowsFor({ windowsType: 'double' }).glazing.material, 'double-pane')
+assert.equal(windowsFor({ windowsType: null, yearBuilt: '1950-1978' }).glazing.material, 'single-pane', 'the era guess')
+assert.equal(windowsFor({ windowsType: 'single' }).frame.material, 'original-frame')
+const wallFor = (f: HomeFacts) => inferExteriorWallExistingConditions(f, resolveHomeMaterials(f))
+assert.equal(wallFor(facts(profile({}))).form, 'stucco')
+assert.equal(wallFor(facts(profile({}))).parts.paint.material, 'standard')
+assert.equal(wallFor(facts(profile({}), { exteriorPaint: 'cool' })).parts.paint.material, 'cool')
+assert.equal(wallFor(facts(profile({}))).parts['cavity-insulation'].condition, 'absent')
+for (const [id, infer] of [['windows', inferWindowsExistingConditions], ['exterior-wall', inferExteriorWallExistingConditions], ['hvac-attic', inferHvacAtticExistingConditions], ['crawl-space', inferCrawlSpaceExistingConditions]] as const) {
+  const noYear = facts(profile({ yearBuilt: null }))
+  assert.equal(infer(noYear, resolveHomeMaterials(noYear)).basis, 'typical', `${id}: no year built is typical`)
+  const dated = facts(profile({}))
+  assert.equal(infer(dated, resolveHomeMaterials(dated)).basis, 'era-typical', `${id}: a guessed material is era-typical`)
+}
+assert.equal(inferWindowsExistingConditions(facts(profile({ windowsType: 'single' })), resolveHomeMaterials(facts(profile({ windowsType: 'single' })))).basis, 'recorded')
+const unsetFacts: HomeFacts = { property: profile({}), materials: HOME_MATERIAL_FACTS_UNSET, year: 2026 }
+assert.deepEqual(resolveHomeMaterials(unsetFacts), resolveHomeMaterials(facts(profile({}))), 'unset facts equal an empty record')
+const resolvedRoof = resolveAssembly(roofAttic, { existing: inferRoof(profile({})), proposedScopeIds: [], view: 'existing' })
+assert.ok(resolvedRoof.find(part => part.id === 'covering')?.wear, 'wear rides through the resolver')
+const installedRoof = resolveAssembly(roofAttic, { existing: inferRoof(profile({})), proposedScopeIds: [SCOPE_IDS.roofTearOff], view: 'proposed' })
+assert.equal(installedRoof.find(part => part.id === 'covering')?.wear, undefined, 'an installed part has no wear')
 
 console.log('✓ construction model')

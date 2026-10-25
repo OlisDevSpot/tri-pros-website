@@ -5,13 +5,13 @@ import type { TradeBillCuts } from '@/shared/modules/construction/core/schemas/b
 import type { Assembly, ResolvedPart, WaterFlow } from '@/shared/modules/construction/core/types'
 
 import { ASSEMBLY_KITS } from '@/features/trade-scenes/constants/assembly-kits'
-import { INFER_EXISTING_CONDITIONS } from '@/features/trade-scenes/constants/existing-conditions'
 import { METER_LEVEL } from '@/features/trade-scenes/constants/home-heat-figures'
 import { ASSEMBLY_HEADINGS, ERA_PHRASE } from '@/features/trade-scenes/constants/home-scene-copy'
 import { castResidents } from '@/features/trade-scenes/lib/cast-residents'
 import { comfortFromReadings } from '@/features/trade-scenes/lib/comfort-from-readings'
 import { homeHeat } from '@/features/trade-scenes/lib/home-heat'
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
+import { inferExistingFor } from '@/features/trade-scenes/lib/infer-existing-for'
 import { sceneSavings } from '@/features/trade-scenes/lib/scene-savings'
 import { ASSEMBLIES } from '@/shared/modules/construction/core/constants/assemblies'
 import { ASSEMBLY_IDS } from '@/shared/modules/construction/core/constants/assembly-ids'
@@ -28,13 +28,9 @@ interface ResolvedAssembly {
 }
 
 function resolveKitAssembly(id: AssemblyId, kit: AssemblyKit, inputs: SceneResolveInputs): ResolvedAssembly {
-  const infer = INFER_EXISTING_CONDITIONS[id]
-  if (!infer) {
-    throw new Error(`Assembly kit ${id} is registered, but nothing infers its existing conditions`)
-  }
   const assembly = ASSEMBLIES[id]
   const { weather } = inputs
-  const existing = infer(inputs.property)
+  const existing = inferExistingFor(id, inputs.property)
   const parts = resolveAssembly(assembly, { existing, proposedScopeIds: inputs.proposedScopeIds, view: inputs.view, efficiencyUpgrades: inputs.efficiencyUpgrades })
 
   const modelMode = assembly.modes[weather] ?? null

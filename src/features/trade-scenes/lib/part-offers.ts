@@ -3,7 +3,7 @@ import type { RoofType } from '@/shared/modules/construction/core/constants/enum
 import type { ScopeId } from '@/shared/modules/construction/core/constants/scope-ids'
 import type { PropertyProfile, ResolvedPart } from '@/shared/modules/construction/core/types'
 
-import { INFER_EXISTING_CONDITIONS } from '@/features/trade-scenes/constants/existing-conditions'
+import { inferExistingFor } from '@/features/trade-scenes/lib/infer-existing-for'
 import { ASSEMBLIES } from '@/shared/modules/construction/core/constants/assemblies'
 import { SCOPE_INSTALLS } from '@/shared/modules/construction/core/constants/scope-installs'
 import { SCOPES_BY_EXISTING_ROOF } from '@/shared/modules/construction/core/constants/scopes-by-existing-roof'
@@ -47,7 +47,7 @@ export function partOffers(assemblyId: AssemblyId): PartOffer[] {
 }
 
 export function existingParts(assemblyId: AssemblyId, property: PropertyProfile): ResolvedPart[] {
-  return resolveAssembly(ASSEMBLIES[assemblyId], { existing: INFER_EXISTING_CONDITIONS[assemblyId]!(property), proposedScopeIds: [], view: 'existing' })
+  return resolveAssembly(ASSEMBLIES[assemblyId], { existing: inferExistingFor(assemblyId, property), proposedScopeIds: [], view: 'existing' })
 }
 
 // A base only counts as included when the existing part is one the base replaces; otherwise it stays and is offered on its own.
@@ -125,7 +125,7 @@ export function keepOffered(picks: readonly string[], ctx: Omit<OfferContext, 'p
 
 export function alsoNewLabels(assemblyId: AssemblyId, property: PropertyProfile, scopeId: ScopeId): string[] {
   const own = new Set(partOffers(assemblyId).map(offer => offer.partId))
-  return resolveAssembly(ASSEMBLIES[assemblyId], { existing: INFER_EXISTING_CONDITIONS[assemblyId]!(property), proposedScopeIds: [scopeId], view: 'proposed' })
+  return resolveAssembly(ASSEMBLIES[assemblyId], { existing: inferExistingFor(assemblyId, property), proposedScopeIds: [scopeId], view: 'proposed' })
     .filter(part => part.condition === 'installed' && !own.has(part.id))
     .map(part => part.label)
 }

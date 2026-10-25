@@ -1,7 +1,9 @@
-import type { Basis, ExistingConditions, PropertyProfile } from '@/shared/modules/construction/core/types'
+import type { InsulationLevel } from '@/shared/modules/construction/core/constants/enums'
+import type { Basis, ExistingConditions, HomeFacts, PropertyProfile, ResolvedHomeMaterials } from '@/shared/modules/construction/core/types'
 
-import { ERA_FALLBACK, INSULATION_BY_ERA } from '@/shared/modules/construction/core/constants/era-defaults'
+import { ERA_FALLBACK } from '@/shared/modules/construction/core/constants/era-defaults'
 import { BATTS_BY_LEVEL, COVERING_BY_ROOF, ERAS_WITH_DRIP_EDGE, EXACT_ROOFS } from '@/shared/modules/construction/core/constants/roof-attic-inference'
+import { drawnPart } from '@/shared/modules/construction/core/lib/drawn-part'
 import { roofFormOf } from '@/shared/modules/construction/core/lib/roof-form-of'
 
 function basisFor(property: PropertyProfile): Basis {
@@ -12,12 +14,11 @@ function basisFor(property: PropertyProfile): Basis {
   return exact ? 'recorded' : 'era-typical'
 }
 
-export function inferRoofAtticExistingConditions(property: PropertyProfile): ExistingConditions {
+export function inferRoofAtticExistingConditions({ property, materials }: HomeFacts, home: ResolvedHomeMaterials): ExistingConditions {
   const era = property.yearBuilt ?? ERA_FALLBACK
   const roofType = property.roofType ?? 'shingle'
-  // Era insulation is a guess about attic floors; under a flat roof the joist space is unknown, so draw none until it is recorded.
-  const level = property.insulationLevel ?? (roofType === 'flat' ? null : INSULATION_BY_ERA[era])
-  const batts = level === null ? null : BATTS_BY_LEVEL[level]
+  const insulation = home['attic-insulation']
+  const batts = insulation && !insulation.absent && insulation.option !== null ? BATTS_BY_LEVEL[insulation.option as InsulationLevel] : null
   const deck = roofType === 'woodshake' ? 'spaced-boards' : 'plywood'
 
   return {
@@ -26,16 +27,17 @@ export function inferRoofAtticExistingConditions(property: PropertyProfile): Exi
     parts: {
       'ceiling': { material: 'drywall', condition: 'retained' },
       'air-sealing': { material: null, condition: 'absent' },
-      'attic-insulation': batts === null ? { material: null, condition: 'absent' } : { material: batts, condition: 'worn' },
+      'attic-insulation': batts === null ? { material: null, condition: 'absent' } : drawnPart(batts, home, 'attic-insulation'),
       'rafters': { material: 'lumber', condition: 'retained' },
       'radiant-barrier': { material: null, condition: 'absent' },
-      'deck': { material: deck, condition: 'worn' },
+      'deck': drawnPart(deck, home, 'roof'),
       'ice-and-water': { material: null, condition: 'absent' },
-      'underlayment': { material: 'felt', condition: 'worn' },
-      'drip-edge': ERAS_WITH_DRIP_EDGE.has(era) ? { material: 'metal', condition: 'worn' } : { material: null, condition: 'absent' },
-      'covering': { material: COVERING_BY_ROOF[roofType], condition: 'worn' },
+      'underlayment': drawnPart('felt', home, 'roof'),
+      'drip-edge': ERAS_WITH_DRIP_EDGE.has(era) ? drawnPart('metal', home, 'roof') : { material: null, condition: 'absent' },
+      // The existing roof is never cool: a cool covering is something the rep proposes.
+      'covering': drawnPart(COVERING_BY_ROOF[roofType], home, 'roof'),
       'ridge-vent': { material: null, condition: 'absent' },
-      'gutter': { material: 'aluminum', condition: 'worn' },
+      'gutter': materials.gutters === 'none' ? { material: null, condition: 'absent' } : drawnPart('aluminum', home, 'roof'),
     },
   }
 }

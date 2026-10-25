@@ -49,6 +49,7 @@ import { coveringStandoff, homeHeatLanes } from '@/features/trade-scenes/lib/hom
 import { homePaintTemperatures } from '@/features/trade-scenes/lib/home-paint-temperatures'
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { SHINGLE, TILE } from '@/features/trade-scenes/lib/home-roof-layout'
+import { inferExistingFor } from '@/features/trade-scenes/lib/infer-existing-for'
 import { insideHouse } from '@/features/trade-scenes/lib/inside-house'
 import { kitBarrierBounceEnd, kitHeatLanes, kitHeatSpans } from '@/features/trade-scenes/lib/kit-heat-lanes'
 import { offsetBy, roofAxes } from '@/features/trade-scenes/lib/kit-line-spans'
@@ -79,7 +80,6 @@ import { ROOF_FORMS } from '@/shared/modules/construction/core/constants/roof-fo
 import { SCOPE_IDS } from '@/shared/modules/construction/core/constants/scope-ids'
 import { SCOPE_INSTALLS } from '@/shared/modules/construction/core/constants/scope-installs'
 import { TRADE_BILL_CUTS } from '@/shared/modules/construction/core/constants/trade-bill-cuts'
-import { inferRoofAtticExistingConditions } from '@/shared/modules/construction/core/lib/assemblies/roof-attic/infer-existing-conditions'
 import { combineCuts } from '@/shared/modules/construction/core/lib/combine-cuts'
 import { cutFor } from '@/shared/modules/construction/core/lib/cut-for'
 import { relativeWaterFlow } from '@/shared/modules/construction/core/lib/relative-water-flow'
@@ -133,7 +133,7 @@ assert.equal(unknown.meterSpeed, 0.4, 'Normal on Today runs the meter at 0.4')
 // Criterion 1: readings, paint and savings all come from the one set of resolved parts.
 for (const roofType of roofTypes) {
   const property = profile({ yearBuilt: '1950-1978', roofType, insulationLevel: 'low' })
-  const existing = inferRoofAtticExistingConditions(property)
+  const existing = inferExistingFor('roof-attic', property)
   for (const weather of SCENE_WEATHERS) {
     for (const climate of CLIMATES) {
       for (const view of VIEWS) {
@@ -151,7 +151,7 @@ for (const roofType of roofTypes) {
 function checkOneScene({ label, property, existing, weather, climate, view, efficiencyUpgrades, scopeIds }: {
   label: string
   property: PropertyProfile
-  existing: ReturnType<typeof inferRoofAtticExistingConditions>
+  existing: ReturnType<typeof inferExistingFor>
   weather: Weather
   climate: (typeof CLIMATES)[number]
   view: TradeSceneInputs['view']
@@ -630,7 +630,7 @@ for (const [path, line] of screenCopy) {
 const kitComponentKeys = new Set([...readFileSync(join('src/features/trade-scenes/constants/assembly-kit-components.ts'), 'utf8').matchAll(/^\s+'([\w-]+)': dynamic\(/gm)].map(match => match[1]))
 for (const [id, kit] of Object.entries(ASSEMBLY_KITS) as [AssemblyId, AssemblyKit | undefined][]) {
   assert.ok(kit, `${id}: registered`)
-  assert.ok(INFER_EXISTING_CONDITIONS[id], `${id}: existing conditions are inferred`)
+  assert.ok(id in INFER_EXISTING_CONDITIONS, `${id}: existing conditions are inferred`)
   assert.ok(ASSEMBLY_HEADINGS[id], `${id}: has heading copy`)
   assert.ok(ASSEMBLY_LABELS[id], `${id}: has a label over its upgrades`)
   assert.ok(ANCHOR_PIN_LABELS[kit.anchor], `${id}: its anchor ${kit.anchor} has a pin label`)

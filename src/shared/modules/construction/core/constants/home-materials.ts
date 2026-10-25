@@ -1,5 +1,5 @@
 import type { HomeMaterialId } from '@/shared/modules/construction/core/constants/home-material-ids'
-import type { HomeMaterialDefinition } from '@/shared/modules/construction/core/types'
+import type { HomeMaterialDefinition, HomeMaterialFacts } from '@/shared/modules/construction/core/types'
 
 import { INSULATION_BY_ERA } from '@/shared/modules/construction/core/constants/era-defaults'
 
@@ -63,3 +63,5 @@ export const HOME_MATERIALS: Record<HomeMaterialId, HomeMaterialDefinition> = {
     eraGuess: { 'Pre-1950': 'none', '1950-1978': 'none', '1978-1998': 'none', '1998-2014': 'none', 'Post-2014': 'insulated' },
   },
 }
+
+export const HOME_MATERIAL_FACTS_UNSET: HomeMaterialFacts = { wear: {}, gutters: null, exteriorPaint: null, ducts: null, crawlInsulation: null, acTons: null, shingleColor: null }

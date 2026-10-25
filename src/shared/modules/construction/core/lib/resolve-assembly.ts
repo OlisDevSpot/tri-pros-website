@@ -79,6 +79,7 @@ export function resolveAssembly(assembly: Assembly, { existing, proposedScopeIds
       const installedMaterial = installed.get(part.id)
       const material = installedMaterial ?? existing.parts[part.id]?.material ?? null
       const condition = installedMaterial ? 'installed' : existing.parts[part.id]?.condition ?? 'absent'
+      const wear = installedMaterial ? undefined : existing.parts[part.id]?.wear
       const copy = baseCopy.get(part.id) ?? copyFor(part, material, condition)
       const definition = material === null ? null : part.materials[material]
       return {
@@ -88,6 +89,7 @@ export function resolveAssembly(assembly: Assembly, { existing, proposedScopeIds
         ...(part.edge ? { edge: true as const } : {}),
         material,
         condition,
+        ...(wear ? { wear } : {}),
         label: copy.label,
         detail: copy.detail,
         thermal: definition?.thermal ?? null,

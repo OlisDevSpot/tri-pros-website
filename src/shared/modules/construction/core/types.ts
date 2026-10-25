@@ -92,6 +92,7 @@ export interface Assembly {
 export interface ExistingPart {
   material: string | null
   condition: PartCondition
+  wear?: Wear
 }
 
 export interface ExistingConditions {
@@ -107,6 +108,7 @@ export interface ResolvedPart {
   edge?: true
   material: string | null
   condition: PartCondition
+  wear?: Wear
   label: string
   detail: string
   thermal: { rValue?: number, reflectance?: number, winterReflectance?: number } | null
