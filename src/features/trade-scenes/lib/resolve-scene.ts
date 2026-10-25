@@ -2,16 +2,17 @@ import type { AssemblyKit } from '@/features/trade-scenes/constants/assembly-kit
 import type { AssemblyTargets, HomeShell, SceneResolveInputs, SceneTargets } from '@/features/trade-scenes/types'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { TradeBillCuts } from '@/shared/modules/construction/core/schemas/bill-cuts'
-import type { Assembly, ResolvedPart, WaterFlow } from '@/shared/modules/construction/core/types'
+import type { Assembly, HomeFacts, ResolvedHomeMaterials, ResolvedPart, WaterFlow } from '@/shared/modules/construction/core/types'
 
 import { ASSEMBLY_KITS } from '@/features/trade-scenes/constants/assembly-kits'
+import { INFER_EXISTING_CONDITIONS } from '@/features/trade-scenes/constants/existing-conditions'
 import { METER_LEVEL } from '@/features/trade-scenes/constants/home-heat-figures'
 import { ASSEMBLY_HEADINGS, ERA_PHRASE } from '@/features/trade-scenes/constants/home-scene-copy'
 import { castResidents } from '@/features/trade-scenes/lib/cast-residents'
 import { comfortFromReadings } from '@/features/trade-scenes/lib/comfort-from-readings'
+import { currentYear } from '@/features/trade-scenes/lib/current-year'
 import { homeHeat } from '@/features/trade-scenes/lib/home-heat'
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
-import { inferExistingFor } from '@/features/trade-scenes/lib/infer-existing-for'
 import { sceneSavings } from '@/features/trade-scenes/lib/scene-savings'
 import { ASSEMBLIES } from '@/shared/modules/construction/core/constants/assemblies'
 import { ASSEMBLY_IDS } from '@/shared/modules/construction/core/constants/assembly-ids'
@@ -19,6 +20,7 @@ import { CLIMATE_PRESETS } from '@/shared/modules/construction/core/constants/cl
 import { ERA_FALLBACK } from '@/shared/modules/construction/core/constants/era-defaults'
 import { relativeWaterFlow } from '@/shared/modules/construction/core/lib/relative-water-flow'
 import { resolveAssembly } from '@/shared/modules/construction/core/lib/resolve-assembly'
+import { resolveHomeMaterials, wearInForce } from '@/shared/modules/construction/core/lib/resolve-home-materials'
 
 interface ResolvedAssembly {
   assembly: Assembly
@@ -27,15 +29,28 @@ interface ResolvedAssembly {
   water: WaterFlow | null
 }
 
-function resolveKitAssembly(id: AssemblyId, kit: AssemblyKit, inputs: SceneResolveInputs): ResolvedAssembly {
+// Rain gets in only through a worn or failing roof, so a sounder one sheds with the parts it has: its worn parts count as retained.
+function partsForRain(parts: ResolvedPart[], id: AssemblyId, home: ResolvedHomeMaterials): ResolvedPart[] {
+  const roof = home.roof
+  if (id !== 'roof-attic' || !roof) {
+    return parts
+  }
+  const wear = wearInForce(roof)
+  if (wear === 'worn' || wear === 'failing') {
+    return parts
+  }
+  return parts.map(part => part.condition === 'worn' ? { ...part, condition: 'retained' } : part)
+}
+
+function resolveHomeAssembly(id: Exclude<AssemblyId, 'yard-ground'>, kit: AssemblyKit | undefined, inputs: SceneResolveInputs, facts: HomeFacts, home: ResolvedHomeMaterials): ResolvedAssembly {
   const assembly = ASSEMBLIES[id]
   const { weather } = inputs
-  const existing = inferExistingFor(id, inputs.property)
+  const existing = INFER_EXISTING_CONDITIONS[id](facts, home)
   const parts = resolveAssembly(assembly, { existing, proposedScopeIds: inputs.proposedScopeIds, view: inputs.view, efficiencyUpgrades: inputs.efficiencyUpgrades })
 
   const modelMode = assembly.modes[weather] ?? null
-  const water = modelMode === 'water' ? relativeWaterFlow(parts, weather === 'rain' ? 'rain' : 'irrigation') : null
-  const drawn = kit.weathers.includes(weather)
+  const water = modelMode === 'water' ? relativeWaterFlow(weather === 'rain' ? partsForRain(parts, id, home) : parts, weather === 'rain' ? 'rain' : 'irrigation') : null
+  const drawn = kit?.weathers.includes(weather) ?? false
 
   return {
     assembly,
@@ -69,19 +84,21 @@ function headingFor(inputs: SceneResolveInputs, resolved: readonly ResolvedAssem
 
 // One call composes the construction model for every surface (home, assembly kit, panel), so a colour, a reading, a ribbon width and a
 // dollar figure can never disagree.
-export function resolveScene(inputs: SceneResolveInputs, cuts: TradeBillCuts, kits: Partial<Record<AssemblyId, AssemblyKit>> = ASSEMBLY_KITS): SceneTargets {
+export function resolveScene(inputs: SceneResolveInputs, cuts: TradeBillCuts, kits: Partial<Record<AssemblyId, AssemblyKit>> = ASSEMBLY_KITS, year: number = currentYear()): SceneTargets {
+  // The drawing-only facts (AC size, shingle colour) never reach the resolver, and no inference reads them.
+  const facts: HomeFacts = { property: inputs.property, materials: { ...inputs.homeMaterials, acTons: null, shingleColor: null }, year }
+  const home = resolveHomeMaterials(facts)
   const resolved = ASSEMBLY_IDS.flatMap((id) => {
-    const kit = kits[id]
-    return kit ? [resolveKitAssembly(id, kit, inputs)] : []
+    if (id === 'yard-ground' || !(ASSEMBLIES[id].appliesTo?.(inputs.property) ?? true)) {
+      return []
+    }
+    return [resolveHomeAssembly(id, kits[id], inputs, facts, home)]
   })
 
-  // The shell is the roof and attic's parts for now; no kit resolving it leaves the home as it starts.
   const roofAttic = resolved.find(entry => entry.targets.assemblyId === 'roof-attic')
   const shell: HomeShell = {
-    parts: roofAttic?.parts ?? [],
+    parts: resolved.flatMap(entry => entry.parts),
     form: homeRoofForm(roofAttic?.targets.form),
-    windows: inputs.property.windowsType,
-    paint: 'regular',
   }
   const heat = inputs.weather === 'rain' ? null : homeHeat(inputs.climate, inputs.weather, shell)
   const comfort = inputs.weather === 'rain' || heat === null
@@ -108,8 +125,9 @@ export function resolveScene(inputs: SceneResolveInputs, cuts: TradeBillCuts, ki
     equipmentLoad,
     meterSpeed,
     leak,
+    home,
     residents: castResidents(inputs.household),
     savings,
-    heading: headingFor(inputs, resolved),
+    heading: headingFor(inputs, resolved.filter(entry => kits[entry.targets.assemblyId])),
   }
 }

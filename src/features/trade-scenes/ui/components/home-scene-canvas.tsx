@@ -38,7 +38,7 @@ import { SceneShell } from '@/shared/components/scene/ui/scene-shell'
 
 // Only what the house draws from; a peel drag must not redraw it. The thermal camera is its own one-off prop.
 function selectHomeKitInputs(state: TradeSceneInputs): HomeKitInputs {
-  return { property: state.property, weather: state.weather, climate: state.climate }
+  return { property: state.property, weather: state.weather, climate: state.climate, homeMaterials: state.homeMaterials, homeView: state.homeView }
 }
 
 export function HomeSceneCanvas() {
@@ -47,7 +47,6 @@ export function HomeSceneCanvas() {
   const inputs = useSceneInputs(useShallow(selectHomeKitInputs))
   const zoom = useSceneInputs((state: TradeSceneInputs) => state.zoom)
   const thermal = useSceneInputs((state: TradeSceneInputs) => state.thermalCamera)
-  const homeView = useSceneInputs((state: TradeSceneInputs) => state.homeView)
   const inputKey = useSceneInputs(sceneBurstKey)
   // A touch on the canvas wakes a home that went still, so a rep who reaches for it mid-story sees it live again.
   const [touches, setTouches] = useState(0)
@@ -69,7 +68,7 @@ export function HomeSceneCanvas() {
       }
     : null
 
-  const open = homeView === 'partly-open' || zoom !== null
+  const open = inputs.homeView === 'partly-open' || zoom !== null
 
   // One reading pin for the home and the zoomed kit alike: the same label, value and disclosure wherever it is taken.
   const renderReading = (reading: ReadingId) => {

@@ -5,8 +5,9 @@ import type { ArrowLane, BoxSpec, HomeReadings, HomeShell, RoofHeatLane, SceneRe
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
+import type { Wear } from '@/shared/modules/construction/core/constants/enums'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
-import type { HeatWeather, PropertyProfile, ResolvedPart, Season, Weather } from '@/shared/modules/construction/core/types'
+import type { HeatWeather, HomeMaterialFacts, PropertyProfile, ResolvedPart, Season, Weather } from '@/shared/modules/construction/core/types'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -60,6 +61,7 @@ import { rainRibbonPath } from '@/features/trade-scenes/lib/ribbon-paths'
 import { roofUndersideY } from '@/features/trade-scenes/lib/roof-underside'
 import { savingsFigures } from '@/features/trade-scenes/lib/savings-figures'
 import { sceneBurstKey } from '@/features/trade-scenes/lib/scene-burst-key'
+import { selectResolveInputs } from '@/features/trade-scenes/lib/scene-resolve-inputs'
 import { offersEfficiencyUpgrade } from '@/features/trade-scenes/lib/scope-chip-options'
 import { scopePreviewPatch } from '@/features/trade-scenes/lib/scope-preview-patch'
 import { layoutShingles } from '@/features/trade-scenes/lib/shingle-layout'
@@ -75,7 +77,8 @@ import { yearBuiltRanges } from '@/shared/constants/enums/customers'
 import { ROOF_ATTIC } from '@/shared/modules/construction/core/constants/assemblies/roof-attic'
 import { BILL_CUT_ADD_ON_IDS } from '@/shared/modules/construction/core/constants/bill-cut-add-ons'
 import { CLIMATE_PRESETS, CLIMATES } from '@/shared/modules/construction/core/constants/climate-presets'
-import { insulationLevels, roofTypes } from '@/shared/modules/construction/core/constants/enums'
+import { insulationLevels, roofTypes, wears } from '@/shared/modules/construction/core/constants/enums'
+import { HOME_MATERIAL_FACTS_UNSET } from '@/shared/modules/construction/core/constants/home-materials'
 import { ROOF_FORMS } from '@/shared/modules/construction/core/constants/roof-forms'
 import { SCOPE_IDS } from '@/shared/modules/construction/core/constants/scope-ids'
 import { SCOPE_INSTALLS } from '@/shared/modules/construction/core/constants/scope-installs'
@@ -194,7 +197,7 @@ function checkOneScene({ label, property, existing, weather, climate, view, effi
     return
   }
 
-  const heat = homeHeat(climate, weather, { parts, form: homeRoofForm(target.form), windows: property.windowsType, paint: 'regular' })
+  const heat = homeHeat(climate, weather, { parts: Object.values(scene.assemblies).flatMap(assembly => assembly.parts), form: homeRoofForm(target.form) })
   assert.equal(target.mode, 'thermal', `${label}: mode`)
   assert.equal(target.water, null, `${label}: no water in ${weather}`)
   assert.deepEqual(scene.heat, heat, `${label}: heat`)
@@ -375,7 +378,29 @@ const coolOff = resolveScene(inputs({ property: shingleR11, weather: 'summer', v
 assert.ok(!coolOff.savings.cuts.electric.parts.some(part => part.source === 'roof-and-gutters'), 'no roof part in the cut')
 assert.equal(roofAttic(coolOff).parts.find(part => part.id === 'covering')?.material, 'shingle')
 
-const at = (patch: Partial<TradeSceneInputs>) => resolveScene(inputs(patch), cuts)
+const YEAR = 2026
+const at = (patch: Partial<TradeSceneInputs>) => resolveScene(inputs(patch), cuts, ASSEMBLY_KITS, YEAR)
+const allHome = at({ property: profile({ foundationType: 'raised', hvacType: 'central' }) })
+assert.deepEqual(Object.keys(allHome.assemblies).sort(), ['crawl-space', 'exterior-wall', 'hvac-attic', 'roof-attic', 'windows'], 'every assembly that applies, never the yard')
+assert.equal(at({ property: profile({ hvacType: 'wall-mounted', foundationType: 'slab' }) }).assemblies['hvac-attic'], undefined)
+const recentRain = at({ property: profile({ yearBuilt: 'Post-2014' }), weather: 'rain' })
+assert.equal(recentRain.leak.reachesInside, 0, 'a Post-2014 roof no longer leaks')
+assert.ok(at({ property: profile({ yearBuilt: '1950-1978' }), weather: 'rain' }).leak.reachesInside > 0, 'an era-worn roof still does')
+const fairRoof: Partial<TradeSceneInputs> = { property: profile({ yearBuilt: '1950-1978' }), homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, wear: { roof: 'fair' } }, weather: 'rain' }
+assert.equal(at(fairRoof).leak.reachesInside, 0, 'a Fair roof keeps the rain out')
+assert.equal(at({ ...fairRoof, zoom: 'roof-attic' }).assemblies['roof-attic']?.water?.reachesInside ?? 0, 0, 'up close, a Fair roof keeps the rain out too')
+const shallowEqual = (a: object, b: object) => Object.keys(a).length === Object.keys(b).length && Object.entries(a).every(([key, value]) => Object.is(value, (b as Record<string, unknown>)[key]))
+const select = (patch: Partial<HomeMaterialFacts>) => selectResolveInputs({ ...HOME_SCENE_DEFAULTS, homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, ...patch } })
+assert.ok(shallowEqual(select({ acTons: '3' }), select({ acTons: '5', shingleColor: 'oyster-shell' })), 'the AC size and the shingle colour never re-resolve')
+assert.ok(!shallowEqual(select({ wear: { roof: 'good' } }), select({ wear: { roof: 'worn' } })), 'a wear change does')
+const drawingOnly: 'acTons' | 'shingleColor' extends keyof SceneResolveInputs['homeMaterials'] ? never : true = true
+assert.ok(drawingOnly)
+const cameraFocusIsDrawingOnly: 'cameraFocus' extends keyof SceneResolveInputs ? never : true = true
+assert.ok(cameraFocusIsDrawingOnly)
+const heatAt = (wear: Wear) => at({ homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, wear: { 'roof': wear, 'attic-insulation': wear, 'windows': wear, 'exterior-paint': wear, 'ducts': wear } } }).heat
+for (const wear of wears) {
+  assert.deepEqual(heatAt(wear), heatAt('worn'), `${wear}: wear never changes a heat figure`)
+}
 assert.deepEqual(HOME_SCENE_DEFAULTS.efficiencyUpgrades, ['cool-roof'], 'every roof pick starts cool')
 assert.deepEqual(TRADE_BILL_CUTS['roof-and-gutters'], { base: { electric: 8 } }, 'the cool roof is the roof\'s own cut')
 assert.ok(!(BILL_CUT_ADD_ON_IDS as readonly string[]).includes('cool-roof'), 'cool roof is not an add-on')
@@ -454,7 +479,7 @@ function near(actual: number, expected: number, tolerance: number, label: string
   assert.ok(Math.abs(actual - expected) <= tolerance, `${label}: ${actual} is not within ${tolerance} of ${expected}`)
 }
 const HEAT_WEATHERS: readonly HeatWeather[] = ['normal', 'summer', 'winter']
-const shellOf = (scene: ReturnType<typeof resolveScene>): HomeShell => ({ parts: roofAttic(scene).parts, form: homeRoofForm(roofAttic(scene).form), windows: null, paint: 'regular' })
+const shellOf = (scene: ReturnType<typeof resolveScene>): HomeShell => ({ parts: Object.values(scene.assemblies).flatMap(assembly => assembly.parts), form: homeRoofForm(roofAttic(scene).form) })
 const todayIn = (climate: Climate, weather: HeatWeather) => homeHeat(climate, weather, shellOf(resolveScene(inputs({ property: shingleR11, weather, climate }), cuts)))
 const buildIn = (climate: Climate, weather: HeatWeather) => homeHeat(climate, weather, shellOf(resolveScene(inputs({ property: shingleR11, weather, climate, view: 'proposed', proposedScopeIds: FULL_BUILD, efficiencyUpgrades: ['cool-roof'] }), cuts)))
 
@@ -483,7 +508,7 @@ function withMaterials(parts: readonly ResolvedPart[], swaps: Record<string, str
   return [...swapped, ...added]
 }
 function heatOf(climate: Climate, weather: HeatWeather, swaps: Record<string, string | null>, shell: Partial<HomeShell> = {}) {
-  return homeHeat(climate, weather, { parts: withMaterials(todayParts, swaps), form: 'pitched', windows: null, paint: 'regular', ...shell })
+  return homeHeat(climate, weather, { parts: withMaterials(todayParts, swaps), form: 'pitched', ...shell })
 }
 const LADDER = [null, 'batts-r11', 'batts-r19', 'batts-r30', 'blown-r38']
 
@@ -541,8 +566,8 @@ for (const climate of CLIMATES) {
     lowers(through({ 'radiant-barrier': 'foil' }).roof[2], through({ 'radiant-barrier': null }).roof[2], 'foil')
     lowers(through({ covering: 'cool-shingle' }).roof[2], through({ covering: 'shingle' }).roof[2], 'cool-shingle')
     lowers(through({ 'air-sealing': 'sealed' }).roof[2], through({ 'air-sealing': null }).roof[2], 'sealed')
-    lowers(through({}, { windows: 'double' }).window, through({}, { windows: 'single' }).window, 'double windows')
-    lowers(through({}, { paint: 'cool' }).wall, through({}, { paint: 'regular' }).wall, 'cool paint')
+    lowers(through({ glazing: 'double-pane' }).window, through({ glazing: 'single-pane' }).window, 'double windows')
+    lowers(through({ paint: 'cool' }).wall, through({ paint: 'standard' }).wall, 'cool paint')
   }
 }
 
@@ -550,11 +575,19 @@ for (const climate of CLIMATES) {
 const wornR38 = todayParts.map(part => (part.id === 'attic-insulation' ? { ...part, material: 'blown-r38', condition: 'worn' as const } : part))
 const installedR38 = wornR38.map(part => (part.id === 'attic-insulation' ? { ...part, condition: 'installed' as const } : part))
 assert.deepEqual(
-  homeHeat('inland', 'summer', { parts: wornR38, form: 'pitched', windows: null, paint: 'regular' }),
-  homeHeat('inland', 'summer', { parts: installedR38, form: 'pitched', windows: null, paint: 'regular' }),
+  homeHeat('inland', 'summer', { parts: wornR38, form: 'pitched' }),
+  homeHeat('inland', 'summer', { parts: installedR38, form: 'pitched' }),
   'worn and installed insulation count the same',
 )
-assert.deepEqual(heatOf('coastal', 'winter', {}, { windows: null }), heatOf('coastal', 'winter', {}, { windows: 'single' }), 'unknown windows count as single')
+for (const [partId, material] of [['glazing', 'double-pane'], ['paint', 'cool'], ['duct-runs', 'r6-silver-flex'], ['duct-runs', 'r8-flex']] as const) {
+  for (const weather of HEAT_WEATHERS) {
+    const withPart = (condition: 'worn' | 'installed') => homeHeat('inland', weather, { parts: [{ ...todayParts[0]!, id: partId, material, condition }], form: 'pitched' })
+    assert.deepEqual(withPart('worn'), withPart('installed'), `${material} ${weather}: worn and installed count the same`)
+  }
+}
+const windowsHeat = (patch: Partial<TradeSceneInputs['property']>) => at({ property: profile(patch), weather: 'winter', climate: 'coastal' }).heat
+assert.deepEqual(windowsHeat({ yearBuilt: '1950-1978' }), windowsHeat({ yearBuilt: '1950-1978', windowsType: 'single' }), 'unknown windows follow an old era\'s single pane')
+assert.deepEqual(windowsHeat({ yearBuilt: 'Post-2014' }), windowsHeat({ yearBuilt: 'Post-2014', windowsType: 'double' }), 'unknown windows follow a recent era\'s double pane')
 
 // A flat home with unknown insulation still reads and flows.
 const flatUnknown = profile({ yearBuilt: '1950-1978', roofType: 'flat', insulationLevel: null })

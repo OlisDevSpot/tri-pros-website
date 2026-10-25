@@ -3,7 +3,7 @@ import type { Climate } from '@/shared/modules/construction/core/constants/clima
 import type { HeatWeather } from '@/shared/modules/construction/core/types'
 
 import { READING_IDS } from '@/features/trade-scenes/constants/home-anchors'
-import { BOUNCE_MAX, PAINT_HEAT_EFFECTS, PART_HEAT_EFFECTS, ROOF_FORM_HEAT_EFFECTS, STARTING_HOME_HEAT, WINDOW_HEAT_EFFECTS } from '@/features/trade-scenes/constants/home-heat-figures'
+import { BOUNCE_MAX, PART_HEAT_EFFECTS, ROOF_FORM_HEAT_EFFECTS, STARTING_HOME_HEAT } from '@/features/trade-scenes/constants/home-heat-figures'
 
 const clamp = (value: number, max: number) => Math.min(max, Math.max(0, value))
 
@@ -43,6 +43,5 @@ export function homeHeat(climate: Climate, weather: HeatWeather, shell: HomeShel
       heat = applied(heat, byMaterial[part.material ?? 'absent']?.[weather])
     }
   }
-  heat = applied(heat, WINDOW_HEAT_EFFECTS[shell.windows ?? 'single']?.[weather])
-  return applied(heat, PAINT_HEAT_EFFECTS[shell.paint]?.[weather])
+  return heat
 }

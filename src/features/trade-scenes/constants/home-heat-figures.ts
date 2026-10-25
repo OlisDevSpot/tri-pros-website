@@ -1,6 +1,5 @@
 import type { StartingHomeHeat, WeatherHeatEffects } from '@/features/trade-scenes/types'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
-import type { ExteriorPaint, WindowsType } from '@/shared/modules/construction/core/constants/enums'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 import type { HeatWeather } from '@/shared/modules/construction/core/types'
 
@@ -100,6 +99,32 @@ export const PART_HEAT_EFFECTS: Readonly<Record<string, Readonly<Record<string, 
       summer: { readings: { roof: -48, attic: -29.5, ceiling: -4.7 }, bounce: { covering: 0.6 }, load: 0.3 },
     },
   },
+  'glazing': {
+    'double-pane': {
+      normal: { readings: { window: -4 }, flows: { window: 0.45 }, load: 0.95 },
+      summer: { readings: { window: -10 }, flows: { window: 0.45 }, load: 0.93 },
+      winter: { readings: { window: 12 }, flows: { window: 0.45 }, load: 0.93 },
+    },
+  },
+  'paint': {
+    cool: {
+      normal: { readings: { 'exterior-wall': -6 }, bounce: { wall: 0.25 }, load: 0.97 },
+      summer: { readings: { 'exterior-wall': -14 }, bounce: { wall: 0.35 }, load: 0.95 },
+    },
+  },
+  // New ducts lower the load the heating and cooling lane carries.
+  'duct-runs': {
+    'r6-silver-flex': {
+      normal: { load: 0.95 },
+      summer: { load: 0.93 },
+      winter: { load: 0.93 },
+    },
+    'r8-flex': {
+      normal: { load: 0.94 },
+      summer: { load: 0.91 },
+      winter: { load: 0.91 },
+    },
+  },
   'air-sealing': {
     sealed: {
       normal: { readings: { ceiling: -0.3 }, flows: { roofPasses: [1, 0.92] }, load: 0.95 },
@@ -117,21 +142,6 @@ export const ROOF_FORM_HEAT_EFFECTS: Partial<Record<RoofForm, WeatherHeatEffects
     normal: { readings: { attic: 7, ceiling: 6 }, flows: { roofPasses: [1.1, 1.35] }, load: 1.3 },
     summer: { readings: { attic: 16, ceiling: 14 }, flows: { roofPasses: [1.1, 1.35] }, load: 1.35 },
     winter: { readings: { attic: -3, ceiling: -4 }, flows: { roofPasses: [1.2, 1.1] }, load: 1.15 },
-  },
-}
-
-export const WINDOW_HEAT_EFFECTS: Partial<Record<WindowsType, WeatherHeatEffects>> = {
-  double: {
-    normal: { readings: { window: -4 }, flows: { window: 0.45 }, load: 0.95 },
-    summer: { readings: { window: -10 }, flows: { window: 0.45 }, load: 0.93 },
-    winter: { readings: { window: 12 }, flows: { window: 0.45 }, load: 0.93 },
-  },
-}
-
-export const PAINT_HEAT_EFFECTS: Partial<Record<ExteriorPaint, WeatherHeatEffects>> = {
-  cool: {
-    normal: { readings: { 'exterior-wall': -6 }, bounce: { wall: 0.25 }, load: 0.97 },
-    summer: { readings: { 'exterior-wall': -14 }, bounce: { wall: 0.35 }, load: 0.95 },
   },
 }
 

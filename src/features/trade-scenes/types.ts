@@ -13,10 +13,9 @@ import type { Resolved } from '@/shared/lib/resolve-overridable'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
-import type { ExteriorPaint, WindowsType } from '@/shared/modules/construction/core/constants/enums'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 import type { TradeSlug } from '@/shared/modules/construction/core/constants/trade-slugs'
-import type { Basis, BillCut, BillEntry, EnergyMode, HeatWeather, PartCondition, PropertyProfile, ResolvedPart, WaterFlow, Weather } from '@/shared/modules/construction/core/types'
+import type { Basis, BillCut, BillEntry, EnergyMode, HeatWeather, HomeMaterialFacts, PartCondition, PropertyProfile, ResolvedHomeMaterials, ResolvedPart, WaterFlow, Weather } from '@/shared/modules/construction/core/types'
 
 export interface LookDevOptions {
   treatment: MaterialTreatment
@@ -64,6 +63,8 @@ export interface TradeSceneInputs {
   zoom: AssemblyId | null
   proposedScopeIds: string[]
   efficiencyUpgrades: EfficiencyUpgradeId[]
+  homeMaterials: HomeMaterialFacts
+  cameraFocus: 'under-floor' | null
   peel: number
   emphasizedPart: string | null
   bills: Record<SavingsCategory, BillEntry>
@@ -73,7 +74,10 @@ export interface TradeSceneInputs {
 
 // What resolveScene reads; the drawing-only inputs (peel, emphasis, home view, thermal camera, look) change no target, so a write to
 // them must not re-resolve the scene.
-export type SceneResolveInputs = Pick<TradeSceneInputs, 'property' | 'household' | 'view' | 'weather' | 'climate' | 'zoom' | 'proposedScopeIds' | 'efficiencyUpgrades' | 'bills' | 'repairsOverrides'>
+export type SceneResolveInputs = Pick<TradeSceneInputs, 'property' | 'household' | 'view' | 'weather' | 'climate' | 'zoom' | 'proposedScopeIds' | 'efficiencyUpgrades' | 'bills' | 'repairsOverrides'> & {
+  // The AC size and the shingle colour only draw, so a write to either must not re-resolve.
+  homeMaterials: Omit<HomeMaterialFacts, 'acTons' | 'shingleColor'>
+}
 
 export type Comfort = 'strained' | 'fair' | 'comfortable'
 
@@ -147,13 +151,14 @@ export interface SceneTargets {
   /** 0..1 */
   meterSpeed: number
   leak: { reachesInside: number, soakedPartIds: string[] }
+  home: ResolvedHomeMaterials
   residents: ResidentSpec[]
   savings: SceneSavings
   heading: { eyebrow: string, title: string, lead: string }
 }
 
 // What the home kit reads from the scene inputs: a narrower slice than the whole inputs, so a peel drag never redraws the house.
-export type HomeKitInputs = Pick<TradeSceneInputs, 'property' | 'weather' | 'climate'>
+export type HomeKitInputs = Pick<TradeSceneInputs, 'property' | 'weather' | 'climate' | 'homeMaterials' | 'homeView'>
 
 // A covering's area, laid in a slope's own frame: x runs eave to ridge, y is the roof normal, z runs along the ridge.
 export interface CourseArea {
@@ -326,8 +331,6 @@ export type WeatherHeatEffects = Partial<Record<HeatWeather, HeatEffect>>
 export interface HomeShell {
   parts: readonly ResolvedPart[]
   form: RoofForm
-  windows: WindowsType | null
-  paint: ExteriorPaint
 }
 
 export interface HeatLaneFlows {
@@ -439,3 +442,6 @@ export interface SceneVisibleArea {
 
 // How far the dock folds to fit the room it is given, in the order it folds.
 export type DockFold = typeof DOCK_FOLDS[number]
+
+// What the store selects for the resolver: the home material facts spread flat so a shallow compare sees each one.
+export type SceneResolveSelection = Omit<SceneResolveInputs, 'homeMaterials'> & Omit<HomeMaterialFacts, 'acTons' | 'shingleColor'>

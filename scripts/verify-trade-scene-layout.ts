@@ -123,7 +123,7 @@ for (const climate of CLIMATES) {
   assert.ok(ceilingOf('flat', 'normal') > ceilingOf('shingle', 'normal'), `${climate}: a flat ceiling is warmer on a mild day`)
   assert.ok(ceilingOf('flat', 'winter') < ceilingOf('shingle', 'winter'), `${climate}: a flat ceiling is colder on a winter night`)
 }
-assert.equal(homeHeat('inland', 'summer', { parts: [], form: 'pitched', windows: null, paint: 'regular' }).readings.ceiling, 86, 'a pitched home with nothing on it reads the starting ceiling')
+assert.equal(homeHeat('inland', 'summer', { parts: [], form: 'pitched' }).readings.ceiling, 86, 'a pitched home with nothing on it reads the starting ceiling')
 
 // alsoNewLabels.
 const tearOffAlso = alsoNewLabels(ID, profile({ roofType: 'shingle' }), roofTearOff)
