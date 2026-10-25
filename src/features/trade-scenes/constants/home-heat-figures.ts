@@ -1,6 +1,6 @@
-import type { ExteriorPaint, StartingHomeHeat, WeatherHeatEffects } from '@/features/trade-scenes/types'
+import type { StartingHomeHeat, WeatherHeatEffects } from '@/features/trade-scenes/types'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
-import type { WindowsType } from '@/shared/modules/construction/core/constants/enums'
+import type { ExteriorPaint, WindowsType } from '@/shared/modules/construction/core/constants/enums'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 import type { HeatWeather } from '@/shared/modules/construction/core/types'
 

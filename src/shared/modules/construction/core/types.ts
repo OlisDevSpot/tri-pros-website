@@ -2,7 +2,8 @@ import type { YearBuiltRange } from '@/shared/constants/enums/customers'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { BillCutAddOnId } from '@/shared/modules/construction/core/constants/bill-cut-add-ons'
 import type { CutMode } from '@/shared/modules/construction/core/constants/cut-modes'
-import type { FoundationType, HVACComponent, HVACType, InsulationLevel, RoofType, WindowsType } from '@/shared/modules/construction/core/constants/enums'
+import type { AcTons, CrawlInsulation, DuctMaterial, ExteriorPaint, FoundationType, GutterOption, HVACComponent, HVACType, InsulationLevel, RoofType, Wear, WindowsType } from '@/shared/modules/construction/core/constants/enums'
+import type { HomeMaterialId } from '@/shared/modules/construction/core/constants/home-material-ids'
 import type { TradeSlug } from '@/shared/modules/construction/core/constants/trade-slugs'
 
 export type CutSource = TradeSlug | BillCutAddOnId
@@ -143,3 +144,52 @@ export interface ThermalWalk {
   /** °F at each part's inner and outer face. */
   faces: Record<string, { inner: number, outer: number }>
 }
+
+/** The first year of each wear step after New. */
+export type AgeBands = readonly [good: number, fair: number, worn: number, failing: number]
+
+export type ReplaceableField = 'insulationLevel' | 'windowsType' | 'exteriorPaint' | 'ducts' | 'crawlInsulation'
+
+export type OfferKind = 'saves-energy' | 'like-for-like'
+
+export type OwensCorningColorId = string
+
+export interface HomeMaterialFacts {
+  wear: Partial<Record<HomeMaterialId, Wear>>
+  gutters: GutterOption | null
+  exteriorPaint: ExteriorPaint | null
+  ducts: DuctMaterial | null
+  crawlInsulation: CrawlInsulation | null
+  acTons: AcTons | null
+  shingleColor: OwensCorningColorId | null
+}
+
+export interface HomeFacts {
+  property: PropertyProfile
+  materials: HomeMaterialFacts
+  year: number
+}
+
+export interface HomeMaterialDefinition {
+  trade: TradeSlug
+  repairs: boolean
+  parts: readonly { assembly: AssemblyId, part: string }[]
+  // Keyed 'all', or by roof type for the roof.
+  bands: Readonly<Record<string, AgeBands>>
+  replaceable: ReplaceableField | null
+  eraGuess: Readonly<Record<YearBuiltRange, string>> | null
+  // Absent: applies when every assembly its parts draw applies.
+  appliesTo?: (property: PropertyProfile) => boolean
+}
+
+export interface ResolvedHomeMaterial {
+  id: HomeMaterialId
+  option: string | null
+  optionBasis: Exclude<Basis, 'typical'> | null
+  wear: Wear | null
+  wearBasis: Exclude<Basis, 'typical'> | null
+  eraWear: Wear | null
+  absent: boolean
+}
+
+export type ResolvedHomeMaterials = Partial<Record<HomeMaterialId, ResolvedHomeMaterial>>

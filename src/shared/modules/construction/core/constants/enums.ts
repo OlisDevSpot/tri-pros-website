@@ -31,7 +31,7 @@ export type RoofType = (typeof roofTypes)[number]
 export const roofLocations = ['main home', 'garage', 'adu'] as const
 export type RoofLocation = (typeof roofLocations)[number]
 
-export const hvacTypes = ['central', 'wall-mounted', 'portable'] as const
+export const hvacTypes = ['central', 'wall-mounted', 'portable', 'package-unit'] as const
 export type HVACType = (typeof hvacTypes)[number]
 
 export const hvacComponents = ['furnace', 'ac', 'both'] as const
@@ -46,3 +46,22 @@ export type InsulationLevel = (typeof insulationLevels)[number]
 
 export const foundationTypes = ['raised', 'slab'] as const
 export type FoundationType = (typeof foundationTypes)[number]
+
+export const wears = ['new', 'good', 'fair', 'worn', 'failing'] as const
+export type Wear = (typeof wears)[number]
+
+export const gutterOptions = ['present', 'none'] as const
+export type GutterOption = (typeof gutterOptions)[number]
+
+export const exteriorPaints = ['regular', 'cool'] as const
+export type ExteriorPaint = (typeof exteriorPaints)[number]
+
+export const ductMaterials = ['original-flex', 'r6-silver-flex', 'r8-flex'] as const
+export type DuctMaterial = (typeof ductMaterials)[number]
+
+export const crawlInsulations = ['none', 'insulated'] as const
+export type CrawlInsulation = (typeof crawlInsulations)[number]
+
+// Strings, because the field primitives take `T extends string`.
+export const acTonnages = ['3', '4', '5'] as const
+export type AcTons = (typeof acTonnages)[number]

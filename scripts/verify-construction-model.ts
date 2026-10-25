@@ -1,6 +1,6 @@
 import type { BillCutAddOnId } from '@/shared/modules/construction/core/constants/bill-cut-add-ons'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
-import type { Assembly, ExistingConditions, HeatWeather, PartMaterialDefinition, PropertyProfile, ResolvedPart, ScopeInstall, Season, ThermalReadings } from '@/shared/modules/construction/core/types'
+import type { Assembly, ExistingConditions, HeatWeather, HomeFacts, HomeMaterialFacts, PartMaterialDefinition, PropertyProfile, ResolvedPart, ScopeInstall, Season, ThermalReadings } from '@/shared/modules/construction/core/types'
 import assert from 'node:assert/strict'
 
 import { readFileSync } from 'node:fs'
@@ -9,19 +9,25 @@ import { yearBuiltRanges } from '@/shared/constants/enums/customers'
 import { ASSEMBLIES } from '@/shared/modules/construction/core/constants/assemblies'
 import { ASSEMBLY_IDS } from '@/shared/modules/construction/core/constants/assembly-ids'
 import { CLIMATE_PRESETS, CLIMATES, HEAT_WEATHER_PROFILES, THERMAL_SCALE_F } from '@/shared/modules/construction/core/constants/climate-presets'
-import { insulationLevels, roofTypes } from '@/shared/modules/construction/core/constants/enums'
+import { insulationLevels, roofTypes, wears } from '@/shared/modules/construction/core/constants/enums'
+import { HOME_MATERIAL_IDS } from '@/shared/modules/construction/core/constants/home-material-ids'
+import { HOME_MATERIALS } from '@/shared/modules/construction/core/constants/home-materials'
 import { SCOPE_IDS } from '@/shared/modules/construction/core/constants/scope-ids'
 import { SCOPE_INSTALLS } from '@/shared/modules/construction/core/constants/scope-installs'
 import { SCOPES_BY_EXISTING_ROOF } from '@/shared/modules/construction/core/constants/scopes-by-existing-roof'
 import { tradeSlugs } from '@/shared/modules/construction/core/constants/trade-slugs'
+import { ageBandOf } from '@/shared/modules/construction/core/lib/age-band-of'
 import { inferRoofAtticExistingConditions } from '@/shared/modules/construction/core/lib/assemblies/roof-attic/infer-existing-conditions'
+import { homeAge } from '@/shared/modules/construction/core/lib/home-age'
 import { redeckAllowed } from '@/shared/modules/construction/core/lib/redeck-allowed'
 import { relativeHeatFlow } from '@/shared/modules/construction/core/lib/relative-heat-flow'
 import { relativeWaterFlow } from '@/shared/modules/construction/core/lib/relative-water-flow'
 import { resolveAssembly } from '@/shared/modules/construction/core/lib/resolve-assembly'
+import { resolveHomeMaterials, wearInForce } from '@/shared/modules/construction/core/lib/resolve-home-materials'
 import { roofFormOf } from '@/shared/modules/construction/core/lib/roof-form-of'
 import { seasonOf } from '@/shared/modules/construction/core/lib/season-of'
 import { thermalWalk } from '@/shared/modules/construction/core/lib/thermal-walk'
+import { wearForAge } from '@/shared/modules/construction/core/lib/wear-for-age'
 
 const SEASONS = ['summer', 'winter'] as const satisfies readonly Season[]
 
@@ -82,6 +88,7 @@ const livingSpaceFacePart = {
   'crawl-space': 'subfloor',
   'exterior-wall': 'drywall',
   'hvac-attic': 'air-handler',
+  'windows': 'glazing',
 } as const
 for (const [id, partId] of Object.entries(livingSpaceFacePart)) {
   assert.equal(ASSEMBLIES[id as keyof typeof livingSpaceFacePart].parts[0]?.id, partId, `${id}: first part faces the living space`)
@@ -539,5 +546,63 @@ for (const roofType of roofTypes) {
   assert.equal(roofFormOf(roofType), roofType === 'flat' ? 'low-slope' : 'pitched', `${roofType}: form`)
   assert.equal(inferRoofAtticExistingConditions(profile({ roofType })).form, roofFormOf(roofType), `${roofType}: the inference uses roofFormOf`)
 }
+
+// Home materials: wear, age bands, and the era's first guess.
+function facts(property: PropertyProfile, materials: Partial<HomeMaterialFacts> = {}, year = 2026): HomeFacts {
+  return {
+    property,
+    materials: { wear: {}, gutters: null, exteriorPaint: null, ducts: null, crawlInsulation: null, acTons: null, shingleColor: null, ...materials },
+    year,
+  }
+}
+for (const id of HOME_MATERIAL_IDS) {
+  for (const bands of Object.values(HOME_MATERIALS[id].bands)) {
+    assert.ok(bands.every((start, i) => i === 0 || start > bands[i - 1]), `${id}: bands rise`)
+    for (const wear of wears) {
+      const [from, to] = ageBandOf(bands, wear)
+      assert.equal(wearForAge(bands, from), wear, `${id} ${wear}: its first year`)
+      if (to !== null)
+        assert.notEqual(wearForAge(bands, to), wear, `${id} ${wear}: ends before ${to}`)
+    }
+  }
+  assert.ok(HOME_MATERIALS[id].parts.length > 0, `${id} draws at least one part`)
+}
+assert.equal(wearForAge(HOME_MATERIALS['exterior-paint'].bands.all, 10), 'worn', 'paint at 10 is Worn')
+assert.equal(wearForAge(HOME_MATERIALS.roof.bands.shingle, 20), 'failing', 'shingle at 20 is Failing')
+assert.equal(homeAge('1950-1978', 2026), 62)
+assert.equal(homeAge(null, 2026), 62, 'no era: the fallback era')
+
+const sixties = resolveHomeMaterials(facts(profile({ yearBuilt: '1950-1978', windowsType: null, insulationLevel: null })))
+assert.equal(sixties.windows?.option, 'single')
+assert.equal(sixties.windows?.optionBasis, 'era-typical')
+assert.equal(sixties.windows?.wear, 'failing', 'era-age windows: 62 years is Failing')
+assert.equal(sixties.windows?.wearBasis, 'era-typical')
+const confirmed = resolveHomeMaterials(facts(profile({ yearBuilt: '1950-1978', windowsType: 'single' })))
+assert.equal(confirmed.windows?.wear, sixties.windows?.wear, 'confirming the era guess keeps the era wear')
+const replaced = resolveHomeMaterials(facts(profile({ yearBuilt: '1950-1978', windowsType: 'double' })))
+assert.equal(replaced.windows?.wear, null, 'a material other than the guess: set its condition')
+assert.equal(wearInForce(replaced.windows!), 'worn', 'unset counts as Worn')
+const rated = resolveHomeMaterials(facts(profile({ yearBuilt: '1950-1978', windowsType: 'double' }), { wear: { windows: 'good' } }))
+assert.equal(rated.windows?.wear, 'good')
+assert.equal(rated.windows?.wearBasis, 'recorded')
+const moved = resolveHomeMaterials(facts(profile({ yearBuilt: 'Post-2014', windowsType: 'double', insulationLevel: null }), { wear: { windows: 'good' } }))
+assert.equal(moved.windows?.wear, 'good', 'an era change leaves what the rep set')
+assert.equal(moved['attic-insulation']?.option, 'high', 'and refills what the rep left')
+for (const roofType of [null, 'shingle'] as const) {
+  const recent = resolveHomeMaterials(facts(profile({ yearBuilt: 'Post-2014', roofType })))
+  assert.ok(['new', 'good'].includes(recent.roof!.wear!), `Post-2014 roof (${roofType}): New or Good, so no leak`)
+}
+assert.equal(resolveHomeMaterials(facts(profile({ roofType: 'shingle' }))).roof?.wear, resolveHomeMaterials(facts(profile({ roofType: null }))).roof?.wear, 'setting the roof type never unsets its wear')
+assert.equal(resolveHomeMaterials(facts(profile({ roofType: 'flat', insulationLevel: null })))['attic-insulation']?.absent, true, 'no era insulation under a flat roof')
+assert.equal(resolveHomeMaterials(facts(profile({ foundationType: 'slab' })))['crawl-insulation'], undefined, 'no crawl space on a slab')
+assert.equal(resolveHomeMaterials(facts(profile({ hvacType: 'wall-mounted' }))).ducts, undefined, 'no ducts with a wall unit')
+assert.equal(resolveHomeMaterials(facts(profile({ foundationType: 'raised' })))['crawl-insulation']?.absent, true, 'an older raised home: no crawl insulation, nothing to rate')
+assert.equal(resolveHomeMaterials(facts(profile({ insulationLevel: 'none' })))['attic-insulation']?.absent, true, 'a recorded none: nothing to rate')
+for (const yearBuilt of [...yearBuiltRanges, null]) {
+  const unknown = resolveHomeMaterials(facts(profile({ yearBuilt, windowsType: null, insulationLevel: null, roofType: null, hvacType: null })))
+  assert.ok(HOME_MATERIAL_IDS.filter(id => id !== 'crawl-insulation').every(id => unknown[id]), `${yearBuilt}: an all-unknown home resolves every material`)
+}
+const notSure = facts(profile({ yearBuilt: '1950-1978' }), { exteriorPaint: null, ducts: null })
+assert.deepEqual(resolveHomeMaterials(notSure)['exterior-paint'], resolveHomeMaterials(facts(profile({ yearBuilt: '1950-1978' })))['exterior-paint'], '"Not sure" is the era guess')
 
 console.log('✓ construction model')

@@ -11,3 +11,12 @@ export const INSULATION_BY_ERA = {
   '1998-2014': 'medium',
   'Post-2014': 'high',
 } as const satisfies Record<YearBuiltRange, InsulationLevel>
+
+// The year a typical home of each era was built, so a home's age grows with the calendar.
+export const ERA_BUILD_YEAR = {
+  'Pre-1950': 1945,
+  '1950-1978': 1964,
+  '1978-1998': 1988,
+  '1998-2014': 2006,
+  'Post-2014': 2019,
+} as const satisfies Record<YearBuiltRange, number>

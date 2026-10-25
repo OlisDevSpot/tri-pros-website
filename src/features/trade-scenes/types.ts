@@ -13,7 +13,7 @@ import type { Resolved } from '@/shared/lib/resolve-overridable'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { BillCutAddOnId } from '@/shared/modules/construction/core/constants/bill-cut-add-ons'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
-import type { WindowsType } from '@/shared/modules/construction/core/constants/enums'
+import type { ExteriorPaint, WindowsType } from '@/shared/modules/construction/core/constants/enums'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 import type { TradeSlug } from '@/shared/modules/construction/core/constants/trade-slugs'
 import type { Basis, BillCut, BillEntry, EnergyMode, HeatWeather, PartCondition, PropertyProfile, ResolvedPart, WaterFlow, Weather } from '@/shared/modules/construction/core/types'
@@ -325,8 +325,6 @@ export interface HeatEffect {
 }
 
 export type WeatherHeatEffects = Partial<Record<HeatWeather, HeatEffect>>
-
-export type ExteriorPaint = 'regular' | 'cool'
 
 export interface HomeShell {
   parts: readonly ResolvedPart[]
