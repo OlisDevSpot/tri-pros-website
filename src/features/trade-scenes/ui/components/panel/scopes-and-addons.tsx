@@ -17,7 +17,7 @@ const OFFERS = partOffers(HOME_PRIMARY_ASSEMBLY)
 export function ScopesAndAddons() {
   const property = useSceneInputs((state: TradeSceneInputs) => state.property)
   const picks = useSceneInputs((state: TradeSceneInputs) => state.proposedScopeIds)
-  const coolRoof = useSceneInputs((state: TradeSceneInputs) => state.addOns.includes('cool-roof'))
+  const coolRoof = useSceneInputs((state: TradeSceneInputs) => state.efficiencyUpgrades.includes('cool-roof'))
   const { scopesById } = useConstructionCatalog()
   // One row's options open at a time, so the list stays one glance of what the build changes.
   const [openPart, setOpenPart] = useState<string | null>(null)

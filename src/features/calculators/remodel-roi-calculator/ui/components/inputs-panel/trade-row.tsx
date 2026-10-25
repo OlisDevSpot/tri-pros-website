@@ -46,18 +46,6 @@ export function TradeRow({ trade, config, replacement }: Props) {
           )}
         />
       )}
-      {trade === 'roof-and-gutters' && (
-        <FormField
-          control={control}
-          name="trades.roof-and-gutters.coolRoof"
-          render={({ field }) => (
-            <FormItem className="flex min-h-11 flex-row items-center justify-between gap-3">
-              <FormLabel className="text-xs font-bold">Cool roof (reflective)</FormLabel>
-              <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl>
-            </FormItem>
-          )}
-        />
-      )}
       <FormNumberField control={control} hint={ageHint} label="Current one's age" max={100} name={`trades.${trade}.current.ageYears`} suffix="yrs" />
       <div className="grid grid-cols-2 gap-2">
         <FormMoneyField control={control} label="Same kind today" name={`trades.${trade}.current.likeForLikePrice`} placeholder={formatAsDollars(working.likeForLikePrice)} />

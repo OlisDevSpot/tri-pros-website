@@ -1,4 +1,4 @@
-import type { BillCutAddOnId } from '@/shared/modules/construction/core/constants/bill-cut-add-ons'
+import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
 import type { Assembly, ExistingConditions, PartCopy, PartDefinition, ResolvedPart, ScopeInstall } from '@/shared/modules/construction/core/types'
 
 import { SCOPE_INSTALLS } from '@/shared/modules/construction/core/constants/scope-installs'
@@ -7,7 +7,7 @@ interface ResolveInput {
   existing: ExistingConditions
   proposedScopeIds: readonly string[]
   view: 'existing' | 'proposed'
-  addOns?: readonly BillCutAddOnId[]
+  efficiencyUpgrades?: readonly EfficiencyUpgradeId[]
 }
 
 function copyFor(part: PartDefinition, material: string | null, condition: ResolvedPart['condition']): PartCopy {
@@ -43,7 +43,7 @@ function installBases(assembly: Assembly, existing: ExistingConditions, installe
 }
 
 // One resolver for every assembly: parts, forms and copy are data, so a new assembly never adds a branch here.
-export function resolveAssembly(assembly: Assembly, { existing, proposedScopeIds, view, addOns = [] }: ResolveInput, installs: Partial<Record<string, ScopeInstall>> = SCOPE_INSTALLS): ResolvedPart[] {
+export function resolveAssembly(assembly: Assembly, { existing, proposedScopeIds, view, efficiencyUpgrades = [] }: ResolveInput, installs: Partial<Record<string, ScopeInstall>> = SCOPE_INSTALLS): ResolvedPart[] {
   const installed = new Map<string, string>()
   if (view === 'proposed') {
     for (const scopeId of proposedScopeIds) {
@@ -53,7 +53,7 @@ export function resolveAssembly(assembly: Assembly, { existing, proposedScopeIds
       }
       for (const { part, material: planned, swapsWith } of entry.installs) {
         // Swapped here, before the base pass, so a swapped covering still brings the deck it needs.
-        const material = addOns.flatMap(addOn => swapsWith?.[addOn] ?? []).at(0) ?? planned
+        const material = efficiencyUpgrades.flatMap(upgrade => swapsWith?.[upgrade] ?? []).at(0) ?? planned
         const definition = assembly.parts.find(candidate => candidate.id === part)
         if (!definition) {
           throw new Error(`Scope ${scopeId} installs part "${part}", which assembly ${assembly.id} does not have`)

@@ -19,8 +19,7 @@ export const HOME_SCENE_DEFAULTS: TradeSceneInputs = {
   thermalCamera: false,
   zoom: null,
   proposedScopeIds: [],
-  addOns: [],
-  coolRoofSettled: false,
+  efficiencyUpgrades: ['cool-roof'],
   peel: 0,
   emphasizedPart: null,
   bills: {

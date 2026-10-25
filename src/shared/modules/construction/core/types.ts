@@ -2,6 +2,7 @@ import type { YearBuiltRange } from '@/shared/constants/enums/customers'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { BillCutAddOnId } from '@/shared/modules/construction/core/constants/bill-cut-add-ons'
 import type { CutMode } from '@/shared/modules/construction/core/constants/cut-modes'
+import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
 import type { AcTons, CrawlInsulation, DuctMaterial, ExteriorPaint, FoundationType, GutterOption, HVACComponent, HVACType, InsulationLevel, RoofType, Wear, WindowsType } from '@/shared/modules/construction/core/constants/enums'
 import type { HomeMaterialId } from '@/shared/modules/construction/core/constants/home-material-ids'
 import type { TradeSlug } from '@/shared/modules/construction/core/constants/trade-slugs'
@@ -111,7 +112,7 @@ export interface ScopeInstall {
   assembly: AssemblyId
   // The catalog owns a scope's trade; it is copied here because the core cannot read the catalog, and the scope check holds the two equal.
   trade: TradeSlug
-  installs: readonly { part: string, material: string, swapsWith?: Partial<Record<BillCutAddOnId, string>> }[]
+  installs: readonly { part: string, material: string, swapsWith?: Partial<Record<EfficiencyUpgradeId, string>> }[]
 }
 
 export interface FlowProfile {

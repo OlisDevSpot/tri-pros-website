@@ -50,7 +50,6 @@ export function AssumptionsSheet({ projection, config }: Props) {
               <span className="text-right text-muted-foreground">
                 {formatCuts(config.billCuts[trade]?.base ?? {})}
                 {trade === 'hvac' && ` · ducts ${formatCuts(config.billCuts.hvac?.addOns?.ducts ?? {})}`}
-                {trade === 'roof-and-gutters' && ` · cool roof ${formatCuts(config.billCuts['roof-and-gutters']?.addOns?.['cool-roof'] ?? {})}`}
                 {` · lasts ${config.trades[trade].newLifeYears == null ? 'the life of the home' : `${config.trades[trade].newLifeYears} yrs`}`}
               </span>
             </div>

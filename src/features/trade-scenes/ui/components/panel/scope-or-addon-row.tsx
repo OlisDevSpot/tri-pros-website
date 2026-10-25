@@ -9,14 +9,15 @@ import { CheckIcon, ChevronDownIcon, InfoIcon } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { useId } from 'react'
 
-import { PANEL_COPY, PART_COPY, PART_LABELS, ROOF_TYPE_LABELS, SCOPES_AND_ADDONS_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
+import { EFFICIENCY_UPGRADE_LABELS, PANEL_COPY, PART_COPY, PART_LABELS, ROOF_TYPE_LABELS, SCOPES_AND_ADDONS_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_PRIMARY_ASSEMBLY } from '@/features/trade-scenes/constants/scene-controls'
 import { SCOPE_VERBS } from '@/features/trade-scenes/constants/scope-verbs'
 import { TRAY_REVEAL_TRANSITION } from '@/features/trade-scenes/constants/tray-reveal'
+import { efficiencyUpgradePatch } from '@/features/trade-scenes/lib/efficiency-upgrade-patch'
 import { alsoNewLabels, baseIncludedLabel, offeredScopes } from '@/features/trade-scenes/lib/part-offers'
-import { offersCoolRoof } from '@/features/trade-scenes/lib/scope-chip-options'
+import { offersEfficiencyUpgrade } from '@/features/trade-scenes/lib/scope-chip-options'
 import { scopePick } from '@/features/trade-scenes/lib/scope-pick'
-import { CoolRoofChip } from '@/features/trade-scenes/ui/components/panel/cool-roof-chip'
+import { EfficiencyUpgradeChip } from '@/features/trade-scenes/ui/components/panel/efficiency-upgrade-chip'
 import { useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inputs-context'
 import { ToggleGroup, ToggleGroupItem } from '@/shared/components/ui/toggle-group'
 import { toneClasses } from '@/shared/constants/status-tones'
@@ -49,8 +50,8 @@ export function ScopeOrAddonRow({ offer, property, picks, existing, coolRoof, sc
   const { roofType } = property
   const { scopeIds, blocked } = offeredScopes(offer, { roofType, picks, existing, assemblyId: HOME_PRIMARY_ASSEMBLY })
   const picked = scopeIds.find(scopeId => picks.includes(scopeId)) ?? null
-  const holdsCoolRoof = offersCoolRoof(offer.scopeIds)
-  const coolRoofOffered = offersCoolRoof(picks)
+  const holdsCoolRoof = offersEfficiencyUpgrade(offer.scopeIds, 'cool-roof')
+  const coolRoofOffered = offersEfficiencyUpgrade(picks, 'cool-roof')
   const alsoNew = picked === null ? [] : alsoNewLabels(HOME_PRIMARY_ASSEMBLY, property, picked)
 
   const part = existing.find(candidate => candidate.id === offer.partId)
@@ -69,8 +70,7 @@ export function ScopeOrAddonRow({ offer, property, picks, existing, coolRoof, sc
   }
 
   function setCoolRoof(on: boolean) {
-    const others = inputs.getState().addOns.filter(addOn => addOn !== 'cool-roof')
-    inputs.setState({ coolRoofSettled: true, addOns: on ? [...others, 'cool-roof'] : others })
+    inputs.setState(efficiencyUpgradePatch(inputs.getState(), 'cool-roof', on))
   }
 
   const name = (
@@ -164,7 +164,7 @@ export function ScopeOrAddonRow({ offer, property, picks, existing, coolRoof, sc
           </ToggleGroup>
           {holdsCoolRoof && (
             <>
-              <CoolRoofChip pressed={coolRoof && coolRoofOffered} disabled={!coolRoofOffered} describedBy={coolRoofOffered ? undefined : hintId} onPressedChange={setCoolRoof} />
+              <EfficiencyUpgradeChip label={EFFICIENCY_UPGRADE_LABELS['cool-roof']} pressed={coolRoof && coolRoofOffered} disabled={!coolRoofOffered} describedBy={coolRoofOffered ? undefined : hintId} onPressedChange={setCoolRoof} />
               {!coolRoofOffered && <p id={hintId} className="px-1 text-xs text-muted-foreground">{PANEL_COPY.coolRoofHint}</p>}
             </>
           )}

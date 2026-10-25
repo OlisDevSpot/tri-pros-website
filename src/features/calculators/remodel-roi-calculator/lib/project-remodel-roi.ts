@@ -49,8 +49,7 @@ export function projectRemodelRoi(input: RemodelRoiFormValues, config: RemodelRo
 
   const trades: TradeKey[] = TRADE_KEYS.filter(trade => input.trades[trade] != null)
   const ducts = input.trades.hvac?.ducts ?? false
-  const coolRoof = input.trades['roof-and-gutters']?.coolRoof ?? false
-  const addOns: BillCutAddOnId[] = [...(ducts ? ['ducts' as const] : []), ...(coolRoof ? ['cool-roof' as const] : [])]
+  const addOns: BillCutAddOnId[] = ducts ? ['ducts'] : []
 
   const price = amountOf(input.project.price)
   const incentives = Math.min(price, amountOf(input.project.incentives))
@@ -200,7 +199,6 @@ export function projectRemodelRoi(input: RemodelRoiFormValues, config: RemodelRo
     ready,
     trades,
     ducts,
-    coolRoof,
     years,
     cuts,
     replacements,

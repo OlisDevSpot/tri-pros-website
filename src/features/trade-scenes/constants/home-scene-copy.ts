@@ -3,6 +3,7 @@ import type { HomeView, PanelSubTab, PanelTab, SavingsCategory, TradeSceneInputs
 import type { CustomerAgeGroup, HouseholdType, YearBuiltRange } from '@/shared/constants/enums/customers'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
+import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
 import type { FoundationType, HVACComponent, HVACType, InsulationLevel, RoofType, WindowsType } from '@/shared/modules/construction/core/constants/enums'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 import type { Basis, HeatWeather, PartCondition, Weather } from '@/shared/modules/construction/core/types'
@@ -219,3 +220,5 @@ export const SUB_TAB_LABELS = { household: 'Household', repairs: 'Upkeep & Bills
 export const BUILD_SWITCH_COPY = { label: 'Today or the Tri Pros build', compact: { existing: 'Today', proposed: 'Build' } } as const
 
 export const SHORTCUT_COPY = { title: 'Shortcut keys', lines: { weather: 'Weather: Normal, Summer, Winter, Rain', homeView: 'Complete or Partly open', thermal: 'Thermal on or off', build: 'Today or the Tri Pros build', panel: 'Hide or show the panel', wholeHome: 'Back to the whole home, from up close', sheet: 'These keys' }, keyNames: { escape: 'Esc' } } as const
+
+export const EFFICIENCY_UPGRADE_LABELS = { 'cool-roof': 'Cool roof' } as const satisfies Partial<Record<EfficiencyUpgradeId, string>>

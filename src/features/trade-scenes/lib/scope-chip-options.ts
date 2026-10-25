@@ -1,11 +1,12 @@
+import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
 import type { TradeSlug } from '@/shared/modules/construction/core/constants/trade-slugs'
 
 import { ASSEMBLIES } from '@/shared/modules/construction/core/constants/assemblies'
 import { SCOPE_INSTALLS } from '@/shared/modules/construction/core/constants/scope-installs'
 
-// Only a covering with a cool version can take the add-on; a tile reset installs a covering but has none.
-export function offersCoolRoof(scopeIds: readonly string[]): boolean {
-  return scopeIds.some(scopeId => SCOPE_INSTALLS[scopeId]?.installs.some(install => install.swapsWith?.['cool-roof'] !== undefined) ?? false)
+// Only a covering with a version for the upgrade can take it; a tile reset installs a covering but has none.
+export function offersEfficiencyUpgrade(scopeIds: readonly string[], upgrade: EfficiencyUpgradeId): boolean {
+  return scopeIds.some(scopeId => SCOPE_INSTALLS[scopeId]?.installs.some(install => install.swapsWith?.[upgrade] !== undefined) ?? false)
 }
 
 // The catalog names scopes, and it may still be loading or unreachable offline; the first part a scope installs names it until then.

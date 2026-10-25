@@ -5,5 +5,5 @@ import type { TradeSceneInputs } from '@/features/trade-scenes/types'
 // home too: residents move as the house opens. A string, so a store write that changes none of these selects an equal
 // value and re-renders nothing.
 export function sceneBurstKey(state: TradeSceneInputs): string {
-  return JSON.stringify([state.view, state.homeView, state.weather, state.climate, state.proposedScopeIds, state.addOns, state.household, state.property, state.zoom])
+  return JSON.stringify([state.view, state.homeView, state.weather, state.climate, state.proposedScopeIds, state.efficiencyUpgrades, state.household, state.property, state.zoom])
 }

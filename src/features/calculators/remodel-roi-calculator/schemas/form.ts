@@ -13,7 +13,7 @@ const current = z.object({ ageYears: z.number().min(0).max(100).nullable(), like
 export const remodelRoiFormSchema = z.object({
   trades: z.object({
     'hvac': z.object({ ducts: z.boolean(), current }).nullable(),
-    'roof-and-gutters': z.object({ coolRoof: z.boolean(), current }).nullable(),
+    'roof-and-gutters': z.object({ current }).nullable(),
     'windows-and-doors': z.object({ current }).nullable(),
     'attic-and-basement': z.object({}).nullable(),
     'exterior-paint-stucco-and-siding': z.object({ current }).nullable(),

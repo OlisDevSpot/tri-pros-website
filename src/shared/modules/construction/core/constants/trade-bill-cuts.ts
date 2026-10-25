@@ -3,8 +3,8 @@ import type { TradeBillCuts } from '@/shared/modules/construction/core/schemas/b
 // The team's working numbers, not yet sourced: the share of each bill a trade cuts, in percent (25 = 25%).
 export const TRADE_BILL_CUTS = {
   'hvac': { base: { electric: 25, gas: 20 }, addOns: { ducts: { electric: 5, gas: 5 } } },
-  // A standard roof saves no energy; only the reflective covering does.
-  'roof-and-gutters': { base: {}, addOns: { 'cool-roof': { electric: 8 } } },
+  // Tri Pros sells cool roofs, so the roof's own cut is the cool covering's; a regular covering saves no energy.
+  'roof-and-gutters': { base: { electric: 8 } },
   'windows-and-doors': { base: { electric: 10, gas: 8 } },
   'attic-and-basement': { base: { electric: 10, gas: 15 } },
   'exterior-paint-stucco-and-siding': { base: { electric: 4 } },

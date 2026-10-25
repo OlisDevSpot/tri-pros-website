@@ -22,7 +22,7 @@ function selectResolveInputs(state: TradeSceneInputs): SceneResolveInputs {
     climate: state.climate,
     zoom: state.zoom,
     proposedScopeIds: state.proposedScopeIds,
-    addOns: state.addOns,
+    efficiencyUpgrades: state.efficiencyUpgrades,
     bills: state.bills,
     repairsOverrides: state.repairsOverrides,
   }

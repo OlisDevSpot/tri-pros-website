@@ -9,7 +9,7 @@ import { tagFor } from '@/features/calculators/remodel-roi-calculator/lib/story/
 import { BILL_CATEGORIES } from '@/shared/modules/construction/core/constants/bill-categories'
 
 export function buildBasis({ projection, config }: StoryInputs): BasisContent {
-  const { cuts, assumptions, replacements, project, trades, ducts, coolRoof } = projection
+  const { cuts, assumptions, replacements, project, trades, ducts } = projection
   const used = BILL_CATEGORIES.filter(category => cuts[category].bill > 0)
   const receipt: ReceiptRow[] = [
     { kind: 'line', label: 'Bills, project price, financing, ages', value: 'Entered here', tag: 'yours' },
@@ -19,7 +19,6 @@ export function buildBasis({ projection, config }: StoryInputs): BasisContent {
     { kind: 'line', label: 'Share of the price added to your home', value: `${assumptions.valueAddedPercent.value}%`, tag: tagFor(assumptions.valueAddedPercent.source) },
     ...trades.map(trade => ({ kind: 'line' as const, label: `${TRADE_LABELS[trade]} cuts`, value: formatCuts(config.billCuts[trade]?.base ?? {}), tag: 'assumption' as const })),
     ...(ducts && trades.includes('hvac') ? [{ kind: 'line' as const, label: `${CUT_SOURCE_LABELS.ducts} cut`, value: formatCuts(config.billCuts.hvac?.addOns?.ducts ?? {}), tag: 'assumption' as const }] : []),
-    ...(coolRoof && trades.includes('roof-and-gutters') ? [{ kind: 'line' as const, label: `${CUT_SOURCE_LABELS['cool-roof']} cut`, value: formatCuts(config.billCuts['roof-and-gutters']?.addOns?.['cool-roof'] ?? {}), tag: 'assumption' as const }] : []),
     ...trades.map(trade => ({ kind: 'line' as const, label: `New ${TRADE_LABELS[trade]} lasts`, value: config.trades[trade].newLifeYears == null ? 'the life of the home' : `${config.trades[trade].newLifeYears} yrs`, tag: 'assumption' as const })),
     ...(replacements.length ? [{ kind: 'line' as const, label: 'Waiting replaces like-for-like', value: project.paymentMode === 'cash' ? 'Paid in cash' : project.hasLoan ? 'Financed the same way' : `Financed at ${project.aprPercent.value}% over ${project.termYears} yrs`, tag: 'assumption' as const }] : []),
   ]

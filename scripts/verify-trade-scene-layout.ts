@@ -15,6 +15,7 @@ import { SCENE_SHORTCUTS, SHORTCUT_SHEET_ROWS } from '@/features/trade-scenes/co
 import { SCOPE_VERBS } from '@/features/trade-scenes/constants/scope-verbs'
 import { buildSwitchCompact } from '@/features/trade-scenes/lib/build-switch-compact'
 import { dockHeightFor, dockLayoutFor } from '@/features/trade-scenes/lib/dock-layout-for'
+import { efficiencyUpgradePatch } from '@/features/trade-scenes/lib/efficiency-upgrade-patch'
 import { homeHeat } from '@/features/trade-scenes/lib/home-heat'
 import { pressPanelTab, pressSubTab } from '@/features/trade-scenes/lib/panel-tab-press'
 import { alsoNewLabels, baseIncludedLabel, existingParts, keepOffered, offeredScopes, partOffers } from '@/features/trade-scenes/lib/part-offers'
@@ -157,7 +158,7 @@ assert.equal(repairsFigure(['roof-and-gutters'], overrides).monthly, 50)
 const savings = sceneSavings({
   resolved: [{ assembly: ROOF_ATTIC, parts: existingParts(ID, profile({ roofType: 'shingle' })).map(part => (part.id === 'covering' ? { ...part, condition: 'installed' as const } : part)) }],
   proposedScopeIds: [roofTearOff],
-  addOns: [],
+  efficiencyUpgrades: [],
   bills: HOME_SCENE_DEFAULTS.bills,
   repairsOverrides: overrides,
 }, resolveTradeBillCuts())
@@ -181,8 +182,15 @@ function pick(state: TradeSceneInputs, partId: string, picked: ScopeId | null): 
 }
 const coveringId = partOffers(ID).find(offer => (offer.scopeIds as string[]).includes(roofTearOff))!.partId
 let walk = pick(pickState(), coveringId, roofTearOff)
-assert.equal(walk.coolRoofSettled, true, 'the first covering pick settles the cool roof')
-assert.ok(walk.addOns.includes('cool-roof'), 'and adds the cool-roof add-on')
+assert.deepEqual(HOME_SCENE_DEFAULTS.efficiencyUpgrades, ['cool-roof'], 'every roof pick starts cool')
+assert.deepEqual(walk.efficiencyUpgrades, ['cool-roof'], 'a covering pick leaves the cool roof as it was')
+walk = { ...walk, ...efficiencyUpgradePatch(walk, 'cool-roof', false) }
+assert.deepEqual(walk.efficiencyUpgrades, [], 'the chip turns the cool roof off')
+walk = pick(walk, coveringId, roofOverlay)
+assert.deepEqual(walk.efficiencyUpgrades, [], 'and a later covering pick does not turn it back on')
+walk = { ...walk, ...efficiencyUpgradePatch(walk, 'cool-roof', true) }
+assert.deepEqual(walk.efficiencyUpgrades, ['cool-roof'], 'the chip turns it on again')
+walk = pick(walk, coveringId, roofTearOff)
 walk = pick(walk, 'deck', roofRedeck)
 assert.deepEqual(walk.proposedScopeIds, [roofTearOff, roofRedeck])
 assert.deepEqual(pick(walk, coveringId, roofOverlay).proposedScopeIds, [roofOverlay], 'overlay drops the redeck')
@@ -190,7 +198,7 @@ assert.deepEqual(pick(walk, coveringId, null).proposedScopeIds, [], 'no change o
 const insulation = pick(pickState(), 'attic-insulation', atticInsulationReplacement)
 assert.deepEqual(pick(insulation, 'attic-insulation', atticInsulationTopOff).proposedScopeIds, [atticInsulationTopOff])
 for (const view of ['existing', 'proposed'] as const) {
-  assert.ok(!('view' in scopePreviewPatch(pickState({ view }), [roofTearOff], [roofTearOff], false).patch), `a pick on ${view} writes no view`)
+  assert.ok(!('view' in scopePreviewPatch(pickState({ view }), [roofTearOff], [roofTearOff])), `a pick on ${view} writes no view`)
 }
 
 const OPENING = OPENING_PANEL_TABS

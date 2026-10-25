@@ -3,8 +3,8 @@ import type { AssemblyKit } from '@/features/trade-scenes/constants/assembly-kit
 import type { HomePaintKey } from '@/features/trade-scenes/constants/home-thermal-zones'
 import type { ArrowLane, BoxSpec, HomeReadings, HomeShell, RoofHeatLane, SceneResolveInputs, SceneSavings, TradeSceneInputs, Vec3 } from '@/features/trade-scenes/types'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
-import type { BillCutAddOnId } from '@/shared/modules/construction/core/constants/bill-cut-add-ons'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
+import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 import type { HeatWeather, PropertyProfile, ResolvedPart, Season, Weather } from '@/shared/modules/construction/core/types'
 import assert from 'node:assert/strict'
@@ -39,6 +39,7 @@ import { atticInsulationBoxes, atticInsulationTop } from '@/features/trade-scene
 import { castResidents } from '@/features/trade-scenes/lib/cast-residents'
 import { comfortFromReadings } from '@/features/trade-scenes/lib/comfort-from-readings'
 import { downspoutBoxes } from '@/features/trade-scenes/lib/downspout-boxes'
+import { efficiencyUpgradePatch } from '@/features/trade-scenes/lib/efficiency-upgrade-patch'
 import { bounceArrowLane, heatArrowLane } from '@/features/trade-scenes/lib/heat-arrow-lane'
 import { heatLaneFlows } from '@/features/trade-scenes/lib/heat-lane-flows'
 import { homeFadeNeeded } from '@/features/trade-scenes/lib/home-fade-needed'
@@ -58,6 +59,7 @@ import { rainRibbonPath } from '@/features/trade-scenes/lib/ribbon-paths'
 import { roofUndersideY } from '@/features/trade-scenes/lib/roof-underside'
 import { savingsFigures } from '@/features/trade-scenes/lib/savings-figures'
 import { sceneBurstKey } from '@/features/trade-scenes/lib/scene-burst-key'
+import { offersEfficiencyUpgrade } from '@/features/trade-scenes/lib/scope-chip-options'
 import { scopePreviewPatch } from '@/features/trade-scenes/lib/scope-preview-patch'
 import { layoutShingles } from '@/features/trade-scenes/lib/shingle-layout'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
@@ -70,11 +72,13 @@ import { createThermalPaintSet, paintThermal, restoreThermalPaint } from '@/feat
 import { watchSubtree } from '@/features/trade-scenes/ui/lib/watch-subtree'
 import { yearBuiltRanges } from '@/shared/constants/enums/customers'
 import { ROOF_ATTIC } from '@/shared/modules/construction/core/constants/assemblies/roof-attic'
+import { BILL_CUT_ADD_ON_IDS } from '@/shared/modules/construction/core/constants/bill-cut-add-ons'
 import { CLIMATE_PRESETS, CLIMATES } from '@/shared/modules/construction/core/constants/climate-presets'
 import { insulationLevels, roofTypes } from '@/shared/modules/construction/core/constants/enums'
 import { ROOF_FORMS } from '@/shared/modules/construction/core/constants/roof-forms'
 import { SCOPE_IDS } from '@/shared/modules/construction/core/constants/scope-ids'
 import { SCOPE_INSTALLS } from '@/shared/modules/construction/core/constants/scope-installs'
+import { TRADE_BILL_CUTS } from '@/shared/modules/construction/core/constants/trade-bill-cuts'
 import { inferRoofAtticExistingConditions } from '@/shared/modules/construction/core/lib/assemblies/roof-attic/infer-existing-conditions'
 import { combineCuts } from '@/shared/modules/construction/core/lib/combine-cuts'
 import { cutFor } from '@/shared/modules/construction/core/lib/cut-for'
@@ -84,7 +88,7 @@ import { resolveTradeBillCuts } from '@/shared/modules/construction/core/lib/res
 import { seasonOf } from '@/shared/modules/construction/core/lib/season-of'
 
 const VIEWS = ['existing', 'proposed'] as const
-const ADD_ON_PICKS: readonly BillCutAddOnId[][] = [[], ['cool-roof']]
+const EFFICIENCY_UPGRADE_PICKS: readonly EfficiencyUpgradeId[][] = [[], ['cool-roof']]
 
 const TEAR_OFF = SCOPE_IDS.roofTearOff
 const TORCH_DOWN = SCOPE_IDS.roofTorchDown
@@ -133,10 +137,10 @@ for (const roofType of roofTypes) {
   for (const weather of SCENE_WEATHERS) {
     for (const climate of CLIMATES) {
       for (const view of VIEWS) {
-        for (const addOns of ADD_ON_PICKS) {
+        for (const efficiencyUpgrades of EFFICIENCY_UPGRADE_PICKS) {
           for (const [setName, scopeIds] of Object.entries(SCOPE_SETS)) {
-            const label = `${roofType} · ${weather} · ${climate} · ${view} · [${addOns.join(',')}] · ${setName}`
-            checkOneScene({ label, property, existing, weather, climate, view, addOns, scopeIds })
+            const label = `${roofType} · ${weather} · ${climate} · ${view} · [${efficiencyUpgrades.join(',')}] · ${setName}`
+            checkOneScene({ label, property, existing, weather, climate, view, efficiencyUpgrades, scopeIds })
           }
         }
       }
@@ -144,41 +148,42 @@ for (const roofType of roofTypes) {
   }
 }
 
-function checkOneScene({ label, property, existing, weather, climate, view, addOns, scopeIds }: {
+function checkOneScene({ label, property, existing, weather, climate, view, efficiencyUpgrades, scopeIds }: {
   label: string
   property: PropertyProfile
   existing: ReturnType<typeof inferRoofAtticExistingConditions>
   weather: Weather
   climate: (typeof CLIMATES)[number]
   view: TradeSceneInputs['view']
-  addOns: BillCutAddOnId[]
+  efficiencyUpgrades: EfficiencyUpgradeId[]
   scopeIds: string[]
 }) {
-  const scene = resolveScene(inputs({ property, weather, climate, view, addOns, proposedScopeIds: scopeIds, bills: BILLS }), cuts)
+  const scene = resolveScene(inputs({ property, weather, climate, view, efficiencyUpgrades, proposedScopeIds: scopeIds, bills: BILLS }), cuts)
   const target = roofAttic(scene)
-  const parts = resolveAssembly(ROOF_ATTIC, { existing, proposedScopeIds: scopeIds, view, addOns })
+  const parts = resolveAssembly(ROOF_ATTIC, { existing, proposedScopeIds: scopeIds, view, efficiencyUpgrades })
   assert.deepEqual(target.parts, parts, `${label}: parts`)
   assert.equal(target.form, existing.form, `${label}: form`)
   assert.equal(target.basis, existing.basis, `${label}: basis`)
 
-  // A scope counts toward savings only when one of its installs lands in the resolved parts, an add-on only when its swap is drawn.
+  // A scope counts toward savings only when one of its installs lands in the resolved parts, the roof's cut only when its cool covering is drawn.
   const installed = (id: string) => parts.find(part => part.id === id && part.condition === 'installed')
   const landedScopes = scopeIds.flatMap(scopeId => SCOPE_INSTALLS[scopeId]!.installs.some(install => installed(install.part)) ? [SCOPE_INSTALLS[scopeId]!] : [])
   const trades = ROOF_ATTIC.trades.filter(trade => landedScopes.some(entry => entry.trade === trade))
-  const drawnAddOns = addOns.filter(addOn => landedScopes.some(entry => entry.installs.some((install) => {
-    const swap = install.swapsWith?.[addOn]
+  const drawnUpgrades = efficiencyUpgrades.filter(upgrade => landedScopes.some(entry => entry.installs.some((install) => {
+    const swap = install.swapsWith?.[upgrade]
     return swap !== undefined && installed(install.part)?.material === swap
   })))
+  const cutTrades = trades.filter(trade => trade !== 'roof-and-gutters' || drawnUpgrades.includes('cool-roof'))
   // Bills are facts: the weather never hides one.
   for (const category of SAVINGS_CATEGORIES) {
-    const combined = combineCuts({ trades, addOns: drawnAddOns }, category, cuts)
+    const combined = combineCuts({ trades: cutTrades, addOns: [] }, category, cuts)
     const cut = trades.length === 0 ? cutFor(BILLS[category], [], 0) : cutFor(BILLS[category], combined.parts, combined.combined)
     assert.deepEqual(scene.savings.cuts[category], cut, `${label}: ${category} cut`)
   }
   // Cool shingles are drawn only by a tear-off on a pitched home, and cut only the electric bill.
-  const coolDrawn = existing.form === 'pitched' && view === 'proposed' && scopeIds.includes(TEAR_OFF) && addOns.includes('cool-roof')
-  assert.equal(scene.savings.cuts.electric.parts.some(part => part.source === 'cool-roof'), coolDrawn, `${label}: cool-roof cut only with a drawn cool covering`)
-  assert.ok(!scene.savings.cuts.gas.parts.some(part => part.source === 'cool-roof'), `${label}: cool roof never cuts gas`)
+  const coolDrawn = existing.form === 'pitched' && view === 'proposed' && scopeIds.includes(TEAR_OFF) && efficiencyUpgrades.includes('cool-roof')
+  assert.equal(scene.savings.cuts.electric.parts.some(part => part.source === 'roof-and-gutters'), coolDrawn, `${label}: the roof's cut only with a drawn cool covering`)
+  assert.ok(!scene.savings.cuts.gas.parts.some(part => part.source === 'roof-and-gutters'), `${label}: cool roof never cuts gas`)
   if (weather === 'rain') {
     assert.equal(target.mode, 'water', `${label}: mode`)
     assert.deepEqual(target.water, relativeWaterFlow(parts, 'rain'), `${label}: water`)
@@ -204,9 +209,9 @@ function checkOneScene({ label, property, existing, weather, climate, view, addO
 }
 
 // The pinned savings: a pitched re-roof with cool shingles in summer cuts the attic and the cool roof; a torch-down on a pitched home lands nothing.
-const coolSummer = resolveScene(inputs({ property: profile({ yearBuilt: '1950-1978', roofType: 'shingle', insulationLevel: 'low' }), view: 'proposed', proposedScopeIds: FULL_BUILD, addOns: ['cool-roof'], bills: BILLS }), cuts)
-assert.deepEqual(coolSummer.savings.cuts.electric.parts.map(part => part.source), ['attic-and-basement', 'cool-roof'])
-const torchDownOnPitched = resolveScene(inputs({ property: profile({ roofType: 'shingle' }), view: 'proposed', proposedScopeIds: [TORCH_DOWN], addOns: ['cool-roof'], bills: BILLS }), cuts)
+const coolSummer = resolveScene(inputs({ property: profile({ yearBuilt: '1950-1978', roofType: 'shingle', insulationLevel: 'low' }), view: 'proposed', proposedScopeIds: FULL_BUILD, efficiencyUpgrades: ['cool-roof'], bills: BILLS }), cuts)
+assert.deepEqual(coolSummer.savings.cuts.electric.parts.map(part => part.source), ['roof-and-gutters', 'attic-and-basement'])
+const torchDownOnPitched = resolveScene(inputs({ property: profile({ roofType: 'shingle' }), view: 'proposed', proposedScopeIds: [TORCH_DOWN], efficiencyUpgrades: ['cool-roof'], bills: BILLS }), cuts)
 assert.equal(roofAttic(torchDownOnPitched).parts.find(part => part.id === 'covering')?.condition, 'worn', 'a membrane cannot go on a pitched roof')
 assert.deepEqual(torchDownOnPitched.savings.cuts.electric.parts, [], 'so the roof trade saves nothing')
 assert.deepEqual(torchDownOnPitched.savings.repairsByTrade, {}, 'and has no repairs to avoid')
@@ -219,12 +224,12 @@ const noCoolCovering: [string, PropertyProfile['roofType'], string[]][] = [
   ['flat + tear-off', 'flat', [TEAR_OFF]],
 ]
 for (const [name, roofType, proposedScopeIds] of noCoolCovering) {
-  const scene = resolveScene(inputs({ property: profile({ roofType }), view: 'proposed', proposedScopeIds, addOns: ['cool-roof'], bills: BILLS }), cuts)
+  const scene = resolveScene(inputs({ property: profile({ roofType }), view: 'proposed', proposedScopeIds, efficiencyUpgrades: ['cool-roof'], bills: BILLS }), cuts)
   assert.ok(scene.savings.repairsByTrade['roof-and-gutters'], `${name}: the roof trade lands`)
-  assert.ok(!scene.savings.cuts.electric.parts.some(part => part.source === 'cool-roof'), `${name}: no cool-roof part without a cool covering`)
+  assert.ok(!scene.savings.cuts.electric.parts.some(part => part.source === 'roof-and-gutters'), `${name}: no roof part without a cool covering`)
 }
-const coolTearOff = resolveScene(inputs({ property: profile({ roofType: 'shingle' }), view: 'proposed', proposedScopeIds: [TEAR_OFF], addOns: ['cool-roof'], bills: BILLS }), cuts)
-assert.deepEqual(coolTearOff.savings.cuts.electric.parts, [{ source: 'cool-roof', percent: 8 }], 'a shingle tear-off draws cool shingles, so the cool roof counts')
+const coolTearOff = resolveScene(inputs({ property: profile({ roofType: 'shingle' }), view: 'proposed', proposedScopeIds: [TEAR_OFF], efficiencyUpgrades: ['cool-roof'], bills: BILLS }), cuts)
+assert.deepEqual(coolTearOff.savings.cuts.electric.parts, [{ source: 'roof-and-gutters', percent: 8 }], 'a shingle tear-off draws cool shingles, so the roof\'s cut counts')
 
 // A typed cut applies to the proposed build, never to today's figures.
 const typedBills: TradeSceneInputs['bills'] = { ...BILLS, electric: { now: 300, cut: { mode: 'percent', value: 30 } } }
@@ -278,15 +283,15 @@ function roiCut(category: 'electric' | 'gas', bill: TradeSceneInputs['bills']['e
   picks(form)
   return projectRemodelRoi(form, roiConfig).cuts[category]
 }
-const roiCases: { name: string, category: 'electric' | 'gas', weather: Weather, scopeIds: string[], addOns: BillCutAddOnId[], picks: (form: RemodelRoiFormValues) => void }[] = [
-  { name: 'summer electric, tear-off + cool roof', category: 'electric', weather: 'summer', scopeIds: [TEAR_OFF], addOns: ['cool-roof'], picks: (form) => { form.trades['roof-and-gutters'] = { ...roiPicks['roof-and-gutters'], coolRoof: true } } },
-  { name: 'winter gas, attic insulation', category: 'gas', weather: 'winter', scopeIds: [ATTIC_REPLACEMENT], addOns: [], picks: (form) => { form.trades['attic-and-basement'] = roiPicks['attic-and-basement'] } },
+const roiCases: { name: string, category: 'electric' | 'gas', weather: Weather, scopeIds: string[], efficiencyUpgrades: EfficiencyUpgradeId[], picks: (form: RemodelRoiFormValues) => void }[] = [
+  { name: 'summer electric, tear-off + cool roof', category: 'electric', weather: 'summer', scopeIds: [TEAR_OFF], efficiencyUpgrades: ['cool-roof'], picks: (form) => { form.trades['roof-and-gutters'] = roiPicks['roof-and-gutters'] } },
+  { name: 'winter gas, attic insulation', category: 'gas', weather: 'winter', scopeIds: [ATTIC_REPLACEMENT], efficiencyUpgrades: [], picks: (form) => { form.trades['attic-and-basement'] = roiPicks['attic-and-basement'] } },
 ]
-for (const { name, category, weather, scopeIds, addOns, picks } of roiCases) {
+for (const { name, category, weather, scopeIds, efficiencyUpgrades, picks } of roiCases) {
   const now = category === 'electric' ? 300 : 120
   for (const cut of [{ mode: 'trades', value: null }, { mode: 'percent', value: 30 }, { mode: 'amount', value: 25 }] as const) {
     const bill = { now, cut }
-    const scene = resolveScene(inputs({ property: profile({ roofType: 'shingle' }), view: 'proposed', weather, proposedScopeIds: scopeIds, addOns, bills: { ...BILLS, [category]: bill } }), cuts).savings
+    const scene = resolveScene(inputs({ property: profile({ roofType: 'shingle' }), view: 'proposed', weather, proposedScopeIds: scopeIds, efficiencyUpgrades, bills: { ...BILLS, [category]: bill } }), cuts).savings
     const roi = roiCut(category, bill, picks)
     const sceneCut = scene.cuts[category]
     assert.ok(roi.combined > 0, `${name} (${cut.mode}): the ROI cuts this bill, so the match is not vacuous`)
@@ -330,7 +335,7 @@ assert.equal(comfortFromReadings(readings(68.4), 70), 'comfortable')
 const shingleR11 = profile({ yearBuilt: '1950-1978', roofType: 'shingle', insulationLevel: 'low' })
 const strained = resolveScene(inputs({ property: shingleR11, weather: 'summer', climate: 'inland', view: 'existing' }), cuts)
 assert.equal(strained.comfort, 'strained', `R-11 inland summer today (ceiling ${strained.heat?.readings.ceiling})`)
-const comfortable = resolveScene(inputs({ property: shingleR11, weather: 'summer', climate: 'inland', view: 'proposed', proposedScopeIds: FULL_BUILD, addOns: ['cool-roof'] }), cuts)
+const comfortable = resolveScene(inputs({ property: shingleR11, weather: 'summer', climate: 'inland', view: 'proposed', proposedScopeIds: FULL_BUILD, efficiencyUpgrades: ['cool-roof'] }), cuts)
 assert.equal(comfortable.comfort, 'comfortable', `full build with cool roof inland summer (ceiling ${comfortable.heat?.readings.ceiling})`)
 console.log(`  comfort gaps: today ${(strained.heat!.readings.ceiling - 76).toFixed(2)} °F, full build ${(comfortable.heat!.readings.ceiling - 76).toFixed(2)} °F`)
 
@@ -353,7 +358,7 @@ const sceneIn = (weather: Weather, patch: Partial<TradeSceneInputs> = {}) => res
 const normalToday = sceneIn('normal')
 assert.ok(normalToday.heat !== null && roofAttic(normalToday).mode === 'thermal', 'Normal draws readings, thermal mode and heat')
 assert.ok(normalToday.equipmentLoad < sceneIn('summer').equipmentLoad, 'normal equipment load is below summer\'s')
-const ceilingGap = (weather: Weather) => sceneIn(weather).heat!.readings.ceiling - sceneIn(weather, { view: 'proposed', proposedScopeIds: FULL_BUILD, addOns: ['cool-roof'] }).heat!.readings.ceiling
+const ceilingGap = (weather: Weather) => sceneIn(weather).heat!.readings.ceiling - sceneIn(weather, { view: 'proposed', proposedScopeIds: FULL_BUILD, efficiencyUpgrades: ['cool-roof'] }).heat!.readings.ceiling
 assert.ok(ceilingGap('normal') < ceilingGap('summer'), 'today vs build ceiling gap: normal < summer')
 const noNormalKit: Partial<Record<AssemblyId, AssemblyKit>> = { 'roof-attic': { anchor: 'roof', weathers: ['summer', 'winter', 'rain'] } }
 const noNormal = resolveScene(inputs({ property: shingleR11, weather: 'normal' }), cuts, noNormalKit)
@@ -366,9 +371,22 @@ for (const view of VIEWS) {
 }
 
 // Cool roof off: the covering stays standard and the roof cuts nothing.
-const coolOff = resolveScene(inputs({ property: shingleR11, weather: 'summer', view: 'proposed', proposedScopeIds: [TEAR_OFF], addOns: [], bills: BILLS }), cuts)
-assert.ok(!coolOff.savings.cuts.electric.parts.some(part => part.source === 'roof-and-gutters' || part.source === 'cool-roof'), 'no roof part in the cut')
+const coolOff = resolveScene(inputs({ property: shingleR11, weather: 'summer', view: 'proposed', proposedScopeIds: [TEAR_OFF], efficiencyUpgrades: [], bills: BILLS }), cuts)
+assert.ok(!coolOff.savings.cuts.electric.parts.some(part => part.source === 'roof-and-gutters'), 'no roof part in the cut')
 assert.equal(roofAttic(coolOff).parts.find(part => part.id === 'covering')?.material, 'shingle')
+
+const at = (patch: Partial<TradeSceneInputs>) => resolveScene(inputs(patch), cuts)
+assert.deepEqual(HOME_SCENE_DEFAULTS.efficiencyUpgrades, ['cool-roof'], 'every roof pick starts cool')
+assert.deepEqual(TRADE_BILL_CUTS['roof-and-gutters'], { base: { electric: 8 } }, 'the cool roof is the roof\'s own cut')
+assert.ok(!(BILL_CUT_ADD_ON_IDS as readonly string[]).includes('cool-roof'), 'cool roof is not an add-on')
+const coolOn = at({ property: profile({ roofType: 'shingle' }), view: 'proposed', proposedScopeIds: [TEAR_OFF], bills: BILLS })
+assert.deepEqual(coolOn.savings.cuts.electric.parts, [{ source: 'roof-and-gutters', percent: 8 }])
+const regularShingle = at({ property: profile({ roofType: 'shingle' }), view: 'proposed', proposedScopeIds: [TEAR_OFF], efficiencyUpgrades: [], bills: BILLS })
+assert.equal(regularShingle.savings.cuts.electric.combined, 0, 'a regular shingle moves no bill')
+assert.deepEqual(efficiencyUpgradePatch({ efficiencyUpgrades: ['cool-roof'] }, 'cool-roof', false).efficiencyUpgrades, [])
+assert.deepEqual(efficiencyUpgradePatch({ efficiencyUpgrades: [] }, 'cool-roof', true).efficiencyUpgrades, ['cool-roof'])
+assert.ok(offersEfficiencyUpgrade([TORCH_DOWN], 'cool-roof') && offersEfficiencyUpgrade([TEAR_OFF], 'cool-roof') && offersEfficiencyUpgrade([SCOPE_IDS.roofOverlay], 'cool-roof'), 'the chip shows on shingle and torch down')
+assert.ok(!offersEfficiencyUpgrade([SCOPE_IDS.roofTileReset], 'cool-roof'), 'a tile reset has no cool version')
 
 // Casting.
 const cast = (type: TradeSceneInputs['household']['type'], ageGroup: TradeSceneInputs['household']['ageGroup']) => castResidents({ type, ageGroup })
@@ -409,8 +427,8 @@ assert.equal(roofAttic(resolveScene(inputs({ property: shingleR11, weather: 'rai
 // The assembly kit's flows: the ribbons the rep points at must tell the same story as the model.
 const flatR11 = profile({ yearBuilt: '1950-1978', roofType: 'flat', insulationLevel: 'low' })
 for (const [label, property, roofScope] of [['gable', shingleR11, TEAR_OFF], ['flat', flatR11, TORCH_DOWN]] as const) {
-  const kitFlows = (weather: Weather, view: 'existing' | 'proposed', scopeIds: string[], addOns: BillCutAddOnId[], peel = 1) => {
-    const target = roofAttic(resolveScene(inputs({ property, weather, view, proposedScopeIds: scopeIds, addOns }), cuts))
+  const kitFlows = (weather: Weather, view: 'existing' | 'proposed', scopeIds: string[], efficiencyUpgrades: EfficiencyUpgradeId[], peel = 1) => {
+    const target = roofAttic(resolveScene(inputs({ property, weather, view, proposedScopeIds: scopeIds, efficiencyUpgrades }), cuts))
     return { target, form: homeRoofForm(target.form), peel }
   }
   const rain = (view: 'existing' | 'proposed', scopeIds: string[]) => {
@@ -435,7 +453,7 @@ function near(actual: number, expected: number, tolerance: number, label: string
 const HEAT_WEATHERS: readonly HeatWeather[] = ['normal', 'summer', 'winter']
 const shellOf = (scene: ReturnType<typeof resolveScene>): HomeShell => ({ parts: roofAttic(scene).parts, form: homeRoofForm(roofAttic(scene).form), windows: null, paint: 'regular' })
 const todayIn = (climate: Climate, weather: HeatWeather) => homeHeat(climate, weather, shellOf(resolveScene(inputs({ property: shingleR11, weather, climate }), cuts)))
-const buildIn = (climate: Climate, weather: HeatWeather) => homeHeat(climate, weather, shellOf(resolveScene(inputs({ property: shingleR11, weather, climate, view: 'proposed', proposedScopeIds: FULL_BUILD, addOns: ['cool-roof'] }), cuts)))
+const buildIn = (climate: Climate, weather: HeatWeather) => homeHeat(climate, weather, shellOf(resolveScene(inputs({ property: shingleR11, weather, climate, view: 'proposed', proposedScopeIds: FULL_BUILD, efficiencyUpgrades: ['cool-roof'] }), cuts)))
 
 // The starting home is today's default home: no effect applies to it.
 for (const climate of CLIMATES) {
@@ -628,15 +646,9 @@ for (const file of [...pureTier, 'src/features/trade-scenes/types.ts']) {
 assert.ok(THREE_IMPORT.test('import type { Mesh } from \'three\'\n') && THREE_IMPORT.test('import {\n  useFrame,\n} from \'@react-three/fiber\'\n') && THREE_IMPORT.test('import { mergeGeometries } from \'three/examples/jsm/utils/BufferGeometryUtils.js\'\n'), 'the three.js import check catches what it guards')
 
 const ROOF_GROUP = [TEAR_OFF, GUTTERS]
-const otherGroupKept = scopePreviewPatch({ proposedScopeIds: [ATTIC_REPLACEMENT], addOns: [] }, ROOF_GROUP, [GUTTERS], true)
-assert.deepEqual(otherGroupKept.patch.proposedScopeIds, [ATTIC_REPLACEMENT, GUTTERS], 'scopes outside the group are kept')
-const seeded = scopePreviewPatch({ proposedScopeIds: [], addOns: [] }, ROOF_GROUP, [TEAR_OFF], false)
-assert.deepEqual(seeded.patch.proposedScopeIds, [TEAR_OFF], 'the pick lands in the scope list')
-assert.deepEqual(seeded.patch.addOns, ['cool-roof'], 'a tear-off seeds the cool roof the first time')
-assert.equal(seeded.settlesCoolRoof, true, 'seeding settles the cool roof')
-const settled = scopePreviewPatch({ proposedScopeIds: [], addOns: [] }, ROOF_GROUP, [TEAR_OFF], true)
-assert.deepEqual(settled.patch.addOns, [], 'a settled cool roof is not seeded again')
-assert.equal(settled.settlesCoolRoof, false, 'nothing new is settled')
+const otherGroupKept = scopePreviewPatch({ proposedScopeIds: [ATTIC_REPLACEMENT] }, ROOF_GROUP, [GUTTERS])
+assert.deepEqual(otherGroupKept.proposedScopeIds, [ATTIC_REPLACEMENT, GUTTERS], 'scopes outside the group are kept')
+assert.deepEqual(scopePreviewPatch({ proposedScopeIds: [] }, ROOF_GROUP, [TEAR_OFF]), { proposedScopeIds: [TEAR_OFF] }, 'the pick lands in the scope list and seeds nothing else')
 
 assert.deepEqual(HOME_VIEWS, ['complete', 'partly-open'], 'the two home views, Complete first')
 assert.equal(HOME_SCENE_DEFAULTS.homeView, 'complete', 'the scene opens on the Complete home')
@@ -742,7 +754,7 @@ for (const roof of ROOF_LANES) {
   assert.ok(legFlows[0] > legFlows[1] && legFlows[1] > legFlows[2], `each layer the heat crosses leaves its arrows smaller and duller (${legFlows.join(' → ')})`)
 }
 
-const builtHeat = sceneHeat({ weather: 'summer', view: 'proposed', proposedScopeIds: FULL_BUILD, addOns: ['cool-roof'] })
+const builtHeat = sceneHeat({ weather: 'summer', view: 'proposed', proposedScopeIds: FULL_BUILD, efficiencyUpgrades: ['cool-roof'] })
 const builtLanes = homeHeatLanes('pitched', builtHeat, 'summer', 'partly-open', null)
 assert.equal(lanesAlong(builtLanes, roof => [roof.covering, roof.coveringBounceTo]).length, 3, 'the cool roof turns arrows back off every roof lane')
 assert.equal(lanesAlong(builtLanes, roof => [roof.barrier, roof.barrierBounceTo]).length, 3, 'the radiant barrier turns arrows back up on every roof lane')
@@ -758,7 +770,7 @@ assert.equal(lanesAlong(winterLanes, roof => [roof.sky, roof.covering]).length, 
 assert.equal(HOME_WALL_HEAT_LANES.flatMap(wall => lanesFrom(winterLanes, wall.inside, wall.outside)).length, 2, 'winter runs both wall lanes outward')
 assert.equal(bounceLanes(winterLanes).length, 0, 'winter bounces nothing')
 assert.equal(arrowsOn(lanesAlong(winterLanes, roof => [roof.room, roof.atticFloor])), 3 * heatArrowLane([], winterFlows.roof[0]).count, 'the room side carries the heat the rooms lose')
-const builtWinterLanes = homeHeatLanes('pitched', sceneHeat({ weather: 'winter', view: 'proposed', proposedScopeIds: FULL_BUILD, addOns: ['cool-roof'] }), 'winter', 'partly-open', null)
+const builtWinterLanes = homeHeatLanes('pitched', sceneHeat({ weather: 'winter', view: 'proposed', proposedScopeIds: FULL_BUILD, efficiencyUpgrades: ['cool-roof'] }), 'winter', 'partly-open', null)
 assert.equal(bounceLanes(builtWinterLanes).length, 0, 'a cool roof bounces nothing in winter')
 
 const LISTED_POINTS = new Set<Vec3>([
@@ -801,7 +813,7 @@ for (const climate of CLIMATES) {
     for (const form of ROOF_FORMS) {
       const counts = [false, true].map((build) => {
         const home = HOMES_BY_FORM[form]
-        const lanes = homeHeatLanes(form, sceneHeat({ property: home.property, climate, weather, ...(build ? { view: 'proposed', proposedScopeIds: home.build, addOns: ['cool-roof'] } : {}) }), season, 'partly-open', null)
+        const lanes = homeHeatLanes(form, sceneHeat({ property: home.property, climate, weather, ...(build ? { view: 'proposed', proposedScopeIds: home.build, efficiencyUpgrades: ['cool-roof'] } : {}) }), season, 'partly-open', null)
         for (const lane of lanes) {
           const spacing = laneLength(lane) / lane.count
           assert.ok(spacing >= MIN_ARROW_SPACING, `${form} ${climate} ${weather} ${build ? 'build' : 'today'}: a lane of ${laneLength(lane).toFixed(2)} m holds ${lane.count} arrows, ${spacing.toFixed(2)} m apart`)
@@ -843,7 +855,7 @@ for (const form of ROOF_FORMS) {
     for (const build of [false, true]) {
       const home = HOMES_BY_FORM[form]
       const label = `${form} ${weather} ${build ? 'build' : 'today'}`
-      const completeLanes = homeHeatLanes(form, sceneHeat({ property: home.property, weather, ...(build ? { view: 'proposed', proposedScopeIds: home.build, addOns: ['cool-roof'] } : {}) }), weather, 'complete', 'shingle')
+      const completeLanes = homeHeatLanes(form, sceneHeat({ property: home.property, weather, ...(build ? { view: 'proposed', proposedScopeIds: home.build, efficiencyUpgrades: ['cool-roof'] } : {}) }), weather, 'complete', 'shingle')
       assert.ok(completeLanes.length > 0, `${label}: the Complete house draws heat`)
       for (const lane of completeLanes) {
         lane.points.forEach(p => assert.ok(!insideHouse(p, form), `${label}: no arrow on the Complete house goes inside it (${p.map(value => value.toFixed(2)).join(', ')})`))
@@ -873,7 +885,7 @@ const kitTightest = new Map<string, number>()
 const kitCounts: string[] = []
 for (const [label, home] of Object.entries(KIT_HOMES)) {
   const kitScene = (weather: HeatWeather, build: boolean, climate: Climate = 'inland') => {
-    const scene = resolveScene(inputs({ property: home.property, weather, climate, ...(build ? { view: 'proposed', proposedScopeIds: [home.roof, ATTIC_REPLACEMENT, RADIANT_BARRIER], addOns: ['cool-roof'] } : {}) }), cuts)
+    const scene = resolveScene(inputs({ property: home.property, weather, climate, ...(build ? { view: 'proposed', proposedScopeIds: [home.roof, ATTIC_REPLACEMENT, RADIANT_BARRIER], efficiencyUpgrades: ['cool-roof'] } : {}) }), cuts)
     const target = roofAttic(scene)
     const heat = scene.heat
     const season: Season | null = seasonOf(weather)

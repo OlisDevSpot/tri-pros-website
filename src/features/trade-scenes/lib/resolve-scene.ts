@@ -35,7 +35,7 @@ function resolveKitAssembly(id: AssemblyId, kit: AssemblyKit, inputs: SceneResol
   const assembly = ASSEMBLIES[id]
   const { weather } = inputs
   const existing = infer(inputs.property)
-  const parts = resolveAssembly(assembly, { existing, proposedScopeIds: inputs.proposedScopeIds, view: inputs.view, addOns: inputs.addOns })
+  const parts = resolveAssembly(assembly, { existing, proposedScopeIds: inputs.proposedScopeIds, view: inputs.view, efficiencyUpgrades: inputs.efficiencyUpgrades })
 
   const modelMode = assembly.modes[weather] ?? null
   const water = modelMode === 'water' ? relativeWaterFlow(parts, weather === 'rain' ? 'rain' : 'irrigation') : null

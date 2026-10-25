@@ -17,6 +17,5 @@ export function scopePick(state: TradeSceneInputs, offer: PartOffer, picked: Sco
     existing: existingParts(HOME_PRIMARY_ASSEMBLY, state.property),
     assemblyId: HOME_PRIMARY_ASSEMBLY,
   })
-  const { patch, settlesCoolRoof } = scopePreviewPatch(state, group, kept.filter(id => group.includes(id)), state.coolRoofSettled)
-  return settlesCoolRoof ? { ...patch, coolRoofSettled: true } : patch
+  return scopePreviewPatch(state, group, kept.filter(id => group.includes(id)))
 }

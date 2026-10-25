@@ -1,5 +1,5 @@
-import type { BillCutAddOnId } from '@/shared/modules/construction/core/constants/bill-cut-add-ons'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
+import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
 import type { Assembly, ExistingConditions, HeatWeather, HomeFacts, HomeMaterialFacts, PartMaterialDefinition, PropertyProfile, ResolvedPart, ScopeInstall, Season, ThermalReadings } from '@/shared/modules/construction/core/types'
 import assert from 'node:assert/strict'
 
@@ -217,12 +217,11 @@ assert.throws(() => installShingle(withShingleBase({ part: 'deck', replaces: ['s
 
 // The cool roof is an add-on on Roof & gutters: it swaps the covering only where the scope names a swap.
 const tileHome = inferRoofAtticExistingConditions(profile({ roofType: 'tile' }))
-function proposedPart(form: ExistingConditions, scopeId: string, addOns: readonly BillCutAddOnId[] | undefined, partId: string) {
-  return resolveAssembly(roofAttic, { existing: form, proposedScopeIds: [scopeId], view: 'proposed', addOns }).find(part => part.id === partId)!
+function proposedPart(form: ExistingConditions, scopeId: string, efficiencyUpgrades: readonly EfficiencyUpgradeId[] | undefined, partId: string) {
+  return resolveAssembly(roofAttic, { existing: form, proposedScopeIds: [scopeId], view: 'proposed', efficiencyUpgrades }).find(part => part.id === partId)!
 }
 assert.equal(proposedPart(existing, SCOPE_IDS.roofTearOff, [], 'covering').material, 'shingle', 'tear-off without the cool roof installs standard shingles')
-assert.equal(proposedPart(existing, SCOPE_IDS.roofTearOff, undefined, 'covering').material, 'shingle', 'no add-ons by default')
-assert.equal(proposedPart(existing, SCOPE_IDS.roofTearOff, ['ducts'], 'covering').material, 'shingle', 'an add-on with no swap leaves the covering alone')
+assert.equal(proposedPart(existing, SCOPE_IDS.roofTearOff, undefined, 'covering').material, 'shingle', 'no efficiency upgrades by default')
 assert.equal(proposedPart(existing, SCOPE_IDS.roofTearOff, ['cool-roof'], 'covering').material, 'cool-shingle', 'tear-off with the cool roof installs cool shingles')
 assert.equal(proposedPart(existing, SCOPE_IDS.roofTearOff, ['cool-roof'], 'covering').condition, 'installed')
 assert.equal(proposedPart(existing, SCOPE_IDS.roofOverlay, ['cool-roof'], 'covering').material, 'cool-shingle', 'overlay with the cool roof installs cool shingles')
@@ -234,7 +233,7 @@ assert.equal(proposedPart(existing, SCOPE_IDS.roofTearOff, ['cool-roof'], 'cover
 assert.equal(proposedPart(shakeHome, SCOPE_IDS.roofTearOff, ['cool-roof'], 'covering').material, 'cool-shingle')
 assert.equal(proposedPart(shakeHome, SCOPE_IDS.roofTearOff, ['cool-roof'], 'deck').material, 'plywood', 'cool shingles on a shake home bring solid decking')
 const shakesOrCool: Partial<Record<string, ScopeInstall>> = { s: { assembly: 'roof-attic', trade: 'roof-and-gutters', installs: [{ part: 'covering', material: 'wood-shake', swapsWith: { 'cool-roof': 'cool-shingle' } }] } }
-const shakeDeck = (addOns: readonly BillCutAddOnId[]) => resolveAssembly(roofAttic, { existing: shakeHome, proposedScopeIds: ['s'], view: 'proposed', addOns }, shakesOrCool).find(part => part.id === 'deck')!.material
+const shakeDeck = (efficiencyUpgrades: readonly EfficiencyUpgradeId[]) => resolveAssembly(roofAttic, { existing: shakeHome, proposedScopeIds: ['s'], view: 'proposed', efficiencyUpgrades }, shakesOrCool).find(part => part.id === 'deck')!.material
 assert.equal(shakeDeck([]), 'spaced-boards', 'shakes need no solid deck')
 assert.equal(shakeDeck(['cool-roof']), 'plywood', 'only the swapped material needs the deck, so the deck pass must see the swap')
 
@@ -383,7 +382,7 @@ for (const season of SEASONS) {
 }
 
 // Each improvement moves the reading it should.
-const roofTearOff = (addOns: readonly BillCutAddOnId[]) => resolveAssembly(roofAttic, { existing, proposedScopeIds: [SCOPE_IDS.roofTearOff], view: 'proposed', addOns })
+const roofTearOff = (efficiencyUpgrades: readonly EfficiencyUpgradeId[]) => resolveAssembly(roofAttic, { existing, proposedScopeIds: [SCOPE_IDS.roofTearOff], view: 'proposed', efficiencyUpgrades })
 for (const climate of CLIMATES) {
   assert.ok(readingsOf(buildOf(r38), 'summer', climate).innerSurface < readingsOf(before, 'summer', climate).innerSurface, `${climate}: R-38 cools the ceiling in summer`)
   assert.ok(readingsOf(roofTearOff(['cool-roof']), 'summer', climate).outerSurface < readingsOf(roofTearOff([]), 'summer', climate).outerSurface, `${climate}: the cool roof cools the roof surface`)
@@ -408,7 +407,7 @@ function viewParts(home: ExistingConditions, view: (typeof readingViews)[number]
   }
   const roofScope = home.form === 'low-slope' ? SCOPE_IDS.roofTorchDown : home.parts.covering.material === 'tile' ? SCOPE_IDS.roofTileReset : SCOPE_IDS.roofTearOff
   const proposedScopeIds = [roofScope, SCOPE_IDS.airSealing, SCOPE_IDS.atticInsulationReplacement, SCOPE_IDS.radiantBarrier, SCOPE_IDS.gutters]
-  return resolveAssembly(roofAttic, { existing: home, proposedScopeIds, view: 'proposed', addOns: view === 'proposed' ? [] : ['cool-roof'] })
+  return resolveAssembly(roofAttic, { existing: home, proposedScopeIds, view: 'proposed', efficiencyUpgrades: view === 'proposed' ? [] : ['cool-roof'] })
 }
 const inScale = (value: number) => Number.isFinite(value) && value >= THERMAL_SCALE_F.min && value <= THERMAL_SCALE_F.max
 for (const roofType of [...roofTypes, null]) {
@@ -475,9 +474,9 @@ for (const roofType of [...roofTypes, null]) {
     const home = inferRoofAtticExistingConditions(profile({ roofType, yearBuilt }))
     const today = relativeWaterFlow(resolveAssembly(roofAttic, { existing: home, proposedScopeIds: [], view: 'existing' }), 'rain').reachesInside
     for (const proposedScopeIds of scopeSets) {
-      for (const addOns of [[], ['cool-roof']] as const) {
-        const proposed = relativeWaterFlow(resolveAssembly(roofAttic, { existing: home, proposedScopeIds, view: 'proposed', addOns }), 'rain').reachesInside
-        assert.ok(proposed <= today, `${roofType}/${yearBuilt} with ${proposedScopeIds.join(',') || 'nothing'}${addOns.length ? ' + cool roof' : ''}: rain reaches inside ${proposed}, more than today's ${today}`)
+      for (const efficiencyUpgrades of [[], ['cool-roof']] as const) {
+        const proposed = relativeWaterFlow(resolveAssembly(roofAttic, { existing: home, proposedScopeIds, view: 'proposed', efficiencyUpgrades }), 'rain').reachesInside
+        assert.ok(proposed <= today, `${roofType}/${yearBuilt} with ${proposedScopeIds.join(',') || 'nothing'}${efficiencyUpgrades.length ? ' + cool roof' : ''}: rain reaches inside ${proposed}, more than today's ${today}`)
         rainBuildsChecked++
       }
     }

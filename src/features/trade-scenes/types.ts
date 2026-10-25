@@ -11,8 +11,8 @@ import type { SceneBurst, SceneRenderer } from '@/shared/components/scene/types'
 import type { CustomerAgeGroup, HouseholdType } from '@/shared/constants/enums/customers'
 import type { Resolved } from '@/shared/lib/resolve-overridable'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
-import type { BillCutAddOnId } from '@/shared/modules/construction/core/constants/bill-cut-add-ons'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
+import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
 import type { ExteriorPaint, WindowsType } from '@/shared/modules/construction/core/constants/enums'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 import type { TradeSlug } from '@/shared/modules/construction/core/constants/trade-slugs'
@@ -63,10 +63,7 @@ export interface TradeSceneInputs {
   thermalCamera: boolean
   zoom: AssemblyId | null
   proposedScopeIds: string[]
-  addOns: BillCutAddOnId[]
-  // The cool roof turns on by itself only the first time a roof that can take it is previewed; kept here rather than in
-  // the chips, which unmount whenever their tab closes.
-  coolRoofSettled: boolean
+  efficiencyUpgrades: EfficiencyUpgradeId[]
   peel: number
   emphasizedPart: string | null
   bills: Record<SavingsCategory, BillEntry>
@@ -76,7 +73,7 @@ export interface TradeSceneInputs {
 
 // What resolveScene reads; the drawing-only inputs (peel, emphasis, home view, thermal camera, look) change no target, so a write to
 // them must not re-resolve the scene.
-export type SceneResolveInputs = Pick<TradeSceneInputs, 'property' | 'household' | 'view' | 'weather' | 'climate' | 'zoom' | 'proposedScopeIds' | 'addOns' | 'bills' | 'repairsOverrides'>
+export type SceneResolveInputs = Pick<TradeSceneInputs, 'property' | 'household' | 'view' | 'weather' | 'climate' | 'zoom' | 'proposedScopeIds' | 'efficiencyUpgrades' | 'bills' | 'repairsOverrides'>
 
 export type Comfort = 'strained' | 'fair' | 'comfortable'
 

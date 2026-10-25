@@ -107,7 +107,6 @@ export interface RemodelRoiProjection {
   ready: boolean
   trades: TradeKey[]
   ducts: boolean
-  coolRoof: boolean
   years: ProjectionYear[]
   cuts: Record<BillCategory, BillCut>
   replacements: ReplacementProjection[]
