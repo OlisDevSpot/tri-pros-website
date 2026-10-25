@@ -242,3 +242,27 @@ export const AC_TON_LABELS = { 3: '3 ton', 4: '4 ton', 5: '5 ton' } as const sat
 
 export const OFFER_KIND_LABELS = { 'saves-energy': 'Saves energy', 'like-for-like': 'Like for like' } as const satisfies Record<OfferKind, string>
 export const HOME_SYSTEM_LABELS = { 'roof': 'Roof & gutters', 'attic': 'Attic', 'windows': 'Windows', 'walls': 'Walls', 'heating-cooling': 'Heating & cooling', 'foundation': 'Foundation' } as const satisfies Record<HomeSystemId, string>
+
+export const HOME_MATERIAL_OPTION_LABELS = {
+  'roof': ROOF_TYPE_LABELS,
+  'attic-insulation': INSULATION_LEVEL_LABELS,
+  'windows': WINDOWS_TYPE_LABELS,
+  'exterior-paint': EXTERIOR_PAINT_LABELS,
+  'heating-cooling': HVAC_TYPE_LABELS,
+  'ducts': DUCT_LABELS,
+  'crawl-insulation': CRAWL_INSULATION_LABELS,
+} as const satisfies Record<HomeMaterialId, Record<string, string>>
+
+export const HOME_MATERIALS_COPY = {
+  tapHint: 'Tap a name to change it',
+  setWear: 'Set its condition',
+  nothingToRate: 'Nothing to rate',
+  backToEraGuess: 'Back to the era guess',
+  gutters: 'Gutters',
+  acSize: 'AC size',
+  band: (wear: string, from: string, to: string) => `${wear} · ${from}–${to} yrs`,
+  bandFrom: (wear: string, from: string) => `${wear} · ${from}+ yrs`,
+  dotLabel: (material: string, wear: string, years: string) => `${material}: ${wear}, ${years}`,
+  years: (from: string, to: string) => `${from}–${to} years`,
+  yearsFrom: (from: string) => `${from}+ years`,
+} as const

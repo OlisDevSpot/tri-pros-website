@@ -649,6 +649,7 @@ const SAMPLE_ARGS: readonly unknown[][] = [
   ...SCENE_WEATHERS.map(weather => [weather]),
   ...Object.values(HOME_SCENE_COPY.ERA_PHRASE).map(phrase => [phrase]),
   ...CLIMATES.flatMap(climate => (['normal', 'summer', 'winter'] as const).map(weather => [climate, weather])),
+  ['Good', '5', '10'],
 ]
 function copyStrings(value: unknown, path: string): [string, string][] {
   if (typeof value === 'string') {
