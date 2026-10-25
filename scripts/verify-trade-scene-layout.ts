@@ -1,12 +1,15 @@
 import type { PanelTab, TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
 import type { ScopeId } from '@/shared/modules/construction/core/constants/scope-ids'
 import type { TradeSlug } from '@/shared/modules/construction/core/constants/trade-slugs'
-import type { PropertyProfile } from '@/shared/modules/construction/core/types'
+import type { HomeFacts, PropertyProfile } from '@/shared/modules/construction/core/types'
 import assert from 'node:assert/strict'
 
 import { BUILD_SWITCH } from '@/features/trade-scenes/constants/build-switch'
+import { INFER_EXISTING_CONDITIONS } from '@/features/trade-scenes/constants/existing-conditions'
 import { PART_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
+import { HOME_SYSTEMS } from '@/features/trade-scenes/constants/home-systems'
 import { BUILD_TABS, OPENING_PANEL_TABS, PANEL_TABS } from '@/features/trade-scenes/constants/panel-tabs'
 import { PROFILE_ROOF_TYPES } from '@/features/trade-scenes/constants/scene-controls'
 import { SCENE_LAYOUT } from '@/features/trade-scenes/constants/scene-layout'
@@ -16,7 +19,7 @@ import { buildSwitchCompact } from '@/features/trade-scenes/lib/build-switch-com
 import { dockHeightFor, dockLayoutFor } from '@/features/trade-scenes/lib/dock-layout-for'
 import { efficiencyUpgradePatch } from '@/features/trade-scenes/lib/efficiency-upgrade-patch'
 import { homeHeat } from '@/features/trade-scenes/lib/home-heat'
-import { inferExistingFor } from '@/features/trade-scenes/lib/infer-existing-for'
+import { homeMaterialPatch } from '@/features/trade-scenes/lib/home-material-patch'
 import { pressPanelTab, pressSubTab } from '@/features/trade-scenes/lib/panel-tab-press'
 import { alsoNewLabels, baseIncludedLabel, existingParts, keepOffered, offeredScopes, partOffers } from '@/features/trade-scenes/lib/part-offers'
 import { propertyPatch } from '@/features/trade-scenes/lib/property-patch'
@@ -28,8 +31,11 @@ import { sceneVisibleAreaFor } from '@/features/trade-scenes/lib/scene-visible-a
 import { scopePick } from '@/features/trade-scenes/lib/scope-pick'
 import { scopePreviewPatch } from '@/features/trade-scenes/lib/scope-preview-patch'
 import { stageShapeOf } from '@/features/trade-scenes/lib/stage-shape-of'
+import { upgradeRows } from '@/features/trade-scenes/lib/upgrade-rows'
 import { ROOF_ATTIC } from '@/shared/modules/construction/core/constants/assemblies/roof-attic'
+import { ASSEMBLY_IDS } from '@/shared/modules/construction/core/constants/assembly-ids'
 import { CLIMATES } from '@/shared/modules/construction/core/constants/climate-presets'
+import { roofTypes } from '@/shared/modules/construction/core/constants/enums'
 import { HOME_MATERIAL_FACTS_UNSET, HOME_MATERIALS } from '@/shared/modules/construction/core/constants/home-materials'
 import { REPAIRS_PER_YEAR } from '@/shared/modules/construction/core/constants/repairs-per-year'
 import { SCOPE_IDS } from '@/shared/modules/construction/core/constants/scope-ids'
@@ -39,16 +45,18 @@ import { resolveHomeMaterials } from '@/shared/modules/construction/core/lib/res
 import { resolveTradeBillCuts } from '@/shared/modules/construction/core/lib/resolve-trade-bill-cuts'
 
 const ID = 'roof-attic'
+const YEAR = 2026
 const profile = (patch: Partial<PropertyProfile>): PropertyProfile => ({ ...HOME_SCENE_DEFAULTS.property, roofType: null, ...patch })
 function offerOf(partId: string) {
   const offer = partOffers(ID).find(candidate => candidate.partId === partId)
   assert.ok(offer, `${partId} has an offer`)
   return offer
 }
+const unset = (property: PropertyProfile): HomeFacts => ({ property, materials: HOME_MATERIAL_FACTS_UNSET, year: YEAR })
 function offered(partId: string, roofType: PropertyProfile['roofType'], picks: readonly string[] = []) {
-  return offeredScopes(offerOf(partId), { roofType, picks, existing: existingParts(ID, profile({ roofType })), assemblyId: ID })
+  return offeredScopes(offerOf(partId), { roofType, picks, existing: existingParts(ID, unset(profile({ roofType }))), assemblyId: ID, wear: null })
 }
-const keep = (picks: string[], roofType: PropertyProfile['roofType']) => keepOffered(picks, { roofType, existing: existingParts(ID, profile({ roofType })), assemblyId: ID })
+const keep = (picks: string[], roofType: PropertyProfile['roofType']) => keepOffered(picks, unset(profile({ roofType })))
 
 const { roofTorchDown, roofOverlay, roofTearOff, roofRedeck, gutters, radiantBarrier, airSealing, atticInsulationReplacement, atticInsulationTopOff } = SCOPE_IDS
 
@@ -88,8 +96,8 @@ assert.equal(offered('deck', 'shingle', [roofOverlay]).blocked, 'needs-tear-off'
 assert.equal(offered('deck', 'woodshake', [roofTearOff]).blocked, 'base-included')
 const needsBase = ROOF_ATTIC.parts.find(part => part.id === 'covering')?.materials.shingle.needsBase
 assert.ok(needsBase)
-assert.equal(baseIncludedLabel(ID, [roofTearOff], existingParts(ID, profile({ roofType: 'woodshake' }))), needsBase.copy.label)
-assert.equal(baseIncludedLabel(ID, [roofTearOff], existingParts(ID, profile({ roofType: 'shingle' }))), null, 'a plywood deck stays, so no base is included')
+assert.equal(baseIncludedLabel(ID, [roofTearOff], existingParts(ID, unset(profile({ roofType: 'woodshake' })))), needsBase.copy.label)
+assert.equal(baseIncludedLabel(ID, [roofTearOff], existingParts(ID, unset(profile({ roofType: 'shingle' })))), null, 'a plywood deck stays, so no base is included')
 
 // keepOffered.
 assert.deepEqual(keep([roofTearOff, roofRedeck, gutters], 'shingle'), [roofTearOff, roofRedeck, gutters])
@@ -109,7 +117,8 @@ assert.deepEqual(offered('attic-insulation', 'flat').scopeIds, [atticInsulationR
 assert.deepEqual(keep([roofTorchDown, radiantBarrier, airSealing, atticInsulationTopOff], 'flat'), [roofTorchDown, atticInsulationTopOff], 'a flat roof drops the attic-only picks')
 
 // No insulation is a level the rep can record, and it draws the attic floor bare.
-const bare = inferExistingFor('roof-attic', profile({ yearBuilt: '1950-1978', roofType: 'shingle', insulationLevel: 'none' }))
+const bareFacts = unset(profile({ yearBuilt: '1950-1978', roofType: 'shingle', insulationLevel: 'none' }))
+const bare = INFER_EXISTING_CONDITIONS['roof-attic'](bareFacts, resolveHomeMaterials(bareFacts))
 assert.deepEqual(bare.parts['attic-insulation'], { material: null, condition: 'absent' })
 assert.equal(bare.basis, 'recorded', 'none is a recorded level, not a guess')
 
@@ -127,12 +136,12 @@ for (const climate of CLIMATES) {
 assert.equal(homeHeat('inland', 'summer', { parts: [], form: 'pitched' }).readings.ceiling, 86, 'a pitched home with nothing on it reads the starting ceiling')
 
 // alsoNewLabels.
-const tearOffAlso = alsoNewLabels(ID, profile({ roofType: 'shingle' }), roofTearOff)
+const tearOffAlso = alsoNewLabels(ID, unset(profile({ roofType: 'shingle' })), roofTearOff)
 assert.ok(tearOffAlso.includes('Synthetic underlayment'), 'a tear-off lists the underlayment')
 for (const label of ['Architectural shingles', 'New solid decking', 'Solid decking']) {
   assert.ok(!tearOffAlso.includes(label), `a tear-off does not list "${label}"`)
 }
-const shakeAlso = alsoNewLabels(ID, profile({ roofType: 'woodshake' }), roofTearOff)
+const shakeAlso = alsoNewLabels(ID, unset(profile({ roofType: 'woodshake' })), roofTearOff)
 assert.ok(shakeAlso.includes('Synthetic underlayment'))
 for (const label of ['Architectural shingles', 'New solid decking', 'Solid decking']) {
   assert.ok(!shakeAlso.includes(label), `a wood-shake tear-off does not list "${label}"`)
@@ -144,7 +153,7 @@ for (const id of Object.keys(SCOPE_INSTALLS)) {
 }
 
 // repairsRows.
-const homeOf = (property: PropertyProfile) => resolveHomeMaterials({ property, materials: HOME_MATERIAL_FACTS_UNSET, year: 2026 })
+const homeOf = (property: PropertyProfile) => resolveHomeMaterials(unset(property))
 const rows = repairsRows(profile({}), homeOf(profile({})))
 assert.deepEqual(rows.map(row => row.material), ['roof', 'windows', 'exterior-paint', 'heating-cooling'])
 assert.deepEqual(rows.map(row => row.trade), ['roof-and-gutters', 'windows-and-doors', 'exterior-paint-stucco-and-siding', 'hvac'])
@@ -158,8 +167,9 @@ const overrides = { 'roof-and-gutters': 600 }
 assert.equal(repairsFigure([{ trade: 'roof-and-gutters', wear: 'worn' }], overrides).monthly, 50)
 assert.equal(repairsFigure([{ trade: 'roof-and-gutters', wear: null }], {}).byTrade['roof-and-gutters']?.value, 400, 'an unset wear counts as Worn')
 const shingleProperty = profile({ roofType: 'shingle' })
+const shingleFacts = unset(shingleProperty)
 const savings = sceneSavings({
-  resolved: [{ assembly: ROOF_ATTIC, existing: inferExistingFor(ID, shingleProperty), parts: existingParts(ID, shingleProperty).map(part => (part.id === 'covering' ? { ...part, condition: 'installed' as const, material: 'cool-shingle' } : part)) }],
+  resolved: [{ assembly: ROOF_ATTIC, existing: INFER_EXISTING_CONDITIONS[ID](shingleFacts, resolveHomeMaterials(shingleFacts)), parts: existingParts(ID, shingleFacts).map(part => (part.id === 'covering' ? { ...part, condition: 'installed' as const, material: 'cool-shingle' } : part)) }],
   home: homeOf(shingleProperty),
   proposedScopeIds: [roofTearOff],
   bills: HOME_SCENE_DEFAULTS.bills,
@@ -169,13 +179,13 @@ assert.ok(Object.keys(savings.repairsByTrade).length > 0, 'the savings credit a 
 assert.equal(savings.repairsMonthly, repairsFigure(Object.keys(savings.repairsByTrade).map(trade => ({ trade: trade as TradeSlug, wear: 'worn' as const })), overrides).monthly)
 
 // propertyPatch.
-const shingleState = { property: profile({ roofType: 'shingle' }), proposedScopeIds: [roofTearOff, roofRedeck, radiantBarrier] }
-assert.deepEqual(propertyPatch(shingleState, { roofType: 'metal' }).proposedScopeIds, [radiantBarrier])
-assert.deepEqual(propertyPatch(shingleState, { roofType: null }).proposedScopeIds, [radiantBarrier])
-assert.deepEqual(propertyPatch(shingleState, { roofType: 'woodshake' }).proposedScopeIds, [roofTearOff, radiantBarrier])
-assert.ok(!('proposedScopeIds' in propertyPatch(shingleState, { hvacType: 'central' })), 'no roofType, no picks written')
-assert.equal(propertyPatch(shingleState, { roofType: 'metal' }).property.roofType, 'metal')
-assert.deepEqual(propertyPatch({ property: profile({ roofType: 'flat' }), proposedScopeIds: [roofTorchDown, roofRedeck] }, { roofType: 'shingle' }).proposedScopeIds, [])
+const shingleState = { property: profile({ roofType: 'shingle' }), homeMaterials: HOME_MATERIAL_FACTS_UNSET, proposedScopeIds: [roofTearOff, roofRedeck, radiantBarrier] }
+assert.deepEqual(propertyPatch(shingleState, { roofType: 'metal' }, YEAR).proposedScopeIds, [radiantBarrier])
+assert.deepEqual(propertyPatch(shingleState, { roofType: null }, YEAR).proposedScopeIds, [radiantBarrier])
+assert.deepEqual(propertyPatch(shingleState, { roofType: 'woodshake' }, YEAR).proposedScopeIds, [roofTearOff, radiantBarrier])
+assert.deepEqual(propertyPatch(shingleState, { hvacType: 'central' }, YEAR).proposedScopeIds, shingleState.proposedScopeIds, 'a write that changes nothing offered keeps every pick')
+assert.equal(propertyPatch(shingleState, { roofType: 'metal' }, YEAR).property.roofType, 'metal')
+assert.deepEqual(propertyPatch({ property: profile({ roofType: 'flat' }), homeMaterials: HOME_MATERIAL_FACTS_UNSET, proposedScopeIds: [roofTorchDown, roofRedeck] }, { roofType: 'shingle' }, YEAR).proposedScopeIds, [])
 
 // scopePick.
 const pickState = (patch: Partial<TradeSceneInputs> = {}): TradeSceneInputs => ({ ...HOME_SCENE_DEFAULTS, property: profile({ roofType: 'shingle' }), ...patch })
@@ -203,6 +213,56 @@ assert.deepEqual(pick(insulation, 'attic-insulation', atticInsulationTopOff).pro
 for (const view of ['existing', 'proposed'] as const) {
   assert.ok(!('view' in scopePreviewPatch(pickState({ view }), [roofTearOff], [roofTearOff])), `a pick on ${view} writes no view`)
 }
+
+// Offers and writes across every assembly.
+const state = (patch: Partial<TradeSceneInputs>) => ({ ...HOME_SCENE_DEFAULTS, ...patch })
+const sixties = profile({ yearBuilt: '1950-1978', roofType: 'shingle', hvacType: 'central', windowsType: 'single' })
+const picked = state({ property: sixties, proposedScopeIds: [SCOPE_IDS.windowReplacement] })
+const newWindows = homeMaterialPatch(picked, { kind: 'wear', id: 'windows', wear: 'new' }, YEAR)
+assert.deepEqual(newWindows.proposedScopeIds, [], 'New drops its pick in the same write')
+const facts = (s: TradeSceneInputs): HomeFacts => ({ property: s.property, materials: s.homeMaterials, year: YEAR })
+const windowsRow = (s: TradeSceneInputs) => upgradeRows(facts(s), s.proposedScopeIds, s.efficiencyUpgrades).find(system => system.id === 'windows')!.rows[0]!
+assert.equal(windowsRow(state({ ...picked, ...newWindows })).blocked, 'already-new')
+const rated = state({ property: sixties, homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, wear: { windows: 'good' } } })
+assert.equal(homeMaterialPatch(rated, { kind: 'option', field: 'windowsType', value: 'double' }, YEAR).homeMaterials?.wear.windows, undefined, 'a new material clears its wear')
+const same = homeMaterialPatch(rated, { kind: 'option', field: 'windowsType', value: 'single' }, YEAR)
+assert.equal((same.homeMaterials ?? rated.homeMaterials).wear.windows, 'good', 'the same value keeps it')
+const eraBack = homeMaterialPatch(state({ property: sixties, homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, gutters: 'none', wear: { roof: 'good' } } }), { kind: 'era-guess', id: 'roof' }, YEAR)
+assert.equal({ ...sixties, ...eraBack.property }.roofType, 'shingle', 'back to the era guess never clears the roof type')
+assert.equal(eraBack.homeMaterials?.gutters, 'none', 'nor the gutters')
+assert.equal(eraBack.homeMaterials?.wear.roof, undefined, 'it clears the wear')
+const newRoofNoGutters = state({ property: sixties, homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, gutters: 'none', wear: { roof: 'new' } } })
+const gutterRow = upgradeRows(facts(newRoofNoGutters), [], newRoofNoGutters.efficiencyUpgrades).find(system => system.id === 'roof')!.rows.find(row => row.offer.partId === 'gutter')!
+assert.notEqual(gutterRow.blocked, 'already-new', 'a New roof with no gutters can still be offered gutters')
+const ductsOffer = partOffers('hvac-attic').find(offer => offer.partId === 'duct-runs')!
+const ductsDropped = scopePick(state({ property: sixties, proposedScopeIds: [SCOPE_IDS.airDuctsReplacement], efficiencyUpgrades: ['cool-roof', 'r8-ducts'] }), ductsOffer, null)
+assert.deepEqual(ductsDropped.efficiencyUpgrades, ['cool-roof'], 'dropping the ducts drops R-8, never the cool roof')
+const offeredOnce = new Map<string, number>()
+for (const system of HOME_SYSTEMS) {
+  for (const row of system.rows) {
+    offeredOnce.set(`${row.assembly}:${row.part}`, (offeredOnce.get(`${row.assembly}:${row.part}`) ?? 0) + 1)
+  }
+}
+for (const assemblyId of ASSEMBLY_IDS) {
+  for (const offer of partOffers(assemblyId)) {
+    assert.equal(offeredOnce.get(`${assemblyId}:${offer.partId}`), 1, `${assemblyId} ${offer.partId}: in exactly one system row`)
+  }
+}
+const wallUnit = propertyPatch(state({ property: sixties, proposedScopeIds: [SCOPE_IDS.splitSystemReplacement, SCOPE_IDS.airDuctsReplacement] }), { hvacType: 'wall-mounted' }, YEAR)
+assert.deepEqual(wallUnit.proposedScopeIds, [], 'a wall unit drops the system and duct picks')
+const unitGroup = upgradeRows({ property: { ...sixties, hvacType: 'wall-mounted' }, materials: HOME_MATERIAL_FACTS_UNSET, year: YEAR }, [], []).find(system => system.id === 'heating-cooling')!
+assert.deepEqual(unitGroup.rows.map(row => row.blocked), ['no-offer-for-unit'])
+const packageGroup = upgradeRows({ property: { ...sixties, hvacType: 'package-unit', hvacComponents: 'furnace' }, materials: HOME_MATERIAL_FACTS_UNSET, year: YEAR }, [], []).find(system => system.id === 'heating-cooling')!
+assert.deepEqual(packageGroup.rows.map(row => row.offer.partId), ['package-unit', 'duct-runs'], 'a package unit: its own row, no split system')
+for (const roofType of roofTypes) {
+  const covering = upgradeRows({ property: profile({ roofType }), materials: HOME_MATERIAL_FACTS_UNSET, year: YEAR }, [], []).find(system => system.id === 'roof')?.rows.find(row => row.offer.partId === 'covering')
+  assert.deepEqual(covering?.scopeIds ?? [], SCOPES_BY_EXISTING_ROOF[roofType].filter(id => SCOPE_INSTALLS[id]!.installs[0]!.part === 'covering'), `R81 holds for ${roofType}`)
+}
+assert.equal(windowsRow(state({ property: sixties })).kinds[SCOPE_IDS.windowReplacement], 'saves-energy')
+assert.equal(windowsRow(state({ property: { ...sixties, windowsType: 'double' } })).kinds[SCOPE_IDS.windowReplacement], 'like-for-like')
+const roofRow = (efficiencyUpgrades: EfficiencyUpgradeId[]) => upgradeRows(facts(state({ property: sixties })), [], efficiencyUpgrades).find(system => system.id === 'roof')!.rows.find(row => row.offer.partId === 'covering')!
+assert.equal(roofRow(['cool-roof']).kinds[SCOPE_IDS.roofTearOff], 'saves-energy')
+assert.equal(roofRow([]).kinds[SCOPE_IDS.roofTearOff], 'like-for-like', 'cool off: like for like')
 
 const OPENING = OPENING_PANEL_TABS
 const press = (view: 'existing' | 'proposed', zoomed: boolean, collapsed: boolean, tab: PanelTab) => pressPanelTab(OPENING, { view, zoomed, collapsed }, tab)

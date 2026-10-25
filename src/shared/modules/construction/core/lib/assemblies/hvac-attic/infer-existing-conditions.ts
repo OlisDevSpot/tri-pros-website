@@ -11,7 +11,7 @@ export function inferHvacAtticExistingConditions({ property }: HomeFacts, home: 
       'air-handler': drawnPart('furnace-coil', home, 'heating-cooling'),
       'duct-runs': drawnPart(ducts, home, 'ducts'),
       'refrigerant-lines': drawnPart('copper', home, 'heating-cooling'),
-      'condenser': property.hvacComponents === 'furnace' ? { material: null, condition: 'absent' } : drawnPart('standard-seer', home, 'heating-cooling'),
+      'condenser': property.hvacType !== 'package-unit' && property.hvacComponents === 'furnace' ? { material: null, condition: 'absent' } : drawnPart('standard-seer', home, 'heating-cooling'),
       'package-unit': drawnPart('standard-package', home, 'heating-cooling'),
     },
   }

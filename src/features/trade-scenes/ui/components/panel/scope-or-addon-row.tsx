@@ -3,7 +3,7 @@
 import type { PartOffer } from '@/features/trade-scenes/lib/part-offers'
 import type { TradeSceneInputs } from '@/features/trade-scenes/types'
 import type { ScopeId } from '@/shared/modules/construction/core/constants/scope-ids'
-import type { PropertyProfile, ResolvedPart } from '@/shared/modules/construction/core/types'
+import type { HomeFacts, ResolvedPart } from '@/shared/modules/construction/core/types'
 
 import { CheckIcon, ChevronDownIcon, InfoIcon } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
@@ -14,7 +14,7 @@ import { HOME_PRIMARY_ASSEMBLY } from '@/features/trade-scenes/constants/scene-c
 import { SCOPE_VERBS } from '@/features/trade-scenes/constants/scope-verbs'
 import { TRAY_REVEAL_TRANSITION } from '@/features/trade-scenes/constants/tray-reveal'
 import { efficiencyUpgradePatch } from '@/features/trade-scenes/lib/efficiency-upgrade-patch'
-import { alsoNewLabels, baseIncludedLabel, offeredScopes } from '@/features/trade-scenes/lib/part-offers'
+import { alsoNewLabels, baseIncludedLabel, offeredScopes, partWear } from '@/features/trade-scenes/lib/part-offers'
 import { offersEfficiencyUpgrade } from '@/features/trade-scenes/lib/scope-chip-options'
 import { scopePick } from '@/features/trade-scenes/lib/scope-pick'
 import { EfficiencyUpgradeChip } from '@/features/trade-scenes/ui/components/panel/efficiency-upgrade-chip'
@@ -22,13 +22,14 @@ import { useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inpu
 import { ToggleGroup, ToggleGroupItem } from '@/shared/components/ui/toggle-group'
 import { toneClasses } from '@/shared/constants/status-tones'
 import { cn } from '@/shared/lib/utils'
+import { resolveHomeMaterials } from '@/shared/modules/construction/core/lib/resolve-home-materials'
 
 // Radix toggle groups carry strings, so "No change" travels as a value no scope id can take.
 const NO_CHANGE = 'no-change'
 
 interface ScopeOrAddonRowProps {
   offer: PartOffer
-  property: PropertyProfile
+  facts: HomeFacts
   picks: readonly string[]
   existing: readonly ResolvedPart[]
   coolRoof: boolean
@@ -39,7 +40,7 @@ interface ScopeOrAddonRowProps {
 
 // The shared accordion is not used: its trigger sits in a heading, which the app sets in the display face, and the
 // row reads in the body face.
-export function ScopeOrAddonRow({ offer, property, picks, existing, coolRoof, scopeName, open, onOpenChange }: ScopeOrAddonRowProps) {
+export function ScopeOrAddonRow({ offer, facts, picks, existing, coolRoof, scopeName, open, onOpenChange }: ScopeOrAddonRowProps) {
   const inputs = useSceneInputsApi<TradeSceneInputs>()
   const nameId = useId()
   const optionsId = useId()
@@ -47,12 +48,13 @@ export function ScopeOrAddonRow({ offer, property, picks, existing, coolRoof, sc
   const reduceMotion = useReducedMotion()
   const success = toneClasses('success').text
 
-  const { roofType } = property
-  const { scopeIds, blocked } = offeredScopes(offer, { roofType, picks, existing, assemblyId: HOME_PRIMARY_ASSEMBLY })
+  const { roofType } = facts.property
+  const wear = partWear(HOME_PRIMARY_ASSEMBLY, offer.partId, resolveHomeMaterials(facts))
+  const { scopeIds, blocked } = offeredScopes(offer, { roofType, picks, existing, assemblyId: HOME_PRIMARY_ASSEMBLY, wear })
   const picked = scopeIds.find(scopeId => picks.includes(scopeId)) ?? null
   const holdsCoolRoof = offersEfficiencyUpgrade(offer.scopeIds, 'cool-roof')
   const coolRoofOffered = offersEfficiencyUpgrade(picks, 'cool-roof')
-  const alsoNew = picked === null ? [] : alsoNewLabels(HOME_PRIMARY_ASSEMBLY, property, picked)
+  const alsoNew = picked === null ? [] : alsoNewLabels(HOME_PRIMARY_ASSEMBLY, facts, picked)
 
   const part = existing.find(candidate => candidate.id === offer.partId)
   // The inference draws shingles for a metal or unset roof, so the covering reads the profile instead.

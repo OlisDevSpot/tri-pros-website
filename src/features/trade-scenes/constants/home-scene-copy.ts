@@ -1,5 +1,5 @@
 import type { HomeAnchorId, ReadingId } from '@/features/trade-scenes/constants/home-anchors'
-import type { HomeView, PanelSubTab, PanelTab, SavingsCategory, TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { HomeSystemId, HomeView, PanelSubTab, PanelTab, SavingsCategory, TradeSceneInputs } from '@/features/trade-scenes/types'
 import type { CustomerAgeGroup, HouseholdType, YearBuiltRange } from '@/shared/constants/enums/customers'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
@@ -7,7 +7,7 @@ import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/con
 import type { AcTons, CrawlInsulation, DuctMaterial, ExteriorPaint, FoundationType, GutterOption, HVACComponent, HVACType, InsulationLevel, RoofType, Wear, WindowsType } from '@/shared/modules/construction/core/constants/enums'
 import type { HomeMaterialId } from '@/shared/modules/construction/core/constants/home-material-ids'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
-import type { Basis, HeatWeather, PartCondition, Weather } from '@/shared/modules/construction/core/types'
+import type { Basis, HeatWeather, OfferKind, PartCondition, Weather } from '@/shared/modules/construction/core/types'
 
 import { BILL_CATEGORY_LABELS } from '@/shared/modules/construction/core/constants/bill-categories'
 
@@ -215,7 +215,8 @@ export const SCOPES_AND_ADDONS_COPY = {
   verbs: { overlay: 'Overlay', torchDown: 'Torch down', tearOff: 'Tear-off', tileReset: 'Tile reset', redeck: 'Redeck', add: 'Add', topOff: 'Top off', replace: 'Replace', seal: 'Seal', new: 'New', repaint: 'Repaint' },
   coolRoof: '(cool roof)',
   alsoNew: (list: string) => `Also new: ${list}`,
-  blocked: { 'roof-not-set': 'Set the roof material under Today › Home', 'nothing-on-roof': 'Nothing offered on a metal roof yet', 'needs-tear-off': 'Needs a tear-off: an overlay keeps the old roof on', 'needs-an-attic': 'Not possible under a flat roof: there is no attic to work from' },
+  blocked: { 'roof-not-set': 'Set the roof material under Today › Home', 'nothing-on-roof': 'Nothing offered on a metal roof yet', 'needs-tear-off': 'Needs a tear-off: an overlay keeps the old roof on', 'needs-an-attic': 'Not possible under a flat roof: there is no attic to work from', 'already-new': 'Already new' },
+  unitBlocked: { 'wall-mounted': 'Nothing offered for a wall unit yet', 'portable': 'Nothing offered for a portable unit yet' },
   notSet: 'Not set',
 } as const
 
@@ -238,3 +239,6 @@ export const GUTTER_LABELS = { present: 'Gutters', none: 'No gutters' } as const
 export const DUCT_LABELS = { 'original-flex': 'Original', 'r6-silver-flex': 'R-6 silver flex', 'r8-flex': 'R-8 flex' } as const satisfies Record<DuctMaterial, string>
 export const CRAWL_INSULATION_LABELS = { none: 'None', insulated: 'Insulated' } as const satisfies Record<CrawlInsulation, string>
 export const AC_TON_LABELS = { 3: '3 ton', 4: '4 ton', 5: '5 ton' } as const satisfies Record<AcTons, string>
+
+export const OFFER_KIND_LABELS = { 'saves-energy': 'Saves energy', 'like-for-like': 'Like for like' } as const satisfies Record<OfferKind, string>
+export const HOME_SYSTEM_LABELS = { 'roof': 'Roof & gutters', 'attic': 'Attic', 'windows': 'Windows', 'walls': 'Walls', 'heating-cooling': 'Heating & cooling', 'foundation': 'Foundation' } as const satisfies Record<HomeSystemId, string>

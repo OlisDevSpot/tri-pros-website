@@ -185,7 +185,7 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, open, thermal, onA
   const covering = partState(parts, 'covering').material
   const openHeatLanes = useMemo(() => heat !== null && season !== null ? homeHeatLanes(roofForm, heat, season, 'partly-open', covering) : [], [roofForm, heat, season, covering])
   const completeHeatLanes = useMemo(() => heat !== null && season !== null ? homeHeatLanes(roofForm, heat, season, 'complete', covering) : [], [roofForm, heat, season, covering])
-  const side = indoorSide(weather, property.hvacComponents)
+  const side = indoorSide(weather, property.hvacType, property.hvacComponents)
   // The condenser cools; on a winter night the furnace or the unit's heater carries the load instead.
   const coolingLoad = side === 'cooling' ? targets.equipmentLoad : 0
 

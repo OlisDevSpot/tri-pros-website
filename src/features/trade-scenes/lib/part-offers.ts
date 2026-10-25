@@ -1,30 +1,45 @@
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
-import type { RoofType } from '@/shared/modules/construction/core/constants/enums'
+import type { RoofType, Wear } from '@/shared/modules/construction/core/constants/enums'
+import type { HomeMaterialId } from '@/shared/modules/construction/core/constants/home-material-ids'
 import type { ScopeId } from '@/shared/modules/construction/core/constants/scope-ids'
-import type { PropertyProfile, ResolvedPart } from '@/shared/modules/construction/core/types'
+import type { HomeFacts, ResolvedHomeMaterials, ResolvedPart } from '@/shared/modules/construction/core/types'
 
-import { inferExistingFor } from '@/features/trade-scenes/lib/infer-existing-for'
+import { INFER_EXISTING_CONDITIONS } from '@/features/trade-scenes/constants/existing-conditions'
 import { ASSEMBLIES } from '@/shared/modules/construction/core/constants/assemblies'
+import { ASSEMBLY_IDS } from '@/shared/modules/construction/core/constants/assembly-ids'
+import { HOME_MATERIAL_IDS } from '@/shared/modules/construction/core/constants/home-material-ids'
+import { HOME_MATERIALS } from '@/shared/modules/construction/core/constants/home-materials'
 import { SCOPE_INSTALLS } from '@/shared/modules/construction/core/constants/scope-installs'
 import { SCOPES_BY_EXISTING_ROOF } from '@/shared/modules/construction/core/constants/scopes-by-existing-roof'
 import { redeckAllowed } from '@/shared/modules/construction/core/lib/redeck-allowed'
 import { resolveAssembly } from '@/shared/modules/construction/core/lib/resolve-assembly'
+import { resolveHomeMaterials } from '@/shared/modules/construction/core/lib/resolve-home-materials'
 import { roofFormOf } from '@/shared/modules/construction/core/lib/roof-form-of'
 
 export interface PartOffer {
+  assemblyId: AssemblyId
   partId: string
   scopeIds: ScopeId[]
   dependsOnRoof: boolean
 }
 
-export type OfferBlockedReason = 'roof-not-set' | 'nothing-on-roof' | 'needs-tear-off' | 'base-included' | 'needs-an-attic'
+export type OfferBlockedReason = 'roof-not-set' | 'nothing-on-roof' | 'needs-tear-off' | 'base-included' | 'needs-an-attic' | 'already-new' | 'no-offer-for-unit'
+
+// A scope's own reasons; a unit with nothing to offer blocks the whole system's row, not one scope.
+type ScopeBlockedReason = Exclude<OfferBlockedReason, 'no-offer-for-unit'>
 
 interface OfferContext {
   roofType: RoofType | null
   picks: readonly string[]
   existing: readonly ResolvedPart[]
   assemblyId: AssemblyId
+  // The wear of the home material that draws the part; unset reads as Worn.
+  wear: Wear | null | undefined
 }
+
+type HomeAssemblyId = Exclude<AssemblyId, 'yard-ground'>
+
+const HOME_ASSEMBLY_IDS = ASSEMBLY_IDS.filter((id): id is HomeAssemblyId => id !== 'yard-ground')
 
 const ROOF_SCOPE_IDS: ReadonlySet<string> = new Set(Object.values(SCOPES_BY_EXISTING_ROOF).flat())
 
@@ -42,12 +57,26 @@ export function partOffers(assemblyId: AssemblyId): PartOffer[] {
   const offers = [...ordered.filter(part => !('edge' in part && part.edge)), ...ordered.filter(part => 'edge' in part && part.edge)]
   return offers.map((part) => {
     const scopeIds = byPart.get(part.id) ?? []
-    return { partId: part.id, scopeIds, dependsOnRoof: scopeIds.some(id => ROOF_SCOPE_IDS.has(id)) }
+    return { assemblyId, partId: part.id, scopeIds, dependsOnRoof: scopeIds.some(id => ROOF_SCOPE_IDS.has(id)) }
   })
 }
 
-export function existingParts(assemblyId: AssemblyId, property: PropertyProfile): ResolvedPart[] {
-  return resolveAssembly(ASSEMBLIES[assemblyId], { existing: inferExistingFor(assemblyId, property), proposedScopeIds: [], view: 'existing' })
+function existingFor(assemblyId: HomeAssemblyId, facts: HomeFacts, home: ResolvedHomeMaterials): ResolvedPart[] {
+  return resolveAssembly(ASSEMBLIES[assemblyId], { existing: INFER_EXISTING_CONDITIONS[assemblyId](facts, home), proposedScopeIds: [], view: 'existing' })
+}
+
+export function existingParts(assemblyId: AssemblyId, facts: HomeFacts): ResolvedPart[] {
+  return assemblyId === 'yard-ground' ? [] : existingFor(assemblyId, facts, resolveHomeMaterials(facts))
+}
+
+// Looked up, never set by hand, so a part and the material that ages it cannot drift apart.
+export function materialOfPart(assemblyId: AssemblyId, partId: string): HomeMaterialId | null {
+  return HOME_MATERIAL_IDS.find(id => HOME_MATERIALS[id].parts.some(entry => entry.assembly === assemblyId && entry.part === partId)) ?? null
+}
+
+export function partWear(assemblyId: AssemblyId, partId: string, home: ResolvedHomeMaterials): Wear | null {
+  const id = materialOfPart(assemblyId, partId)
+  return id === null ? null : home[id]?.wear ?? null
 }
 
 // A base only counts as included when the existing part is one the base replaces; otherwise it stays and is offered on its own.
@@ -81,7 +110,12 @@ function buildsOn(assemblyId: AssemblyId, scopeId: ScopeId, roofType: RoofType |
   })
 }
 
-export function offeredScopes(offer: PartOffer, ctx: OfferContext): { scopeIds: ScopeId[], blocked: OfferBlockedReason | null } {
+export function offeredScopes(offer: PartOffer, ctx: OfferContext): { scopeIds: ScopeId[], blocked: ScopeBlockedReason | null } {
+  // A part the home lacks (gutters on a roof with none) is still offered under a new roof: there is nothing new to protect.
+  const homeHasPart = ctx.existing.some(part => part.id === offer.partId && part.condition !== 'absent')
+  if (ctx.wear === 'new' && homeHasPart) {
+    return { scopeIds: [], blocked: 'already-new' }
+  }
   if (!offer.dependsOnRoof) {
     const buildable = offer.scopeIds.filter(id => buildsOn(ctx.assemblyId, id, ctx.roofType))
     return buildable.length === 0 ? { scopeIds: [], blocked: 'needs-an-attic' } : { scopeIds: buildable, blocked: null }
@@ -108,13 +142,29 @@ export function baseIncludedLabel(assemblyId: AssemblyId, picks: readonly string
   return bases.flatMap(base => includedBase(base.part, { assemblyId, picks, existing }) ?? []).at(0)?.copy.label ?? null
 }
 
-export function keepOffered(picks: readonly string[], ctx: Omit<OfferContext, 'picks'>): string[] {
-  const offers = partOffers(ctx.assemblyId)
+export function keepOffered(picks: readonly string[], facts: HomeFacts): string[] {
+  const home = resolveHomeMaterials(facts)
+  const { property } = facts
+  const views = HOME_ASSEMBLY_IDS.map(id => ({
+    id,
+    applies: ASSEMBLIES[id].appliesTo?.(property) ?? true,
+    existing: existingFor(id, facts, home),
+    offers: partOffers(id),
+  }))
   let kept = [...picks]
   for (;;) {
     const next = kept.filter((pick) => {
-      const offer = offers.find(candidate => (candidate.scopeIds as string[]).includes(pick))
-      return offer === undefined || (offeredScopes(offer, { ...ctx, picks: kept }).scopeIds as string[]).includes(pick)
+      const view = views.find(candidate => candidate.id === SCOPE_INSTALLS[pick]?.assembly)
+      const offer = view?.offers.find(candidate => (candidate.scopeIds as string[]).includes(pick))
+      if (!view || !offer) {
+        return true
+      }
+      // The assembly not applying (a wall unit has no ducts to replace), or its form dropping the part (a package unit has no air handler), takes the pick with it.
+      if (!view.applies || !view.existing.some(part => part.id === offer.partId)) {
+        return false
+      }
+      const ctx = { roofType: property.roofType, picks: kept, existing: view.existing, assemblyId: view.id, wear: partWear(view.id, offer.partId, home) }
+      return (offeredScopes(offer, ctx).scopeIds as string[]).includes(pick)
     })
     if (next.length === kept.length) {
       return next
@@ -123,9 +173,13 @@ export function keepOffered(picks: readonly string[], ctx: Omit<OfferContext, 'p
   }
 }
 
-export function alsoNewLabels(assemblyId: AssemblyId, property: PropertyProfile, scopeId: ScopeId): string[] {
+export function alsoNewLabels(assemblyId: AssemblyId, facts: HomeFacts, scopeId: ScopeId): string[] {
+  if (assemblyId === 'yard-ground') {
+    return []
+  }
   const own = new Set(partOffers(assemblyId).map(offer => offer.partId))
-  return resolveAssembly(ASSEMBLIES[assemblyId], { existing: inferExistingFor(assemblyId, property), proposedScopeIds: [scopeId], view: 'proposed' })
+  const existing = INFER_EXISTING_CONDITIONS[assemblyId](facts, resolveHomeMaterials(facts))
+  return resolveAssembly(ASSEMBLIES[assemblyId], { existing, proposedScopeIds: [scopeId], view: 'proposed' })
     .filter(part => part.condition === 'installed' && !own.has(part.id))
     .map(part => part.label)
 }

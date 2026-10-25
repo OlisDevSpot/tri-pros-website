@@ -6,6 +6,7 @@ import type { ScopeId } from '@/shared/modules/construction/core/constants/scope
 import { useMemo, useState } from 'react'
 
 import { HOME_PRIMARY_ASSEMBLY } from '@/features/trade-scenes/constants/scene-controls'
+import { currentYear } from '@/features/trade-scenes/lib/current-year'
 import { existingParts, partOffers } from '@/features/trade-scenes/lib/part-offers'
 import { scopeFallbackLabel } from '@/features/trade-scenes/lib/scope-chip-options'
 import { ScopeOrAddonRow } from '@/features/trade-scenes/ui/components/panel/scope-or-addon-row'
@@ -16,12 +17,14 @@ const OFFERS = partOffers(HOME_PRIMARY_ASSEMBLY)
 
 export function ScopesAndAddons() {
   const property = useSceneInputs((state: TradeSceneInputs) => state.property)
+  const homeMaterials = useSceneInputs((state: TradeSceneInputs) => state.homeMaterials)
   const picks = useSceneInputs((state: TradeSceneInputs) => state.proposedScopeIds)
   const coolRoof = useSceneInputs((state: TradeSceneInputs) => state.efficiencyUpgrades.includes('cool-roof'))
   const { scopesById } = useConstructionCatalog()
   // One row's options open at a time, so the list stays one glance of what the build changes.
   const [openPart, setOpenPart] = useState<string | null>(null)
-  const existing = useMemo(() => existingParts(HOME_PRIMARY_ASSEMBLY, property), [property])
+  const facts = useMemo(() => ({ property, materials: homeMaterials, year: currentYear() }), [property, homeMaterials])
+  const existing = useMemo(() => existingParts(HOME_PRIMARY_ASSEMBLY, facts), [facts])
 
   const scopeName = (scopeId: ScopeId) => scopesById.get(scopeId)?.name ?? scopeFallbackLabel(scopeId)
 
@@ -31,7 +34,7 @@ export function ScopesAndAddons() {
         <ScopeOrAddonRow
           key={offer.partId}
           offer={offer}
-          property={property}
+          facts={facts}
           picks={picks}
           existing={existing}
           coolRoof={coolRoof}

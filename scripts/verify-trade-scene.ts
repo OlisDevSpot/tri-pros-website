@@ -7,7 +7,7 @@ import type { Climate } from '@/shared/modules/construction/core/constants/clima
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
 import type { Wear } from '@/shared/modules/construction/core/constants/enums'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
-import type { HeatWeather, HomeMaterialFacts, PropertyProfile, ResolvedPart, Season, Weather } from '@/shared/modules/construction/core/types'
+import type { ExistingConditions, HeatWeather, HomeMaterialFacts, PropertyProfile, ResolvedPart, Season, Weather } from '@/shared/modules/construction/core/types'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -39,6 +39,7 @@ import { arrowStations } from '@/features/trade-scenes/lib/arrow-stations'
 import { atticInsulationBoxes, atticInsulationTop } from '@/features/trade-scenes/lib/attic-insulation-boxes'
 import { castResidents } from '@/features/trade-scenes/lib/cast-residents'
 import { comfortFromReadings } from '@/features/trade-scenes/lib/comfort-from-readings'
+import { currentYear } from '@/features/trade-scenes/lib/current-year'
 import { downspoutBoxes } from '@/features/trade-scenes/lib/downspout-boxes'
 import { efficiencyUpgradePatch } from '@/features/trade-scenes/lib/efficiency-upgrade-patch'
 import { bounceArrowLane, heatArrowLane } from '@/features/trade-scenes/lib/heat-arrow-lane'
@@ -50,7 +51,6 @@ import { coveringStandoff, homeHeatLanes } from '@/features/trade-scenes/lib/hom
 import { homePaintTemperatures } from '@/features/trade-scenes/lib/home-paint-temperatures'
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { SHINGLE, TILE } from '@/features/trade-scenes/lib/home-roof-layout'
-import { inferExistingFor } from '@/features/trade-scenes/lib/infer-existing-for'
 import { insideHouse } from '@/features/trade-scenes/lib/inside-house'
 import { kitBarrierBounceEnd, kitHeatLanes, kitHeatSpans } from '@/features/trade-scenes/lib/kit-heat-lanes'
 import { offsetBy, roofAxes } from '@/features/trade-scenes/lib/kit-line-spans'
@@ -137,7 +137,8 @@ assert.equal(unknown.meterSpeed, 0.4, 'Normal on Today runs the meter at 0.4')
 // Criterion 1: readings, paint and savings all come from the one set of resolved parts.
 for (const roofType of roofTypes) {
   const property = profile({ yearBuilt: '1950-1978', roofType, insulationLevel: 'low' })
-  const existing = inferExistingFor('roof-attic', property)
+  const facts = { property, materials: HOME_MATERIAL_FACTS_UNSET, year: currentYear() }
+  const existing = INFER_EXISTING_CONDITIONS['roof-attic'](facts, resolveHomeMaterials(facts))
   for (const weather of SCENE_WEATHERS) {
     for (const climate of CLIMATES) {
       for (const view of VIEWS) {
@@ -155,7 +156,7 @@ for (const roofType of roofTypes) {
 function checkOneScene({ label, property, existing, weather, climate, view, efficiencyUpgrades, scopeIds }: {
   label: string
   property: PropertyProfile
-  existing: ReturnType<typeof inferExistingFor>
+  existing: ExistingConditions
   weather: Weather
   climate: (typeof CLIMATES)[number]
   view: TradeSceneInputs['view']
@@ -706,9 +707,9 @@ for (const file of [...pureTier, 'src/features/trade-scenes/types.ts']) {
 assert.ok(THREE_IMPORT.test('import type { Mesh } from \'three\'\n') && THREE_IMPORT.test('import {\n  useFrame,\n} from \'@react-three/fiber\'\n') && THREE_IMPORT.test('import { mergeGeometries } from \'three/examples/jsm/utils/BufferGeometryUtils.js\'\n'), 'the three.js import check catches what it guards')
 
 const ROOF_GROUP = [TEAR_OFF, GUTTERS]
-const otherGroupKept = scopePreviewPatch({ proposedScopeIds: [ATTIC_REPLACEMENT] }, ROOF_GROUP, [GUTTERS])
+const otherGroupKept = scopePreviewPatch({ proposedScopeIds: [ATTIC_REPLACEMENT], efficiencyUpgrades: ['cool-roof'] }, ROOF_GROUP, [GUTTERS])
 assert.deepEqual(otherGroupKept.proposedScopeIds, [ATTIC_REPLACEMENT, GUTTERS], 'scopes outside the group are kept')
-assert.deepEqual(scopePreviewPatch({ proposedScopeIds: [] }, ROOF_GROUP, [TEAR_OFF]), { proposedScopeIds: [TEAR_OFF] }, 'the pick lands in the scope list and seeds nothing else')
+assert.deepEqual(scopePreviewPatch({ proposedScopeIds: [], efficiencyUpgrades: ['cool-roof'] }, ROOF_GROUP, [TEAR_OFF]), { proposedScopeIds: [TEAR_OFF], efficiencyUpgrades: ['cool-roof'] }, 'the pick lands in the scope list and leaves the efficiency upgrades as they were')
 
 assert.deepEqual(HOME_VIEWS, ['complete', 'partly-open'], 'the two home views, Complete first')
 assert.equal(HOME_SCENE_DEFAULTS.homeView, 'complete', 'the scene opens on the Complete home')

@@ -1,10 +1,12 @@
 import type { ReadingId } from '@/features/trade-scenes/constants/home-anchors'
 import type { HOME_FADES } from '@/features/trade-scenes/constants/home-fades'
+import type { HOME_SYSTEM_IDS } from '@/features/trade-scenes/constants/home-systems'
 import type { HomePaintKey } from '@/features/trade-scenes/constants/home-thermal-zones'
 import type { LookDevView, MaterialTreatment } from '@/features/trade-scenes/constants/look-dev-options'
 import type { BUILD_TABS, PANEL_TABS, SUB_TABS } from '@/features/trade-scenes/constants/panel-tabs'
 import type { HOME_VIEWS } from '@/features/trade-scenes/constants/scene-controls'
 import type { DOCK_FOLDS } from '@/features/trade-scenes/constants/scene-dock'
+import type { OfferBlockedReason, PartOffer } from '@/features/trade-scenes/lib/part-offers'
 import type { RibbonStyle } from '@/shared/components/scene/constants/ribbon-styles'
 import type { ThermalSeason, ThermalStyle } from '@/shared/components/scene/constants/thermal-palettes'
 import type { SceneBurst, SceneRenderer } from '@/shared/components/scene/types'
@@ -13,9 +15,12 @@ import type { Resolved } from '@/shared/lib/resolve-overridable'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
+import type { Wear } from '@/shared/modules/construction/core/constants/enums'
+import type { HomeMaterialId } from '@/shared/modules/construction/core/constants/home-material-ids'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
+import type { ScopeId } from '@/shared/modules/construction/core/constants/scope-ids'
 import type { TradeSlug } from '@/shared/modules/construction/core/constants/trade-slugs'
-import type { Basis, BillCut, BillEntry, EnergyMode, HeatWeather, HomeMaterialFacts, PartCondition, PropertyProfile, ResolvedHomeMaterials, ResolvedPart, WaterFlow, Weather } from '@/shared/modules/construction/core/types'
+import type { Basis, BillCut, BillEntry, EnergyMode, HeatWeather, HomeMaterialFacts, OfferKind, PartCondition, PropertyProfile, ReplaceableField, ResolvedHomeMaterials, ResolvedPart, WaterFlow, Weather } from '@/shared/modules/construction/core/types'
 
 export interface LookDevOptions {
   treatment: MaterialTreatment
@@ -445,3 +450,26 @@ export type DockFold = typeof DOCK_FOLDS[number]
 
 // What the store selects for the resolver: the home material facts spread flat so a shallow compare sees each one.
 export type SceneResolveSelection = Omit<SceneResolveInputs, 'homeMaterials'> & Omit<HomeMaterialFacts, 'acTons' | 'shingleColor'>
+
+export type HomeSystemId = typeof HOME_SYSTEM_IDS[number]
+
+export interface HomeSystemRow {
+  offer: PartOffer
+  existing: ResolvedPart
+  material: HomeMaterialId | null
+  scopeIds: ScopeId[]
+  blocked: OfferBlockedReason | null
+  // Only the scopes the row holds; a scope that builds more than one part is 'saves-energy' when any of its installs saves.
+  kinds: Partial<Record<ScopeId, OfferKind>>
+}
+
+export interface HomeSystemRows {
+  id: HomeSystemId
+  rows: HomeSystemRow[]
+}
+
+export type HomeMaterialChange
+  = | { kind: 'wear', id: HomeMaterialId, wear: Wear }
+    | { kind: 'option', field: ReplaceableField, value: string | null }
+    | { kind: 'era-guess', id: HomeMaterialId }
+    | { kind: 'fact', patch: Partial<Pick<HomeMaterialFacts, 'gutters' | 'acTons' | 'shingleColor'>> }
