@@ -257,6 +257,15 @@ assert.deepEqual(propertyPatch(r8Ducts, { hvacType: 'central' }, YEAR).efficienc
 const goodWindows = state({ property: sixties, homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, wear: { windows: 'good' } } })
 assert.equal(propertyPatch(goodWindows, { windowsType: 'double' }, YEAR).homeMaterials.wear.windows, undefined, 'a property write of a new window type clears the wear')
 assert.equal(propertyPatch(goodWindows, { windowsType: 'single' }, YEAR).homeMaterials.wear.windows, 'good', 'the same window type keeps it')
+// A wear set without recording the option stays when the era moves its guess: the option follows the era, the wear is the rep's.
+const eraWear = state({ property: sixties, homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, wear: { 'windows': 'good', 'attic-insulation': 'good', 'ducts': 'good' } } })
+const eraMoved = propertyPatch(eraWear, { yearBuilt: 'Post-2014' }, YEAR)
+assert.deepEqual(eraMoved.homeMaterials.wear, { 'windows': 'good', 'attic-insulation': 'good', 'ducts': 'good' }, 'an era change keeps a wear the rep set')
+const eraOnly = state({ property: { ...sixties, windowsType: null }, homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, wear: { windows: 'good' } } })
+assert.equal(propertyPatch(eraOnly, { yearBuilt: 'Post-2014' }, YEAR).homeMaterials.wear.windows, 'good', 'a windows wear set without a recorded type survives an era change')
+const levelWear = state({ property: { ...sixties, insulationLevel: 'low' }, homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, wear: { 'attic-insulation': 'good' } } })
+assert.equal(propertyPatch(levelWear, { insulationLevel: 'high' }, YEAR).homeMaterials.wear['attic-insulation'], undefined, 'an explicit insulation level that moves the option clears its wear')
+assert.equal(propertyPatch(levelWear, { insulationLevel: 'low' }, YEAR).homeMaterials.wear['attic-insulation'], 'good', 'the same level keeps it')
 const unitGroup = upgradeRows({ property: { ...sixties, hvacType: 'wall-mounted' }, materials: HOME_MATERIAL_FACTS_UNSET, year: YEAR }, [], []).find(system => system.id === 'heating-cooling')!
 assert.deepEqual(unitGroup.rows.map(row => row.blocked), ['no-offer-for-unit'])
 const packageGroup = upgradeRows({ property: { ...sixties, hvacType: 'package-unit', hvacComponents: 'furnace' }, materials: HOME_MATERIAL_FACTS_UNSET, year: YEAR }, [], []).find(system => system.id === 'heating-cooling')!

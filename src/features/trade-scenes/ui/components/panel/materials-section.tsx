@@ -12,7 +12,7 @@ import { HOME_MATERIAL_IDS } from '@/shared/modules/construction/core/constants/
 // decides which materials the roof can take.
 export function MaterialsSection() {
   const { home } = useSceneTargets()
-  // One row's choices open at a time, so the list stays one glance of the home's condition.
+  // One row's choices open at a time, so the list stays one glance of the home's wear.
   const [openId, setOpenId] = useState<HomeMaterialId | null>(null)
 
   return (

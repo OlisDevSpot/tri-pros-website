@@ -536,14 +536,14 @@ near(todayIn('coastal', 'winter').readings.attic - buildIn('coastal', 'winter').
 near(todayIn('coastal', 'winter').readings.roof - buildIn('coastal', 'winter').readings.roof, 2, 0.5, 'R44 roof gap')
 
 // The default home's parts, with some materials swapped; a part the list lacks is added modelled on its neighbours.
-const todayParts = roofAttic(resolveScene(inputs({ property: shingleR11, weather: 'summer', climate: 'inland' }), cuts)).parts
+const existingHeatParts = roofAttic(resolveScene(inputs({ property: shingleR11, weather: 'summer', climate: 'inland' }), cuts)).parts
 function withMaterials(parts: readonly ResolvedPart[], swaps: Record<string, string | null>): ResolvedPart[] {
   const swapped = parts.map(part => (part.id in swaps ? { ...part, material: swaps[part.id]! } : part))
   const added = Object.entries(swaps).filter(([id]) => !swapped.some(part => part.id === id)).map(([id, material]) => ({ ...swapped[0]!, id, material }))
   return [...swapped, ...added]
 }
 function heatOf(climate: Climate, weather: HeatWeather, swaps: Record<string, string | null>, shell: Partial<HomeShell> = {}) {
-  return homeHeat(climate, weather, { parts: withMaterials(todayParts, swaps), form: 'pitched', ...shell })
+  return homeHeat(climate, weather, { parts: withMaterials(existingHeatParts, swaps), form: 'pitched', ...shell })
 }
 const LADDER = [null, 'batts-r11', 'batts-r19', 'batts-r30', 'blown-r38']
 
@@ -607,7 +607,7 @@ for (const climate of CLIMATES) {
 }
 
 // An effect applies once, however the home came to have it.
-const wornR38 = todayParts.map(part => (part.id === 'attic-insulation' ? { ...part, material: 'blown-r38', condition: 'worn' as const } : part))
+const wornR38 = existingHeatParts.map(part => (part.id === 'attic-insulation' ? { ...part, material: 'blown-r38', condition: 'worn' as const } : part))
 const installedR38 = wornR38.map(part => (part.id === 'attic-insulation' ? { ...part, condition: 'installed' as const } : part))
 assert.deepEqual(
   homeHeat('inland', 'summer', { parts: wornR38, form: 'pitched' }),
@@ -616,7 +616,7 @@ assert.deepEqual(
 )
 for (const [partId, material] of [['glazing', 'double-pane'], ['paint', 'cool'], ['duct-runs', 'r6-silver-flex'], ['duct-runs', 'r8-flex']] as const) {
   for (const weather of HEAT_WEATHERS) {
-    const withPart = (condition: 'worn' | 'installed') => homeHeat('inland', weather, { parts: [{ ...todayParts[0]!, id: partId, material, condition }], form: 'pitched' })
+    const withPart = (condition: 'worn' | 'installed') => homeHeat('inland', weather, { parts: [{ ...existingHeatParts[0]!, id: partId, material, condition }], form: 'pitched' })
     assert.deepEqual(withPart('worn'), withPart('installed'), `${material} ${weather}: worn and installed count the same`)
   }
 }
@@ -1010,16 +1010,16 @@ for (const [label, home] of Object.entries(KIT_HOMES)) {
   }
   const roomLane = (lanes: readonly ArrowLane[], room: Vec3) => lanes.find(lane => samePoint(lane.points.at(-1), room) || samePoint(lane.points[0], room))
 
-  const today = kitScene('summer', false)
-  const todayAt = today.points(0)
-  const todayLanes = today.lanes(0)
+  const existingKit = kitScene('summer', false)
+  const todayAt = existingKit.points(0)
+  const todayLanes = existingKit.lanes(0)
   assert.ok(todayLanes.length > 0, `${label}: summer draws arrows up close`)
   assert.ok(samePoint(todayLanes[0].points[0], todayAt.sky), `${label}: summer's first lane starts in the sky`)
   assert.ok(samePoint(todayLanes[0].points.at(-1), todayAt.covering), `${label}: summer's first lane ends on the covering`)
   const isBounce = (lane: ArrowLane, at: typeof todayAt) => samePoint(lane.points.at(-1), at.reflectedTo) || samePoint(lane.points.at(-1), at.barrierTo)
   assert.ok(samePoint(todayLanes.filter(lane => !isBounce(lane, todayAt)).at(-1)?.points.at(-1), todayAt.room), `${label}: summer's last main lane ends in the room`)
-  assert.deepEqual(kitHeatLanes(today.form, [], today.heat, today.season, 0), [], `${label}: a section with no parts on the line draws no arrows`)
-  assert.deepEqual(kitHeatSpans(today.form, [], 0), [], `${label}: no parts, no spans`)
+  assert.deepEqual(kitHeatLanes(existingKit.form, [], existingKit.heat, existingKit.season, 0), [], `${label}: a section with no parts on the line draws no arrows`)
+  assert.deepEqual(kitHeatSpans(existingKit.form, [], 0), [], `${label}: no parts, no spans`)
   assert.ok(todayLanes.every(lane => lane.count > 0), `${label}: a lane with no arrows is dropped`)
 
   const built = kitScene('summer', true)
@@ -1050,8 +1050,8 @@ for (const [label, home] of Object.entries(KIT_HOMES)) {
   const winterBuiltAt = winterBuilt.points(0)
   assert.ok(!winterBuilt.lanes(0).some(lane => samePoint(lane.points.at(-1), winterBuiltAt.reflectedTo) || samePoint(lane.points.at(-1), winterBuiltAt.barrierTo)), `${label}: winter bounces nothing`)
 
-  const coveringPeel = KIT_PEEL[today.form].covering
-  const peeled = today.lanes(1)[0].points
+  const coveringPeel = KIT_PEEL[existingKit.form].covering
+  const peeled = existingKit.lanes(1)[0].points
   todayLanes[0].points.forEach((point, index) => {
     point.forEach((value, axis) => near(peeled[index][axis] - value, coveringPeel[axis], 1e-9, `${label}: the covering's lane rides the covering's peel`))
   })

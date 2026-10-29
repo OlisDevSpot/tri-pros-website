@@ -53,7 +53,7 @@ export function MaterialRow({ id, material, open, onOpenChange }: MaterialRowPro
       : to === null
         ? HOME_MATERIALS_COPY.bandFrom(WEAR_LABELS[wear], String(from))
         : HOME_MATERIALS_COPY.band(WEAR_LABELS[wear], String(from), String(to))
-  // A condition the rep set reads in its tone; the era's guess stays quiet and slanted, as a dashed dot does.
+  // A wear the rep set reads in its tone; the era's guess stays quiet and slanted, as a dashed dot does.
   const standingClass = wear !== null && material.wearBasis === 'recorded'
     ? cn('font-bold', toneClasses(WEAR_TONES[wear]).text)
     : 'font-semibold text-muted-foreground italic'

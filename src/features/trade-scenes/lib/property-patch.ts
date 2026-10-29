@@ -10,7 +10,7 @@ import { resolveHomeMaterials } from '@/shared/modules/construction/core/lib/res
 type PatchState = Pick<TradeSceneInputs, 'property' | 'homeMaterials' | 'proposedScopeIds' | 'efficiencyUpgrades'>
 
 // Any home fact can change what is offered (a wall unit takes the ducts, a new roof takes the covering), so the picks are trimmed on every write.
-// A material whose option the write changes is a new part, so wear recorded for the old one goes with it.
+// A material whose option the write itself changes is a new part, so wear recorded for the old one goes with it; an era guess moving the option leaves the rep's wear alone.
 export function propertyPatch(state: PatchState, patch: Partial<PropertyProfile>, year: number): PatchState {
   const property = { ...state.property, ...patch }
   const before = resolveHomeMaterials({ property: state.property, materials: state.homeMaterials, year })
@@ -18,7 +18,7 @@ export function propertyPatch(state: PatchState, patch: Partial<PropertyProfile>
   const wear = { ...state.homeMaterials.wear }
   for (const id of HOME_MATERIAL_IDS) {
     const field = HOME_MATERIALS[id].replaceable
-    if ((field === 'insulationLevel' || field === 'windowsType') && before[id]?.option !== after[id]?.option) {
+    if ((field === 'insulationLevel' || field === 'windowsType') && field in patch && before[id]?.option !== after[id]?.option) {
       delete wear[id]
     }
   }

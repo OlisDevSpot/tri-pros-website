@@ -67,11 +67,11 @@ export function ScopeOrAddonRow({ row, facts, picks, efficiencyUpgrades, scopeNa
 
   // The part's own label already says how it has aged ("Worn shingles"), which would repeat or contradict the wear beside it.
   const plainLabel = (part.material === null ? undefined : ASSEMBLIES[offer.assemblyId].parts.find(candidate => candidate.id === offer.partId)?.materials[part.material]?.copy.label) ?? part.label
-  const wearInForce = material === null ? null : resolveHomeMaterials(facts)[material]?.wear ?? null
+  const wear = material === null ? null : resolveHomeMaterials(facts)[material]?.wear ?? null
   // The inference draws shingles for a metal or unset roof, so the covering reads the profile instead.
   const existingState = offer.partId === 'covering' && (roofType === null || roofType === 'metal')
     ? (roofType === 'metal' ? ROOF_TYPE_LABELS.metal : SCOPES_AND_ADDONS_COPY.notSet)
-    : wearInForce === null ? `${part.label} · ${PART_COPY.condition[part.condition]}` : `${plainLabel} · ${WEAR_LABELS[wearInForce]}`
+    : material === null ? `${part.label} · ${PART_COPY.condition[part.condition]}` : `${plainLabel} · ${wear === null ? SCOPES_AND_ADDONS_COPY.notSet : WEAR_LABELS[wear]}`
 
   function pick(next: string) {
     // Tapping the pick again would leave the part with no option on; "No change" is how a part goes back.
@@ -88,7 +88,7 @@ export function ScopeOrAddonRow({ row, facts, picks, efficiencyUpgrades, scopeNa
 
   const tile = (
     <span aria-hidden className={cn('grid size-8 shrink-0 place-items-center rounded-lg transition-colors', picked === null ? 'bg-muted text-muted-foreground' : toneClasses('success').fill)}>
-      {/* HOME_SYSTEMS names only parts the glyph table covers, and the table's type holds it to them. */}
+      {/* HOME_SYSTEMS rows are plain strings, but they name only parts the glyph table covers. */}
       <PartGlyph part={offer.partId as UpgradePartId} />
     </span>
   )
