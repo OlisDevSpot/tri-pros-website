@@ -183,6 +183,9 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, open, thermal, onA
   const season = seasonOf(weather)
   const heat = targets.heat
   const covering = partState(parts, 'covering').material
+  const windowParts = targets.assemblies.windows?.parts ?? NO_PARTS
+  const wallParts = targets.assemblies['exterior-wall']?.parts ?? NO_PARTS
+  const hvacParts = targets.assemblies['hvac-attic']?.parts ?? NO_PARTS
   const openHeatLanes = useMemo(() => heat !== null && season !== null ? homeHeatLanes(roofForm, heat, season, 'partly-open', covering) : [], [roofForm, heat, season, covering])
   const completeHeatLanes = useMemo(() => heat !== null && season !== null ? homeHeatLanes(roofForm, heat, season, 'complete', covering) : [], [roofForm, heat, season, covering])
   const side = indoorSide(weather, property.hvacType, property.hvacComponents)
@@ -199,7 +202,7 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, open, thermal, onA
       <group ref={groundLevel} userData={HOME_GHOST_TAG}>
         {hasOutdoorUnit(property.hvacType, property.hvacComponents) && (
           <group userData={thermalTag(side ?? 'interior')}>
-            <CondenserUnit load={coolingLoad} burst={burst} />
+            <CondenserUnit load={coolingLoad} burst={burst} wear={partState(hvacParts, 'condenser').wear} />
           </group>
         )}
       </group>
@@ -215,7 +218,13 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, open, thermal, onA
         {/* Outside air is the thermal camera's reading for any part of the house no group below names otherwise. */}
         <group ref={house} userData={HOUSE_TAG}>
           <Foundation ground={ground} />
-          <HouseShell windowsType={property.windowsType} windowGlow={sky.windowGlow} />
+          <HouseShell
+            windowsType={property.windowsType}
+            frameWear={partState(windowParts, 'frame').wear}
+            glassWear={partState(windowParts, 'glazing').wear}
+            paintWear={partState(wallParts, 'paint').wear}
+            windowGlow={sky.windowGlow}
+          />
           <group ref={rooms}>
             <Rooms roomLight={sky.roomLight} />
           </group>
@@ -230,6 +239,7 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, open, thermal, onA
             setpoint={setpoint}
             burst={burst}
             ducts={ducts}
+            ductRuns={partState(hvacParts, 'duct-runs')}
           />
           <group ref={roomLife}>
             <Residents residents={targets.residents} act={act} burst={burst} thermal={thermal} />

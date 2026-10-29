@@ -1,13 +1,15 @@
 import type { CourseArea, ShingleCourse } from '@/features/trade-scenes/types'
 import type { PieceLayout } from '@/shared/components/scene/types'
 
+import { wornShare } from '@/features/trade-scenes/lib/part-state'
 import { seededRandom } from '@/features/trade-scenes/lib/seeded-random'
 
 // Tabs in staggered rows. With `tabJitter`, tab widths vary row to row the way laminated architectural shingles do; without it
 // the rows are the even three-tab pattern, and the random sequence (so the drawn roof) is unchanged.
-export function layoutShingles({ seed, worn, xFrom, xTo, zFrom, zTo, base }: CourseArea, course: ShingleCourse): PieceLayout[] {
+export function layoutShingles({ seed, wear, xFrom, xTo, zFrom, zTo, base }: CourseArea, course: ShingleCourse): PieceLayout[] {
   const random = seededRandom(seed)
   const jitter = course.tabJitter ?? 0
+  const share = wornShare(wear)
   const pieces: PieceLayout[] = []
   let row = 0
   for (let start = xFrom; start < xTo - course.length / 2; start += course.exposure, row++) {
@@ -21,7 +23,7 @@ export function layoutShingles({ seed, worn, xFrom, xTo, zFrom, zTo, base }: Cou
         continue
       }
       const roll = random()
-      if (worn && roll < 0.05) {
+      if (roll < 0.05 * share) {
         continue
       }
       pieces.push({
@@ -29,8 +31,8 @@ export function layoutShingles({ seed, worn, xFrom, xTo, zFrom, zTo, base }: Cou
         y: base + course.thickness / 2 + 0.01,
         z: (z0 + z1) / 2,
         width: z1 - z0,
-        tilt: worn && roll > 0.95 ? -0.3 : -0.06,
-        shade: worn ? 0.74 + random() * 0.38 : 0.9 + random() * 0.16,
+        tilt: roll > 1 - 0.05 * share ? -0.3 : -0.06,
+        shade: 0.9 - 0.2133 * wear + random() * (0.16 + 0.2933 * wear),
       })
     }
   }

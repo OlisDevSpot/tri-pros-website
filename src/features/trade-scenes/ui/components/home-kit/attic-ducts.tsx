@@ -10,37 +10,46 @@ import { LOW_SLOPE_DUCTS } from '@/features/trade-scenes/constants/home-details'
 import { EQUIPMENT, LOW_SLOPE, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { EQUIPMENT_STRAIN } from '@/features/trade-scenes/constants/home-life'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
+import { WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
 import { useHeatGlow } from '@/features/trade-scenes/hooks/use-heat-glow'
+import { wornShare, wornValue } from '@/features/trade-scenes/lib/part-state'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
+import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
 import { useOwnedGeometry } from '@/shared/components/scene/hooks/use-owned-geometry'
 
 interface AtticDuctsProps {
   lowSlope: boolean
   heatLoad: number
+  material: string | null
+  wear: number
 }
 
 // Under a flat roof the air handler sits in a closet below, out of sight.
 const LOW_SLOPE_RADIUS = LOW_SLOPE.joistSpace * LOW_SLOPE_DUCTS.radiusShare
 
-function ductRuns(drop: number, radius: number): TubeGeometry[] {
+// The runs sag between their ends by `sag`, deepest midway.
+function ductRuns(drop: number, radius: number, sag: number): TubeGeometry[] {
   return EQUIPMENT.ductRuns.map((run) => {
-    const curve = new CatmullRomCurve3(run.map(([x, y, z]) => new Vector3(x, y - drop, z)))
+    const curve = new CatmullRomCurve3(run.map(([x, y, z], index) => new Vector3(x, y - drop - sag * Math.sin(Math.PI * index / (run.length - 1)), z)))
     return new TubeGeometry(curve, 24, radius, 10, false)
   })
 }
 
 // On a winter night the furnace's warm air shows as a glow at the plenum and at each register, as strong as the load.
-export function AtticDucts({ lowSlope, heatLoad }: AtticDuctsProps) {
+export function AtticDucts({ lowSlope, heatLoad, material, wear }: AtticDuctsProps) {
   const bootGlow = useHeatGlow(heatLoad)
   const plenumGlow = useHeatGlow(heatLoad)
   const drop = lowSlope ? LOW_SLOPE_DUCTS.drop : 0
-  const radius = lowSlope ? LOW_SLOPE_RADIUS : EQUIPMENT.ductRadius
+  const renewed = material === 'r6-silver-flex' || material === 'r8-flex'
+  const girth = material === 'r8-flex' ? WEAR_LOOKS.newDucts.r8Girth : 1
+  const radius = (lowSlope ? LOW_SLOPE_RADIUS : EQUIPMENT.ductRadius) * girth
+  const sag = renewed ? 0 : WEAR_LOOKS.ducts.sag * wornShare(wear)
   const geometry = useOwnedGeometry(() => {
-    const runs = ductRuns(drop, radius)
+    const runs = ductRuns(drop, radius, sag)
     const merged = mergeGeometries(runs)
     runs.forEach(run => run.dispose())
     return merged
-  }, [drop, radius])
+  }, [drop, radius, sag])
 
   // Each run ends at a register boot over its room.
   const boots = useMemo((): BoxSpec[] => EQUIPMENT.ductRuns.map((run) => {
@@ -52,7 +61,9 @@ export function AtticDucts({ lowSlope, heatLoad }: AtticDuctsProps) {
   return (
     <group>
       <mesh geometry={geometry}>
-        <meshStandardMaterial color={HOME_PALETTE.duct} roughness={0.6} metalness={0.2} />
+        {renewed
+          ? <meshStandardMaterial color={WEAR_LOOKS.newDucts.silver} roughness={WEAR_LOOKS.newDucts.roughness} metalness={WEAR_LOOKS.newDucts.metalness} />
+          : <meshStandardMaterial color={wornColor(HOME_PALETTE.duct, WEAR_LOOKS.ducts.dull, wear)} roughness={wornValue(0.6, WEAR_LOOKS.ducts.roughness, wear)} metalness={0.2} />}
       </mesh>
       <MergedBoxes boxes={boots} color={HOME_PALETTE.ductBoot} radius={0.02} emissive={EQUIPMENT_STRAIN.heat.color} materialRef={bootGlow} />
       {plenum.length > 0 && <MergedBoxes boxes={plenum} color={HOME_PALETTE.unit} radius={0.04} roughness={0.7} emissive={EQUIPMENT_STRAIN.heat.color} materialRef={plenumGlow} />}

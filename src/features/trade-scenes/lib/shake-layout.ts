@@ -1,13 +1,15 @@
 import type { CourseArea, ShakeCourse } from '@/features/trade-scenes/types'
 import type { PieceLayout } from '@/shared/components/scene/types'
 
+import { wornShare } from '@/features/trade-scenes/lib/part-state'
 import { seededRandom } from '@/features/trade-scenes/lib/seeded-random'
 
 // Split shakes vary in width course to course, and the worn ones curl and split. `splitShare` draws that share of the worn
 // shakes as two halves with a crack between; without it the random sequence (so the drawn roof) is unchanged.
-export function layoutShakes({ seed, worn, xFrom, xTo, zFrom, zTo, base }: CourseArea, course: ShakeCourse): PieceLayout[] {
+export function layoutShakes({ seed, wear, xFrom, xTo, zFrom, zTo, base }: CourseArea, course: ShakeCourse): PieceLayout[] {
   const random = seededRandom(seed)
-  const splitShare = worn ? course.splitShare ?? 0 : 0
+  const share = wornShare(wear)
+  const splitShare = (course.splitShare ?? 0) * share
   const splitGap = course.splitGap ?? 0
   const pieces: PieceLayout[] = []
   for (let start = xFrom; start < xTo - course.length / 2; start += course.exposure) {
@@ -26,8 +28,8 @@ export function layoutShakes({ seed, worn, xFrom, xTo, zFrom, zTo, base }: Cours
         y: base + course.thickness / 2 + 0.012,
         z: (z0 + z1) / 2,
         width: z1 - z0,
-        tilt: worn && roll > 0.9 ? -0.24 : -0.08 - random() * 0.03,
-        shade: worn ? 0.66 + random() * 0.5 : 0.84 + random() * 0.3,
+        tilt: roll > 1 - 0.1 * share ? -0.24 : -0.08 - random() * 0.03,
+        shade: 0.84 - 0.24 * wear + random() * (0.3 + 0.2667 * wear),
       }
       // Rolled on its own share of the range, below the curl's, so a split shake lies flat and the crack shows.
       if (roll < splitShare && piece.width > splitGap * 6) {

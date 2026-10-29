@@ -5,6 +5,7 @@ import type { KitSlopeFace } from '@/features/trade-scenes/constants/roof-attic-
 import { useMemo } from 'react'
 
 import { KIT_SLOPE_SEEDS, KIT_TILE, PITCHED_COVERING_BASE, PITCHED_KIT } from '@/features/trade-scenes/constants/roof-attic-kit'
+import { WEAR_AMOUNT } from '@/features/trade-scenes/constants/wear-looks'
 import { slopeEndFor } from '@/features/trade-scenes/lib/roof-attic-kit-points'
 import { layoutTiles } from '@/features/trade-scenes/lib/tile-layout'
 import { createHalfPipeGeometry } from '@/features/trade-scenes/ui/components/assembly-kits/roof-attic/lib/create-half-pipe-geometry'
@@ -25,7 +26,7 @@ export function TileCovering({ face, worn, color }: TileCoveringProps) {
   const cap = useOwnedGeometry(() => createHalfPipeGeometry(KIT_TILE.radius, KIT_TILE.length, true), [])
   const { pans, caps } = useMemo(() => layoutTiles({
     seed: KIT_SLOPE_SEEDS[face],
-    worn,
+    wear: worn ? WEAR_AMOUNT.worn : 0,
     xFrom: -overhang,
     xTo: slopeEndFor(PITCHED_COVERING_BASE),
     zFrom: -depth / 2,

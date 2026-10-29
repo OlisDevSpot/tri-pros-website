@@ -12,6 +12,7 @@ import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import { framingGrid } from '@/features/trade-scenes/lib/home-roof-layout'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { RoofCovering } from '@/features/trade-scenes/ui/components/home-kit/roof-covering'
+import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
 import { useOwnedGeometry } from '@/shared/components/scene/hooks/use-owned-geometry'
 import { InstancedPieces } from '@/shared/components/scene/ui/instanced-pieces'
 import { Slab } from '@/shared/components/scene/ui/slab'
@@ -77,7 +78,7 @@ export function RoofSlope({ face, zFrom, zTo, layout, covering, deck, underlayme
   }, [zMid, run])
 
   const spaced = deck.material === 'spaced-boards'
-  const deckColour = deck.worn ? HOME_PALETTE.plywoodWorn : HOME_PALETTE.plywood
+  const deckColour = wornColor(HOME_PALETTE.plywood, HOME_PALETTE.plywoodWorn, deck.wear)
   const underlaymentColour = underlayment.material === 'synthetic' ? HOME_PALETTE.synthetic : HOME_PALETTE.felt
   // The foil hangs between the rafters inside the walls; the overhang is outside the attic.
   const foilFrom = Math.max(zFrom, -HOUSE.halfLength + HOUSE.wallThickness)
@@ -115,7 +116,7 @@ export function RoofSlope({ face, zFrom, zTo, layout, covering, deck, underlayme
         )}
 
         <group userData={thermalTag(null, 'covering')}>
-          <RoofCovering material={covering.material} worn={covering.worn} zFrom={zFrom} zTo={zTo} layout={coveringLayout} seed={face === 'front' ? 7 : 19} />
+          <RoofCovering material={covering.material} wear={covering.wear} zFrom={zFrom} zTo={zTo} layout={coveringLayout} seed={face === 'front' ? 7 : 19} />
         </group>
 
         {/* Plumb in the world, so it is turned back against the pitch. */}

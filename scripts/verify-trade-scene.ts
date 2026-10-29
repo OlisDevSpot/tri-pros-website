@@ -35,6 +35,7 @@ import { KIT_FLOW } from '@/features/trade-scenes/constants/roof-attic-flows'
 import { KIT_PEEL } from '@/features/trade-scenes/constants/roof-attic-kit'
 import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-categories'
 import { HOME_VIEWS, SCENE_WEATHERS } from '@/features/trade-scenes/constants/scene-controls'
+import { WEAR_AMOUNT } from '@/features/trade-scenes/constants/wear-looks'
 import { arrowStations } from '@/features/trade-scenes/lib/arrow-stations'
 import { atticInsulationBoxes, atticInsulationTop } from '@/features/trade-scenes/lib/attic-insulation-boxes'
 import { castResidents } from '@/features/trade-scenes/lib/cast-residents'
@@ -55,6 +56,7 @@ import { insideHouse } from '@/features/trade-scenes/lib/inside-house'
 import { kitBarrierBounceEnd, kitHeatLanes, kitHeatSpans } from '@/features/trade-scenes/lib/kit-heat-lanes'
 import { offsetBy, roofAxes } from '@/features/trade-scenes/lib/kit-line-spans'
 import { liftedFraming } from '@/features/trade-scenes/lib/lifted-framing'
+import { partState } from '@/features/trade-scenes/lib/part-state'
 import { piecesInSpan } from '@/features/trade-scenes/lib/pieces-in-span'
 import { repairsRows } from '@/features/trade-scenes/lib/repairs-rows'
 import { resolveScene } from '@/features/trade-scenes/lib/resolve-scene'
@@ -74,6 +76,7 @@ import { applyHomeFloor } from '@/features/trade-scenes/ui/lib/apply-home-floor'
 import { riseFadeGroup } from '@/features/trade-scenes/ui/lib/rise-fade-group'
 import { createThermalPaintSet, paintThermal, restoreThermalPaint } from '@/features/trade-scenes/ui/lib/thermal-paint-set'
 import { watchSubtree } from '@/features/trade-scenes/ui/lib/watch-subtree'
+import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
 import { yearBuiltRanges } from '@/shared/constants/enums/customers'
 import { ROOF_ATTIC } from '@/shared/modules/construction/core/constants/assemblies/roof-attic'
 import { BILL_CUT_ADD_ON_IDS } from '@/shared/modules/construction/core/constants/bill-cut-add-ons'
@@ -1240,7 +1243,7 @@ risingRoot.updateMatrixWorld(true)
 near(stretchedPart.getWorldPosition(new Vector3()).y, risingPart.getWorldPosition(new Vector3()).y, 1e-9, 'a part in the stretched ground frame rises as far as the rest')
 
 // The near slope's two parts lay their covering on one grid, so no joint runs eave to ridge at the cut.
-const slopeArea = { seed: 7, worn: true, xFrom: COVERING_EAVE_X, xTo: SLOPE_LENGTH, zFrom: -ROOF_HALF_LENGTH, zTo: ROOF_HALF_LENGTH, base: COVERING_BASE }
+const slopeArea = { seed: 7, wear: WEAR_AMOUNT.worn, xFrom: COVERING_EAVE_X, xTo: SLOPE_LENGTH, zFrom: -ROOF_HALF_LENGTH, zTo: ROOF_HALF_LENGTH, base: COVERING_BASE }
 const wholeShingles = layoutShingles(slopeArea, SHINGLE)
 const leftShingles = piecesInSpan(wholeShingles, -ROOF_HALF_LENGTH, HOUSE.cutX, true)
 const rightShingles = piecesInSpan(wholeShingles, HOUSE.cutX, ROOF_HALF_LENGTH, true)
@@ -1325,5 +1328,25 @@ paintKitPart(kitPart, kitPaint)
 assert.equal(kitPaint.meshes.size, 1, 'a mesh gone from the part is let go')
 restoreKitPart(kitPaint)
 assert.equal(kitMesh.material, kitOwn, 'the part gets back what it wore')
+
+// Every part draws its wear as an amount: the build's new parts at 0, a kept part by its set wear, an unset one as Worn.
+const wearPart = (condition: ResolvedPart['condition'], wear?: Wear): ResolvedPart[] => [{ id: 'covering', group: 'roof', role: 'surface', material: 'shingle', condition, label: '', detail: '', thermal: null, water: null, ...(wear ? { wear } : {}) }]
+assert.equal(partState(wearPart('installed', 'failing'), 'covering').wear, 0, 'the build always draws new')
+assert.equal(partState(wearPart('worn'), 'covering').wear, 0.75, 'unset reads as Worn')
+assert.equal(partState(wearPart('retained', 'new'), 'covering').wear, 0)
+assert.equal(partState(wearPart('worn', 'failing'), 'covering').wear, 1)
+assert.equal(partState([], 'covering').wear, 0, 'an absent part draws new')
+
+const shingleAreaAt = (wear: number) => ({ ...slopeArea, wear })
+const tabCount = (wear: number) => layoutShingles(shingleAreaAt(wear), SHINGLE).length
+assert.ok(tabCount(WEAR_AMOUNT.new) > tabCount(WEAR_AMOUNT.worn) && tabCount(WEAR_AMOUNT.worn) > tabCount(WEAR_AMOUNT.failing), 'more tabs go missing as the wear grows')
+const liftedCount = (wear: number) => layoutShingles(shingleAreaAt(wear), SHINGLE).filter(piece => piece.tilt < -0.2).length
+assert.equal(liftedCount(WEAR_AMOUNT.new), 0, 'a new roof has no lifted tab')
+assert.ok(liftedCount(WEAR_AMOUNT.failing) > liftedCount(WEAR_AMOUNT.worn) && liftedCount(WEAR_AMOUNT.worn) > 0, 'more tabs lift as the wear grows')
+
+assert.equal(wornColor('#000000', '#808080', 0), '#000000', 'no wear is the fresh colour')
+assert.equal(wornColor('#000000', '#808080', WEAR_AMOUNT.worn), '#808080', 'Worn is the worn colour')
+assert.notEqual(wornColor('#808080', '#c0c0c0', WEAR_AMOUNT.failing), '#c0c0c0', 'Failing goes past the worn colour')
+assert.equal(wornColor('#f0f0f0', '#ffffff', WEAR_AMOUNT.failing), '#ffffff', 'a channel past white stays white')
 
 console.log('verify-trade-scene: ok')

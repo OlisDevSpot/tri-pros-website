@@ -5,6 +5,7 @@ import type { KitSlopeFace } from '@/features/trade-scenes/constants/roof-attic-
 import { useMemo } from 'react'
 
 import { KIT_SHAKE, KIT_SHAKE_TIP, KIT_SLOPE_SEEDS, PITCHED_COVERING_BASE, PITCHED_KIT } from '@/features/trade-scenes/constants/roof-attic-kit'
+import { WEAR_AMOUNT } from '@/features/trade-scenes/constants/wear-looks'
 import { slopeEndFor } from '@/features/trade-scenes/lib/roof-attic-kit-points'
 import { layoutShakes } from '@/features/trade-scenes/lib/shake-layout'
 import { createShakeGeometry } from '@/features/trade-scenes/ui/components/assembly-kits/roof-attic/lib/create-shake-geometry'
@@ -24,7 +25,7 @@ export function WoodShakeCovering({ face, worn, color }: WoodShakeCoveringProps)
   const geometry = useOwnedGeometry(() => createShakeGeometry(KIT_SHAKE.length, KIT_SHAKE.thickness, KIT_SHAKE_TIP), [])
   const pieces = useMemo(() => layoutShakes({
     seed: KIT_SLOPE_SEEDS[face],
-    worn,
+    wear: worn ? WEAR_AMOUNT.worn : 0,
     xFrom: -overhang,
     xTo: slopeEndFor(PITCHED_COVERING_BASE),
     zFrom: -depth / 2,

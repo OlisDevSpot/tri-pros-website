@@ -6,6 +6,7 @@ import { useMemo } from 'react'
 import { BoxGeometry } from 'three'
 
 import { KIT_ARCHITECTURAL_SHINGLE, KIT_SHINGLE, KIT_SLOPE_SEEDS, PITCHED_COVERING_BASE, PITCHED_KIT } from '@/features/trade-scenes/constants/roof-attic-kit'
+import { WEAR_AMOUNT } from '@/features/trade-scenes/constants/wear-looks'
 import { slopeEndFor } from '@/features/trade-scenes/lib/roof-attic-kit-points'
 import { layoutShingles } from '@/features/trade-scenes/lib/shingle-layout'
 import { useOwnedGeometry } from '@/shared/components/scene/hooks/use-owned-geometry'
@@ -26,7 +27,7 @@ export function ShingleCovering({ face, worn, color }: ShingleCoveringProps) {
   const geometry = useOwnedGeometry(() => new BoxGeometry(course.length, course.thickness, 1), [course])
   const pieces = useMemo(() => layoutShingles({
     seed: KIT_SLOPE_SEEDS[face],
-    worn,
+    wear: worn ? WEAR_AMOUNT.worn : 0,
     xFrom: -overhang,
     xTo: slopeEndFor(PITCHED_COVERING_BASE),
     zFrom: -depth / 2,

@@ -11,6 +11,7 @@ import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import { atticInsulationBoxes, atticJoistDepth } from '@/features/trade-scenes/lib/attic-insulation-boxes'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
+import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
 
 interface AtticFloorProps {
   lowSlope: boolean
@@ -53,7 +54,7 @@ export function AtticFloor({ lowSlope, insulation }: AtticFloorProps) {
       complete: atticInsulationBoxes(insulation.material, lowSlope, ATTIC_SPANS.complete),
     }
   }, [insulation.material, lowSlope])
-  const insulationColour = insulation.worn ? HOME_PALETTE.insulationWorn : HOME_PALETTE.insulationNew
+  const insulationColour = wornColor(HOME_PALETTE.insulationNew, HOME_PALETTE.insulationWorn, insulation.wear)
 
   return (
     <group userData={thermalTag('attic')}>

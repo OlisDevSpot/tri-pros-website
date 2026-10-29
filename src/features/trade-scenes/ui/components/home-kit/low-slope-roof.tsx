@@ -9,9 +9,12 @@ import { FLAT_ROOF_PATCHES } from '@/features/trade-scenes/constants/home-detail
 import { HOME_FADE_TAGS } from '@/features/trade-scenes/constants/home-fades'
 import { FRONT_WALL, HOUSE, LOW_SLOPE, LOW_SLOPE_DECK_Y, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { COVERING_COLORS, HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
+import { WEAR_AMOUNT } from '@/features/trade-scenes/constants/wear-looks'
 import { downspoutBoxes } from '@/features/trade-scenes/lib/downspout-boxes'
+import { wornValue } from '@/features/trade-scenes/lib/part-state'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
+import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
 
 interface LowSlopeRoofProps {
   covering: PartState
@@ -84,16 +87,19 @@ const DRAINS = downspoutBoxes('low-slope')
 
 export function LowSlopeRoof({ covering, deck, gutter }: LowSlopeRoofProps) {
   const colours = COVERING_COLORS[covering.material ?? 'membrane'] ?? COVERING_COLORS.membrane
-  const membrane = covering.worn ? colours.worn : colours.new
-  const patches = useMemo(() => (covering.worn ? PATCHES : []), [covering.worn])
+  const membrane = wornColor(colours.new, colours.worn, covering.wear)
+  const membraneRoughness = wornValue(0.75, 0.95, covering.wear)
+  const deckColour = wornColor(HOME_PALETTE.plywood, HOME_PALETTE.plywoodWorn, deck.wear)
+  const gutterColour = wornColor(HOME_PALETTE.gutter, HOME_PALETTE.gutterWorn, gutter.wear)
+  const patches = useMemo(() => (covering.wear >= WEAR_AMOUNT.worn ? PATCHES : []), [covering.wear])
 
   return (
     <group>
       <group userData={thermalTag(null, 'deck')}>
-        <MergedBoxes boxes={DECK_BOXES} color={deck.worn ? HOME_PALETTE.plywoodWorn : HOME_PALETTE.plywood} castShadow />
+        <MergedBoxes boxes={DECK_BOXES} color={deckColour} castShadow />
       </group>
       <group userData={thermalTag(null, 'covering')}>
-        <MergedBoxes boxes={MEMBRANE_BOXES} color={membrane} roughness={covering.worn ? 0.95 : 0.75} />
+        <MergedBoxes boxes={MEMBRANE_BOXES} color={membrane} roughness={membraneRoughness} />
         <MergedBoxes boxes={SEAMS} color={membrane} roughness={1} />
         {patches.length > 0 && <MergedBoxes boxes={patches} color={HOME_PALETTE.felt} radius={0.002} roughness={1} />}
       </group>
@@ -109,10 +115,10 @@ export function LowSlopeRoof({ covering, deck, gutter }: LowSlopeRoofProps) {
       </group>
       <group userData={HOME_FADE_TAGS.complete}>
         <group userData={thermalTag(null, 'deck')}>
-          <MergedBoxes boxes={COMPLETE_DECK} color={deck.worn ? HOME_PALETTE.plywoodWorn : HOME_PALETTE.plywood} castShadow />
+          <MergedBoxes boxes={COMPLETE_DECK} color={deckColour} castShadow />
         </group>
         <group userData={thermalTag(null, 'covering')}>
-          <MergedBoxes boxes={COMPLETE_MEMBRANE} color={membrane} roughness={covering.worn ? 0.95 : 0.75} />
+          <MergedBoxes boxes={COMPLETE_MEMBRANE} color={membrane} roughness={membraneRoughness} />
           <MergedBoxes boxes={COMPLETE_SEAMS} color={membrane} roughness={1} />
         </group>
         <group userData={thermalTag('exterior')}>
@@ -122,7 +128,7 @@ export function LowSlopeRoof({ covering, deck, gutter }: LowSlopeRoofProps) {
       </group>
       {gutter.material !== null && (
         <group userData={thermalTag(null, 'gutter')}>
-          <MergedBoxes boxes={DRAINS} color={gutter.worn ? HOME_PALETTE.gutterWorn : HOME_PALETTE.gutter} radius={0.02} roughness={0.55} />
+          <MergedBoxes boxes={DRAINS} color={gutterColour} radius={0.02} roughness={0.55} />
         </group>
       )}
     </group>

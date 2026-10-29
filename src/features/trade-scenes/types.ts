@@ -168,7 +168,7 @@ export type HomeKitInputs = Pick<TradeSceneInputs, 'property' | 'weather' | 'cli
 // A covering's area, laid in a slope's own frame: x runs eave to ridge, y is the roof normal, z runs along the ridge.
 export interface CourseArea {
   seed: number
-  worn: boolean
+  wear: number
   xFrom: number
   xTo: number
   zFrom: number

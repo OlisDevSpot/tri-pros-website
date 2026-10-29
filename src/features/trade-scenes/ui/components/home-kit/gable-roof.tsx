@@ -14,6 +14,7 @@ import { facesSummerSun } from '@/features/trade-scenes/lib/faces-summer-sun'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
 import { RoofSlope } from '@/features/trade-scenes/ui/components/home-kit/roof-slope'
+import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
 import { useOwnedGeometry } from '@/shared/components/scene/hooks/use-owned-geometry'
 
 interface GableRoofProps {
@@ -50,7 +51,8 @@ function gableGeometry(): ExtrudeGeometry {
 
 export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeVent, gutter }: GableRoofProps) {
   const gable = useOwnedGeometry(gableGeometry, [])
-  const coveringColour = (COVERING_COLORS[covering.material ?? 'shingle'] ?? COVERING_COLORS.shingle)[covering.worn ? 'worn' : 'new']
+  const coveringColours = COVERING_COLORS[covering.material ?? 'shingle'] ?? COVERING_COLORS.shingle
+  const coveringColour = wornColor(coveringColours.new, coveringColours.worn, covering.wear)
   const vented = ridgeVent.material !== null
 
   const ridge = useMemo(() => [{
@@ -69,7 +71,7 @@ export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeV
   const completeGutter = useMemo(() => gutter.material === null
     ? []
     : [{ size: [ROOF_HALF_LENGTH + HOUSE.cutX, GUTTER.size, GUTTER.size] as const, position: [(HOUSE.cutX - ROOF_HALF_LENGTH) / 2, GUTTER.y, GUTTER.out] as const }], [gutter.material])
-  const gutterColour = gutter.worn ? HOME_PALETTE.gutterWorn : HOME_PALETTE.gutter
+  const gutterColour = wornColor(HOME_PALETTE.gutter, HOME_PALETTE.gutterWorn, gutter.wear)
 
   return (
     <group>
