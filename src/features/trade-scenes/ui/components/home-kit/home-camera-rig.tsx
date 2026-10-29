@@ -8,7 +8,6 @@ import { useThree } from '@react-three/fiber'
 import { HOME_ANCHORS } from '@/features/trade-scenes/constants/home-anchors'
 import { HOME_ORBIT, HOUSE } from '@/features/trade-scenes/constants/home-geometry'
 import { useSceneVisibleArea } from '@/features/trade-scenes/contexts/scene-visible-area-context'
-import { usePanelCollapsed } from '@/features/trade-scenes/hooks/use-panel-collapsed'
 import { framingTowardPart } from '@/features/trade-scenes/lib/framing-toward-part'
 import { homeFloorY } from '@/features/trade-scenes/lib/home-floor-y'
 import { homeFramingFor } from '@/features/trade-scenes/lib/home-framing-for'
@@ -45,9 +44,7 @@ export function HomeCameraRig({ zoomFraming, partFocus }: HomeCameraRigProps) {
   const foundationType = useSceneInputs((state: TradeSceneInputs) => state.property.foundationType)
   // Only where the open front shows the crawl: a slab home or a closed house has none to look into.
   const looksUnderFloor = useSceneInputs((state: TradeSceneInputs) => state.cameraFocus === 'under-floor' && state.homeView === 'partly-open')
-  // The row stays open under a folded card, but its crawl is no longer what the rep is looking at.
-  const [cardFolded] = usePanelCollapsed()
-  const crawlFraming = looksUnderFloor && !cardFolded && foundationType === 'raised'
+  const crawlFraming = looksUnderFloor && foundationType === 'raised'
     ? liftedFraming(HOME_ANCHORS.pitched['under-floor'].framing, homeFloorY(foundationType) - HOUSE.floorY)
     : null
   return <CameraRig framing={framing ?? crawlFraming ?? homeFramingFor(aspect)} orbit={HOME_ORBIT} visibleArea={visibleArea} />

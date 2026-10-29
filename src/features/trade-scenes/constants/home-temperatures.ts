@@ -45,4 +45,4 @@ export const CRAWL_AIR = {
 
 // Working number, sourced before release: how far toward the room a floor with no insulation reads from the crawl air, as the
 // house's heat leaks down through it.
-export const BARE_FLOOR_LEAK_SHARE = 0.4
+export const BARE_FLOOR_LEAK_SHARE = 0.85

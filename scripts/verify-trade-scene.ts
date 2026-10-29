@@ -759,7 +759,7 @@ for (const climate of ['inland', 'coastal'] as const) {
   }
   assert.ok(homePaintTemperatures({ readings: STARTING_HOME_HEAT[climate].winter.readings, equipmentLoad: 0, weather: 'winter', climate })['crawl-floor'] > winter.crawl, `${climate}: in winter a bare floor reads warmer than the crawl`)
 }
-// Already true today; it guards a retune, it is not this task's red step.
+// The orbit's polar clamp keeps the camera above ground only while the target is above it.
 assert.ok(HOME_ANCHORS.pitched['under-floor'].framing.target[1] > 0, 'the crawl framing never looks from below ground')
 
 // Arrows on a lane: how many and how fast come from the flow alone; where each sits comes from the clock.

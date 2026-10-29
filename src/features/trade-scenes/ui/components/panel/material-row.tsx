@@ -68,20 +68,20 @@ export function MaterialRow({ id, material, open, onOpenChange }: MaterialRowPro
           onClick={() => onOpenChange(!open)}
           className="grid min-w-0 cursor-pointer gap-0.5 rounded-md py-2.5 pr-1 text-left outline-none hover:bg-row-hover focus-visible:ring-[3px] focus-visible:ring-ring/50 pressed:bg-row-press"
         >
-          <span className="flex items-start gap-1.5 text-sm leading-tight font-bold">
-            <span>{name}</span>
+          <span className="text-sm leading-tight font-bold whitespace-nowrap">{name}</span>
+          <span className="truncate text-xs text-muted-foreground">{kind}</span>
+          <span className="flex items-center justify-between gap-1.5">
+            <span className={cn('text-xs', standingClass)}>{standing}</span>
             <motion.span
               aria-hidden
               initial={false}
               animate={{ rotate: open ? 180 : 0 }}
               transition={open && !reduceMotion ? TRAY_REVEAL_TRANSITION : { duration: 0 }}
-              className="flex h-[1.1875rem] shrink-0 items-center text-muted-foreground"
+              className="flex shrink-0 items-center text-muted-foreground"
             >
               <ChevronDownIcon className="size-4" />
             </motion.span>
           </span>
-          <span className="truncate text-xs text-muted-foreground">{kind}</span>
-          <span className={cn('text-xs', standingClass)}>{standing}</span>
         </button>
         <WearDots material={material} label={name} />
       </div>
