@@ -11,7 +11,7 @@ import type { ExistingConditions, HeatWeather, HomeMaterialFacts, PropertyProfil
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { BoxGeometry, Group, Mesh, MeshStandardMaterial, Vector3 } from 'three'
+import { BoxGeometry, Color, Group, Mesh, MeshStandardMaterial, Vector3 } from 'three'
 
 import { createRemodelRoiDefaults, createTradePicks } from '@/features/calculators/remodel-roi-calculator/constants/form-defaults'
 import { projectRemodelRoi } from '@/features/calculators/remodel-roi-calculator/lib/project-remodel-roi'
@@ -1346,7 +1346,11 @@ assert.ok(liftedCount(WEAR_AMOUNT.failing) > liftedCount(WEAR_AMOUNT.worn) && li
 
 assert.equal(wornColor('#000000', '#808080', 0), '#000000', 'no wear is the fresh colour')
 assert.equal(wornColor('#000000', '#808080', WEAR_AMOUNT.worn), '#808080', 'Worn is the worn colour')
-assert.notEqual(wornColor('#808080', '#c0c0c0', WEAR_AMOUNT.failing), '#c0c0c0', 'Failing goes past the worn colour')
+const lightnessOf = (hex: string) => new Color(hex).getHSL({ h: 0, s: 0, l: 0 }).l
+assert.ok(lightnessOf(wornColor('#808080', '#c0c0c0', WEAR_AMOUNT.failing)) > lightnessOf('#c0c0c0'), 'Failing goes further from fresh than Worn')
+assert.ok(lightnessOf(wornColor('#f3ece0', '#a39a8c', WEAR_AMOUNT.failing)) < lightnessOf('#a39a8c'), 'a darkening look keeps darkening at Failing')
+const hueOf = (hex: string) => new Color(hex).getHSL({ h: 0, s: 0, l: 0 }).h
+near(hueOf(wornColor('#f3ece0', '#a39a8c', WEAR_AMOUNT.failing)), hueOf('#a39a8c'), 0.01, 'Failing keeps the worn tone\'s hue')
 assert.equal(wornColor('#f0f0f0', '#ffffff', WEAR_AMOUNT.failing), '#ffffff', 'a channel past white stays white')
 
 console.log('verify-trade-scene: ok')
