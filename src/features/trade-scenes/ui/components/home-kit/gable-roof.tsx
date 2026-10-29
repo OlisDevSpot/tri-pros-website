@@ -24,6 +24,7 @@ interface GableRoofProps {
   radiantBarrier: PartState
   ridgeVent: PartState
   gutter: PartState
+  shingleTone: string | null
 }
 
 const { halfLength: L, halfDepth: D, wallThickness: T, pitch } = HOUSE
@@ -49,10 +50,10 @@ function gableGeometry(): ExtrudeGeometry {
   return geometry
 }
 
-export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeVent, gutter }: GableRoofProps) {
+export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeVent, gutter, shingleTone }: GableRoofProps) {
   const gable = useOwnedGeometry(gableGeometry, [])
   const coveringColours = COVERING_COLORS[covering.material ?? 'shingle'] ?? COVERING_COLORS.shingle
-  const coveringColour = wornColor(coveringColours.new, coveringColours.worn, covering.wear)
+  const coveringColour = wornColor(shingleTone ?? coveringColours.new, coveringColours.worn, covering.wear)
   const vented = ridgeVent.material !== null
 
   const ridge = useMemo(() => [{
@@ -86,8 +87,8 @@ export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeV
         </mesh>
       </group>
 
-      <RoofSlope face="back" zFrom={-ROOF_HALF_LENGTH} zTo={ROOF_HALF_LENGTH} trimmedEnds={['from', 'to']} covering={covering} deck={deck} underlayment={underlayment} radiantBarrier={radiantBarrier} />
-      <RoofSlope face="front" zFrom={HOUSE.cutX} zTo={ROOF_HALF_LENGTH} layout={NEAR_SLOPE_LAYOUT} trimmedEnds={['to']} covering={covering} deck={deck} underlayment={underlayment} radiantBarrier={radiantBarrier} />
+      <RoofSlope face="back" zFrom={-ROOF_HALF_LENGTH} zTo={ROOF_HALF_LENGTH} trimmedEnds={['from', 'to']} covering={covering} deck={deck} underlayment={underlayment} radiantBarrier={radiantBarrier} shingleTone={shingleTone} />
+      <RoofSlope face="front" zFrom={HOUSE.cutX} zTo={ROOF_HALF_LENGTH} layout={NEAR_SLOPE_LAYOUT} trimmedEnds={['to']} covering={covering} deck={deck} underlayment={underlayment} radiantBarrier={radiantBarrier} shingleTone={shingleTone} />
 
       <group userData={thermalTag(null, vented ? 'ridge-vent' : 'covering')}>
         <MergedBoxes boxes={ridge} color={vented ? HOME_PALETTE.ridgeVent : coveringColour} radius={0.025} roughness={0.85} />
@@ -100,7 +101,7 @@ export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeV
 
       {/* The props say z, but along the ridge the near slope runs in x. */}
       <group userData={HOME_FADE_TAGS.complete}>
-        <RoofSlope face="front" zFrom={-ROOF_HALF_LENGTH} zTo={HOUSE.cutX} layout={NEAR_SLOPE_LAYOUT} trimmedEnds={['from']} covering={covering} deck={deck} underlayment={underlayment} radiantBarrier={radiantBarrier} />
+        <RoofSlope face="front" zFrom={-ROOF_HALF_LENGTH} zTo={HOUSE.cutX} layout={NEAR_SLOPE_LAYOUT} trimmedEnds={['from']} covering={covering} deck={deck} underlayment={underlayment} radiantBarrier={radiantBarrier} shingleTone={shingleTone} />
         {completeGutter.length > 0 && (
           <group userData={thermalTag(null, 'gutter')}>
             <MergedBoxes boxes={completeGutter} color={gutterColour} radius={0.03} roughness={0.55} castShadow />

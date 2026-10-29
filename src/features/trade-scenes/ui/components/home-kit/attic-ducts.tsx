@@ -22,7 +22,12 @@ interface AtticDuctsProps {
   heatLoad: number
   material: string | null
   wear: number
+  /** Whether a furnace-and-coil sits in the attic; a package unit has none, its air comes down from the roof. */
+  airHandler: boolean
 }
+
+// A package unit's air comes down a chase from the roof into a bare trunk the runs leave from.
+const TRUNK = { size: [0.4, 0.22, 0.4], position: [EQUIPMENT.plenum.position[0], EQUIPMENT.plenum.position[1] - 0.12, EQUIPMENT.plenum.position[2]] } as const
 
 // Under a flat roof the air handler sits in a closet below, out of sight.
 const LOW_SLOPE_RADIUS = LOW_SLOPE.joistSpace * LOW_SLOPE_DUCTS.radiusShare
@@ -36,7 +41,7 @@ function ductRuns(drop: number, radius: number, sag: number): TubeGeometry[] {
 }
 
 // On a winter night the furnace's warm air shows as a glow at the plenum and at each register, as strong as the load.
-export function AtticDucts({ lowSlope, heatLoad, material, wear }: AtticDuctsProps) {
+export function AtticDucts({ lowSlope, heatLoad, material, wear, airHandler }: AtticDuctsProps) {
   const bootGlow = useHeatGlow(heatLoad)
   const plenumGlow = useHeatGlow(heatLoad)
   const drop = lowSlope ? LOW_SLOPE_DUCTS.drop : 0
@@ -56,17 +61,17 @@ export function AtticDucts({ lowSlope, heatLoad, material, wear }: AtticDuctsPro
     const [x, , z] = run[run.length - 1]
     return { size: [0.34, 0.12, 0.34], position: [x, WALL_TOP_Y + 0.06 + (lowSlope ? 0 : 0.2), z] }
   }), [lowSlope])
-  const plenum = useMemo((): BoxSpec[] => (lowSlope ? [] : [{ size: EQUIPMENT.plenum.size, position: EQUIPMENT.plenum.position }]), [lowSlope])
+  const plenum = useMemo((): BoxSpec[] => (lowSlope ? [] : [airHandler ? { size: EQUIPMENT.plenum.size, position: EQUIPMENT.plenum.position } : { size: TRUNK.size, position: TRUNK.position }]), [lowSlope, airHandler])
 
   return (
     <group>
       <mesh geometry={geometry}>
         {renewed
-          ? <meshStandardMaterial color={WEAR_LOOKS.newDucts.silver} roughness={WEAR_LOOKS.newDucts.roughness} metalness={WEAR_LOOKS.newDucts.metalness} />
+          ? <meshStandardMaterial color={HOME_PALETTE.ductSilver} roughness={WEAR_LOOKS.newDucts.roughness} metalness={WEAR_LOOKS.newDucts.metalness} />
           : <meshStandardMaterial color={wornColor(HOME_PALETTE.duct, WEAR_LOOKS.ducts.dull, wear)} roughness={wornValue(0.6, WEAR_LOOKS.ducts.roughness, wear)} metalness={0.2} />}
       </mesh>
       <MergedBoxes boxes={boots} color={HOME_PALETTE.ductBoot} radius={0.02} emissive={EQUIPMENT_STRAIN.heat.color} materialRef={bootGlow} />
-      {plenum.length > 0 && <MergedBoxes boxes={plenum} color={HOME_PALETTE.unit} radius={0.04} roughness={0.7} emissive={EQUIPMENT_STRAIN.heat.color} materialRef={plenumGlow} />}
+      {plenum.length > 0 && <MergedBoxes boxes={plenum} color={airHandler ? HOME_PALETTE.unit : HOME_PALETTE.ductBoot} radius={0.04} roughness={0.7} emissive={EQUIPMENT_STRAIN.heat.color} materialRef={plenumGlow} />}
     </group>
   )
 }

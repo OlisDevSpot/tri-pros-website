@@ -13,6 +13,7 @@ import { indoorSide } from '@/features/trade-scenes/lib/indoor-side'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { AtticDucts } from '@/features/trade-scenes/ui/components/home-kit/attic-ducts'
 import { ElectricMeter } from '@/features/trade-scenes/ui/components/home-kit/electric-meter'
+import { PackageUnit } from '@/features/trade-scenes/ui/components/home-kit/package-unit'
 import { Thermostat } from '@/features/trade-scenes/ui/components/home-kit/thermostat'
 import { WallUnit } from '@/features/trade-scenes/ui/components/home-kit/wall-unit'
 import { WindowUnit } from '@/features/trade-scenes/ui/components/home-kit/window-unit'
@@ -33,9 +34,11 @@ interface HomeEquipmentProps {
   // Holds the attic's ducts, which the home hides whenever nothing can see into the attic.
   ducts: Ref<Group>
   ductRuns: PartState
+  packageUnit: PartState
+  acScale: number
 }
 
-export function HomeEquipment({ hvacType, hvacComponents, lowSlope, weather, load, meterSpeed, setpoint, burst, ducts, ductRuns }: HomeEquipmentProps) {
+export function HomeEquipment({ hvacType, hvacComponents, lowSlope, weather, load, meterSpeed, setpoint, burst, ducts, ductRuns, packageUnit, acScale }: HomeEquipmentProps) {
   // Unknown draws as central, the common SoCal system.
   const type = hvacType ?? 'central'
   const side = indoorSide(weather, hvacType, hvacComponents)
@@ -47,10 +50,13 @@ export function HomeEquipment({ hvacType, hvacComponents, lowSlope, weather, loa
   return (
     <group userData={thermalTag(side ?? 'interior')}>
       {/* The ducts lie in the attic air until the system pushes warm or cold air through them. */}
-      {type === 'central' && (
+      {(type === 'central' || type === 'package-unit') && (
         <group ref={ducts} userData={thermalTag(side ?? 'attic')}>
-          <AtticDucts lowSlope={lowSlope} heatLoad={heatLoad} material={ductRuns.material} wear={ductRuns.wear} />
+          <AtticDucts lowSlope={lowSlope} heatLoad={heatLoad} material={ductRuns.material} wear={ductRuns.wear} airHandler={type === 'central'} />
         </group>
+      )}
+      {type === 'package-unit' && (
+        <PackageUnit lowSlope={lowSlope} scale={acScale} load={side === 'cooling' ? load : 0} burst={burst} wear={packageUnit.wear} />
       )}
       {type === 'wall-mounted' && <WallUnit load={load} heatLoad={heatLoad} burst={burst} />}
       {type === 'portable' && <WindowUnit load={load} heatLoad={heatLoad} burst={burst} />}

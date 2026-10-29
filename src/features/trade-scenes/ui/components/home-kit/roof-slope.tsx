@@ -28,6 +28,7 @@ interface RoofSlopeProps {
   deck: PartState
   underlayment: PartState
   radiantBarrier: PartState
+  shingleTone: string | null
   /** Trim the ends that are real roof edges; a cut edge stays raw so its parts read in section. */
   trimmedEnds: readonly ('from' | 'to')[]
 }
@@ -54,7 +55,7 @@ function extrudedRafter(): ExtrudeGeometry {
 
 // One side of the gable in the slope's own frame: x runs eave to ridge, y is the roof normal, z runs along the ridge.
 // The front slope's z points along +x in the world and the back slope's along −x, so both share one drawing.
-export function RoofSlope({ face, zFrom, zTo, layout, covering, deck, underlayment, radiantBarrier, trimmedEnds }: RoofSlopeProps) {
+export function RoofSlope({ face, zFrom, zTo, layout, covering, deck, underlayment, radiantBarrier, shingleTone, trimmedEnds }: RoofSlopeProps) {
   const run = zTo - zFrom
   const layoutFrom = layout?.[0] ?? zFrom
   const layoutTo = layout?.[1] ?? zTo
@@ -116,7 +117,7 @@ export function RoofSlope({ face, zFrom, zTo, layout, covering, deck, underlayme
         )}
 
         <group userData={thermalTag(null, 'covering')}>
-          <RoofCovering material={covering.material} wear={covering.wear} zFrom={zFrom} zTo={zTo} layout={coveringLayout} seed={face === 'front' ? 7 : 19} />
+          <RoofCovering material={covering.material} wear={covering.wear} zFrom={zFrom} zTo={zTo} layout={coveringLayout} seed={face === 'front' ? 7 : 19} newTone={shingleTone} />
         </group>
 
         {/* Plumb in the world, so it is turned back against the pitch. */}

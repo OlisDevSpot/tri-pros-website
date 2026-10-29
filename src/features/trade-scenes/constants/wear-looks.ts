@@ -29,8 +29,7 @@ export const WEAR_LOOKS = {
     roughness: 0.95,
   },
   newDucts: {
-    silver: '#e3e7ea',
-    r8Girth: 1.18,
+    r8Girth: 1.25,
     roughness: 0.28,
     metalness: 0.7,
   },

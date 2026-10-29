@@ -23,6 +23,7 @@ interface HouseShellProps {
   frameWear: number
   glassWear: number
   paintWear: number
+  coolPaint: boolean
   windowGlow: number
 }
 
@@ -77,7 +78,7 @@ const DOOR_LEAF = [
   wallBox(FRONT_WALL, [DOOR_LEFT + DOOR.jamb, DOOR_RIGHT - DOOR.jamb], [HOUSE.floorY, DOOR_HEAD - DOOR.jamb], HOUSE.wallThickness / 2 - DOOR.inset - DOOR.leaf / 2, DOOR.leaf),
 ]
 
-export function HouseShell({ windowsType, frameWear, glassWear, paintWear, windowGlow }: HouseShellProps) {
+export function HouseShell({ windowsType, frameWear, glassWear, paintWear, coolPaint, windowGlow }: HouseShellProps) {
   // Unknown glazing draws as single: the common case in the homes we visit, and the one the work changes.
   const frame = WINDOW_FRAMES[windowsType ?? 'single']
   const { frames, glass, front } = useMemo(() => {
@@ -88,7 +89,7 @@ export function HouseShell({ windowsType, frameWear, glassWear, paintWear, windo
     return { ...windowsIn(WALLS), front: windowsIn([FRONT_WALL]) }
   }, [frame])
 
-  const stucco = wornColor(HOME_PALETTE.stucco, WEAR_LOOKS.paint.chalk, paintWear)
+  const stucco = wornColor(coolPaint ? HOME_PALETTE.paintCool : HOME_PALETTE.stucco, WEAR_LOOKS.paint.chalk, paintWear)
   const trim = wornColor(HOME_PALETTE.trim, WEAR_LOOKS.window.frame, frameWear)
   const glassColor = wornColor(HOME_PALETTE.glass, WEAR_LOOKS.window.glass, glassWear)
   const glassRoughness = wornValue(0.08, WEAR_LOOKS.window.glassRoughness, glassWear)

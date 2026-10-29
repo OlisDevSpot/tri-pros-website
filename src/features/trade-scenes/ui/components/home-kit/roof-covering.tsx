@@ -25,6 +25,8 @@ interface RoofCoveringProps {
   // Wider than `zFrom..zTo` when another part of the slope lays the same courses on past either end, so no joint shows.
   layout: readonly [number, number]
   seed: number
+  // Replaces the covering's new tone, for a shingle the build installs in a picked colour.
+  newTone: string | null
 }
 
 type Course = 'shingle' | 'shake' | 'pan' | 'cap'
@@ -37,7 +39,7 @@ function halfPipe(upper: boolean): CylinderGeometry {
 }
 
 // The covering laid course by course in the slope's own frame, each kind of piece in one instanced draw.
-export function RoofCovering({ material, wear, zFrom, zTo, layout, seed }: RoofCoveringProps) {
+export function RoofCovering({ material, wear, zFrom, zTo, layout, seed, newTone }: RoofCoveringProps) {
   const geometries: Record<Course, BoxGeometry | CylinderGeometry> = {
     shingle: useOwnedGeometry(() => new BoxGeometry(SHINGLE.length, SHINGLE.thickness, 1), []),
     shake: useOwnedGeometry(() => new BoxGeometry(SHAKE.length, SHAKE.thickness, 1), []),
@@ -59,7 +61,7 @@ export function RoofCovering({ material, wear, zFrom, zTo, layout, seed }: RoofC
   }, [material, wear, zFrom, zTo, layout, seed])
 
   const colours = COVERING_COLORS[material ?? 'shingle'] ?? COVERING_COLORS.shingle
-  const color = wornColor(colours.new, colours.worn, wear)
+  const color = wornColor(newTone ?? colours.new, colours.worn, wear)
   const tile = material === 'tile'
 
   return (

@@ -25,6 +25,8 @@ interface CondenserUnitProps {
   load: number
   burst: SceneBurst
   wear: number
+  /** The AC size's multiplier on the unit, about its base centre; 1 is the unit as modelled. */
+  scale: number
 }
 
 const [x, , z] = EQUIPMENT.condenser.position
@@ -52,7 +54,7 @@ function dustyPlacement(wear: number): FurniturePlacement {
   }
 }
 
-export function CondenserUnit({ load, burst, wear }: CondenserUnitProps) {
+export function CondenserUnit({ load, burst, wear, scale }: CondenserUnitProps) {
   const shake = useStrainShake(load, burst)
   const placement = useMemo(() => dustyPlacement(wear), [wear])
   return (
@@ -63,9 +65,13 @@ export function CondenserUnit({ load, burst, wear }: CondenserUnitProps) {
       </group>
       {/* It reads above the outside air by its cooling load: idle on a winter night or in the rain, at the air itself. */}
       <group ref={shake} userData={thermalTag('condenser')}>
-        <FurniturePiece placement={placement} />
-        <group position={[px, py, pz]} rotation={[0, rotationY, 0]}>
-          <CondenserFan load={load} burst={burst} />
+        <group position={[px, py, pz]} scale={scale}>
+          <group position={[-px, -py, -pz]}>
+            <FurniturePiece placement={placement} />
+            <group position={[px, py, pz]} rotation={[0, rotationY, 0]}>
+              <CondenserFan load={load} burst={burst} />
+            </group>
+          </group>
         </group>
       </group>
       {/* Additive haze dimmed by its own colour: painted solid it would hang over the unit as a hot square. */}

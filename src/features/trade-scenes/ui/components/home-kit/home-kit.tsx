@@ -10,6 +10,7 @@ import { useThree } from '@react-three/fiber'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 
 import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-look'
+import { AC_SCALE } from '@/features/trade-scenes/constants/home-equipment-sizes'
 import { HOME_FADES_SHOWN, HOME_GHOST_TAG } from '@/features/trade-scenes/constants/home-fades'
 import { HOME_FLOOR_Y, HOME_GHOST_OPACITY, HOME_OPENING_RISE } from '@/features/trade-scenes/constants/home-geometry'
 import { LEAK } from '@/features/trade-scenes/constants/home-life'
@@ -92,7 +93,7 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, open, thermal, onA
   const completeArrowFade: RefObject<number> = useRef(open ? 0 : 1)
   const burst = useSceneBurst(burstKey)
   const invalidate = useThree(state => state.invalidate)
-  const { weather, climate, property } = inputs
+  const { weather, climate, property, homeMaterials } = inputs
   const floorY = homeFloorY(property.foundationType)
 
   const fadeHome = useCallback(() => {
@@ -186,6 +187,8 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, open, thermal, onA
   const windowParts = targets.assemblies.windows?.parts ?? NO_PARTS
   const wallParts = targets.assemblies['exterior-wall']?.parts ?? NO_PARTS
   const hvacParts = targets.assemblies['hvac-attic']?.parts ?? NO_PARTS
+  const glazing = partState(windowParts, 'glazing').material
+  const acScale = homeMaterials.acTons === null ? 1 : AC_SCALE[homeMaterials.acTons]
   const openHeatLanes = useMemo(() => heat !== null && season !== null ? homeHeatLanes(roofForm, heat, season, 'partly-open', covering) : [], [roofForm, heat, season, covering])
   const completeHeatLanes = useMemo(() => heat !== null && season !== null ? homeHeatLanes(roofForm, heat, season, 'complete', covering) : [], [roofForm, heat, season, covering])
   const side = indoorSide(weather, property.hvacType, property.hvacComponents)
@@ -202,7 +205,7 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, open, thermal, onA
       <group ref={groundLevel} userData={HOME_GHOST_TAG}>
         {hasOutdoorUnit(property.hvacType, property.hvacComponents) && (
           <group userData={thermalTag(side ?? 'interior')}>
-            <CondenserUnit load={coolingLoad} burst={burst} wear={partState(hvacParts, 'condenser').wear} />
+            <CondenserUnit load={coolingLoad} burst={burst} wear={partState(hvacParts, 'condenser').wear} scale={acScale} />
           </group>
         )}
       </group>
@@ -219,16 +222,17 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, open, thermal, onA
         <group ref={house} userData={HOUSE_TAG}>
           <Foundation ground={ground} />
           <HouseShell
-            windowsType={property.windowsType}
+            windowsType={glazing === 'double-pane' ? 'double' : 'single'}
             frameWear={partState(windowParts, 'frame').wear}
             glassWear={partState(windowParts, 'glazing').wear}
             paintWear={partState(wallParts, 'paint').wear}
+            coolPaint={partState(wallParts, 'paint').material === 'cool'}
             windowGlow={sky.windowGlow}
           />
           <group ref={rooms}>
             <Rooms roomLight={sky.roomLight} />
           </group>
-          <HouseRoof form={form} parts={parts} tappable={!ghosted} onTap={() => onAnchorTap('roof')} attic={attic} />
+          <HouseRoof form={form} parts={parts} tappable={!ghosted} onTap={() => onAnchorTap('roof')} attic={attic} shingleColor={homeMaterials.shingleColor} />
           <HomeEquipment
             hvacType={property.hvacType}
             hvacComponents={property.hvacComponents}
@@ -240,6 +244,8 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, open, thermal, onA
             burst={burst}
             ducts={ducts}
             ductRuns={partState(hvacParts, 'duct-runs')}
+            packageUnit={partState(hvacParts, 'package-unit')}
+            acScale={acScale}
           />
           <group ref={roomLife}>
             <Residents residents={targets.residents} act={act} burst={burst} thermal={thermal} />
