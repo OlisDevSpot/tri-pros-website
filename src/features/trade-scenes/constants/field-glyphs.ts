@@ -27,6 +27,19 @@ export const FIELD_GLYPHS = {
       'M11.4 12h12M17.4 6v12M22.2 14.4l-2.4-2.4 2.4-2.4M12.6 9.6l2.4 2.4-2.4 2.4M19.8 7.2l-2.4 2.4-2.4-2.4M15 16.8l2.4-2.4 2.4 2.4',
     ],
   },
+  // Upgrade parts, drawn like the heating glyphs; the heating and cooling rows borrow `hvac.central`.
+  part: {
+    'covering': ['m2 12 10-8 10 8', 'm5.5 15 6.5-5 6.5 5', 'M9 18h6'],
+    'deck': ['M3 9 12 4l9 5', 'M5 12h14M5 15.5h14M5 19h14'],
+    'gutter': ['M3 5h18v3a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z', 'M17 11v7', 'M14.5 20.5h5'],
+    'radiant-barrier': ['M2 16h20', 'm5 4 4 12 4-12', 'M16 5.5 18 3l2 2.5', 'M18 3v8'],
+    'attic-insulation': ['M3 20h18', 'M3 15.5c1.5-2.5 3 2.5 4.5 0s3 2.5 4.5 0 3 2.5 4.5 0 3 2.5 4.5 0', 'M3 10c1.5-2.5 3 2.5 4.5 0s3 2.5 4.5 0 3 2.5 4.5 0 3 2.5 4.5 0'],
+    'air-sealing': ['M3 8h9.5a2.5 2.5 0 1 0-2.5-2.5', 'M3 12h14.5a2.5 2.5 0 1 1-2.5 2.5', 'M3 16h6'],
+    'glazing': ['M5.5 3h13A1.5 1.5 0 0 1 20 4.5v15a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19.5v-15A1.5 1.5 0 0 1 5.5 3z', 'M12 3v18M4 12h16'],
+    'paint': ['M4 2h12a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z', 'M18 5h2a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-8a2 2 0 0 0-2 2v2', 'M9 16h2a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z'],
+    'duct-runs': ['M3 6h9a5 5 0 0 1 5 5v10', 'M3 11h6a3 3 0 0 1 3 3v7'],
+    'floor-insulation': ['M2 5h20M2 11h20', 'M5 5v6M10 5v6M14 5v6M19 5v6', 'M3 18c3-2 6 2 9 0s6 2 9 0'],
+  },
   // Filled figures, each drawn at the origin of its own 14-unit slot on a 26-unit height; a household lines them up.
   figure: {
     adult: 'M4 6a4 4 0 1 0 8 0a4 4 0 1 0-8 0M7 12h2a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4v-5a4 4 0 0 1 4-4z',
@@ -35,6 +48,7 @@ export const FIELD_GLYPHS = {
 } as const satisfies {
   roof: Record<RoofType, readonly string[]>
   hvac: Record<HVACType | HVACComponent, readonly string[]>
+  part: Record<string, readonly string[]>
   figure: Record<'adult' | 'child', string>
 }
 

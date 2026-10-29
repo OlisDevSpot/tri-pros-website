@@ -7,7 +7,7 @@ import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/con
 import type { AcTons, CrawlInsulation, DuctMaterial, ExteriorPaint, FoundationType, GutterOption, HVACComponent, HVACType, InsulationLevel, RoofType, Wear, WindowsType } from '@/shared/modules/construction/core/constants/enums'
 import type { HomeMaterialId } from '@/shared/modules/construction/core/constants/home-material-ids'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
-import type { Basis, HeatWeather, OfferKind, PartCondition, Weather } from '@/shared/modules/construction/core/types'
+import type { Basis, HeatWeather, OfferKind, PartCondition, ShingleColor, Weather } from '@/shared/modules/construction/core/types'
 
 import { BILL_CATEGORY_LABELS } from '@/shared/modules/construction/core/constants/bill-categories'
 
@@ -71,7 +71,7 @@ export const PANEL_COPY = {
   collapse: 'Hide panel',
   expand: 'Show panel',
   closeUp: 'Close-up',
-  coolRoofHint: 'Preview a shingle or flat roof to add a cool roof.',
+  efficiencyUpgradeHints: { 'cool-roof': 'Preview a shingle or flat roof to add a cool roof.' },
   // The home still shows a weather the zoomed kit cannot draw, so the panel says why the close-up has no flow.
   kitWeatherMissing: (weather: string) => `The close-up has no ${weather.toLowerCase()} view yet. The home still shows it.`,
 } as const
@@ -213,7 +213,7 @@ export const PART_LABELS: Record<string, string> = {
 export const SCOPES_AND_ADDONS_COPY = {
   noChange: 'No change',
   verbs: { overlay: 'Overlay', torchDown: 'Torch down', tearOff: 'Tear-off', tileReset: 'Tile reset', redeck: 'Redeck', add: 'Add', topOff: 'Top off', replace: 'Replace', seal: 'Seal', new: 'New', repaint: 'Repaint' },
-  coolRoof: '(cool roof)',
+  efficiencyUpgradeSuffix: { 'cool-roof': '(cool roof)', 'r8-ducts': '(R-8)' },
   alsoNew: (list: string) => `Also new: ${list}`,
   blocked: { 'roof-not-set': 'Set the roof material under Today › Home', 'nothing-on-roof': 'Nothing offered on a metal roof yet', 'needs-tear-off': 'Needs a tear-off: an overlay keeps the old roof on', 'needs-an-attic': 'Not possible under a flat roof: there is no attic to work from', 'already-new': 'Already new' },
   unitBlocked: { 'wall-mounted': 'Nothing offered for a wall unit yet', 'portable': 'Nothing offered for a portable unit yet' },
@@ -265,4 +265,13 @@ export const HOME_MATERIALS_COPY = {
   dotLabel: (material: string, wear: string, years: string) => `${material}: ${wear}, ${years}`,
   years: (from: string, to: string) => `${from}–${to} years`,
   yearsFrom: (from: string) => `${from}+ years`,
+} as const
+
+export const SHINGLE_LINE_LABELS = { 'cool': 'Duration COOL', 'cool-plus': 'Duration COOL Plus' } as const satisfies Record<ShingleColor['line'], string>
+
+export const SHINGLE_COPY = {
+  label: 'Shingle line',
+  notPicked: 'Colour not picked',
+  sriMeetsLa: (sri: string) => `Aged SRI ${sri}: meets Title 24 and the City of LA's 20`,
+  sriMeetsTitle24: (sri: string) => `Aged SRI ${sri}: meets Title 24`,
 } as const
