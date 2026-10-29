@@ -30,12 +30,14 @@ import { LEAK } from '@/features/trade-scenes/constants/home-life'
 import * as HOME_SCENE_COPY from '@/features/trade-scenes/constants/home-scene-copy'
 import { ANCHOR_PIN_LABELS, ASSEMBLY_HEADINGS, ASSEMBLY_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
+import { HOME_SYSTEMS } from '@/features/trade-scenes/constants/home-systems'
 import { CRAWL_AIR } from '@/features/trade-scenes/constants/home-temperatures'
 import { HOME_PAINT_KEYS } from '@/features/trade-scenes/constants/home-thermal-zones'
 import { KIT_FLOW } from '@/features/trade-scenes/constants/roof-attic-flows'
 import { KIT_PEEL } from '@/features/trade-scenes/constants/roof-attic-kit'
 import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-categories'
 import { HOME_VIEWS, SCENE_WEATHERS } from '@/features/trade-scenes/constants/scene-controls'
+import { SCOPE_VERBS } from '@/features/trade-scenes/constants/scope-verbs'
 import { WEAR_AMOUNT } from '@/features/trade-scenes/constants/wear-looks'
 import { arrowStations } from '@/features/trade-scenes/lib/arrow-stations'
 import { atticInsulationBoxes, atticInsulationTop } from '@/features/trade-scenes/lib/attic-insulation-boxes'
@@ -79,13 +81,17 @@ import { createThermalPaintSet, paintThermal, restoreThermalPaint } from '@/feat
 import { watchSubtree } from '@/features/trade-scenes/ui/lib/watch-subtree'
 import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
 import { yearBuiltRanges } from '@/shared/constants/enums/customers'
+import { ASSEMBLIES } from '@/shared/modules/construction/core/constants/assemblies'
 import { ROOF_ATTIC } from '@/shared/modules/construction/core/constants/assemblies/roof-attic'
 import { BILL_CUT_ADD_ON_IDS } from '@/shared/modules/construction/core/constants/bill-cut-add-ons'
 import { CLIMATE_PRESETS, CLIMATES } from '@/shared/modules/construction/core/constants/climate-presets'
 import { insulationLevels, roofTypes, wears } from '@/shared/modules/construction/core/constants/enums'
-import { HOME_MATERIAL_FACTS_UNSET } from '@/shared/modules/construction/core/constants/home-materials'
+import { HOME_MATERIAL_IDS } from '@/shared/modules/construction/core/constants/home-material-ids'
+import { HOME_MATERIAL_FACTS_UNSET, HOME_MATERIALS } from '@/shared/modules/construction/core/constants/home-materials'
+import { OWENS_CORNING_SHINGLES } from '@/shared/modules/construction/core/constants/owens-corning-shingles'
 import { ROOF_FORMS } from '@/shared/modules/construction/core/constants/roof-forms'
 import { SCOPE_IDS } from '@/shared/modules/construction/core/constants/scope-ids'
+import { SCOPE_INSTALLS } from '@/shared/modules/construction/core/constants/scope-installs'
 import { TRADE_BILL_CUTS } from '@/shared/modules/construction/core/constants/trade-bill-cuts'
 import { combineCuts } from '@/shared/modules/construction/core/lib/combine-cuts'
 import { cutFor } from '@/shared/modules/construction/core/lib/cut-for'
@@ -1375,5 +1381,48 @@ assert.ok(lightnessOf(wornColor('#f3ece0', '#a39a8c', WEAR_AMOUNT.failing)) < li
 const hueOf = (hex: string) => new Color(hex).getHSL({ h: 0, s: 0, l: 0 }).h
 near(hueOf(wornColor('#f3ece0', '#a39a8c', WEAR_AMOUNT.failing)), hueOf('#a39a8c'), 0.01, 'Failing keeps the worn tone\'s hue')
 assert.equal(wornColor('#f0f0f0', '#ffffff', WEAR_AMOUNT.failing), '#ffffff', 'a channel past white stays white')
+
+// Every home material, scope and upgrade row is registered: a label, real parts, an install and a verb.
+for (const id of HOME_MATERIAL_IDS) {
+  assert.ok(HOME_SCENE_COPY.HOME_MATERIAL_LABELS[id], `${id} has a label`)
+  for (const { assembly, part } of HOME_MATERIALS[id].parts) {
+    assert.ok(ASSEMBLIES[assembly].parts.some(candidate => candidate.id === part), `${id}: ${assembly} has ${part}`)
+  }
+}
+for (const scopeId of Object.values(SCOPE_IDS)) {
+  assert.ok(SCOPE_INSTALLS[scopeId], `${scopeId} installs something`)
+  assert.ok((SCOPE_VERBS as Record<string, unknown>)[scopeId], `${scopeId} has a verb`)
+}
+assert.ok(HOME_SYSTEMS.flatMap(system => system.rows).every(row => ASSEMBLIES[row.assembly].parts.some(part => part.id === row.part)), 'every system row is a real part')
+
+// The copy that lives in core is held to the same rule as the copy file; appliesTo and ids are predicates, not copy.
+const coreCopy: [string, string][] = []
+function takeCopy(path: string, copy: { label: string, detail: string } | undefined) {
+  if (copy) {
+    coreCopy.push([`${path}.label`, copy.label], [`${path}.detail`, copy.detail])
+  }
+}
+for (const assembly of Object.values(ASSEMBLIES)) {
+  for (const part of assembly.parts) {
+    const partPath = `${assembly.id}.${part.id}`
+    takeCopy(`${partPath}.absentCopy`, part.absentCopy)
+    for (const [materialId, material] of Object.entries(part.materials)) {
+      const path = `${partPath}.${materialId}`
+      takeCopy(`${path}.copy`, material.copy)
+      takeCopy(`${path}.needsBase.copy`, material.needsBase?.copy)
+      for (const [condition, copy] of Object.entries(material.conditionCopy ?? {})) {
+        takeCopy(`${path}.conditionCopy.${condition}`, copy)
+      }
+    }
+  }
+}
+for (const shingle of OWENS_CORNING_SHINGLES) {
+  coreCopy.push([`OWENS_CORNING_SHINGLES.${shingle.id}`, shingle.name])
+}
+assert.ok(coreCopy.length > 50, 'the core copy walk reaches the parts and shingles')
+for (const [path, line] of coreCopy) {
+  assert.ok(!/\byour\b/i.test(line), `${path}: no "your" (${line})`)
+  assert.ok(!/solar/i.test(line), `${path}: never solar (${line})`)
+}
 
 console.log('verify-trade-scene: ok')
