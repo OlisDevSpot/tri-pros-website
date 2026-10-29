@@ -1,6 +1,8 @@
 import type { HouseholdType } from '@/shared/constants/enums/customers'
 import type { HVACComponent, HVACType, RoofType } from '@/shared/modules/construction/core/constants/enums'
 
+export type PartGlyphId = 'covering' | 'deck' | 'gutter' | 'radiant-barrier' | 'attic-insulation' | 'air-sealing' | 'glazing' | 'paint' | 'duct-runs' | 'floor-insulation'
+
 // Roof and heating glyphs are line drawings on a 24-unit square, all at one stroke so they read as a set beside the labels.
 export const FIELD_GLYPH_STROKE = 1.6
 
@@ -48,7 +50,7 @@ export const FIELD_GLYPHS = {
 } as const satisfies {
   roof: Record<RoofType, readonly string[]>
   hvac: Record<HVACType | HVACComponent, readonly string[]>
-  part: Record<string, readonly string[]>
+  part: Record<PartGlyphId, readonly string[]>
   figure: Record<'adult' | 'child', string>
 }
 

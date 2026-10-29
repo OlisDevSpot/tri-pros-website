@@ -1,14 +1,15 @@
 'use client'
 
 import type { HomeSystemRow, TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { UpgradePartId } from '@/features/trade-scenes/ui/components/fields/glyphs/part-glyph'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
 import type { ScopeId } from '@/shared/modules/construction/core/constants/scope-ids'
-import type { HomeFacts } from '@/shared/modules/construction/core/types'
 
+import type { HomeFacts } from '@/shared/modules/construction/core/types'
 import { CheckIcon, ChevronDownIcon, InfoIcon } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
-import { useId } from 'react'
 
+import { useId } from 'react'
 import { EFFICIENCY_UPGRADE_LABELS, PANEL_COPY, PART_COPY, PART_LABELS, ROOF_TYPE_LABELS, SCOPES_AND_ADDONS_COPY, WEAR_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { SCOPE_VERBS } from '@/features/trade-scenes/constants/scope-verbs'
 import { TRAY_REVEAL_TRANSITION } from '@/features/trade-scenes/constants/tray-reveal'
@@ -25,6 +26,7 @@ import { useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inpu
 import { ToggleGroup, ToggleGroupItem } from '@/shared/components/ui/toggle-group'
 import { toneClasses } from '@/shared/constants/status-tones'
 import { cn } from '@/shared/lib/utils'
+import { ASSEMBLIES } from '@/shared/modules/construction/core/constants/assemblies'
 import { SCOPE_INSTALLS } from '@/shared/modules/construction/core/constants/scope-installs'
 import { resolveHomeMaterials } from '@/shared/modules/construction/core/lib/resolve-home-materials'
 
@@ -63,11 +65,13 @@ export function ScopeOrAddonRow({ row, facts, picks, efficiencyUpgrades, scopeNa
   const alsoNew = picked === null ? [] : alsoNewLabels(offer.assemblyId, facts, picked)
   const installsCoolShingle = picked !== null && coolRoofOn && (SCOPE_INSTALLS[picked]?.installs ?? []).some(install => install.swapsWith?.['cool-roof'] === 'cool-shingle')
 
+  // The part's own label already says how it has aged ("Worn shingles"), which would repeat or contradict the wear beside it.
+  const plainLabel = (part.material === null ? undefined : ASSEMBLIES[offer.assemblyId].parts.find(candidate => candidate.id === offer.partId)?.materials[part.material]?.copy.label) ?? part.label
   const wearInForce = material === null ? null : resolveHomeMaterials(facts)[material]?.wear ?? null
   // The inference draws shingles for a metal or unset roof, so the covering reads the profile instead.
   const existingState = offer.partId === 'covering' && (roofType === null || roofType === 'metal')
     ? (roofType === 'metal' ? ROOF_TYPE_LABELS.metal : SCOPES_AND_ADDONS_COPY.notSet)
-    : `${part.label} · ${wearInForce === null ? PART_COPY.condition[part.condition] : WEAR_LABELS[wearInForce]}`
+    : wearInForce === null ? `${part.label} · ${PART_COPY.condition[part.condition]}` : `${plainLabel} · ${WEAR_LABELS[wearInForce]}`
 
   function pick(next: string) {
     // Tapping the pick again would leave the part with no option on; "No change" is how a part goes back.
@@ -84,7 +88,8 @@ export function ScopeOrAddonRow({ row, facts, picks, efficiencyUpgrades, scopeNa
 
   const tile = (
     <span aria-hidden className={cn('grid size-8 shrink-0 place-items-center rounded-lg transition-colors', picked === null ? 'bg-muted text-muted-foreground' : toneClasses('success').fill)}>
-      <PartGlyph part={offer.partId} />
+      {/* HOME_SYSTEMS names only parts the glyph table covers, and the table's type holds it to them. */}
+      <PartGlyph part={offer.partId as UpgradePartId} />
     </span>
   )
   const name = (
