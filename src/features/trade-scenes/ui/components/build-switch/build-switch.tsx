@@ -68,7 +68,7 @@ function measure(bar: HTMLElement): Measure {
 // `slack` either side, which the ends close over and the bar's clip trims, so the bar's box never resizes.
 function geometryOf(m: Measure, view: Build, selected: PanelTab | null) {
   const middle = Math.max(m.sets.existing.width, m.sets.proposed.width)
-  const width = 2 * m.pad + m.ends.existing + middle + m.ends.proposed
+  const width = barWidthOf(m)
   const rest = { existing: (middle - m.sets.existing.width) / 2, proposed: (middle - m.sets.proposed.width) / 2 }
   const slack = rest[view]
   const middleLeft = m.pad + m.ends.existing
@@ -80,13 +80,22 @@ function geometryOf(m: Measure, view: Build, selected: PanelTab | null) {
   return { middle, width, rest, slack, spotlight, lozenge }
 }
 
-export function BuildSwitch({ compact }: BuildSwitchProps) {
+function barWidthOf(m: Measure): number {
+  return 2 * m.pad + m.ends.existing + Math.max(m.sets.existing.width, m.sets.proposed.width) + m.ends.proposed
+}
+
+export function BuildSwitch({ compact: compactForShape }: BuildSwitchProps) {
   const view = useSceneInputs((state: TradeSceneInputs) => state.view)
   const zoomed = useSceneInputs((state: TradeSceneInputs) => state.zoom !== null)
   const { tab, pressTab, pressBuild } = usePanelTabs()
-  const { area, stage } = useSceneVisibleArea()
+  const { area, shape, stage } = useSceneVisibleArea()
   const barRef = useRef<HTMLDivElement>(null)
   const [measured, setMeasured] = useState<Measure | null>(null)
+  // A landscape stage can still be too slim beside the open card (an iPad with the app nav open), so the full bar's
+  // last measured width decides too; folding the card makes room for it again.
+  const [fullWidth, setFullWidth] = useState<number | null>(null)
+  const roomBesideCard = stage.width - area.left - 2 * SCENE_LAYOUT.card.gap
+  const compact = compactForShape || (fullWidth !== null && fullWidth > roomBesideCard)
   const selected = zoomed ? null : tab
 
   // Both sets are measured once laid out, and again when the fonts land, since a late font changes every width.
@@ -98,8 +107,13 @@ export function BuildSwitch({ compact }: BuildSwitchProps) {
     let live = true
     const take = () => {
       if (live) {
+        const next = measure(bar)
         // eslint-disable-next-line react-hooks-extra/no-direct-set-state-in-use-effect -- read off the laid-out buttons, before paint
-        setMeasured(measure(bar))
+        setMeasured(next)
+        if (!compact) {
+          // eslint-disable-next-line react-hooks-extra/no-direct-set-state-in-use-effect -- read off the laid-out buttons, before paint
+          setFullWidth(barWidthOf(next))
+        }
       }
     }
     take()
@@ -115,7 +129,8 @@ export function BuildSwitch({ compact }: BuildSwitchProps) {
   // can be slimmer than the bar.
   const { card, buildSwitch } = SCENE_LAYOUT
   const half = geometry ? geometry.width / 2 - geometry.slack : 0
-  const centred = (area.left - area.right) / 2
+  // Over a bottom card the dock starts below the bar, so only beside the scene does it narrow the bar's span.
+  const centred = (area.left - (shape === 'portrait' ? 0 : area.right)) / 2
   const clearOfCard = area.left + card.gap + half - stage.width / 2
   const x = Math.min(Math.max(centred, clearOfCard), stage.width / 2 - card.gap - half)
 

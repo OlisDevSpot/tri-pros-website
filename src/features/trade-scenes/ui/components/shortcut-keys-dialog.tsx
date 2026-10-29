@@ -21,7 +21,6 @@ export function ShortcutKeysDialog({ open, onOpenChange, onCloseAutoFocus }: Sho
       {/* Scoped dark like the stage it opens over, since the portal leaves the stage's scope. Its caps are read aloud, not
           hidden like a control's: this is the list everyone gets. */}
       <DialogContent
-        showCloseButton={false}
         aria-describedby={undefined}
         onCloseAutoFocus={onCloseAutoFocus}
         overlayClassName="bg-[oklch(var(--presentation-scrim)/0.55)]"

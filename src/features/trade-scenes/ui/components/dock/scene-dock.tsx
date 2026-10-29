@@ -9,7 +9,7 @@ import { SCENE_SHORTCUT_KEYS } from '@/features/trade-scenes/constants/scene-sho
 import { useSceneVisibleArea } from '@/features/trade-scenes/contexts/scene-visible-area-context'
 import { useOpenShortcutSheet } from '@/features/trade-scenes/contexts/shortcut-sheet-context'
 import { useKeysInUse } from '@/features/trade-scenes/hooks/use-keys-in-use'
-import { dockLayoutFor } from '@/features/trade-scenes/lib/dock-layout-for'
+import { dockHeightFor, dockLayoutFor } from '@/features/trade-scenes/lib/dock-layout-for'
 import { DockHomeView } from '@/features/trade-scenes/ui/components/dock/dock-home-view'
 import { DockThermal } from '@/features/trade-scenes/ui/components/dock/dock-thermal'
 import { DockWeather } from '@/features/trade-scenes/ui/components/dock/dock-weather'
@@ -27,8 +27,12 @@ export function SceneDock() {
   const finePointer = useMediaQuery('(pointer: fine)')
   const openSheet = useOpenShortcutSheet()
   const portrait = shape === 'portrait'
-  // A touch screen over a bottom card has no use for the sheet until a key is pressed.
-  const { fold, keysButton } = dockLayoutFor({ shape, stage, keysWanted: !portrait || finePointer || keysInUse })
+  // A touch screen has no use for the sheet until a key is pressed. Beside the scene the fold still counts the button,
+  // so a first key press never refolds the strip mid-presentation.
+  const keysWanted = finePointer || keysInUse
+  const layout = dockLayoutFor({ shape, stage, keysWanted: !portrait || keysWanted })
+  const { fold } = layout
+  const keysButton = layout.keysButton && keysWanted
   // Beside the scene the strip centres on the stage but never rises under the build switch, which a narrow stage can
   // push over it; over a bottom card its region already starts below the switch.
   const clear = portrait ? 0 : BUILD_SWITCH_CLEAR
@@ -39,8 +43,9 @@ export function SceneDock() {
     <div
       data-dock-strip
       data-fold={fold}
-      style={{ top: clear, bottom: clear, right: dock.gap, width: dock.width, padding: dock.padding, borderWidth: dock.border, gap: dock.spacing }}
-      className="absolute my-auto grid h-fit justify-items-center rounded-[14px] border bg-card shadow-lg"
+      // Safari grows an out-of-flow grid sized `h-fit` a step on every relayout, so the strip takes its known height.
+      style={{ top: clear, bottom: clear, height: dockHeightFor(fold, keysButton), right: dock.gap, width: dock.width, padding: dock.padding, borderWidth: dock.border, gap: dock.spacing }}
+      className="absolute my-auto grid content-start justify-items-center rounded-[14px] border bg-card shadow-lg"
     >
       <DockHomeView folded={fold === 'weatherAndView'} />
       <DockThermal />

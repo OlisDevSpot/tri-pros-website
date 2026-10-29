@@ -17,9 +17,11 @@ export function sceneVisibleAreaFor({ shape, collapsed, width, height }: SceneVi
     return NOTHING_COVERED
   }
   const { card, bottomCard, dock } = SCENE_LAYOUT
+  // The dock stands at the right edge in every shape, over a bottom card too.
+  const right = dock.width + dock.gap
   if (shape === 'portrait') {
-    return { left: 0, right: 0, bottom: collapsed ? 0 : Math.round(height * bottomCard.share) + bottomCard.gap }
+    return { left: 0, right, bottom: collapsed ? 0 : Math.round(height * bottomCard.share) + bottomCard.gap }
   }
   const cardWidth = shape === 'narrow' ? card.narrowWidth : card.width
-  return { left: collapsed ? 0 : card.gap + cardWidth, right: dock.width + dock.gap, bottom: 0 }
+  return { left: collapsed ? 0 : card.gap + cardWidth, right, bottom: 0 }
 }
