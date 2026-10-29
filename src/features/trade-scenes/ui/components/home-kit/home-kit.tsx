@@ -187,6 +187,7 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, open, thermal, onA
   const windowParts = targets.assemblies.windows?.parts ?? NO_PARTS
   const wallParts = targets.assemblies['exterior-wall']?.parts ?? NO_PARTS
   const hvacParts = targets.assemblies['hvac-attic']?.parts ?? NO_PARTS
+  const floorInsulation = partState(targets.assemblies['crawl-space']?.parts ?? NO_PARTS, 'floor-insulation')
   const glazing = partState(windowParts, 'glazing').material
   const acScale = homeMaterials.acTons === null ? 1 : AC_SCALE[homeMaterials.acTons]
   const openHeatLanes = useMemo(() => heat !== null && season !== null ? homeHeatLanes(roofForm, heat, season, 'partly-open', covering) : [], [roofForm, heat, season, covering])
@@ -220,7 +221,7 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, open, thermal, onA
       <group ref={lift}>
         {/* Outside air is the thermal camera's reading for any part of the house no group below names otherwise. */}
         <group ref={house} userData={HOUSE_TAG}>
-          <Foundation ground={ground} />
+          <Foundation ground={ground} floorInsulation={floorInsulation} />
           <HouseShell
             windowsType={glazing === 'double-pane' ? 'double' : 'single'}
             frameWear={partState(windowParts, 'frame').wear}
@@ -281,7 +282,7 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, open, thermal, onA
       </group>
       {thermal && (
         <HomeThermalPaint
-          temperatures={homePaintTemperatures({ readings: targets.heat?.readings ?? null, equipmentLoad: targets.equipmentLoad, weather, climate })}
+          temperatures={homePaintTemperatures({ readings: targets.heat?.readings ?? null, equipmentLoad: targets.equipmentLoad, weather, climate, crawlInsulated: floorInsulation.material !== null })}
           soakedPartIds={targets.leak.soakedPartIds}
           onRepaint={wakeGhost}
         />

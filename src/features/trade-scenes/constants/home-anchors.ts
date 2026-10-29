@@ -34,7 +34,9 @@ const SHARED_ANCHORS: Omit<Record<HomeAnchorId, HomeAnchor>, 'roof'> = {
   },
   'under-floor': {
     position: [0, HOUSE.floorY / 2, HOUSE.halfDepth - 0.4],
-    framing: { position: [-2.5, 1.3, 8.5], target: [0, HOUSE.floorY / 2, HOUSE.halfDepth - 0.4], fov: 38 },
+    // Below the raised floor's edge and right of the stair, so the open front shows the batts between the joists; the lift
+    // raises it with the floor, which keeps the target above the ground.
+    framing: { position: [-3.2, 0.3, 7.6], target: [0.8, 0.12, 3], fov: 38 },
   },
 }
 

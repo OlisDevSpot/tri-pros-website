@@ -2,17 +2,22 @@
 
 import type { Ref } from 'react'
 import type { Group } from 'three'
+import type { PartState } from '@/features/trade-scenes/lib/part-state'
 import type { BoxSpec } from '@/features/trade-scenes/types'
 
 import { FOUNDATION, FRONT_STEPS } from '@/features/trade-scenes/constants/home-details'
 import { HOME_FADE_TAGS } from '@/features/trade-scenes/constants/home-fades'
 import { CRAWL_VENTS_X, CRAWL_VENTS_Z, FLOOR_FRAMING, FRONT_DOOR, HOUSE, PIERS } from '@/features/trade-scenes/constants/home-geometry'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
+import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
+import { CrawlInsulation } from '@/features/trade-scenes/ui/components/home-kit/crawl-insulation'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
 
 interface FoundationProps {
   // Spans grade to the floor's underside; the kit sets its height and stretch to the foundation's floor.
   ground: Ref<Group>
+  // The raised foundation's floor insulation; a part with no material draws no batts.
+  floorInsulation: PartState
 }
 
 const UNDER_FLOOR = HOUSE.floorY - HOUSE.floorThickness
@@ -49,7 +54,7 @@ const FRONT_VENTS: BoxSpec[] = CRAWL_VENTS_X.map(x => ({ size: [VENT.long, VENT.
 
 // Both foundations are always mounted; their fades show one. What stands on grade sits in the ground frame and grows or folds
 // with the floor; the framing, piers and vents hang under the floor at fixed depths.
-export function Foundation({ ground }: FoundationProps) {
+export function Foundation({ ground, floorInsulation }: FoundationProps) {
   return (
     <group>
       <group ref={ground}>
@@ -58,7 +63,9 @@ export function Foundation({ ground }: FoundationProps) {
         </group>
         <group userData={HOME_FADE_TAGS.raised}>
           <MergedBoxes boxes={SKIRT} color={HOME_PALETTE.crawlSkirt} radius={0.02} castShadow receiveShadow />
-          <MergedBoxes boxes={CRAWL_GROUND} color={HOME_PALETTE.crawlGround} roughness={1} />
+          <group userData={thermalTag('crawl')}>
+            <MergedBoxes boxes={CRAWL_GROUND} color={HOME_PALETTE.crawlGround} roughness={1} />
+          </group>
           <MergedBoxes boxes={STEPS} color={HOME_PALETTE.concrete} radius={0.015} castShadow receiveShadow />
           <group userData={HOME_FADE_TAGS.complete}>
             <MergedBoxes boxes={FRONT_SKIRT} color={HOME_PALETTE.crawlSkirt} radius={0.02} castShadow receiveShadow />
@@ -67,8 +74,13 @@ export function Foundation({ ground }: FoundationProps) {
       </group>
       <group userData={HOME_FADE_TAGS.raised}>
         <MergedBoxes boxes={VENTS} color={HOME_PALETTE.vent} />
-        <MergedBoxes boxes={FLOOR_FRAMING} color={HOME_PALETTE.lumber} />
-        <MergedBoxes boxes={PIERS} color={HOME_PALETTE.concrete} />
+        <group userData={thermalTag('crawl-floor')}>
+          <MergedBoxes boxes={FLOOR_FRAMING} color={HOME_PALETTE.lumber} />
+          {floorInsulation.material !== null && <CrawlInsulation wear={floorInsulation.wear} />}
+        </group>
+        <group userData={thermalTag('crawl')}>
+          <MergedBoxes boxes={PIERS} color={HOME_PALETTE.concrete} />
+        </group>
         <group userData={HOME_FADE_TAGS.complete}>
           <MergedBoxes boxes={FRONT_VENTS} color={HOME_PALETTE.vent} />
         </group>

@@ -1,3 +1,4 @@
+import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { HeatWeather } from '@/shared/modules/construction/core/types'
 
 import { THERMAL_PALETTES } from '@/shared/components/scene/constants/thermal-palettes'
@@ -34,3 +35,14 @@ export const SKY_F = THERMAL_SCALE_F.min
 
 // Every 40 °F on the fixed scale: few enough to read at a glance from across a table.
 export const THERMAL_LEGEND_TICKS = 5
+
+// Working number, sourced before release: the ground holds a crawl space near its own steady temperature, so it swings far less
+// than the air outside; Normal sits at the mean of the two seasons.
+export const CRAWL_AIR = {
+  inland: { summer: 72, winter: 50 },
+  coastal: { summer: 68, winter: 53 },
+} as const satisfies Record<Climate, Record<'summer' | 'winter', number>>
+
+// Working number, sourced before release: how far toward the room a floor with no insulation reads from the crawl air, as the
+// house's heat leaks down through it.
+export const BARE_FLOOR_LEAK_SHARE = 0.4

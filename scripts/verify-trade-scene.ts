@@ -20,7 +20,7 @@ import { ASSEMBLY_KITS } from '@/features/trade-scenes/constants/assembly-kits'
 import { ASSEMBLY_SCREENS } from '@/features/trade-scenes/constants/assembly-screens'
 import { INFER_EXISTING_CONDITIONS } from '@/features/trade-scenes/constants/existing-conditions'
 import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-look'
-import { INSIDE_READING_IDS, READING_ANCHORS, READING_CALLOUTS, READING_IDS } from '@/features/trade-scenes/constants/home-anchors'
+import { HOME_ANCHORS, INSIDE_READING_IDS, READING_ANCHORS, READING_CALLOUTS, READING_IDS } from '@/features/trade-scenes/constants/home-anchors'
 import { FOUNDATION, FRONT_STEPS, ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
 import { HOME_FADE_TAGS, HOME_FADES_SHOWN, HOME_GHOST_TAG } from '@/features/trade-scenes/constants/home-fades'
 import { ATTIC_SPANS, COVERING_BASE, COVERING_EAVE_X, EAVE_RUN, EQUIPMENT, FASCIA_CENTRE, FLOOR_FRAMING, FRONT_DOOR, FRONT_WALL, FRONT_WALL_PROUD, GUTTER_BACK, HOME_FLOOR_Y, HOME_GHOST_OPACITY, HOUSE, HOUSE_WALLS, INSULATION_DEPTH, LOW_SLOPE_DECK_Y, PIERS, RAFTER_PROFILE, RIDGE_Y, ROOF_HALF_LENGTH, SLOPE_LENGTH, YARD } from '@/features/trade-scenes/constants/home-geometry'
@@ -30,6 +30,7 @@ import { LEAK } from '@/features/trade-scenes/constants/home-life'
 import * as HOME_SCENE_COPY from '@/features/trade-scenes/constants/home-scene-copy'
 import { ANCHOR_PIN_LABELS, ASSEMBLY_HEADINGS, ASSEMBLY_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
+import { CRAWL_AIR } from '@/features/trade-scenes/constants/home-temperatures'
 import { HOME_PAINT_KEYS } from '@/features/trade-scenes/constants/home-thermal-zones'
 import { KIT_FLOW } from '@/features/trade-scenes/constants/roof-attic-flows'
 import { KIT_PEEL } from '@/features/trade-scenes/constants/roof-attic-kit'
@@ -738,6 +739,28 @@ assert.equal(paintRead.sunlit, paintReadings['exterior-wall'], 'the sunlit wall 
 assert.equal(paintRead.window, paintReadings.window, 'the glass paints at the window reading')
 const paintRain = homePaintTemperatures({ readings: null, equipmentLoad: 0, weather: 'rain', climate: 'inland' })
 assert.ok(Number.isFinite(paintRain.window), 'the glass has a temperature in Rain')
+
+for (const climate of ['inland', 'coastal'] as const) {
+  const summer = homePaintTemperatures({ readings: STARTING_HOME_HEAT[climate].summer.readings, equipmentLoad: 0, weather: 'summer', climate })
+  assert.equal(summer.crawl, CRAWL_AIR[climate].summer, `${climate}: the crawl reads its ground air`)
+  assert.ok(summer.crawl < CLIMATE_PRESETS[climate].summer.setpoint, 'the coolest spot on a summer afternoon')
+  const winter = homePaintTemperatures({ readings: STARTING_HOME_HEAT[climate].winter.readings, equipmentLoad: 0, weather: 'winter', climate })
+  assert.equal(winter.crawl, CRAWL_AIR[climate].winter, `${climate}: the crawl reads its winter ground air`)
+  const normal = homePaintTemperatures({ readings: STARTING_HOME_HEAT[climate].normal.readings, equipmentLoad: 0, weather: 'normal', climate })
+  assert.equal(normal.crawl, (CRAWL_AIR[climate].summer + CRAWL_AIR[climate].winter) / 2, `${climate}: Normal sits between the two`)
+  for (const weather of ['summer', 'winter'] as const) {
+    const sources = { readings: STARTING_HOME_HEAT[climate][weather].readings, equipmentLoad: 0, weather, climate }
+    const bare = homePaintTemperatures(sources)
+    const batts = homePaintTemperatures({ ...sources, crawlInsulated: true })
+    const { setpoint } = CLIMATE_PRESETS[climate][weather]
+    assert.equal(batts.crawl, bare.crawl, `${climate} ${weather}: insulation never changes the crawl air`)
+    assert.ok(Math.abs(batts['crawl-floor'] - bare.crawl) <= 1, `${climate} ${weather}: an insulated floor reads the crawl air`)
+    assert.ok(bare['crawl-floor'] > Math.min(bare.crawl, setpoint) && bare['crawl-floor'] < Math.max(bare.crawl, setpoint), `${climate} ${weather}: a bare floor reads between the crawl and the room`)
+  }
+  assert.ok(homePaintTemperatures({ readings: STARTING_HOME_HEAT[climate].winter.readings, equipmentLoad: 0, weather: 'winter', climate })['crawl-floor'] > winter.crawl, `${climate}: in winter a bare floor reads warmer than the crawl`)
+}
+// Already true today; it guards a retune, it is not this task's red step.
+assert.ok(HOME_ANCHORS.pitched['under-floor'].framing.target[1] > 0, 'the crawl framing never looks from below ground')
 
 // Arrows on a lane: how many and how fast come from the flow alone; where each sits comes from the clock.
 const ARROW_LANE_POINTS = [[0, 0, 0], [2, 0, 0]] as const
