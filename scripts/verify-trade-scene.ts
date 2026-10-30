@@ -23,7 +23,7 @@ import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-lo
 import { HOME_ANCHORS, INSIDE_READING_IDS, READING_ANCHORS, READING_CALLOUTS, READING_IDS } from '@/features/trade-scenes/constants/home-anchors'
 import { FOUNDATION, FRONT_STEPS, ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
 import { HOME_FADE_TAGS, HOME_FADES_SHOWN, HOME_GHOST_TAG } from '@/features/trade-scenes/constants/home-fades'
-import { ATTIC_SPANS, COVERING_BASE, COVERING_EAVE_X, EAVE_RUN, EQUIPMENT, FASCIA_CENTRE, FLOOR_FRAMING, FRONT_DOOR, FRONT_WALL, FRONT_WALL_PROUD, GUTTER_BACK, HOME_FLOOR_Y, HOME_GHOST_OPACITY, HOUSE, HOUSE_WALLS, INSULATION_DEPTH, LOW_SLOPE_DECK_Y, PIERS, RAFTER_PROFILE, RIDGE_Y, ROOF_HALF_LENGTH, SLOPE_LENGTH, YARD } from '@/features/trade-scenes/constants/home-geometry'
+import { ATTIC_SPANS, COVERING_BASE, COVERING_EAVE_X, EAVE_RUN, EQUIPMENT, FASCIA_CENTRE, FLOOR_FRAMING, FRONT_DOOR, FRONT_WALL, FRONT_WALL_PROUD, GUTTER_BACK, HOME_FLOOR_Y, HOME_FRAMINGS, HOME_GHOST_OPACITY, HOME_PAN, HOUSE, HOUSE_WALLS, INSULATION_DEPTH, LOW_SLOPE_DECK_Y, PIERS, RAFTER_PROFILE, RIDGE_Y, ROOF_HALF_LENGTH, SLOPE_LENGTH, YARD } from '@/features/trade-scenes/constants/home-geometry'
 import { HEAT_ARROW_SCALE, HEAT_FLOW_STOPPED, METER_LEVEL, STARTING_HOME_HEAT } from '@/features/trade-scenes/constants/home-heat-figures'
 import { HOME_COMPLETE_ROOF_HEAT_LANES, HOME_COMPLETE_WALL_HEAT_LANES, HOME_ROOF_HEAT_LANES, HOME_WALL_HEAT_LANES, LANE_STANDOFF } from '@/features/trade-scenes/constants/home-heat-lanes'
 import { LEAK } from '@/features/trade-scenes/constants/home-life'
@@ -46,13 +46,16 @@ import { comfortFromReadings } from '@/features/trade-scenes/lib/comfort-from-re
 import { currentYear } from '@/features/trade-scenes/lib/current-year'
 import { downspoutBoxes } from '@/features/trade-scenes/lib/downspout-boxes'
 import { efficiencyUpgradePatch } from '@/features/trade-scenes/lib/efficiency-upgrade-patch'
+import { framingTowardPart } from '@/features/trade-scenes/lib/framing-toward-part'
 import { bounceArrowLane, heatArrowLane } from '@/features/trade-scenes/lib/heat-arrow-lane'
 import { heatLaneFlows } from '@/features/trade-scenes/lib/heat-lane-flows'
 import { homeFadeNeeded } from '@/features/trade-scenes/lib/home-fade-needed'
 import { homeFloorY } from '@/features/trade-scenes/lib/home-floor-y'
 import { homeHeat } from '@/features/trade-scenes/lib/home-heat'
 import { coveringStandoff, homeHeatLanes } from '@/features/trade-scenes/lib/home-heat-lanes'
+import { homeLift } from '@/features/trade-scenes/lib/home-lift'
 import { homePaintTemperatures } from '@/features/trade-scenes/lib/home-paint-temperatures'
+import { homePanBox } from '@/features/trade-scenes/lib/home-pan-box'
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { SHINGLE, TILE } from '@/features/trade-scenes/lib/home-roof-layout'
 import { insideHouse } from '@/features/trade-scenes/lib/inside-house'
@@ -1424,5 +1427,51 @@ for (const [path, line] of coreCopy) {
   assert.ok(!/\byour\b/i.test(line), `${path}: no "your" (${line})`)
   assert.ok(!/solar/i.test(line), `${path}: never solar (${line})`)
 }
+
+// Every framing the app can glide to keeps its target inside the pan box, so a glide never fights the clamp. The yard and
+// under-floor anchors have no kit, and the slab crawl framing is never used, so neither is checked.
+assert.equal(homeLift('slab'), HOME_FLOOR_Y.slab - HOUSE.floorY, 'the slab lift is the floor height above the drawn floor')
+assert.equal(homeLift('raised'), HOME_FLOOR_Y.raised - HOUSE.floorY, 'the raised lift is the floor height above the drawn floor')
+assert.equal(homeLift(null), HOME_FLOOR_Y.slab - HOUSE.floorY, 'an unknown foundation lifts as a slab')
+function inPanBox(box: { min: readonly number[], max: readonly number[] }, point: readonly number[], label: string) {
+  const outside = [0, 1, 2].filter(axis => point[axis] < box.min[axis] - 1e-9 || point[axis] > box.max[axis] + 1e-9)
+  assert.deepEqual(outside, [], `${label}: [${point.map(value => value.toFixed(2)).join(', ')}] lies inside the pan box [${box.min.map(value => value.toFixed(2)).join(', ')}] .. [${box.max.map(value => value.toFixed(2)).join(', ')}]`)
+}
+const roofAtticParts = ASSEMBLIES['roof-attic'].parts.flatMap(part => part.id === 'attic-insulation'
+  ? [null, ...Object.keys(part.materials)].map(material => ({ id: part.id, material }))
+  : [{ id: part.id, material: Object.keys(part.materials)[0] ?? null }])
+assert.ok(roofAtticParts.filter(part => part.id === 'attic-insulation').length > 2, 'the pan check walks every insulation material')
+for (const foundation of ['slab', 'raised'] as const) {
+  const lift = homeLift(foundation)
+  const box = homePanBox(lift)
+  assert.equal(box.min[1], 0, `${foundation}: the pan box stands on the ground`)
+  inPanBox(box, HOME_ANCHORS.pitched.yard.position, `${foundation}: the yard anchor`)
+  inPanBox(box, HOME_FRAMINGS.wide.target, `${foundation}: the wide home framing`)
+  inPanBox(box, HOME_FRAMINGS.tall.target, `${foundation}: the tall home framing`)
+  if (foundation === 'raised') {
+    inPanBox(box, liftedFraming(HOME_ANCHORS.pitched['under-floor'].framing, lift).target, `${foundation}: the crawl framing`)
+  }
+  for (const form of ROOF_FORMS) {
+    for (const kit of Object.values(ASSEMBLY_KITS)) {
+      const framing = liftedFraming(HOME_ANCHORS[form][kit.anchor].framing, lift)
+      inPanBox(box, framing.target, `${foundation} ${form}: the ${kit.anchor} framing`)
+      if (!kit.partFocus) {
+        continue
+      }
+      let leans = 0
+      for (const part of roofAtticParts) {
+        for (const peel of [0, 0.5, 1]) {
+          const offset = kit.partFocus(form, part, peel)
+          if (offset) {
+            leans += 1
+            inPanBox(box, framingTowardPart(framing, offset).target, `${foundation} ${form}: the lean toward ${part.id} (${part.material}) at peel ${peel}`)
+          }
+        }
+      }
+      assert.ok(leans > 20, `${foundation} ${form}: the pan check reaches the part leans (${leans})`)
+    }
+  }
+}
+assert.ok(HOME_PAN.frontReach > HOME_ANCHORS.pitched.yard.position[2], 'the box reaches past the yard anchor in front')
 
 console.log('verify-trade-scene: ok')

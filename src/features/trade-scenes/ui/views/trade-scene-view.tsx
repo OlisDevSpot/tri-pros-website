@@ -16,7 +16,9 @@ import { PanelKnob } from '@/features/trade-scenes/ui/components/panel/panel-kno
 import { SceneCard } from '@/features/trade-scenes/ui/components/panel/scene-card'
 import { SceneKeysButton } from '@/features/trade-scenes/ui/components/scene-keys-button'
 import { SceneStage } from '@/features/trade-scenes/ui/components/scene-stage'
+import { SceneCameraProvider } from '@/shared/components/scene/contexts/scene-camera-context'
 import { SceneInputsProvider } from '@/shared/components/scene/contexts/scene-inputs-context'
+import { createSceneCamera } from '@/shared/components/scene/lib/create-scene-camera'
 import { createSceneInputs } from '@/shared/components/scene/lib/create-scene-inputs'
 
 // three.js loads only when this page is open.
@@ -30,45 +32,49 @@ const { buildSwitch } = SCENE_LAYOUT
 export function TradeSceneView() {
   // One store per open scene: seeded once, discarded when the page closes.
   const [store] = useState(() => createSceneInputs(HOME_SCENE_DEFAULTS))
+  // Apart from the inputs, so a camera move never touches what the scene draws from; outside the stage, so its shortcuts reach it.
+  const [camera] = useState(() => createSceneCamera())
 
   return (
     <SceneInputsProvider store={store}>
       <SceneTargetsProvider>
         <PanelTabsProvider>
-          <SceneStage>
-            {({ shape, stage }) => (
-              <>
-                {/* Full size whatever the card does: a canvas resized by a fold redraws stretched and then reframes. Its
-                    own stacking context keeps the pins under the card. */}
-                <div className="absolute inset-0 isolate">
-                  <HomeSceneCanvas />
-                </div>
+          <SceneCameraProvider store={camera}>
+            <SceneStage>
+              {({ shape, stage }) => (
+                <>
+                  {/* Full size whatever the card does: a canvas resized by a fold redraws stretched and then reframes. Its
+                      own stacking context keeps the pins under the card. */}
+                  <div className="absolute inset-0 isolate">
+                    <HomeSceneCanvas />
+                  </div>
 
-                {/* Placed by the measured shape, which the server cannot know, so nothing is laid out until the stage
-                    has its size. */}
-                {stage.width > 0 && (
-                  <>
-                    {/* Beside the scene the dock is centred on the stage's right edge; over a bottom card it is centred
-                        between the build switch and the keys button on the open card, so a fold never moves it. The
-                        region passes taps through to the canvas everywhere but on the dock. */}
-                    <div
-                      data-dock-region
-                      className="pointer-events-none absolute top-0 right-0 z-10 w-24 *:pointer-events-auto"
-                      style={shape === 'portrait'
-                        ? { top: buildSwitch.top + buildSwitch.height + buildSwitch.clearance, bottom: dockRegionBottom(shape, stage) }
-                        : { bottom: 0 }}
-                    >
-                      <SceneDock />
-                    </div>
-                    <SceneCard />
-                    <PanelKnob />
-                    <SceneKeysButton />
-                    <BuildSwitch compact={buildSwitchCompact(shape, stage.width)} />
-                  </>
-                )}
-              </>
-            )}
-          </SceneStage>
+                  {/* Placed by the measured shape, which the server cannot know, so nothing is laid out until the stage
+                      has its size. */}
+                  {stage.width > 0 && (
+                    <>
+                      {/* Beside the scene the dock is centred on the stage's right edge; over a bottom card it is centred
+                          between the build switch and the keys button on the open card, so a fold never moves it. The
+                          region passes taps through to the canvas everywhere but on the dock. */}
+                      <div
+                        data-dock-region
+                        className="pointer-events-none absolute top-0 right-0 z-10 w-24 *:pointer-events-auto"
+                        style={shape === 'portrait'
+                          ? { top: buildSwitch.top + buildSwitch.height + buildSwitch.clearance, bottom: dockRegionBottom(shape, stage) }
+                          : { bottom: 0 }}
+                      >
+                        <SceneDock />
+                      </div>
+                      <SceneCard />
+                      <PanelKnob />
+                      <SceneKeysButton />
+                      <BuildSwitch compact={buildSwitchCompact(shape, stage.width)} />
+                    </>
+                  )}
+                </>
+              )}
+            </SceneStage>
+          </SceneCameraProvider>
         </PanelTabsProvider>
       </SceneTargetsProvider>
     </SceneInputsProvider>

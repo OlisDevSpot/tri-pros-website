@@ -8,13 +8,13 @@ import { useShallow } from 'zustand/react/shallow'
 
 import { ASSEMBLY_KITS } from '@/features/trade-scenes/constants/assembly-kits'
 import { HOME_ANCHORS, INSIDE_READING_IDS, READING_CALLOUTS } from '@/features/trade-scenes/constants/home-anchors'
-import { HOME_CAMERA_FAR, HOUSE } from '@/features/trade-scenes/constants/home-geometry'
+import { HOME_CAMERA_FAR } from '@/features/trade-scenes/constants/home-geometry'
 import { ANCHOR_PIN_LABELS, READING_COPY, SCENE_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_PRIMARY_ASSEMBLY } from '@/features/trade-scenes/constants/scene-controls'
 import { useSceneTargets } from '@/features/trade-scenes/hooks/use-scene-targets'
 import { anchorFromPinId } from '@/features/trade-scenes/lib/anchor-pin-id'
 import { assemblyAtAnchor } from '@/features/trade-scenes/lib/assembly-at-anchor'
-import { homeFloorY } from '@/features/trade-scenes/lib/home-floor-y'
+import { homeLift } from '@/features/trade-scenes/lib/home-lift'
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { liftedFraming } from '@/features/trade-scenes/lib/lifted-framing'
 import { readingFromPinId } from '@/features/trade-scenes/lib/reading-pin-id'
@@ -35,6 +35,7 @@ import { useScenePinRegistry } from '@/shared/components/scene/hooks/use-scene-p
 import { ScenePins } from '@/shared/components/scene/ui/scene-pins'
 import { ScenePinsProjector } from '@/shared/components/scene/ui/scene-pins-projector'
 import { SceneShell } from '@/shared/components/scene/ui/scene-shell'
+import { TapRing } from '@/shared/components/scene/ui/tap-ring'
 
 // Only what the house draws from; a peel drag must not redraw it. The thermal camera is its own one-off prop.
 function selectHomeKitInputs(state: TradeSceneInputs): HomeKitInputs {
@@ -48,8 +49,10 @@ export function HomeSceneCanvas() {
   const zoom = useSceneInputs((state: TradeSceneInputs) => state.zoom)
   const thermal = useSceneInputs((state: TradeSceneInputs) => state.thermalCamera)
   const inputKey = useSceneInputs(sceneBurstKey)
-  // A touch on the canvas wakes a home that went still, so a rep who reaches for it mid-story sees it live again.
+  // A touch or a wheel stream on the canvas wakes a home that went still, so a rep who reaches for it mid-story, or pans it
+  // on a trackpad, sees it live again.
   const [touches, setTouches] = useState(0)
+  const wake = () => setTouches(count => count + 1)
   const burstKey = `${inputKey}|${touches}`
   const store = useSceneInputsApi<TradeSceneInputs>()
 
@@ -58,7 +61,7 @@ export function HomeSceneCanvas() {
   // The glide aims where the pin sits, so a flat roof's zoom lands on the membrane, not on a gable that is not there, and
   // at the height the foundation lifts the house to.
   const anchors = HOME_ANCHORS[form]
-  const zoomFraming = kit ? liftedFraming(anchors[kit.anchor].framing, homeFloorY(inputs.property.foundationType) - HOUSE.floorY) : null
+  const zoomFraming = kit ? liftedFraming(anchors[kit.anchor].framing, homeLift(inputs.property.foundationType)) : null
   const kitTargets = zoom !== null ? targets.assemblies[zoom] : undefined
   const kitParts = kitTargets?.parts ?? []
   const partFocus = kit?.partFocus && kitTargets
@@ -102,8 +105,14 @@ export function HomeSceneCanvas() {
         camera={{ ...SCENE_DEFAULT_CAMERA, far: HOME_CAMERA_FAR }}
         lights={null}
         shadows
-        onPointerDown={() => setTouches(count => count + 1)}
-        overlay={thermal && <ThermalLegend />}
+        onPointerDown={wake}
+        onWheelStream={wake}
+        overlay={(
+          <>
+            {thermal && <ThermalLegend />}
+            <TapRing />
+          </>
+        )}
       >
         <HomeCameraRig zoomFraming={zoomFraming} partFocus={partFocus} />
         {/* Up close always opens the house, and leaves the home view as the homeowner picked it. */}

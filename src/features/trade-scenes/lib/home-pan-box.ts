@@ -1,0 +1,12 @@
+import type { PanBox } from '@/shared/components/scene/types'
+
+import { HOME_PAN, HOUSE, RIDGE_Y, ROOF_HALF_LENGTH } from '@/features/trade-scenes/constants/home-geometry'
+
+// The top rises with a raised floor so the roof framing stays inside it; the floor stays on the ground whatever the lift.
+export function homePanBox(lift: number): PanBox {
+  const halfX = ROOF_HALF_LENGTH + HOME_PAN.margin
+  return {
+    min: [-halfX, 0, -(HOUSE.halfDepth + HOME_PAN.margin)],
+    max: [halfX, RIDGE_Y + HOME_PAN.aboveRidge + Math.max(lift, 0), HOME_PAN.frontReach],
+  }
+}

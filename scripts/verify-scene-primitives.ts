@@ -20,6 +20,7 @@ import { panOffset } from '@/shared/components/scene/lib/pan-offset'
 import { panSpeedFor, visibleHeight, worldPerPixel } from '@/shared/components/scene/lib/pan-scale'
 import { samplePalette } from '@/shared/components/scene/lib/sample-palette'
 import { sampleProfile } from '@/shared/components/scene/lib/sample-profile'
+import { startsWheelStream } from '@/shared/components/scene/lib/starts-wheel-stream'
 import { tapRingRemainingMs } from '@/shared/components/scene/lib/tap-ring-remaining-ms'
 import { wheelZoomScale } from '@/shared/components/scene/lib/wheel-zoom-scale'
 
@@ -457,5 +458,10 @@ assert.equal(tapRingRemainingMs(1000, 1200), SCENE_GESTURES.tapRingMs - 200, 'a 
 assert.equal(tapRingRemainingMs(1000, 1000 + SCENE_GESTURES.tapRingMs), 0, 'a spent mark shows nothing')
 assert.equal(tapRingRemainingMs(1000, 60_000), 0, 'an old mark never replays')
 assert.equal(tapRingRemainingMs(1000, 900), SCENE_GESTURES.tapRingMs, 'a clock behind the mark never lengthens the ring')
+
+const { streamGapMs } = SCENE_GESTURES.wheel
+assert.equal(startsWheelStream(null, 5000), true, 'the first wheel starts a stream')
+assert.equal(startsWheelStream(5000, 5000 + streamGapMs), false, 'a wheel within the gap continues the stream')
+assert.equal(startsWheelStream(5000, 5000 + streamGapMs + 1), true, 'a wheel past the gap starts a new stream')
 
 console.log('✓ scene primitives')
