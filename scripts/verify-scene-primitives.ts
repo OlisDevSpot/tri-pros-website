@@ -19,6 +19,7 @@ import { panOffset } from '@/shared/components/scene/lib/pan-offset'
 import { panSpeedFor, worldPerPixel } from '@/shared/components/scene/lib/pan-scale'
 import { samplePalette } from '@/shared/components/scene/lib/sample-palette'
 import { sampleProfile } from '@/shared/components/scene/lib/sample-profile'
+import { wheelZoomScale } from '@/shared/components/scene/lib/wheel-zoom-scale'
 
 // One 60 fps frame covers about 9.5% of the way at damping 6.
 const step = dampValue(0, 1, 1 / 60)
@@ -401,5 +402,12 @@ function routerRig() {
   assert.deepEqual(r.zooms, [], 'dispose before 40 ms fires nothing')
   assert.deepEqual(r.pans, [])
 }
+
+// A mouse notch, however large its delta, moves no more than OrbitControls' own 0.95 step; a pinch's small deltas follow it.
+assert.ok(Math.abs(wheelZoomScale(100) - 1 / 0.95) < 1e-9, 'a notch out is one OrbitControls step')
+assert.ok(Math.abs(wheelZoomScale(-120) - 0.95) < 1e-9, 'a notch in is one OrbitControls step')
+assert.ok(Math.abs(wheelZoomScale(-2) - Math.exp(-2 * SCENE_GESTURES.wheel.zoomPerDelta)) < 1e-12, 'a small pinch delta is not capped')
+assert.ok(Math.abs(wheelZoomScale(-2) * wheelZoomScale(2) - 1) < 1e-12, 'in and out by the same delta cancel')
+assert.equal(wheelZoomScale(0), 1)
 
 console.log('✓ scene primitives')

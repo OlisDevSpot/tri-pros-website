@@ -13,6 +13,9 @@ export const SCENE_GESTURES = {
     mouseNotch: 4.000244140625,
     trackpadSmall: 4,
     trackpadCadence: 200,
-    zoomPerDelta: 0.002,
+    // Browsers send a trackpad pinch as ctrl-wheel deltas of about −100·ln(scale), so this follows the fingers.
+    zoomPerDelta: 0.01,
+    // OrbitControls' default wheel step, 0.95 per notch.
+    zoomStepMax: -Math.log(0.95),
   },
 } as const
