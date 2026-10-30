@@ -20,6 +20,7 @@ import { panOffset } from '@/shared/components/scene/lib/pan-offset'
 import { panSpeedFor, visibleHeight, worldPerPixel } from '@/shared/components/scene/lib/pan-scale'
 import { samplePalette } from '@/shared/components/scene/lib/sample-palette'
 import { sampleProfile } from '@/shared/components/scene/lib/sample-profile'
+import { tapRingRemainingMs } from '@/shared/components/scene/lib/tap-ring-remaining-ms'
 import { wheelZoomScale } from '@/shared/components/scene/lib/wheel-zoom-scale'
 
 // One 60 fps frame covers about 9.5% of the way at damping 6.
@@ -450,5 +451,11 @@ assert.ok(Math.abs(wheelZoomScale(-120) - 0.95) < 1e-9, 'a notch in is one Orbit
 assert.ok(Math.abs(wheelZoomScale(-2) - Math.exp(-2 * SCENE_GESTURES.wheel.zoomPerDelta)) < 1e-12, 'a small pinch delta is not capped')
 assert.ok(Math.abs(wheelZoomScale(-2) * wheelZoomScale(2) - 1) < 1e-12, 'in and out by the same delta cancel')
 assert.equal(wheelZoomScale(0), 1)
+
+assert.equal(tapRingRemainingMs(1000, 1000), SCENE_GESTURES.tapRingMs, 'a fresh mark shows its whole ring')
+assert.equal(tapRingRemainingMs(1000, 1200), SCENE_GESTURES.tapRingMs - 200, 'a late mount shows only what is left')
+assert.equal(tapRingRemainingMs(1000, 1000 + SCENE_GESTURES.tapRingMs), 0, 'a spent mark shows nothing')
+assert.equal(tapRingRemainingMs(1000, 60_000), 0, 'an old mark never replays')
+assert.equal(tapRingRemainingMs(1000, 900), SCENE_GESTURES.tapRingMs, 'a clock behind the mark never lengthens the ring')
 
 console.log('✓ scene primitives')
