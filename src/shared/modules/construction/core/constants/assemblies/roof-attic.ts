@@ -8,7 +8,7 @@ const SOLID_DECK = {
 } as const
 
 // Worked from inside the attic. A flat roof's joists are closed between ceiling and deck, with no attic to crawl through.
-const NEEDS_AN_ATTIC = ['pitched'] as const
+const ATTIC_ONLY = ['pitched'] as const
 
 export const ROOF_ATTIC = {
   id: 'roof-attic',
@@ -20,8 +20,8 @@ export const ROOF_ATTIC = {
     { id: 'ceiling', group: 'attic', role: 'structure', materials: {
       drywall: { copy: { label: 'Ceiling', detail: 'Ceiling joists and drywall. The line between the attic and the living room.' }, thermal: { rValue: 0.5 } },
     } },
-    { id: 'air-sealing', group: 'attic', role: 'seal', absentCopy: { label: 'Open gaps', detail: 'Light fixtures, pipes and wiring leave holes that let attic air pour into the house.' }, materials: {
-      sealed: { copy: { label: 'Air sealing', detail: 'Every gap into the living space foamed or caulked shut before insulation goes down.' }, forms: NEEDS_AN_ATTIC },
+    { id: 'air-sealing', group: 'attic', role: 'seal', forms: ATTIC_ONLY, absentCopy: { label: 'Open gaps', detail: 'Light fixtures, pipes and wiring leave holes that let attic air pour into the house.' }, materials: {
+      sealed: { copy: { label: 'Air sealing', detail: 'Every gap into the living space foamed or caulked shut before insulation goes down.' } },
     } },
     { id: 'attic-insulation', group: 'attic', role: 'insulate', absentCopy: { label: 'No insulation', detail: 'Nothing between the summer attic and the ceiling.' }, materials: {
       'batts-r11': { copy: { label: 'R-11 insulation', detail: 'Thin and settled. The summer sun comes straight through the ceiling.' }, thermal: { rValue: 11 }, energyRank: 0 },
@@ -32,9 +32,9 @@ export const ROOF_ATTIC = {
     { id: 'rafters', group: 'roof', role: 'structure', materials: {
       lumber: { copy: { label: 'Rafters', detail: 'The bones of the roof. We inspect every one and keep what is sound.' } },
     } },
-    { id: 'radiant-barrier', group: 'roof', role: 'reflect', absentCopy: { label: 'No radiant barrier', detail: 'The deck radiates the sun\'s heat straight down into the attic.' }, materials: {
+    { id: 'radiant-barrier', group: 'roof', role: 'reflect', forms: ATTIC_ONLY, absentCopy: { label: 'No radiant barrier', detail: 'The deck radiates the sun\'s heat straight down into the attic.' }, materials: {
       // The winter reflectance is a working number, sourced before release.
-      foil: { copy: { label: 'Radiant barrier', detail: 'A reflective layer under the deck that turns back most of the heat the roof radiates.' }, thermal: { reflectance: 0.6, winterReflectance: 0.2 }, energyRank: 0, cut: 'radiant-barrier', forms: NEEDS_AN_ATTIC },
+      foil: { copy: { label: 'Radiant barrier', detail: 'A reflective layer under the deck that turns back most of the heat the roof radiates.' }, thermal: { reflectance: 0.6, winterReflectance: 0.2 }, energyRank: 0, cut: 'radiant-barrier' },
     } },
     { id: 'deck', group: 'roof', role: 'structure', materials: {
       'spaced-boards': { copy: { label: 'Spaced board sheathing', detail: 'Built for wood shakes. The gaps leave nothing solid to nail a modern roof into.' }, thermal: { rValue: 0.3 } },
@@ -75,7 +75,7 @@ export const ROOF_ATTIC = {
       // The reflectance is a working number, sourced before release.
       'cool-membrane': { copy: { label: 'Cool flat roof', detail: 'A bright reflective membrane that turns back most of the sun.' }, thermal: { rValue: 0.3, reflectance: 0.75 }, energyRank: 1, forms: ['low-slope'] },
     } },
-    { id: 'ridge-vent', group: 'roof', role: 'ventilate', forms: ['pitched'], absentCopy: { label: 'No ridge vent', detail: 'Hot air pools at the top of the attic with nowhere to go.' }, materials: {
+    { id: 'ridge-vent', group: 'roof', role: 'ventilate', forms: ['pitched'], absentCopy: { label: 'No ridge vent', detail: 'Gable vents alone leave the hottest air pooled under the ridge.' }, materials: {
       vent: { copy: { label: 'Ridge vent', detail: 'Lets trapped attic heat escape at the peak, all along the roof.' } },
     } },
     { id: 'gutter', group: 'roof', role: 'shed-water', edge: true, absentCopy: { label: 'No gutters', detail: 'Roof water pours down the walls and pools at the foundation.' }, materials: {

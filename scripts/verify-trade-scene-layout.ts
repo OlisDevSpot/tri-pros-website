@@ -107,14 +107,21 @@ assert.deepEqual(keep([roofTearOff, roofRedeck, radiantBarrier], 'metal'), [radi
 assert.deepEqual(keep([roofTearOff, roofRedeck, radiantBarrier], null), [radiantBarrier])
 
 // Under a flat roof there is no attic to work from: no radiant barrier, no air sealing; insulation is still offered.
+const rowsOn = (roofType: PropertyProfile['roofType']) => upgradeRows(unset(profile({ roofType })), [], []).flatMap(system => system.rows.map(row => row.offer.partId))
 for (const partId of ['radiant-barrier', 'air-sealing']) {
-  assert.deepEqual(offered(partId, 'flat'), { scopeIds: [], blocked: 'needs-an-attic' }, `flat: ${partId} is not offered`)
+  assert.ok(!rowsOn('flat').includes(partId), `flat: no ${partId} row`)
   for (const roofType of [null, 'shingle', 'tile', 'woodshake', 'metal'] as const) {
+    assert.ok(rowsOn(roofType).includes(partId), `${roofType}: ${partId} has a row`)
     assert.equal(offered(partId, roofType).blocked, null, `${roofType}: ${partId} is offered`)
   }
 }
 assert.deepEqual(offered('attic-insulation', 'flat').scopeIds, [atticInsulationReplacement, atticInsulationTopOff], 'flat: insulation still offered')
-assert.deepEqual(keep([roofTorchDown, radiantBarrier, airSealing, atticInsulationTopOff], 'flat'), [roofTorchDown, atticInsulationTopOff], 'a flat roof drops the attic-only picks')
+assert.deepEqual(keep([roofTorchDown, radiantBarrier, airSealing, atticInsulationTopOff], 'flat'), [roofTorchDown, atticInsulationTopOff], 'flat drops every attic-only pick')
+for (const part of ROOF_ATTIC.parts.filter(part => !partOffers(ID).find(offer => offer.partId === part.id)?.dependsOnRoof)) {
+  for (const [id, material] of Object.entries(part.materials)) {
+    assert.equal((material as { forms?: unknown }).forms, undefined, `${part.id} ${id}: a form limit sits on the part, not the material`)
+  }
+}
 
 // No insulation is a level the rep can record, and it draws the attic floor bare.
 const bareFacts = unset(profile({ yearBuilt: '1950-1978', roofType: 'shingle', insulationLevel: 'none' }))

@@ -209,7 +209,7 @@ export const SCOPES_AND_ADDONS_COPY = {
   verbs: { overlay: 'Overlay', torchDown: 'Torch down', tearOff: 'Tear-off', tileReset: 'Tile reset', redeck: 'Redeck', add: 'Add', topOff: 'Top off', replace: 'Replace', seal: 'Seal', new: 'New', repaint: 'Repaint' },
   efficiencyUpgradeSuffix: { 'cool-roof': '(cool roof)', 'r8-ducts': '(R-8)' },
   alsoNew: (list: string) => `Also new: ${list}`,
-  blocked: { 'roof-not-set': 'Set the roof material under Today › Home', 'nothing-on-roof': 'Nothing offered on a metal roof yet', 'needs-tear-off': 'Needs a tear-off: an overlay keeps the old roof on', 'needs-an-attic': 'Not possible under a flat roof: there is no attic to work from', 'already-new': 'Already new' },
+  blocked: { 'roof-not-set': 'Set the roof material under Today › Home', 'nothing-on-roof': 'Nothing offered on a metal roof yet', 'needs-tear-off': 'Needs a tear-off: an overlay keeps the old roof on', 'already-new': 'Already new' },
   unitBlocked: { 'wall-mounted': 'Nothing offered for a wall unit yet', 'portable': 'Nothing offered for a portable unit yet' },
   notSet: 'Not set',
 } as const

@@ -14,7 +14,6 @@ import { SCOPES_BY_EXISTING_ROOF } from '@/shared/modules/construction/core/cons
 import { redeckAllowed } from '@/shared/modules/construction/core/lib/redeck-allowed'
 import { resolveAssembly } from '@/shared/modules/construction/core/lib/resolve-assembly'
 import { resolveHomeMaterials } from '@/shared/modules/construction/core/lib/resolve-home-materials'
-import { roofFormOf } from '@/shared/modules/construction/core/lib/roof-form-of'
 
 export interface PartOffer {
   assemblyId: AssemblyId
@@ -23,7 +22,7 @@ export interface PartOffer {
   dependsOnRoof: boolean
 }
 
-export type OfferBlockedReason = 'roof-not-set' | 'nothing-on-roof' | 'needs-tear-off' | 'base-included' | 'needs-an-attic' | 'already-new' | 'no-offer-for-unit'
+export type OfferBlockedReason = 'roof-not-set' | 'nothing-on-roof' | 'needs-tear-off' | 'base-included' | 'already-new' | 'no-offer-for-unit'
 
 // A scope's own reasons; a unit with nothing to offer blocks the whole system's row, not one scope.
 type ScopeBlockedReason = Exclude<OfferBlockedReason, 'no-offer-for-unit'>
@@ -99,26 +98,15 @@ function includedBase(partId: string, ctx: Pick<OfferContext, 'picks' | 'existin
   return picksBases(ctx.assemblyId, ctx.picks).find(base => base.part === partId && existingMaterial != null && base.replaces.includes(existingMaterial))
 }
 
-// A scope whose material cannot be built on the home's form (a radiant barrier under a flat roof) is never offered. An
-// unset roof draws as shingles, so nothing is held back until the roof is set.
-function buildsOn(assemblyId: AssemblyId, scopeId: ScopeId, roofType: RoofType | null): boolean {
-  const form = roofType === null ? null : roofFormOf(roofType)
-  const parts = ASSEMBLIES[assemblyId].parts
-  return form === null || (SCOPE_INSTALLS[scopeId]?.installs ?? []).every(({ part, material }) => {
-    const forms = parts.find(candidate => candidate.id === part)?.materials[material]?.forms
-    return forms === undefined || forms.includes(form)
-  })
-}
-
 export function offeredScopes(offer: PartOffer, ctx: OfferContext): { scopeIds: ScopeId[], blocked: ScopeBlockedReason | null } {
   // A part the home lacks (gutters on a roof with none) is still offered under a new roof: there is nothing new to protect.
   const homeHasPart = ctx.existing.some(part => part.id === offer.partId && part.condition !== 'absent')
   if (ctx.wear === 'new' && homeHasPart) {
     return { scopeIds: [], blocked: 'already-new' }
   }
+  // A part its form lacks never resolves, so it has no row to offer from.
   if (!offer.dependsOnRoof) {
-    const buildable = offer.scopeIds.filter(id => buildsOn(ctx.assemblyId, id, ctx.roofType))
-    return buildable.length === 0 ? { scopeIds: [], blocked: 'needs-an-attic' } : { scopeIds: buildable, blocked: null }
+    return { scopeIds: offer.scopeIds, blocked: null }
   }
   if (ctx.roofType === null) {
     return { scopeIds: [], blocked: 'roof-not-set' }
