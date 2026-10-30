@@ -82,9 +82,10 @@ export function createTapTracker() {
       return null
     },
     cancel(pointerId: number) {
-      if (!press) {
+      if (!press?.starts.has(pointerId)) {
         return
       }
+      lastTap = null
       press.multi = true
       finish(pointerId)
     },

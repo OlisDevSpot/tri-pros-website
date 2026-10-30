@@ -14,7 +14,7 @@ function isNotchMultiple(deltaY: number) {
 }
 
 // Null means undecided. Line-mode deltas are checked first because a mouse's 3-line notch is also under the trackpad's small-delta limit.
-export function classifyWheelStream(samples: readonly WheelSample[], _lastConfident: WheelDevice | null): WheelDevice | null {
+export function classifyWheelStream(samples: readonly WheelSample[]): WheelDevice | null {
   if (samples.some(sample => sample.deltaMode !== 0)) {
     return 'mouse'
   }
@@ -27,6 +27,10 @@ export function classifyWheelStream(samples: readonly WheelSample[], _lastConfid
   if (samples.length >= 2) {
     const last = samples[samples.length - 1]
     const before = samples[samples.length - 2]
+    // A Shift-wheel mouse sends only deltaX, and a zero deltaY would read as an instant trackpad.
+    if (last.deltaY === 0) {
+      return null
+    }
     return Math.abs((last.timeStamp - before.timeStamp) * last.deltaY) < trackpadCadence ? 'trackpad' : 'mouse'
   }
   return null
