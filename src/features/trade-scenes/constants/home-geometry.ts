@@ -79,6 +79,7 @@ export const LOW_SLOPE = {
 } as const
 
 export const LOW_SLOPE_DECK_Y = WALL_TOP_Y + LOW_SLOPE.joistSpace
+export const PARAPET_TOP = LOW_SLOPE_DECK_Y + LOW_SLOPE.parapet
 export const LOW_SLOPE_ROOF_Y = LOW_SLOPE_DECK_Y + HOUSE.deckThickness + LOW_SLOPE.membraneThickness
 
 // Where the roof comes down toward the eaves a blanket stops this far under it, stepping down in this many bands. Working

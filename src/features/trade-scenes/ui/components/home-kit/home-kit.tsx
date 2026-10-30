@@ -49,6 +49,7 @@ import { Yard } from '@/features/trade-scenes/ui/components/home-kit/yard'
 import { applyGhost } from '@/features/trade-scenes/ui/lib/apply-ghost'
 import { applyHomeFloor } from '@/features/trade-scenes/ui/lib/apply-home-floor'
 import { createFadeSheets, settleFadeSheets } from '@/features/trade-scenes/ui/lib/fade-sheets'
+import { paintLook } from '@/features/trade-scenes/ui/lib/paint-look'
 import { riseFadeGroup } from '@/features/trade-scenes/ui/lib/rise-fade-group'
 import { useEased } from '@/shared/components/scene/hooks/use-eased'
 import { useSceneBurst } from '@/shared/components/scene/hooks/use-scene-burst'
@@ -188,6 +189,7 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, open, thermal, onA
   const covering = partState(parts, 'covering').material
   const windowParts = targets.assemblies.windows?.parts ?? NO_PARTS
   const wallParts = targets.assemblies['exterior-wall']?.parts ?? NO_PARTS
+  const paint = paintLook(partState(wallParts, 'paint'))
   const hvacParts = targets.assemblies['hvac-attic']?.parts ?? NO_PARTS
   const floorInsulation = partState(targets.assemblies['crawl-space']?.parts ?? NO_PARTS, 'floor-insulation')
   const glazing = partState(windowParts, 'glazing').material
@@ -229,14 +231,13 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, open, thermal, onA
             windowsType={glazing === 'double-pane' ? 'double' : 'single'}
             frameWear={partState(windowParts, 'frame').wear}
             glassWear={partState(windowParts, 'glazing').wear}
-            paintWear={partState(wallParts, 'paint').wear}
-            coolPaint={partState(wallParts, 'paint').material === 'cool'}
+            paint={paint}
             windowGlow={sky.windowGlow}
           />
           <group ref={rooms}>
             <Rooms roomLight={sky.roomLight} />
           </group>
-          <HouseRoof form={form} parts={parts} tappable={!ghosted} onTap={() => onAnchorTap('roof')} attic={attic} shingleColor={homeMaterials.shingleColor} />
+          <HouseRoof form={form} parts={parts} tappable={!ghosted} onTap={() => onAnchorTap('roof')} attic={attic} shingleColor={homeMaterials.shingleColor} paint={paint} />
           <HomeEquipment
             hvacType={property.hvacType}
             hvacComponents={property.hvacComponents}

@@ -1,6 +1,6 @@
 'use client'
 
-import type { HouseWall } from '@/features/trade-scenes/types'
+import type { HouseWall, PaintLook } from '@/features/trade-scenes/types'
 import type { WindowsType } from '@/shared/modules/construction/core/constants/enums'
 
 import { useMemo } from 'react'
@@ -22,8 +22,7 @@ interface HouseShellProps {
   windowsType: WindowsType | null
   frameWear: number
   glassWear: number
-  paintWear: number
-  coolPaint: boolean
+  paint: PaintLook
   windowGlow: number
 }
 
@@ -78,7 +77,7 @@ const DOOR_LEAF = [
   wallBox(FRONT_WALL, [DOOR_LEFT + DOOR.jamb, DOOR_RIGHT - DOOR.jamb], [HOUSE.floorY, DOOR_HEAD - DOOR.jamb], HOUSE.wallThickness / 2 - DOOR.inset - DOOR.leaf / 2, DOOR.leaf),
 ]
 
-export function HouseShell({ windowsType, frameWear, glassWear, paintWear, coolPaint, windowGlow }: HouseShellProps) {
+export function HouseShell({ windowsType, frameWear, glassWear, paint, windowGlow }: HouseShellProps) {
   // Unknown glazing draws as single: the common case in the homes we visit, and the one the work changes.
   const frame = WINDOW_FRAMES[windowsType ?? 'single']
   const { frames, glass, front } = useMemo(() => {
@@ -89,15 +88,15 @@ export function HouseShell({ windowsType, frameWear, glassWear, paintWear, coolP
     return { ...windowsIn(WALLS), front: windowsIn([FRONT_WALL]) }
   }, [frame])
 
-  const stucco = wornColor(coolPaint ? HOME_PALETTE.paintCool : HOME_PALETTE.stucco, WEAR_LOOKS.paint.chalk, paintWear)
+  const stucco = paint.color
   const trim = wornColor(HOME_PALETTE.trim, WEAR_LOOKS.window.frame, frameWear)
   const glassColor = wornColor(HOME_PALETTE.glass, WEAR_LOOKS.window.glass, glassWear)
   const glassRoughness = wornValue(0.08, WEAR_LOOKS.window.glassRoughness, glassWear)
   const glassOpacity = Math.min(0.85, wornValue(0.4, WEAR_LOOKS.window.glassOpacity, glassWear))
   const cracks = useMemo(() => {
-    const crack = (wall: HouseWall, seed: number) => stuccoCracks({ wall, face: HOUSE.wallThickness / 2, floorY: HOUSE.floorY, top: WALL_TOP_Y, perWall: WEAR_LOOKS.paint.crackCount, seed, wear: paintWear })
+    const crack = (wall: HouseWall, seed: number) => stuccoCracks({ wall, face: HOUSE.wallThickness / 2, floorY: HOUSE.floorY, top: WALL_TOP_Y, perWall: WEAR_LOOKS.paint.crackCount, seed, wear: paint.wear })
     return { sides: WALLS.flatMap((wall, index) => crack(wall, 11 + index)), front: crack(FRONT_WALL, 5) }
-  }, [paintWear])
+  }, [paint.wear])
 
   return (
     <group>

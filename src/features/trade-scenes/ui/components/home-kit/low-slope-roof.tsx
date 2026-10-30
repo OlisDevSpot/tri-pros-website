@@ -1,17 +1,18 @@
 'use client'
 
 import type { PartState } from '@/features/trade-scenes/lib/part-state'
-import type { BoxSpec } from '@/features/trade-scenes/types'
+import type { BoxSpec, PaintLook } from '@/features/trade-scenes/types'
 
 import { useMemo } from 'react'
 
 import { FLAT_ROOF_PATCHES } from '@/features/trade-scenes/constants/home-details'
 import { HOME_FADE_TAGS } from '@/features/trade-scenes/constants/home-fades'
-import { FRONT_WALL, FRONT_WALL_PROUD, HOUSE, LOW_SLOPE, LOW_SLOPE_DECK_Y, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
+import { FRONT_WALL, FRONT_WALL_PROUD, HOUSE, LOW_SLOPE, LOW_SLOPE_DECK_Y, PARAPET_TOP, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { COVERING_COLORS, HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
-import { WEAR_AMOUNT } from '@/features/trade-scenes/constants/wear-looks'
+import { WEAR_AMOUNT, WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
 import { downspoutBoxes } from '@/features/trade-scenes/lib/downspout-boxes'
 import { wornValue } from '@/features/trade-scenes/lib/part-state'
+import { parapetCracks } from '@/features/trade-scenes/lib/roof-cracks'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
 import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
@@ -20,11 +21,11 @@ interface LowSlopeRoofProps {
   covering: PartState
   deck: PartState
   gutter: PartState
+  paint: PaintLook
 }
 
 const { halfLength: L, halfDepth: D, wallThickness: T, deckThickness: DECK, cutX } = HOUSE
 const MEMBRANE_Y = LOW_SLOPE_DECK_Y + DECK
-const PARAPET_TOP = LOW_SLOPE_DECK_Y + LOW_SLOPE.parapet
 const PARAPET_HEIGHT = PARAPET_TOP - WALL_TOP_Y
 
 // Kept over the back half and over the kitchen; cut away over the rest so the thin joist space reads at the cut edges.
@@ -87,7 +88,8 @@ const PATCHES: BoxSpec[] = FLAT_ROOF_PATCHES.map(([x, z, size]) => ({ size: [siz
 
 const DRAINS = downspoutBoxes('low-slope')
 
-export function LowSlopeRoof({ covering, deck, gutter }: LowSlopeRoofProps) {
+export function LowSlopeRoof({ covering, deck, gutter, paint }: LowSlopeRoofProps) {
+  const cracks = useMemo(() => parapetCracks(paint.wear), [paint.wear])
   const colours = COVERING_COLORS[covering.material ?? 'membrane'] ?? COVERING_COLORS.membrane
   const membrane = wornColor(colours.new, colours.worn, covering.wear)
   const membraneRoughness = wornValue(0.75, 0.95, covering.wear)
@@ -107,7 +109,8 @@ export function LowSlopeRoof({ covering, deck, gutter }: LowSlopeRoofProps) {
       </group>
       {/* The parapets are the walls carried up, so they read as the walls do. */}
       <group userData={thermalTag('exterior')}>
-        <MergedBoxes boxes={PARAPETS} color={HOME_PALETTE.stucco} radius={0.03} castShadow receiveShadow />
+        <MergedBoxes boxes={PARAPETS} color={paint.color} radius={0.03} castShadow receiveShadow />
+        {cracks.kept.length > 0 && <MergedBoxes boxes={cracks.kept} color={WEAR_LOOKS.paint.crackColor} roughness={1} />}
         <MergedBoxes boxes={COPING} color={HOME_PALETTE.trim} radius={0.015} roughness={0.7} />
       </group>
       <group userData={thermalTag('exterior')}>
@@ -122,7 +125,8 @@ export function LowSlopeRoof({ covering, deck, gutter }: LowSlopeRoofProps) {
           <MergedBoxes boxes={COMPLETE_SEAMS} color={membrane} roughness={1} />
         </group>
         <group userData={thermalTag('exterior')}>
-          <MergedBoxes boxes={COMPLETE_PARAPETS} color={HOME_PALETTE.stucco} radius={0.03} castShadow receiveShadow />
+          <MergedBoxes boxes={COMPLETE_PARAPETS} color={paint.color} radius={0.03} castShadow receiveShadow />
+          {cracks.complete.length > 0 && <MergedBoxes boxes={cracks.complete} color={WEAR_LOOKS.paint.crackColor} roughness={1} />}
           <MergedBoxes boxes={COMPLETE_COPING} color={HOME_PALETTE.trim} radius={0.015} roughness={0.7} />
         </group>
       </group>

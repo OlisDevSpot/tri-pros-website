@@ -471,3 +471,8 @@ export type HomeMaterialChange
     | { kind: 'option', field: ReplaceableField, value: string | null }
     | { kind: 'era-guess', id: HomeMaterialId }
     | { kind: 'fact', patch: Partial<Pick<HomeMaterialFacts, 'gutters' | 'acTons' | 'shingleColor'>> }
+
+export interface PaintLook {
+  color: string
+  wear: number
+}

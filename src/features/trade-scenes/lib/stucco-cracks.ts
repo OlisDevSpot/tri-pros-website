@@ -20,10 +20,14 @@ interface CrackSpec {
   perWall: number
   seed: number
   wear: number
+  /** Start heights are drawn from this band, and a segment that leaves it stops. */
+  band?: readonly [number, number]
+  /** A ceiling that varies along the wall; a crack starting above it is dropped, a segment rising above it stops. */
+  under?: (along: number) => number
 }
 
 // Hairline cracks wander across a wall's outside face in short straight runs; none before Worn, and more as it fails.
-export function stuccoCracks({ wall, face, floorY, top, perWall, seed, wear }: CrackSpec): BoxSpec[] {
+export function stuccoCracks({ wall, face, floorY, top, perWall, seed, wear, band, under }: CrackSpec): BoxSpec[] {
   if (wear < WEAR_AMOUNT.worn) {
     return []
   }
@@ -34,13 +38,17 @@ export function stuccoCracks({ wall, face, floorY, top, perWall, seed, wear }: C
     || height < floorY + opening.sill - OPENING_MARGIN || height > floorY + opening.head + OPENING_MARGIN)
   for (let crack = 0; crack < count; crack++) {
     let along = wall.from + WALL_MARGIN + random() * (wall.to - wall.from - WALL_MARGIN * 2)
-    let height = floorY + 0.4 + random() * (top - floorY - 0.8)
+    let height = band ? band[0] + random() * (band[1] - band[0]) : floorY + 0.4 + random() * (top - floorY - 0.8)
     let heading = (random() - 0.5) * Math.PI * 0.9
+    if (under && height > under(along)) {
+      continue
+    }
     for (let step = 0; step < SEGMENT.step; step++) {
       const length = SEGMENT.length[0] + random() * (SEGMENT.length[1] - SEGMENT.length[0])
       const toAlong = along + Math.cos(heading) * length
       const toHeight = height + Math.sin(heading) * length
-      if (!clear(toAlong, toHeight) || toAlong < wall.from + 0.1 || toAlong > wall.to - 0.1) {
+      const outOfBand = band !== undefined && (toHeight < band[0] || toHeight > band[1])
+      if (!clear(toAlong, toHeight) || outOfBand || (under && toHeight > under(toAlong)) || toAlong < wall.from + 0.1 || toAlong > wall.to - 0.1) {
         break
       }
       const box = wallBox(wall, [-SEGMENT.width / 2, SEGMENT.width / 2], [-length / 2, length / 2], face + SEGMENT.depth / 2, SEGMENT.depth)

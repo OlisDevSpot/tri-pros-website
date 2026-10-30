@@ -23,10 +23,11 @@ import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-lo
 import { HOME_ANCHORS, INSIDE_READING_IDS, READING_ANCHORS, READING_CALLOUTS, READING_IDS } from '@/features/trade-scenes/constants/home-anchors'
 import { FOUNDATION, FRONT_STEPS, ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
 import { HOME_FADE_TAGS, HOME_FADES_SHOWN, HOME_GHOST_TAG } from '@/features/trade-scenes/constants/home-fades'
-import { ATTIC_SPANS, COVERING_BASE, COVERING_EAVE_X, EAVE_RUN, EQUIPMENT, FASCIA_CENTRE, FLOOR_FRAMING, FRONT_DOOR, FRONT_WALL, FRONT_WALL_PROUD, GUTTER_BACK, HOME_FLOOR_Y, HOME_FRAMINGS, HOME_GHOST_OPACITY, HOME_PAN, HOUSE, HOUSE_WALLS, INSULATION_DEPTH, LOW_SLOPE_DECK_Y, PIERS, RAFTER_PROFILE, RIDGE_Y, ROOF_HALF_LENGTH, SLOPE_LENGTH, YARD } from '@/features/trade-scenes/constants/home-geometry'
+import { ATTIC_SPANS, COVERING_BASE, COVERING_EAVE_X, EAVE_RUN, EQUIPMENT, FASCIA_CENTRE, FLOOR_FRAMING, FRONT_DOOR, FRONT_WALL, FRONT_WALL_PROUD, GUTTER_BACK, HOME_FLOOR_Y, HOME_FRAMINGS, HOME_GHOST_OPACITY, HOME_PAN, HOUSE, HOUSE_WALLS, INSULATION_DEPTH, LOW_SLOPE_DECK_Y, PIERS, RAFTER_PROFILE, RIDGE_Y, ROOF_HALF_LENGTH, SLOPE_LENGTH, WALL_TOP_Y, YARD } from '@/features/trade-scenes/constants/home-geometry'
 import { HEAT_ARROW_SCALE, HEAT_FLOW_STOPPED, METER_LEVEL, STARTING_HOME_HEAT } from '@/features/trade-scenes/constants/home-heat-figures'
 import { HOME_COMPLETE_ROOF_HEAT_LANES, HOME_COMPLETE_WALL_HEAT_LANES, HOME_ROOF_HEAT_LANES, HOME_WALL_HEAT_LANES, LANE_STANDOFF } from '@/features/trade-scenes/constants/home-heat-lanes'
 import { LEAK } from '@/features/trade-scenes/constants/home-life'
+import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import * as HOME_SCENE_COPY from '@/features/trade-scenes/constants/home-scene-copy'
 import { ANCHOR_PIN_LABELS, ASSEMBLY_HEADINGS, ASSEMBLY_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
@@ -67,6 +68,7 @@ import { piecesInSpan } from '@/features/trade-scenes/lib/pieces-in-span'
 import { repairsRows } from '@/features/trade-scenes/lib/repairs-rows'
 import { resolveScene } from '@/features/trade-scenes/lib/resolve-scene'
 import { rainRibbonPath } from '@/features/trade-scenes/lib/ribbon-paths'
+import { gableCracks, parapetCracks } from '@/features/trade-scenes/lib/roof-cracks'
 import { roofUndersideY } from '@/features/trade-scenes/lib/roof-underside'
 import { savingsFigures } from '@/features/trade-scenes/lib/savings-figures'
 import { sceneBurstKey } from '@/features/trade-scenes/lib/scene-burst-key'
@@ -74,11 +76,13 @@ import { selectResolveInputs } from '@/features/trade-scenes/lib/scene-resolve-i
 import { offersEfficiencyUpgrade } from '@/features/trade-scenes/lib/scope-chip-options'
 import { scopePreviewPatch } from '@/features/trade-scenes/lib/scope-preview-patch'
 import { layoutShingles } from '@/features/trade-scenes/lib/shingle-layout'
+import { stuccoCracks } from '@/features/trade-scenes/lib/stucco-cracks'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { layoutTiles } from '@/features/trade-scenes/lib/tile-layout'
 import { createKitPartPaint, paintKitPart, restoreKitPart } from '@/features/trade-scenes/ui/components/assembly-kits/lib/kit-part-paint'
 import { applyGhost } from '@/features/trade-scenes/ui/lib/apply-ghost'
 import { applyHomeFloor } from '@/features/trade-scenes/ui/lib/apply-home-floor'
+import { paintLook } from '@/features/trade-scenes/ui/lib/paint-look'
 import { riseFadeGroup } from '@/features/trade-scenes/ui/lib/rise-fade-group'
 import { createThermalPaintSet, paintThermal, restoreThermalPaint } from '@/features/trade-scenes/ui/lib/thermal-paint-set'
 import { watchSubtree } from '@/features/trade-scenes/ui/lib/watch-subtree'
@@ -1473,5 +1477,37 @@ for (const foundation of ['slab', 'raised'] as const) {
   }
 }
 assert.ok(HOME_PAN.frontReach > HOME_ANCHORS.pitched.yard.position[2], 'the box reaches past the yard anchor in front')
+
+// One paint look: the cracks keep their seeds, stay in their band and under the rake, and leave with their parapet.
+{
+  const spec = { wall: HOUSE_WALLS.back, face: HOUSE.wallThickness / 2, floorY: HOUSE.floorY, top: WALL_TOP_Y, perWall: 8, seed: 11, wear: 1 }
+  const plain = stuccoCracks(spec)
+  assert.equal(plain.length, 21, 'the wall cracks keep their count')
+  assert.deepEqual(plain[0], { size: [0.011, 0.27809289408847687, 0.004], position: [1.345474869495129, 1.607710282912295, -4.002], rotation: [0, 0, -1.6272249136880397] }, 'the wall cracks keep their seeds')
+  const banded = stuccoCracks({ ...spec, band: [3, 3.6] })
+  assert.ok(banded.length > 0, 'a band still draws cracks')
+  for (const box of banded) {
+    assert.ok(box.position[1] >= 3 && box.position[1] <= 3.6, `a banded crack's centre ${box.position[1]} stays in the band`)
+  }
+  for (const [side, list] of Object.entries(gableCracks(1))) {
+    assert.ok(list.length > 0, `the ${side} gable has cracks at Failing`)
+    for (const box of list) {
+      const [, length] = box.size
+      assert.ok(box.position[1] > WALL_TOP_Y, `a ${side} gable crack sits above the wall top`)
+      assert.ok(box.position[1] + length / 2 < roofUndersideY(box.position[2], 'pitched'), `a ${side} gable crack stays under the rake`)
+    }
+  }
+  const parapets = parapetCracks(1)
+  assert.ok(parapets.complete.length > 0 && parapets.kept.length > 0, 'both parapet lists have cracks at Failing')
+  for (const box of parapets.kept) {
+    assert.ok(Math.abs(box.position[2] - FRONT_WALL.line) > 0.2, 'no kept parapet crack lies on the front wall')
+    if (box.position[0] < 0) {
+      assert.ok(box.position[2] <= 0, 'a kept crack on the left parapet lies in its back half')
+    }
+  }
+  assert.equal(parapetCracks(0.3).kept.length + parapetCracks(0.3).complete.length, 0, 'new paint has no parapet cracks')
+  assert.equal(paintLook({ material: 'cool', wear: 0 }).color, HOME_PALETTE.paintCool)
+  assert.equal(paintLook({ material: 'standard', wear: 0.75 }).wear, 0.75)
+}
 
 console.log('verify-trade-scene: ok')

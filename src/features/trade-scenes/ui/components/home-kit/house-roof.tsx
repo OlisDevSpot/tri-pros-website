@@ -3,6 +3,7 @@
 import type { ThreeEvent } from '@react-three/fiber'
 import type { Ref } from 'react'
 import type { Group } from 'three'
+import type { PaintLook } from '@/features/trade-scenes/types'
 import type { OwensCorningColorId } from '@/shared/modules/construction/core/constants/owens-corning-shingles'
 import type { ResolvedPart } from '@/shared/modules/construction/core/types'
 
@@ -23,10 +24,11 @@ interface HouseRoofProps {
   // Holds the attic floor, which the home hides whenever nothing can see into the attic.
   attic: Ref<Group>
   shingleColor: OwensCorningColorId | null
+  paint: PaintLook
 }
 
 // The form and every part come from the resolved roof, never the profile: metal arrives here already drawn as its nearest covering.
-export function HouseRoof({ form, parts, tappable, onTap, attic, shingleColor }: HouseRoofProps) {
+export function HouseRoof({ form, parts, tappable, onTap, attic, shingleColor, paint }: HouseRoofProps) {
   const lowSlope = form === 'low-slope'
   const covering = partState(parts, 'covering')
   const deck = partState(parts, 'deck')
@@ -46,7 +48,7 @@ export function HouseRoof({ form, parts, tappable, onTap, attic, shingleColor }:
         <AtticFloor lowSlope={lowSlope} insulation={partState(parts, 'attic-insulation')} />
       </group>
       {lowSlope
-        ? <LowSlopeRoof covering={covering} deck={deck} gutter={gutter} />
+        ? <LowSlopeRoof covering={covering} deck={deck} gutter={gutter} paint={paint} />
         : (
             <GableRoof
               covering={covering}
@@ -56,6 +58,7 @@ export function HouseRoof({ form, parts, tappable, onTap, attic, shingleColor }:
               ridgeVent={partState(parts, 'ridge-vent')}
               gutter={gutter}
               shingleTone={installedShingleTone(parts, shingleColor)}
+              paint={paint}
             />
           )}
     </group>
