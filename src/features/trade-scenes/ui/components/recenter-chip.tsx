@@ -2,6 +2,7 @@
 
 import { LocateFixedIcon } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
+import { useLayoutEffect, useRef } from 'react'
 
 import { SCENE_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { SCENE_LAYOUT } from '@/features/trade-scenes/constants/scene-layout'
@@ -9,6 +10,7 @@ import { SCENE_SHORTCUT_KEYS } from '@/features/trade-scenes/constants/scene-sho
 import { useSceneVisibleArea } from '@/features/trade-scenes/contexts/scene-visible-area-context'
 import { keycapLabel } from '@/features/trade-scenes/lib/keycap-label'
 import { Keycap } from '@/features/trade-scenes/ui/components/keycap'
+import { unfoldFocusTarget } from '@/features/trade-scenes/ui/lib/panel-fold-focus'
 import { SCENE_MOTION } from '@/shared/components/scene/constants/scene-motion'
 import { useSceneCamera, useSceneCameraApi } from '@/shared/components/scene/contexts/scene-camera-context'
 import { recenterCamera } from '@/shared/components/scene/lib/create-scene-camera'
@@ -26,6 +28,15 @@ export function RecenterChip() {
   const centred = (area.left - (shape === 'portrait' ? 0 : area.right)) / 2
   const above = shape === 'portrait' ? recenter.overBottomCard : recenter.besideCard
   const rise = reduceMotion ? 0 : 8
+  const button = useRef<HTMLButtonElement>(null)
+  // Hiding makes the chip inert under its own focus, which would drop a keyboard user to body; the build switch beside it
+  // keeps their place, as a fold sends it.
+  useLayoutEffect(() => {
+    const held = button.current
+    if (!moved && held && held === document.activeElement) {
+      unfoldFocusTarget(held.closest('[data-stage]'))?.focus()
+    }
+  }, [moved])
   return (
     <motion.div
       initial={false}
@@ -43,6 +54,7 @@ export function RecenterChip() {
         className={moved ? 'pointer-events-auto' : undefined}
       >
         <Button
+          ref={button}
           variant="outline"
           className="relative min-h-11 rounded-full shadow-lg"
           aria-keyshortcuts={SCENE_SHORTCUT_KEYS.recenter}
