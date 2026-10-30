@@ -42,6 +42,7 @@ import { SCOPE_VERBS } from '@/features/trade-scenes/constants/scope-verbs'
 import { WEAR_AMOUNT } from '@/features/trade-scenes/constants/wear-looks'
 import { arrowStations } from '@/features/trade-scenes/lib/arrow-stations'
 import { atticInsulationBoxes, atticInsulationTop } from '@/features/trade-scenes/lib/attic-insulation-boxes'
+import { atticJoistBoxes } from '@/features/trade-scenes/lib/attic-joist-boxes'
 import { castResidents } from '@/features/trade-scenes/lib/cast-residents'
 import { comfortFromReadings } from '@/features/trade-scenes/lib/comfort-from-readings'
 import { currentYear } from '@/features/trade-scenes/lib/current-year'
@@ -1596,6 +1597,22 @@ assert.ok(HOME_PAN.frontReach > HOME_ANCHORS.pitched.yard.position[2], 'the box 
     assert.ok(near(Math.abs(reach(0, side as -1 | 1)), HOUSE.halfLength) && near(Math.abs(reach(0, -side as -1 | 1)), HOUSE.halfLength - HOUSE.wallThickness), `the ${side < 0 ? 'left' : 'right'} front corner spans the wall to the front wall's end`)
     assert.ok(near(reach(1, -1), bottom) && near(reach(1, 1), WALL_TOP_Y), `the ${side < 0 ? 'left' : 'right'} front corner runs the wall's height`)
   }
+}
+
+{
+  const reach = (box: BoxSpec, axis: 0 | 1 | 2, end: -1 | 1) => box.position[axis] + end * box.size[axis] / 2
+  const clear = 0.001
+  const { open, complete } = atticJoistBoxes(true)
+  for (const box of [...open, ...complete]) {
+    assert.ok(reach(box, 1, 1) <= LOW_SLOPE_DECK_Y - clear, `a flat roof's joist top stops ${clear} under the deck's underside, where it would flicker against it`)
+    assert.ok(reach(box, 2, 1) <= HOUSE.halfDepth - clear, 'a flat roof\'s joist stops short of the plane of the deck\'s and fascia\'s front face')
+  }
+  assert.ok(open.every((box, index) => open.findIndex(other => other.position[0] === box.position[0]) === index), 'no x holds two open joists')
+  for (const box of complete) {
+    assert.ok(!open.some(other => other.position[0] === box.position[0] && reach(other, 2, 1) > reach(box, 2, -1) && reach(box, 2, 1) > reach(other, 2, -1)), 'no joist is drawn twice over the same z in Complete')
+  }
+  const pitched = atticJoistBoxes(false)
+  assert.ok([...pitched.open, ...pitched.complete].every(box => reach(box, 2, 1) <= HOUSE.halfDepth), 'a pitched roof\'s joists stay inside the walls')
 }
 
 console.log('verify-trade-scene: ok')

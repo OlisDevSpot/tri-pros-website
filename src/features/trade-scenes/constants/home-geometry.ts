@@ -79,6 +79,9 @@ export const LOW_SLOPE = {
 } as const
 
 export const LOW_SLOPE_DECK_Y = WALL_TOP_Y + LOW_SLOPE.joistSpace
+// How far a flat roof's joists stop short of the deck's underside and front face, which they would otherwise share a plane
+// with. A working number, tuned by eye.
+export const JOIST_DECK_GAP = 0.003
 export const PARAPET_TOP = LOW_SLOPE_DECK_Y + LOW_SLOPE.parapet
 export const LOW_SLOPE_ROOF_Y = LOW_SLOPE_DECK_Y + HOUSE.deckThickness + LOW_SLOPE.membraneThickness
 
