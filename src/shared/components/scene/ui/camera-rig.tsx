@@ -8,6 +8,7 @@ import { OrbitControls } from '@react-three/drei'
 import { useThree } from '@react-three/fiber'
 import { useLayoutEffect, useRef } from 'react'
 
+import { MIN_SHARE } from '@/shared/components/scene/constants/scene-camera'
 import { SCENE_MOTION } from '@/shared/components/scene/constants/scene-motion'
 import { useEased } from '@/shared/components/scene/hooks/use-eased'
 import { useTweened } from '@/shared/components/scene/hooks/use-tweened'
@@ -23,9 +24,6 @@ interface CameraRigProps {
 type AreaFractions = readonly [left: number, right: number, bottom: number]
 
 const WHOLE_CANVAS: AreaFractions = [0, 0, 0]
-
-// A cover that leaves nothing visible would divide by zero; frame a sliver instead.
-const MIN_SHARE = 1e-6
 
 // The canvas itself never resizes for what covers it: shifting the frustum keeps the scene drawn under the cover while
 // the framing centres in what is left, and the lens widens for that part's shape, not the canvas's.

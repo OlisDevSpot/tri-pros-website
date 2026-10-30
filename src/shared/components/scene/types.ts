@@ -38,3 +38,8 @@ export interface VisibleArea {
   right: number
   bottom: number
 }
+
+export interface PanBox {
+  min: [number, number, number]
+  max: [number, number, number]
+}

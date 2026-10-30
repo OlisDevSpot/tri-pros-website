@@ -1,10 +1,15 @@
 import assert from 'node:assert/strict'
+import { Box3, Vector3 } from 'three'
 
 import { SCENE_MOTION } from '@/shared/components/scene/constants/scene-motion'
 import { applyRingWidths } from '@/shared/components/scene/lib/apply-ring-widths'
 import { buildUnitTube, RIBBON_RADIAL_SEGMENTS } from '@/shared/components/scene/lib/build-unit-tube'
+import { clampOrbitToBox } from '@/shared/components/scene/lib/clamp-orbit-to-box'
 import { dampValue, easeStepSeconds, isSettled } from '@/shared/components/scene/lib/damp-value'
+import { doubleTapFraming } from '@/shared/components/scene/lib/double-tap-framing'
 import { mixValue } from '@/shared/components/scene/lib/mix-value'
+import { panOffset } from '@/shared/components/scene/lib/pan-offset'
+import { panSpeedFor, worldPerPixel } from '@/shared/components/scene/lib/pan-scale'
 import { samplePalette } from '@/shared/components/scene/lib/sample-palette'
 import { sampleProfile } from '@/shared/components/scene/lib/sample-profile'
 
@@ -70,5 +75,31 @@ assert.ok(Math.abs(radiusAt(4) - 0.11) < 1e-6, `mid radius = mean width/2, got $
 applyRingWidths(positions.array as Float32Array, centres, normals.array as Float32Array, ringWidths.map(() => 2), RIBBON_RADIAL_SEGMENTS)
 assert.ok(Math.abs(radiusAt(4) - 1) < 1e-6, 'widths re-apply from the unit tube, not cumulatively')
 tube.dispose()
+
+assert.equal(panSpeedFor(0), 1)
+assert.ok(Math.abs(panSpeedFor(0.46) - 1 / 0.54) < 1e-9, 'a bottom card speeds the pan by the hidden share')
+assert.ok(Number.isFinite(panSpeedFor(1)), 'a fully covered canvas never divides by zero')
+assert.ok(Math.abs(worldPerPixel(10, 90, 500) - 0.04) < 1e-9)
+
+const box = new Box3(new Vector3(-1, 0, -1), new Vector3(1, 2, 1))
+const t = new Vector3(3, 1, 0)
+const p = new Vector3(3, 1, 5)
+assert.equal(clampOrbitToBox(t, p, box), true)
+assert.deepEqual(t.toArray(), [1, 1, 0])
+assert.deepEqual(p.toArray(), [1, 1, 5], 'the camera moves by the same delta, so the orbit keeps its angle')
+assert.equal(clampOrbitToBox(t, p, box), false, 'inside the box nothing moves')
+
+const goal = doubleTapFraming({ point: new Vector3(0.5, 0.5, 0.5), position: new Vector3(0, 0, 20), target: new Vector3(0, 0, 0), box, maxDistance: 9 })
+assert.deepEqual(goal.target, [0.5, 0.5, 0.5])
+assert.ok(Math.abs(new Vector3(...goal.position).distanceTo(new Vector3(...goal.target)) - 9) < 1e-9, 'a far camera comes in to the double-tap distance')
+const near = doubleTapFraming({ point: new Vector3(0, 0, 0), position: new Vector3(0, 0, 4), target: new Vector3(0, 0, 1), box, maxDistance: 9 })
+assert.ok(Math.abs(near.position[2] - 3) < 1e-9, 'a camera nearer than the double-tap distance keeps its distance')
+const outside = doubleTapFraming({ point: new Vector3(5, 5, 5), position: new Vector3(0, 0, 20), target: new Vector3(0, 0, 0), box, maxDistance: 9 })
+assert.deepEqual(outside.target, [1, 2, 1], 'a point outside the box is clamped first')
+
+// Dragging right moves the content right, so the camera and target move left (-right axis); dragging down moves them up.
+const off = panOffset({ dxPx: 10, dyPx: 0, right: new Vector3(1, 0, 0), up: new Vector3(0, 1, 0), worldPerPx: 0.1 })
+assert.deepEqual(off.toArray(), [-1, 0, 0])
+assert.deepEqual(panOffset({ dxPx: 0, dyPx: 10, right: new Vector3(1, 0, 0), up: new Vector3(0, 1, 0), worldPerPx: 0.1 }).toArray(), [0, 1, 0])
 
 console.log('✓ scene primitives')
