@@ -23,7 +23,7 @@ import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-lo
 import { HOME_ANCHORS, INSIDE_READING_IDS, READING_ANCHORS, READING_CALLOUTS, READING_IDS } from '@/features/trade-scenes/constants/home-anchors'
 import { FOUNDATION, FRONT_STEPS, ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
 import { HOME_FADE_TAGS, HOME_FADES_SHOWN, HOME_GHOST_TAG } from '@/features/trade-scenes/constants/home-fades'
-import { ATTIC_SPANS, BACK_INNER, COVERING_BASE, COVERING_EAVE_X, EAVE_RUN, EQUIPMENT, FASCIA_CENTRE, FLOOR_FRAMING, FRONT_CORNERS, FRONT_DOOR, FRONT_WALL, FRONT_WALL_PROUD, GUTTER_BACK, HOME_FLOOR_Y, HOME_FRAMINGS, HOME_GHOST_OPACITY, HOME_PAN, HOUSE, HOUSE_WALLS, INSULATION_DEPTH, LOW_SLOPE_DECK_Y, PIERS, RAFTER_PROFILE, RIDGE_Y, ROOF_HALF_LENGTH, SIDE_SKIN_FROM, SLOPE_LENGTH, WALL_TOP_Y, WINDOW_FRAMES, YARD } from '@/features/trade-scenes/constants/home-geometry'
+import { ATTIC_JOIST_XS, ATTIC_SPANS, BACK_INNER, COVERING_BASE, COVERING_EAVE_X, EAVE_RUN, EQUIPMENT, FASCIA_CENTRE, FLOOR_FRAMING, FRONT_CORNERS, FRONT_DOOR, FRONT_WALL, FRONT_WALL_PROUD, GUTTER_BACK, HOME_FLOOR_Y, HOME_FRAMINGS, HOME_GHOST_OPACITY, HOME_PAN, HOUSE, HOUSE_WALLS, INSULATION_DEPTH, JOIST_DECK_GAP, LOW_SLOPE_DECK_Y, PIERS, RAFTER_PROFILE, RIDGE_Y, ROOF_HALF_LENGTH, SIDE_SKIN_FROM, SLOPE_LENGTH, WALL_TOP_Y, WINDOW_FRAMES, YARD } from '@/features/trade-scenes/constants/home-geometry'
 import { HEAT_ARROW_SCALE, HEAT_FLOW_STOPPED, METER_LEVEL, STARTING_HOME_HEAT } from '@/features/trade-scenes/constants/home-heat-figures'
 import { HOME_COMPLETE_ROOF_HEAT_LANES, HOME_COMPLETE_WALL_HEAT_LANES, HOME_ROOF_HEAT_LANES, HOME_WALL_HEAT_LANES, LANE_STANDOFF } from '@/features/trade-scenes/constants/home-heat-lanes'
 import { LEAK } from '@/features/trade-scenes/constants/home-life'
@@ -1602,17 +1602,35 @@ assert.ok(HOME_PAN.frontReach > HOME_ANCHORS.pitched.yard.position[2], 'the box 
 {
   const reach = (box: BoxSpec, axis: 0 | 1 | 2, end: -1 | 1) => box.position[axis] + end * box.size[axis] / 2
   const clear = 0.001
-  const { open, complete } = atticJoistBoxes(true)
-  for (const box of [...open, ...complete]) {
+  const closeTo = (actual: number, expected: number) => Math.abs(actual - expected) < 1e-9
+  const span = (box: BoxSpec) => [reach(box, 2, -1), reach(box, 2, 1)]
+  const xs = ATTIC_JOIST_XS
+  const flat = atticJoistBoxes(true)
+  const kitchen = (box: BoxSpec) => box.position[0] > HOUSE.cutX
+  assert.equal(flat.open.length, xs.length, 'every joist is drawn in the open house')
+  assert.deepEqual(flat.complete.map(box => box.position[0]), xs.filter(x => x <= HOUSE.cutX), 'Complete adds only the joists the kitchen run does not already carry')
+  for (const box of [...flat.open, ...flat.complete]) {
     assert.ok(reach(box, 1, 1) <= LOW_SLOPE_DECK_Y - clear, `a flat roof's joist top stops ${clear} under the deck's underside, where it would flicker against it`)
     assert.ok(reach(box, 2, 1) <= HOUSE.halfDepth - clear, 'a flat roof\'s joist stops short of the plane of the deck\'s and fascia\'s front face')
+    assert.ok(closeTo(reach(box, 1, -1), WALL_TOP_Y), 'a joist stands on the wall tops')
   }
-  assert.ok(open.every((box, index) => open.findIndex(other => other.position[0] === box.position[0]) === index), 'no x holds two open joists')
-  for (const box of complete) {
-    assert.ok(!open.some(other => other.position[0] === box.position[0] && reach(other, 2, 1) > reach(box, 2, -1) && reach(box, 2, 1) > reach(other, 2, -1)), 'no joist is drawn twice over the same z in Complete')
+  for (const box of flat.open.filter(kitchen)) {
+    assert.ok(closeTo(span(box)[0], BACK_INNER) && closeTo(span(box)[1], HOUSE.halfDepth - JOIST_DECK_GAP), 'a kitchen joist runs from the back wall to the front, short of its plane')
+  }
+  for (const box of flat.open.filter(box => !kitchen(box))) {
+    assert.ok(closeTo(span(box)[0], ATTIC_SPANS.open.from) && closeTo(span(box)[1], ATTIC_SPANS.open.to), 'the other open joists stop at the cut')
+  }
+  for (const box of flat.complete) {
+    assert.ok(closeTo(span(box)[0], ATTIC_SPANS.complete.from) && closeTo(span(box)[1], ATTIC_SPANS.complete.to), 'the Complete joists run the front half')
   }
   const pitched = atticJoistBoxes(false)
-  assert.ok([...pitched.open, ...pitched.complete].every(box => reach(box, 2, 1) <= HOUSE.halfDepth), 'a pitched roof\'s joists stay inside the walls')
+  assert.deepEqual(pitched.open.map(box => box.position[0]), xs, 'a pitched roof draws every joist in the open house')
+  assert.deepEqual(pitched.complete.map(box => box.position[0]), xs, 'and every joist again in the front half of Complete')
+  for (const box of [...pitched.open, ...pitched.complete]) {
+    assert.ok(closeTo(box.size[1], HOUSE.joistDepth) && closeTo(reach(box, 1, -1), WALL_TOP_Y), 'a pitched roof\'s joist keeps its full depth on the wall tops')
+  }
+  assert.ok(pitched.open.every(box => closeTo(span(box)[0], ATTIC_SPANS.open.from) && closeTo(span(box)[1], ATTIC_SPANS.open.to)), 'pitched open joists span the open attic')
+  assert.ok(pitched.complete.every(box => closeTo(span(box)[0], ATTIC_SPANS.complete.from) && closeTo(span(box)[1], ATTIC_SPANS.complete.to)), 'pitched Complete joists span the front attic')
 }
 
 console.log('verify-trade-scene: ok')
