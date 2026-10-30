@@ -7,6 +7,7 @@ import assert from 'node:assert/strict'
 
 import { BUILD_SWITCH } from '@/features/trade-scenes/constants/build-switch'
 import { INFER_EXISTING_CONDITIONS } from '@/features/trade-scenes/constants/existing-conditions'
+import { FIELD_GLYPHS } from '@/features/trade-scenes/constants/field-glyphs'
 import { PART_LABELS, SCENE_COPY, SHORTCUT_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
 import { HOME_SYSTEMS } from '@/features/trade-scenes/constants/home-systems'
@@ -62,7 +63,7 @@ const { roofTorchDown, roofOverlay, roofTearOff, roofRedeck, gutters, radiantBar
 
 // Part order.
 const offers = partOffers(ID)
-assert.deepEqual(offers.map(offer => offer.partId), ['covering', 'deck', 'radiant-barrier', 'attic-insulation', 'air-sealing', 'gutter'])
+assert.deepEqual(offers.map(offer => offer.partId), ['covering', 'deck', 'radiant-barrier', 'attic-fan', 'attic-insulation', 'air-sealing', 'gutter'])
 assert.deepEqual(offers.filter(offer => offer.dependsOnRoof).map(offer => offer.partId), ['covering', 'deck'])
 for (const offer of offers) {
   assert.ok(PART_LABELS[offer.partId], `${offer.partId}: has a label`)
@@ -108,11 +109,19 @@ assert.deepEqual(keep([roofTearOff, roofRedeck, radiantBarrier], null), [radiant
 
 // Under a flat roof there is no attic to work from: no radiant barrier, no air sealing; insulation is still offered.
 const rowsOn = (roofType: PropertyProfile['roofType']) => upgradeRows(unset(profile({ roofType })), [], []).flatMap(system => system.rows.map(row => row.offer.partId))
-for (const partId of ['radiant-barrier', 'air-sealing']) {
+for (const partId of ['radiant-barrier', 'attic-fan', 'air-sealing']) {
   assert.ok(!rowsOn('flat').includes(partId), `flat: no ${partId} row`)
   for (const roofType of [null, 'shingle', 'tile', 'woodshake', 'metal'] as const) {
     assert.ok(rowsOn(roofType).includes(partId), `${roofType}: ${partId} has a row`)
     assert.equal(offered(partId, roofType).blocked, null, `${roofType}: ${partId} is offered`)
+  }
+}
+
+const BORROWS_HVAC_GLYPH = ['air-handler', 'package-unit']
+for (const row of HOME_SYSTEMS.flatMap(system => system.rows)) {
+  assert.ok(PART_LABELS[row.part], `${row.part}: has a label`)
+  if (!BORROWS_HVAC_GLYPH.includes(row.part)) {
+    assert.ok((FIELD_GLYPHS.part as Record<string, unknown>)[row.part], `${row.part}: has a glyph`)
   }
 }
 assert.deepEqual(offered('attic-insulation', 'flat').scopeIds, [atticInsulationReplacement, atticInsulationTopOff], 'flat: insulation still offered')

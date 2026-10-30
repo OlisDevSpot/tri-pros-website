@@ -30,6 +30,7 @@ export function inferRoofAtticExistingConditions({ property, materials }: HomeFa
       'attic-insulation': batts === null ? { material: null, condition: 'absent' } : drawnPart(batts, home, 'attic-insulation'),
       'rafters': { material: 'lumber', condition: 'retained' },
       'radiant-barrier': { material: null, condition: 'absent' },
+      'attic-fan': { material: null, condition: 'absent' },
       'deck': drawnPart(deck, home, 'roof'),
       'ice-and-water': { material: null, condition: 'absent' },
       'underlayment': drawnPart('felt', home, 'roof'),

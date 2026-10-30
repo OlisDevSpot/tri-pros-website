@@ -29,6 +29,7 @@ export const SCOPE_INSTALLS: Partial<Record<string, ScopeInstall>> = {
   [SCOPE_IDS.atticInsulationReplacement]: { assembly: 'roof-attic', trade: 'attic-and-basement', installs: [{ part: 'attic-insulation', material: 'blown-r38' }] },
   [SCOPE_IDS.atticInsulationTopOff]: { assembly: 'roof-attic', trade: 'attic-and-basement', installs: [{ part: 'attic-insulation', material: 'blown-r38' }] },
   [SCOPE_IDS.radiantBarrier]: { assembly: 'roof-attic', trade: 'attic-and-basement', installs: [{ part: 'radiant-barrier', material: 'foil' }] },
+  [SCOPE_IDS.atticFan]: { assembly: 'roof-attic', trade: 'attic-and-basement', installs: [{ part: 'attic-fan', material: 'thermostat-fan' }] },
   // The glazing comes first: a scope is filed under its first install's part.
   [SCOPE_IDS.windowReplacement]: { assembly: 'windows', trade: 'windows-and-doors', installs: [{ part: 'glazing', material: 'double-pane' }, { part: 'frame', material: 'vinyl-frame' }] },
   [SCOPE_IDS.coolLifeRepaint]: { assembly: 'exterior-wall', trade: 'exterior-paint-stucco-and-siding', installs: [{ part: 'paint', material: 'cool' }] },

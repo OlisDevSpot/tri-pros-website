@@ -192,6 +192,7 @@ export const PART_LABELS: Record<string, string> = {
   'covering': 'Roof covering',
   'deck': 'Roof redeck',
   'radiant-barrier': 'Radiant barrier',
+  'attic-fan': 'Attic fan',
   'attic-insulation': 'Attic insulation',
   'air-sealing': 'Air sealing',
   'gutter': 'Gutters',

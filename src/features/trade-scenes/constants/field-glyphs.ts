@@ -1,7 +1,7 @@
 import type { HouseholdType } from '@/shared/constants/enums/customers'
 import type { HVACComponent, HVACType, RoofType } from '@/shared/modules/construction/core/constants/enums'
 
-export type PartGlyphId = 'covering' | 'deck' | 'gutter' | 'radiant-barrier' | 'attic-insulation' | 'air-sealing' | 'glazing' | 'paint' | 'duct-runs' | 'floor-insulation'
+export type PartGlyphId = 'covering' | 'deck' | 'gutter' | 'radiant-barrier' | 'attic-insulation' | 'air-sealing' | 'attic-fan' | 'glazing' | 'paint' | 'duct-runs' | 'floor-insulation'
 
 // Roof and heating glyphs are line drawings on a 24-unit square, all at one stroke so they read as a set beside the labels.
 export const FIELD_GLYPH_STROKE = 1.6
@@ -37,6 +37,7 @@ export const FIELD_GLYPHS = {
     'radiant-barrier': ['M2 16h20', 'm5 4 4 12 4-12', 'M16 5.5 18 3l2 2.5', 'M18 3v8'],
     'attic-insulation': ['M3 20h18', 'M3 15.5c1.5-2.5 3 2.5 4.5 0s3 2.5 4.5 0 3 2.5 4.5 0 3 2.5 4.5 0', 'M3 10c1.5-2.5 3 2.5 4.5 0s3 2.5 4.5 0 3 2.5 4.5 0 3 2.5 4.5 0'],
     'air-sealing': ['M3 8h9.5a2.5 2.5 0 1 0-2.5-2.5', 'M3 12h14.5a2.5 2.5 0 1 1-2.5 2.5', 'M3 16h6'],
+    'attic-fan': ['M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18', 'M12 12c0-3 1.5-5 4-5', 'M12 12c3 0 5 1.5 5 4', 'M12 12c0 3-1.5 5-4 5', 'M12 12c-3 0-5-1.5-5-4'],
     'glazing': ['M5.5 3h13A1.5 1.5 0 0 1 20 4.5v15a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19.5v-15A1.5 1.5 0 0 1 5.5 3z', 'M12 3v18M4 12h16'],
     'paint': ['M4 2h12a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z', 'M18 5h2a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-8a2 2 0 0 0-2 2v2', 'M9 16h2a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z'],
     'duct-runs': ['M3 6h9a5 5 0 0 1 5 5v10', 'M3 11h6a3 3 0 0 1 3 3v7'],

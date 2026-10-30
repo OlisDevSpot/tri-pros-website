@@ -32,6 +32,9 @@ export const ROOF_ATTIC = {
     { id: 'rafters', group: 'roof', role: 'structure', materials: {
       lumber: { copy: { label: 'Rafters', detail: 'The bones of the roof. We inspect every one and keep what is sound.' } },
     } },
+    { id: 'attic-fan', group: 'attic', role: 'ventilate', forms: ATTIC_ONLY, absentCopy: { label: 'No attic fan', detail: 'On hot days the attic\'s heat has only the vents to leave by.' }, materials: {
+      'thermostat-fan': { copy: { label: 'Attic fan', detail: 'A thermostat-run fan behind the gable vent that pushes the hottest attic air outside on hot days.' }, energyRank: 0, cut: 'attic-fan' },
+    } },
     { id: 'radiant-barrier', group: 'roof', role: 'reflect', forms: ATTIC_ONLY, absentCopy: { label: 'No radiant barrier', detail: 'The deck radiates the sun\'s heat straight down into the attic.' }, materials: {
       // The winter reflectance is a working number, sourced before release.
       foil: { copy: { label: 'Radiant barrier', detail: 'A reflective layer under the deck that turns back most of the heat the roof radiates.' }, thermal: { reflectance: 0.6, winterReflectance: 0.2 }, energyRank: 0, cut: 'radiant-barrier' },

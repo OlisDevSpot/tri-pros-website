@@ -9,6 +9,7 @@ export const SCOPE_IDS = {
   atticInsulationReplacement: 'a5f0ca1b-548b-838a-89da-8134c5bfc738',
   atticInsulationTopOff: '6d70ca1b-548b-835e-a8be-017c9038ac42',
   radiantBarrier: 'c050ca1b-548b-825d-b707-01aff56ca25d',
+  atticFan: 'e050ca1b-548b-8263-8634-01293821c390',
   windowReplacement: '3e40ca1b-548b-824d-b0db-81cc10787e73',
   coolLifeRepaint: '9d60ca1b-548b-824a-8aef-81f1e29b9b34',
   splitSystemReplacement: '6450ca1b-548b-830a-ac5e-018e7fd3064a',

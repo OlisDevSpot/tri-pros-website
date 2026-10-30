@@ -101,6 +101,7 @@ import { OWENS_CORNING_SHINGLES } from '@/shared/modules/construction/core/const
 import { ROOF_FORMS } from '@/shared/modules/construction/core/constants/roof-forms'
 import { SCOPE_IDS } from '@/shared/modules/construction/core/constants/scope-ids'
 import { SCOPE_INSTALLS } from '@/shared/modules/construction/core/constants/scope-installs'
+import { NOT_DRAWN } from '@/shared/modules/construction/core/constants/scope-not-drawn'
 import { TRADE_BILL_CUTS } from '@/shared/modules/construction/core/constants/trade-bill-cuts'
 import { combineCuts } from '@/shared/modules/construction/core/lib/combine-cuts'
 import { cutFor } from '@/shared/modules/construction/core/lib/cut-for'
@@ -125,6 +126,8 @@ const SCOPE_SETS: Record<string, string[]> = {
   'full build': FULL_BUILD,
   'roof only': [TEAR_OFF, GUTTERS],
   'attic only': [ATTIC_REPLACEMENT, RADIANT_BARRIER],
+  'fan only': [SCOPE_IDS.atticFan],
+  'full build and fan': [...FULL_BUILD, SCOPE_IDS.atticFan],
 }
 
 const cuts = resolveTradeBillCuts()
@@ -194,7 +197,10 @@ function checkOneScene({ label, property, existing, weather, climate, view, effi
   const covering = parts.find(part => part.id === 'covering')
   const coolCovering = installed('covering') && covering?.material?.startsWith('cool-') === true
   const baseTrades = ROOF_ATTIC.trades.filter(trade => (trade === 'roof-and-gutters' && coolCovering) || (trade === 'attic-and-basement' && installed('attic-insulation')))
-  const addOns = installed('radiant-barrier') ? ['radiant-barrier' as const] : []
+  const addOns = ROOF_ATTIC.parts.flatMap((part) => {
+    const cut = installed(part.id) ? (part.materials as Record<string, { cut?: 'radiant-barrier' | 'attic-fan' }>)[parts.find(p => p.id === part.id)!.material!]?.cut : undefined
+    return cut ? [cut] : []
+  })
   const earned = baseTrades.length > 0 || addOns.length > 0
   // Bills are facts: the weather never hides one.
   for (const category of SAVINGS_CATEGORIES) {
@@ -430,6 +436,12 @@ assert.equal(woodShakeTearOff.savings.cuts.electric.combined, 0, 'a regular shin
 assert.ok((woodShakeTearOff.savings.repairsByTrade['roof-and-gutters']?.value ?? 0) > 0, 'and its repairs are still credited')
 const barrierOnly = at({ property: profile({ roofType: 'shingle' }), view: 'proposed', proposedScopeIds: [SCOPE_IDS.radiantBarrier], bills: BILLS })
 assert.deepEqual(barrierOnly.savings.cuts.electric.parts, [{ source: 'radiant-barrier', percent: 5 }], 'radiant barrier alone: its add-on, not the insulation base')
+const fanOnly = resolveScene(inputs({ property: shingleR11, weather: 'summer', view: 'proposed', proposedScopeIds: [SCOPE_IDS.atticFan], bills: BILLS }), cuts)
+assert.deepEqual(fanOnly.savings.cuts.electric.parts, [{ source: 'attic-fan', percent: 4 }], 'attic fan alone: electric 4')
+assert.deepEqual(fanOnly.savings.cuts.gas.parts, [], 'attic fan cuts no gas')
+const fanToday = resolveScene(inputs({ property: shingleR11, weather: 'summer', bills: BILLS }), cuts)
+assert.equal(roofAttic(fanToday).parts.find(part => part.id === 'attic-fan')?.condition, 'absent', 'the fan starts absent')
+assert.equal(NOT_DRAWN[SCOPE_IDS.atticFan], undefined, 'the attic fan is drawn')
 const rows = repairsRows(sixtiesSingle, resolveHomeMaterials({ property: sixtiesSingle, materials: { ...HOME_MATERIAL_FACTS_UNSET, wear: { roof: 'worn' } }, year: YEAR }))
 assert.equal(rows.find(row => row.material === 'roof')?.note, 'Shingle · Worn')
 assert.equal(rows.find(row => row.material === 'exterior-paint')?.note?.startsWith('Water-based paint · '), true, 'paint has a note now')

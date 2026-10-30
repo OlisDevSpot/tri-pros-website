@@ -14,6 +14,7 @@ export const SCOPE_VERBS = {
   [SCOPE_IDS.atticInsulationReplacement]: 'replace',
   [SCOPE_IDS.atticInsulationTopOff]: 'topOff',
   [SCOPE_IDS.radiantBarrier]: 'add',
+  [SCOPE_IDS.atticFan]: 'add',
   [SCOPE_IDS.windowReplacement]: 'replace',
   [SCOPE_IDS.coolLifeRepaint]: 'repaint',
   [SCOPE_IDS.splitSystemReplacement]: 'replace',
