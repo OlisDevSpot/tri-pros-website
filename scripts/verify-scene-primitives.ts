@@ -1,7 +1,7 @@
 import type { CameraFraming, PointerSample, WheelSample } from '@/shared/components/scene/types'
 import assert from 'node:assert/strict'
 
-import { Box3, Vector3 } from 'three'
+import { Box3, BoxGeometry, Group, Mesh, MeshBasicMaterial, Vector3 } from 'three'
 import { SCENE_GESTURES } from '@/shared/components/scene/constants/scene-gestures'
 import { SCENE_MOTION } from '@/shared/components/scene/constants/scene-motion'
 import { applyRingWidths } from '@/shared/components/scene/lib/apply-ring-widths'
@@ -14,9 +14,10 @@ import { createTapTracker } from '@/shared/components/scene/lib/create-tap-track
 import { createWheelRouter } from '@/shared/components/scene/lib/create-wheel-router'
 import { dampValue, easeStepSeconds, isSettled } from '@/shared/components/scene/lib/damp-value'
 import { doubleTapFraming } from '@/shared/components/scene/lib/double-tap-framing'
+import { isDoubleTapStop } from '@/shared/components/scene/lib/is-double-tap-stop'
 import { mixValue } from '@/shared/components/scene/lib/mix-value'
 import { panOffset } from '@/shared/components/scene/lib/pan-offset'
-import { panSpeedFor, worldPerPixel } from '@/shared/components/scene/lib/pan-scale'
+import { panSpeedFor, visibleHeight, worldPerPixel } from '@/shared/components/scene/lib/pan-scale'
 import { samplePalette } from '@/shared/components/scene/lib/sample-palette'
 import { sampleProfile } from '@/shared/components/scene/lib/sample-profile'
 import { wheelZoomScale } from '@/shared/components/scene/lib/wheel-zoom-scale'
@@ -88,6 +89,9 @@ assert.equal(panSpeedFor(0), 1)
 assert.ok(Math.abs(panSpeedFor(0.46) - 1 / 0.54) < 1e-9, 'a bottom card speeds the pan by the hidden share')
 assert.ok(Number.isFinite(panSpeedFor(1)), 'a fully covered canvas never divides by zero')
 assert.ok(Math.abs(worldPerPixel(10, 90, 500) - 0.04) < 1e-9)
+assert.equal(visibleHeight(500, 0), 500)
+assert.ok(Math.abs(visibleHeight(500, 0.4) - 300) < 1e-9, 'a bottom card leaves the share above it')
+assert.ok(visibleHeight(0, 0) > 0 && visibleHeight(500, 1) > 0, 'a collapsed canvas or a full cover never measures zero')
 
 const box = new Box3(new Vector3(-1, 0, -1), new Vector3(1, 2, 1))
 const t = new Vector3(3, 1, 0)
@@ -104,6 +108,31 @@ const near = doubleTapFraming({ point: new Vector3(0, 0, 0), position: new Vecto
 assert.ok(Math.abs(near.position[2] - 3) < 1e-9, 'a camera nearer than the double-tap distance keeps its distance')
 const outside = doubleTapFraming({ point: new Vector3(5, 5, 5), position: new Vector3(0, 0, 20), target: new Vector3(0, 0, 0), box, maxDistance: 9 })
 assert.deepEqual(outside.target, [1, 2, 1], 'a point outside the box is clamped first')
+
+{
+  const geometry = new BoxGeometry()
+  const glassAt = (opacity: number) => new MeshBasicMaterial({ transparent: true, opacity })
+  assert.equal(isDoubleTapStop(new Mesh(geometry, new MeshBasicMaterial()), 0), 'stop', 'an opaque mesh stops the ray')
+  const hidden = new Group()
+  hidden.visible = false
+  const inside = new Mesh(geometry, new MeshBasicMaterial())
+  new Group().add(hidden)
+  hidden.add(new Group().add(inside))
+  assert.equal(isDoubleTapStop(inside, 0), 'through', 'a mesh under a hidden group lets it through')
+  const unseen = new Mesh(geometry, new MeshBasicMaterial())
+  unseen.visible = false
+  assert.equal(isDoubleTapStop(unseen, 0), 'through', 'a hidden mesh lets it through')
+  assert.equal(isDoubleTapStop(new Mesh(geometry, glassAt(0.2)), 0), 'through', 'faint see-through lets it through')
+  assert.equal(isDoubleTapStop(new Mesh(geometry, glassAt(0.4)), 0), 'stop', 'new window glass stops it')
+  assert.equal(isDoubleTapStop(new Mesh(geometry, new MeshBasicMaterial({ opacity: 0.1 })), 0), 'stop', 'opacity counts only on a transparent material')
+  const tagged = new Mesh(geometry, glassAt(0.1))
+  tagged.userData.doubleTapStop = true
+  assert.equal(isDoubleTapStop(tagged, 0), 'stop', 'a tagged faint mesh stops it')
+  const mixed = new Mesh(geometry, [new MeshBasicMaterial(), glassAt(0.1)])
+  assert.equal(isDoubleTapStop(mixed, 0), 'stop', 'a material array reads the face\'s material')
+  assert.equal(isDoubleTapStop(mixed, 1), 'through', 'a faint face of a mixed mesh lets it through')
+  assert.equal(isDoubleTapStop(new Mesh(geometry, [glassAt(0.1), new MeshBasicMaterial()]), undefined), 'through', 'no face index reads the first material')
+}
 
 // Dragging right moves the content right, so the camera and target move left (-right axis); dragging down moves them up.
 const off = panOffset({ dxPx: 10, dyPx: 0, right: new Vector3(1, 0, 0), up: new Vector3(0, 1, 0), worldPerPx: 0.1 })
@@ -289,24 +318,36 @@ assert.equal(classifyWheelStream([w({ deltaMode: 1, deltaY: 3 })]), 'mouse', 'li
   const key = cameraFramingKey(home)
   assert.equal(key, '1,2,3|0,0,0|40', 'the key is the framing values')
   assert.equal(cameraFramingKey({ ...home, position: [1, 2, 3] }), key, 'equal values, equal key')
-  const start = { framingKey: key, recenters: 0, doubleTap: null }
-  const tapped = cameraGoal(start, { kind: 'double-tap', goal })
+  const start = { framingKey: key, recenters: 0, doubleTapId: 0, doubleTap: null }
+  const request = { id: 1, goal }
+  const tapped = cameraGoal(start, { framingKey: key, recenters: 0, doubleTap: request })
   assert.equal(tapped.state.doubleTap, goal)
   assert.equal(tapped.resetMoved, false)
-  const same = cameraGoal(tapped.state, { kind: 'render', framingKey: key, recenters: 0 })
-  assert.equal(same.state.doubleTap, goal, 'an equal render keeps the goal')
+  const strict = cameraGoal(start, { framingKey: key, recenters: 0, doubleTap: request })
+  assert.deepEqual(strict.state, tapped.state, 'a render run twice from the same committed state folds the request the same way')
+  const same = cameraGoal(tapped.state, { framingKey: key, recenters: 0, doubleTap: request })
+  assert.equal(same.state, tapped.state, 'an equal render keeps the goal and folds the request only once')
   assert.equal(same.resetMoved, false)
-  const again = cameraGoal(same.state, { kind: 'render', framingKey: key, recenters: 0 })
+  const again = cameraGoal(same.state, { framingKey: key, recenters: 0, doubleTap: request })
   assert.equal(again.resetMoved, false, 'two equal renders in a row never reset')
-  const changed = cameraGoal(same.state, { kind: 'render', framingKey: cameraFramingKey(close), recenters: 0 })
+  const changed = cameraGoal(same.state, { framingKey: cameraFramingKey(close), recenters: 0, doubleTap: request })
   assert.equal(changed.state.doubleTap, null, 'a new framing clears the goal')
   assert.equal(changed.resetMoved, true)
-  const back = cameraGoal(changed.state, { kind: 'render', framingKey: key, recenters: 0 })
-  assert.equal(back.state.doubleTap, null, 'back at the home key the target is the framing, not the old goal')
-  const recentered = cameraGoal(same.state, { kind: 'render', framingKey: key, recenters: 1 })
+  const back = cameraGoal(changed.state, { framingKey: key, recenters: 0, doubleTap: request })
+  assert.equal(back.state.doubleTap, null, 'back at the home key the target is the framing, not the old goal, and the old request stays spent')
+  const recentered = cameraGoal(same.state, { framingKey: key, recenters: 1, doubleTap: request })
   assert.equal(recentered.state.doubleTap, null, 'a recenter clears the goal')
   assert.equal(recentered.resetMoved, true)
   assert.equal(recentered.state.recenters, 1)
+  const other: CameraFraming = { position: [6, 6, 6], target: [2, 2, 2], fov: 40 }
+  const retapped = cameraGoal(recentered.state, { framingKey: key, recenters: 1, doubleTap: { id: 2, goal: other } })
+  assert.equal(retapped.state.doubleTap, other, 'a newer double-tap after a recenter looks again')
+  assert.equal(retapped.state.doubleTapId, 2)
+  const raced = cameraGoal(same.state, { framingKey: cameraFramingKey(close), recenters: 0, doubleTap: { id: 2, goal: other } })
+  assert.equal(raced.state.doubleTap, null, 'a framing change in the same render wins over a double-tap')
+  assert.equal(raced.state.doubleTapId, 2, 'and spends it, so it never lands later')
+  assert.equal(raced.resetMoved, true)
+  assert.equal(cameraGoal(start, { framingKey: key, recenters: 0, doubleTap: null }).state, start, 'no request, no change')
 }
 
 function routerRig() {

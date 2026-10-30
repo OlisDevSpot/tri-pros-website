@@ -11,6 +11,7 @@ import { EQUIPMENT_STRAIN } from '@/features/trade-scenes/constants/home-life'
 import { createRadialTexture } from '@/features/trade-scenes/ui/lib/create-radial-texture'
 import { useBurstMotion } from '@/shared/components/scene/hooks/use-burst-motion'
 import { useEased } from '@/shared/components/scene/hooks/use-eased'
+import { ignoreRaycast } from '@/shared/components/scene/lib/ignore-raycast'
 
 interface HeatShimmerProps {
   position: readonly [number, number, number]
@@ -46,7 +47,7 @@ export function HeatShimmer({ position, load, burst }: HeatShimmerProps) {
     <group position={[...position]}>
       <group ref={sway}>
         <Billboard>
-          <mesh>
+          <mesh raycast={ignoreRaycast}>
             <planeGeometry args={[...shimmer.size]} />
             <meshBasicMaterial ref={material} color="#000000" map={texture} transparent blending={AdditiveBlending} depthWrite={false} toneMapped={false} />
           </mesh>

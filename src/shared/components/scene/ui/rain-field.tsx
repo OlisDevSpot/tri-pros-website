@@ -8,6 +8,7 @@ import { Object3D } from 'three'
 
 import { RAIN } from '@/shared/components/scene/constants/rain'
 import { useEased } from '@/shared/components/scene/hooks/use-eased'
+import { ignoreRaycast } from '@/shared/components/scene/lib/ignore-raycast'
 
 interface RainFieldProps {
   box: readonly [number, number, number]
@@ -81,7 +82,7 @@ export function RainField({ box, position = [0, 0, 0], intensity, running }: Rai
 
   return (
     <group position={position as [number, number, number]}>
-      <instancedMesh ref={mesh} args={[undefined, undefined, RAIN.maxStreaks]} frustumCulled={false}>
+      <instancedMesh ref={mesh} args={[undefined, undefined, RAIN.maxStreaks]} frustumCulled={false} raycast={ignoreRaycast}>
         <boxGeometry args={[RAIN.streakWidth, RAIN.streakLength, RAIN.streakWidth]} />
         <meshBasicMaterial color={RAIN.color} transparent opacity={RAIN.opacity} depthWrite={false} toneMapped={false} />
       </instancedMesh>

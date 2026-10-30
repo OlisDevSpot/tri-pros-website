@@ -13,6 +13,7 @@ import { HEAT_ARROW_FRAGMENT_SHADER, HEAT_ARROW_VERTEX_SHADER } from '@/features
 import { writeArrowStations } from '@/features/trade-scenes/lib/arrow-stations'
 import { createCometTexture } from '@/features/trade-scenes/ui/lib/create-comet-texture'
 import { useSceneMotion } from '@/shared/components/scene/contexts/scene-motion-context'
+import { ignoreRaycast } from '@/shared/components/scene/lib/ignore-raycast'
 
 interface HeatArrowsProps {
   lanes: readonly ArrowLane[]
@@ -175,6 +176,7 @@ export function HeatArrows({ lanes, size, fade, daylight = false, depthTest = fa
       args={[buffers.geometry, material, total]}
       frustumCulled={false}
       renderOrder={HEAT_ARROW_LOOK.renderOrder}
+      raycast={ignoreRaycast}
     />
   )
 }

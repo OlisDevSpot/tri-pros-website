@@ -2,13 +2,13 @@
 
 import type { ComponentRef } from 'react'
 import type { PerspectiveCamera } from 'three'
-import type { CameraGoalState } from '@/shared/components/scene/lib/camera-goal'
+import type { CameraGoalState, DoubleTapRequest } from '@/shared/components/scene/lib/camera-goal'
 import type { CameraFraming, PanBox, VisibleArea } from '@/shared/components/scene/types'
 
 import { OrbitControls } from '@react-three/drei'
 import { useThree } from '@react-three/fiber'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react'
-import { Box3, Vector3 } from 'three'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { Box3, Vector2, Vector3 } from 'three'
 
 import { MIN_SHARE } from '@/shared/components/scene/constants/scene-camera'
 import { SCENE_MOTION } from '@/shared/components/scene/constants/scene-motion'
@@ -19,8 +19,10 @@ import { useSceneTaps } from '@/shared/components/scene/hooks/use-scene-taps'
 import { useTweened } from '@/shared/components/scene/hooks/use-tweened'
 import { cameraFramingKey, cameraGoal } from '@/shared/components/scene/lib/camera-goal'
 import { clampOrbitToBox } from '@/shared/components/scene/lib/clamp-orbit-to-box'
+import { doubleTapFraming } from '@/shared/components/scene/lib/double-tap-framing'
+import { isDoubleTapStop } from '@/shared/components/scene/lib/is-double-tap-stop'
 import { panOffset } from '@/shared/components/scene/lib/pan-offset'
-import { panSpeedFor, worldPerPixel } from '@/shared/components/scene/lib/pan-scale'
+import { panSpeedFor, visibleHeight, worldPerPixel } from '@/shared/components/scene/lib/pan-scale'
 import { widenFovForAspect } from '@/shared/components/scene/lib/widen-fov-for-aspect'
 
 interface CameraRigProps {
@@ -35,10 +37,6 @@ interface CameraRigProps {
 type AreaFractions = readonly [left: number, right: number, bottom: number]
 
 const WHOLE_CANVAS: AreaFractions = [0, 0, 0]
-
-function visibleHeight(height: number, bottom: number) {
-  return Math.max(height, 1) * Math.max(1 - bottom, MIN_SHARE)
-}
 
 // The canvas itself never resizes for what covers it: shifting the frustum keeps the scene drawn under the cover while
 // the framing centres in what is left, and the lens widens for that part's shape, not the canvas's. OrbitControls sizes
@@ -81,11 +79,15 @@ export function CameraRig({ framing, orbit, visibleArea, pan }: CameraRigProps) 
   const area: AreaFractions = visibleArea ? [visibleArea.left, visibleArea.right, visibleArea.bottom] : WHOLE_CANVAS
 
   // Advanced in render, since the glide target below needs this render's goal, and committed in a layout effect, since a
-  // render may be thrown away. The reducer is pure and an equal render changes nothing.
+  // render may be thrown away. The reducer is pure and an equal render changes nothing. A double-tap reaches it as state,
+  // never as a write to the ref, which the next commit would overwrite.
   const framingKey = cameraFramingKey(framing)
-  const goal = useRef<CameraGoalState>({ framingKey, recenters, doubleTap: null })
-  const step = cameraGoal(goal.current, { kind: 'render', framingKey, recenters })
+  const [doubleTapRequest, setDoubleTapRequest] = useState<DoubleTapRequest | null>(null)
+  const goal = useRef<CameraGoalState>({ framingKey, recenters, doubleTapId: 0, doubleTap: null })
+  const step = cameraGoal(goal.current, { framingKey, recenters, doubleTap: doubleTapRequest })
   const glideTo = step.state.doubleTap ?? framing
+  // A second look at the same spot is a new glide too, as a recenter onto an unchanged framing is.
+  const glideKey = `${recenters}:${step.state.doubleTapId}`
   useLayoutEffect(() => {
     goal.current = step.state
     if (step.resetMoved) {
@@ -102,14 +104,14 @@ export function CameraRig({ framing, orbit, visibleArea, pan }: CameraRigProps) 
   const stopPosition = useEased(glideTo.position, (value) => {
     camera.position.set(value[0], value[1], value[2])
     controls.current?.update()
-  }, () => [camera.position.x, camera.position.y, camera.position.z], recenters)
+  }, () => [camera.position.x, camera.position.y, camera.position.z], glideKey)
   const stopTarget = useEased(glideTo.target, (value) => {
     controls.current?.target.set(value[0], value[1], value[2])
     controls.current?.update()
   }, () => {
     const live = controls.current?.target
     return live ? [live.x, live.y, live.z] : glideTo.target
-  }, recenters)
+  }, glideKey)
   const stopGlides = () => {
     stopPosition()
     stopTarget()
@@ -195,7 +197,33 @@ export function CameraRig({ framing, orbit, visibleArea, pan }: CameraRigProps) 
       live.dollyOut(1 / distanceScale)
     }
   }
-  useSceneTaps({ enabled, onMoved: markMoved })
+  // Glides to the first solid thing under the tap. Up close a tap already looks at a part, so the caller turns this off there;
+  // the hook reads it through its latest-callback ref, so the first tap's zoom has turned it off before the second lands.
+  const lookAtTap = (clientX: number, clientY: number) => {
+    const live = controls.current
+    const maxDistance = pan?.doubleTapDistance ?? null
+    if (!store || !live || maxDistance === null) {
+      return
+    }
+    const { gl, raycaster, scene, events } = get()
+    const rect = gl.domElement.getBoundingClientRect()
+    if (rect.width === 0 || rect.height === 0) {
+      return
+    }
+    const pointer = new Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1)
+    camera.updateMatrixWorld()
+    raycaster.setFromCamera(pointer, camera)
+    const hit = raycaster.intersectObjects(scene.children, true).find(each => isDoubleTapStop(each.object, each.face?.materialIndex) === 'stop')
+    if (!hit) {
+      return
+    }
+    const looked = { ...doubleTapFraming({ point: hit.point, position: camera.position, target: live.target, box, maxDistance }), fov: framing.fov }
+    setDoubleTapRequest(last => ({ id: (last?.id ?? 0) + 1, goal: looked }))
+    // The overlay the ring is drawn in shares the event source's box, not necessarily the canvas element's.
+    const origin = (events.connected as HTMLElement | undefined)?.getBoundingClientRect() ?? rect
+    store.setState({ moved: true, tapMark: { x: clientX - origin.left, y: clientY - origin.top, at: performance.now() } })
+  }
+  useSceneTaps({ enabled, onMoved: markMoved, onDouble: lookAtTap })
   useCameraWheel({ enabled, panBy, zoomBy, onMoved: markMoved })
 
   return (
