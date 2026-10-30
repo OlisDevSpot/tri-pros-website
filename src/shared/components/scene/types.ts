@@ -61,3 +61,9 @@ export interface WheelSample {
 }
 
 export type WheelDevice = 'trackpad' | 'mouse'
+
+export interface SceneCameraState {
+  moved: boolean
+  recenters: number
+  tapMark: { x: number, y: number, at: number } | null
+}

@@ -1,4 +1,4 @@
-import type { PointerSample, WheelSample } from '@/shared/components/scene/types'
+import type { CameraFraming, PointerSample, WheelSample } from '@/shared/components/scene/types'
 import assert from 'node:assert/strict'
 
 import { Box3, Vector3 } from 'three'
@@ -6,9 +6,12 @@ import { SCENE_GESTURES } from '@/shared/components/scene/constants/scene-gestur
 import { SCENE_MOTION } from '@/shared/components/scene/constants/scene-motion'
 import { applyRingWidths } from '@/shared/components/scene/lib/apply-ring-widths'
 import { buildUnitTube, RIBBON_RADIAL_SEGMENTS } from '@/shared/components/scene/lib/build-unit-tube'
+import { cameraFramingKey, cameraGoal } from '@/shared/components/scene/lib/camera-goal'
 import { clampOrbitToBox } from '@/shared/components/scene/lib/clamp-orbit-to-box'
 import { classifyWheelStream } from '@/shared/components/scene/lib/classify-wheel-stream'
+import { createSceneCamera, recenterCamera } from '@/shared/components/scene/lib/create-scene-camera'
 import { createTapTracker } from '@/shared/components/scene/lib/create-tap-tracker'
+import { createWheelRouter } from '@/shared/components/scene/lib/create-wheel-router'
 import { dampValue, easeStepSeconds, isSettled } from '@/shared/components/scene/lib/damp-value'
 import { doubleTapFraming } from '@/shared/components/scene/lib/double-tap-framing'
 import { mixValue } from '@/shared/components/scene/lib/mix-value'
@@ -268,5 +271,135 @@ assert.equal(classifyWheelStream([w({ deltaY: 9, timeStamp: 0 }), w({ deltaY: 9,
 assert.equal(classifyWheelStream([w({ deltaX: 3, shiftKey: true })]), null, 'shift turns deltaY into deltaX, which proves nothing')
 assert.equal(classifyWheelStream([w({ deltaX: 3, shiftKey: true, timeStamp: 0 }), w({ deltaX: 3, shiftKey: true, timeStamp: 16 })]), null, 'a Shift-wheel stream has no deltaY to read cadence from')
 assert.equal(classifyWheelStream([w({ deltaMode: 1, deltaY: 3 })]), 'mouse', 'line mode is a mouse')
+
+{
+  const cam = createSceneCamera()
+  assert.deepEqual(cam.getState(), { moved: false, recenters: 0, tapMark: null })
+  cam.setState({ moved: true })
+  recenterCamera(cam)
+  assert.equal(cam.getState().moved, false, 'recenter clears moved')
+  assert.equal(cam.getState().recenters, 1, 'and counts')
+}
+
+{
+  const home: CameraFraming = { position: [1, 2, 3], target: [0, 0, 0], fov: 40 }
+  const close: CameraFraming = { position: [1, 2, 1], target: [0, 0, 0], fov: 40 }
+  const goal: CameraFraming = { position: [5, 5, 5], target: [1, 1, 1], fov: 40 }
+  const key = cameraFramingKey(home)
+  assert.equal(key, '1,2,3|0,0,0|40', 'the key is the framing values')
+  assert.equal(cameraFramingKey({ ...home, position: [1, 2, 3] }), key, 'equal values, equal key')
+  const start = { framingKey: key, recenters: 0, doubleTap: null }
+  const tapped = cameraGoal(start, { kind: 'double-tap', goal })
+  assert.equal(tapped.state.doubleTap, goal)
+  assert.equal(tapped.resetMoved, false)
+  const same = cameraGoal(tapped.state, { kind: 'render', framingKey: key, recenters: 0 })
+  assert.equal(same.state.doubleTap, goal, 'an equal render keeps the goal')
+  assert.equal(same.resetMoved, false)
+  const again = cameraGoal(same.state, { kind: 'render', framingKey: key, recenters: 0 })
+  assert.equal(again.resetMoved, false, 'two equal renders in a row never reset')
+  const changed = cameraGoal(same.state, { kind: 'render', framingKey: cameraFramingKey(close), recenters: 0 })
+  assert.equal(changed.state.doubleTap, null, 'a new framing clears the goal')
+  assert.equal(changed.resetMoved, true)
+  const back = cameraGoal(changed.state, { kind: 'render', framingKey: key, recenters: 0 })
+  assert.equal(back.state.doubleTap, null, 'back at the home key the target is the framing, not the old goal')
+  const recentered = cameraGoal(same.state, { kind: 'render', framingKey: key, recenters: 1 })
+  assert.equal(recentered.state.doubleTap, null, 'a recenter clears the goal')
+  assert.equal(recentered.resetMoved, true)
+  assert.equal(recentered.state.recenters, 1)
+}
+
+function routerRig() {
+  let clock = 0
+  const pending: { at: number, fn: () => void, live: boolean }[] = []
+  const pans: [number, number][] = []
+  const zooms: number[] = []
+  const router = createWheelRouter({
+    now: () => clock,
+    schedule: (fn, ms) => {
+      const entry = { at: clock + ms, fn, live: true }
+      pending.push(entry)
+      return () => {
+        entry.live = false
+      }
+    },
+    onPan: (dx, dy) => pans.push([dx, dy]),
+    onZoom: dy => zooms.push(dy),
+  })
+  const advance = (to: number) => {
+    clock = to
+    for (const entry of pending) {
+      if (entry.live && entry.at <= clock) {
+        entry.live = false
+        entry.fn()
+      }
+    }
+  }
+  const wheel = (o: Partial<WheelSample & { ctrlKey: boolean, metaKey: boolean }>) =>
+    router.wheel({ deltaX: 0, deltaY: 0, deltaMode: 0, shiftKey: false, timeStamp: clock, ctrlKey: false, metaKey: false, ...o })
+  return { router, wheel, advance, pans, zooms }
+}
+
+{
+  const r = routerRig()
+  r.wheel({ deltaY: 100 })
+  assert.deepEqual(r.zooms, [], 'an undecidable sample is held')
+  r.advance(39)
+  assert.deepEqual(r.zooms, [], 'and still held just before 40 ms')
+  r.advance(40)
+  assert.deepEqual(r.zooms, [100], 'then zoomed once at 40 ms, a mouse by default')
+  r.advance(80)
+  assert.deepEqual(r.zooms, [100])
+  assert.deepEqual(r.pans, [])
+}
+{
+  const r = routerRig()
+  r.wheel({ deltaY: 4.000244140625 })
+  assert.deepEqual(r.zooms, [4.000244140625], 'a real notch zooms with no wait')
+}
+{
+  const r = routerRig()
+  r.wheel({ deltaX: 2, deltaY: 3 })
+  r.advance(16)
+  r.wheel({ deltaX: 1, deltaY: 5 })
+  assert.deepEqual(r.pans, [[2, 3], [1, 5]], 'a trackpad stream pans every sample')
+  assert.deepEqual(r.zooms, [])
+}
+{
+  const r = routerRig()
+  r.wheel({ deltaY: 2 })
+  r.advance(500)
+  r.wheel({ deltaY: 4.000244140625 })
+  assert.deepEqual(r.pans, [[0, 2]])
+  assert.deepEqual(r.zooms, [4.000244140625], 'a stream after a 400 ms gap re-classifies')
+}
+{
+  const r = routerRig()
+  r.wheel({ deltaY: 2 })
+  r.advance(500)
+  r.wheel({ deltaY: 100 })
+  r.advance(540)
+  assert.deepEqual(r.pans, [[0, 2], [0, 100]], 'an undecidable new stream takes the last confident device')
+}
+{
+  const r = routerRig()
+  r.wheel({ deltaY: -30, ctrlKey: true })
+  r.wheel({ deltaY: 7, metaKey: true })
+  assert.deepEqual(r.zooms, [-30, 7], 'ctrl and meta zoom without classifying')
+  assert.deepEqual(r.pans, [])
+}
+{
+  const r = routerRig()
+  r.wheel({ deltaX: 6, deltaY: 0, shiftKey: true })
+  r.wheel({ deltaX: 0, deltaY: 9, shiftKey: true })
+  assert.deepEqual(r.pans, [[6, 0], [9, 0]], 'Shift pans sideways')
+}
+{
+  const r = routerRig()
+  r.wheel({ deltaY: 100 })
+  r.router.dispose()
+  r.advance(100)
+  assert.deepEqual(r.zooms, [], 'dispose before 40 ms fires nothing')
+  assert.deepEqual(r.pans, [])
+}
 
 console.log('✓ scene primitives')
