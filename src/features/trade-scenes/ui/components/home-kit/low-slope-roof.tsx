@@ -7,7 +7,7 @@ import { useMemo } from 'react'
 
 import { FLAT_ROOF_PATCHES } from '@/features/trade-scenes/constants/home-details'
 import { HOME_FADE_TAGS } from '@/features/trade-scenes/constants/home-fades'
-import { FRONT_WALL, HOUSE, LOW_SLOPE, LOW_SLOPE_DECK_Y, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
+import { FRONT_WALL, FRONT_WALL_PROUD, HOUSE, LOW_SLOPE, LOW_SLOPE_DECK_Y, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { COVERING_COLORS, HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import { WEAR_AMOUNT } from '@/features/trade-scenes/constants/wear-looks'
 import { downspoutBoxes } from '@/features/trade-scenes/lib/downspout-boxes'
@@ -59,9 +59,11 @@ const COPING: BoxSpec[] = [
   { size: [COPING_WIDTH, LOW_SLOPE.coping, D], position: [-L + T / 2, PARAPET_TOP + LOW_SLOPE.coping / 2, -D / 2] },
 ]
 
-// The kept front edge has no parapet over the open front, only a fascia; the Complete house's front parapet stands there.
+// Closes the kept front edge of the joist space in both views. Its face sits a millimetre inside the Complete house's front
+// parapet, so the closed house hides it and the parapet can lift off without ever showing the joist ends behind it.
+const FASCIA_THICKNESS = 0.035
 const FRONT_FASCIA: BoxSpec[] = [
-  { size: [L - cutX, LOW_SLOPE.joistSpace + DECK, 0.035], position: [(L + cutX) / 2, WALL_TOP_Y + (LOW_SLOPE.joistSpace + DECK) / 2, D + 0.018] },
+  { size: [L - cutX, LOW_SLOPE.joistSpace + DECK, FASCIA_THICKNESS], position: [(L + cutX) / 2, WALL_TOP_Y + (LOW_SLOPE.joistSpace + DECK) / 2, D + FRONT_WALL_PROUD - 0.001 - FASCIA_THICKNESS / 2] },
 ]
 
 // The front wall carried up between the side parapets, and the left one's front half.
@@ -108,10 +110,8 @@ export function LowSlopeRoof({ covering, deck, gutter }: LowSlopeRoofProps) {
         <MergedBoxes boxes={PARAPETS} color={HOME_PALETTE.stucco} radius={0.03} castShadow receiveShadow />
         <MergedBoxes boxes={COPING} color={HOME_PALETTE.trim} radius={0.015} roughness={0.7} />
       </group>
-      <group userData={HOME_FADE_TAGS['partly-open']}>
-        <group userData={thermalTag('exterior')}>
-          <MergedBoxes boxes={FRONT_FASCIA} color={HOME_PALETTE.trim} radius={0.015} roughness={0.7} />
-        </group>
+      <group userData={thermalTag('exterior')}>
+        <MergedBoxes boxes={FRONT_FASCIA} color={HOME_PALETTE.trim} radius={0.015} roughness={0.7} />
       </group>
       <group userData={HOME_FADE_TAGS.complete}>
         <group userData={thermalTag(null, 'deck')}>

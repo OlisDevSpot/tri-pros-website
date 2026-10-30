@@ -139,7 +139,6 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, open, thermal, onA
     openShare.current = opened
     completeArrowFade.current = 1 - opened
     levels.current.complete = 1 - opened
-    levels.current['partly-open'] = opened
     if (opened !== lastOpened.current) {
       lastOpened.current = opened
       if (house.current) {
