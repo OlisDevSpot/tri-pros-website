@@ -26,7 +26,7 @@ interface AssemblyKitHostProps {
 }
 
 function selectKitScene(state: TradeSceneInputs) {
-  return { weather: state.weather, climate: state.climate, thermalCamera: state.thermalCamera, ribbonStyle: state.look.ribbonStyle }
+  return { weather: state.weather, climate: state.climate, thermalCamera: state.thermalCamera }
 }
 
 // Mounts the zoomed assembly's kit at its anchor and crossfades it in while the home fades to a ghost; on the way back it

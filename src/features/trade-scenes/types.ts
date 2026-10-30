@@ -74,7 +74,6 @@ export interface TradeSceneInputs {
   emphasizedPart: string | null
   bills: Record<SavingsCategory, BillEntry>
   repairsOverrides: Partial<Record<TradeSlug, number | null>>
-  look: { ribbonStyle: RibbonStyle }
 }
 
 // What resolveScene reads; the drawing-only inputs (peel, emphasis, home view, thermal camera, look) change no target, so a write to
@@ -225,7 +224,6 @@ export interface AssemblyKitProps {
   heat: HomeHeat | null
   // Off as soon as the rep backs out, while the kit is still fading: the home takes its reading pins back at once.
   pinReadings: boolean
-  ribbonStyle: RibbonStyle
   // The home's burst: the kit's flows move while the home does, and hold still at rest.
   burst: SceneBurst
 }

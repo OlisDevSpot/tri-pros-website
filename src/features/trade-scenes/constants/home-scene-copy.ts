@@ -106,13 +106,6 @@ export const WINDOWS_TYPE_LABELS = { single: 'Single pane', double: 'Double pane
 export const HOUSEHOLD_TYPE_LABELS = { 'Single man': 'Single man', 'Single woman': 'Single woman', 'Couple': 'Couple', 'Family': 'Family', 'Relatives': 'Relatives' } as const satisfies Record<HouseholdType, string>
 export const AGE_GROUP_LABELS = { 'under-25': 'Under 25', '25-45': '25–45', '45-65': '45–65', '65-75': '65–75', '75-or-older': '75+' } as const satisfies Record<CustomerAgeGroup, string>
 
-export const LOOK_COPY = {
-  trigger: 'Look',
-  title: 'Look',
-  description: 'Choices for the owner\'s look pick. Nothing here is saved.',
-  ribbonStyle: 'Heat flow',
-} as const
-
 export const SCENE_COPY = {
   label: 'The home, drawn from its profile',
   fallback: 'The 3D home cannot start on this device. The panel still tells the story.',

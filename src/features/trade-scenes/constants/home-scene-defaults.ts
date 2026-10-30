@@ -31,5 +31,4 @@ export const HOME_SCENE_DEFAULTS: TradeSceneInputs = {
     gas: { now: null, cut: { mode: 'trades', value: null } },
   },
   repairsOverrides: {},
-  look: { ribbonStyle: 'stream' },
 }

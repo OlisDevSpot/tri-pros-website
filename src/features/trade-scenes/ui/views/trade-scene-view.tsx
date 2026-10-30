@@ -9,11 +9,12 @@ import { SCENE_LAYOUT } from '@/features/trade-scenes/constants/scene-layout'
 import { PanelTabsProvider } from '@/features/trade-scenes/contexts/panel-tabs-context'
 import { SceneTargetsProvider } from '@/features/trade-scenes/contexts/scene-targets-context'
 import { buildSwitchCompact } from '@/features/trade-scenes/lib/build-switch-compact'
-import { sceneVisibleAreaFor } from '@/features/trade-scenes/lib/scene-visible-area-for'
+import { dockRegionBottom } from '@/features/trade-scenes/lib/dock-layout-for'
 import { BuildSwitch } from '@/features/trade-scenes/ui/components/build-switch/build-switch'
 import { SceneDock } from '@/features/trade-scenes/ui/components/dock/scene-dock'
 import { PanelKnob } from '@/features/trade-scenes/ui/components/panel/panel-knob'
 import { SceneCard } from '@/features/trade-scenes/ui/components/panel/scene-card'
+import { SceneKeysButton } from '@/features/trade-scenes/ui/components/scene-keys-button'
 import { SceneStage } from '@/features/trade-scenes/ui/components/scene-stage'
 import { SceneInputsProvider } from '@/shared/components/scene/contexts/scene-inputs-context'
 import { createSceneInputs } from '@/shared/components/scene/lib/create-scene-inputs'
@@ -48,19 +49,20 @@ export function TradeSceneView() {
                 {stage.width > 0 && (
                   <>
                     {/* Beside the scene the dock is centred on the stage's right edge; over a bottom card it is centred
-                        between the build switch and the open card, so a fold never moves it. The region passes taps
-                        through to the canvas everywhere but on the dock. */}
+                        between the build switch and the keys button on the open card, so a fold never moves it. The
+                        region passes taps through to the canvas everywhere but on the dock. */}
                     <div
                       data-dock-region
                       className="pointer-events-none absolute top-0 right-0 z-10 w-24 *:pointer-events-auto"
                       style={shape === 'portrait'
-                        ? { top: buildSwitch.top + buildSwitch.height + buildSwitch.clearance, bottom: sceneVisibleAreaFor({ shape, collapsed: false, ...stage }).bottom }
+                        ? { top: buildSwitch.top + buildSwitch.height + buildSwitch.clearance, bottom: dockRegionBottom(shape, stage) }
                         : { bottom: 0 }}
                     >
                       <SceneDock />
                     </div>
                     <SceneCard />
                     <PanelKnob />
+                    <SceneKeysButton />
                     <BuildSwitch compact={buildSwitchCompact(shape, stage.width)} />
                   </>
                 )}

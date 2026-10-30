@@ -16,7 +16,7 @@ import { SCENE_LAYOUT } from '@/features/trade-scenes/constants/scene-layout'
 import { SCENE_SHORTCUTS, SHORTCUT_SHEET_ROWS } from '@/features/trade-scenes/constants/scene-shortcuts'
 import { SCOPE_VERBS } from '@/features/trade-scenes/constants/scope-verbs'
 import { buildSwitchCompact } from '@/features/trade-scenes/lib/build-switch-compact'
-import { dockHeightFor, dockLayoutFor } from '@/features/trade-scenes/lib/dock-layout-for'
+import { dockHeightFor, dockLayoutFor, dockRegionBottom } from '@/features/trade-scenes/lib/dock-layout-for'
 import { efficiencyUpgradePatch } from '@/features/trade-scenes/lib/efficiency-upgrade-patch'
 import { homeHeat } from '@/features/trade-scenes/lib/home-heat'
 import { homeMaterialPatch } from '@/features/trade-scenes/lib/home-material-patch'
@@ -313,20 +313,16 @@ assert.deepEqual(sceneVisibleAreaFor({ shape: 'portrait', collapsed: false, widt
 assert.deepEqual(sceneVisibleAreaFor({ shape: 'portrait', collapsed: true, width: 820, height: 1180 }), { left: 0, right: 94, bottom: 0 }, 'the dock keeps its edge over a bottom card')
 assert.deepEqual(sceneVisibleAreaFor({ shape: 'portrait', collapsed: false, width: 0, height: 0 }), { left: 0, right: 0, bottom: 0 }, 'an unmeasured stage covers nothing')
 // Over a bottom card the weather always folds; otherwise the dock folds only as far as the room between the build switch
-// and the card asks: an iPad landscape inside the browser's bars folds the weather, a short phone the home view as well,
-// and the keys button gives way last.
-assert.equal(dockHeightFor('none', true), 574, 'the whole strip stands as the study measured it')
-assert.equal(dockHeightFor('weather', true), 360)
-assert.equal(dockHeightFor('weather', false), 314)
-assert.deepEqual(dockLayoutFor({ shape: 'landscape', stage: { width: 1440, height: 900 }, keysWanted: true }), { fold: 'none', keysButton: true })
-assert.deepEqual(dockLayoutFor({ shape: 'landscape', stage: { width: 1024, height: 768 }, keysWanted: true }), { fold: 'none', keysButton: true })
-assert.deepEqual(dockLayoutFor({ shape: 'landscape', stage: { width: 1024, height: 690 }, keysWanted: true }), { fold: 'weather', keysButton: true })
-assert.deepEqual(dockLayoutFor({ shape: 'portrait', stage: { width: 820, height: 1180 }, keysWanted: false }), { fold: 'weather', keysButton: false }, 'a portrait stage folds the weather even with room for the strip')
-assert.deepEqual(dockLayoutFor({ shape: 'portrait', stage: { width: 820, height: 1180 }, keysWanted: true }), { fold: 'weather', keysButton: true }, 'a first key press only adds the keys button')
-assert.deepEqual(dockLayoutFor({ shape: 'portrait', stage: { width: 1024, height: 1366 }, keysWanted: true }), { fold: 'weather', keysButton: true })
-assert.deepEqual(dockLayoutFor({ shape: 'portrait', stage: { width: 390, height: 844 }, keysWanted: true }), { fold: 'weather', keysButton: true })
-assert.deepEqual(dockLayoutFor({ shape: 'portrait', stage: { width: 375, height: 667 }, keysWanted: false }), { fold: 'weatherAndView', keysButton: false })
-assert.deepEqual(dockLayoutFor({ shape: 'portrait', stage: { width: 375, height: 667 }, keysWanted: true }), { fold: 'weatherAndView', keysButton: false })
+// and the card asks. Over a bottom card the dock's region stops above the keys button's corner whether the button shows.
+assert.equal(dockHeightFor('none'), 414, 'the home view, Thermal and four weathers, with both dividers')
+assert.equal(dockHeightFor('weather'), 200)
+assert.equal(dockLayoutFor({ shape: 'landscape', stage: { width: 1440, height: 900 } }), 'none')
+assert.equal(dockLayoutFor({ shape: 'landscape', stage: { width: 1024, height: 690 } }), 'none', 'an iPad inside the browser\'s bars keeps every weather')
+assert.equal(dockLayoutFor({ shape: 'landscape', stage: { width: 1024, height: 560 } }), 'weather')
+assert.equal(dockLayoutFor({ shape: 'portrait', stage: { width: 820, height: 1180 } }), 'weather', 'a portrait stage folds the weather even with room for the strip')
+assert.equal(dockLayoutFor({ shape: 'portrait', stage: { width: 375, height: 667 } }), 'weather', 'the shortest phone still fits the folded strip above the keys corner')
+assert.equal(dockRegionBottom('portrait', { width: 820, height: 1180 }), 555 + 16 + 44 + 8)
+assert.equal(dockRegionBottom('landscape', { width: 1440, height: 900 }), 0)
 assert.equal(buildSwitchCompact('narrow', 768), true)
 assert.equal(buildSwitchCompact('portrait', 599), true)
 assert.equal(buildSwitchCompact('portrait', 820), false)

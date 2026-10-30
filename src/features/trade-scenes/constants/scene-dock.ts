@@ -1,14 +1,12 @@
 import { SCENE_LAYOUT } from '@/features/trade-scenes/constants/scene-layout'
 
-const { width, padding, border, tile, keys, look, divider } = SCENE_LAYOUT.dock
+const { width, padding, border, tile, divider } = SCENE_LAYOUT.dock
 const TILE_WIDTH = width - 2 * (padding + border)
 
 // Every control is sized by the numbers the strip's height is worked out from, never by what it holds, so a longer label
 // or a fallback font can never stand the strip taller than its fold allows.
 export const DOCK_SIZES = {
   tile: { width: TILE_WIDTH, height: tile },
-  keys: { width: TILE_WIDTH, height: keys },
-  look: { width: look, height: look },
   divider: { height: 1, marginBlock: (divider - 1) / 2 },
 } as const
 
@@ -23,5 +21,5 @@ export const DOCK_THUMB_CROP = 'absolute top-[45%] left-1/2 h-auto w-[220%] max-
 // The size the still is drawn at in a tile (2.2 × 44 px wide, the stills' 1144 × 1640 shape), so it is fetched at that.
 export const DOCK_THUMB_SIZE = { width: 97, height: 139 } as const
 
-// The weather folds first (four tiles to one button), then the home view (two to one).
-export const DOCK_FOLDS = ['none', 'weather', 'weatherAndView'] as const
+// The weather folds its four tiles to one button where the strip has no room for them.
+export const DOCK_FOLDS = ['none', 'weather'] as const

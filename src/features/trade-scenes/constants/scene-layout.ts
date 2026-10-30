@@ -9,7 +9,10 @@ export const SCENE_LAYOUT = {
   buildSwitch: { top: 16, height: 48, clearance: 16 },
   // The strip: 64 px tiles inside its padding and edge (64 + 2 × (6 + 1) = 78 wide), `gap` from the stage's edge. The
   // heights are what each kind of control stands, so the strip's height is known before it is laid out.
-  dock: { width: 78, gap: 16, padding: 6, border: 1, spacing: 6, tile: 58, keys: 40, look: 44, divider: 5, trayGap: 8 },
+  dock: { width: 78, gap: 16, padding: 6, border: 1, spacing: 6, tile: 58, divider: 5, trayGap: 8 },
+  // The shortcut-keys button in the stage's bottom-right corner, `gap` from both edges; over a bottom card it stands on
+  // the card, and the dock's region ends `spacing` above it.
+  keysButton: { size: 44, gap: 16, spacing: 8 },
   knob: { long: 88, short: 22, hit: 44 },
   calloutNarrowBelow: 1024,
 } as const

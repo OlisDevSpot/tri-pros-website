@@ -61,7 +61,7 @@ function isDrawn(part: ResolvedPart): part is ResolvedPart & { material: string 
 // apart on the slider, with a tapped part kept whole while the rest fade back. Each part remounts when its material or
 // condition changes, which is how an installed part drops in on a change of view. The weather's flow runs through it, the
 // thermal camera paints it on the home's scale, and its readings are the home's.
-export function RoofAtticKit({ targets, peel, emphasizedPart, onEmphasize, weather, climate, thermalCamera, heat, pinReadings, ribbonStyle, burst }: AssemblyKitProps) {
+export function RoofAtticKit({ targets, peel, emphasizedPart, onEmphasize, weather, climate, thermalCamera, heat, pinReadings, burst }: AssemblyKitProps) {
   const form: RoofForm = homeRoofForm(targets.form)
   const drawn = targets.parts.filter(isDrawn)
   // Emphasis on a part this home does not have would fade everything to nothing in particular.
@@ -105,7 +105,7 @@ export function RoofAtticKit({ targets, peel, emphasizedPart, onEmphasize, weath
           )
         })}
         {anchorsFor(null)}
-        <RoofAtticFlows form={form} targets={targets} weather={weather} heat={heat} peel={peel} thermalCamera={thermalCamera} style={ribbonStyle} burst={burst} />
+        <RoofAtticFlows form={form} targets={targets} weather={weather} heat={heat} peel={peel} thermalCamera={thermalCamera} burst={burst} />
       </group>
     </group>
   )
