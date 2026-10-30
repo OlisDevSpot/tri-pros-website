@@ -50,6 +50,8 @@ export interface PointerSample {
   x: number
   y: number
   time: number
+  isPrimary: boolean
+  button: number
 }
 
 export interface WheelSample {

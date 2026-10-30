@@ -17,6 +17,11 @@ interface LastTap {
   time: number
 }
 
+// Button 0 is a left click, a finger or a pen tip; a right or middle press still drags the camera but never looks.
+function canTap(s: PointerSample) {
+  return s.isPrimary && s.button === 0
+}
+
 function travelLimit(type: string) {
   return type === 'mouse' ? SCENE_GESTURES.pressTravelPx.mouse : SCENE_GESTURES.pressTravelPx.touch
 }
@@ -34,6 +39,12 @@ export function createTapTracker() {
 
   return {
     down(s: PointerSample) {
+      // A primary pointer goes down only when no other of its kind is held, so a press still open lost its up and cancel;
+      // kept, it would turn every later press into a second finger.
+      if (press && s.isPrimary) {
+        press = null
+        lastTap = null
+      }
       if (!press) {
         press = { type: s.pointerType, down: s, starts: new Map([[s.pointerId, s]]), multi: false, moved: false }
         return
@@ -63,6 +74,7 @@ export function createTapTracker() {
       }
       const start = current.down
       const isTap = !current.multi
+        && canTap(start)
         && !current.moved
         && s.time - start.time <= SCENE_GESTURES.tapMs
         && Math.hypot(s.x - start.x, s.y - start.y) <= travelLimit(current.type)

@@ -300,7 +300,8 @@ export const YARD = {
 } as const
 
 // The rep pans the point the camera turns around inside the footprint plus a margin, out past the walk in front, and from
-// the ground to just above the ridge, so a pan never loses the house. A double-tap comes no farther than its distance.
+// the ground to just above the ridge, so a pan never loses the house. A double-tap ends the camera at most
+// doubleTapDistance from the spot it looks at; a camera already nearer keeps its distance.
 export const HOME_PAN = {
   margin: 3,
   frontReach: YARD.walk.position[2] + YARD.walk.size[2] / 2 + 0.5,

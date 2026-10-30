@@ -2,8 +2,9 @@ import type { WheelDevice, WheelSample } from '@/shared/components/scene/types'
 
 import { SCENE_GESTURES } from '@/shared/components/scene/constants/scene-gestures'
 import { classifyWheelStream } from '@/shared/components/scene/lib/classify-wheel-stream'
+import { startsWheelStream } from '@/shared/components/scene/lib/starts-wheel-stream'
 
-const { streamGapMs, decideMs } = SCENE_GESTURES.wheel
+const { decideMs } = SCENE_GESTURES.wheel
 
 interface WheelRouterOptions {
   now: () => number
@@ -58,7 +59,7 @@ export function createWheelRouter({ now, schedule, onPan, onZoom }: WheelRouterO
         return
       }
       const at = now()
-      if (lastAt === null || at - lastAt > streamGapMs) {
+      if (startsWheelStream(lastAt, at)) {
         clearDecide()
         samples = []
         held = []

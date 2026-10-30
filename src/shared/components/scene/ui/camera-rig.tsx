@@ -161,6 +161,15 @@ export function CameraRig({ framing, orbit, visibleArea, pan }: CameraRigProps) 
   const [minX, minY, minZ] = pan?.box.min ?? [0, 0, 0]
   const [maxX, maxY, maxZ] = pan?.box.max ?? [0, 0, 0]
   const box = useMemo(() => new Box3(new Vector3(minX, minY, minZ), new Vector3(maxX, maxY, maxZ)), [minX, minY, minZ, maxX, maxY, maxZ])
+  // The clamp otherwise waits for the controls' next change, so a box that shrinks past a panned target would snap the
+  // camera on the rep's next touch. A running glide writes from its own eased values each frame, so this never fights it.
+  useLayoutEffect(() => {
+    const live = controls.current
+    if (enabled && live && clampOrbitToBox(live.target, camera.position, box)) {
+      live.update()
+      invalidate()
+    }
+  }, [box, enabled, camera, invalidate])
   // Runs inside the controls' update, before it records where the camera is, so calling update here would re-enter it.
   const clampToBox = () => {
     if (controls.current) {

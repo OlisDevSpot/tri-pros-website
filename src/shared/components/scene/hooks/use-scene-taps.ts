@@ -14,7 +14,7 @@ interface SceneTapsOptions {
 }
 
 function sampleOf(event: PointerEvent): PointerSample {
-  return { pointerId: event.pointerId, pointerType: event.pointerType, x: event.clientX, y: event.clientY, time: event.timeStamp }
+  return { pointerId: event.pointerId, pointerType: event.pointerType, x: event.clientX, y: event.clientY, time: event.timeStamp, isPrimary: event.isPrimary, button: event.button }
 }
 
 // Every press re-renders the rig, so the tracker and the listeners must outlive renders or a double-tap's first tap is lost.

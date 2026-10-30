@@ -141,7 +141,7 @@ const off = panOffset({ dxPx: 10, dyPx: 0, right: new Vector3(1, 0, 0), up: new 
 assert.deepEqual(off.toArray(), [-1, 0, 0])
 assert.deepEqual(panOffset({ dxPx: 0, dyPx: 10, right: new Vector3(1, 0, 0), up: new Vector3(0, 1, 0), worldPerPx: 0.1 }).toArray(), [0, 1, 0])
 
-const s = (pointerId: number, pointerType: string, x: number, y: number, time: number): PointerSample => ({ pointerId, pointerType, x, y, time })
+const s = (pointerId: number, pointerType: string, x: number, y: number, time: number, { isPrimary = true, button = 0 } = {}): PointerSample => ({ pointerId, pointerType, x, y, time, isPrimary, button })
 function tap(tr: ReturnType<typeof createTapTracker>, type: string, x: number, y: number, t0: number, t1: number, id = 1) {
   tr.down(s(id, type, x, y, t0))
   return tr.up(s(id, type, x, y, t1))
@@ -177,7 +177,7 @@ assert.equal(SCENE_GESTURES.pressTravelPx.touch, SCENE_MOTION.tapSlopPx, 'touch 
   const tr = createTapTracker()
   for (const base of [0, 200]) {
     tr.down(s(1, 'touch', 100, 100, base))
-    tr.down(s(2, 'touch', 140, 100, base + 10))
+    tr.down(s(2, 'touch', 140, 100, base + 10, { isPrimary: false }))
     assert.equal(tr.up(s(1, 'touch', 100, 100, base + 60)), null)
     assert.equal(tr.up(s(2, 'touch', 140, 100, base + 70)), null, 'two pointers never tap')
   }
@@ -230,7 +230,7 @@ const failures: Record<string, (tr: ReturnType<typeof createTapTracker>) => void
   },
   'two pointers': (tr) => {
     tr.down(s(1, 'touch', 100, 100, 100))
-    tr.down(s(2, 'touch', 130, 100, 105))
+    tr.down(s(2, 'touch', 130, 100, 105, { isPrimary: false }))
     tr.up(s(1, 'touch', 100, 100, 140))
     tr.up(s(2, 'touch', 130, 100, 150))
   },
@@ -270,7 +270,7 @@ for (const [name, fail] of Object.entries(failures)) {
   const tr = createTapTracker()
   tap(tr, 'touch', 100, 100, 0, 80)
   tr.down(s(1, 'touch', 100, 100, 150))
-  tr.down(s(2, 'touch', 130, 100, 155))
+  tr.down(s(2, 'touch', 130, 100, 155, { isPrimary: false }))
   assert.equal(tr.up(s(2, 'touch', 130, 100, 190)), null)
   assert.equal(tr.up(s(1, 'touch', 100, 100, 200)), null, 'the first pointer lifting last still ends a two-pointer press')
   assert.equal(tap(tr, 'touch', 100, 100, 250, 300, 7), null, 'and leaves no tap behind')
@@ -291,6 +291,44 @@ for (const [name, fail] of Object.entries(failures)) {
   const edge = createTapTracker()
   assert.equal(tap(edge, 'touch', 100, 100, 0, 300), null)
   assert.equal(tap(edge, 'touch', 100, 100, 350, 400), 'double', 'a 300 ms press is a tap, so it arms the next one')
+}
+
+{
+  const tr = createTapTracker()
+  const right = { button: 2 }
+  tr.down(s(1, 'mouse', 100, 100, 0, right))
+  assert.equal(tr.up(s(1, 'mouse', 100, 100, 50, right)), null)
+  tr.down(s(1, 'mouse', 100, 100, 100, right))
+  assert.equal(tr.up(s(1, 'mouse', 100, 100, 150, right)), null, 'two quick right clicks are no double-tap')
+  tap(tr, 'mouse', 100, 100, 200, 250)
+  tr.down(s(1, 'mouse', 100, 100, 300, right))
+  assert.equal(tr.up(s(1, 'mouse', 100, 100, 350, right)), null, 'a left then a right click are no double-tap')
+  assert.equal(tap(tr, 'mouse', 100, 100, 400, 450), null, 'and the right click clears the pending left tap')
+  const middle = createTapTracker()
+  tap(middle, 'mouse', 100, 100, 0, 50)
+  middle.down(s(1, 'mouse', 100, 100, 100, { button: 1 }))
+  assert.equal(middle.up(s(1, 'mouse', 100, 100, 150, { button: 1 })), null, 'a middle click is no tap')
+}
+{
+  const tr = createTapTracker()
+  tr.down(s(1, 'mouse', 100, 100, 0, { button: 2 }))
+  assert.equal(tr.move(s(1, 'mouse', 110, 100, 20, { button: -1 })), 'moved', 'a right drag still moves the camera')
+}
+{
+  const tr = createTapTracker()
+  tr.down(s(2, 'touch', 100, 100, 0, { isPrimary: false }))
+  assert.equal(tr.up(s(2, 'touch', 100, 100, 50, { isPrimary: false })), null)
+  assert.equal(tap(tr, 'touch', 100, 100, 100, 150), null, 'a lone second finger whose first landed elsewhere never taps')
+}
+{
+  // A touch whose up and cancel both went missing.
+  const tr = createTapTracker()
+  tr.down(s(1, 'touch', 100, 100, 0))
+  tap(tr, 'touch', 100, 100, 5000, 5050, 2)
+  assert.equal(tap(tr, 'touch', 100, 100, 5100, 5150, 3), 'double', 'a primary down after a stuck press double-taps again')
+  tr.down(s(1, 'touch', 100, 100, 9000))
+  tr.down(s(4, 'touch', 100, 100, 9500))
+  assert.equal(tr.move(s(4, 'touch', 120, 100, 9520)), 'moved', 'and moves again after a stuck press')
 }
 
 const w = (o: Partial<WheelSample>): WheelSample => ({ deltaX: 0, deltaY: 0, deltaMode: 0, shiftKey: false, timeStamp: 0, ...o })

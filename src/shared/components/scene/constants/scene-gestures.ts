@@ -7,7 +7,8 @@ export const SCENE_GESTURES = {
   // Touch shares the roof and part tap slop so a press never counts as a tap to one and a move to the other.
   pressTravelPx: { touch: SCENE_MOTION.tapSlopPx, mouse: 4 },
   tapRingMs: 600,
-  // Window glass starts at 0.4, so see-through glass stops the look; only a near-clear fade lets it through.
+  // A transparent surface at or above this opacity stops a double-tap's ray, so glass the eye still reads as a surface is
+  // looked at; only a near-clear fade lets the ray through to what is behind it.
   doubleTapStopOpacity: 0.3,
   wheel: {
     streamGapMs: 400,

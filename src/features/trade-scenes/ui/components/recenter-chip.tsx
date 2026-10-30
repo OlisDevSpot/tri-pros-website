@@ -47,7 +47,7 @@ export function RecenterChip() {
     >
       <motion.div
         inert={!moved}
-        aria-hidden={!moved}
+        aria-hidden={!moved || undefined}
         initial={false}
         animate={moved ? { opacity: 1, y: 0 } : { opacity: 0, y: rise }}
         transition={SCENE_MOTION.transition}
