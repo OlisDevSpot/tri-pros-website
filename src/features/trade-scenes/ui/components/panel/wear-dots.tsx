@@ -44,7 +44,7 @@ export function WearDots({ material, label }: WearDotsProps) {
           setHomeMaterial({ kind: 'wear', id: material.id, wear: wears[(from + step + wears.length) % wears.length] })
         }
       }}
-      className={cn('mb-2.5 grid w-full grid-cols-5 gap-0 @min-[330px]:mb-0 @min-[330px]:w-45', material.absent && 'opacity-40')}
+      className={cn('mb-2.5 grid w-full grid-cols-5 gap-0 @min-[309px]:mb-0 @min-[309px]:w-45', material.absent && 'opacity-40')}
     >
       {wears.map((wear) => {
         const [from, to] = ageBandOf(bands, wear)

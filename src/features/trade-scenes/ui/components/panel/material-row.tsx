@@ -58,9 +58,10 @@ export function MaterialRow({ id, material, open, onOpenChange }: MaterialRowPro
     ? cn('font-bold', toneClasses(WEAR_TONES[wear]).text)
     : 'font-semibold text-muted-foreground italic'
 
+  // 309px is the widest title (Heating & cooling) beside the 180px of dots; the other two files switch at the same width.
   return (
     <div className="border-b border-dashed last:border-b-0">
-      <div className="grid items-center @min-[330px]:grid-cols-[minmax(0,1fr)_auto]">
+      <div className="grid items-center @min-[309px]:grid-cols-[minmax(0,1fr)_auto]">
         <button
           type="button"
           aria-expanded={open}
