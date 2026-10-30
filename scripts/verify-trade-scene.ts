@@ -623,8 +623,8 @@ for (const climate of CLIMATES) {
     lowers(through({ 'radiant-barrier': 'foil' }).roof[2], through({ 'radiant-barrier': null }).roof[2], 'foil')
     lowers(through({ covering: 'cool-shingle' }).roof[2], through({ covering: 'shingle' }).roof[2], 'cool-shingle')
     lowers(through({ 'air-sealing': 'sealed' }).roof[2], through({ 'air-sealing': null }).roof[2], 'sealed')
-    lowers(through({ glazing: 'double-pane' }).window, through({ glazing: 'single-pane' }).window, 'double windows')
-    lowers(through({ paint: 'cool' }).wall, through({ paint: 'standard' }).wall, 'cool paint')
+    lowers(through({ glazing: 'double-pane' }).window[1], through({ glazing: 'single-pane' }).window[1], 'double windows')
+    lowers(through({ paint: 'cool' }).wall[1], through({ paint: 'standard' }).wall[1], 'cool paint')
   }
 }
 
@@ -654,7 +654,7 @@ for (const climate of CLIMATES) {
     const heat = homeHeat(climate, weather, shell)
     const label = `flat unknown ${climate} ${weather}`
     assert.ok(Object.values(heat.readings).every(Number.isFinite), `${label}: readings are finite`)
-    assert.ok([heat.flows.roofSource, ...heat.flows.roofPasses, heat.flows.wall, heat.flows.window, heat.load].every(Number.isFinite), `${label}: flows and load are finite`)
+    assert.ok([heat.flows.roofSource, ...heat.flows.roofPasses, heat.flows.wall, heat.flows.window, heat.flows.wallPasses, heat.flows.windowPasses, heat.load].every(Number.isFinite), `${label}: flows and load are finite`)
     assert.ok(heatLaneFlows(heat).roof[2] > HEAT_FLOW_STOPPED, `${label}: the heat still reaches the room`)
     if (weather === 'summer') {
       const withR11 = homeHeat(climate, weather, { ...shell, parts: withMaterials(shell.parts, { 'attic-insulation': 'batts-r11' }) })
@@ -667,12 +667,57 @@ for (const climate of CLIMATES) {
 // The lane arithmetic.
 const lanes = heatLaneFlows({
   readings: STARTING_HOME_HEAT.inland.summer.readings,
-  flows: { roofSource: 1, roofPasses: [0.5, 0.5], wall: 0.8, window: 0.3 },
-  bounce: { covering: 0.2, barrier: 0.5, wall: 0.25 },
+  flows: { roofSource: 1, roofPasses: [0.5, 0.5], wall: 0.8, window: 0.5, wallPasses: 0.5, windowPasses: 0.4 },
+  bounce: { covering: 0.2, barrier: 0.5, wall: 0.25, window: 0.2 },
   load: 0.5,
 })
-for (const [actual, expected, what] of [[lanes.roof[0], 1, 'roof 0'], [lanes.roof[1], 0.2, 'roof 1'], [lanes.roof[2], 0.1, 'roof 2'], [lanes.coveringBounce, 0.2, 'covering bounce'], [lanes.barrierBounce, 0.4, 'barrier bounce'], [lanes.wall, 0.6, 'wall'], [lanes.wallBounce, 0.2, 'wall bounce'], [lanes.window, 0.3, 'window']] as const) {
+for (const [actual, expected, what] of [[lanes.roof[0], 1, 'roof 0'], [lanes.roof[1], 0.2, 'roof 1'], [lanes.roof[2], 0.1, 'roof 2'], [lanes.coveringBounce, 0.2, 'covering bounce'], [lanes.barrierBounce, 0.4, 'barrier bounce'], [lanes.wall[0], 0.8, 'wall source'], [lanes.wall[1], 0.3, 'wall through'], [lanes.wallBounce, 0.2, 'wall bounce'], [lanes.window[0], 0.5, 'window source'], [lanes.window[1], 0.16, 'window through'], [lanes.windowBounce, 0.1, 'window bounce']] as const) {
   near(actual, expected, 1e-9, `lane ${what}`)
+}
+
+// A wall or a window takes the climate's and the weather's sun whatever part the home has: the part only turns some of it
+// back and lets less of the rest in. Counted as [the sun's arrows, the bounce's, the arrows that get in].
+const count = (flow: number) => heatArrowLane([], flow).count
+const bounceCount = (flow: number) => bounceArrowLane([[0, 0, 0], [0, 1, 0]], flow)?.count ?? 0
+function faceArrows(climate: Climate, weather: HeatWeather, face: 'wall' | 'window', swaps: Record<string, string>) {
+  const flows = heatLaneFlows(heatOf(climate, weather, swaps))
+  return [count(flows[face][0]), bounceCount(face === 'wall' ? flows.wallBounce : flows.windowBounce), count(flows[face][1])]
+}
+const SUMMER_FACE_ARROWS: readonly (readonly [Climate, string, 'wall' | 'window', Record<string, string>, readonly number[]])[] = [
+  ['inland', 'existing windows', 'window', {}, [4, 0, 4]],
+  ['inland', 'double pane', 'window', { glazing: 'double-pane' }, [4, 1, 2]],
+  ['inland', 'existing paint', 'wall', {}, [3, 0, 3]],
+  ['inland', 'Cool Life', 'wall', { paint: 'cool' }, [3, 1, 1]],
+  ['coastal', 'existing windows', 'window', {}, [3, 0, 3]],
+  ['coastal', 'double pane', 'window', { glazing: 'double-pane' }, [3, 1, 1]],
+  ['coastal', 'Cool Life', 'wall', { paint: 'cool' }, [2, 1, 1]],
+]
+for (const [climate, part, face, swaps, expected] of SUMMER_FACE_ARROWS) {
+  assert.deepEqual(faceArrows(climate, 'summer', face, swaps), expected, `${climate} summer ${part}: sun / bounce / inside arrows`)
+}
+// A mild day's bounce stays under the whole-arrow rule, as the cool roof's does.
+assert.deepEqual(faceArrows('inland', 'normal', 'window', { glazing: 'double-pane' }), [2, 0, 1], 'inland Normal double pane: sun / bounce / inside arrows')
+assert.deepEqual(faceArrows('inland', 'normal', 'wall', { paint: 'cool' }), [1, 0, 1], 'inland Normal Cool Life: sun / bounce / inside arrows')
+// Winter runs from the room out: the room's side carries more than what escapes, and nothing bounces.
+const winterWindow = heatLaneFlows(heatOf('inland', 'winter', { glazing: 'double-pane' })).window
+assert.ok(winterWindow[1] < winterWindow[0], 'inland winter double pane: less escapes than leaves the room')
+assert.deepEqual(faceArrows('inland', 'winter', 'window', { glazing: 'double-pane' }), [4, 0, 2], 'inland winter double pane: room / bounce / escaping arrows')
+const UPGRADED_FACES = { glazing: 'double-pane', paint: 'cool' }
+for (const climate of CLIMATES) {
+  for (const weather of HEAT_WEATHERS) {
+    const sun = (swaps: Record<string, string>) => heatLaneFlows(heatOf(climate, weather, swaps))
+    assert.equal(sun(UPGRADED_FACES).window[0], sun({}).window[0], `${climate} ${weather}: double pane never changes the window's sun`)
+    assert.equal(sun(UPGRADED_FACES).wall[0], sun({}).wall[0], `${climate} ${weather}: Cool Life never changes the wall's sun`)
+  }
+}
+// Only what the arrows draw moved: the readings and the load are the figures they were.
+for (const [climate, weather, readings, load] of [
+  ['inland', 'summer', { 'roof': 166.1, 'attic': 140.2, 'ceiling': 86, 'exterior-wall': 110, 'window': 82 }, 0.485925],
+  ['coastal', 'winter', { 'roof': 40.7, 'attic': 43.7, 'ceiling': 65.8, 'exterior-wall': 46, 'window': 67 }, 0.5115],
+] as const) {
+  const heat = heatOf(climate, weather, UPGRADED_FACES)
+  assert.deepEqual(heat.readings, readings, `${climate} ${weather}: double pane and Cool Life read as they did`)
+  near(heat.load, load, 1e-9, `${climate} ${weather}: double pane and Cool Life load`)
 }
 
 // Every string the screen can show, from every copy object, says "your" only in the recorded-basis title and never mentions solar.
@@ -903,7 +948,7 @@ for (const lane of windowLanes(summerLanes)) {
   near(Math.hypot(outside[0] - inside[0], outside[1] - inside[1], outside[2] - inside[2]), 1.8, 1e-9, 'a window lane runs 0.9 m either side of the glass')
 }
 assert.deepEqual(windowLanes(winterLanes).map(lane => [...lane.points].reverse()), windowLanes(summerLanes).map(lane => lane.points), 'winter runs the window lanes outward')
-assert.ok(windowLanes(summerLanes).every(lane => lane.count === heatArrowLane([], summerFlows.window).count), 'every window carries the window flow')
+assert.ok(windowLanes(summerLanes).every(lane => lane.count === heatArrowLane([], summerFlows.window[0]).count), 'every window carries the sun on the glass')
 assert.deepEqual(lanesAlong(homeHeatLanes('pitched', sceneHeat({ weather: 'normal' }), 'summer', 'partly-open', null), roof => [roof.sky, roof.covering]).length, 3, 'Normal runs inward, as summer does')
 assert.notDeepEqual(HOME_ROOF_HEAT_LANES['low-slope'], HOME_ROOF_HEAT_LANES.pitched, 'a flat roof has its own roof lanes')
 // A bounce gets no one-arrow floor: less than a whole arrow's worth is not drawn, so a mild day's cool roof adds nothing.

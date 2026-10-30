@@ -10,8 +10,9 @@ export function heatLaneFlows(heat: HomeHeat): HeatLaneFlows {
     pastCovering,
     coveringBounce: source * bounce.covering,
     barrierBounce: pastCovering * bounce.barrier,
-    wall: flows.wall * (1 - bounce.wall),
+    wall: [flows.wall, flows.wall * (1 - bounce.wall) * flows.wallPasses],
     wallBounce: flows.wall * bounce.wall,
-    window: flows.window,
+    window: [flows.window, flows.window * (1 - bounce.window) * flows.windowPasses],
+    windowBounce: flows.window * bounce.window,
   }
 }

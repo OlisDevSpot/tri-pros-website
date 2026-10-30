@@ -298,14 +298,19 @@ export type HomeReadings = Record<ReadingId, number>
 export interface HomeHeatFlows {
   roofSource: number
   roofPasses: readonly [number, number]
+  /** The sun on the walls and the glass, or the rooms' heat at them in winter: no part changes it. */
   wall: number
   window: number
+  /** The share of what the face does not turn back that gets through it. */
+  wallPasses: number
+  windowPasses: number
 }
 
 export interface HomeHeatBounce {
   covering: number
   barrier: number
   wall: number
+  window: number
 }
 
 export interface HomeHeat {
@@ -316,13 +321,13 @@ export interface HomeHeat {
   load: number
 }
 
-export type StartingHomeHeat = Omit<HomeHeat, 'bounce'>
+export type StartingHomeHeat = Omit<HomeHeat, 'bounce' | 'flows'> & { flows: Omit<HomeHeatFlows, 'wallPasses' | 'windowPasses'> }
 
 export interface HeatEffect {
   /** °F added. */
   readings?: Partial<HomeReadings>
-  /** Multipliers; roofPasses multiplies element-wise. */
-  flows?: Partial<HomeHeatFlows>
+  /** Multipliers; roofPasses multiplies element-wise. A part never changes the sun on a wall or a window. */
+  flows?: Partial<Omit<HomeHeatFlows, 'wall' | 'window'>>
   /** Shares added. */
   bounce?: Partial<HomeHeatBounce>
   /** Multiplier. */
@@ -343,9 +348,11 @@ export interface HeatLaneFlows {
   pastCovering: number
   coveringBounce: number
   barrierBounce: number
-  wall: number
+  /** [source, through], in flow order from the heat's source as `roof` is: summer outside → in, winter room → out. */
+  wall: readonly [number, number]
   wallBounce: number
-  window: number
+  window: readonly [number, number]
+  windowBounce: number
 }
 
 export type Vec3 = readonly [number, number, number]

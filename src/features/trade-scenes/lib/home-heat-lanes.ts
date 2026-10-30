@@ -45,6 +45,10 @@ export function coveringStandoff(covering: string | null): number {
 export function homeHeatLanes(form: RoofForm, heat: HomeHeat, season: Season, homeView: HomeView, covering: string | null): ArrowLane[] {
   const flows = heatLaneFlows(heat)
   const summer = season === 'summer'
+  // The outer leg: the sun on the face in summer, what escapes it in winter.
+  const outer = summer ? 0 : 1
+  const wallFlow = flows.wall[outer]
+  const windowFlow = flows.window[outer]
   const lanes: ArrowLane[] = []
   const run = (from: Vec3, to: Vec3, flow: number) => lanes.push(heatArrowLane(summer ? [from, to] : [to, from], flow))
   const bounce = (from: Vec3, to: Vec3, flow: number) => {
@@ -63,11 +67,11 @@ export function homeHeatLanes(form: RoofForm, heat: HomeHeat, season: Season, ho
       bounce(struck, lane.coveringBounceTo, flows.coveringBounce)
     }
     for (const lane of HOME_COMPLETE_WALL_HEAT_LANES) {
-      run(lane.outside, lane.face, flows.wall)
+      run(lane.outside, lane.face, wallFlow)
       bounce(lane.face, lane.bounceTo, flows.wallBounce)
     }
     for (const [outside, face] of COMPLETE_WINDOW_LANES) {
-      run(outside, face, flows.window)
+      run(outside, face, windowFlow)
     }
     return lanes.filter(lane => lane.count > 0)
   }
@@ -83,11 +87,11 @@ export function homeHeatLanes(form: RoofForm, heat: HomeHeat, season: Season, ho
     bounce(lane.barrier, lane.barrierBounceTo, flows.barrierBounce)
   }
   for (const lane of HOME_WALL_HEAT_LANES) {
-    run(lane.outside, lane.inside, flows.wall)
+    run(lane.outside, lane.inside, wallFlow)
     bounce(lane.outside, lane.bounceTo, flows.wallBounce)
   }
   for (const [outside, inside] of OPEN_WINDOW_LANES) {
-    run(outside, inside, flows.window)
+    run(outside, inside, windowFlow)
   }
   return lanes.filter(lane => lane.count > 0)
 }

@@ -99,17 +99,18 @@ export const PART_HEAT_EFFECTS: Readonly<Record<string, Readonly<Record<string, 
       summer: { readings: { roof: -48, attic: -29.5, ceiling: -4.7 }, bounce: { covering: 0.6 }, load: 0.3 },
     },
   },
+  // Double pane's and Cool Life's summer bounce is set so the coast's weaker sun still turns back one whole arrow.
   'glazing': {
     'double-pane': {
-      normal: { readings: { window: -4 }, flows: { window: 0.45 }, load: 0.95 },
-      summer: { readings: { window: -10 }, flows: { window: 0.45 }, load: 0.93 },
-      winter: { readings: { window: 12 }, flows: { window: 0.45 }, load: 0.93 },
+      normal: { readings: { window: -4 }, flows: { windowPasses: 0.45 }, load: 0.95 },
+      summer: { readings: { window: -10 }, flows: { windowPasses: 0.65 }, bounce: { window: 0.31 }, load: 0.93 },
+      winter: { readings: { window: 12 }, flows: { windowPasses: 0.45 }, load: 0.93 },
     },
   },
   'paint': {
     cool: {
       normal: { readings: { 'exterior-wall': -6 }, bounce: { wall: 0.25 }, load: 0.97 },
-      summer: { readings: { 'exterior-wall': -14 }, bounce: { wall: 0.35 }, load: 0.95 },
+      summer: { readings: { 'exterior-wall': -14 }, bounce: { wall: 0.5 }, load: 0.95 },
     },
   },
   // New ducts lower the load the heating and cooling lane carries.
