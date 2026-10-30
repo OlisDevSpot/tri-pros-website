@@ -20,7 +20,7 @@ interface HomeSceneFallbackProps {
 export function HomeSceneFallback({ weather, renderReading }: HomeSceneFallbackProps) {
   const readings = READING_IDS.map(reading => ({ reading, pin: renderReading(reading) })).filter(entry => entry.pin !== null)
   return (
-    <div className="absolute top-0 right-(--scene-visible-right) bottom-(--scene-visible-bottom) left-(--scene-visible-left) overflow-hidden">
+    <div className="absolute top-0 right-(--scene-visible-right) bottom-(--scene-visible-bottom) left-[calc(var(--scene-visible-left)+var(--scene-canvas-overhang))] overflow-hidden">
       {/* Captured in a landscape pane; centred cover keeps the whole house in a portrait pane's wider, shorter crop too. */}
       <Image alt={SCENE_COPY.stillAlt(weather)} className="object-cover" fill priority sizes="(min-width: 60rem) 62vw, 100vw" src={HOME_SCENE_STILLS[weather]} />
       {/* Bottom right: the thermal camera's scale bar keeps the bottom-left corner even over a still. */}

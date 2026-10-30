@@ -9,6 +9,9 @@ export interface SceneVisibleAreaValue {
   area: SceneVisibleArea
   shape: StageShape
   stage: { width: number, height: number }
+  // The strip of canvas left of the stage, under the dashboard sidebar: the canvas spans it so a sidebar slide never
+  // resizes the canvas. 0 until the stage is measured.
+  canvasOverhang: number
 }
 
 const SceneVisibleAreaContext = createContext<SceneVisibleAreaValue | null>(null)

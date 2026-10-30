@@ -44,15 +44,21 @@ export function SceneStage({ children }: SceneStageProps) {
   useSceneShortcuts(ref, openSheet)
 
   const layout = useMemo<SceneVisibleAreaValue>(
-    () => ({ area: sceneVisibleAreaFor({ shape, collapsed, ...stage }), shape, stage }),
+    () => ({
+      area: sceneVisibleAreaFor({ shape, collapsed, width: stage.width, height: stage.height }),
+      shape,
+      stage: { width: stage.width, height: stage.height },
+      canvasOverhang: Math.max(0, Math.round(stage.right - stage.width)),
+    }),
     [shape, collapsed, stage],
   )
-  const { area } = layout
+  const { area, canvasOverhang } = layout
   const visibleNarrow = stage.width - area.left - area.right < SCENE_LAYOUT.calloutNarrowBelow
   const vars = {
     '--scene-visible-left': `${area.left}px`,
     '--scene-visible-right': `${area.right}px`,
     '--scene-visible-bottom': `${area.bottom}px`,
+    '--scene-canvas-overhang': `${canvasOverhang}px`,
   } as CSSProperties
 
   return (

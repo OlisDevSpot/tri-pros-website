@@ -42,11 +42,16 @@ export function TradeSceneView() {
         <PanelTabsProvider>
           <SceneCameraProvider store={camera}>
             <SceneStage>
-              {({ shape, stage }) => (
+              {({ shape, stage, canvasOverhang }) => (
                 <>
-                  {/* Full size whatever the card does: a canvas resized by a fold redraws stretched and then reframes. Its
-                      own stacking context keeps the pins under the card. */}
-                  <div className="absolute inset-0 isolate">
+                  {/* Full size whatever the card does, and reaching under the dashboard sidebar to the window's left edge,
+                      so neither a fold nor the sidebar's slide resizes it: a resized canvas redraws stretched and then
+                      reframes. The stage clips the strip under the sidebar. Its own stacking context keeps the pins under
+                      the card. */}
+                  <div
+                    className={stage.width > 0 ? 'absolute inset-y-0 right-0 isolate' : 'absolute inset-0 isolate'}
+                    style={stage.width > 0 ? { width: stage.width + canvasOverhang } : undefined}
+                  >
                     <HomeSceneCanvas />
                   </div>
 

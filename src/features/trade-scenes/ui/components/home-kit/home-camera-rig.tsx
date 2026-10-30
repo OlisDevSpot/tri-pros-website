@@ -3,8 +3,6 @@
 import type { TradeSceneInputs } from '@/features/trade-scenes/types'
 import type { CameraFraming, VisibleArea } from '@/shared/components/scene/types'
 
-import { useThree } from '@react-three/fiber'
-
 import { HOME_ANCHORS } from '@/features/trade-scenes/constants/home-anchors'
 import { HOME_ORBIT, HOME_PAN } from '@/features/trade-scenes/constants/home-geometry'
 import { useSceneVisibleArea } from '@/features/trade-scenes/contexts/scene-visible-area-context'
@@ -23,21 +21,23 @@ interface HomeCameraRigProps {
   partFocus: ((partId: string, peel: number) => readonly [number, number, number] | null) | null
 }
 
-// Inside the canvas because the home's view depends on the canvas shape, which only the canvas knows. The canvas is
-// measured before its children mount, so the first framing is already the right one and the scene opens framed.
-// The canvas fills the stage, so its shape changes only with the window: a fold shifts the view and keeps the user's orbit and
-// pan, except the fold that ends the crawl view, which changes the framing.
+// The framing is picked from the stage's shape, not the canvas's: the canvas also spans the strip under the dashboard sidebar,
+// and the framing a rep sees must not change with it. The stage is measured before the canvas mounts, so the scene opens framed.
+// The canvas changes shape only with the window: a fold, of the card or the sidebar, shifts the view and keeps the user's orbit
+// and pan, except the fold that ends the crawl view, which changes the framing.
 // It reads the emphasis itself, so a tap on a part moves the camera without redrawing the house.
 export function HomeCameraRig({ zoomFraming, partFocus }: HomeCameraRigProps) {
-  const aspect = useThree(state => state.size.width / Math.max(state.size.height, 1))
-  // Shares of the stage's own measure, the one the card is placed by: a canvas still catching up with a resize then gets
-  // the shares it is about to have, and nothing re-eases when it lands.
-  const { area, stage } = useSceneVisibleArea()
+  // Shares of the canvas's width as the stage's own measure gives it, the one the card is placed by: a canvas still catching
+  // up with a resize then gets the shares it is about to have, and nothing re-eases when it lands. The strip under the
+  // sidebar is one more cover on the left.
+  const { area, stage, canvasOverhang } = useSceneVisibleArea()
+  const canvasWidth = Math.max(stage.width + canvasOverhang, 1)
   const visibleArea: VisibleArea = {
-    left: area.left / Math.max(stage.width, 1),
-    right: area.right / Math.max(stage.width, 1),
+    left: (canvasOverhang + area.left) / canvasWidth,
+    right: area.right / canvasWidth,
     bottom: area.bottom / Math.max(stage.height, 1),
   }
+  const aspect = stage.width / Math.max(stage.height, 1)
   const emphasizedPart = useSceneInputs((state: TradeSceneInputs) => state.emphasizedPart)
   // The camera follows an emphasised part as it peels; with nothing emphasised a peel drag never re-renders the rig.
   const peel = useSceneInputs((state: TradeSceneInputs) => (state.emphasizedPart === null ? 0 : state.peel))
