@@ -197,7 +197,7 @@ export const EQUIPMENT = {
   // Toward the ridge, where the attic has the headroom for it under the rafters, standing just clear of the joists.
   plenum: { position: [-0.6, WALL_TOP_Y + 0.385, -1.55] as const, size: [0.7, 0.45, 0.7] as const },
   ductRadius: 0.11,
-  // Duct runs from the plenum to a register over each room, lying on the attic floor.
+  // Duct runs from the plenum to a register over each room.
   ductRuns: [
     [[-0.95, WALL_TOP_Y + 0.38, -1.5], [-2.4, WALL_TOP_Y + 0.37, -1.3], [-4, WALL_TOP_Y + 0.36, -0.5]],
     [[-0.25, WALL_TOP_Y + 0.38, -1.4], [0.1, WALL_TOP_Y + 0.37, -1], [0.4, WALL_TOP_Y + 0.36, -0.5]],
