@@ -13,7 +13,9 @@ import { usePanelTabs } from '@/features/trade-scenes/contexts/panel-tabs-contex
 import { useKeysInUse } from '@/features/trade-scenes/hooks/use-keys-in-use'
 import { usePanelCollapsed } from '@/features/trade-scenes/hooks/use-panel-collapsed'
 import { foldFocusTarget, unfoldFocusTarget } from '@/features/trade-scenes/ui/lib/panel-fold-focus'
+import { useSceneCameraApi } from '@/shared/components/scene/contexts/scene-camera-context'
 import { useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inputs-context'
+import { recenterCamera } from '@/shared/components/scene/lib/create-scene-camera'
 import { isUnclaimedKey } from '@/shared/lib/is-unclaimed-key'
 
 function isShortcutKey(key: string): key is SceneShortcutKey {
@@ -25,6 +27,7 @@ function isShortcutKey(key: string): key is SceneShortcutKey {
 export function useSceneShortcuts(stageRef: RefObject<HTMLElement | null>, openSheet: () => void): void {
   const { pressBuild } = usePanelTabs()
   const store = useSceneInputsApi<TradeSceneInputs>()
+  const cameraStore = useSceneCameraApi()
   const [collapsed, setCollapsed] = usePanelCollapsed()
   const [, markInUse] = useKeysInUse()
 
@@ -42,6 +45,10 @@ export function useSceneShortcuts(stageRef: RefObject<HTMLElement | null>, openS
       const action = SCENE_SHORTCUTS[key]
       // Escape only means something up close; elsewhere it is left to whatever else listens for it.
       if (action === 'wholeHome' && state.zoom === null) {
+        return
+      }
+      // With the camera on its framing there is nothing to go back to, so a press is no sign the rep uses keys.
+      if (action === 'recenter' && !cameraStore.getState().moved) {
         return
       }
       event.preventDefault()
@@ -86,6 +93,9 @@ export function useSceneShortcuts(stageRef: RefObject<HTMLElement | null>, openS
           }
           return
         }
+        case 'recenter':
+          recenterCamera(cameraStore)
+          return
         case 'sheet':
           openSheet()
           return
@@ -95,5 +105,5 @@ export function useSceneShortcuts(stageRef: RefObject<HTMLElement | null>, openS
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [stageRef, openSheet, pressBuild, store, collapsed, setCollapsed, markInUse])
+  }, [stageRef, openSheet, pressBuild, store, cameraStore, collapsed, setCollapsed, markInUse])
 }

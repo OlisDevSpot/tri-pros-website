@@ -14,6 +14,7 @@ import { BuildSwitch } from '@/features/trade-scenes/ui/components/build-switch/
 import { SceneDock } from '@/features/trade-scenes/ui/components/dock/scene-dock'
 import { PanelKnob } from '@/features/trade-scenes/ui/components/panel/panel-knob'
 import { SceneCard } from '@/features/trade-scenes/ui/components/panel/scene-card'
+import { RecenterChip } from '@/features/trade-scenes/ui/components/recenter-chip'
 import { SceneKeysButton } from '@/features/trade-scenes/ui/components/scene-keys-button'
 import { SceneStage } from '@/features/trade-scenes/ui/components/scene-stage'
 import { SceneCameraProvider } from '@/shared/components/scene/contexts/scene-camera-context'
@@ -68,6 +69,7 @@ export function TradeSceneView() {
                       <SceneCard />
                       <PanelKnob />
                       <SceneKeysButton />
+                      <RecenterChip />
                       <BuildSwitch compact={buildSwitchCompact(shape, stage.width)} />
                     </>
                   )}

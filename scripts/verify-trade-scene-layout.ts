@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 
 import { BUILD_SWITCH } from '@/features/trade-scenes/constants/build-switch'
 import { INFER_EXISTING_CONDITIONS } from '@/features/trade-scenes/constants/existing-conditions'
-import { PART_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
+import { PART_LABELS, SCENE_COPY, SHORTCUT_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
 import { HOME_SYSTEMS } from '@/features/trade-scenes/constants/home-systems'
 import { BUILD_TABS, OPENING_PANEL_TABS, PANEL_TABS } from '@/features/trade-scenes/constants/panel-tabs'
@@ -333,5 +333,9 @@ const sheetKeys: string[] = SHORTCUT_SHEET_ROWS.flatMap(row => [...row.keys])
 assert.deepEqual([...sheetKeys].sort(), Object.keys(SCENE_SHORTCUTS).sort(), 'the dialog lists every shortcut key once, and no other')
 assert.equal(SCENE_SHORTCUTS['/'], 'panel', 'slash folds and unfolds the card')
 assert.equal(SCENE_SHORTCUTS.escape, 'wholeHome', 'Escape leaves a close-up for the whole home')
+assert.equal(SCENE_SHORTCUTS.r, 'recenter', 'R glides the camera back to the framing')
+assert.equal(SHORTCUT_COPY.lines.recenter, 'Recenter the camera')
+assert.equal(SCENE_COPY.recenter, 'Recenter')
+assert.deepEqual(SCENE_LAYOUT.recenter, { besideCard: 22, overBottomCard: 14 }, 'the Recenter chip stands above the visible area\'s bottom')
 
 console.log('✓ trade scene layout')

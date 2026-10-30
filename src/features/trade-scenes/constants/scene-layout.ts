@@ -14,5 +14,7 @@ export const SCENE_LAYOUT = {
   // the card, and the dock's region ends `spacing` above it.
   keysButton: { size: 44, gap: 16, spacing: 8 },
   knob: { long: 88, short: 22, hit: 44 },
+  // The Recenter chip's bottom, this far above the visible area's: beside a side card, or over a bottom card.
+  recenter: { besideCard: 22, overBottomCard: 14 },
   calloutNarrowBelow: 1024,
 } as const
