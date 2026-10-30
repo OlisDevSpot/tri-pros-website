@@ -3,7 +3,6 @@
 import { useThree } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 
-import { SCENE_GESTURES } from '@/shared/components/scene/constants/scene-gestures'
 import { createWheelRouter } from '@/shared/components/scene/lib/create-wheel-router'
 import { wheelZoomScale } from '@/shared/components/scene/lib/wheel-zoom-scale'
 
@@ -39,7 +38,6 @@ export function useCameraWheel({ enabled, panBy, zoomBy, onMoved }: CameraWheelO
       onPan: (dx, dy) => latest.current.panBy(-dx, -dy),
       onZoom: deltaY => latest.current.zoomBy(wheelZoomScale(deltaY)),
     })
-    let lastWheelAt: number | null = null
     let gestureScale: number | null = null
 
     // Capture phase on the container, ahead of OrbitControls' own bubble listener there, which would zoom on every wheel.
@@ -50,10 +48,8 @@ export function useCameraWheel({ enabled, panBy, zoomBy, onMoved }: CameraWheelO
       if (gestureScale !== null && event.ctrlKey) {
         return
       }
-      if (lastWheelAt === null || event.timeStamp - lastWheelAt > SCENE_GESTURES.wheel.streamGapMs) {
-        latest.current.onMoved()
-      }
-      lastWheelAt = event.timeStamp
+      // Every event, not a stream's first: a Recenter inside a stream clears the flag while the stream keeps moving the camera.
+      latest.current.onMoved()
       router.wheel({
         deltaX: event.deltaX,
         deltaY: event.deltaY,
@@ -75,6 +71,7 @@ export function useCameraWheel({ enabled, panBy, zoomBy, onMoved }: CameraWheelO
       if (gestureScale === null || !(scale > 0)) {
         return
       }
+      latest.current.onMoved()
       latest.current.zoomBy(gestureScale / scale)
       gestureScale = scale
     }
