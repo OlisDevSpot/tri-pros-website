@@ -1,0 +1,18 @@
+import { SCENE_MOTION } from '@/shared/components/scene/constants/scene-motion'
+
+export const SCENE_GESTURES = {
+  tapMs: 300,
+  doubleMs: 300,
+  doubleSlopPx: 35,
+  // Touch shares the roof and part tap slop so a press never counts as a tap to one and a move to the other.
+  pressTravelPx: { touch: SCENE_MOTION.tapSlopPx, mouse: 4 },
+  tapRingMs: 600,
+  wheel: {
+    streamGapMs: 400,
+    decideMs: 40,
+    mouseNotch: 4.000244140625,
+    trackpadSmall: 4,
+    trackpadCadence: 200,
+    zoomPerDelta: 0.002,
+  },
+} as const

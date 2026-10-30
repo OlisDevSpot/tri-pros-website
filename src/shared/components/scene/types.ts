@@ -43,3 +43,21 @@ export interface PanBox {
   min: [number, number, number]
   max: [number, number, number]
 }
+
+export interface PointerSample {
+  pointerId: number
+  pointerType: string
+  x: number
+  y: number
+  time: number
+}
+
+export interface WheelSample {
+  deltaX: number
+  deltaY: number
+  deltaMode: number
+  shiftKey: boolean
+  timeStamp: number
+}
+
+export type WheelDevice = 'trackpad' | 'mouse'

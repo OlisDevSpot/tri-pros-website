@@ -1,10 +1,14 @@
+import type { PointerSample, WheelSample } from '@/shared/components/scene/types'
 import assert from 'node:assert/strict'
-import { Box3, Vector3 } from 'three'
 
+import { Box3, Vector3 } from 'three'
+import { SCENE_GESTURES } from '@/shared/components/scene/constants/scene-gestures'
 import { SCENE_MOTION } from '@/shared/components/scene/constants/scene-motion'
 import { applyRingWidths } from '@/shared/components/scene/lib/apply-ring-widths'
 import { buildUnitTube, RIBBON_RADIAL_SEGMENTS } from '@/shared/components/scene/lib/build-unit-tube'
 import { clampOrbitToBox } from '@/shared/components/scene/lib/clamp-orbit-to-box'
+import { classifyWheelStream } from '@/shared/components/scene/lib/classify-wheel-stream'
+import { createTapTracker } from '@/shared/components/scene/lib/create-tap-tracker'
 import { dampValue, easeStepSeconds, isSettled } from '@/shared/components/scene/lib/damp-value'
 import { doubleTapFraming } from '@/shared/components/scene/lib/double-tap-framing'
 import { mixValue } from '@/shared/components/scene/lib/mix-value'
@@ -101,5 +105,90 @@ assert.deepEqual(outside.target, [1, 2, 1], 'a point outside the box is clamped 
 const off = panOffset({ dxPx: 10, dyPx: 0, right: new Vector3(1, 0, 0), up: new Vector3(0, 1, 0), worldPerPx: 0.1 })
 assert.deepEqual(off.toArray(), [-1, 0, 0])
 assert.deepEqual(panOffset({ dxPx: 0, dyPx: 10, right: new Vector3(1, 0, 0), up: new Vector3(0, 1, 0), worldPerPx: 0.1 }).toArray(), [0, 1, 0])
+
+const s = (pointerId: number, pointerType: string, x: number, y: number, time: number): PointerSample => ({ pointerId, pointerType, x, y, time })
+function tap(tr: ReturnType<typeof createTapTracker>, type: string, x: number, y: number, t0: number, t1: number, id = 1) {
+  tr.down(s(id, type, x, y, t0))
+  return tr.up(s(id, type, x, y, t1))
+}
+
+assert.equal(SCENE_GESTURES.pressTravelPx.touch, SCENE_MOTION.tapSlopPx, 'touch press travel is the roof-tap slop')
+
+{
+  const tr = createTapTracker()
+  assert.equal(tap(tr, 'touch', 100, 100, 0, 80), null, 'single tap is not double')
+}
+{
+  const tr = createTapTracker()
+  tap(tr, 'touch', 100, 100, 0, 80)
+  assert.equal(tap(tr, 'touch', 120, 100, 250, 320), 'double', 'double tap')
+}
+{
+  const tr = createTapTracker()
+  tap(tr, 'touch', 100, 100, 0, 80)
+  assert.equal(tap(tr, 'touch', 100, 100, 80 + 301, 80 + 301 + 50), null, 'slow second tap')
+}
+{
+  const tr = createTapTracker()
+  tap(tr, 'touch', 100, 100, 0, 80)
+  assert.equal(tap(tr, 'touch', 140, 100, 250, 320), null, 'far second tap')
+}
+{
+  const tr = createTapTracker()
+  assert.equal(tap(tr, 'touch', 100, 100, 0, 350), null, 'long press is no tap')
+  assert.equal(tap(tr, 'touch', 100, 100, 400, 450), null, 'a tap after a long press is not double')
+}
+{
+  const tr = createTapTracker()
+  for (const base of [0, 200]) {
+    tr.down(s(1, 'touch', 100, 100, base))
+    tr.down(s(2, 'touch', 140, 100, base + 10))
+    assert.equal(tr.up(s(1, 'touch', 100, 100, base + 60)), null)
+    assert.equal(tr.up(s(2, 'touch', 140, 100, base + 70)), null, 'two pointers never tap')
+  }
+}
+{
+  const tr = createTapTracker()
+  tr.down(s(1, 'touch', 100, 100, 0))
+  assert.equal(tr.move(s(1, 'touch', 107, 100, 20)), 'moved', 'touch moved')
+  assert.equal(tr.move(s(1, 'touch', 120, 100, 30)), null, 'moved reports once')
+  assert.equal(tr.up(s(1, 'touch', 120, 100, 60)), null)
+  assert.equal(tap(tr, 'touch', 120, 100, 100, 150), null, 'a moved press leaves no first tap')
+}
+{
+  const tr = createTapTracker()
+  tr.down(s(1, 'mouse', 100, 100, 0))
+  assert.equal(tr.move(s(1, 'mouse', 105, 100, 10)), 'moved', 'mouse 5 px moves')
+}
+{
+  const tr = createTapTracker()
+  tr.down(s(1, 'mouse', 100, 100, 0))
+  assert.equal(tr.move(s(1, 'mouse', 103, 100, 10)), null, 'mouse 3 px is not a move')
+  tr.up(s(1, 'mouse', 103, 100, 50))
+  assert.equal(tap(tr, 'mouse', 103, 100, 100, 150), 'double', 'and is still a tap')
+}
+{
+  const tr = createTapTracker()
+  for (const base of [0, 150]) {
+    tr.down(s(1, 'touch', 100, 100, base))
+    tr.move(s(1, 'touch', 108, 100, base + 20))
+    assert.equal(tr.up(s(1, 'touch', 108, 100, base + 60)), null, 'drifting touch tap is no tap')
+  }
+}
+{
+  const tr = createTapTracker()
+  tap(tr, 'mouse', 100, 100, 0, 50)
+  assert.equal(tap(tr, 'touch', 100, 100, 100, 150), null, 'mixed types')
+}
+
+const w = (o: Partial<WheelSample>): WheelSample => ({ deltaX: 0, deltaY: 0, deltaMode: 0, shiftKey: false, timeStamp: 0, ...o })
+assert.equal(classifyWheelStream([w({ deltaY: 8.000488281 })], null), 'mouse', 'a notch multiple is a mouse')
+assert.equal(classifyWheelStream([w({ deltaX: 1.5, deltaY: 6 })], null), 'trackpad', 'horizontal delta is a trackpad')
+assert.equal(classifyWheelStream([w({ deltaY: 2 })], null), 'trackpad', 'a small delta is a trackpad')
+assert.equal(classifyWheelStream([w({ deltaY: 100, timeStamp: 0 })], null), null, 'one large sample is undecided')
+assert.equal(classifyWheelStream([w({ deltaY: 100, timeStamp: 0 }), w({ deltaY: 100, timeStamp: 60 })], null), 'mouse', 'sparse cadence is a mouse')
+assert.equal(classifyWheelStream([w({ deltaY: 9, timeStamp: 0 }), w({ deltaY: 9, timeStamp: 16 })], null), 'trackpad', 'dense cadence is a trackpad')
+assert.equal(classifyWheelStream([w({ deltaX: 3, shiftKey: true })], null), null, 'shift turns deltaY into deltaX, which proves nothing')
+assert.equal(classifyWheelStream([w({ deltaMode: 1, deltaY: 3 })], null), 'mouse', 'line mode is a mouse')
 
 console.log('✓ scene primitives')
