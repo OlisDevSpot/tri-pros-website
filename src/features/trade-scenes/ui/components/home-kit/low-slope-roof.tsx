@@ -7,7 +7,7 @@ import { useMemo } from 'react'
 
 import { FLAT_ROOF_PATCHES } from '@/features/trade-scenes/constants/home-details'
 import { HOME_FADE_TAGS } from '@/features/trade-scenes/constants/home-fades'
-import { FRONT_WALL, FRONT_WALL_PROUD, HOUSE, LOW_SLOPE, LOW_SLOPE_DECK_Y, PARAPET_TOP, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
+import { FRONT_CORNERS, FRONT_WALL, FRONT_WALL_PROUD, HOUSE, LOW_SLOPE, LOW_SLOPE_DECK_Y, PARAPET_TOP, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { COVERING_COLORS, HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import { WEAR_AMOUNT, WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
 import { downspoutBoxes } from '@/features/trade-scenes/lib/downspout-boxes'
@@ -28,11 +28,13 @@ const { halfLength: L, halfDepth: D, wallThickness: T, deckThickness: DECK, cutX
 const MEMBRANE_Y = LOW_SLOPE_DECK_Y + DECK
 const PARAPET_HEIGHT = PARAPET_TOP - WALL_TOP_Y
 
-// Kept over the back half and over the kitchen; cut away over the rest so the thin joist space reads at the cut edges.
+// Kept over the back half and over the kitchen; cut away over the rest so the thin joist space reads at the cut edges. It
+// stops at the parapets' inner faces: an end in the plane of a parapet's outer face shows through it.
+const INNER = L - T
 function roofArea(y: number, height: number): BoxSpec[] {
   return [
-    { size: [L * 2, height, D], position: [0, y + height / 2, -D / 2] },
-    { size: [L - cutX, height, D], position: [(L + cutX) / 2, y + height / 2, D / 2] },
+    { size: [INNER * 2, height, D - T], position: [0, y + height / 2, (T - D) / 2] },
+    { size: [INNER - cutX, height, D], position: [(INNER + cutX) / 2, y + height / 2, D / 2] },
   ]
 }
 
@@ -41,7 +43,7 @@ const MEMBRANE_BOXES = roofArea(MEMBRANE_Y, LOW_SLOPE.membraneThickness)
 
 // The Complete house's roof over the front left, where Partly open cuts it away.
 function frontLeftArea(y: number, height: number): BoxSpec[] {
-  return [{ size: [L + cutX, height, D], position: [(cutX - L) / 2, y + height / 2, D / 2] }]
+  return [{ size: [INNER + cutX, height, D], position: [(cutX - INNER) / 2, y + height / 2, D / 2] }]
 }
 
 const COMPLETE_DECK = frontLeftArea(LOW_SLOPE_DECK_Y, DECK)
@@ -73,6 +75,8 @@ const COMPLETE_PARAPETS: BoxSpec[] = [
   { size: [L * 2 - T * 2, PARAPET_HEIGHT, T], position: [0, WALL_TOP_Y + PARAPET_HEIGHT / 2, FRONT_WALL.line] },
   { size: [T, PARAPET_HEIGHT, D], position: [-L + T / 2, WALL_TOP_Y + PARAPET_HEIGHT / 2, D / 2] },
 ]
+// The front wall's corners carried up with it, so the front parapet's step past the side parapets closes too.
+const PARAPET_CORNERS: BoxSpec[] = FRONT_CORNERS.map(({ size, position }) => ({ size: [size[0], PARAPET_HEIGHT, size[2]], position: [position[0], WALL_TOP_Y + PARAPET_HEIGHT / 2, position[2]] }))
 const COMPLETE_COPING: BoxSpec[] = [
   { size: [COPING_INNER * 2, LOW_SLOPE.coping, COPING_WIDTH], position: [0, PARAPET_TOP + LOW_SLOPE.coping / 2, FRONT_WALL.line] },
   { size: [COPING_WIDTH, LOW_SLOPE.coping, D], position: [-L + T / 2, PARAPET_TOP + LOW_SLOPE.coping / 2, D / 2] },
@@ -109,7 +113,8 @@ export function LowSlopeRoof({ covering, deck, gutter, paint }: LowSlopeRoofProp
       </group>
       {/* The parapets are the walls carried up, so they read as the walls do. */}
       <group userData={thermalTag('exterior')}>
-        <MergedBoxes boxes={PARAPETS} color={paint.color} radius={0.03} castShadow receiveShadow />
+        {/* Square: a rounded edge on a square wall top leaves a groove all round. */}
+        <MergedBoxes boxes={PARAPETS} color={paint.color} castShadow receiveShadow />
         {cracks.kept.length > 0 && <MergedBoxes boxes={cracks.kept} color={WEAR_LOOKS.paint.crackColor} roughness={1} />}
         <MergedBoxes boxes={COPING} color={HOME_PALETTE.trim} radius={0.015} roughness={0.7} />
       </group>
@@ -125,7 +130,8 @@ export function LowSlopeRoof({ covering, deck, gutter, paint }: LowSlopeRoofProp
           <MergedBoxes boxes={COMPLETE_SEAMS} color={membrane} roughness={1} />
         </group>
         <group userData={thermalTag('exterior')}>
-          <MergedBoxes boxes={COMPLETE_PARAPETS} color={paint.color} radius={0.03} castShadow receiveShadow />
+          <MergedBoxes boxes={COMPLETE_PARAPETS} color={paint.color} castShadow receiveShadow />
+          <MergedBoxes boxes={PARAPET_CORNERS} color={paint.color} castShadow receiveShadow />
           {cracks.complete.length > 0 && <MergedBoxes boxes={cracks.complete} color={WEAR_LOOKS.paint.crackColor} roughness={1} />}
           <MergedBoxes boxes={COMPLETE_COPING} color={HOME_PALETTE.trim} radius={0.015} roughness={0.7} />
         </group>

@@ -95,7 +95,10 @@ export const INSULATION_DEPTH: Readonly<Record<string, number>> = {
 }
 
 const INNER = HOUSE.halfLength - HOUSE.wallThickness
-const BACK_INNER = -HOUSE.halfDepth + HOUSE.wallThickness
+export const BACK_INNER = -HOUSE.halfDepth + HOUSE.wallThickness
+// The back wall's stucco stops a paint thickness short of its inside face, so the side walls' stucco starts there to meet it
+// and no slit shows at the back corners.
+export const SIDE_SKIN_FROM = BACK_INNER - HOUSE.paintThickness
 
 export const ATTIC_JOIST_XS = framingGrid(-INNER + HOUSE.joistWidth, INNER - HOUSE.joistWidth, HOUSE.framingSpacing)
 // The open joists and batts stop this far behind the cut. A blown blanket's cut face lies right on it with rounded edges, so
@@ -173,6 +176,18 @@ export const FRONT_WALL: HouseWall = {
     { along: 1.3, width: 1.2, sill: 0.95, head: 2.15 },
   ],
 }
+
+// The side walls end at the cut face, short of the proud front wall and with a strip of room paint between their stucco and
+// its end. The Complete house closes each front corner with the side skin carried out to the front wall's face, and a box over
+// that strip.
+const CORNER_SKIN = HOUSE.wallThickness - HOUSE.paintThickness
+const CORNER_BOTTOM = HOUSE.floorY - HOUSE.floorThickness
+const CORNER_HEIGHT = WALL_TOP_Y - CORNER_BOTTOM
+const CORNER_Z = HOUSE.halfDepth + FRONT_WALL_PROUD / 2
+export const FRONT_CORNERS: BoxSpec[] = [-1, 1].flatMap(side => [
+  { size: [CORNER_SKIN, CORNER_HEIGHT, FRONT_WALL_PROUD], position: [side * (HOUSE.halfLength - CORNER_SKIN / 2), CORNER_BOTTOM + CORNER_HEIGHT / 2, CORNER_Z] },
+  { size: [HOUSE.paintThickness, CORNER_HEIGHT, FRONT_WALL_PROUD], position: [side * (HOUSE.halfLength - CORNER_SKIN - HOUSE.paintThickness / 2), CORNER_BOTTOM + CORNER_HEIGHT / 2, CORNER_Z] },
+] as BoxSpec[])
 
 // Metres the Complete house's cut-away parts rise as they fade, so the opening reads as the front rising off. A working
 // number, tuned at the owner's review.

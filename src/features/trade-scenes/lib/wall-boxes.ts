@@ -1,6 +1,6 @@
 import type { BoxSpec, HouseWall, WallOpening } from '@/features/trade-scenes/types'
 
-interface WallSlice {
+export interface WallSlice {
   from: number
   to: number
   /** Centre of the slice across the wall, from the wall's centre line toward the outside. */

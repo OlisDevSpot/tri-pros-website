@@ -1,7 +1,7 @@
 import type { RemodelRoiFormValues } from '@/features/calculators/remodel-roi-calculator/schemas/form'
 import type { AssemblyKit } from '@/features/trade-scenes/constants/assembly-kits'
 import type { HomePaintKey } from '@/features/trade-scenes/constants/home-thermal-zones'
-import type { ArrowLane, BoxSpec, HomeReadings, HomeShell, RoofHeatLane, SceneResolveInputs, SceneSavings, TradeSceneInputs, Vec3 } from '@/features/trade-scenes/types'
+import type { ArrowLane, BoxSpec, HomeReadings, HomeShell, HouseWall, RoofHeatLane, SceneResolveInputs, SceneSavings, TradeSceneInputs, Vec3 } from '@/features/trade-scenes/types'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
@@ -23,7 +23,7 @@ import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-lo
 import { HOME_ANCHORS, INSIDE_READING_IDS, READING_ANCHORS, READING_CALLOUTS, READING_IDS } from '@/features/trade-scenes/constants/home-anchors'
 import { FOUNDATION, FRONT_STEPS, ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
 import { HOME_FADE_TAGS, HOME_FADES_SHOWN, HOME_GHOST_TAG } from '@/features/trade-scenes/constants/home-fades'
-import { ATTIC_SPANS, COVERING_BASE, COVERING_EAVE_X, EAVE_RUN, EQUIPMENT, FASCIA_CENTRE, FLOOR_FRAMING, FRONT_DOOR, FRONT_WALL, FRONT_WALL_PROUD, GUTTER_BACK, HOME_FLOOR_Y, HOME_FRAMINGS, HOME_GHOST_OPACITY, HOME_PAN, HOUSE, HOUSE_WALLS, INSULATION_DEPTH, LOW_SLOPE_DECK_Y, PIERS, RAFTER_PROFILE, RIDGE_Y, ROOF_HALF_LENGTH, SLOPE_LENGTH, WALL_TOP_Y, YARD } from '@/features/trade-scenes/constants/home-geometry'
+import { ATTIC_SPANS, BACK_INNER, COVERING_BASE, COVERING_EAVE_X, EAVE_RUN, EQUIPMENT, FASCIA_CENTRE, FLOOR_FRAMING, FRONT_CORNERS, FRONT_DOOR, FRONT_WALL, FRONT_WALL_PROUD, GUTTER_BACK, HOME_FLOOR_Y, HOME_FRAMINGS, HOME_GHOST_OPACITY, HOME_PAN, HOUSE, HOUSE_WALLS, INSULATION_DEPTH, LOW_SLOPE_DECK_Y, PIERS, RAFTER_PROFILE, RIDGE_Y, ROOF_HALF_LENGTH, SIDE_SKIN_FROM, SLOPE_LENGTH, WALL_TOP_Y, WINDOW_FRAMES, YARD } from '@/features/trade-scenes/constants/home-geometry'
 import { HEAT_ARROW_SCALE, HEAT_FLOW_STOPPED, METER_LEVEL, STARTING_HOME_HEAT } from '@/features/trade-scenes/constants/home-heat-figures'
 import { HOME_COMPLETE_ROOF_HEAT_LANES, HOME_COMPLETE_WALL_HEAT_LANES, HOME_ROOF_HEAT_LANES, HOME_WALL_HEAT_LANES, LANE_STANDOFF } from '@/features/trade-scenes/constants/home-heat-lanes'
 import { LEAK } from '@/features/trade-scenes/constants/home-life'
@@ -79,12 +79,14 @@ import { layoutShingles } from '@/features/trade-scenes/lib/shingle-layout'
 import { stuccoCracks } from '@/features/trade-scenes/lib/stucco-cracks'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { layoutTiles } from '@/features/trade-scenes/lib/tile-layout'
+import { windowBoxes } from '@/features/trade-scenes/lib/window-boxes'
 import { createKitPartPaint, paintKitPart, restoreKitPart } from '@/features/trade-scenes/ui/components/assembly-kits/lib/kit-part-paint'
 import { applyGhost } from '@/features/trade-scenes/ui/lib/apply-ghost'
 import { applyHomeFloor } from '@/features/trade-scenes/ui/lib/apply-home-floor'
 import { paintLook } from '@/features/trade-scenes/ui/lib/paint-look'
 import { riseFadeGroup } from '@/features/trade-scenes/ui/lib/rise-fade-group'
 import { createThermalPaintSet, paintThermal, restoreThermalPaint } from '@/features/trade-scenes/ui/lib/thermal-paint-set'
+import { wallSkinGeometry } from '@/features/trade-scenes/ui/lib/wall-skin-geometry'
 import { watchSubtree } from '@/features/trade-scenes/ui/lib/watch-subtree'
 import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
 import { yearBuiltRanges } from '@/shared/constants/enums/customers'
@@ -1508,6 +1510,80 @@ assert.ok(HOME_PAN.frontReach > HOME_ANCHORS.pitched.yard.position[2], 'the box 
   assert.equal(parapetCracks(0.3).kept.length + parapetCracks(0.3).complete.length, 0, 'new paint has no parapet cracks')
   assert.equal(paintLook({ material: 'cool', wear: 0 }).color, HOME_PALETTE.paintCool)
   assert.equal(paintLook({ material: 'standard', wear: 0.75 }).wear, 0.75)
+}
+
+// The walls close: each wall's stucco is one solid with a hole where each opening's frame sits, every face of it points out of
+// the solid, and the side skins wrap the back and front corners.
+{
+  const near = (a: number, b: number) => Math.abs(a - b) < 1e-5
+  const bottom = HOUSE.floorY - HOUSE.floorThickness
+  const skins = [
+    { label: 'front', wall: FRONT_WALL, from: FRONT_WALL.from, offset: 0, thickness: HOUSE.wallThickness, openings: [...FRONT_WALL.openings, FRONT_DOOR] },
+    ...Object.entries(HOUSE_WALLS).map(([label, wall]) => ({ label, wall: wall as HouseWall, from: wall.run === 'z' ? SIDE_SKIN_FROM : wall.from, offset: HOUSE.paintThickness / 2, thickness: HOUSE.wallThickness - HOUSE.paintThickness, openings: wall.openings })),
+  ]
+  for (const { label, wall, from, offset, thickness, openings } of skins) {
+    const geometry = wallSkinGeometry(wall, { from, to: wall.to, offset, thickness, bottom, top: WALL_TOP_Y, floorY: HOUSE.floorY }, openings)
+    const position = geometry.getAttribute('position')
+    const shading = geometry.getAttribute('normal')
+    assert.equal(geometry.index, null, `${label} wall: the skin comes unindexed`)
+    // A point in the wall's own terms: along its run, up, and across it toward the outside.
+    const inWall = (point: Vector3) => wall.run === 'x'
+      ? { along: point.x, up: point.y, out: (point.z - wall.line) * wall.outward }
+      : { along: point.z, up: point.y, out: (point.x - wall.line) * wall.outward }
+    const holes = openings.map(opening => ({ along: [opening.along - opening.width / 2, opening.along + opening.width / 2], up: [HOUSE.floorY + opening.sill, HOUSE.floorY + opening.head] }))
+    const outFace = offset + thickness / 2
+    const inFace = offset - thickness / 2
+    const solid = ({ along, up, out }: ReturnType<typeof inWall>) => out > inFace && out < outFace && along > from && along < wall.to && up > bottom && up < WALL_TOP_Y
+      && !holes.some(hole => along > hole.along[0] && along < hole.along[1] && up > hole.up[0] && up < hole.up[1])
+    const [a, b, c, face, smooth] = [new Vector3(), new Vector3(), new Vector3(), new Vector3(), new Vector3()]
+    let outsideArea = 0
+    for (let vertex = 0; vertex < position.count; vertex += 3) {
+      a.fromBufferAttribute(position, vertex)
+      b.fromBufferAttribute(position, vertex + 1)
+      c.fromBufferAttribute(position, vertex + 2)
+      face.subVectors(b, a).cross(c.clone().sub(a))
+      const area = face.length() / 2
+      if (area < 1e-10) {
+        continue
+      }
+      face.normalize()
+      const centre = a.clone().add(b).add(c).divideScalar(3)
+      assert.ok(solid(inWall(centre.clone().addScaledVector(face, -1e-4))) && !solid(inWall(centre.clone().addScaledVector(face, 1e-4))), `${label} wall: triangle ${vertex / 3} faces out of the solid`)
+      assert.ok(smooth.fromBufferAttribute(shading, vertex).dot(face) > 0.99, `${label} wall: triangle ${vertex / 3} shades the way it faces`)
+      if ((wall.run === 'x' ? face.z : face.x) * wall.outward > 0.999) {
+        outsideArea += area
+      }
+    }
+    const holeArea = holes.reduce((sum, hole) => sum + (hole.along[1] - hole.along[0]) * (hole.up[1] - hole.up[0]), 0)
+    assert.ok(Math.abs(outsideArea - ((wall.to - from) * (WALL_TOP_Y - bottom) - holeArea)) < 1e-4, `${label} wall: the outside face covers the slice minus its openings (${outsideArea})`)
+    const points = Array.from({ length: position.count }, (_, vertex) => inWall(new Vector3().fromBufferAttribute(position, vertex)))
+    for (const [index, opening] of openings.entries()) {
+      const hole = holes[index]
+      const rim = points.filter(point => point.along > hole.along[0] - 1e-4 && point.along < hole.along[1] + 1e-4 && point.up > hole.up[0] - 1e-4 && point.up < hole.up[1] + 1e-4)
+      const span = (values: number[]) => [Math.min(...values), Math.max(...values)]
+      const [along, up, out] = [span(rim.map(point => point.along)), span(rim.map(point => point.up)), span(rim.map(point => point.out))]
+      assert.ok(near(out[0], inFace) && near(out[1], outFace), `${label} wall: the hole at ${opening.along} runs through the wall`)
+      // The frames are placed by `wallBox` in the world, so a skin mirrored along its run would miss them.
+      const frameBars = opening === FRONT_DOOR ? [] : windowBoxes(wall, opening, WINDOW_FRAMES.single, HOUSE.floorY, HOUSE.wallThickness).frames.slice(0, 4)
+      const expected = frameBars.length > 0
+        ? frameBars.flatMap(box => [-1, 1].map(end => inWall(new Vector3(...box.position).addScaledVector(new Vector3(...box.size), end / 2))))
+        : [{ along: hole.along[0], up: hole.up[0] }, { along: hole.along[1], up: hole.up[1] }]
+      const [frameAlong, frameUp] = [span(expected.map(point => point.along)), span(expected.map(point => point.up))]
+      assert.ok(near(along[0], frameAlong[0]) && near(along[1], frameAlong[1]) && near(up[0], frameUp[0]) && near(up[1], frameUp[1]), `${label} wall: the hole at ${opening.along} sits where its frame does (${along} ${up} vs ${frameAlong} ${frameUp})`)
+    }
+    geometry.dispose()
+  }
+  assert.equal(SIDE_SKIN_FROM, BACK_INNER - HOUSE.paintThickness, 'the side skins start at the back wall\'s outer skin')
+  assert.ok(readFileSync(join('src/features/trade-scenes/ui/components/home-kit/house-shell.tsx'), 'utf8').includes('SIDE_SKIN_FROM'), 'the house shell starts the side skins there')
+  assert.equal(FRONT_CORNERS.length, 4, 'two boxes close each front corner')
+  for (const side of [-1, 1]) {
+    const corner = FRONT_CORNERS.filter(box => Math.sign(box.position[0]) === side)
+    const reach = (axis: 0 | 1 | 2, end: -1 | 1) => Math.max(...corner.map(box => end * (box.position[axis] + end * box.size[axis] / 2))) * end
+    assert.equal(corner.length, 2, `the ${side < 0 ? 'left' : 'right'} front corner has two boxes`)
+    assert.ok(near(reach(2, 1), HOUSE.halfDepth + FRONT_WALL_PROUD) && near(reach(2, -1), HOUSE.halfDepth), `the ${side < 0 ? 'left' : 'right'} front corner runs from the side wall's end to the front wall's face`)
+    assert.ok(near(Math.abs(reach(0, side as -1 | 1)), HOUSE.halfLength) && near(Math.abs(reach(0, -side as -1 | 1)), HOUSE.halfLength - HOUSE.wallThickness), `the ${side < 0 ? 'left' : 'right'} front corner spans the wall to the front wall's end`)
+    assert.ok(near(reach(1, -1), bottom) && near(reach(1, 1), WALL_TOP_Y), `the ${side < 0 ? 'left' : 'right'} front corner runs the wall's height`)
+  }
 }
 
 console.log('verify-trade-scene: ok')
