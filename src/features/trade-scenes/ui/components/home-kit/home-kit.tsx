@@ -7,7 +7,7 @@ import type { HomeFade, HomeKitInputs, SceneTargets } from '@/features/trade-sce
 import type { ResolvedPart } from '@/shared/modules/construction/core/types'
 
 import { useThree } from '@react-three/fiber'
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-look'
 import { AC_SCALE } from '@/features/trade-scenes/constants/home-equipment-sizes'
@@ -48,6 +48,7 @@ import { WeatherSky } from '@/features/trade-scenes/ui/components/home-kit/weath
 import { Yard } from '@/features/trade-scenes/ui/components/home-kit/yard'
 import { applyGhost } from '@/features/trade-scenes/ui/lib/apply-ghost'
 import { applyHomeFloor } from '@/features/trade-scenes/ui/lib/apply-home-floor'
+import { createFadeSheets, settleFadeSheets } from '@/features/trade-scenes/ui/lib/fade-sheets'
 import { riseFadeGroup } from '@/features/trade-scenes/ui/lib/rise-fade-group'
 import { useEased } from '@/shared/components/scene/hooks/use-eased'
 import { useSceneBurst } from '@/shared/components/scene/hooks/use-scene-burst'
@@ -88,6 +89,7 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, open, thermal, onA
   const lastOpened = useRef<number | null>(null)
   const ghost = useRef(1)
   const levels = useRef<Record<HomeFade, number>>({ ...HOME_FADES_SHOWN })
+  const [sheets] = useState(createFadeSheets)
   // How far the house has opened, 0..1, for each house's arrows to follow.
   const openShare: RefObject<number> = useRef(open ? 1 : 0)
   const completeArrowFade: RefObject<number> = useRef(open ? 0 : 1)
@@ -98,12 +100,13 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, open, thermal, onA
 
   const fadeHome = useCallback(() => {
     if (house.current) {
-      applyGhost(house.current, ghost.current, levels.current)
+      applyGhost(house.current, ghost.current, levels.current, sheets)
     }
     if (groundLevel.current) {
-      applyGhost(groundLevel.current, ghost.current, levels.current)
+      applyGhost(groundLevel.current, ghost.current, levels.current, sheets)
     }
-  }, [])
+    settleFadeSheets(sheets)
+  }, [sheets])
 
   // A settled Complete house draws nothing it cannot show: no window looks into the attic, and under the thermal camera the
   // paint turns the glass solid, so the rooms and everyone in them go out of sight too. Group flags, so they never fight
@@ -155,7 +158,7 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, open, thermal, onA
   // first frame. One foundation is always faded out, so this runs at rest too.
   const scanHome = (root: Object3D) => {
     if (homeFadeNeeded(ghost.current, levels.current)) {
-      applyGhost(root, ghost.current, levels.current)
+      applyGhost(root, ghost.current, levels.current, sheets)
     }
     return false
   }
@@ -199,6 +202,7 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, open, thermal, onA
   return (
     <>
       <WeatherSky weather={weather} thermal={thermal} />
+      <primitive object={sheets.layer} />
       <group userData={thermalTag('exterior')}>
         <Yard ground={sky.ground} />
       </group>
