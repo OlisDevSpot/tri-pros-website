@@ -24,7 +24,7 @@ import { HOME_ANCHORS, INSIDE_READING_IDS, READING_ANCHORS, READING_CALLOUTS, RE
 import { FOUNDATION, FRONT_STEPS, ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
 import { HOME_FADE_TAGS, HOME_FADES_SHOWN, HOME_GHOST_TAG } from '@/features/trade-scenes/constants/home-fades'
 import { ATTIC_JOIST_XS, ATTIC_SPANS, BACK_INNER, COVERING_BASE, COVERING_EAVE_X, EAVE_RUN, EQUIPMENT, FASCIA_CENTRE, FLOOR_FRAMING, FRONT_CORNERS, FRONT_DOOR, FRONT_WALL, FRONT_WALL_PROUD, GUTTER_BACK, HOME_FLOOR_Y, HOME_FRAMINGS, HOME_GHOST_OPACITY, HOME_PAN, HOUSE, HOUSE_WALLS, INSULATION_DEPTH, JOIST_DECK_GAP, LOW_SLOPE_DECK_Y, PIERS, RAFTER_PROFILE, RIDGE_Y, ROOF_HALF_LENGTH, SIDE_SKIN_FROM, SLOPE_LENGTH, WALL_TOP_Y, WINDOW_FRAMES, YARD } from '@/features/trade-scenes/constants/home-geometry'
-import { HEAT_ARROW_SCALE, HEAT_FLOW_STOPPED, METER_LEVEL, STARTING_HOME_HEAT } from '@/features/trade-scenes/constants/home-heat-figures'
+import { HEAT_ARROW_SCALE, HEAT_FLOW_STOPPED, METER_LEVEL, PART_HEAT_EFFECTS, STARTING_HOME_HEAT } from '@/features/trade-scenes/constants/home-heat-figures'
 import { HOME_COMPLETE_ROOF_HEAT_LANES, HOME_COMPLETE_WALL_HEAT_LANES, HOME_COMPLETE_WINDOW_HEAT_LANES, HOME_ROOF_HEAT_LANES, HOME_WALL_HEAT_LANES, HOME_WINDOW_HEAT_LANES, LANE_STANDOFF, OPEN_LANE_REACH } from '@/features/trade-scenes/constants/home-heat-lanes'
 import { LEAK } from '@/features/trade-scenes/constants/home-life'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
@@ -41,6 +41,7 @@ import { HOME_VIEWS, SCENE_WEATHERS } from '@/features/trade-scenes/constants/sc
 import { SCOPE_VERBS } from '@/features/trade-scenes/constants/scope-verbs'
 import { WEAR_AMOUNT } from '@/features/trade-scenes/constants/wear-looks'
 import { arrowStations } from '@/features/trade-scenes/lib/arrow-stations'
+import { atticFanRuns } from '@/features/trade-scenes/lib/attic-fan-runs'
 import { atticInsulationBoxes, atticInsulationTop } from '@/features/trade-scenes/lib/attic-insulation-boxes'
 import { atticJoistBoxes } from '@/features/trade-scenes/lib/attic-joist-boxes'
 import { castResidents } from '@/features/trade-scenes/lib/cast-residents'
@@ -593,6 +594,58 @@ for (const climate of CLIMATES) {
   }
 }
 
+assert.equal(atticFanRuns('thermostat-fan', 100.1), true, 'over 100 runs')
+assert.equal(atticFanRuns('thermostat-fan', 100), false, '100 itself idles')
+assert.equal(atticFanRuns('thermostat-fan', 99.9), false, 'under 100 idles')
+assert.equal(atticFanRuns(null, 140), false, 'no fan, nothing runs')
+
+const FAN = { 'attic-fan': 'thermostat-fan' } as const
+const shakeNormal = heatOf('inland', 'normal', { covering: 'wood-shake' })
+const shakeNormalFan = heatOf('inland', 'normal', { covering: 'wood-shake', ...FAN })
+assert.equal(shakeNormalFan.atticFanRunning, true, 'inland wood shakes on a normal day run the fan')
+near(shakeNormalFan.readings.attic, shakeNormal.readings.attic - 6, 1e-9, 'normal: attic -6')
+near(shakeNormalFan.readings.ceiling, shakeNormal.readings.ceiling - 0.4, 1e-9, 'normal: ceiling -0.4')
+near(shakeNormalFan.load, shakeNormal.load * 0.96, 1e-9, 'normal: load x0.96')
+
+const coastSummer = heatOf('coastal', 'summer', { covering: 'shingle' })
+const coastSummerFan = heatOf('coastal', 'summer', { covering: 'shingle', ...FAN })
+near(coastSummerFan.readings.attic, coastSummer.readings.attic - 20, 1e-9, 'summer: attic -20')
+near(coastSummerFan.readings.ceiling, coastSummer.readings.ceiling - 1.5, 1e-9, 'summer: ceiling -1.5')
+near(coastSummerFan.load, coastSummer.load * 0.9, 1e-9, 'summer: load x0.9')
+
+const barrierShake = (fan: boolean) => heatOf('inland', 'normal', { 'covering': 'wood-shake', 'radiant-barrier': 'foil', ...(fan ? FAN : {}) })
+assert.equal(barrierShake(true).atticFanRunning, false, 'barrier idles the fan')
+assert.deepEqual({ ...barrierShake(true), atticFanRunning: false }, barrierShake(false), 'an Idle fan changes nothing')
+
+for (const climate of CLIMATES) {
+  for (const covering of ['shingle', 'cool-shingle', 'tile', 'wood-shake']) {
+    for (const barrier of [null, 'foil']) {
+      for (const sealed of [null, 'sealed']) {
+        for (const insulation of LADDER) {
+          const swaps = { 'covering': covering, 'radiant-barrier': barrier, 'air-sealing': sealed, 'attic-insulation': insulation, ...FAN }
+          assert.equal(heatOf(climate, 'summer', swaps).atticFanRunning, true, `${climate} ${covering} ${barrier} ${sealed} ${insulation}: summer runs the fan`)
+          assert.equal(heatOf(climate, 'winter', swaps).atticFanRunning, false, `${climate} ${covering} ${barrier} ${sealed} ${insulation}: winter never does`)
+        }
+      }
+    }
+  }
+}
+
+// An upgrade that raised the attic could switch the fan on by itself. A flat roof's materials are skipped: it has no fan.
+for (const entry of Object.values(SCOPE_INSTALLS)) {
+  for (const { part, material, swapsWith } of entry?.installs ?? []) {
+    for (const installed of [material, ...Object.values(swapsWith ?? {})]) {
+      const forms = entry && ASSEMBLIES[entry.assembly].parts.find(candidate => candidate.id === part)?.materials[installed]?.forms
+      if (forms && !forms.includes('pitched')) {
+        continue
+      }
+      for (const weather of ['normal', 'summer'] as const) {
+        assert.ok((PART_HEAT_EFFECTS[part]?.[installed]?.[weather]?.readings?.attic ?? 0) <= 0, `${part} ${installed} ${weather}: never raises the attic`)
+      }
+    }
+  }
+}
+
 // What the build changes is smaller on a mild afternoon than in a hot spell.
 for (const climate of CLIMATES) {
   for (const reading of ['roof', 'attic', 'ceiling'] as const) {
@@ -670,6 +723,7 @@ const lanes = heatLaneFlows({
   flows: { roofSource: 1, roofPasses: [0.5, 0.5], wall: 0.8, window: 0.5, wallPasses: 0.5, windowPasses: 0.4 },
   bounce: { covering: 0.2, barrier: 0.5, wall: 0.25, window: 0.2 },
   load: 0.5,
+  atticFanRunning: false,
 })
 for (const [actual, expected, what] of [[lanes.roof[0], 1, 'roof 0'], [lanes.roof[1], 0.2, 'roof 1'], [lanes.roof[2], 0.1, 'roof 2'], [lanes.coveringBounce, 0.2, 'covering bounce'], [lanes.barrierBounce, 0.4, 'barrier bounce'], [lanes.wall[0], 0.8, 'wall source'], [lanes.wall[1], 0.3, 'wall through'], [lanes.wallBounce, 0.2, 'wall bounce'], [lanes.window[0], 0.5, 'window source'], [lanes.window[1], 0.16, 'window through'], [lanes.windowBounce, 0.1, 'window bounce']] as const) {
   near(actual, expected, 1e-9, `lane ${what}`)

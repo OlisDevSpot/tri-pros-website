@@ -135,6 +135,15 @@ export const PART_HEAT_EFFECTS: Readonly<Record<string, Readonly<Record<string, 
   },
 }
 
+// The fan's thermostat reads the attic before the fan's own effect, so the fan can't switch itself off by cooling the attic.
+export const ATTIC_FAN_ON_ABOVE = 100
+
+// Kept out of PART_HEAT_EFFECTS because it applies only while Running, after every part's effect has set the attic's reading.
+export const ATTIC_FAN_HEAT_EFFECTS: WeatherHeatEffects = {
+  normal: { readings: { attic: -6, ceiling: -0.4 }, load: 0.96 },
+  summer: { readings: { attic: -20, ceiling: -1.5 }, load: 0.9 },
+}
+
 // The starting home is a vented attic. A flat roof's joist space is shallow and barely vented, so the deck's heat has
 // little air to spread into and nowhere to leave by: the space runs hotter and the ceiling under it far hotter, and on a
 // winter night the thin space holds back less of the cold.

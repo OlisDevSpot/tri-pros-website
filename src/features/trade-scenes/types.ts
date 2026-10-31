@@ -319,9 +319,11 @@ export interface HomeHeat {
   bounce: HomeHeatBounce
   /** 0..1 */
   load: number
+  /** Installed and the attic reads over the fan thermostat's setpoint before the fan's own effect, so a running fan can't switch itself off. */
+  atticFanRunning: boolean
 }
 
-export type StartingHomeHeat = Omit<HomeHeat, 'bounce' | 'flows'> & { flows: Omit<HomeHeatFlows, 'wallPasses' | 'windowPasses'> }
+export type StartingHomeHeat = Omit<HomeHeat, 'bounce' | 'flows' | 'atticFanRunning'> & { flows: Omit<HomeHeatFlows, 'wallPasses' | 'windowPasses'> }
 
 export interface HeatEffect {
   /** °F added. */
