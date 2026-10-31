@@ -7,10 +7,11 @@ import { useMemo } from 'react'
 
 import { FLAT_ROOF_PATCHES } from '@/features/trade-scenes/constants/home-details'
 import { HOME_FADE_TAGS } from '@/features/trade-scenes/constants/home-fades'
-import { FRONT_CORNERS, FRONT_WALL, FRONT_WALL_PROUD, HOUSE, LOW_SLOPE, LOW_SLOPE_DECK_Y, PARAPET_TOP, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
+import { FRONT_WALL, HOUSE, LOW_SLOPE, LOW_SLOPE_DECK_Y, PARAPET_TOP } from '@/features/trade-scenes/constants/home-geometry'
 import { COVERING_COLORS, HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import { WEAR_AMOUNT, WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
 import { downspoutBoxes } from '@/features/trade-scenes/lib/downspout-boxes'
+import { lowSlopeRoofBoxes } from '@/features/trade-scenes/lib/low-slope-roof-boxes'
 import { wornValue } from '@/features/trade-scenes/lib/part-state'
 import { parapetCracks } from '@/features/trade-scenes/lib/roof-cracks'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
@@ -26,34 +27,17 @@ interface LowSlopeRoofProps {
 
 const { halfLength: L, halfDepth: D, wallThickness: T, deckThickness: DECK, cutX } = HOUSE
 const MEMBRANE_Y = LOW_SLOPE_DECK_Y + DECK
-const PARAPET_HEIGHT = PARAPET_TOP - WALL_TOP_Y
 
-// Kept over the back half and over the kitchen; cut away over the rest so the thin joist space reads at the cut edges. It
-// stops at the parapets' inner faces: an end in the plane of a parapet's outer face shows through it.
-const INNER = L - T
-function roofArea(y: number, height: number): BoxSpec[] {
-  return [
-    { size: [INNER * 2, height, D - T], position: [0, y + height / 2, (T - D) / 2] },
-    { size: [INNER - cutX, height, D], position: [(INNER + cutX) / 2, y + height / 2, D / 2] },
-  ]
-}
-
-const DECK_BOXES = roofArea(LOW_SLOPE_DECK_Y, DECK)
-const MEMBRANE_BOXES = roofArea(MEMBRANE_Y, LOW_SLOPE.membraneThickness)
-
-// The Complete house's roof over the front left, where Partly open cuts it away.
-function frontLeftArea(y: number, height: number): BoxSpec[] {
-  return [{ size: [INNER + cutX, height, D], position: [(cutX - INNER) / 2, y + height / 2, D / 2] }]
-}
-
-const COMPLETE_DECK = frontLeftArea(LOW_SLOPE_DECK_Y, DECK)
-const COMPLETE_MEMBRANE = frontLeftArea(MEMBRANE_Y, LOW_SLOPE.membraneThickness)
-
-const PARAPETS: BoxSpec[] = [
-  { size: [L * 2, PARAPET_HEIGHT, T], position: [0, WALL_TOP_Y + PARAPET_HEIGHT / 2, -D + T / 2] },
-  { size: [T, PARAPET_HEIGHT, D * 2 - T], position: [L - T / 2, WALL_TOP_Y + PARAPET_HEIGHT / 2, T / 2] },
-  { size: [T, PARAPET_HEIGHT, D - T], position: [-L + T / 2, WALL_TOP_Y + PARAPET_HEIGHT / 2, -D / 2 + T / 2] },
-]
+const {
+  deck: DECK_BOXES,
+  membrane: MEMBRANE_BOXES,
+  completeDeck: COMPLETE_DECK,
+  completeMembrane: COMPLETE_MEMBRANE,
+  parapets: PARAPETS,
+  completeParapets: COMPLETE_PARAPETS,
+  parapetCorners: PARAPET_CORNERS,
+  frontFascia: FRONT_FASCIA,
+} = lowSlopeRoofBoxes()
 
 const COPING_WIDTH = T + LOW_SLOPE.copingOverhang
 const COPING: BoxSpec[] = [
@@ -62,21 +46,7 @@ const COPING: BoxSpec[] = [
   { size: [COPING_WIDTH, LOW_SLOPE.coping, D], position: [-L + T / 2, PARAPET_TOP + LOW_SLOPE.coping / 2, -D / 2] },
 ]
 
-// Closes the kept front edge of the joist space in both views. Its face sits a millimetre inside the Complete house's front
-// parapet, so the closed house hides it and the parapet can lift off without ever showing the joist ends behind it.
-const FASCIA_THICKNESS = 0.035
-const FRONT_FASCIA: BoxSpec[] = [
-  { size: [L - cutX, LOW_SLOPE.joistSpace + DECK, FASCIA_THICKNESS], position: [(L + cutX) / 2, WALL_TOP_Y + (LOW_SLOPE.joistSpace + DECK) / 2, D + FRONT_WALL_PROUD - 0.001 - FASCIA_THICKNESS / 2] },
-]
-
-// The front wall carried up between the side parapets, and the left one's front half.
 const COPING_INNER = L - T / 2 - COPING_WIDTH / 2
-const COMPLETE_PARAPETS: BoxSpec[] = [
-  { size: [L * 2 - T * 2, PARAPET_HEIGHT, T], position: [0, WALL_TOP_Y + PARAPET_HEIGHT / 2, FRONT_WALL.line] },
-  { size: [T, PARAPET_HEIGHT, D], position: [-L + T / 2, WALL_TOP_Y + PARAPET_HEIGHT / 2, D / 2] },
-]
-// The front wall's corners carried up with it, so the front parapet's step past the side parapets closes too.
-const PARAPET_CORNERS: BoxSpec[] = FRONT_CORNERS.map(({ size, position }) => ({ size: [size[0], PARAPET_HEIGHT, size[2]], position: [position[0], WALL_TOP_Y + PARAPET_HEIGHT / 2, position[2]] }))
 const COMPLETE_COPING: BoxSpec[] = [
   { size: [COPING_INNER * 2, LOW_SLOPE.coping, COPING_WIDTH], position: [0, PARAPET_TOP + LOW_SLOPE.coping / 2, FRONT_WALL.line] },
   { size: [COPING_WIDTH, LOW_SLOPE.coping, D], position: [-L + T / 2, PARAPET_TOP + LOW_SLOPE.coping / 2, D / 2] },

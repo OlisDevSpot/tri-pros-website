@@ -65,6 +65,7 @@ import { insideHouse } from '@/features/trade-scenes/lib/inside-house'
 import { kitBarrierBounceEnd, kitHeatLanes, kitHeatSpans } from '@/features/trade-scenes/lib/kit-heat-lanes'
 import { offsetBy, roofAxes } from '@/features/trade-scenes/lib/kit-line-spans'
 import { liftedFraming } from '@/features/trade-scenes/lib/lifted-framing'
+import { lowSlopeRoofBoxes } from '@/features/trade-scenes/lib/low-slope-roof-boxes'
 import { partState } from '@/features/trade-scenes/lib/part-state'
 import { piecesInSpan } from '@/features/trade-scenes/lib/pieces-in-span'
 import { repairsRows } from '@/features/trade-scenes/lib/repairs-rows'
@@ -1769,6 +1770,25 @@ assert.ok(HOME_PAN.frontReach > HOME_ANCHORS.pitched.yard.position[2], 'the box 
     assert.ok(near(Math.abs(reach(0, side as -1 | 1)), HOUSE.halfLength) && near(Math.abs(reach(0, -side as -1 | 1)), HOUSE.halfLength - HOUSE.wallThickness), `the ${side < 0 ? 'left' : 'right'} front corner spans the wall to the front wall's end`)
     assert.ok(near(reach(1, -1), bottom) && near(reach(1, 1), WALL_TOP_Y), `the ${side < 0 ? 'left' : 'right'} front corner runs the wall's height`)
   }
+}
+
+// The flat roof's fascia stops just short of each end, at the right parapet's outer face and the kitchen deck's cut end: an
+// end in the plane of a deck, membrane or parapet face flickers against it. It still closes the edge from end to end.
+{
+  const roof = lowSlopeRoofBoxes()
+  const xFaces = (box: BoxSpec) => [box.position[0] - box.size[0] / 2, box.position[0] + box.size[0] / 2]
+  const faces = [roof.deck, roof.membrane, roof.completeDeck, roof.completeMembrane, roof.parapets, roof.completeParapets, roof.parapetCorners].flat().flatMap(xFaces)
+  const clear = 0.001
+  const reach = 0.005
+  assert.equal(roof.frontFascia.length, 1, 'the flat roof has one front fascia')
+  const [from, to] = xFaces(roof.frontFascia[0])
+  for (const end of [from, to]) {
+    for (const face of faces) {
+      assert.ok(Math.abs(end - face) >= clear, `the fascia's end at x ${end.toFixed(4)} stops ${clear} clear of a deck, membrane or parapet face at x ${face.toFixed(4)}`)
+    }
+  }
+  assert.ok(from > HOUSE.cutX && from - HOUSE.cutX <= reach, 'the fascia starts just past the kitchen deck\'s cut end')
+  assert.ok(to < HOUSE.halfLength && HOUSE.halfLength - to <= reach, 'the fascia runs to just short of the right parapet\'s outer face')
 }
 
 {

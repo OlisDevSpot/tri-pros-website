@@ -77,10 +77,10 @@ export const HOME_COMPLETE_ROOF_HEAT_LANES: Record<RoofForm, readonly CompleteRo
   'low-slope': HOME_ROOF_HEAT_LANES['low-slope'].map(({ sky, covering, coveringBounceTo }) => ({ sky, covering, coveringBounceTo })),
 }
 
-// Working numbers, tuned at the owner's review. The wall lanes run low on the stucco, two to a wall, along its run: clear of
+// Working numbers, tuned by eye. The wall lanes run low on the stucco, two to a wall, along its run: clear of
 // its windows, of the front door and the steps up to it, and on the sunny left wall of the meter at the front.
 const WALL_LANE_Y = HOUSE.floorY + 0.65
-const WALL_LANE_ALONGS = { back: [-2, 2.4], left: [-1.3, -3], right: [-1.3, -3], front: [-1.6, 3.6] } as const
+const WALL_LANE_ALONGS = { back: [-1.05, 1.9], left: [-1.3, -3], right: [-1.3, -3], front: [-1.6, 3] } as const
 const LANE_WALLS = { ...HOUSE_WALLS, front: FRONT_WALL } as const
 
 // A working number, tuned by eye. The open house's wall and window lanes reach this far out into the yard and in into the
