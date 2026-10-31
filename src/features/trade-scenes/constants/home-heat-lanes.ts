@@ -1,7 +1,7 @@
-import type { CompleteRoofLane, CompleteWallLane, RoofHeatLane, Vec3, WallHeatLane } from '@/features/trade-scenes/types'
+import type { CompleteRoofLane, CompleteWallLane, HouseWall, RoofHeatLane, Vec3, WallHeatLane } from '@/features/trade-scenes/types'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 
-import { COVERING_BASE, HOUSE, LOW_SLOPE_ROOF_Y, RIDGE_Y, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
+import { COVERING_BASE, FRONT_WALL, HOUSE, HOUSE_WALLS, LOW_SLOPE_ROOF_Y, RIDGE_Y, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 
 const add = (point: Vec3, by: Vec3): Vec3 => [point[0] + by[0], point[1] + by[1], point[2] + by[2]]
 
@@ -49,24 +49,6 @@ export const HOME_ROOF_HEAT_LANES: Record<RoofForm, readonly RoofHeatLane[]> = {
   'low-slope': ROOF_LANE_XS.map(x => roofLane(x, 'low-slope')),
 }
 
-// Working numbers, tuned at the owner's review. The sunny wall is the left one: its lanes run low on the stucco, behind its
-// window and clear of the meter at the front and of the wall's pins, from just off the face into the bedroom. Starting at
-// the face rather than out in the yard lets a cool paint's bounce leave from where the sun hits.
-const WALL_LANE_ZS = [-1.3, -3] as const
-const WALL_LANE_Y = HOUSE.floorY + 0.65
-const WALL_OUTSIDE_X = -HOUSE.halfLength - 0.3
-const WALL_INSIDE_X = -HOUSE.halfLength + HOUSE.wallThickness + 0.9
-const WALL_BOUNCE: Vec3 = [-0.8, 0.9, 0.3]
-
-// The sunny wall's fixed lanes in world metres, drawn as for summer, outside in.
-export const HOME_WALL_HEAT_LANES: readonly WallHeatLane[] = WALL_LANE_ZS.map((z) => {
-  const outside: Vec3 = [WALL_OUTSIDE_X, WALL_LANE_Y, z]
-  return { outside, inside: [WALL_INSIDE_X, WALL_LANE_Y, z], bounceTo: add(outside, WALL_BOUNCE) }
-})
-
-// A window's lane runs this far either side of the glass's centre, square to the wall.
-export const WINDOW_LANE_REACH = 0.9
-
 // Outside legs stop this far off the face they strike, so the Complete house hides no arrowhead in itself. A working
 // number, tuned by eye.
 export const LANE_STANDOFF = 0.05
@@ -95,13 +77,65 @@ export const HOME_COMPLETE_ROOF_HEAT_LANES: Record<RoofForm, readonly CompleteRo
   'low-slope': HOME_ROOF_HEAT_LANES['low-slope'].map(({ sky, covering, coveringBounceTo }) => ({ sky, covering, coveringBounceTo })),
 }
 
-// A working number, tuned at the owner's review. The Complete house's wall lanes start this far out in the yard: starting a
-// hand's width off the wall, as the open house's do, they would be a flickering clump of arrows.
-export const COMPLETE_WALL_LANE_REACH = 1.2
+// Working numbers, tuned at the owner's review. The wall lanes run low on the stucco, two to a wall, along its run: clear of
+// its windows, of the front door and the steps up to it, and on the sunny left wall of the meter at the front.
+const WALL_LANE_Y = HOUSE.floorY + 0.65
+const WALL_LANE_ALONGS = { back: [-2, 2.4], left: [-1.3, -3], right: [-1.3, -3], front: [-1.6, 3.6] } as const
+const LANE_WALLS = { ...HOUSE_WALLS, front: FRONT_WALL } as const
 
-// The sunny wall's lanes on the Complete house, on the open house's lines, from the yard to the face; the bounce leaves
-// from where the sun strikes.
-export const HOME_COMPLETE_WALL_HEAT_LANES: readonly CompleteWallLane[] = HOME_WALL_HEAT_LANES.map(({ outside }) => {
-  const face: Vec3 = [-HOUSE.halfLength - LANE_STANDOFF, outside[1], outside[2]]
-  return { outside: [-HOUSE.halfLength - COMPLETE_WALL_LANE_REACH, outside[1], outside[2]], face, bounceTo: add(face, WALL_BOUNCE) }
-})
+// A working number, tuned by eye. The open house's wall and window lanes reach this far out into the yard and in into the
+// rooms from the wall's centre line: any shorter and a window's four arrows on its outside leg would crowd together.
+export const OPEN_LANE_REACH = 1.3
+
+// A working number, tuned at the owner's review. The Complete house's wall lanes start this far out in the yard: starting a
+// hand's width off the wall, they would be a flickering clump of arrows.
+const COMPLETE_WALL_LANE_REACH = 1.2
+
+// Working numbers, tuned by eye. Sun a face turns back leaves it out into the yard, up, and a little along the wall, in the
+// wall's own terms so every wall turns it back off its own outside.
+const FACE_BOUNCE_OFFSET = { out: 0.8, up: 0.9, along: 0.3 } as const
+
+const FACE_OUT = HOUSE.wallThickness / 2 + LANE_STANDOFF
+
+// A point on a wall's lane, `out` metres from its centre line toward the outside, placed as the wall's boxes are.
+function wallPoint(wall: HouseWall, along: number, y: number, out: number): Vec3 {
+  const across = wall.line + wall.outward * out
+  return wall.run === 'x' ? [along, y, across] : [across, y, along]
+}
+
+function faceBounceTo(wall: HouseWall, along: number, y: number): Vec3 {
+  return wallPoint(wall, along + FACE_BOUNCE_OFFSET.along, y + FACE_BOUNCE_OFFSET.up, FACE_OUT + FACE_BOUNCE_OFFSET.out)
+}
+
+function wallHeatLane(wall: HouseWall, along: number, y: number): WallHeatLane {
+  return {
+    outside: wallPoint(wall, along, y, OPEN_LANE_REACH),
+    face: wallPoint(wall, along, y, FACE_OUT),
+    inside: wallPoint(wall, along, y, -OPEN_LANE_REACH),
+    bounceTo: faceBounceTo(wall, along, y),
+  }
+}
+
+function completeWallLane(wall: HouseWall, along: number, y: number): CompleteWallLane {
+  return {
+    outside: wallPoint(wall, along, y, HOUSE.wallThickness / 2 + COMPLETE_WALL_LANE_REACH),
+    face: wallPoint(wall, along, y, FACE_OUT),
+    bounceTo: faceBounceTo(wall, along, y),
+  }
+}
+
+function wallLanes<Lane>(walls: readonly (keyof typeof LANE_WALLS)[], lane: (wall: HouseWall, along: number, y: number) => Lane): Lane[] {
+  return walls.flatMap(id => WALL_LANE_ALONGS[id].map(along => lane(LANE_WALLS[id], along, WALL_LANE_Y)))
+}
+
+// Read off the house's own walls, so a moved opening moves its arrows.
+function windowLanes<Lane>(walls: readonly HouseWall[], lane: (wall: HouseWall, along: number, y: number) => Lane): Lane[] {
+  return walls.flatMap(wall => wall.openings.map(opening => lane(wall, opening.along, HOUSE.floorY + (opening.sill + opening.head) / 2)))
+}
+
+// The walls' and the windows' fixed lanes in world metres, drawn as for summer, outside in. Partly open cuts the front wall
+// away, so only the Complete house has lanes on it.
+export const HOME_WALL_HEAT_LANES: readonly WallHeatLane[] = wallLanes(['back', 'left', 'right'], wallHeatLane)
+export const HOME_COMPLETE_WALL_HEAT_LANES: readonly CompleteWallLane[] = wallLanes(['back', 'left', 'right', 'front'], completeWallLane)
+export const HOME_WINDOW_HEAT_LANES: readonly WallHeatLane[] = windowLanes(Object.values(HOUSE_WALLS), wallHeatLane)
+export const HOME_COMPLETE_WINDOW_HEAT_LANES: readonly CompleteWallLane[] = windowLanes([...Object.values(HOUSE_WALLS), FRONT_WALL], completeWallLane)

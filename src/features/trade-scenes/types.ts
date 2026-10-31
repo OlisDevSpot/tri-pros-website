@@ -406,6 +406,7 @@ export interface RoofHeatLane {
 
 export interface WallHeatLane {
   outside: Vec3
+  face: Vec3
   inside: Vec3
   bounceTo: Vec3
 }
