@@ -39,7 +39,7 @@ import { SceneShell } from '@/shared/components/scene/ui/scene-shell'
 import { TapRing } from '@/shared/components/scene/ui/tap-ring'
 
 // AgX rolls a bright sky and a hot afternoon off like film, where ACES pushes the highlights orange. A working number, by eye.
-const HOME_TONE_MAPPING = { mapping: AgXToneMapping, exposure: 1.05 }
+const HOME_TONE_MAPPING = { mapping: AgXToneMapping, exposure: 1.1 }
 
 // Only what the house draws from; a peel drag must not redraw it. The thermal camera is its own one-off prop.
 function selectHomeKitInputs(state: TradeSceneInputs): HomeKitInputs {
