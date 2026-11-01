@@ -303,14 +303,16 @@ export const PIERS: readonly BoxSpec[] = FOUNDATION.girdersZ.flatMap(z => FOUNDA
   position: [x, GIRDER_BOTTOM - PIER_HEIGHT / 2, z],
 }) as BoxSpec))
 
-// The opening view: the whole house, its side yard and the open front, from the front-left where the meter and the condenser
-// sit. The camera rig keeps a 4:3 width of whatever part of the scene is visible, so each view is centred on the house and
-// fills about 92% of that width: beside an open card the house still runs edge to edge without going under it.
+// The opening view: the whole house, the garage beside it and the open front, from the front-left. The camera rig keeps a
+// 4:3 width of whatever part of the scene is visible, so each view is centred on the house and the garage together (x −6.3
+// to 12.7, the garage's rake included) and fills about 92% of that width: beside an open card the pair still runs edge to
+// edge without going under it. The span is written out in metres: the lot reads this file, so this file cannot read the lot.
 // Wide stages look low and nearly square-on, under the ceiling into the rooms; tall ones look higher and more corner-on, so
-// the depth of the house fills the extra height.
+// the depth of the house fills the extra height. A wider lens keeps each well inside the orbit's reach, so the first touch
+// never clamps the camera and the view never jumps. Working numbers, tuned by eye.
 export const HOME_FRAMINGS = {
-  wide: { position: [-8.1, 6.5, 21.9], target: [0.6, 1.4, 0.2], fov: 30 },
-  tall: { position: [-9, 8.6, 21.4], target: [0.5, 1.3, 0.2], fov: 30 },
+  wide: { position: [-7, 7.4, 26.6], target: [3.4, 1.4, 0.2], fov: 34 },
+  tall: { position: [-8.2, 10, 25.7], target: [3.2, 1.3, 0.2], fov: 34 },
 } as const satisfies Record<string, CameraFraming>
 
 export const TALL_BELOW_ASPECT = 1
@@ -325,9 +327,9 @@ export const HOME_CAMERA_FAR = SKY_RIG.domeRadius + HOME_ORBIT.maxDistance + CAM
 
 export const HOME_GHOST_OPACITY = 0.15
 
-// The rep pans the point the camera turns around inside the footprint plus a margin, out to the sidewalk in front, and from
-// the ground to just above the ridge, so a pan never loses the house. A double-tap ends the camera at most
-// doubleTapDistance from the spot it looks at; a camera already nearer keeps its distance.
+// The rep pans the point the camera turns around inside the house's and the garage's footprint plus a margin, out to the
+// sidewalk in front, and from the ground to just above the ridge, so a pan never loses the house. A double-tap ends the
+// camera at most doubleTapDistance from the spot it looks at; a camera already nearer keeps its distance.
 export const HOME_PAN = {
   margin: 3,
   aboveRidge: 1,

@@ -22,6 +22,7 @@ import { SKY_IMAGE, SKY_RIG, WEATHER_SKIES } from '@/features/trade-scenes/const
 import { facesSummerSun } from '@/features/trade-scenes/lib/faces-summer-sun'
 import { GARAGE_BOXES, garageBoxes, garageGableApexY } from '@/features/trade-scenes/lib/garage-boxes'
 import { homeLift } from '@/features/trade-scenes/lib/home-lift'
+import { homePanBox } from '@/features/trade-scenes/lib/home-pan-box'
 import { liftedFraming } from '@/features/trade-scenes/lib/lifted-framing'
 import { lotBoxes } from '@/features/trade-scenes/lib/lot-boxes'
 import { lotHeightAt } from '@/features/trade-scenes/lib/lot-height-at'
@@ -162,6 +163,26 @@ for (const form of ['pitched', 'low-slope'] as const) {
   }
 }
 assert.equal(viewLines.length, 2 + 2 * (2 * HOME_ANCHOR_IDS.length - 1), 'every up-close framing is walked')
+
+// A framing past the orbit's reach is clamped on the first touch, and the view jumps.
+const OPENING_MIDDLE_X = (-6.3 + 12.7) / 2
+for (const [label, framing] of Object.entries(HOME_FRAMINGS)) {
+  const distance = new Vector3(...framing.position).distanceTo(new Vector3(...framing.target))
+  assert.ok(distance <= HOME_ORBIT.maxDistance, `the ${label} opening view stands within the orbit's reach (${distance.toFixed(2)} m)`)
+  near(framing.target[0], OPENING_MIDDLE_X, 1, `the ${label} opening view looks at the middle of the house and the garage`)
+}
+for (const foundation of ['slab', 'raised'] as const) {
+  const box = homePanBox(homeLift(foundation))
+  const points: [string, Vec3][] = [
+    ['the garage\'s left front corner', [GARAGE.x0, 0, GARAGE.z1]],
+    ['the garage\'s right front corner', [GARAGE.x1, 0, GARAGE.z1]],
+    ['the sidewalk', [0, 0, STREET_Z.sidewalk[1]]],
+  ]
+  points.forEach(([name, point]) => {
+    const inside = [0, 1, 2].every(axis => point[axis] >= box.min[axis] - EPS && point[axis] <= box.max[axis] + EPS)
+    assert.ok(inside, `${foundation}: ${name} lies inside the pan box`)
+  })
+}
 const blockers = [
   ...lot.blockWalls.map((box, i) => ({ name: `block wall ${i}`, bounds: boxSpecBounds(box) })),
   ...lot.wallCaps.map((box, i) => ({ name: `wall cap ${i}`, bounds: boxSpecBounds(box) })),
