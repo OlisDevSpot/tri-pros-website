@@ -6,7 +6,7 @@ export const ATTIC_FAN_LOOK = {
   depth: 0.1,
   blades: 5,
   box: [0.12, 0.16, 0.05],
-  boxAt: [0.34, -0.06],
+  boxAt: [0.42, -0.06],
   light: 0.018,
   turnsPerSecond: 2.5,
 } as const
