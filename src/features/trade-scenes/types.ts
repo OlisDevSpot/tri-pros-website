@@ -506,3 +506,27 @@ export interface CylinderSpec {
   position: Vec3
   rotation?: Vec3
 }
+
+export interface LotBoxes {
+  blockWalls: readonly BoxSpec[]
+  wallCaps: readonly BoxSpec[]
+  fenceBoards: readonly BoxSpec[]
+  fenceRails: readonly BoxSpec[]
+  concrete: readonly BoxSpec[]
+  concreteJoints: readonly BoxSpec[]
+  asphalt: readonly BoxSpec[]
+  mulch: readonly BoxSpec[]
+}
+
+export interface GarageBoxes {
+  body: readonly BoxSpec[]
+  trim: readonly BoxSpec[]
+  door: readonly BoxSpec[]
+  doorMouldings: readonly BoxSpec[]
+  doorFields: readonly BoxSpec[]
+  doorWindows: readonly BoxSpec[]
+  doorLines: readonly BoxSpec[]
+  membrane: readonly BoxSpec[]
+  slopes: readonly BoxSpec[]
+  fascia: readonly BoxSpec[]
+}
