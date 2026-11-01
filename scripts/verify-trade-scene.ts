@@ -24,7 +24,7 @@ import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-lo
 import { HOME_ANCHORS, INSIDE_READING_IDS, READING_ANCHORS, READING_CALLOUTS, READING_IDS } from '@/features/trade-scenes/constants/home-anchors'
 import { CEILING_OPENING_LOOK, FOUNDATION, FRONT_STEPS, GABLE_VENT, ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
 import { HOME_FADE_TAGS, HOME_FADES_SHOWN, HOME_GHOST_TAG } from '@/features/trade-scenes/constants/home-fades'
-import { ATTIC_FAN_SPOT, ATTIC_JOIST_XS, ATTIC_SPANS, BACK_INNER, CEILING_OPENINGS, COVERING_BASE, COVERING_EAVE_X, DEEPEST_INSULATION, EAVE_RUN, EQUIPMENT, FASCIA_CENTRE, FLOOR_FRAMING, FRONT_CORNERS, FRONT_DOOR, FRONT_WALL, FRONT_WALL_PROUD, GUTTER_BACK, HOME_FLOOR_Y, HOME_FRAMINGS, HOME_GHOST_OPACITY, HOME_PAN, HOUSE, HOUSE_WALLS, INSULATION_DEPTH, JOIST_DECK_GAP, LOW_SLOPE_DECK_Y, PIERS, RAFTER_PROFILE, RIDGE_Y, ROOF_HALF_LENGTH, SIDE_SKIN_FROM, SLOPE_LENGTH, WALL_TOP_Y, WINDOW_FRAMES, YARD } from '@/features/trade-scenes/constants/home-geometry'
+import { ATTIC_FAN_SPOT, ATTIC_JOIST_XS, ATTIC_SPANS, BACK_INNER, CEILING_OPENINGS, COVERING_BASE, COVERING_EAVE_X, DEEPEST_INSULATION, EAVE_RUN, EQUIPMENT, FASCIA_CENTRE, FLOOR_FRAMING, FRONT_CORNERS, FRONT_DOOR, FRONT_WALL, FRONT_WALL_PROUD, GUTTER_BACK, HOME_FLOOR_Y, HOME_FRAMINGS, HOME_GHOST_OPACITY, HOUSE, HOUSE_WALLS, INSULATION_DEPTH, JOIST_DECK_GAP, LOW_SLOPE_DECK_Y, PIERS, RAFTER_PROFILE, RIDGE_Y, ROOF_HALF_LENGTH, SIDE_SKIN_FROM, SLOPE_LENGTH, WALL_TOP_Y, WINDOW_FRAMES } from '@/features/trade-scenes/constants/home-geometry'
 import { HEAT_ARROW_SCALE, HEAT_FLOW_STOPPED, METER_LEVEL, PART_HEAT_EFFECTS, STARTING_HOME_HEAT } from '@/features/trade-scenes/constants/home-heat-figures'
 import { ATTIC_FAN_LANE, CEILING_LEAK_LANE, HOME_COMPLETE_ROOF_HEAT_LANES, HOME_COMPLETE_WALL_HEAT_LANES, HOME_COMPLETE_WINDOW_HEAT_LANES, HOME_ROOF_HEAT_LANES, HOME_WALL_HEAT_LANES, HOME_WINDOW_HEAT_LANES, LANE_STANDOFF, OPEN_LANE_REACH } from '@/features/trade-scenes/constants/home-heat-lanes'
 import { LEAK } from '@/features/trade-scenes/constants/home-life'
@@ -1483,7 +1483,6 @@ liftedHouse.add(ground)
 applyHomeFloor(lift, ground, HOME_FLOOR_Y.raised)
 near(lift.position.y + ground.position.y, 0, 1e-9, 'the ground frame stays on the ground')
 near(lift.position.y + ground.position.y + ground.scale.y * (HOUSE.floorY - HOUSE.floorThickness), HOME_FLOOR_Y.raised - HOUSE.floorThickness, 1e-9, 'and reaches the floor\'s underside')
-assert.ok(Math.abs(FRONT_DOOR.along - YARD.walk.position[0]) <= (YARD.walk.size[0] - FRONT_DOOR.width) / 2, 'the door opens onto the walk')
 const raisedLift = HOME_FLOOR_Y.raised - HOUSE.floorY
 const bottomOf = (boxes: readonly BoxSpec[]) => Math.min(...boxes.map(b => b.position[1] - b.size[1] / 2))
 const topOf = (boxes: readonly BoxSpec[]) => Math.max(...boxes.map(b => b.position[1] + b.size[1] / 2))
@@ -1720,7 +1719,7 @@ for (const foundation of ['slab', 'raised'] as const) {
     }
   }
 }
-assert.ok(HOME_PAN.frontReach > HOME_ANCHORS.pitched.yard.position[2], 'the box reaches past the yard anchor in front')
+assert.ok(homePanBox(0).max[2] > HOME_ANCHORS.pitched.yard.position[2], 'the box reaches past the yard anchor in front')
 
 // One paint look: the cracks keep their seeds, stay in their band and under the rake, and leave with their parapet.
 {

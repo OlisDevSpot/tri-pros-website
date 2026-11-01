@@ -71,3 +71,13 @@ export const LOT_SHADOW_BOX = {
   min: [LOT.left, GRADE.walk, LOT.back],
   max: [LOT.right, RIDGE_Y + homeLift('raised') + 1, LOT.front],
 } as const
+
+// The lot's own materials, beside the house palette's paving and block wall. Physical colours under scene light, tuned by eye.
+export const LOT_PALETTE = {
+  asphalt: '#59585b',
+  joint: '#a8a093',
+  mulch: '#4a3626',
+  wallCap: '#c4b597',
+  fenceBoard: '#a9693e',
+  fenceRail: '#8f5832',
+} as const

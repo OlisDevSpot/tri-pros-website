@@ -1,4 +1,6 @@
 import { EQUIPMENT, HOUSE, RIDGE_Y, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
+import { GROUND_ROWS, LOT } from '@/features/trade-scenes/constants/home-lot'
+import { lotHeightAt } from '@/features/trade-scenes/lib/lot-height-at'
 
 // Motion amounts are look numbers, tuned at the owner's look pick; each scales with the strain the readings resolve.
 
@@ -49,11 +51,18 @@ export const LEAK = {
 } as const
 
 // Rain fills the sky over the whole lot but reaches the ground only around the house: a streak falling into the cut-open
-// rooms would read as rain indoors. The sky band starts just over the ridge.
+// rooms would read as rain indoors. The sky band starts just over the ridge. It stops at the lot's walls, so no streak falls
+// through a neighbour.
 const SKY_FLOOR = RIDGE_Y + 0.3
 const SKY_TOP = 11
-const YARD = { minX: -15, maxX: 15, minZ: -11, maxZ: 13 }
 const CLEAR = { minX: -HOUSE.halfLength - 0.7, maxX: HOUSE.halfLength + 0.7, minZ: -HOUSE.halfDepth - 0.8, maxZ: HOUSE.halfDepth + 0.8 }
+
+// The front lawn falls to the sidewalk, so a field reaching the ground runs down to its lowest grade: its streaks end under
+// the lawn, never in mid-air over the slope.
+function lowestGround(minZ: number, maxZ: number): number {
+  const inside = GROUND_ROWS.filter(([z]) => z > minZ && z < maxZ).map(([, y]) => y)
+  return Math.min(lotHeightAt(minZ), lotHeightAt(maxZ), ...inside)
+}
 
 function field(minX: number, maxX: number, minY: number, maxY: number, minZ: number, maxZ: number) {
   return {
@@ -66,11 +75,11 @@ export const HOME_RAIN = {
   // Streaks per cubic metre, so every field rains equally hard whatever its size.
   density: 0.16,
   fields: [
-    field(YARD.minX, YARD.maxX, SKY_FLOOR, SKY_TOP, YARD.minZ, YARD.maxZ),
-    field(YARD.minX, YARD.maxX, 0, SKY_FLOOR, CLEAR.maxZ, YARD.maxZ),
-    field(YARD.minX, YARD.maxX, 0, SKY_FLOOR, YARD.minZ, CLEAR.minZ),
-    field(YARD.minX, CLEAR.minX, 0, SKY_FLOOR, CLEAR.minZ, CLEAR.maxZ),
-    field(CLEAR.maxX, YARD.maxX, 0, SKY_FLOOR, CLEAR.minZ, CLEAR.maxZ),
+    field(LOT.left, LOT.right, SKY_FLOOR, SKY_TOP, LOT.back, LOT.front),
+    field(LOT.left, LOT.right, lowestGround(CLEAR.maxZ, LOT.front), SKY_FLOOR, CLEAR.maxZ, LOT.front),
+    field(LOT.left, LOT.right, lowestGround(LOT.back, CLEAR.minZ), SKY_FLOOR, LOT.back, CLEAR.minZ),
+    field(LOT.left, CLEAR.minX, lowestGround(CLEAR.minZ, CLEAR.maxZ), SKY_FLOOR, CLEAR.minZ, CLEAR.maxZ),
+    field(CLEAR.maxX, LOT.right, lowestGround(CLEAR.minZ, CLEAR.maxZ), SKY_FLOOR, CLEAR.minZ, CLEAR.maxZ),
   ],
   // Water out of each downspout's foot, as a short stream.
   spout: { box: [0.08, 0.5, 0.08] as const, intensity: 0.06 },

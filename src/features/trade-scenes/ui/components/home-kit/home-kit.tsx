@@ -42,11 +42,11 @@ import { HomeRain } from '@/features/trade-scenes/ui/components/home-kit/home-ra
 import { HomeThermalPaint } from '@/features/trade-scenes/ui/components/home-kit/home-thermal-paint'
 import { HouseRoof } from '@/features/trade-scenes/ui/components/home-kit/house-roof'
 import { HouseShell } from '@/features/trade-scenes/ui/components/home-kit/house-shell'
+import { Lot } from '@/features/trade-scenes/ui/components/home-kit/lot'
 import { ReadingLabels } from '@/features/trade-scenes/ui/components/home-kit/reading-labels'
 import { Residents } from '@/features/trade-scenes/ui/components/home-kit/residents'
 import { Rooms } from '@/features/trade-scenes/ui/components/home-kit/rooms'
 import { WeatherSky } from '@/features/trade-scenes/ui/components/home-kit/weather-sky'
-import { Yard } from '@/features/trade-scenes/ui/components/home-kit/yard'
 import { applyGhost } from '@/features/trade-scenes/ui/lib/apply-ghost'
 import { applyHomeFloor } from '@/features/trade-scenes/ui/lib/apply-home-floor'
 import { createFadeSheets, settleFadeSheets } from '@/features/trade-scenes/ui/lib/fade-sheets'
@@ -210,7 +210,7 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, open, thermal, onA
       <WeatherSky weather={weather} thermal={thermal} />
       <primitive object={sheets.layer} />
       <group userData={thermalTag('exterior')}>
-        <Yard ground={sky.ground} />
+        <Lot ground={sky.ground} />
       </group>
       {/* On the ground whatever the foundation, ghosted with the house. */}
       <group ref={groundLevel} userData={HOME_GHOST_TAG}>

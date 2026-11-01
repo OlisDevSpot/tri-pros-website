@@ -315,7 +315,7 @@ export const HOME_FRAMINGS = {
 
 export const TALL_BELOW_ASPECT = 1
 
-// 1.53 rad (about 87.7 degrees) sits just above the horizon: the camera nears eye level without ever dipping under the yard's disc.
+// 1.53 rad (about 87.7 degrees) sits just above the horizon: the camera nears eye level without ever dipping under the ground.
 export const HOME_ORBIT = { minDistance: 3, maxDistance: 36, maxPolarAngle: 1.53 } as const
 
 // The sky dome is centred on the origin, so a fully zoomed-out camera sees its far wall at dome radius plus orbit distance.
@@ -325,37 +325,11 @@ export const HOME_CAMERA_FAR = SKY_RIG.domeRadius + HOME_ORBIT.maxDistance + CAM
 
 export const HOME_GHOST_OPACITY = 0.15
 
-export const YARD = {
-  radius: 60,
-  walk: { size: [1.3, 0.02, 6] as const, position: [-0.6, 0.01, 7.2] as const },
-  driveway: { size: [3.6, 0.02, 9] as const, position: [8.6, 0.01, 5.5] as const },
-  backWall: { size: [26, 1.7, 0.2] as const, position: [0, 0.85, -9] as const },
-  trunkRadius: 0.16,
-  trees: [
-    { position: [-9.6, 0, -6.2] as const, height: 4.6, crown: 1.9 },
-    { position: [9.8, 0, -5.4] as const, height: 3.8, crown: 1.6 },
-  ],
-  shrubs: [
-    [-6.9, 0.35, 3.6, 0.5],
-    [-7.1, 0.3, 1.2, 0.42],
-    [-2.6, 0.32, 5.1, 0.45],
-    [1.6, 0.3, 5.2, 0.4],
-    [3.6, 0.36, 5.0, 0.48],
-    [6.7, 0.32, 3.4, 0.44],
-    [6.9, 0.3, -1.6, 0.4],
-    [-6.8, 0.28, -4.2, 0.38],
-    [-3.5, 0.4, -8.2, 0.55],
-    [2.5, 0.4, -8.1, 0.55],
-    [5.5, 0.35, -8.3, 0.5],
-  ] as const,
-} as const
-
-// The rep pans the point the camera turns around inside the footprint plus a margin, out past the walk in front, and from
+// The rep pans the point the camera turns around inside the footprint plus a margin, out to the sidewalk in front, and from
 // the ground to just above the ridge, so a pan never loses the house. A double-tap ends the camera at most
 // doubleTapDistance from the spot it looks at; a camera already nearer keeps its distance.
 export const HOME_PAN = {
   margin: 3,
-  frontReach: YARD.walk.position[2] + YARD.walk.size[2] / 2 + 0.5,
   aboveRidge: 1,
   doubleTapDistance: 9,
 } as const

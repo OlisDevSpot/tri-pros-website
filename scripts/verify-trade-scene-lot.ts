@@ -1,15 +1,21 @@
+import type { BoxSpec, Vec3 } from '@/features/trade-scenes/types'
+import type { CameraFraming } from '@/shared/components/scene/types'
 import type { Weather } from '@/shared/modules/construction/core/types'
 import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 
 import { join } from 'node:path'
 
-import { OrthographicCamera, Vector3 } from 'three'
-import { FRONT_DOOR, HOME_CAMERA_FAR, HOME_ORBIT, HOUSE } from '@/features/trade-scenes/constants/home-geometry'
+import { Box3, Euler, Matrix4, OrthographicCamera, Ray, Vector3 } from 'three'
+import { HOME_ANCHOR_IDS, HOME_ANCHORS } from '@/features/trade-scenes/constants/home-anchors'
+import { FRONT_DOOR, HOME_CAMERA_FAR, HOME_FRAMINGS, HOME_ORBIT, HOUSE, RIDGE_Y } from '@/features/trade-scenes/constants/home-geometry'
+import { HOME_RAIN } from '@/features/trade-scenes/constants/home-life'
 import { GARAGE, GRADE, GROUND_ROWS, LOT, LOT_SHADOW_BOX, STREET_Z, WALK } from '@/features/trade-scenes/constants/home-lot'
 import { SKY_IMAGE, SKY_RIG, WEATHER_SKIES } from '@/features/trade-scenes/constants/weather-skies'
 import { facesSummerSun } from '@/features/trade-scenes/lib/faces-summer-sun'
 import { garageBoxes } from '@/features/trade-scenes/lib/garage-boxes'
+import { homeLift } from '@/features/trade-scenes/lib/home-lift'
+import { liftedFraming } from '@/features/trade-scenes/lib/lifted-framing'
 import { lotBoxes } from '@/features/trade-scenes/lib/lot-boxes'
 import { lotHeightAt } from '@/features/trade-scenes/lib/lot-height-at'
 import { sunDirection } from '@/features/trade-scenes/lib/sun-direction'
@@ -85,8 +91,75 @@ lot.mulch.forEach((bed, i) => {
   assert.ok(x1 <= DRIVE.x0 || x0 >= DRIVE.x1, `mulch bed ${i} clears the driveway`)
 })
 
+// A hit counts only between the camera and what it looks at; anything beyond the target is behind the subject.
+function segmentHitsBox(a: Vec3, b: Vec3, box: Box3): boolean {
+  const start = new Vector3(...a)
+  const end = new Vector3(...b)
+  const hit = new Ray(start, end.clone().sub(start).normalize()).intersectBox(box, new Vector3())
+  return hit !== null && hit.distanceTo(start) <= end.distanceTo(start)
+}
+
+// The sloped runs are turned to follow the grade, so their unturned size would miss their ends.
+function boxSpecBounds({ size, position, rotation }: BoxSpec): Box3 {
+  return new Box3()
+    .setFromCenterAndSize(new Vector3(), new Vector3(...size))
+    .applyMatrix4(new Matrix4().makeRotationFromEuler(new Euler(...(rotation ?? [0, 0, 0]))))
+    .translate(new Vector3(...position))
+}
+
+assert.ok(segmentHitsBox([0, 0, -5], [0, 0, 5], new Box3(new Vector3(-1, -1, -1), new Vector3(1, 1, 1))), 'a line through a box hits it')
+assert.ok(!segmentHitsBox([0, 0, -5], [0, 0, -2], new Box3(new Vector3(-1, -1, -1), new Vector3(1, 1, 1))), 'a line that stops short of a box misses it')
+{
+  const tilted = boxSpecBounds({ size: [1, 0.1, 4], position: [0, 0, 0], rotation: [Math.PI / 4, 0, 0] })
+  assert.ok(tilted.max.y > 1.4, `a tilted run's bounds reach its raised end (${tilted.max.y})`)
+}
+
+const viewLines: { label: string, framing: CameraFraming }[] = [
+  { label: 'the wide opening view', framing: HOME_FRAMINGS.wide },
+  { label: 'the tall opening view', framing: HOME_FRAMINGS.tall },
+]
+for (const form of ['pitched', 'low-slope'] as const) {
+  for (const foundation of ['slab', 'raised'] as const) {
+    for (const anchor of HOME_ANCHOR_IDS) {
+      // A slab has no crawl space to look at, so its crawl framing is never used.
+      if (foundation === 'slab' && anchor === 'under-floor') {
+        continue
+      }
+      viewLines.push({ label: `${form} ${foundation} ${anchor}`, framing: liftedFraming(HOME_ANCHORS[form][anchor].framing, homeLift(foundation)) })
+    }
+  }
+}
+assert.equal(viewLines.length, 2 + 2 * (2 * HOME_ANCHOR_IDS.length - 1), 'every up-close framing is walked')
+const blockers = [
+  ...lot.blockWalls.map((box, i) => ({ name: `block wall ${i}`, bounds: boxSpecBounds(box) })),
+  ...lot.wallCaps.map((box, i) => ({ name: `wall cap ${i}`, bounds: boxSpecBounds(box) })),
+  ...lot.fenceBoards.map((box, i) => ({ name: `fence board ${i}`, bounds: boxSpecBounds(box) })),
+  ...lot.fenceRails.map((box, i) => ({ name: `fence rail ${i}`, bounds: boxSpecBounds(box) })),
+]
+viewLines.forEach(({ label, framing }) => {
+  const blocked = blockers.filter(({ bounds }) => segmentHitsBox(framing.position, framing.target, bounds)).map(({ name }) => name)
+  assert.deepEqual(blocked, [], `${label}: no wall or fence stands between the camera and what it looks at`)
+})
+
+// The sky band starts over the ridge; every field below it reaches the ground.
+const groundFields = HOME_RAIN.fields.filter(({ box, position }) => position[1] - box[1] / 2 < RIDGE_Y)
+assert.ok(groundFields.length >= 4, `the rain reaches the ground round the house (${groundFields.length} fields)`)
+const spanOf = (box: readonly number[], position: readonly number[], axis: number) => [position[axis] - box[axis] / 2, position[axis] + box[axis] / 2] as const
+HOME_RAIN.fields.forEach(({ box, position }, i) => {
+  const [x0, x1] = spanOf(box, position, 0)
+  assert.ok(x0 >= LOT.left - EPS && x1 <= LOT.right + EPS, `rain field ${i} stays over the lot (x ${x0}..${x1})`)
+})
+near(Math.min(...HOME_RAIN.fields.map(({ box, position }) => spanOf(box, position, 2)[0])), LOT.back, EPS, 'the rain reaches the back of the lot')
+near(Math.max(...HOME_RAIN.fields.map(({ box, position }) => spanOf(box, position, 2)[1])), LOT.front, EPS, 'the rain reaches the front of the lot')
+groundFields.forEach(({ box, position }, i) => {
+  const [z0, z1] = spanOf(box, position, 2)
+  const floor = spanOf(box, position, 1)[0]
+  assert.ok(floor <= lotHeightAt(z0) + EPS && floor <= lotHeightAt(z1) + EPS, `ground rain field ${i} ends at or under the ground (${floor} vs ${lotHeightAt(z0)}, ${lotHeightAt(z1)})`)
+})
+
 const read = (path: string) => readFileSync(path, 'utf8')
 assert.ok(!/home-lot/.test(read('src/features/trade-scenes/constants/home-geometry.ts')), 'home-geometry does not import home-lot')
+assert.ok(!/\bYARD\b/.test(read('src/features/trade-scenes/constants/home-geometry.ts')), 'the old yard\'s disc is gone, so nothing draws it under the lot')
 const uiSources = readdirSync('src/features/trade-scenes/ui', { recursive: true, encoding: 'utf8' }).filter(file => file.endsWith('.tsx'))
 uiSources.forEach((file) => {
   assert.ok(!/\b(?:garageBoxes|lotBoxes)\(/.test(read(join('src/features/trade-scenes/ui', file))), `${file} reads the module-level box lists`)
