@@ -6,6 +6,7 @@ import type { SceneVisibleAreaValue } from '@/features/trade-scenes/contexts/sce
 import { useCallback, useMemo, useRef, useState } from 'react'
 
 import { SCENE_LAYOUT } from '@/features/trade-scenes/constants/scene-layout'
+import { SCENE_STAGE_CLASS } from '@/features/trade-scenes/constants/scene-stage'
 import { SceneVisibleAreaProvider } from '@/features/trade-scenes/contexts/scene-visible-area-context'
 import { ShortcutSheetProvider } from '@/features/trade-scenes/contexts/shortcut-sheet-context'
 import { usePanelCollapsed } from '@/features/trade-scenes/hooks/use-panel-collapsed'
@@ -62,14 +63,13 @@ export function SceneStage({ children }: SceneStageProps) {
   } as CSSProperties
 
   return (
-    // data-stage draws the scene edge to edge in the dashboard; scoped dark so every control resolves its dark tokens on the presentation ground in either scheme.
     <div
       ref={ref}
       data-stage
       data-shape={stage.width > 0 ? shape : undefined}
       data-visible-narrow={visibleNarrow || undefined}
       style={vars}
-      className="group/stage dark relative h-full overflow-hidden bg-(--presentation-ground) text-foreground"
+      className={SCENE_STAGE_CLASS}
     >
       <SceneVisibleAreaProvider value={layout}>
         <ShortcutSheetProvider openSheet={openSheet}>{children(layout)}</ShortcutSheetProvider>
