@@ -18,7 +18,7 @@ interface GarageProps {
 // Working colours, tuned by eye: a charcoal sectional door, its mouldings a shade darker so the panels read at a distance.
 const DOOR_COLORS = { door: '#64676b', mouldings: '#46494d', fields: '#6a6d71', windows: '#1c1f23', lines: '#4a4d51' } as const
 
-// The two-car garage beside the house, its roof following the house's form.
+// Drawn outside the house group, so the ghost, the fades and the foundation's lift never reach it.
 export function Garage({ form, wallColor, roofTone }: GarageProps) {
   const boxes = GARAGE_BOXES[form]
   const flat = form === 'low-slope'

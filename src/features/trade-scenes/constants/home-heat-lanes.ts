@@ -2,8 +2,8 @@ import type { CompleteRoofLane, CompleteWallLane, HouseWall, RoofHeatLane, Vec3,
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 
 import { FRONT_WALL, GABLE_VENT_Y, HOUSE, HOUSE_WALLS, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
-import { GARAGE } from '@/features/trade-scenes/constants/home-lot'
 import { coveringBaseY } from '@/features/trade-scenes/lib/covering-base-y'
+import { GARAGE_BOXES } from '@/features/trade-scenes/lib/garage-boxes'
 
 const add = (point: Vec3, by: Vec3): Vec3 => [point[0] + by[0], point[1] + by[1], point[2] + by[2]]
 
@@ -121,9 +121,17 @@ function completeWallLane(wall: HouseWall, along: number, y: number): CompleteWa
 }
 
 // The garage stands against the right wall, and Partly open draws its lanes through anything in front of them: a lane on
-// the wall the garage covers would come out of the garage's walls.
+// the wall under the garage, its eaves included, would come out of the garage. The fascia closes each eave, so the walls,
+// the trim and the fascia of either roof form mark how far the garage reaches along the wall.
+const GARAGE_REACH = (() => {
+  const ends = Object.values(GARAGE_BOXES)
+    .flatMap(boxes => [...boxes.body, ...boxes.trim, ...boxes.fascia])
+    .flatMap(({ size, position }) => [position[2] - size[2] / 2, position[2] + size[2] / 2])
+  return { from: Math.min(...ends), to: Math.max(...ends) }
+})()
+
 function underGarage(wall: HouseWall, along: number): boolean {
-  return wall === HOUSE_WALLS.right && along > GARAGE.z0 && along < GARAGE.z1
+  return wall === HOUSE_WALLS.right && along > GARAGE_REACH.from && along < GARAGE_REACH.to
 }
 
 function wallLanes<Lane>(walls: readonly (keyof typeof LANE_WALLS)[], lane: (wall: HouseWall, along: number, y: number) => Lane): Lane[] {

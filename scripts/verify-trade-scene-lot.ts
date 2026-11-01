@@ -101,6 +101,9 @@ assert.equal(coveringTone('cool-shingle', 'shingle', 0, ocTone), ocTone, 'a fres
 assert.equal(coveringTone(null, 'membrane', 0, null), COVERING_COLORS.membrane.new, 'no covering on a flat house falls back to the membrane')
 assert.equal(coveringTone('cool-membrane', 'membrane', 0, null), COVERING_COLORS['cool-membrane'].new, 'a cool membrane')
 assert.equal(coveringTone('slate', 'shingle', WEAR_AMOUNT.worn, null), wornColor(COVERING_COLORS.shingle.new, COVERING_COLORS.shingle.worn, WEAR_AMOUNT.worn), 'a covering with no colour falls back')
+assert.equal(coveringTone('slate', 'membrane', 0, null), COVERING_COLORS.membrane.new, 'a flat house\'s unknown covering falls back to the membrane, not the shingle')
+assert.equal(coveringTone('cool-shingle', 'shingle', WEAR_AMOUNT.worn, ocTone), wornColor(ocTone, COVERING_COLORS['cool-shingle'].worn, WEAR_AMOUNT.worn), 'an installed shingle colour wears toward the covering\'s worn tone')
+assert.notEqual(coveringTone('cool-shingle', 'shingle', WEAR_AMOUNT.worn, ocTone), ocTone, 'a worn installed shingle no longer shows its fresh colour')
 
 assert.ok(FRONT_DOOR.along >= WALK.x0 && FRONT_DOOR.along <= WALK.x1, 'the door opens onto the walk')
 

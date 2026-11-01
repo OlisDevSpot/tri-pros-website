@@ -59,6 +59,7 @@ import { efficiencyUpgradePatch } from '@/features/trade-scenes/lib/efficiency-u
 import { foamCollarsShown } from '@/features/trade-scenes/lib/foam-collars-shown'
 import { framingTowardPart } from '@/features/trade-scenes/lib/framing-toward-part'
 import { gableVentBoxes, homeGableVent } from '@/features/trade-scenes/lib/gable-vent-boxes'
+import { GARAGE_BOXES } from '@/features/trade-scenes/lib/garage-boxes'
 import { bounceArrowLane, heatArrowLane } from '@/features/trade-scenes/lib/heat-arrow-lane'
 import { heatLaneFlows } from '@/features/trade-scenes/lib/heat-lane-flows'
 import { homeFadeNeeded } from '@/features/trade-scenes/lib/home-fade-needed'
@@ -973,11 +974,19 @@ const summerLanes = homeHeatLanes('pitched', summerHeat, 'summer', 'partly-open'
 assert.equal(ROOF_LANES.length, 3, 'three lanes cross the roof')
 assert.deepEqual(
   [HOME_WALL_HEAT_LANES.length, HOME_COMPLETE_WALL_HEAT_LANES.length, HOME_WINDOW_HEAT_LANES.length, HOME_COMPLETE_WINDOW_HEAT_LANES.length],
-  [5, 7, 4, 6],
+  [4, 6, 4, 6],
   'two lanes cross every wall the view shows, and one crosses every window, but where the garage stands',
 )
-// The garage stands against the right wall, and no lane crosses the wall it covers.
-const inGarageSpan = (wall: HouseWall, along: number) => wall === HOUSE_WALLS.right && along > GARAGE.z0 && along < GARAGE.z1
+// The garage stands against the right wall, and no lane crosses the wall under it, its eaves included: every corner of
+// every garage box, its tilted slopes too, in either roof form.
+const GARAGE_ROOF_Z = (() => {
+  const zs = Object.values(GARAGE_BOXES).flatMap(boxes => Object.values(boxes).flat()).flatMap(({ size, position, rotation }) =>
+    [-1, 1].flatMap(sx => [-1, 1].flatMap(sy => [-1, 1].map(sz =>
+      new Vector3(sx * size[0] / 2, sy * size[1] / 2, sz * size[2] / 2).applyEuler(new Euler(...(rotation ?? [0, 0, 0]))).z + position[2]))))
+  return { from: Math.min(...zs), to: Math.max(...zs) }
+})()
+assert.ok(GARAGE_ROOF_Z.from < GARAGE.z0 && GARAGE_ROOF_Z.to > GARAGE.z1, 'the garage roof reaches past its walls')
+const inGarageSpan = (wall: HouseWall, along: number) => wall === HOUSE_WALLS.right && along > GARAGE_ROOF_Z.from && along < GARAGE_ROOF_Z.to
 assert.equal(HOME_WINDOW_HEAT_LANES.length, Object.values(HOUSE_WALLS).reduce((sum, wall) => sum + wall.openings.filter(opening => !inGarageSpan(wall, opening.along)).length, 0), 'the open house has a lane through every window outside the garage\'s span')
 assert.equal(HOME_COMPLETE_WINDOW_HEAT_LANES.length, HOME_WINDOW_HEAT_LANES.length + FRONT_WALL.openings.length, 'the Complete house has a lane through every window, the front\'s included')
 // A wall lane crosses stucco, never glass, the front door or the steps up to it; it stands on its wall as the wall's boxes
@@ -986,8 +995,8 @@ const LANE_WALLS = { ...HOUSE_WALLS, front: FRONT_WALL }
 const FACE_OUT = HOUSE.wallThickness / 2 + LANE_STANDOFF
 const FRONT_STEPS_SPAN = { along: FRONT_DOOR.along, width: FRONT_STEPS.width }
 for (const [view, wallLanes, expected] of [
-  ['open', HOME_WALL_HEAT_LANES, { back: 2, left: 2, right: 1, front: 0 }],
-  ['Complete', HOME_COMPLETE_WALL_HEAT_LANES, { back: 2, left: 2, right: 1, front: 2 }],
+  ['open', HOME_WALL_HEAT_LANES, { back: 2, left: 2, right: 0, front: 0 }],
+  ['Complete', HOME_COMPLETE_WALL_HEAT_LANES, { back: 2, left: 2, right: 0, front: 2 }],
 ] as const) {
   const perWall = { back: 0, left: 0, right: 0, front: 0 }
   for (const lane of wallLanes) {
@@ -1006,7 +1015,7 @@ for (const [view, wallLanes, expected] of [
 }
 for (const lane of [...OPEN_FACE_LANES, ...COMPLETE_FACE_LANES]) {
   const onRight = Math.abs(lane.face[0] - (HOUSE_WALLS.right.line + FACE_OUT)) < 1e-9
-  assert.ok(!(onRight && inGarageSpan(HOUSE_WALLS.right, lane.face[2])), `no lane crosses the right wall inside the garage's span (along ${lane.face[2]})`)
+  assert.ok(!(onRight && inGarageSpan(HOUSE_WALLS.right, lane.face[2])), `no lane crosses the right wall under the garage, eaves included (along ${lane.face[2]})`)
 }
 for (const [x, z] of DOWNSPOUTS.pitched.at) {
   assert.ok(!(x > GARAGE.x0 && x < GARAGE.x1 && z > GARAGE.z0 && z < GARAGE.z1), `no downspout stands inside the garage (${x}, ${z})`)
@@ -1171,7 +1180,7 @@ for (const form of ROOF_FORMS) {
       }
       const outsideLeg = (lane: CompleteWallLane) => weather === 'summer' ? [lane.outside, lane.face] as const : [lane.face, lane.outside] as const
       assert.equal(windowLanes(completeLanes).filter(lane => HOME_COMPLETE_WINDOW_HEAT_LANES.some(window => lane.points[0] === outsideLeg(window)[0] && lane.points[1] === outsideLeg(window)[1])).length, HOME_COMPLETE_WINDOW_HEAT_LANES.length, `${label}: one outside leg per window, the front's included`)
-      assert.equal(COMPLETE_FACE_LANES.filter(lane => lanesFrom(completeLanes, ...outsideLeg(lane)).length === 1).length, 13, `${label}: an outside leg on every wall lane and every window`)
+      assert.equal(COMPLETE_FACE_LANES.filter(lane => lanesFrom(completeLanes, ...outsideLeg(lane)).length === 1).length, 12, `${label}: an outside leg on every wall lane and every window`)
     }
   }
 }
