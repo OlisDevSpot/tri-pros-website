@@ -7,6 +7,7 @@ import type { PLANT_SPECIES } from '@/features/trade-scenes/constants/lot-plants
 import type { BUILD_TABS, PANEL_TABS, SUB_TABS } from '@/features/trade-scenes/constants/panel-tabs'
 import type { HOME_VIEWS } from '@/features/trade-scenes/constants/scene-controls'
 import type { DOCK_FOLDS } from '@/features/trade-scenes/constants/scene-dock'
+import type { SCENE_LOAD_PHASES } from '@/features/trade-scenes/constants/scene-load'
 import type { OfferBlockedReason, PartOffer } from '@/features/trade-scenes/lib/part-offers'
 import type { RibbonStyle } from '@/shared/components/scene/constants/ribbon-styles'
 import type { ThermalSeason, ThermalStyle } from '@/shared/components/scene/constants/thermal-palettes'
@@ -557,3 +558,10 @@ export interface NeighbourHouse {
 }
 
 export type PlantSpecies = typeof PLANT_SPECIES[number]
+
+export type SceneLoadPhase = typeof SCENE_LOAD_PHASES[number]
+
+export interface SceneLoadState {
+  phase: SceneLoadPhase
+  ready: boolean
+}

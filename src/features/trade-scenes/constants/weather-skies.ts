@@ -57,5 +57,8 @@ export const SKY_RIG = { domeRadius: 118, shadowMapSize: 2048, sunDistance: 60 }
 // Served from this site: an in-home connection must never wait on, or fail at, another host.
 export const SKY_IMAGE = '/scenes/sky/citrus-orchard-road-puresky-512.hdr'
 
+// Must equal the sky image's PMREM cube size, or every lit material compiles a second program when the image replaces the Lightformer light.
+export const LIGHTFORMER_RESOLUTION = 128
+
 // Below and in front of the house, aimed up at it: the yard's bounce, which lights the attic's undersides through the open slope.
 export const BOUNCE_POSITION = [-3, -6, 14] as const
