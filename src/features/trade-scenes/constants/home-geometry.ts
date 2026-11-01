@@ -1,7 +1,8 @@
 import type { BoxSpec, HouseWall, RoomSpan, WallOpening } from '@/features/trade-scenes/types'
 import type { CameraFraming } from '@/shared/components/scene/types'
 
-import { FOUNDATION, ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
+import { ATTIC_FAN_LOOK } from '@/features/trade-scenes/constants/attic-fan-look'
+import { FOUNDATION, GABLE_VENT, ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
 import { SKY_RIG } from '@/features/trade-scenes/constants/weather-skies'
 import { eaveFasciaCentre } from '@/features/trade-scenes/lib/eave-fascia'
 import { framingGrid } from '@/features/trade-scenes/lib/home-roof-layout'
@@ -191,6 +192,14 @@ export const FRONT_CORNERS: BoxSpec[] = [-1, 1].flatMap(side => [
   { size: [CORNER_SKIN, CORNER_HEIGHT, FRONT_WALL_PROUD], position: [side * (HOUSE.halfLength - CORNER_SKIN / 2), CORNER_BOTTOM + CORNER_HEIGHT / 2, CORNER_Z] },
   { size: [HOUSE.paintThickness, CORNER_HEIGHT, FRONT_WALL_PROUD], position: [side * (HOUSE.halfLength - CORNER_SKIN - HOUSE.paintThickness / 2), CORNER_BOTTOM + CORNER_HEIGHT / 2, CORNER_Z] },
 ] as BoxSpec[])
+
+// Behind the left gable's vent, its back against the vent's inner slats, blowing out through the gable: its own +z turns to
+// the world's −x. Partly open opens the attic over it; from the opening view the gable hides it, so it shows once the camera
+// comes round to the front-right.
+export const ATTIC_FAN_SPOT = {
+  position: [-HOUSE.halfLength + HOUSE.wallThickness + GABLE_VENT.proud + ATTIC_FAN_LOOK.depth / 2, WALL_TOP_Y + GABLE_VENT.rise, 0],
+  rotationY: -Math.PI / 2,
+} as const
 
 // Metres the Complete house's cut-away parts rise as they fade, so the opening reads as the front rising off. A working
 // number, tuned at the owner's review.

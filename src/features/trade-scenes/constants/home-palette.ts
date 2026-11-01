@@ -43,6 +43,11 @@ export const HOME_PALETTE = {
   crown: '#6f8a4e',
   shrub: '#7b9554',
   lampGlow: '#ffd59a',
+  fanShroud: '#c9ccca',
+  fanBlade: '#4a4d50',
+  fanBox: '#e6e3dc',
+  // A running fan's status light, lit; idle, it goes dark.
+  statusLight: '#7be07f',
 } as const
 
 // Worn coverings are faded and patchy; new ones crisp; the cool versions read lighter, which is the point of them.
