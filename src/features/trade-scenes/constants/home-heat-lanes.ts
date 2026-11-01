@@ -1,7 +1,8 @@
 import type { CompleteRoofLane, CompleteWallLane, HouseWall, RoofHeatLane, Vec3, WallHeatLane } from '@/features/trade-scenes/types'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 
-import { COVERING_BASE, FRONT_WALL, HOUSE, HOUSE_WALLS, LOW_SLOPE_ROOF_Y, RIDGE_Y, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
+import { FRONT_WALL, HOUSE, HOUSE_WALLS, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
+import { coveringBaseY } from '@/features/trade-scenes/lib/covering-base-y'
 
 const add = (point: Vec3, by: Vec3): Vec3 => [point[0] + by[0], point[1] + by[1], point[2] + by[2]]
 
@@ -21,15 +22,9 @@ const BARRIER_BELOW_COVERING = 0.14
 const COVERING_BOUNCE: Vec3 = [0.3, 1.3, -0.9]
 const BARRIER_BOUNCE: Vec3 = [-0.3, 0.75, -0.5]
 
-// The covering's base over z. The gable falls away from the ridge on both sides, so either slope reads right off it.
-const COVERING_Y: Record<RoofForm, (z: number) => number> = {
-  'pitched': z => RIDGE_Y - Math.abs(z) * Math.tan(HOUSE.pitch) + COVERING_BASE / Math.cos(HOUSE.pitch),
-  'low-slope': () => LOW_SLOPE_ROOF_Y,
-}
-
 function roofLane(x: number, form: RoofForm): RoofHeatLane {
   const z = ROOF_LANE_Z[form]
-  const y = COVERING_Y[form](z)
+  const y = coveringBaseY(z, form)
   const covering: Vec3 = [x, y, z]
   const barrier: Vec3 = [x, y - BARRIER_BELOW_COVERING, z]
   return {
@@ -65,7 +60,7 @@ const NEAR_SLOPE_Z = -ROOF_LANE_Z.pitched
 const NEAR_SLOPE_BOUNCE: Vec3 = [0.3, 1.3, 0.9]
 
 function nearSlopeLane(x: number): CompleteRoofLane {
-  const y = COVERING_Y.pitched(NEAR_SLOPE_Z)
+  const y = coveringBaseY(NEAR_SLOPE_Z, 'pitched')
   const covering: Vec3 = [x, y, NEAR_SLOPE_Z]
   return { sky: [x, y + SKY_ABOVE, NEAR_SLOPE_Z], covering, coveringBounceTo: add(covering, NEAR_SLOPE_BOUNCE) }
 }

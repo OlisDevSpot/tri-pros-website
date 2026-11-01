@@ -1,3 +1,5 @@
+import type { DuctMaterial } from '@/shared/modules/construction/core/constants/enums'
+
 // Metres. The small parts the house is dressed in, beside the shell's own dimensions in home-geometry.
 
 export const ROOF_TRIM = {
@@ -66,3 +68,22 @@ export const CONDENSER_LINE_SET = { y: 0.42, inset: 0.15, size: 0.05, z: 0.32 } 
 
 // Under a flat roof the runs squeeze into the joist space, this far lower and this share of its depth across.
 export const LOW_SLOPE_DUCTS = { drop: 0.24, radiusShare: 0.25 } as const
+
+// Ducts put in to existing code hang from the rafters on straps, clear of the insulation; older ones lie on the joists.
+export const HUNG_DUCT_MATERIALS = ['r6-silver-flex', 'r8-flex'] as const satisfies readonly DuctMaterial[]
+
+// Working numbers, tuned by eye. A pitched roof's boot stands on the ceiling to `clear` over the deepest insulation, so the
+// duct's connection reads above any blanket.
+export const REGISTER_BOOT = { size: 0.34, clear: 0.04 } as const
+
+// Working numbers, tuned by eye: how far hung ducts run over the deepest insulation, the straps' width, and their spacing.
+export const HUNG_DUCTS = { clear: 0.05, strap: 0.02, strapSpacing: 1.2 } as const
+
+// Working numbers, tuned by eye. A can's housing height; how far a vent pipe stands over the covering, and its flashing; the
+// foam collar round an opening's base.
+export const CEILING_OPENING_LOOK = {
+  canHeight: 0.16,
+  stubAbove: 0.3,
+  flashing: { reach: 0.05, height: 0.02 },
+  collar: { reach: 0.03, height: 0.03 },
+} as const

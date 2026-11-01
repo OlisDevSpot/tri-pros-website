@@ -1,8 +1,8 @@
-import type { BoxSpec, HouseWall, RoomSpan, WallOpening } from '@/features/trade-scenes/types'
+import type { BoxSpec, CeilingOpening, HouseWall, RoomSpan, WallOpening } from '@/features/trade-scenes/types'
 import type { CameraFraming } from '@/shared/components/scene/types'
 
 import { ATTIC_FAN_LOOK } from '@/features/trade-scenes/constants/attic-fan-look'
-import { FOUNDATION, GABLE_VENT, ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
+import { FOUNDATION, GABLE_VENT, REGISTER_BOOT, ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
 import { SKY_RIG } from '@/features/trade-scenes/constants/weather-skies'
 import { eaveFasciaCentre } from '@/features/trade-scenes/lib/eave-fascia'
 import { framingGrid } from '@/features/trade-scenes/lib/home-roof-layout'
@@ -97,6 +97,8 @@ export const INSULATION_DEPTH: Readonly<Record<string, number>> = {
   'batts-r30': 0.24,
   'blown-r38': 0.31,
 }
+// What sits over the blanket clears the deepest of them, so a deeper material added later moves it too.
+export const DEEPEST_INSULATION = Math.max(...Object.values(INSULATION_DEPTH))
 
 const INNER = HOUSE.halfLength - HOUSE.wallThickness
 export const BACK_INNER = -HOUSE.halfDepth + HOUSE.wallThickness
@@ -225,13 +227,29 @@ export const EQUIPMENT = {
   // Toward the ridge, where the attic has the headroom for it under the rafters, standing just clear of the joists.
   plenum: { position: [-0.6, WALL_TOP_Y + 0.385, -1.55] as const, size: [0.7, 0.45, 0.7] as const },
   ductRadius: 0.11,
-  // Duct runs from the plenum to a register over each room.
+  // Duct runs from the plenum to a register over each room, each ending in a joist bay, where its boot comes through.
   ductRuns: [
-    [[-0.95, WALL_TOP_Y + 0.38, -1.5], [-2.4, WALL_TOP_Y + 0.37, -1.3], [-4, WALL_TOP_Y + 0.36, -0.5]],
-    [[-0.25, WALL_TOP_Y + 0.38, -1.4], [0.1, WALL_TOP_Y + 0.37, -1], [0.4, WALL_TOP_Y + 0.36, -0.5]],
-    [[-0.25, WALL_TOP_Y + 0.4, -1.75], [2, WALL_TOP_Y + 0.38, -2], [4.2, WALL_TOP_Y + 0.36, -0.6]],
+    [[-0.95, WALL_TOP_Y + 0.38, -1.5], [-2.4, WALL_TOP_Y + 0.37, -1.3], [-4.23, WALL_TOP_Y + 0.36, -0.5]],
+    [[-0.25, WALL_TOP_Y + 0.38, -1.4], [0.1, WALL_TOP_Y + 0.37, -1], [0.44, WALL_TOP_Y + 0.36, -0.5]],
+    [[-0.25, WALL_TOP_Y + 0.4, -1.75], [2, WALL_TOP_Y + 0.38, -2], [4.17, WALL_TOP_Y + 0.36, -0.6]],
   ] as const,
 } as const
+
+// Every hole through the ceiling: a boot at each run's end, a recessed light's can in each room, and the two plumbing vents,
+// the kitchen sink's and the bath stack's. Each stands in a joist bay, clear of its foam collar, and behind the cut line;
+// the bedroom's pipe leaves through the back slope, which Partly open keeps, and between two rafters. Working positions,
+// tuned by eye.
+export const CEILING_OPENINGS: readonly CeilingOpening[] = [
+  ...EQUIPMENT.ductRuns.map((run): CeilingOpening => {
+    const [x, , z] = run[run.length - 1]
+    return { kind: 'boot', at: [x, z], radius: REGISTER_BOOT.size / 2 }
+  }),
+  { kind: 'can', at: [-4.4, -2.2], radius: 0.09 },
+  { kind: 'can', at: [1.2, -2.3], radius: 0.09 },
+  { kind: 'can', at: [3.4, -2.2], radius: 0.09 },
+  { kind: 'pipe', at: [4.6, -1.3], radius: 0.04 },
+  { kind: 'pipe', at: [-3.15, -2.7], radius: 0.04 },
+]
 
 // Each downspout's [x, z] and its width, by roof form: a gable's at three corners, a flat roof's two scuppers at the back.
 export const DOWNSPOUTS = {

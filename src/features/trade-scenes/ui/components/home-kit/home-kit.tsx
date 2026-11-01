@@ -190,6 +190,8 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, open, thermal, onA
   const windowParts = targets.assemblies.windows?.parts ?? NO_PARTS
   const wallParts = targets.assemblies['exterior-wall']?.parts ?? NO_PARTS
   const paint = paintLook(partState(wallParts, 'paint'))
+  // The resolver leaves the attic's ducts out for a home whose system has none.
+  const ducted = targets.assemblies['hvac-attic'] !== undefined
   const hvacParts = targets.assemblies['hvac-attic']?.parts ?? NO_PARTS
   const floorInsulation = partState(targets.assemblies['crawl-space']?.parts ?? NO_PARTS, 'floor-insulation')
   const glazing = partState(windowParts, 'glazing').material
@@ -237,7 +239,7 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, open, thermal, onA
           <group ref={rooms}>
             <Rooms roomLight={sky.roomLight} />
           </group>
-          <HouseRoof form={form} parts={parts} tappable={!ghosted} onTap={() => onAnchorTap('roof')} attic={attic} shingleColor={homeMaterials.shingleColor} paint={paint} atticFanRunning={heat?.atticFanRunning ?? false} burst={burst} />
+          <HouseRoof form={form} parts={parts} tappable={!ghosted} onTap={() => onAnchorTap('roof')} attic={attic} shingleColor={homeMaterials.shingleColor} paint={paint} atticFanRunning={heat?.atticFanRunning ?? false} burst={burst} ducted={ducted} />
           <HomeEquipment
             hvacType={property.hvacType}
             hvacComponents={property.hvacComponents}
@@ -251,6 +253,7 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, open, thermal, onA
             ductRuns={partState(hvacParts, 'duct-runs')}
             packageUnit={partState(hvacParts, 'package-unit')}
             acScale={acScale}
+            ducted={ducted}
           />
           <group ref={roomLife}>
             <Residents residents={targets.residents} act={act} burst={burst} thermal={thermal} />

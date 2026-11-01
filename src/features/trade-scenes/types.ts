@@ -486,3 +486,23 @@ export interface PaintLook {
   color: string
   wear: number
 }
+
+// A hole through the ceiling into the attic: a register boot, a recessed light's can or a plumbing vent pipe, at its
+// ceiling point [x, z].
+export interface CeilingOpening {
+  kind: 'boot' | 'can' | 'pipe'
+  at: readonly [number, number]
+  radius: number
+}
+
+// Where the attic's duct runs lie: in a flat roof's joist space, on the joists, or hung level from the rafters.
+export type DuctLayout = 'low-slope' | 'floor' | 'hung'
+
+export interface CylinderSpec {
+  radiusTop: number
+  radiusBottom: number
+  height: number
+  segments: number
+  position: Vec3
+  rotation?: Vec3
+}

@@ -9,13 +9,17 @@ import type { OwensCorningColorId } from '@/shared/modules/construction/core/con
 import type { ResolvedPart } from '@/shared/modules/construction/core/types'
 
 import { ATTIC_FAN_SPOT } from '@/features/trade-scenes/constants/home-geometry'
+import { foamCollarsShown } from '@/features/trade-scenes/lib/foam-collars-shown'
+import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { installedShingleTone } from '@/features/trade-scenes/lib/installed-shingle-tone'
 import { partState } from '@/features/trade-scenes/lib/part-state'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { AtticFan } from '@/features/trade-scenes/ui/components/home-kit/attic-fan'
 import { AtticFloor } from '@/features/trade-scenes/ui/components/home-kit/attic-floor'
+import { AtticOpenings } from '@/features/trade-scenes/ui/components/home-kit/attic-openings'
 import { GableRoof } from '@/features/trade-scenes/ui/components/home-kit/gable-roof'
 import { LowSlopeRoof } from '@/features/trade-scenes/ui/components/home-kit/low-slope-roof'
+import { VentPipeStubs } from '@/features/trade-scenes/ui/components/home-kit/vent-pipe-stubs'
 import { SCENE_MOTION } from '@/shared/components/scene/constants/scene-motion'
 
 interface HouseRoofProps {
@@ -30,15 +34,19 @@ interface HouseRoofProps {
   paint: PaintLook
   atticFanRunning: boolean
   burst: SceneBurst
+  // Whether the home has ducts in the attic, and so register boots through its ceiling.
+  ducted: boolean
 }
 
 // The form and every part come from the resolved roof, never the profile: metal arrives here already drawn as its nearest covering.
-export function HouseRoof({ form, parts, tappable, onTap, attic, shingleColor, paint, atticFanRunning, burst }: HouseRoofProps) {
+export function HouseRoof({ form, parts, tappable, onTap, attic, shingleColor, paint, atticFanRunning, burst, ducted }: HouseRoofProps) {
   const lowSlope = form === 'low-slope'
   const covering = partState(parts, 'covering')
   const deck = partState(parts, 'deck')
   const gutter = partState(parts, 'gutter')
   const fanned = !lowSlope && partState(parts, 'attic-fan').material !== null
+  const insulation = partState(parts, 'attic-insulation')
+  const collars = foamCollarsShown(homeRoofForm(form), partState(parts, 'air-sealing').material, insulation.material)
 
   const handleClick = (event: ThreeEvent<MouseEvent>) => {
     if (!tappable || event.delta > SCENE_MOTION.tapSlopPx) {
@@ -51,7 +59,10 @@ export function HouseRoof({ form, parts, tappable, onTap, attic, shingleColor, p
   return (
     <group onClick={handleClick} userData={thermalTag('roof')}>
       <group ref={attic}>
-        <AtticFloor lowSlope={lowSlope} insulation={partState(parts, 'attic-insulation')} />
+        <AtticFloor lowSlope={lowSlope} insulation={insulation} />
+        <group userData={thermalTag('attic')}>
+          <AtticOpenings lowSlope={lowSlope} ducted={ducted} collars={collars} />
+        </group>
         {/* Its own tag: the roof's would paint it roof-hot. */}
         {fanned && (
           <group position={[...ATTIC_FAN_SPOT.position]} rotation={[0, ATTIC_FAN_SPOT.rotationY, 0]} userData={thermalTag('attic', 'attic-fan')}>
@@ -59,6 +70,7 @@ export function HouseRoof({ form, parts, tappable, onTap, attic, shingleColor, p
           </group>
         )}
       </group>
+      <VentPipeStubs lowSlope={lowSlope} covering={covering.material} />
       {lowSlope
         ? <LowSlopeRoof covering={covering} deck={deck} gutter={gutter} paint={paint} />
         : (

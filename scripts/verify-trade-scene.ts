@@ -22,9 +22,9 @@ import { ATTIC_FAN_LOOK } from '@/features/trade-scenes/constants/attic-fan-look
 import { INFER_EXISTING_CONDITIONS } from '@/features/trade-scenes/constants/existing-conditions'
 import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-look'
 import { HOME_ANCHORS, INSIDE_READING_IDS, READING_ANCHORS, READING_CALLOUTS, READING_IDS } from '@/features/trade-scenes/constants/home-anchors'
-import { FOUNDATION, FRONT_STEPS, GABLE_VENT, ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
+import { CEILING_OPENING_LOOK, FOUNDATION, FRONT_STEPS, GABLE_VENT, ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
 import { HOME_FADE_TAGS, HOME_FADES_SHOWN, HOME_GHOST_TAG } from '@/features/trade-scenes/constants/home-fades'
-import { ATTIC_FAN_SPOT, ATTIC_JOIST_XS, ATTIC_SPANS, BACK_INNER, COVERING_BASE, COVERING_EAVE_X, EAVE_RUN, EQUIPMENT, FASCIA_CENTRE, FLOOR_FRAMING, FRONT_CORNERS, FRONT_DOOR, FRONT_WALL, FRONT_WALL_PROUD, GUTTER_BACK, HOME_FLOOR_Y, HOME_FRAMINGS, HOME_GHOST_OPACITY, HOME_PAN, HOUSE, HOUSE_WALLS, INSULATION_DEPTH, JOIST_DECK_GAP, LOW_SLOPE_DECK_Y, PIERS, RAFTER_PROFILE, RIDGE_Y, ROOF_HALF_LENGTH, SIDE_SKIN_FROM, SLOPE_LENGTH, WALL_TOP_Y, WINDOW_FRAMES, YARD } from '@/features/trade-scenes/constants/home-geometry'
+import { ATTIC_FAN_SPOT, ATTIC_JOIST_XS, ATTIC_SPANS, BACK_INNER, CEILING_OPENINGS, COVERING_BASE, COVERING_EAVE_X, DEEPEST_INSULATION, EAVE_RUN, EQUIPMENT, FASCIA_CENTRE, FLOOR_FRAMING, FRONT_CORNERS, FRONT_DOOR, FRONT_WALL, FRONT_WALL_PROUD, GUTTER_BACK, HOME_FLOOR_Y, HOME_FRAMINGS, HOME_GHOST_OPACITY, HOME_PAN, HOUSE, HOUSE_WALLS, INSULATION_DEPTH, JOIST_DECK_GAP, LOW_SLOPE_DECK_Y, PIERS, RAFTER_PROFILE, RIDGE_Y, ROOF_HALF_LENGTH, SIDE_SKIN_FROM, SLOPE_LENGTH, WALL_TOP_Y, WINDOW_FRAMES, YARD } from '@/features/trade-scenes/constants/home-geometry'
 import { HEAT_ARROW_SCALE, HEAT_FLOW_STOPPED, METER_LEVEL, PART_HEAT_EFFECTS, STARTING_HOME_HEAT } from '@/features/trade-scenes/constants/home-heat-figures'
 import { HOME_COMPLETE_ROOF_HEAT_LANES, HOME_COMPLETE_WALL_HEAT_LANES, HOME_COMPLETE_WINDOW_HEAT_LANES, HOME_ROOF_HEAT_LANES, HOME_WALL_HEAT_LANES, HOME_WINDOW_HEAT_LANES, LANE_STANDOFF, OPEN_LANE_REACH } from '@/features/trade-scenes/constants/home-heat-lanes'
 import { LEAK } from '@/features/trade-scenes/constants/home-life'
@@ -40,16 +40,22 @@ import { KIT_PEEL } from '@/features/trade-scenes/constants/roof-attic-kit'
 import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-categories'
 import { HOME_VIEWS, SCENE_WEATHERS } from '@/features/trade-scenes/constants/scene-controls'
 import { SCOPE_VERBS } from '@/features/trade-scenes/constants/scope-verbs'
-import { WEAR_AMOUNT } from '@/features/trade-scenes/constants/wear-looks'
+import { WEAR_AMOUNT, WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
 import { arrowStations } from '@/features/trade-scenes/lib/arrow-stations'
 import { atticFanRuns } from '@/features/trade-scenes/lib/attic-fan-runs'
 import { atticInsulationBoxes, atticInsulationTop } from '@/features/trade-scenes/lib/attic-insulation-boxes'
 import { atticJoistBoxes } from '@/features/trade-scenes/lib/attic-joist-boxes'
 import { castResidents } from '@/features/trade-scenes/lib/cast-residents'
+import { ceilingOpenings } from '@/features/trade-scenes/lib/ceiling-openings'
 import { comfortFromReadings } from '@/features/trade-scenes/lib/comfort-from-readings'
+import { coveringBaseY } from '@/features/trade-scenes/lib/covering-base-y'
 import { currentYear } from '@/features/trade-scenes/lib/current-year'
 import { downspoutBoxes } from '@/features/trade-scenes/lib/downspout-boxes'
+import { ductRunPoints } from '@/features/trade-scenes/lib/duct-run-points'
+import { ductStrapBoxes } from '@/features/trade-scenes/lib/duct-strap-boxes'
+import { ductsHang } from '@/features/trade-scenes/lib/ducts-hang'
 import { efficiencyUpgradePatch } from '@/features/trade-scenes/lib/efficiency-upgrade-patch'
+import { foamCollarsShown } from '@/features/trade-scenes/lib/foam-collars-shown'
 import { framingTowardPart } from '@/features/trade-scenes/lib/framing-toward-part'
 import { gableVentBoxes, homeGableVent } from '@/features/trade-scenes/lib/gable-vent-boxes'
 import { bounceArrowLane, heatArrowLane } from '@/features/trade-scenes/lib/heat-arrow-lane'
@@ -1902,6 +1908,54 @@ assert.ok(HOME_PAN.frontReach > HOME_ANCHORS.pitched.yard.position[2], 'the box 
   assert.ok(back >= innerSlats - 1e-9, 'the fan\'s back stays clear of the vent\'s inner slats')
   const ventCentre = WALL_TOP_Y + GABLE_VENT.rise
   assert.ok(y + ATTIC_FAN_LOOK.radius <= ventCentre + GABLE_VENT.height / 2 && y - ATTIC_FAN_LOOK.radius >= ventCentre - GABLE_VENT.height / 2, 'the fan\'s top and bottom stay within the vent\'s height')
+}
+
+// The attic's openings and ducts: a boot only where the home has ducts, every opening between the joists and off the cut
+// line, old ducts on the joists and hung ones level on straps between the deepest insulation and the roof.
+for (const [hvacType, ducted] of [[null, true], ['central', true], ['package-unit', true], ['wall-mounted', false], ['portable', false]] as const) {
+  const scene = resolveScene(inputs({ property: { ...shingleR11, hvacType }, weather: 'summer' }), cuts)
+  assert.equal(scene.assemblies['hvac-attic'] !== undefined, ducted, `${hvacType}: ducts ${ducted}`)
+}
+assert.ok(!ceilingOpenings(false).some(opening => opening.kind === 'boot'), 'no boots without ducts')
+for (const opening of CEILING_OPENINGS) {
+  const reach = opening.radius + CEILING_OPENING_LOOK.collar.reach
+  for (const joist of ATTIC_JOIST_XS) {
+    assert.ok(Math.abs(opening.at[0] - joist) >= reach + HOUSE.joistWidth / 2, `${opening.kind} at ${opening.at}: clears the joist at ${joist}`)
+  }
+}
+assert.deepEqual(ceilingOpenings(true).filter(o => o.kind === 'boot').map(o => o.at), EQUIPMENT.ductRuns.map(run => [run.at(-1)![0], run.at(-1)![2]]), 'a boot at every run end')
+for (const opening of CEILING_OPENINGS.filter(o => o.kind !== 'boot')) {
+  assert.ok(opening.at[1] < ATTIC_SPANS.open.to - opening.radius, `${opening.kind} at ${opening.at}: off the cut line`)
+}
+for (const [material, lowSlope, hangs] of [['r6-silver-flex', false, true], ['r8-flex', false, true], ['original-flex', false, false], [null, false, false], ['r6-silver-flex', true, false]] as const) {
+  assert.equal(ductsHang(material, lowSlope), hangs, `${material} ${lowSlope}: hangs ${hangs}`)
+}
+const floorRuns = ductRunPoints('floor', EQUIPMENT.ductRadius, 0.05)
+near(Math.min(...floorRuns.flat().map(p => p[1])), WALL_TOP_Y + HOUSE.joistDepth + EQUIPMENT.ductRadius, 1e-9, 'old ducts rest on the joists')
+for (const radius of [EQUIPMENT.ductRadius, EQUIPMENT.ductRadius * WEAR_LOOKS.newDucts.r8Girth]) {
+  const hung = ductRunPoints('hung', radius, 0)
+  for (const run of hung) {
+    const level = run.slice(0, -1)
+    assert.ok(level.every(p => p[1] === level[0]![1]), 'a hung run is level')
+    assert.ok(level[0]![1] - radius >= WALL_TOP_Y + DEEPEST_INSULATION, 'R-8 hangs clear of the deepest insulation')
+    assert.ok(level.every(p => p[1] + radius < roofUndersideY(p[2], 'pitched')), 'and under the roof')
+  }
+  for (const strap of ductStrapBoxes(hung, radius)) {
+    near(strap.position[1] + strap.size[1] / 2, roofUndersideY(strap.position[2], 'pitched'), 1e-9, 'a strap hangs from the roof underside')
+  }
+}
+assert.equal(foamCollarsShown('pitched', 'sealed', null), true)
+for (const [form, sealing, insulation] of [['pitched', 'sealed', 'batts-r11'], ['pitched', null, null], ['low-slope', 'sealed', null]] as const) {
+  assert.equal(foamCollarsShown(form, sealing, insulation), false, `${form} ${sealing} ${insulation}: no collars`)
+}
+// The pipes' roof stubs and the roof lanes read the roof's surface from one rule, which puts the lanes where they were.
+for (const [form, z, y] of [['pitched', -0.8, 4.158830368802246], ['pitched', 0.8, 4.158830368802246], ['low-slope', -1.9, 3.3]] as const) {
+  near(coveringBaseY(z, form), y, 1e-12, `the ${form} covering's base at z ${z}`)
+}
+for (const form of ROOF_FORMS) {
+  for (const lane of [...HOME_ROOF_HEAT_LANES[form], ...HOME_COMPLETE_ROOF_HEAT_LANES[form]]) {
+    near(lane.covering[1], coveringBaseY(lane.covering[2], form), 1e-12, `a ${form} roof lane meets the covering's base`)
+  }
 }
 
 console.log('verify-trade-scene: ok')

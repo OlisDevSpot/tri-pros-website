@@ -36,9 +36,11 @@ interface HomeEquipmentProps {
   ductRuns: PartState
   packageUnit: PartState
   acScale: number
+  // Whether the home has ducts in the attic: a wall or window unit has none.
+  ducted: boolean
 }
 
-export function HomeEquipment({ hvacType, hvacComponents, lowSlope, weather, load, meterSpeed, setpoint, burst, ducts, ductRuns, packageUnit, acScale }: HomeEquipmentProps) {
+export function HomeEquipment({ hvacType, hvacComponents, lowSlope, weather, load, meterSpeed, setpoint, burst, ducts, ductRuns, packageUnit, acScale, ducted }: HomeEquipmentProps) {
   // Unknown draws as central, the common SoCal system.
   const type = hvacType ?? 'central'
   const side = indoorSide(weather, hvacType, hvacComponents)
@@ -50,7 +52,7 @@ export function HomeEquipment({ hvacType, hvacComponents, lowSlope, weather, loa
   return (
     <group userData={thermalTag(side ?? 'interior')}>
       {/* The ducts lie in the attic air until the system pushes warm or cold air through them. */}
-      {(type === 'central' || type === 'package-unit') && (
+      {ducted && (
         <group ref={ducts} userData={thermalTag(side ?? 'attic')}>
           <AtticDucts lowSlope={lowSlope} heatLoad={heatLoad} material={ductRuns.material} wear={ductRuns.wear} airHandler={type === 'central'} />
         </group>
