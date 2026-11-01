@@ -6,7 +6,9 @@ import { LOT_PALETTE } from '@/features/trade-scenes/constants/home-lot'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import { LOT_BOXES } from '@/features/trade-scenes/lib/lot-boxes'
 import { LotGround } from '@/features/trade-scenes/ui/components/home-kit/lot-ground'
+import { LotPlants } from '@/features/trade-scenes/ui/components/home-kit/lot-plants'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
+import { Neighbours } from '@/features/trade-scenes/ui/components/home-kit/neighbours'
 
 interface LotProps {
   ground: WeatherSky['ground']
@@ -26,6 +28,8 @@ export function Lot({ ground }: LotProps) {
       <MergedBoxes boxes={LOT_BOXES.wallCaps} color={LOT_PALETTE.wallCap} roughness={0.9} castShadow receiveShadow />
       <MergedBoxes boxes={LOT_BOXES.fenceBoards} color={LOT_PALETTE.fenceBoard} roughness={0.85} castShadow receiveShadow />
       <MergedBoxes boxes={LOT_BOXES.fenceRails} color={LOT_PALETTE.fenceRail} roughness={0.9} castShadow ignoreTaps />
+      <LotPlants />
+      <Neighbours />
     </group>
   )
 }

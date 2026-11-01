@@ -3,6 +3,7 @@ import type { HOME_FADES } from '@/features/trade-scenes/constants/home-fades'
 import type { HOME_SYSTEM_IDS } from '@/features/trade-scenes/constants/home-systems'
 import type { HomePaintKey } from '@/features/trade-scenes/constants/home-thermal-zones'
 import type { LookDevView, MaterialTreatment } from '@/features/trade-scenes/constants/look-dev-options'
+import type { PLANT_SPECIES } from '@/features/trade-scenes/constants/lot-plants'
 import type { BUILD_TABS, PANEL_TABS, SUB_TABS } from '@/features/trade-scenes/constants/panel-tabs'
 import type { HOME_VIEWS } from '@/features/trade-scenes/constants/scene-controls'
 import type { DOCK_FOLDS } from '@/features/trade-scenes/constants/scene-dock'
@@ -543,3 +544,16 @@ export interface SunShadowFrustum {
   near: number
   far: number
 }
+
+// A neighbour's home, every one single-story: its footprint's centre [x, z] and size [x, z], and which way along z its
+// front faces.
+export interface NeighbourHouse {
+  position: [number, number]
+  size: [number, number]
+  facing: 1 | -1
+  stucco: string
+  roof: string
+  chimney?: boolean
+}
+
+export type PlantSpecies = typeof PLANT_SPECIES[number]

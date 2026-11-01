@@ -1,4 +1,5 @@
-import type { BoxSpec, Vec3 } from '@/features/trade-scenes/types'
+import type { PlantPlacement } from '@/features/trade-scenes/constants/lot-plants'
+import type { BoxSpec, NeighbourHouse, Vec3 } from '@/features/trade-scenes/types'
 import type { CameraFraming } from '@/shared/components/scene/types'
 import type { Weather } from '@/shared/modules/construction/core/types'
 import assert from 'node:assert/strict'
@@ -7,10 +8,14 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { Box3, Euler, Matrix4, OrthographicCamera, Ray, Vector3 } from 'three'
+import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-look'
 import { HOME_ANCHOR_IDS, HOME_ANCHORS } from '@/features/trade-scenes/constants/home-anchors'
 import { FRONT_DOOR, HOME_CAMERA_FAR, HOME_FRAMINGS, HOME_ORBIT, HOUSE, RIDGE_Y } from '@/features/trade-scenes/constants/home-geometry'
+import { HOME_COMPLETE_WALL_HEAT_LANES, HOME_COMPLETE_WINDOW_HEAT_LANES, HOME_WALL_HEAT_LANES, HOME_WINDOW_HEAT_LANES } from '@/features/trade-scenes/constants/home-heat-lanes'
 import { HOME_RAIN } from '@/features/trade-scenes/constants/home-life'
 import { GARAGE, GRADE, GROUND_ROWS, LOT, LOT_SHADOW_BOX, STREET_Z, WALK } from '@/features/trade-scenes/constants/home-lot'
+import { FAR_PLANT_SPECIES, PLANT_PLACEMENTS, PLANT_SPECIES } from '@/features/trade-scenes/constants/lot-plants'
+import { NEIGHBOUR_HOUSES } from '@/features/trade-scenes/constants/neighbourhood'
 import { SKY_IMAGE, SKY_RIG, WEATHER_SKIES } from '@/features/trade-scenes/constants/weather-skies'
 import { facesSummerSun } from '@/features/trade-scenes/lib/faces-summer-sun'
 import { garageBoxes } from '@/features/trade-scenes/lib/garage-boxes'
@@ -22,6 +27,7 @@ import { sunDirection } from '@/features/trade-scenes/lib/sun-direction'
 import { sunPosition } from '@/features/trade-scenes/lib/sun-position'
 import { sunShadowFrustum } from '@/features/trade-scenes/lib/sun-shadow-frustum'
 import { weatherSunDirection } from '@/features/trade-scenes/lib/weather-sun-direction'
+import { plantGeometry, plantMatrix } from '@/features/trade-scenes/ui/lib/plant-geometry'
 
 function near(actual: number, expected: number, tolerance: number, label: string) {
   assert.ok(Math.abs(actual - expected) <= tolerance, `${label}: ${actual} is not within ${tolerance} of ${expected}`)
@@ -95,6 +101,12 @@ lot.mulch.forEach((bed, i) => {
 function segmentHitsBox(a: Vec3, b: Vec3, box: Box3): boolean {
   const start = new Vector3(...a)
   const end = new Vector3(...b)
+  // A zero-length segment has no direction, and the ray would miss everything.
+  assert.ok(start.distanceTo(end) > 0, `the segment ${a} → ${b} has a length`)
+  // From inside a box the ray reports only its exit, which can lie past the target.
+  if (box.containsPoint(start)) {
+    return true
+  }
   const hit = new Ray(start, end.clone().sub(start).normalize()).intersectBox(box, new Vector3())
   return hit !== null && hit.distanceTo(start) <= end.distanceTo(start)
 }
@@ -109,6 +121,8 @@ function boxSpecBounds({ size, position, rotation }: BoxSpec): Box3 {
 
 assert.ok(segmentHitsBox([0, 0, -5], [0, 0, 5], new Box3(new Vector3(-1, -1, -1), new Vector3(1, 1, 1))), 'a line through a box hits it')
 assert.ok(!segmentHitsBox([0, 0, -5], [0, 0, -2], new Box3(new Vector3(-1, -1, -1), new Vector3(1, 1, 1))), 'a line that stops short of a box misses it')
+assert.ok(segmentHitsBox([0, 0, -0.5], [0, 0, 0.5], new Box3(new Vector3(-1, -1, -1), new Vector3(1, 1, 1))), 'a line wholly inside a box hits it')
+assert.throws(() => segmentHitsBox([0, 0, 3], [0, 0, 3], new Box3(new Vector3(-1, -1, -1), new Vector3(1, 1, 1))), 'a zero-length line is refused')
 {
   const tilted = boxSpecBounds({ size: [1, 0.1, 4], position: [0, 0, 0], rotation: [Math.PI / 4, 0, 0] })
   assert.ok(tilted.max.y > 1.4, `a tilted run's bounds reach its raised end (${tilted.max.y})`)
@@ -139,6 +153,55 @@ const blockers = [
 viewLines.forEach(({ label, framing }) => {
   const blocked = blockers.filter(({ bounds }) => segmentHitsBox(framing.position, framing.target, bounds)).map(({ name }) => name)
   assert.deepEqual(blocked, [], `${label}: no wall or fence stands between the camera and what it looks at`)
+})
+
+assert.equal(NEIGHBOUR_HOUSES.length, 19, 'nineteen neighbours')
+const footprintOf = ({ position: [x, z], size: [w, d] }: NeighbourHouse) => ({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 })
+const overlaps = (a: ReturnType<typeof footprintOf>, b: ReturnType<typeof footprintOf>) => a.x0 < b.x1 && b.x0 < a.x1 && a.z0 < b.z1 && b.z0 < a.z1
+const LOT_FOOTPRINT = { x0: LOT.left - LOT.wall.thickness / 2, x1: LOT.right + LOT.wall.thickness / 2, z0: LOT.back - LOT.wall.thickness / 2, z1: LOT.front }
+NEIGHBOUR_HOUSES.forEach((house, i) => {
+  assert.ok(!overlaps(footprintOf(house), LOT_FOOTPRINT), `neighbour ${i} stands off the lot`)
+  NEIGHBOUR_HOUSES.slice(i + 1).forEach((other, j) => {
+    assert.ok(!overlaps(footprintOf(house), footprintOf(other)), `neighbours ${i} and ${i + 1 + j} do not overlap`)
+  })
+})
+
+const plantBounds = new Map(PLANT_SPECIES.map((species) => {
+  const geometry = plantGeometry(species)
+  assert.ok(geometry.getAttribute('color'), `the ${species} carries a tint per vertex`)
+  geometry.computeBoundingBox()
+  const bounds = geometry.boundingBox!.clone()
+  assert.ok(bounds.max.y - bounds.min.y > 0, `the ${species} has height`)
+  geometry.dispose()
+  return [species, bounds] as const
+}))
+const insideLot = ([x, z]: PlantPlacement) => x > LOT.left && x < LOT.right && z > LOT.back && z < LOT.front
+const lotPlants = PLANT_SPECIES.flatMap(species => PLANT_PLACEMENTS[species].filter(insideLot).map((placement, i) => ({
+  name: `${species} ${i} at [${placement[0]}, ${placement[1]}]`,
+  species,
+  bounds: plantBounds.get(species)!.clone().applyMatrix4(plantMatrix(placement, new Matrix4())),
+})))
+assert.ok(lotPlants.length > 0, 'the lot has plants in it')
+viewLines.forEach(({ label, framing }) => {
+  const blocked = lotPlants.filter(({ bounds }) => segmentHitsBox(framing.position, framing.target, bounds)).map(({ name }) => name)
+  assert.deepEqual(blocked, [], `${label}: no plant stands between the camera and what it looks at`)
+})
+// The lanes run above the beds, but seen from the yard an arrow over a plant reads as running through it: a plant may not
+// stand under a lane, nor within half an arrow of one.
+const laneLegs = [...HOME_WALL_HEAT_LANES, ...HOME_COMPLETE_WALL_HEAT_LANES, ...HOME_WINDOW_HEAT_LANES, ...HOME_COMPLETE_WINDOW_HEAT_LANES]
+const ARROW_HALF = HEAT_ARROW_LOOK.size.home / 2
+const underLanes = lotPlants.map(({ name, bounds }) => ({
+  name,
+  bounds: new Box3(new Vector3(bounds.min.x - ARROW_HALF, bounds.min.y, bounds.min.z - ARROW_HALF), new Vector3(bounds.max.x + ARROW_HALF, RIDGE_Y, bounds.max.z + ARROW_HALF)),
+}))
+laneLegs.forEach(({ outside, face }) => {
+  assert.ok(outside[1] < RIDGE_Y && face[1] < RIDGE_Y, `the heat lane ${outside} → ${face} runs under the ridge`)
+  const blocked = underLanes.filter(({ bounds }) => segmentHitsBox(outside, face, bounds)).map(({ name }) => name)
+  assert.deepEqual(blocked, [], `the heat lane ${outside} → ${face} stands clear of the beds`)
+})
+// The shadow camera is fitted to the shadow box, so a plant that casts above it would lose its top's shadow.
+lotPlants.filter(({ species }) => !FAR_PLANT_SPECIES.includes(species)).forEach(({ name, bounds }) => {
+  assert.ok(bounds.max.y < LOT_SHADOW_BOX.max[1], `${name} tops out under the shadow box (${bounds.max.y.toFixed(2)} m)`)
 })
 
 // The sky band starts over the ridge; every field below it reaches the ground.
