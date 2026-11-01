@@ -13,6 +13,7 @@ Every third-party file under `public/scenes/` comes from a CC0 (public domain) s
 | `home/kitchen-fridge.glb` | https://kenney.nl/assets/furniture-kit (`kitchenFridge`) | Kenney | CC0 1.0 |
 | `home/tv.glb` | https://kenney.nl/assets/furniture-kit (`televisionModern`) | Kenney | CC0 1.0 |
 | `home/ceiling-fan.glb` | https://kenney.nl/assets/furniture-kit (`ceilingFan`) | Kenney | CC0 1.0 |
+| `sky/citrus-orchard-road-puresky-512.hdr` | https://polyhaven.com/a/citrus_orchard_road_puresky (halved from the 1k file) | Dimitrios Savva (photography), Jarod Guest (processing) | CC0 1.0 |
 
 `stills/*.webp` are Tri Pros' own captures of this scene, shown when the device cannot draw 3D; they are not third-party assets.
 

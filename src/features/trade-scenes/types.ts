@@ -282,7 +282,8 @@ export interface WeatherSky {
   fill: { sky: string, ground: string, intensity: number }
   /** Light thrown back up off the yard, which keeps the undersides inside the attic from going black. */
   bounce: { color: string, intensity: number }
-  environment: { color: string, intensity: number }
+  /** A clear day lights reflections and fill from the sky image; a sunny photograph would light a night or an overcast wrongly. */
+  environment: { color: string, intensity: number, image: boolean }
   fog: { near: number, far: number }
   ground: { color: string, roughness: number }
   /** Emissive strength of the window glass; zero by day. */

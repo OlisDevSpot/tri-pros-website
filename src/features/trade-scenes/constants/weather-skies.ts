@@ -1,59 +1,61 @@
 import type { WeatherSky } from '@/features/trade-scenes/types'
 import type { Weather } from '@/shared/modules/construction/core/types'
 
-// Each weather is a time of day as much as a sky: normal is a soft clear afternoon, summer is the hard afternoon sun,
-// winter a cold blue evening with the rooms lit warm, rain a flat overcast that wets the yard.
+// Each weather is a time of day as much as a sky: normal is a low golden afternoon, summer the hard high afternoon sun,
+// winter a cold blue evening with the rooms lit warm, rain a flat overcast that wets the yard. Working numbers, tuned by
+// eye under AgX; the ground's colour is a light tint over the lawn, so white leaves the grass as it is.
 export const WEATHER_SKIES = {
-  // A clear, soft day, short of summer's peak glare: a cleaner blue sky and a cool horizon where summer's is a warm haze.
-  // Tuned by eye against summer's still.
   normal: {
-    sky: { top: '#84b9e4', horizon: '#dee6e2' },
-    sun: { day: 288, hour: 16.5, minElevation: 0, color: '#fff6e6', intensity: 1.8 },
-    fill: { sky: '#d6e6f2', ground: '#c8c0a6', intensity: 0.9 },
+    sky: { top: '#a9c1d3', horizon: '#ecd6bd' },
+    sun: { day: 288, hour: 16.5, minElevation: 0, color: '#ffc98a', intensity: 4.4 },
+    fill: { sky: '#bccfe0', ground: '#a08c68', intensity: 0.5 },
     bounce: { color: '#efe0c4', intensity: 0.55 },
-    environment: { color: '#f6f4ec', intensity: 0.45 },
-    fog: { near: 40, far: 95 },
-    ground: { color: '#8fa35c', roughness: 0.95 },
+    environment: { color: '#f6f4ec', intensity: 0.42, image: true },
+    fog: { near: 28, far: 125 },
+    ground: { color: '#ffffff', roughness: 0.95 },
     windowGlow: 0,
     roomLight: 0,
   },
   summer: {
-    sky: { top: '#7fb0dc', horizon: '#ecdcc0' },
-    sun: { day: 196, hour: 15, minElevation: 0, color: '#fff0d4', intensity: 2.5 },
-    fill: { sky: '#cfe2f1', ground: '#cdbd9f', intensity: 0.85 },
-    bounce: { color: '#f2d9b0', intensity: 0.7 },
-    environment: { color: '#fff4e2', intensity: 0.45 },
-    fog: { near: 40, far: 95 },
-    ground: { color: '#8a9c55', roughness: 0.95 },
+    sky: { top: '#86b2da', horizon: '#f1e4cc' },
+    sun: { day: 196, hour: 15, minElevation: 0, color: '#ffe8c4', intensity: 5.8 },
+    fill: { sky: '#cfe2f1', ground: '#e0c08f', intensity: 0.6 },
+    bounce: { color: '#ffd49a', intensity: 1.7 },
+    environment: { color: '#fff4e2', intensity: 0.45, image: true },
+    fog: { near: 30, far: 120 },
+    ground: { color: '#fbf2dc', roughness: 0.95 },
     windowGlow: 0,
     roomLight: 0,
   },
   winter: {
     sky: { top: '#16223f', horizon: '#56688f' },
-    sun: { day: 15, hour: 17, minElevation: 28, color: '#a9bce0', intensity: 0.75 },
-    fill: { sky: '#3d5379', ground: '#2a2d3a', intensity: 0.7 },
-    bounce: { color: '#8396bd', intensity: 0.2 },
-    environment: { color: '#6f86b3', intensity: 0.35 },
-    fog: { near: 34, far: 85 },
-    ground: { color: '#7a8a5c', roughness: 0.95 },
+    sun: { day: 15, hour: 17, minElevation: 28, color: '#a9bce0', intensity: 0.6 },
+    fill: { sky: '#3d5379', ground: '#2a2d3a', intensity: 0.45 },
+    bounce: { color: '#8396bd', intensity: 0.15 },
+    environment: { color: '#6f86b3', intensity: 0.25, image: false },
+    fog: { near: 30, far: 115 },
+    ground: { color: '#c9d0d6', roughness: 0.95 },
     windowGlow: 1.4,
     roomLight: 5,
   },
   rain: {
     sky: { top: '#7f8a93', horizon: '#b8bec2' },
-    sun: { day: 288, hour: 13, minElevation: 0, color: '#e3e7ea', intensity: 0.95 },
-    fill: { sky: '#c3cad0', ground: '#5d6358', intensity: 1.15 },
-    bounce: { color: '#c9cdc8', intensity: 0.45 },
-    environment: { color: '#d5dade', intensity: 0.45 },
-    fog: { near: 26, far: 70 },
-    ground: { color: '#62744f', roughness: 0.55 },
+    sun: { day: 288, hour: 13, minElevation: 0, color: '#e3e7ea', intensity: 1.1 },
+    fill: { sky: '#c3cad0', ground: '#5d6358', intensity: 1.1 },
+    bounce: { color: '#c9cdc8', intensity: 0.4 },
+    environment: { color: '#d5dade', intensity: 0.45, image: false },
+    fog: { near: 24, far: 100 },
+    ground: { color: '#8a9282', roughness: 0.55 },
     windowGlow: 0.25,
     roomLight: 1.5,
   },
 } as const satisfies Record<Weather, WeatherSky>
 
 // The sky dome around the lot, the sun light's distance from the lot's centre, and the shadow map's size (the shadow camera is fitted to the lot).
-export const SKY_RIG = { domeRadius: 95, shadowMapSize: 2048, sunDistance: 60 } as const
+export const SKY_RIG = { domeRadius: 118, shadowMapSize: 2048, sunDistance: 60 } as const
+
+// Served from this site: an in-home connection must never wait on, or fail at, another host.
+export const SKY_IMAGE = '/scenes/sky/citrus-orchard-road-puresky-512.hdr'
 
 // Below and in front of the house, aimed up at it: the yard's bounce, which lights the attic's undersides through the open slope.
 export const BOUNCE_POSITION = [-3, -6, 14] as const

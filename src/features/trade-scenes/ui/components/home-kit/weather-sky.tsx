@@ -3,18 +3,20 @@
 import type { DirectionalLight } from 'three'
 
 import type { Weather } from '@/shared/modules/construction/core/types'
-import { Environment, Lightformer } from '@react-three/drei'
+import { Environment } from '@react-three/drei'
 import { useThree } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { BackSide, Object3D } from 'three'
 
 import { LOT_SHADOW_BOX } from '@/features/trade-scenes/constants/home-lot'
-import { BOUNCE_POSITION, SKY_RIG, WEATHER_SKIES } from '@/features/trade-scenes/constants/weather-skies'
+import { BOUNCE_POSITION, SKY_IMAGE, SKY_RIG, WEATHER_SKIES } from '@/features/trade-scenes/constants/weather-skies'
 import { sunShadowFrustum } from '@/features/trade-scenes/lib/sun-shadow-frustum'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { weatherSunDirection } from '@/features/trade-scenes/lib/weather-sun-direction'
+import { LightformerEnvironment } from '@/features/trade-scenes/ui/components/home-kit/lightformer-environment'
 import { createSkyTexture } from '@/features/trade-scenes/ui/lib/create-sky-texture'
 import { ignoreRaycast } from '@/shared/components/scene/lib/ignore-raycast'
+import { AssetBoundary } from '@/shared/components/scene/ui/asset-boundary'
 
 interface WeatherSkyProps {
   weather: Weather
@@ -53,6 +55,8 @@ export function WeatherSky({ weather, thermal }: WeatherSkyProps) {
     invalidate()
   }, [frustum, shadowMap, thermal, invalidate])
 
+  const lightformers = <LightformerEnvironment color={sky.environment.color} intensity={sky.environment.intensity} horizon={sky.sky.horizon} weather={weather} />
+
   return (
     <>
       {/* A group of its own carries the tag: the fog beside it must attach to the scene, so nothing here wraps the whole sky. */}
@@ -84,11 +88,16 @@ export function WeatherSky({ weather, thermal }: WeatherSkyProps) {
         shadow-camera-near={frustum.near}
         shadow-camera-far={frustum.far}
       />
-      {/* Built from light panels in code, so the scene never downloads an HDR; keyed so each weather bakes its own. */}
-      <Environment key={weather} resolution={64} frames={1} environmentIntensity={sky.environment.intensity}>
-        <Lightformer form="rect" intensity={2} color={sky.environment.color} position={[0, 10, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[30, 30, 1]} />
-        <Lightformer form="rect" intensity={1} color={sky.sky.horizon} position={[0, 3, 14]} scale={[30, 6, 1]} />
-      </Environment>
+      {/* The clear days' sky image is served from this site, so the scene never downloads one from another host, and a slow or
+          dropped connection draws the Lightformer light instead of the stills. Never keyed by weather: drei disposes the image
+          on unmount, so a key would upload it and rebuild its lighting maps on every switch between the two clear days. */}
+      {sky.environment.image
+        ? (
+            <AssetBoundary fallback={lightformers}>
+              <Environment files={SKY_IMAGE} environmentIntensity={sky.environment.intensity} />
+            </AssetBoundary>
+          )
+        : lightformers}
     </>
   )
 }

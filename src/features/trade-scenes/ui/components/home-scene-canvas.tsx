@@ -4,6 +4,7 @@ import type { HomeAnchorId, ReadingId } from '@/features/trade-scenes/constants/
 import type { HomeKitInputs, TradeSceneInputs } from '@/features/trade-scenes/types'
 
 import { useState } from 'react'
+import { AgXToneMapping } from 'three'
 import { useShallow } from 'zustand/react/shallow'
 
 import { ASSEMBLY_KITS } from '@/features/trade-scenes/constants/assembly-kits'
@@ -36,6 +37,9 @@ import { ScenePins } from '@/shared/components/scene/ui/scene-pins'
 import { ScenePinsProjector } from '@/shared/components/scene/ui/scene-pins-projector'
 import { SceneShell } from '@/shared/components/scene/ui/scene-shell'
 import { TapRing } from '@/shared/components/scene/ui/tap-ring'
+
+// AgX rolls a bright sky and a hot afternoon off like film, where ACES pushes the highlights orange. A working number, by eye.
+const HOME_TONE_MAPPING = { mapping: AgXToneMapping, exposure: 1.05 }
 
 // Only what the house draws from; a peel drag must not redraw it. The thermal camera is its own one-off prop.
 function selectHomeKitInputs(state: TradeSceneInputs): HomeKitInputs {
@@ -105,6 +109,7 @@ export function HomeSceneCanvas() {
         camera={{ ...SCENE_DEFAULT_CAMERA, far: HOME_CAMERA_FAR }}
         lights={null}
         shadows
+        toneMapping={HOME_TONE_MAPPING}
         onPointerDown={wake}
         onWheelStream={wake}
         overlay={(

@@ -1,13 +1,13 @@
 import type { Weather } from '@/shared/modules/construction/core/types'
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 
 import { join } from 'node:path'
 
 import { OrthographicCamera, Vector3 } from 'three'
-import { FRONT_DOOR, HOUSE } from '@/features/trade-scenes/constants/home-geometry'
+import { FRONT_DOOR, HOME_CAMERA_FAR, HOME_ORBIT, HOUSE } from '@/features/trade-scenes/constants/home-geometry'
 import { GARAGE, GRADE, GROUND_ROWS, LOT, LOT_SHADOW_BOX, STREET_Z, WALK } from '@/features/trade-scenes/constants/home-lot'
-import { WEATHER_SKIES } from '@/features/trade-scenes/constants/weather-skies'
+import { SKY_IMAGE, SKY_RIG, WEATHER_SKIES } from '@/features/trade-scenes/constants/weather-skies'
 import { facesSummerSun } from '@/features/trade-scenes/lib/faces-summer-sun'
 import { garageBoxes } from '@/features/trade-scenes/lib/garage-boxes'
 import { lotBoxes } from '@/features/trade-scenes/lib/lot-boxes'
@@ -144,6 +144,26 @@ WEATHERS.forEach((weather) => {
       }
     }
   }
+})
+
+assert.equal(SKY_RIG.domeRadius, 118, 'the sky dome holds the lot and the neighbours')
+assert.equal(SKY_RIG.shadowMapSize, 2048, 'the shadow map stays 2048 for the iPad')
+assert.equal(HOME_CAMERA_FAR, 118 + HOME_ORBIT.maxDistance + 20, 'the camera sees the far side of the dome from the orbit\'s edge')
+assert.deepEqual(WEATHERS.filter(weather => WEATHER_SKIES[weather].environment.image), ['normal', 'summer'], 'only the clear days light from the sky image')
+const skyFile = `public${SKY_IMAGE}`
+assert.ok(existsSync(skyFile), `the sky image is self-hosted at ${skyFile}`)
+assert.ok(/\n-Y 256 \+X 512\n/.test(readFileSync(skyFile).subarray(0, 128).toString('latin1')), 'the sky image is the halved 512 x 256 file')
+assert.ok(statSync(skyFile).size < 700_000, `the sky image stays under 700 KB (${statSync(skyFile).size} bytes)`)
+function sourcesUnder(root: string) {
+  return readdirSync(root, { recursive: true, encoding: 'utf8' })
+    .filter(file => /\.tsx?$/.test(file))
+    .map(file => join(root, file))
+}
+sourcesUnder('src/features/trade-scenes/constants').forEach((file) => {
+  assert.ok(!/HOME_TONE_MAPPING/.test(read(file)), `${file}: the tone mapping is three.js, so it stays out of constants/`)
+})
+sourcesUnder('src/features/trade-scenes').filter(file => !file.includes('realism-spike')).forEach((file) => {
+  assert.ok(!/polyhaven\.org/.test(read(file)), `${file}: nothing downloads from another host at runtime`)
 })
 
 console.log('verify-trade-scene-lot: ok')

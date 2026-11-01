@@ -1,6 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
+import type { ToneMapping } from 'three'
 import type { SceneRenderer } from '@/shared/components/scene/types'
 
 import { Canvas } from '@react-three/fiber'
@@ -24,6 +25,8 @@ interface SceneShellProps {
   // A scene with its own sky lights itself (a winter evening cannot share the studio key light).
   lights?: ReactNode
   shadows?: boolean
+  // Set at creation, so no material compiles twice; R3F's own ACES default applies only when this is left out.
+  toneMapping?: { mapping: ToneMapping, exposure: number }
   onPointerDown?: () => void
   // Once per wheel stream, not per event: a trackpad sends dozens a second.
   onWheelStream?: () => void
@@ -32,7 +35,7 @@ interface SceneShellProps {
   children: ReactNode
 }
 
-export function SceneShell({ label, fallback, renderer = 'webgl', bloom = false, camera = SCENE_DEFAULT_CAMERA, lights = <SceneLights />, shadows = false, onPointerDown, onWheelStream, overlay, children }: SceneShellProps) {
+export function SceneShell({ label, fallback, renderer = 'webgl', bloom = false, camera = SCENE_DEFAULT_CAMERA, lights = <SceneLights />, shadows = false, toneMapping, onPointerDown, onWheelStream, overlay, children }: SceneShellProps) {
   const reducedMotion = useReducedMotion() ?? false
   const [lost, setLost] = useState(false)
   const [live, setLive] = useState(false)
@@ -51,7 +54,9 @@ export function SceneShell({ label, fallback, renderer = 'webgl', bloom = false,
         frameloop="demand"
         shadows={shadows}
         camera={{ fov: camera.fov, near: 0.1, far: camera.far ?? SCENE_DEFAULT_FAR, position: camera.position }}
-        gl={renderer === 'webgpu' ? (createWebGpuRenderer as unknown as NonNullable<Parameters<typeof Canvas>[0]['gl']>) : { antialias: true }}
+        gl={renderer === 'webgpu'
+          ? (createWebGpuRenderer as unknown as NonNullable<Parameters<typeof Canvas>[0]['gl']>)
+          : { antialias: true, ...(toneMapping && { toneMapping: toneMapping.mapping, toneMappingExposure: toneMapping.exposure }) }}
         fallback={fallback}
         aria-label={label}
         role="img"
