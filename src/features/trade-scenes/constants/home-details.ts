@@ -25,6 +25,10 @@ export const FOUNDATION = {
   pierWidth: 0.24,
 } as const
 
+// A louvred vent high in each gable, `rise` from the wall top to its centre, set as proud of the stucco as a crawl vent.
+// It sits above the band the gable cracks start in, so none runs under it. Working numbers, tuned by eye.
+export const GABLE_VENT = { width: 0.7, height: 0.45, rise: 0.85, frame: 0.05, slats: 5, slat: 0.035, proud: FOUNDATION.vent.proud } as const
+
 // Up to a raised floor's front door: as many risers as keep each under 7 3/4 in, and the stair's width across the walk.
 // Working numbers, tuned at the owner's review.
 export const FRONT_STEPS = { risers: 4, tread: 0.28, width: 1.3 } as const

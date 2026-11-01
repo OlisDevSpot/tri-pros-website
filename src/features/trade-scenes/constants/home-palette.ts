@@ -9,6 +9,8 @@ export const HOME_PALETTE = {
   crawlSkirt: '#cdb894',
   crawlGround: '#5b4b3c',
   vent: '#5a534c',
+  // The dark of the open air behind a vent's slats. A working colour, tuned by eye.
+  ventBacking: '#221e1b',
   ceiling: '#f4efe7',
   lumber: '#c9a273',
   plywood: '#d4b27f',

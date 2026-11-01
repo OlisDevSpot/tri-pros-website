@@ -21,7 +21,7 @@ import { ASSEMBLY_SCREENS } from '@/features/trade-scenes/constants/assembly-scr
 import { INFER_EXISTING_CONDITIONS } from '@/features/trade-scenes/constants/existing-conditions'
 import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-look'
 import { HOME_ANCHORS, INSIDE_READING_IDS, READING_ANCHORS, READING_CALLOUTS, READING_IDS } from '@/features/trade-scenes/constants/home-anchors'
-import { FOUNDATION, FRONT_STEPS, ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
+import { FOUNDATION, FRONT_STEPS, GABLE_VENT, ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
 import { HOME_FADE_TAGS, HOME_FADES_SHOWN, HOME_GHOST_TAG } from '@/features/trade-scenes/constants/home-fades'
 import { ATTIC_JOIST_XS, ATTIC_SPANS, BACK_INNER, COVERING_BASE, COVERING_EAVE_X, EAVE_RUN, EQUIPMENT, FASCIA_CENTRE, FLOOR_FRAMING, FRONT_CORNERS, FRONT_DOOR, FRONT_WALL, FRONT_WALL_PROUD, GUTTER_BACK, HOME_FLOOR_Y, HOME_FRAMINGS, HOME_GHOST_OPACITY, HOME_PAN, HOUSE, HOUSE_WALLS, INSULATION_DEPTH, JOIST_DECK_GAP, LOW_SLOPE_DECK_Y, PIERS, RAFTER_PROFILE, RIDGE_Y, ROOF_HALF_LENGTH, SIDE_SKIN_FROM, SLOPE_LENGTH, WALL_TOP_Y, WINDOW_FRAMES, YARD } from '@/features/trade-scenes/constants/home-geometry'
 import { HEAT_ARROW_SCALE, HEAT_FLOW_STOPPED, METER_LEVEL, PART_HEAT_EFFECTS, STARTING_HOME_HEAT } from '@/features/trade-scenes/constants/home-heat-figures'
@@ -50,6 +50,7 @@ import { currentYear } from '@/features/trade-scenes/lib/current-year'
 import { downspoutBoxes } from '@/features/trade-scenes/lib/downspout-boxes'
 import { efficiencyUpgradePatch } from '@/features/trade-scenes/lib/efficiency-upgrade-patch'
 import { framingTowardPart } from '@/features/trade-scenes/lib/framing-toward-part'
+import { gableVentBoxes, homeGableVent } from '@/features/trade-scenes/lib/gable-vent-boxes'
 import { bounceArrowLane, heatArrowLane } from '@/features/trade-scenes/lib/heat-arrow-lane'
 import { heatLaneFlows } from '@/features/trade-scenes/lib/heat-lane-flows'
 import { homeFadeNeeded } from '@/features/trade-scenes/lib/home-fade-needed'
@@ -1823,6 +1824,67 @@ assert.ok(HOME_PAN.frontReach > HOME_ANCHORS.pitched.yard.position[2], 'the box 
   }
   assert.ok(pitched.open.every(box => closeTo(span(box)[0], ATTIC_SPANS.open.from) && closeTo(span(box)[1], ATTIC_SPANS.open.to)), 'pitched open joists span the open attic')
   assert.ok(pitched.complete.every(box => closeTo(span(box)[0], ATTIC_SPANS.complete.from) && closeTo(span(box)[1], ATTIC_SPANS.complete.to)), 'pitched Complete joists span the front attic')
+}
+
+// Gable vents: a through-vent, the frame and its slats on the gable's outer face and mirrored on its inner face, each set
+// proud of its face and inside the vent's outline; a dark backing between them stands proud of both faces by less than the
+// slats. The vent clears the rake above it, and the gable cracks' band stays under it even at Failing.
+{
+  const near = (actual: number, expected: number) => Math.abs(actual - expected) < 1e-9
+  const perSet = 4 + GABLE_VENT.slats
+  const opening = { width: GABLE_VENT.width - GABLE_VENT.frame * 2, height: GABLE_VENT.height - GABLE_VENT.frame * 2 }
+  for (const sign of [-1, 1] as const) {
+    const centre = [sign * HOUSE.halfLength, WALL_TOP_Y + GABLE_VENT.rise, 0] as const
+    const innerFace = centre[0] - sign * HOUSE.wallThickness
+    const { louvres, backing } = gableVentBoxes(GABLE_VENT, centre, sign, HOUSE.wallThickness)
+    assert.deepEqual(homeGableVent(sign), { louvres, backing }, `the home's ${sign} vent is the one checked here`)
+    assert.equal(louvres.length, perSet * 2, `the ${sign} vent is a frame of four sides and its slats on each face`)
+    for (const box of louvres) {
+      assert.ok(Math.abs(box.position[2] - centre[2]) + box.size[2] / 2 <= GABLE_VENT.width / 2 + 1e-9, `a ${sign} vent box stays inside the vent's width`)
+      assert.ok(Math.abs(box.position[1] - centre[1]) + box.size[1] / 2 <= GABLE_VENT.height / 2 + 1e-9, `a ${sign} vent box stays inside the vent's height`)
+    }
+    const span = (box: BoxSpec) => [box.position[0] - box.size[0] / 2, box.position[0] + box.size[0] / 2] as const
+    const outerFrom = Math.min(centre[0], centre[0] + sign * GABLE_VENT.proud)
+    const innerFrom = Math.min(innerFace, innerFace - sign * GABLE_VENT.proud)
+    const outer = louvres.filter(box => near(span(box)[0], outerFrom) && near(span(box)[1], outerFrom + GABLE_VENT.proud))
+    const inner = louvres.filter(box => near(span(box)[0], innerFrom) && near(span(box)[1], innerFrom + GABLE_VENT.proud))
+    assert.equal(outer.length, perSet, `a full ${sign} set stands proud of the outer face, out of the house`)
+    assert.equal(inner.length, perSet, `a full ${sign} set stands proud of the inner face, into the attic`)
+    assert.deepEqual(inner.map(box => [box.size, box.position[1], box.position[2]]), outer.map(box => [box.size, box.position[1], box.position[2]]), `the ${sign} inner set mirrors the outer one`)
+    assert.ok(near(backing.size[1], opening.height) && near(backing.size[2], opening.width) && near(backing.position[1], centre[1]) && near(backing.position[2], centre[2]), `the ${sign} backing fills the vent's opening`)
+    const [from, to] = span(backing)
+    const wallFrom = Math.min(centre[0], innerFace)
+    const wallTo = Math.max(centre[0], innerFace)
+    for (const beyond of [wallFrom - from, to - wallTo]) {
+      assert.ok(beyond > 0 && beyond < GABLE_VENT.proud, `the ${sign} backing stands proud of each face, behind the slats`)
+    }
+  }
+  const ventTop = WALL_TOP_Y + GABLE_VENT.rise + GABLE_VENT.height / 2
+  for (const z of [-GABLE_VENT.width / 2, GABLE_VENT.width / 2]) {
+    assert.ok(ventTop < roofUndersideY(z, 'pitched'), `the vent's top corner at z ${z} stays under the rake`)
+  }
+  // A crack box tilts about x, so its reach in y and z is its turned size.
+  const reach = (box: BoxSpec) => {
+    const angle = box.rotation?.[0] ?? 0
+    const [, height, depth] = box.size
+    return {
+      y: (Math.abs(Math.cos(angle)) * height + Math.abs(Math.sin(angle)) * depth) / 2,
+      z: (Math.abs(Math.sin(angle)) * height + Math.abs(Math.cos(angle)) * depth) / 2,
+    }
+  }
+  const cracks = gableCracks(WEAR_AMOUNT.failing)
+  for (const [sign, list] of [[-1, cracks.left], [1, cracks.right]] as const) {
+    assert.ok(list.length > 0, `the ${sign} gable cracks at Failing`)
+    const { louvres, backing } = homeGableVent(sign)
+    for (const crack of list) {
+      const { y, z } = reach(crack)
+      for (const box of [...louvres, backing]) {
+        const overlaps = Math.abs(crack.position[1] - box.position[1]) < y + box.size[1] / 2
+          && Math.abs(crack.position[2] - box.position[2]) < z + box.size[2] / 2
+        assert.ok(!overlaps, `a ${sign} gable crack at y ${crack.position[1].toFixed(3)} z ${crack.position[2].toFixed(3)} runs under the vent`)
+      }
+    }
+  }
 }
 
 console.log('verify-trade-scene: ok')

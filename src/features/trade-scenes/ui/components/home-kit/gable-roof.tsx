@@ -15,6 +15,8 @@ import { downspoutBoxes } from '@/features/trade-scenes/lib/downspout-boxes'
 import { facesSummerSun } from '@/features/trade-scenes/lib/faces-summer-sun'
 import { gableCracks } from '@/features/trade-scenes/lib/roof-cracks'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
+import { GableVent } from '@/features/trade-scenes/ui/components/home-kit/gable-vent'
+import { GableVentBackings } from '@/features/trade-scenes/ui/components/home-kit/gable-vent-backings'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
 import { RoofSlope } from '@/features/trade-scenes/ui/components/home-kit/roof-slope'
 import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
@@ -86,13 +88,16 @@ export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeV
           <meshStandardMaterial color={paint.color} roughness={0.9} />
         </mesh>
         {cracks.left.length > 0 && <MergedBoxes boxes={cracks.left} color={WEAR_LOOKS.paint.crackColor} roughness={1} />}
+        <GableVent side={-1} />
       </group>
       <group userData={thermalTag(RIGHT_GABLE_ZONE)}>
         <mesh geometry={gable} position={[L - T, 0, 0]} castShadow receiveShadow>
           <meshStandardMaterial color={paint.color} roughness={0.9} />
         </mesh>
         {cracks.right.length > 0 && <MergedBoxes boxes={cracks.right} color={WEAR_LOOKS.paint.crackColor} roughness={1} />}
+        <GableVent side={1} />
       </group>
+      <GableVentBackings />
 
       <RoofSlope face="back" zFrom={-ROOF_HALF_LENGTH} zTo={ROOF_HALF_LENGTH} trimmedEnds={['from', 'to']} covering={covering} deck={deck} underlayment={underlayment} radiantBarrier={radiantBarrier} shingleTone={shingleTone} />
       <RoofSlope face="front" zFrom={HOUSE.cutX} zTo={ROOF_HALF_LENGTH} layout={NEAR_SLOPE_LAYOUT} trimmedEnds={['to']} covering={covering} deck={deck} underlayment={underlayment} radiantBarrier={radiantBarrier} shingleTone={shingleTone} />
