@@ -1,14 +1,18 @@
 'use client'
 
-import type { Weather } from '@/shared/modules/construction/core/types'
+import type { DirectionalLight } from 'three'
 
+import type { Weather } from '@/shared/modules/construction/core/types'
 import { Environment, Lightformer } from '@react-three/drei'
 import { useThree } from '@react-three/fiber'
-import { useEffect, useMemo } from 'react'
-import { BackSide } from 'three'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { BackSide, Object3D } from 'three'
 
+import { LOT_SHADOW_BOX } from '@/features/trade-scenes/constants/home-lot'
 import { BOUNCE_POSITION, SKY_RIG, WEATHER_SKIES } from '@/features/trade-scenes/constants/weather-skies'
+import { sunShadowFrustum } from '@/features/trade-scenes/lib/sun-shadow-frustum'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
+import { weatherSunDirection } from '@/features/trade-scenes/lib/weather-sun-direction'
 import { createSkyTexture } from '@/features/trade-scenes/ui/lib/create-sky-texture'
 import { ignoreRaycast } from '@/shared/components/scene/lib/ignore-raycast'
 
@@ -17,7 +21,7 @@ interface WeatherSkyProps {
   thermal: boolean
 }
 
-const { domeRadius: DOME_RADIUS, shadowReach: SHADOW_REACH, shadowMapSize: SHADOW_MAP } = SKY_RIG
+const { domeRadius: DOME_RADIUS, shadowMapSize: SHADOW_MAP, sunDistance: SUN_DISTANCE } = SKY_RIG
 
 export function WeatherSky({ weather, thermal }: WeatherSkyProps) {
   const sky = WEATHER_SKIES[weather]
@@ -38,6 +42,17 @@ export function WeatherSky({ weather, thermal }: WeatherSkyProps) {
     }
   }, [shadowMap, thermal, invalidate])
 
+  // three builds a shadow camera's projection once, when the shadow map is first made, and R3F's prop writes never rebuild
+  // it, so each weather's frustum is applied by hand.
+  const frustum = useMemo(() => sunShadowFrustum(weatherSunDirection(weather), LOT_SHADOW_BOX, SUN_DISTANCE), [weather])
+  const sunTarget = useMemo(() => new Object3D(), [])
+  const sunRef = useRef<DirectionalLight>(null)
+  useLayoutEffect(() => {
+    sunRef.current?.shadow.camera.updateProjectionMatrix()
+    shadowMap.needsUpdate = !thermal
+    invalidate()
+  }, [frustum, shadowMap, thermal, invalidate])
+
   return (
     <>
       {/* A group of its own carries the tag: the fog beside it must attach to the scene, so nothing here wraps the whole sky. */}
@@ -51,20 +66,23 @@ export function WeatherSky({ weather, thermal }: WeatherSkyProps) {
 
       <hemisphereLight color={sky.fill.sky} groundColor={sky.fill.ground} intensity={sky.fill.intensity} />
       <directionalLight position={[...BOUNCE_POSITION]} color={sky.bounce.color} intensity={sky.bounce.intensity} />
+      <primitive object={sunTarget} position={[...frustum.target]} />
       <directionalLight
-        position={[...sky.sun.position]}
+        ref={sunRef}
+        position={[...frustum.position]}
+        target={sunTarget}
         color={sky.sun.color}
         intensity={sky.sun.intensity}
         castShadow
         shadow-mapSize={[SHADOW_MAP, SHADOW_MAP]}
         shadow-bias={-0.0004}
         shadow-normalBias={0.03}
-        shadow-camera-left={-SHADOW_REACH}
-        shadow-camera-right={SHADOW_REACH}
-        shadow-camera-top={SHADOW_REACH}
-        shadow-camera-bottom={-SHADOW_REACH}
-        shadow-camera-near={1}
-        shadow-camera-far={60}
+        shadow-camera-left={frustum.left}
+        shadow-camera-right={frustum.right}
+        shadow-camera-top={frustum.top}
+        shadow-camera-bottom={frustum.bottom}
+        shadow-camera-near={frustum.near}
+        shadow-camera-far={frustum.far}
       />
       {/* Built from light panels in code, so the scene never downloads an HDR; keyed so each weather bakes its own. */}
       <Environment key={weather} resolution={64} frames={1} environmentIntensity={sky.environment.intensity}>

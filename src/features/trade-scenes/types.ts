@@ -277,7 +277,8 @@ export interface FurniturePlacement {
 
 export interface WeatherSky {
   sky: { top: string, horizon: string }
-  sun: { position: readonly [number, number, number], color: string, intensity: number }
+  /** The sun follows a day of the year and a clock hour; the floor keeps a low sun from laying the light flat. */
+  sun: { day: number, hour: number, minElevation: number, color: string, intensity: number }
   fill: { sky: string, ground: string, intensity: number }
   /** Light thrown back up off the yard, which keeps the undersides inside the attic from going black. */
   bounce: { color: string, intensity: number }
@@ -529,4 +530,15 @@ export interface GarageBoxes {
   membrane: readonly BoxSpec[]
   slopes: readonly BoxSpec[]
   fascia: readonly BoxSpec[]
+}
+
+export interface SunShadowFrustum {
+  position: Vec3
+  target: Vec3
+  left: number
+  right: number
+  top: number
+  bottom: number
+  near: number
+  far: number
 }

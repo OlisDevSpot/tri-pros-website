@@ -1,12 +1,21 @@
+import type { Weather } from '@/shared/modules/construction/core/types'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
+
 import { join } from 'node:path'
 
+import { OrthographicCamera, Vector3 } from 'three'
 import { FRONT_DOOR, HOUSE } from '@/features/trade-scenes/constants/home-geometry'
-import { GARAGE, GRADE, GROUND_ROWS, LOT, STREET_Z, WALK } from '@/features/trade-scenes/constants/home-lot'
+import { GARAGE, GRADE, GROUND_ROWS, LOT, LOT_SHADOW_BOX, STREET_Z, WALK } from '@/features/trade-scenes/constants/home-lot'
+import { WEATHER_SKIES } from '@/features/trade-scenes/constants/weather-skies'
+import { facesSummerSun } from '@/features/trade-scenes/lib/faces-summer-sun'
 import { garageBoxes } from '@/features/trade-scenes/lib/garage-boxes'
 import { lotBoxes } from '@/features/trade-scenes/lib/lot-boxes'
 import { lotHeightAt } from '@/features/trade-scenes/lib/lot-height-at'
+import { sunDirection } from '@/features/trade-scenes/lib/sun-direction'
+import { sunPosition } from '@/features/trade-scenes/lib/sun-position'
+import { sunShadowFrustum } from '@/features/trade-scenes/lib/sun-shadow-frustum'
+import { weatherSunDirection } from '@/features/trade-scenes/lib/weather-sun-direction'
 
 function near(actual: number, expected: number, tolerance: number, label: string) {
   assert.ok(Math.abs(actual - expected) <= tolerance, `${label}: ${actual} is not within ${tolerance} of ${expected}`)
@@ -81,6 +90,60 @@ assert.ok(!/home-lot/.test(read('src/features/trade-scenes/constants/home-geomet
 const uiSources = readdirSync('src/features/trade-scenes/ui', { recursive: true, encoding: 'utf8' }).filter(file => file.endsWith('.tsx'))
 uiSources.forEach((file) => {
   assert.ok(!/\b(?:garageBoxes|lotBoxes)\(/.test(read(join('src/features/trade-scenes/ui', file))), `${file} reads the module-level box lists`)
+})
+
+const equinox = sunPosition(80, 13)
+near(equinox.elevation, 56, 1.5, 'equinox noon elevation')
+near(equinox.azimuth, 180, 3, 'equinox noon azimuth')
+const normalSun = sunPosition(288, 16.5)
+near(normalSun.azimuth, 244, 3, 'normal azimuth')
+near(normalSun.elevation, 20.6, 2, 'normal elevation')
+const summerSun = sunPosition(196, 15)
+near(summerSun.azimuth, 253, 3, 'summer azimuth')
+near(summerSun.elevation, 60.4, 2, 'summer elevation')
+assert.ok(sunPosition(15, 17).elevation < 2, 'winter 5 pm sun is on the horizon')
+
+const lengthOf = (v: readonly number[]) => Math.hypot(v[0], v[1], v[2])
+const west = sunDirection({ azimuth: 270, elevation: 0 }, 180, 0)
+;[-1, 0, 0].forEach((expected, i) => near(west[i], expected, 1e-9, `west is on the left (axis ${i})`))
+const south = sunDirection({ azimuth: 180, elevation: 0 }, 180, 0)
+;[0, 0, 1].forEach((expected, i) => near(south[i], expected, 1e-9, `the front-facing sun (axis ${i})`))
+const turned = sunDirection({ azimuth: 270, elevation: 0 }, 0, 0)
+;[1, 0, 0].forEach((expected, i) => near(turned[i], expected, 1e-9, `a north-facing front puts west on the right (axis ${i})`))
+near(sunDirection({ azimuth: 244, elevation: 0 }, 180, 28)[1], Math.sin(28 * Math.PI / 180), 1e-9, 'the elevation floor lifts the light')
+;[west, south, turned, sunDirection({ azimuth: 244, elevation: 0 }, 180, 28)].forEach((v, i) => near(lengthOf(v), 1, 1e-9, `sun direction ${i} is a unit vector`))
+
+const WEATHERS: readonly Weather[] = ['normal', 'summer', 'winter', 'rain']
+WEATHERS.forEach((weather) => {
+  const direction = weatherSunDirection(weather)
+  near(lengthOf(direction), 1, 1e-9, `${weather} sun direction is a unit vector`)
+  assert.ok(direction[0] < 0, `${weather} light comes from the left`)
+  if (weather !== 'winter') {
+    assert.ok(direction[2] > 0, `${weather} light comes from the front`)
+  }
+})
+assert.ok(WEATHER_SKIES.rain.sun.hour === 13, 'rain keeps the front-left light at 1 pm')
+
+assert.ok(facesSummerSun(-1, 0) && facesSummerSun(0, 1), 'the left and front walls take the summer sun')
+assert.ok(!facesSummerSun(1, 0) && !facesSummerSun(0, -1), 'the right and back walls do not')
+
+WEATHERS.forEach((weather) => {
+  const frustum = sunShadowFrustum(weatherSunDirection(weather), LOT_SHADOW_BOX, 60)
+  assert.ok(frustum.near > 0, `${weather} shadow camera near is positive`)
+  const camera = new OrthographicCamera(frustum.left, frustum.right, frustum.top, frustum.bottom, frustum.near, frustum.far)
+  camera.position.set(...frustum.position)
+  camera.lookAt(...frustum.target)
+  camera.updateMatrixWorld()
+  camera.updateProjectionMatrix()
+  const { min, max } = LOT_SHADOW_BOX
+  for (const x of [min[0], max[0]]) {
+    for (const y of [min[1], max[1]]) {
+      for (const z of [min[2], max[2]]) {
+        const p = new Vector3(x, y, z).project(camera)
+        ;[p.x, p.y, p.z].forEach((c, i) => assert.ok(Math.abs(c) <= 1 + 1e-6, `${weather}: lot corner ${x},${y},${z} is inside the shadow camera (axis ${i}: ${c})`))
+      }
+    }
+  }
 })
 
 console.log('verify-trade-scene-lot: ok')

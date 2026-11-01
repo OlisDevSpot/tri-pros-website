@@ -8,7 +8,7 @@ export const WEATHER_SKIES = {
   // Tuned by eye against summer's still.
   normal: {
     sky: { top: '#84b9e4', horizon: '#dee6e2' },
-    sun: { position: [-8, 15, 10], color: '#fff6e6', intensity: 1.8 },
+    sun: { day: 288, hour: 16.5, minElevation: 0, color: '#fff6e6', intensity: 1.8 },
     fill: { sky: '#d6e6f2', ground: '#c8c0a6', intensity: 0.9 },
     bounce: { color: '#efe0c4', intensity: 0.55 },
     environment: { color: '#f6f4ec', intensity: 0.45 },
@@ -19,7 +19,7 @@ export const WEATHER_SKIES = {
   },
   summer: {
     sky: { top: '#7fb0dc', horizon: '#ecdcc0' },
-    sun: { position: [-9, 16, 11], color: '#fff0d4', intensity: 2.5 },
+    sun: { day: 196, hour: 15, minElevation: 0, color: '#fff0d4', intensity: 2.5 },
     fill: { sky: '#cfe2f1', ground: '#cdbd9f', intensity: 0.85 },
     bounce: { color: '#f2d9b0', intensity: 0.7 },
     environment: { color: '#fff4e2', intensity: 0.45 },
@@ -30,7 +30,7 @@ export const WEATHER_SKIES = {
   },
   winter: {
     sky: { top: '#16223f', horizon: '#56688f' },
-    sun: { position: [-12, 7, 6], color: '#a9bce0', intensity: 0.75 },
+    sun: { day: 15, hour: 17, minElevation: 28, color: '#a9bce0', intensity: 0.75 },
     fill: { sky: '#3d5379', ground: '#2a2d3a', intensity: 0.7 },
     bounce: { color: '#8396bd', intensity: 0.2 },
     environment: { color: '#6f86b3', intensity: 0.35 },
@@ -41,7 +41,7 @@ export const WEATHER_SKIES = {
   },
   rain: {
     sky: { top: '#7f8a93', horizon: '#b8bec2' },
-    sun: { position: [-5, 14, 7], color: '#e3e7ea', intensity: 0.95 },
+    sun: { day: 288, hour: 13, minElevation: 0, color: '#e3e7ea', intensity: 0.95 },
     fill: { sky: '#c3cad0', ground: '#5d6358', intensity: 1.15 },
     bounce: { color: '#c9cdc8', intensity: 0.45 },
     environment: { color: '#d5dade', intensity: 0.45 },
@@ -52,8 +52,8 @@ export const WEATHER_SKIES = {
   },
 } as const satisfies Record<Weather, WeatherSky>
 
-// The sky dome around the lot, and the sun's shadow camera: wide enough to cover the house and yard, sharp enough at this map size.
-export const SKY_RIG = { domeRadius: 95, shadowReach: 15, shadowMapSize: 2048 } as const
+// The sky dome around the lot, the sun light's distance from the lot's centre, and the shadow map's size (the shadow camera is fitted to the lot).
+export const SKY_RIG = { domeRadius: 95, shadowMapSize: 2048, sunDistance: 60 } as const
 
 // Below and in front of the house, aimed up at it: the yard's bounce, which lights the attic's undersides through the open slope.
 export const BOUNCE_POSITION = [-3, -6, 14] as const

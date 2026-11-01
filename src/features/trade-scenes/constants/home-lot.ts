@@ -1,4 +1,5 @@
-import { HOME_FLOOR_Y, HOUSE } from '@/features/trade-scenes/constants/home-geometry'
+import { HOME_FLOOR_Y, HOUSE, RIDGE_Y } from '@/features/trade-scenes/constants/home-geometry'
+import { homeLift } from '@/features/trade-scenes/lib/home-lift'
 
 // Metres. Every figure here is a hand-tuned working number for a typical SoCal tract lot.
 const SETBACK_FRONT = 6.1
@@ -64,3 +65,9 @@ export const GROUND_ROWS: readonly (readonly [z: number, y: number])[] = [
   [STREET_Z.farSidewalk[1] + FAR_RISE, 0],
   [140, 0],
 ]
+
+// The box the sun's shadow camera must cover: the whole lot, up to the raised house's ridge.
+export const LOT_SHADOW_BOX = {
+  min: [LOT.left, GRADE.walk, LOT.back],
+  max: [LOT.right, RIDGE_Y + homeLift('raised') + 1, LOT.front],
+} as const

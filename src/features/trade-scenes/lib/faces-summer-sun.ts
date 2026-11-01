@@ -1,6 +1,6 @@
-import { WEATHER_SKIES } from '@/features/trade-scenes/constants/weather-skies'
+import { weatherSunDirection } from '@/features/trade-scenes/lib/weather-sun-direction'
 
-const [SUN_X, , SUN_Z] = WEATHER_SKIES.summer.sun.position
+const [SUN_X, , SUN_Z] = weatherSunDirection('summer')
 
 // Whether a face looking out along this horizontal direction takes the summer afternoon sun the sky draws, so the thermal
 // camera warms the same walls the light does.
