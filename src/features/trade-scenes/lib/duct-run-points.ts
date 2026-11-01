@@ -27,7 +27,7 @@ function taut(run: readonly Vec3[], y: number): Vec3[] {
 // Each run's points from the plenum to its boot. A run in a flat roof's joist space sags between its ends by `sag`,
 // deepest midway. One lying on the joists rests there from its middle on into its boot, whose top it reaches, and rises by
 // `sag` to the plenum: raised at the boot end too, its open end would stand out over the boot. A hung run is held level on
-// its straps and drops straight into its boot.
+// its straps and sweeps down into its boot, since a straight drop folds the tube.
 export function ductRunPoints(layout: DuctLayout, radius: number, sag: number): Vec3[][] {
   return EQUIPMENT.ductRuns.map((run) => {
     const dip = (index: number) => sag * Math.sin(Math.PI * index / (run.length - 1))

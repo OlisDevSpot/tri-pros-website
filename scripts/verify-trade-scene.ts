@@ -1951,9 +1951,9 @@ assert.ok(HOME_PAN.frontReach > HOME_ANCHORS.pitched.yard.position[2], 'the box 
   assert.ok(ATTIC_FAN_LOOK.radius <= GABLE_VENT.height / 2, 'the fan is no taller than the vent it blows through')
   assert.ok(x < HOUSE.cutX, 'the fan sits where Partly open opens the attic')
   assert.ok(Math.abs(Math.sin(ATTIC_FAN_SPOT.rotationY) + 1) < 1e-9, 'the fan\'s own +z turns to the world\'s -x, out through the left gable')
-  const back = x - ATTIC_FAN_LOOK.depth / 2
-  assert.ok(back > innerFace, 'the fan\'s back sits inside the gable\'s inner face')
-  assert.ok(back >= innerSlats - 1e-9, 'the fan\'s back stays clear of the vent\'s inner slats')
+  const face = x - ATTIC_FAN_LOOK.depth / 2
+  assert.ok(face > innerFace, 'the fan\'s blowing face sits inside the gable\'s inner face')
+  assert.ok(face >= innerSlats - 1e-9, 'the fan\'s blowing face stays clear of the vent\'s inner slats')
   const ventCentre = WALL_TOP_Y + GABLE_VENT.rise
   assert.ok(y + ATTIC_FAN_LOOK.radius <= ventCentre + GABLE_VENT.height / 2 && y - ATTIC_FAN_LOOK.radius >= ventCentre - GABLE_VENT.height / 2, 'the fan\'s top and bottom stay within the vent\'s height')
 }

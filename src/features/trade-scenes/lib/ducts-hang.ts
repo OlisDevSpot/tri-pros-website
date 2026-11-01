@@ -2,7 +2,7 @@ import { HUNG_DUCT_MATERIALS } from '@/features/trade-scenes/constants/home-deta
 
 const HUNG: readonly (string | null)[] = HUNG_DUCT_MATERIALS
 
-// Whether the ducts are ones put in to existing code.
+// Whether the ducts are ones put in to current code.
 export function hungDuctMaterial(material: string | null): boolean {
   return HUNG.includes(material)
 }

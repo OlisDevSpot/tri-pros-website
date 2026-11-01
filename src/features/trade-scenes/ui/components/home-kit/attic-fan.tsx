@@ -17,7 +17,6 @@ import { useOwnedGeometry } from '@/shared/components/scene/hooks/use-owned-geom
 interface AtticFanProps {
   running: boolean
   burst: SceneBurst
-  scale?: number
 }
 
 const { radius, depth, blades: bladeCount, box, boxAt, light, turnsPerSecond } = ATTIC_FAN_LOOK
@@ -25,7 +24,7 @@ const BLADE_ANGLES = Array.from({ length: bladeCount }, (_, index) => (index / b
 const BLADE_LENGTH = radius * 0.9
 // Each blade is pitched about its own length, so the order turns it about the hub last.
 const BLADE_PITCH = 0.35
-// The thermostat's box stands on the same mount as the shroud's back rim, its light on the face toward the attic.
+// The thermostat's box stands on the same mount as the shroud's front rim, its light on the face toward the attic.
 const BOX_Z = depth / 2 - box[2] / 2
 const LIGHT_AT = [boxAt[0], boxAt[1] + box[1] * 0.3, depth / 2 - box[2] - light * 0.4] as const
 
@@ -44,7 +43,7 @@ function rotorGeometry() {
 }
 
 // Drawn facing +z, the way it blows. Its blades turn only while the fan thermostat runs it, and its light shows which.
-export function AtticFan({ running, burst, scale = 1 }: AtticFanProps) {
+export function AtticFan({ running, burst }: AtticFanProps) {
   const rotor = useRef<Group>(null)
   const blades = useOwnedGeometry(rotorGeometry, [])
   useBurstMotion(burst, (life, seconds) => {
@@ -54,7 +53,7 @@ export function AtticFan({ running, burst, scale = 1 }: AtticFanProps) {
   })
 
   return (
-    <group scale={scale}>
+    <group>
       {/* Open both ends, so it is seen from either side as a drum. */}
       <mesh rotation={[Math.PI / 2, 0, 0]}>
         <cylinderGeometry args={[radius, radius, depth, 28, 1, true]} />

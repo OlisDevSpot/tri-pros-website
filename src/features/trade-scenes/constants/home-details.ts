@@ -69,7 +69,7 @@ export const CONDENSER_LINE_SET = { y: 0.42, inset: 0.15, size: 0.05, z: 0.32 } 
 // Under a flat roof the runs squeeze into the joist space, this far lower and this share of its depth across.
 export const LOW_SLOPE_DUCTS = { drop: 0.24, radiusShare: 0.25 } as const
 
-// Ducts put in to existing code hang from the rafters on straps, clear of the insulation; older ones lie on the joists.
+// Ducts put in to current code hang from the rafters on straps, clear of the insulation; older ones lie on the joists.
 export const HUNG_DUCT_MATERIALS = ['r6-silver-flex', 'r8-flex'] as const satisfies readonly DuctMaterial[]
 
 // Working numbers, tuned by eye. A pitched roof's boot stands on the ceiling to `clear` over the deepest insulation, so the
