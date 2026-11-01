@@ -16,7 +16,7 @@ import { HOME_RAIN } from '@/features/trade-scenes/constants/home-life'
 import { GARAGE, GRADE, GROUND_ROWS, LOT, LOT_SHADOW_BOX, STREET_Z, WALK } from '@/features/trade-scenes/constants/home-lot'
 import { COVERING_COLORS } from '@/features/trade-scenes/constants/home-palette'
 import { FAR_PLANT_SPECIES, PLANT_PLACEMENTS, PLANT_SPECIES } from '@/features/trade-scenes/constants/lot-plants'
-import { NEIGHBOUR_HOUSES } from '@/features/trade-scenes/constants/neighbourhood'
+import { NEIGHBOUR_HOUSES, NEIGHBOUR_LOOK } from '@/features/trade-scenes/constants/neighbourhood'
 import { WEAR_AMOUNT } from '@/features/trade-scenes/constants/wear-looks'
 import { SKY_IMAGE, SKY_RIG, WEATHER_SKIES } from '@/features/trade-scenes/constants/weather-skies'
 import { facesSummerSun } from '@/features/trade-scenes/lib/faces-summer-sun'
@@ -221,6 +221,23 @@ const lotPlants = PLANT_SPECIES.flatMap(species => PLANT_PLACEMENTS[species].fil
   bounds: plantBounds.get(species)!.clone().applyMatrix4(plantMatrix(placement, new Matrix4())),
 })))
 assert.ok(lotPlants.length > 0, 'the lot has plants in it')
+// A trunk standing in a neighbour's footprint, its eave included, grows out of a clay roof from an orbit.
+const PLANT_MARGIN = 1
+PLANT_SPECIES.forEach((species) => {
+  PLANT_PLACEMENTS[species].forEach(([x, z], i) => {
+    const inside = NEIGHBOUR_HOUSES.findIndex((house) => {
+      const { x0, x1, z0, z1 } = footprintOf(house)
+      const reach = NEIGHBOUR_LOOK.eave + PLANT_MARGIN
+      return x > x0 - reach && x < x1 + reach && z > z0 - reach && z < z1 + reach
+    })
+    assert.equal(inside, -1, `${species} ${i} at [${x}, ${z}] stands clear of the neighbours' roofs (inside neighbour ${inside})`)
+  })
+})
+// A bed plant reaching into a property wall shows its leaves through the block; the tall trees may overhang it.
+const WALL_INNER = { left: LOT.left + LOT.wall.thickness / 2, right: LOT.right - LOT.wall.thickness / 2, back: LOT.back + LOT.wall.thickness / 2 }
+lotPlants.filter(({ species }) => !FAR_PLANT_SPECIES.includes(species)).forEach(({ name, bounds }) => {
+  assert.ok(bounds.min.x >= WALL_INNER.left && bounds.max.x <= WALL_INNER.right && bounds.min.z >= WALL_INNER.back, `${name} stays inside the property walls (x ${bounds.min.x.toFixed(3)}..${bounds.max.x.toFixed(3)}, back z ${bounds.min.z.toFixed(3)})`)
+})
 viewLines.forEach(({ label, framing }) => {
   const blocked = lotPlants.filter(({ bounds }) => segmentHitsBox(framing.position, framing.target, bounds)).map(({ name }) => name)
   assert.deepEqual(blocked, [], `${label}: no plant stands between the camera and what it looks at`)
