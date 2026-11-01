@@ -20,6 +20,7 @@ import { HOME_PRIMARY_ASSEMBLY } from '@/features/trade-scenes/constants/scene-c
 import { WEATHER_SKIES } from '@/features/trade-scenes/constants/weather-skies'
 import { useSceneScan } from '@/features/trade-scenes/hooks/use-scene-scan'
 import { atticInsulationTop } from '@/features/trade-scenes/lib/attic-insulation-boxes'
+import { ceilingOpenings } from '@/features/trade-scenes/lib/ceiling-openings'
 import { hasOutdoorUnit } from '@/features/trade-scenes/lib/has-outdoor-unit'
 import { homeFadeNeeded } from '@/features/trade-scenes/lib/home-fade-needed'
 import { homeFloorY } from '@/features/trade-scenes/lib/home-floor-y'
@@ -196,8 +197,10 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, open, thermal, onA
   const floorInsulation = partState(targets.assemblies['crawl-space']?.parts ?? NO_PARTS, 'floor-insulation')
   const glazing = partState(windowParts, 'glazing').material
   const acScale = homeMaterials.acTons === null ? 1 : AC_SCALE[homeMaterials.acTons]
-  const openHeatLanes = useMemo(() => heat !== null && season !== null ? homeHeatLanes(roofForm, heat, season, 'partly-open', covering) : [], [roofForm, heat, season, covering])
-  const completeHeatLanes = useMemo(() => heat !== null && season !== null ? homeHeatLanes(roofForm, heat, season, 'complete', covering) : [], [roofForm, heat, season, covering])
+  const airSealed = partState(parts, 'air-sealing').material !== null
+  const leaks = useMemo(() => airSealed ? [] : ceilingOpenings(ducted), [airSealed, ducted])
+  const openHeatLanes = useMemo(() => heat !== null && season !== null ? homeHeatLanes(roofForm, heat, season, 'partly-open', covering, leaks) : [], [roofForm, heat, season, covering, leaks])
+  const completeHeatLanes = useMemo(() => heat !== null && season !== null ? homeHeatLanes(roofForm, heat, season, 'complete', covering, leaks) : [], [roofForm, heat, season, covering, leaks])
   const side = indoorSide(weather, property.hvacType, property.hvacComponents)
   // The condenser cools; on a winter night the furnace or the unit's heater carries the load instead.
   const coolingLoad = side === 'cooling' ? targets.equipmentLoad : 0

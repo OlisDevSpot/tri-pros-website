@@ -1,8 +1,11 @@
-import type { ArrowLane, HomeHeat, HomeView, Vec3 } from '@/features/trade-scenes/types'
+import type { ArrowLane, CeilingOpening, HomeHeat, HomeView, Vec3 } from '@/features/trade-scenes/types'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 import type { Season } from '@/shared/modules/construction/core/types'
 
+import { WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import {
+  ATTIC_FAN_LANE,
+  CEILING_LEAK_LANE,
   COVERING_STANDOFF,
   DEFAULT_COVERING_STANDOFF,
   HOME_COMPLETE_ROOF_HEAT_LANES,
@@ -21,8 +24,9 @@ export function coveringStandoff(covering: string | null): number {
 
 // Every lane the whole home draws for this heat. Summer heat comes in from the sky and the sun-struck walls and windows;
 // winter heat leaves the rooms the same way out, and with no sun there is nothing to bounce. The Complete house shows only
-// the outside legs, up to the faces they strike; the covering decides how far off the roof they stop.
-export function homeHeatLanes(form: RoofForm, heat: HomeHeat, season: Season, homeView: HomeView, covering: string | null): ArrowLane[] {
+// the outside legs, up to the faces they strike; the covering decides how far off the roof they stop. `leaks` is the ceiling
+// openings air sealing has not closed.
+export function homeHeatLanes(form: RoofForm, heat: HomeHeat, season: Season, homeView: HomeView, covering: string | null, leaks: readonly CeilingOpening[]): ArrowLane[] {
   const flows = heatLaneFlows(heat)
   const summer = season === 'summer'
   // A face's flows run from the heat's source: the sun on it and then what gets in in summer, the rooms' heat at it and then
@@ -40,6 +44,10 @@ export function homeHeatLanes(form: RoofForm, heat: HomeHeat, season: Season, ho
     if (lane !== null) {
       lanes.push(lane)
     }
+  }
+  // Never through `run`: a fan only ever blows out, whatever the season.
+  if (heat.atticFanRunning) {
+    lanes.push(heatArrowLane([ATTIC_FAN_LANE.vent, ATTIC_FAN_LANE.outside], flows.roof[1]))
   }
 
   if (homeView === 'complete') {
@@ -74,6 +82,12 @@ export function homeHeatLanes(form: RoofForm, heat: HomeHeat, season: Season, ho
       run(lane.outside, lane.face, face.flows[outer])
       run(lane.face, lane.inside, face.flows[inner])
       bounce(lane.face, lane.bounceTo, face.bounce)
+    }
+  }
+  // The gaps are in the ceiling, under the blanket, so they leak whatever the insulation; a flat roof has no attic over them.
+  if (form === 'pitched') {
+    for (const { at: [x, z] } of leaks) {
+      run([x, WALL_TOP_Y + CEILING_LEAK_LANE.above, z], [x, WALL_TOP_Y - CEILING_LEAK_LANE.below, z], CEILING_LEAK_LANE.flow)
     }
   }
   return lanes.filter(lane => lane.count > 0)
