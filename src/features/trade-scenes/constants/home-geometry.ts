@@ -197,11 +197,14 @@ export const FRONT_CORNERS: BoxSpec[] = [-1, 1].flatMap(side => [
   { size: [HOUSE.paintThickness, CORNER_HEIGHT, FRONT_WALL_PROUD], position: [side * (HOUSE.halfLength - CORNER_SKIN - HOUSE.paintThickness / 2), CORNER_BOTTOM + CORNER_HEIGHT / 2, CORNER_Z] },
 ] as BoxSpec[])
 
+// The height of each gable vent's centre: the vent itself, the fan behind the left one and the heat it blows out all sit here.
+export const GABLE_VENT_Y = WALL_TOP_Y + GABLE_VENT.rise
+
 // Behind the left gable's vent, its back against the vent's inner slats, blowing out through the gable: its own +z turns to
 // the world's −x. Partly open opens the attic over it; from the opening view the gable hides it, so it shows once the camera
 // comes round to the front-right.
 export const ATTIC_FAN_SPOT = {
-  position: [-HOUSE.halfLength + HOUSE.wallThickness + GABLE_VENT.proud + ATTIC_FAN_LOOK.depth / 2, WALL_TOP_Y + GABLE_VENT.rise, 0],
+  position: [-HOUSE.halfLength + HOUSE.wallThickness + GABLE_VENT.proud + ATTIC_FAN_LOOK.depth / 2, GABLE_VENT_Y, 0],
   rotationY: -Math.PI / 2,
 } as const
 

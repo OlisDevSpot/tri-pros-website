@@ -1,8 +1,7 @@
 import type { CompleteRoofLane, CompleteWallLane, HouseWall, RoofHeatLane, Vec3, WallHeatLane } from '@/features/trade-scenes/types'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 
-import { GABLE_VENT } from '@/features/trade-scenes/constants/home-details'
-import { FRONT_WALL, HOUSE, HOUSE_WALLS, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
+import { FRONT_WALL, GABLE_VENT_Y, HOUSE, HOUSE_WALLS, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { coveringBaseY } from '@/features/trade-scenes/lib/covering-base-y'
 
 const add = (point: Vec3, by: Vec3): Vec3 => [point[0] + by[0], point[1] + by[1], point[2] + by[2]]
@@ -138,10 +137,9 @@ export const HOME_COMPLETE_WINDOW_HEAT_LANES: readonly CompleteWallLane[] = wind
 
 // Working numbers, tuned by eye. The attic fan's heat leaves through the left gable's vent at the vent's own height, from
 // just inside the gable out into the yard.
-const ATTIC_FAN_LANE_Y = WALL_TOP_Y + GABLE_VENT.rise
 export const ATTIC_FAN_LANE: { vent: Vec3, outside: Vec3 } = {
-  vent: [-HOUSE.halfLength + 0.5, ATTIC_FAN_LANE_Y, 0],
-  outside: [-HOUSE.halfLength - 1.2, ATTIC_FAN_LANE_Y, 0],
+  vent: [-HOUSE.halfLength + 0.5, GABLE_VENT_Y, 0],
+  outside: [-HOUSE.halfLength - 1.2, GABLE_VENT_Y, 0],
 }
 
 // Working numbers, tuned by eye. A ceiling opening's leak runs this far above and below the ceiling at the wall top, at a

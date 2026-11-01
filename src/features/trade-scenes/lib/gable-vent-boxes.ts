@@ -1,7 +1,7 @@
 import type { BoxSpec, Vec3 } from '@/features/trade-scenes/types'
 
 import { GABLE_VENT } from '@/features/trade-scenes/constants/home-details'
-import { HOUSE, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
+import { GABLE_VENT_Y, HOUSE } from '@/features/trade-scenes/constants/home-geometry'
 
 export interface GableVentLook {
   width: number
@@ -47,5 +47,5 @@ export function gableVentBoxes(look: GableVentLook, centre: Vec3, sign: -1 | 1, 
 
 // The home's own vent in the gable at `side`.
 export function homeGableVent(side: -1 | 1): GableVentBoxes {
-  return gableVentBoxes(GABLE_VENT, [side * HOUSE.halfLength, WALL_TOP_Y + GABLE_VENT.rise, 0], side, HOUSE.wallThickness)
+  return gableVentBoxes(GABLE_VENT, [side * HOUSE.halfLength, GABLE_VENT_Y, 0], side, HOUSE.wallThickness)
 }

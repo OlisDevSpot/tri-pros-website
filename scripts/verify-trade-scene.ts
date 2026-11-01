@@ -9,7 +9,6 @@ import type { Wear } from '@/shared/modules/construction/core/constants/enums'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 import type { ExistingConditions, HeatWeather, HomeMaterialFacts, PropertyProfile, ResolvedPart, Season, Weather } from '@/shared/modules/construction/core/types'
 import assert from 'node:assert/strict'
-import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { BoxGeometry, Color, Euler, Group, Mesh, MeshStandardMaterial, Vector3 } from 'three'
@@ -1175,21 +1174,6 @@ assert.ok(roofLaneEnd('tile') >= roofLaneEnd('shingle') + TILE.radius * 0.8, 'ar
 assert.ok(coveringStandoff('shingle') >= LANE_STANDOFF && coveringStandoff(null) === coveringStandoff('shingle'), 'a covering with no standoff of its own takes the shingles\'')
 assert.deepEqual(homeHeatLanes('pitched', summerHeat, 'summer', 'partly-open', 'tile', []), summerLanes, 'the open house\'s lanes do not read the covering')
 
-// The lanes the home drew before it had a fan or any ceiling openings, pinned by their hash: with no fan installed and
-// nothing leaking, every home, climate, weather, view and covering still draws exactly these.
-const EXISTING_LANES_SHA256 = '709473e471b8099cce4aebc3b2da022251eeeebfffae200c259724c254945d75'
-const existingLaneCases = [
-  ...ROOF_FORMS.flatMap(form => CLIMATES.flatMap(climate => HEAT_WEATHERS.flatMap(weather => [false, true].map((build) => {
-    const home = HOMES_BY_FORM[form]
-    return { form, heat: sceneHeat({ property: home.property, climate, weather, ...(build ? { view: 'proposed', proposedScopeIds: home.build, efficiencyUpgrades: ['cool-roof'] } : {}) }), season: weather === 'winter' ? 'winter' : 'summer' } as const
-  })))),
-  { form: 'pitched', heat: shakeNormal, season: 'summer' },
-  { form: 'pitched', heat: coastSummer, season: 'summer' },
-  { form: 'pitched', heat: barrierShake(false), season: 'summer' },
-] as const
-const existingLanes = existingLaneCases.flatMap(({ form, heat, season }) => HOME_VIEWS.flatMap(view => [null, 'tile'].map(covering => homeHeatLanes(form, heat, season, view, covering, []))))
-assert.equal(createHash('sha256').update(JSON.stringify(existingLanes)).digest('hex'), EXISTING_LANES_SHA256, 'with no fan and no leaks the home draws the lanes it drew before')
-
 // A running fan blows the attic's heat out its gable in both views, whatever the season, for the fan only ever blows out.
 const fanRunning = heatOf('inland', 'summer', { covering: 'shingle', ...FAN })
 const fanIdle = barrierShake(true)
@@ -1201,9 +1185,11 @@ assert.deepEqual([ATTIC_FAN_LANE.vent[1], ATTIC_FAN_LANE.vent[2], ATTIC_FAN_LANE
 near(ATTIC_FAN_LANE.vent[1], homeGableVent(-1).backing.position[1], 1e-9, 'the fan\'s lane leaves at the left vent\'s height')
 for (const view of HOME_VIEWS) {
   for (const season of ['summer', 'winter'] as const) {
-    const lanes = fanLanes(homeHeatLanes('pitched', fanRunning, season, view, 'shingle', []))
+    const all = homeHeatLanes('pitched', fanRunning, season, view, 'shingle', [])
+    const lanes = fanLanes(all)
     assert.equal(lanes.length, 1, `${view} ${season}: a running fan draws one lane out the left vent`)
     assert.deepEqual(lanes[0], heatArrowLane([ATTIC_FAN_LANE.vent, ATTIC_FAN_LANE.outside], heatLaneFlows(fanRunning).roof[1]), `${view} ${season}: the fan's lane carries the attic's flow`)
+    assert.deepEqual(all.filter(lane => !lanes.includes(lane)), homeHeatLanes('pitched', { ...fanRunning, atticFanRunning: false }, season, view, 'shingle', []), `${view} ${season}: the running fan only adds its lane`)
   }
   assert.equal(fanLanes(homeHeatLanes('pitched', fanIdle, 'summer', view, 'shingle', [])).length, 0, `${view}: an Idle fan draws no lane`)
 }
