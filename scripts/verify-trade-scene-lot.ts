@@ -363,7 +363,7 @@ function sourcesUnder(root: string) {
 sourcesUnder('src/features/trade-scenes/constants').forEach((file) => {
   assert.ok(!/HOME_TONE_MAPPING/.test(read(file)), `${file}: the tone mapping is three.js, so it stays out of constants/`)
 })
-sourcesUnder('src/features/trade-scenes').filter(file => !file.includes('realism-spike')).forEach((file) => {
+sourcesUnder('src/features/trade-scenes').forEach((file) => {
   assert.ok(!/polyhaven\.org/.test(read(file)), `${file}: nothing downloads from another host at runtime`)
 })
 
