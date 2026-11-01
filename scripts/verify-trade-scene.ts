@@ -24,10 +24,11 @@ import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-lo
 import { HOME_ANCHORS, INSIDE_READING_IDS, READING_ANCHORS, READING_CALLOUTS, READING_IDS } from '@/features/trade-scenes/constants/home-anchors'
 import { CEILING_OPENING_LOOK, FOUNDATION, FRONT_STEPS, GABLE_VENT, ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
 import { HOME_FADE_TAGS, HOME_FADES_SHOWN, HOME_GHOST_TAG } from '@/features/trade-scenes/constants/home-fades'
-import { ATTIC_FAN_SPOT, ATTIC_JOIST_XS, ATTIC_SPANS, BACK_INNER, CEILING_OPENINGS, COVERING_BASE, COVERING_EAVE_X, DEEPEST_INSULATION, EAVE_RUN, EQUIPMENT, FASCIA_CENTRE, FLOOR_FRAMING, FRONT_CORNERS, FRONT_DOOR, FRONT_WALL, FRONT_WALL_PROUD, GUTTER_BACK, HOME_FLOOR_Y, HOME_FRAMINGS, HOME_GHOST_OPACITY, HOUSE, HOUSE_WALLS, INSULATION_DEPTH, JOIST_DECK_GAP, LOW_SLOPE_DECK_Y, PIERS, RAFTER_PROFILE, RIDGE_Y, ROOF_HALF_LENGTH, SIDE_SKIN_FROM, SLOPE_LENGTH, WALL_TOP_Y, WINDOW_FRAMES } from '@/features/trade-scenes/constants/home-geometry'
+import { ATTIC_FAN_SPOT, ATTIC_JOIST_XS, ATTIC_SPANS, BACK_INNER, CEILING_OPENINGS, COVERING_BASE, COVERING_EAVE_X, DEEPEST_INSULATION, DOWNSPOUTS, EAVE_RUN, EQUIPMENT, FASCIA_CENTRE, FLOOR_FRAMING, FRONT_CORNERS, FRONT_DOOR, FRONT_WALL, FRONT_WALL_PROUD, GUTTER_BACK, HOME_FLOOR_Y, HOME_FRAMINGS, HOME_GHOST_OPACITY, HOUSE, HOUSE_WALLS, INSULATION_DEPTH, JOIST_DECK_GAP, LOW_SLOPE_DECK_Y, PIERS, RAFTER_PROFILE, RIDGE_Y, ROOF_HALF_LENGTH, SIDE_SKIN_FROM, SLOPE_LENGTH, WALL_TOP_Y, WINDOW_FRAMES } from '@/features/trade-scenes/constants/home-geometry'
 import { HEAT_ARROW_SCALE, HEAT_FLOW_STOPPED, METER_LEVEL, PART_HEAT_EFFECTS, STARTING_HOME_HEAT } from '@/features/trade-scenes/constants/home-heat-figures'
 import { ATTIC_FAN_LANE, CEILING_LEAK_LANE, HOME_COMPLETE_ROOF_HEAT_LANES, HOME_COMPLETE_WALL_HEAT_LANES, HOME_COMPLETE_WINDOW_HEAT_LANES, HOME_ROOF_HEAT_LANES, HOME_WALL_HEAT_LANES, HOME_WINDOW_HEAT_LANES, LANE_STANDOFF, OPEN_LANE_REACH } from '@/features/trade-scenes/constants/home-heat-lanes'
 import { LEAK } from '@/features/trade-scenes/constants/home-life'
+import { GARAGE } from '@/features/trade-scenes/constants/home-lot'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import * as HOME_SCENE_COPY from '@/features/trade-scenes/constants/home-scene-copy'
 import { ANCHOR_PIN_LABELS, ASSEMBLY_HEADINGS, ASSEMBLY_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
@@ -972,10 +973,12 @@ const summerLanes = homeHeatLanes('pitched', summerHeat, 'summer', 'partly-open'
 assert.equal(ROOF_LANES.length, 3, 'three lanes cross the roof')
 assert.deepEqual(
   [HOME_WALL_HEAT_LANES.length, HOME_COMPLETE_WALL_HEAT_LANES.length, HOME_WINDOW_HEAT_LANES.length, HOME_COMPLETE_WINDOW_HEAT_LANES.length],
-  [6, 8, 5, 7],
-  'two lanes cross every wall the view shows, and one crosses every window',
+  [5, 7, 4, 6],
+  'two lanes cross every wall the view shows, and one crosses every window, but where the garage stands',
 )
-assert.equal(HOME_WINDOW_HEAT_LANES.length, Object.values(HOUSE_WALLS).reduce((sum, wall) => sum + wall.openings.length, 0), 'the open house has a lane through every window')
+// The garage stands against the right wall, and no lane crosses the wall it covers.
+const inGarageSpan = (wall: HouseWall, along: number) => wall === HOUSE_WALLS.right && along > GARAGE.z0 && along < GARAGE.z1
+assert.equal(HOME_WINDOW_HEAT_LANES.length, Object.values(HOUSE_WALLS).reduce((sum, wall) => sum + wall.openings.filter(opening => !inGarageSpan(wall, opening.along)).length, 0), 'the open house has a lane through every window outside the garage\'s span')
 assert.equal(HOME_COMPLETE_WINDOW_HEAT_LANES.length, HOME_WINDOW_HEAT_LANES.length + FRONT_WALL.openings.length, 'the Complete house has a lane through every window, the front\'s included')
 // A wall lane crosses stucco, never glass, the front door or the steps up to it; it stands on its wall as the wall's boxes
 // do, off the face by the standoff.
@@ -983,8 +986,8 @@ const LANE_WALLS = { ...HOUSE_WALLS, front: FRONT_WALL }
 const FACE_OUT = HOUSE.wallThickness / 2 + LANE_STANDOFF
 const FRONT_STEPS_SPAN = { along: FRONT_DOOR.along, width: FRONT_STEPS.width }
 for (const [view, wallLanes, expected] of [
-  ['open', HOME_WALL_HEAT_LANES, { back: 2, left: 2, right: 2, front: 0 }],
-  ['Complete', HOME_COMPLETE_WALL_HEAT_LANES, { back: 2, left: 2, right: 2, front: 2 }],
+  ['open', HOME_WALL_HEAT_LANES, { back: 2, left: 2, right: 1, front: 0 }],
+  ['Complete', HOME_COMPLETE_WALL_HEAT_LANES, { back: 2, left: 2, right: 1, front: 2 }],
 ] as const) {
   const perWall = { back: 0, left: 0, right: 0, front: 0 }
   for (const lane of wallLanes) {
@@ -1000,6 +1003,13 @@ for (const [view, wallLanes, expected] of [
     }
   }
   assert.deepEqual(perWall, expected, `${view}: the wall lanes per wall`)
+}
+for (const lane of [...OPEN_FACE_LANES, ...COMPLETE_FACE_LANES]) {
+  const onRight = Math.abs(lane.face[0] - (HOUSE_WALLS.right.line + FACE_OUT)) < 1e-9
+  assert.ok(!(onRight && inGarageSpan(HOUSE_WALLS.right, lane.face[2])), `no lane crosses the right wall inside the garage's span (along ${lane.face[2]})`)
+}
+for (const [x, z] of DOWNSPOUTS.pitched.at) {
+  assert.ok(!(x > GARAGE.x0 && x < GARAGE.x1 && z > GARAGE.z0 && z < GARAGE.z1), `no downspout stands inside the garage (${x}, ${z})`)
 }
 type RoofLeg = (roof: RoofHeatLane) => readonly [Vec3, Vec3]
 const SUMMER_ROOF_LEGS: readonly RoofLeg[] = [roof => [roof.sky, roof.covering], roof => [roof.covering, roof.atticFloor], roof => [roof.atticFloor, roof.room]]
@@ -1161,7 +1171,7 @@ for (const form of ROOF_FORMS) {
       }
       const outsideLeg = (lane: CompleteWallLane) => weather === 'summer' ? [lane.outside, lane.face] as const : [lane.face, lane.outside] as const
       assert.equal(windowLanes(completeLanes).filter(lane => HOME_COMPLETE_WINDOW_HEAT_LANES.some(window => lane.points[0] === outsideLeg(window)[0] && lane.points[1] === outsideLeg(window)[1])).length, HOME_COMPLETE_WINDOW_HEAT_LANES.length, `${label}: one outside leg per window, the front's included`)
-      assert.equal(COMPLETE_FACE_LANES.filter(lane => lanesFrom(completeLanes, ...outsideLeg(lane)).length === 1).length, 15, `${label}: an outside leg on every wall lane and every window`)
+      assert.equal(COMPLETE_FACE_LANES.filter(lane => lanesFrom(completeLanes, ...outsideLeg(lane)).length === 1).length, 13, `${label}: an outside leg on every wall lane and every window`)
     }
   }
 }

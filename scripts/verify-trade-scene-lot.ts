@@ -14,11 +14,13 @@ import { FRONT_DOOR, HOME_CAMERA_FAR, HOME_FRAMINGS, HOME_ORBIT, HOUSE, RIDGE_Y 
 import { HOME_COMPLETE_WALL_HEAT_LANES, HOME_COMPLETE_WINDOW_HEAT_LANES, HOME_WALL_HEAT_LANES, HOME_WINDOW_HEAT_LANES } from '@/features/trade-scenes/constants/home-heat-lanes'
 import { HOME_RAIN } from '@/features/trade-scenes/constants/home-life'
 import { GARAGE, GRADE, GROUND_ROWS, LOT, LOT_SHADOW_BOX, STREET_Z, WALK } from '@/features/trade-scenes/constants/home-lot'
+import { COVERING_COLORS } from '@/features/trade-scenes/constants/home-palette'
 import { FAR_PLANT_SPECIES, PLANT_PLACEMENTS, PLANT_SPECIES } from '@/features/trade-scenes/constants/lot-plants'
 import { NEIGHBOUR_HOUSES } from '@/features/trade-scenes/constants/neighbourhood'
+import { WEAR_AMOUNT } from '@/features/trade-scenes/constants/wear-looks'
 import { SKY_IMAGE, SKY_RIG, WEATHER_SKIES } from '@/features/trade-scenes/constants/weather-skies'
 import { facesSummerSun } from '@/features/trade-scenes/lib/faces-summer-sun'
-import { garageBoxes } from '@/features/trade-scenes/lib/garage-boxes'
+import { GARAGE_BOXES, garageBoxes, garageGableApexY } from '@/features/trade-scenes/lib/garage-boxes'
 import { homeLift } from '@/features/trade-scenes/lib/home-lift'
 import { liftedFraming } from '@/features/trade-scenes/lib/lifted-framing'
 import { lotBoxes } from '@/features/trade-scenes/lib/lot-boxes'
@@ -27,7 +29,9 @@ import { sunDirection } from '@/features/trade-scenes/lib/sun-direction'
 import { sunPosition } from '@/features/trade-scenes/lib/sun-position'
 import { sunShadowFrustum } from '@/features/trade-scenes/lib/sun-shadow-frustum'
 import { weatherSunDirection } from '@/features/trade-scenes/lib/weather-sun-direction'
+import { coveringTone } from '@/features/trade-scenes/ui/lib/covering-tone'
 import { plantGeometry, plantMatrix } from '@/features/trade-scenes/ui/lib/plant-geometry'
+import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
 
 function near(actual: number, expected: number, tolerance: number, label: string) {
   assert.ok(Math.abs(actual - expected) <= tolerance, `${label}: ${actual} is not within ${tolerance} of ${expected}`)
@@ -86,6 +90,17 @@ assert.equal(pitched.slopes.length, 2, 'a pitched garage has two slopes')
 assert.equal(flat.slopes.length, 0, 'a flat garage has no slopes')
 assert.equal(flat.fascia.length, 0, 'a flat garage has no fascia')
 assert.equal(flat.membrane.length, 1, 'a flat garage has a membrane')
+
+// The garage roof follows the house's covering and its wear, in one plain colour.
+for (const wear of [0, WEAR_AMOUNT.worn]) {
+  assert.equal(coveringTone('shingle', 'shingle', wear, null), wornColor(COVERING_COLORS.shingle.new, COVERING_COLORS.shingle.worn, wear), `a shingle covering at wear ${wear}`)
+}
+const ocTone = '#3a4a5c'
+assert.equal(coveringTone('cool-shingle', 'shingle', 0, ocTone), wornColor(ocTone, COVERING_COLORS['cool-shingle'].worn, 0), 'an installed shingle colour is the new tone')
+assert.equal(coveringTone('cool-shingle', 'shingle', 0, ocTone), ocTone, 'a fresh installed shingle shows its own colour')
+assert.equal(coveringTone(null, 'membrane', 0, null), COVERING_COLORS.membrane.new, 'no covering on a flat house falls back to the membrane')
+assert.equal(coveringTone('cool-membrane', 'membrane', 0, null), COVERING_COLORS['cool-membrane'].new, 'a cool membrane')
+assert.equal(coveringTone('slate', 'shingle', WEAR_AMOUNT.worn, null), wornColor(COVERING_COLORS.shingle.new, COVERING_COLORS.shingle.worn, WEAR_AMOUNT.worn), 'a covering with no colour falls back')
 
 assert.ok(FRONT_DOOR.along >= WALK.x0 && FRONT_DOOR.along <= WALK.x1, 'the door opens onto the walk')
 
@@ -214,6 +229,15 @@ HOME_RAIN.fields.forEach(({ box, position }, i) => {
 })
 near(Math.min(...HOME_RAIN.fields.map(({ box, position }) => spanOf(box, position, 2)[0])), LOT.back, EPS, 'the rain reaches the back of the lot')
 near(Math.max(...HOME_RAIN.fields.map(({ box, position }) => spanOf(box, position, 2)[1])), LOT.front, EPS, 'the rain reaches the front of the lot')
+// No streak falls through the garage roof: a field over the garage, its eaves and rake included, starts above its top.
+const GARAGE_TOP = Math.max(garageGableApexY + 0.2, ...GARAGE_BOXES['low-slope'].trim.map(({ size, position }) => position[1] + size[1] / 2))
+const GARAGE_ROOF = { x0: GARAGE.x0, x1: GARAGE.x1 + HOUSE.rakeOverhang, z0: GARAGE.z0 - HOUSE.eaveOverhang - 0.1, z1: GARAGE.z1 + HOUSE.eaveOverhang + 0.1 }
+HOME_RAIN.fields.forEach(({ box, position }, i) => {
+  const [x0, x1] = spanOf(box, position, 0)
+  const [z0, z1] = spanOf(box, position, 2)
+  const over = x0 < GARAGE_ROOF.x1 && x1 > GARAGE_ROOF.x0 && z0 < GARAGE_ROOF.z1 && z1 > GARAGE_ROOF.z0
+  assert.ok(!over || spanOf(box, position, 1)[0] > GARAGE_TOP, `rain field ${i} does not fall through the garage roof`)
+})
 groundFields.forEach(({ box, position }, i) => {
   const [z0, z1] = spanOf(box, position, 2)
   const floor = spanOf(box, position, 1)[0]

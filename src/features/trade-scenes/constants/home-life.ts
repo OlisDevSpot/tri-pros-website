@@ -1,5 +1,5 @@
 import { EQUIPMENT, HOUSE, RIDGE_Y, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
-import { GROUND_ROWS, LOT } from '@/features/trade-scenes/constants/home-lot'
+import { GARAGE, GROUND_ROWS, LOT } from '@/features/trade-scenes/constants/home-lot'
 import { lotHeightAt } from '@/features/trade-scenes/lib/lot-height-at'
 
 // Motion amounts are look numbers, tuned at the owner's look pick; each scales with the strain the readings resolve.
@@ -56,6 +56,9 @@ export const LEAK = {
 const SKY_FLOOR = RIDGE_Y + 0.3
 const SKY_TOP = 11
 const CLEAR = { minX: -HOUSE.halfLength - 0.7, maxX: HOUSE.halfLength + 0.7, minZ: -HOUSE.halfDepth - 0.8, maxZ: HOUSE.halfDepth + 0.8 }
+// The garage beside it keeps a clear zone of its own, so no streak falls through its roof. Flush with the house front, it
+// shares the house's front edge.
+const GARAGE_CLEAR = { maxX: GARAGE.x1 + 0.8, minZ: GARAGE.z0 - 0.8 }
 
 // The front lawn falls to the sidewalk, so a field reaching the ground runs down to its lowest grade: its streaks end under
 // the lawn, never in mid-air over the slope.
@@ -79,7 +82,8 @@ export const HOME_RAIN = {
     field(LOT.left, LOT.right, lowestGround(CLEAR.maxZ, LOT.front), SKY_FLOOR, CLEAR.maxZ, LOT.front),
     field(LOT.left, LOT.right, lowestGround(LOT.back, CLEAR.minZ), SKY_FLOOR, LOT.back, CLEAR.minZ),
     field(LOT.left, CLEAR.minX, lowestGround(CLEAR.minZ, CLEAR.maxZ), SKY_FLOOR, CLEAR.minZ, CLEAR.maxZ),
-    field(CLEAR.maxX, LOT.right, lowestGround(CLEAR.minZ, CLEAR.maxZ), SKY_FLOOR, CLEAR.minZ, CLEAR.maxZ),
+    field(CLEAR.maxX, LOT.right, lowestGround(CLEAR.minZ, GARAGE_CLEAR.minZ), SKY_FLOOR, CLEAR.minZ, GARAGE_CLEAR.minZ),
+    field(GARAGE_CLEAR.maxX, LOT.right, lowestGround(GARAGE_CLEAR.minZ, CLEAR.maxZ), SKY_FLOOR, GARAGE_CLEAR.minZ, CLEAR.maxZ),
   ],
   // Water out of each downspout's foot, as a short stream.
   spout: { box: [0.08, 0.5, 0.08] as const, intensity: 0.06 },

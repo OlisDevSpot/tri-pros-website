@@ -28,6 +28,7 @@ import { homeHeatLanes } from '@/features/trade-scenes/lib/home-heat-lanes'
 import { homePaintTemperatures } from '@/features/trade-scenes/lib/home-paint-temperatures'
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { indoorSide } from '@/features/trade-scenes/lib/indoor-side'
+import { installedShingleTone } from '@/features/trade-scenes/lib/installed-shingle-tone'
 import { partState } from '@/features/trade-scenes/lib/part-state'
 import { residentAct } from '@/features/trade-scenes/lib/resident-act'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
@@ -36,6 +37,7 @@ import { CeilingLeak } from '@/features/trade-scenes/ui/components/home-kit/ceil
 import { ComfortProps } from '@/features/trade-scenes/ui/components/home-kit/comfort-props'
 import { CondenserUnit } from '@/features/trade-scenes/ui/components/home-kit/condenser-unit'
 import { Foundation } from '@/features/trade-scenes/ui/components/home-kit/foundation'
+import { Garage } from '@/features/trade-scenes/ui/components/home-kit/garage'
 import { HomeAnchorsLayer } from '@/features/trade-scenes/ui/components/home-kit/home-anchors-layer'
 import { HomeEquipment } from '@/features/trade-scenes/ui/components/home-kit/home-equipment'
 import { HomeRain } from '@/features/trade-scenes/ui/components/home-kit/home-rain'
@@ -49,6 +51,7 @@ import { Rooms } from '@/features/trade-scenes/ui/components/home-kit/rooms'
 import { WeatherSky } from '@/features/trade-scenes/ui/components/home-kit/weather-sky'
 import { applyGhost } from '@/features/trade-scenes/ui/lib/apply-ghost'
 import { applyHomeFloor } from '@/features/trade-scenes/ui/lib/apply-home-floor'
+import { coveringTone } from '@/features/trade-scenes/ui/lib/covering-tone'
 import { createFadeSheets, settleFadeSheets } from '@/features/trade-scenes/ui/lib/fade-sheets'
 import { paintLook } from '@/features/trade-scenes/ui/lib/paint-look'
 import { riseFadeGroup } from '@/features/trade-scenes/ui/lib/rise-fade-group'
@@ -187,10 +190,12 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, open, thermal, onA
   const roofForm = homeRoofForm(form)
   const season = seasonOf(weather)
   const heat = targets.heat
-  const covering = partState(parts, 'covering').material
+  const coveringPart = partState(parts, 'covering')
+  const covering = coveringPart.material
   const windowParts = targets.assemblies.windows?.parts ?? NO_PARTS
   const wallParts = targets.assemblies['exterior-wall']?.parts ?? NO_PARTS
   const paint = paintLook(partState(wallParts, 'paint'))
+  const garageRoofTone = coveringTone(covering, lowSlope ? 'membrane' : 'shingle', coveringPart.wear, installedShingleTone(parts, homeMaterials.shingleColor))
   // The resolver leaves the attic's ducts out for a home whose system has none.
   const ducted = targets.assemblies['hvac-attic'] !== undefined
   const hvacParts = targets.assemblies['hvac-attic']?.parts ?? NO_PARTS
@@ -211,6 +216,7 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, open, thermal, onA
       <primitive object={sheets.layer} />
       <group userData={thermalTag('exterior')}>
         <Lot ground={sky.ground} />
+        <Garage form={roofForm} wallColor={paint.color} roofTone={garageRoofTone} />
       </group>
       {/* On the ground whatever the foundation, ghosted with the house. */}
       <group ref={groundLevel} userData={HOME_GHOST_TAG}>

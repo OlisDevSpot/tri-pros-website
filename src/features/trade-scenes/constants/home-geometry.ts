@@ -256,14 +256,14 @@ export const CEILING_OPENINGS: readonly CeilingOpening[] = [
   { kind: 'pipe', at: [-3.15, -2.7], radius: 0.04 },
 ]
 
-// Each downspout's [x, z] and its width, by roof form: a gable's at three corners, a flat roof's two scuppers at the back.
+// Each downspout's [x, z] and its width, by roof form: a gable's at its back corners, a flat roof's two scuppers at the back.
+// The garage stands at the right front corner.
 export const DOWNSPOUTS = {
   pitched: {
     size: 0.08,
     at: [
       [-HOUSE.halfLength + 0.3, -HOUSE.halfDepth - 0.08],
       [HOUSE.halfLength - 0.3, -HOUSE.halfDepth - 0.08],
-      [HOUSE.halfLength + 0.08, HOUSE.halfDepth - 0.3],
     ],
   },
   lowSlope: {
