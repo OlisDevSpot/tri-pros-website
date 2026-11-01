@@ -11,7 +11,7 @@ import type { ExistingConditions, HeatWeather, HomeMaterialFacts, PropertyProfil
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { BoxGeometry, Color, Group, Mesh, MeshStandardMaterial, Vector3 } from 'three'
+import { BoxGeometry, Color, Euler, Group, Mesh, MeshStandardMaterial, Vector3 } from 'three'
 
 import { createRemodelRoiDefaults, createTradePicks } from '@/features/calculators/remodel-roi-calculator/constants/form-defaults'
 import { projectRemodelRoi } from '@/features/calculators/remodel-roi-calculator/lib/project-remodel-roi'
@@ -90,6 +90,7 @@ import { layoutShingles } from '@/features/trade-scenes/lib/shingle-layout'
 import { stuccoCracks } from '@/features/trade-scenes/lib/stucco-cracks'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { layoutTiles } from '@/features/trade-scenes/lib/tile-layout'
+import { ventPipeStubCylinders } from '@/features/trade-scenes/lib/vent-pipe-stub-cylinders'
 import { windowBoxes } from '@/features/trade-scenes/lib/window-boxes'
 import { createKitPartPaint, paintKitPart, restoreKitPart } from '@/features/trade-scenes/ui/components/assembly-kits/lib/kit-part-paint'
 import { applyGhost } from '@/features/trade-scenes/ui/lib/apply-ghost'
@@ -1955,6 +1956,17 @@ for (const [form, z, y] of [['pitched', -0.8, 4.158830368802246], ['pitched', 0.
 for (const form of ROOF_FORMS) {
   for (const lane of [...HOME_ROOF_HEAT_LANES[form], ...HOME_COMPLETE_ROOF_HEAT_LANES[form]]) {
     near(lane.covering[1], coveringBaseY(lane.covering[2], form), 1e-12, `a ${form} roof lane meets the covering's base`)
+  }
+}
+// A pipe's flashing lies flat on the roof it comes through: its axis is the surface's normal, read off the covering's rise.
+for (const form of ROOF_FORMS) {
+  for (const flashing of ventPipeStubCylinders(form === 'low-slope', 'shingle').flashings) {
+    const [, , z] = flashing.position
+    const rise = (coveringBaseY(z + 1e-4, form) - coveringBaseY(z - 1e-4, form)) / 2e-4
+    const normal = new Vector3(0, 1, -rise).normalize()
+    const axis = new Vector3(0, 1, 0).applyEuler(new Euler(...(flashing.rotation ?? [0, 0, 0])))
+    near(axis.y, normal.y, 1e-9, `the ${form} flashing at z ${z} lies on the roof (y)`)
+    near(axis.z, normal.z, 1e-9, `the ${form} flashing at z ${z} lies on the roof (z)`)
   }
 }
 

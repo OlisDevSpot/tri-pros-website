@@ -99,6 +99,8 @@ export const INSULATION_DEPTH: Readonly<Record<string, number>> = {
 }
 // What sits over the blanket clears the deepest of them, so a deeper material added later moves it too.
 export const DEEPEST_INSULATION = Math.max(...Object.values(INSULATION_DEPTH))
+// A pitched boot's top, where a hung run comes down into it.
+export const REGISTER_BOOT_TOP = WALL_TOP_Y + DEEPEST_INSULATION + REGISTER_BOOT.clear
 
 const INNER = HOUSE.halfLength - HOUSE.wallThickness
 export const BACK_INNER = -HOUSE.halfDepth + HOUSE.wallThickness
@@ -236,9 +238,9 @@ export const EQUIPMENT = {
 } as const
 
 // Every hole through the ceiling: a boot at each run's end, a recessed light's can in each room, and the two plumbing vents,
-// the kitchen sink's and the bath stack's. Each stands in a joist bay, clear of its foam collar, and behind the cut line;
-// the bedroom's pipe leaves through the back slope, which Partly open keeps, and between two rafters. Working positions,
-// tuned by eye.
+// the kitchen sink's and the bath stack's. Each stands in a joist bay, clear of its foam collar, and behind the cut line.
+// Both pipes leave through the back slope, between two rafters: Partly open takes the front slope off over the bedroom.
+// Working positions, tuned by eye.
 export const CEILING_OPENINGS: readonly CeilingOpening[] = [
   ...EQUIPMENT.ductRuns.map((run): CeilingOpening => {
     const [x, , z] = run[run.length - 1]
