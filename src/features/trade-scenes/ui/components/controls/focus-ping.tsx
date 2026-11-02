@@ -30,6 +30,7 @@ export function FocusPing({ focus }: FocusPingProps) {
       {system !== null && !reduceMotion && (
         <motion.span
           key={plays.count}
+          data-ping-ring
           initial={{ opacity: 0, scale: 0.5 }}
           animate={{ opacity: [0.9, 0], scale: [0.5, 1.15] }}
           transition={{ duration: 1.1, delay: 0.5, ease: 'easeOut' }}

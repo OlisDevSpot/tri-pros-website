@@ -307,7 +307,28 @@ export const CONTROLS_COPY = {
     eraLine: (eraLabel: string, guessed: boolean) => guessed ? `Not sure, so ${eraLabel}:` : `${eraLabel} code:`,
     kept: (names: string, count: number) => `${names} kept as you set ${count > 1 ? 'them' : 'it'}`,
     keptJoin: ' and ',
+    // Between the parts of a chip's value, and between the era's codes.
+    valueJoin: ' · ',
     useCode: 'Use code',
+    noCrawlSpace: 'Slab, no crawl space',
+    // A rail chip's name where its dot shows.
+    changedByBuild: (system: string) => `${system}, changed by the build`,
+    // By part: what a build chip says before a pick, and once picked, from the picked way's verb. A part missing here
+    // reads its PART_LABELS name.
+    buildChips: {
+      'covering': { add: 'New roof', short: (verb: string) => verb },
+      'deck': { add: 'Redeck', short: (_verb: string) => 'Redeck' },
+      'gutter': { add: 'Gutters', short: (_verb: string) => 'New gutters' },
+      'radiant-barrier': { add: 'Radiant barrier', short: (_verb: string) => 'Radiant barrier' },
+      'attic-insulation': { add: 'Insulation', short: (verb: string) => verb === SCOPES_AND_ADDONS_COPY.verbs.topOff ? verb : 'R-30 insulation' },
+      'air-sealing': { add: 'Air sealing', short: (_verb: string) => 'Air sealing' },
+      'attic-fan': { add: 'Attic fan', short: (_verb: string) => 'Attic fan' },
+      'glazing': { add: 'New windows', short: (_verb: string) => 'Dual-pane windows' },
+      'paint': { add: 'Cool Life repaint', short: (_verb: string) => 'Cool Life repaint' },
+      'air-handler': { add: 'New system', short: (_verb: string) => 'New system' },
+      'duct-runs': { add: 'New ducts', short: (_verb: string) => 'New ducts' },
+      'floor-insulation': { add: 'Crawl insulation', short: (_verb: string) => 'Crawl insulation' },
+    } as Partial<Record<string, { add: string, short: (verb: string) => string }>>,
   },
   modify: {
     placeholder: { wide: 'Search a change: tile, attic fan, 4 ton…', phone: 'Search a change' },

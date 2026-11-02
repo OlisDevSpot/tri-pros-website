@@ -54,25 +54,35 @@ export function SystemCardBody({ system }: SystemCardBodyProps) {
     const partId = row.offer.partId
     const id = `build:${partId}`
     const label = PART_LABELS[partId]
+    const words = CONTROLS_COPY.systems.buildChips[partId] ?? { add: label, short: () => label }
     if (row.blocked !== null) {
       const line = upgradeRowBlockedLine(row, facts, picks)!
-      return [<ProposedChip key={id} id={id} kind="reason" label={label} reason={line.text} included={line.included} />]
+      return [<ProposedChip key={id} id={id} kind="reason" label={label} text={words.add} reason={line.text} included={line.included} />]
     }
     const slot = slotOf(id)!
     const { holdsCoolRoof, holdsR8, installsCoolShingle } = upgradeRowState(row, picks, state.efficiencyUpgrades)
     const chips: ReactNode[] = [
       row.scopeIds.length === 1
-        ? <ProposedChip key={id} id={id} kind="toggle" label={label} on={slot.current !== NO_CHANGE} onToggle={() => applyChange(slot.change(slot.current === NO_CHANGE ? row.scopeIds[0] : NO_CHANGE))} />
-        : <ProposedChip key={id} id={id} kind="menu" label={label} slot={slot} extra={installsCoolShingle && shingleColors} />,
+        ? (
+            <ProposedChip
+              key={id}
+              id={id}
+              kind="toggle"
+              text={slot.current === NO_CHANGE ? words.add : words.short(slot.options.find(option => option.value === slot.current)!.label)}
+              on={slot.current !== NO_CHANGE}
+              onToggle={() => applyChange(slot.change(slot.current === NO_CHANGE ? row.scopeIds[0] : NO_CHANGE))}
+            />
+          )
+        : <ProposedChip key={id} id={id} kind="menu" label={label} add={words.add} short={words.short} slot={slot} extra={installsCoolShingle && shingleColors} />,
     ]
     const upgrade = (upgradeId: 'cool-roof' | 'r8-ducts', hint: string | null) => {
       const upgradeSlot = slotOf(`upgrade:${upgradeId}`)
       const key = `upgrade:${upgradeId}`
       if (upgradeSlot) {
         const on = upgradeSlot.current === 'on'
-        return <ProposedChip key={key} id={key} kind="toggle" label={EFFICIENCY_UPGRADE_LABELS[upgradeId]} on={on} onToggle={() => applyChange(upgradeSlot.change(on ? 'off' : 'on'))} />
+        return <ProposedChip key={key} id={key} kind="toggle" text={EFFICIENCY_UPGRADE_LABELS[upgradeId]} on={on} onToggle={() => applyChange(upgradeSlot.change(on ? 'off' : 'on'))} />
       }
-      return hint === null ? null : <ProposedChip key={key} id={key} kind="reason" label={EFFICIENCY_UPGRADE_LABELS[upgradeId]} reason={hint} included={false} />
+      return hint === null ? null : <ProposedChip key={key} id={key} kind="reason" label={EFFICIENCY_UPGRADE_LABELS[upgradeId]} text={EFFICIENCY_UPGRADE_LABELS[upgradeId]} reason={hint} included={false} />
     }
     // The R-8 step comes only with new ducts, which the chip beside it already says.
     return [...chips, holdsCoolRoof && upgrade('cool-roof', PANEL_COPY.efficiencyUpgradeHints['cool-roof']), holdsR8 && upgrade('r8-ducts', null)]
@@ -95,7 +105,8 @@ export function SystemCardBody({ system }: SystemCardBodyProps) {
 
   return (
     <>
-      {existing.length > 0 && sideRow('existing', existing)}
+      {/* Only a home with no crawl space has nothing to show today. */}
+      {sideRow('existing', existing.length === 0 ? <span className="text-xs text-muted-foreground">{CONTROLS_COPY.systems.noCrawlSpace}</span> : existing)}
       {sideRow('proposed', rows.length === 0 ? <span className="text-xs text-muted-foreground">{CONTROLS_COPY.systems.noneOnSlab}</span> : proposed)}
     </>
   )

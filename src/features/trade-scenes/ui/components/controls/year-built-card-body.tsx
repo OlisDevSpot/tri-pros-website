@@ -42,7 +42,7 @@ export function YearBuiltCardBody() {
           {' '}
           {codes.map((code, index) => (
             <Fragment key={code}>
-              {index > 0 && ' · '}
+              {index > 0 && CONTROLS_COPY.systems.valueJoin}
               <b className="font-bold text-foreground">{code}</b>
             </Fragment>
           ))}

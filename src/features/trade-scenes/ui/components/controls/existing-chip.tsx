@@ -36,7 +36,7 @@ export function ExistingChip({ slot, slots, material }: ExistingChipProps) {
   const equipment = slot.id === 'heating-cooling' ? riding('hvac-components') : null
   const acTons = slot.id === 'heating-cooling' ? riding('ac-tons') : null
   const rated = material !== null && !material.absent ? material : null
-  const text = [currentLabel(slot), acTons?.current ? currentLabel(acTons) : null, rated?.wear ? WEAR_LABELS[rated.wear] : null].filter(part => part !== null).join(' · ')
+  const text = [currentLabel(slot), acTons?.current ? currentLabel(acTons) : null, rated?.wear ? WEAR_LABELS[rated.wear] : null].filter(part => part !== null).join(CONTROLS_COPY.systems.valueJoin)
   // Picks among a slot's options as a pill: a short list that sits on one row inside the menu.
   const pill = (riders: SceneChangeSlot) => (
     <ChoicePill
@@ -52,7 +52,7 @@ export function ExistingChip({ slot, slots, material }: ExistingChipProps) {
     acTons && { id: acTons.id, header: acTons.name, body: pill(acTons) },
     rated && {
       id: 'condition',
-      header: rated.wear ? `${CONTROLS_COPY.systems.condition} · ${WEAR_LABELS[rated.wear]}` : CONTROLS_COPY.systems.condition,
+      header: rated.wear ? `${CONTROLS_COPY.systems.condition}${CONTROLS_COPY.systems.valueJoin}${WEAR_LABELS[rated.wear]}` : CONTROLS_COPY.systems.condition,
       body: (
         // The dots keep their own bottom margin for the card's tray; the menu's row already pads them.
         <div className="grid w-full gap-2 @container [&>[data-slot=radio-group]]:mb-0">

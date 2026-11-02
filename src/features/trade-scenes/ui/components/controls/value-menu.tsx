@@ -45,8 +45,7 @@ export function ValueMenu<T extends string>({ trigger, label, options, value, on
           sideOffset={6}
           collisionBoundary={stageElement}
           collisionPadding={12}
-          // The stage's controls read at 14 px; the popover would take the page's 16.
-          className={cn(CONTROLS_CLASSES.menu, 'text-sm')}
+          className={CONTROLS_CLASSES.menu}
         >
           <div id={labelId} data-menu-header className={CONTROLS_CLASSES.menuHeader}>{label}</div>
           {/* A menu with no choices only says why: a blocked build or an upgrade nothing can take yet. */}

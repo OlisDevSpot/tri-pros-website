@@ -7,6 +7,7 @@ import { Toolbar } from 'radix-ui'
 import { useLayoutEffect, useRef } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 
+import { CONTROLS_CLASSES } from '@/features/trade-scenes/constants/controls-classes'
 import { CONTROLS_COPY, HOME_SYSTEM_LABELS, PROFILE_COPY, YEAR_BUILT_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_SYSTEM_IDS } from '@/features/trade-scenes/constants/home-systems'
 import { YEAR_BUILT_ICON } from '@/features/trade-scenes/constants/scene-control-icons'
@@ -38,7 +39,6 @@ export function SystemsRail({ id }: SystemsRailProps) {
   const rail = useRef<HTMLDivElement>(null)
   const { railBottom } = SCENE_LAYOUT.controls
   const YearIcon = YEAR_BUILT_ICON
-  const chip = 'inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.75 rounded-full px-3.5 text-sm font-bold whitespace-nowrap text-muted-foreground outline-none hover:text-foreground not-aria-pressed:hover:bg-hover pressed:bg-press focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-pressed:bg-muted aria-pressed:text-foreground aria-pressed:inset-ring aria-pressed:inset-ring-primary [&_svg]:size-4 [&_svg]:shrink-0'
 
   useLayoutEffect(() => {
     const element = rail.current!
@@ -67,7 +67,7 @@ export function SystemsRail({ id }: SystemsRailProps) {
           data-rail-chip="year-built"
           aria-pressed={focus === 'year-built'}
           onClick={() => focusSystem('year-built')}
-          className={cn(chip, 'text-foreground')}
+          className={cn(CONTROLS_CLASSES.railChip, 'text-foreground')}
         >
           <YearIcon aria-hidden />
           <span data-rail-key className={cn('font-semibold', yearBuilt === null ? toneClasses('attention').text : 'text-muted-foreground')}>
@@ -80,9 +80,11 @@ export function SystemsRail({ id }: SystemsRailProps) {
           <Toolbar.Button
             key={system}
             data-rail-chip={system}
+            // The dot is drawn only; the name says it.
+            aria-label={changed.includes(system) ? CONTROLS_COPY.systems.changedByBuild(HOME_SYSTEM_LABELS[system]) : undefined}
             aria-pressed={focus === system}
             onClick={() => focusSystem(system)}
-            className={chip}
+            className={CONTROLS_CLASSES.railChip}
           >
             {changed.includes(system) && <span aria-hidden data-build-dot className="size-1.5 shrink-0 rounded-full bg-primary" />}
             {HOME_SYSTEM_LABELS[system]}
