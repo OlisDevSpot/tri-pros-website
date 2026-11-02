@@ -4,6 +4,7 @@
 > **Plan rules (owner):** build it to match the approved studies page as closely as possible (sizes, spacing, motion, copy, behaviour), and write no defensive code.
 > **What the owner approved:** studies round 12.2 with version B (Version 16), https://claude.ai/artifact/L78TX1prrziGqKSJEGiCsB. A frozen copy is in the repo at `docs/plans/assets/2026-11-01-trade-scene-controls/studies.html`; open it with `assets.js` beside it. Where this spec and the mock disagree, this spec wins only where it says why.
 > **Scope:** UI only, feature-local to `src/features/trade-scenes`. No DAL, tRPC, schema or seed change (see §5).
+> **Stress-tested 2026-11-01:** the owner's rulings and the plan's corrections are in §10; where §10 and an earlier section disagree, §10 wins.
 
 ## 1. Goal
 
@@ -194,7 +195,7 @@ The system in focus is **not** UI state: it is the inputs store's `cameraFocus` 
 ### 4.3 The modal: `controls-modal.tsx`
 
 **One shell for Home facts, Modify and Benefits**
-- Radix Dialog from `@/shared/components/ui/dialog` with `modal={false}`, its own scrim, and the content portaled into the stage.
+- Radix Dialog from `@/shared/components/ui/dialog` with `modal={false}`, its own scrim (a plain layer inside the stage: Radix draws no overlay for a non-modal dialog), and the content portaled into the stage.
 - Non-modal, because the group must stay usable with a modal open: switch sections, flip the toggle, Recenter.
 - `onInteractOutside` calls `preventDefault()` when the target is inside the group or a value menu; any other outside press closes.
 - `onOpenAutoFocus` sends focus to the body's first control; for Modify it sends it to the search input. `onCloseAutoFocus` returns focus to the section's button.
@@ -223,7 +224,7 @@ The system in focus is **not** UI state: it is the inputs store's `cameraFocus` 
 **Home facts: `home-facts-body.tsx` + `home-facts-tabs.tsx`**
 - The tabs use shared `Tabs` with the underline variant and the trigger classes `panel-sub-tabs.tsx` uses today: `gap-5.5`, `min-h-11 px-0 text-sm font-bold`, active border `--presentation-accent`, 15 px icons.
 - Those classes move into a `UNDERLINE_TAB_TRIGGER_CLASS` constant before `panel-sub-tabs.tsx` is deleted.
-- Each field is a `SegmentedField` (slim) inside a `fact-row.tsx` (label, value or Missing).
+- Each field is a `ChoicePill` (the mock's segmented pill, Not sure inside it) inside a `fact-row.tsx` (label, value or Missing); see §10.
 
 **Systems: `systems-rail.tsx`, `system-card.tsx`** (no modal)
 - `systems-rail.tsx`: a glass pill (the group's surface), 5 px padding, 4 px gap, `bottom` = the group's top + 8; iPad and desktop centred on the stage's centre (`translate: -50% 0`, `width: max-content`); phone `left/right: 10`, `overflow-x: auto`, no scrollbar, no edge fades. Chips 40 px tall. `role="toolbar"`, arrow keys rove. It enters with an 8 px rise and fade (220 ms).
@@ -236,7 +237,7 @@ The system in focus is **not** UI state: it is the inputs store's `cameraFocus` 
 
   - Its parts: `year-built-card-body.tsx` (picker plus era line), `system-card-body.tsx` (the two rows), `today-chip.tsx`, `build-chip.tsx`.
   - A pick inside keeps the card mounted, so its entrance never replays; a new focus remounts it (keyed by the focus).
-- **No scrim.** The scene stays bright and the camera stays usable. A tap on the scene outside the group, the rail, the card and any value menu closes Systems (one tap, even with a menu open), as a tap outside a modal does. A drag that turns the camera is not a tap.
+- **No scrim.** The scene stays bright and the camera stays usable. A tap on the scene outside the group, the rail, the card and any value menu closes Systems (one tap, even with a menu open), as a tap outside a modal does. A drag that turns the camera, a pinch or a long press is not a tap (the shared tap tracker decides).
 
 **Modify: `modify-body.tsx`**
 - `modify-search-row.tsx`, `missing-chips.tsx`, `modify-results.tsx`, `modify-result-row.tsx`.
@@ -409,7 +410,7 @@ The system in focus is **not** UI state: it is the inputs store's `cameraFocus` 
 - Flipping back to Today with Benefits open closes Benefits, which only shows the build.
 
 **Close-up**
-- Zooming while a modal is open keeps the modal.
+- A part-pin tap while a modal is open is a tap outside it: the modal closes and the zoom happens (owner, 2026-11-01).
 - The close-up card and a section modal can show together on landscape: the card is on the left, and the modal is centred over the scene and draws above the card.
 - On portrait, opening a section modal while zoomed hides the close-up card under the modal; it reappears on close.
 
@@ -485,7 +486,7 @@ All paths are under `src/features/trade-scenes/` unless noted.
 
 **Delete**
 - `ui/components/build-switch/` (all 6 files)
-- In `ui/components/panel/`: `scene-card.tsx`, `scene-panel.tsx`, `panel-header.tsx`, `panel-knob.tsx`, `panel-sub-tabs.tsx`, `living-tab.tsx`, `home-tab.tsx`, `household-section.tsx`, `structure-section.tsx`, `materials-section.tsx`, `material-row.tsx`, `material-choices.tsx`, `wear-header.tsx`, `scopes-and-addons.tsx`, `scope-or-addon-row.tsx`, `efficiency-upgrade-chip.tsx`
+- In `ui/components/panel/`: `scene-card.tsx`, `scene-panel.tsx`, `panel-knob.tsx`, `panel-sub-tabs.tsx`, `living-tab.tsx`, `home-tab.tsx`, `household-section.tsx`, `structure-section.tsx`, `materials-section.tsx`, `material-row.tsx`, `material-choices.tsx`, `wear-header.tsx`, `scopes-and-addons.tsx`, `scope-or-addon-row.tsx`, `efficiency-upgrade-chip.tsx`
 - `ui/components/recenter-chip.tsx`
 - `contexts/panel-tabs-context.tsx`, `hooks/use-panel-collapsed.ts`, `hooks/use-set-property.ts`, `hooks/use-set-home-material.ts`, `hooks/use-crawl-camera-focus.ts`
 - `constants/panel-tabs.ts`, `constants/panel-storage.ts`, `constants/build-switch.ts`
@@ -517,3 +518,28 @@ All paths are under `src/features/trade-scenes/` unless noted.
 - R153 attaches saving inside `useApplySceneChange`.
 - The owner's copy pass covers `CONTROLS_COPY`.
 - The underline tab classes become a shared primitive if a second feature needs them.
+
+## 10. Stress-test rulings and corrections (2026-11-01)
+
+**Owner rulings**
+
+| # | Ruling |
+|---|---|
+| S1 | **Build order:** Controls builds before TS3b.4b (up close on a system). TS3b.4b's plan cites the scene card, panel, build switch and `'under-floor'` focus this build removes, so it is re-planned on the Controls head. |
+| S2 | **Colours follow the theme rules** where the mock breaks one: fields, chips and the era block on `input-background` (not the canvas), the value menu on `popover`, a pill track inside the window on `bg-(--card)`. Everything else keeps the mock's look through the stage's tokens. |
+| S3 | **Names:** the glossary gains Controls, Controls window, Today ⇄ Build toggle, Home facts, Missing fact, Systems rail, System in focus, System card, Modify (and its change slots), Scene change, Benefits and Close-up card (`CONTEXT.md`). In code the two sides are `existing` / `proposed` (`existing-chip.tsx`, `proposed-chip.tsx`, `proposed-tint.tsx`); Modify's groups are `SlotGroup`, not a scope. |
+| S4 | **A part-pin tap closes an open window** before the zoom (§6). |
+
+**Corrections the code required**
+
+- Home facts, Modify and Benefits share **one** dialog root; a section switch swaps the body and the placement.
+- Picks use a `ChoicePill` (Not sure inside), which keeps the toggle group's guard against the empty value a second tap sends. Roof form has no Not sure (the mock's).
+- **Use code** resets only materials that have an era guess; the roof (no era code) keeps its Condition. It replaces the per-material "Back to era guess".
+- The option rules inside `material-choices.tsx` and `scope-or-addon-row.tsx` move into `lib/` first; Modify's slots and the system card's chips both read them, so a package unit shows its AC size in both.
+- `SceneChange`'s `fact` kind includes `paintWear`; the paint-wear build's `PaintWearFields` writes through `useApplySceneChange` and shows under the exterior paint's Condition.
+- `HomeMaterialChange` is removed outright; `homeMaterialPatch` takes the `Extract` of `SceneChange`.
+- A tap on the scene is decided by the shared tap tracker, which gains a `'tap'` result.
+- `panel-header.tsx` stays (the close-up's `AssemblyScreen` imports it). The tray fields, glyphs, `slim-pair-value`, `offer-kind-mark` and `tray-group-context` go with the card, and the dead maps in `scene-control-icons.ts` go too (`HOME_SYSTEM_ICONS` lives there).
+- The system card's measured bottom has its own context, so typing in Modify never re-renders the stage.
+- The section rules (`openSection`, `flip`, `focusSystem`) are pure functions with assertions.
+- The UI is checked one Playwright slice per section, from the first mounted task on.
