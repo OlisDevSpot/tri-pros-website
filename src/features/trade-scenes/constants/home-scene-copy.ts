@@ -354,7 +354,11 @@ export const CONTROLS_COPY = {
     billsLine: (climateLabel: string, electric: number, gas: number) => `${climateLabel} · $${Math.round(electric)} electric · $${Math.round(gas)} gas`,
     editBills: 'Edit bills',
     closeBills: 'Close bills',
-    billSource: (category: SavingsCategory, typed: boolean, climateLabel: string) => `${BILL_CATEGORY_LABELS[category]} ${typed ? 'as typed' : `from the ${climateLabel.toLowerCase()} defaults`}`,
+    // One sentence for both bills, each as typed or from its climate's default.
+    billsSource: (electricTyped: boolean, gasTyped: boolean, climateLabel: string) => {
+      const source = (typed: boolean) => typed ? 'as typed' : `from the ${climateLabel.toLowerCase()} defaults`
+      return `${BILL_CATEGORY_LABELS.electric} ${source(electricTyped)}, ${BILL_CATEGORY_LABELS.gas.toLowerCase()} ${source(gasTyped)}.`
+    },
     toast: 'Showing the Tri Pros build',
   },
 } as const

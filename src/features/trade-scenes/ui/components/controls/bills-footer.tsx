@@ -4,13 +4,14 @@ import type { TradeSceneInputs } from '@/features/trade-scenes/types'
 
 import { Fragment, useId } from 'react'
 
-import { CLIMATE_DEFAULT_BILLS, CLIMATE_FALLBACK } from '@/features/trade-scenes/constants/climate-bills'
+import { CLIMATE_FALLBACK } from '@/features/trade-scenes/constants/climate-bills'
 import { CONTROLS_CLASSES } from '@/features/trade-scenes/constants/controls-classes'
 import { CONTROLS_COPY, PROFILE_COPY, SAVINGS_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-categories'
 import { useSceneControls } from '@/features/trade-scenes/contexts/scene-controls-context'
 import { useApplySceneChange } from '@/features/trade-scenes/hooks/use-apply-scene-change'
 import { useSceneTargets } from '@/features/trade-scenes/hooks/use-scene-targets'
+import { climateDefaultBill } from '@/features/trade-scenes/lib/climate-default-bill'
 import { fromChoice, toChoice, withUnknown } from '@/features/trade-scenes/lib/profile-choice'
 import { ChoicePill } from '@/features/trade-scenes/ui/components/controls/choice-pill'
 import { UnitMoneyField } from '@/features/trade-scenes/ui/components/fields/unit-money-field'
@@ -30,7 +31,6 @@ export function BillsFooter() {
   const rowId = useId()
   const fieldId = useId()
   const climates = withUnknown(CLIMATES, CLIMATE_LABELS, PROFILE_COPY.unknown)
-  const resolved = climate ?? CLIMATE_FALLBACK
   const summary = CONTROLS_COPY.benefits.billsLine(
     climate === null ? CONTROLS_COPY.benefits.areaMissing : CLIMATE_LABELS[climate],
     savings.cuts.electric.bill,
@@ -53,17 +53,17 @@ export function BillsFooter() {
             <Fragment key={category}>
               <label htmlFor={`${fieldId}-${category}`} className={CONTROLS_CLASSES.capsLabel}>{BILL_CATEGORY_LABELS[category]}</label>
               <UnitMoneyField
+                compact
                 id={`${fieldId}-${category}`}
                 value={bills[category].now}
-                placeholder={formatAsDollars(CLIMATE_DEFAULT_BILLS[resolved][category])}
+                placeholder={formatAsDollars(climateDefaultBill(climate, category))}
                 unit={SAVINGS_COPY.billSuffix}
                 onChange={now => applyChange({ kind: 'bill', category, now })}
-                className="w-29.5 justify-end"
               />
             </Fragment>
           ))}
           <span data-bill-source>
-            {SAVINGS_CATEGORIES.map(category => CONTROLS_COPY.benefits.billSource(category, bills[category].now !== null, CLIMATE_LABELS[resolved])).join(CONTROLS_COPY.systems.valueJoin)}
+            {CONTROLS_COPY.benefits.billsSource(bills.electric.now !== null, bills.gas.now !== null, CLIMATE_LABELS[climate ?? CLIMATE_FALLBACK])}
           </span>
         </div>
       )}
@@ -74,7 +74,7 @@ export function BillsFooter() {
           <b className="text-foreground">{summary}</b>
         </span>
         {/* First in the window's focus order while the row is shut, so the window opens on it. */}
-        <button type="button" data-bills-toggle aria-expanded={billsOpen} aria-controls={rowId} onClick={toggleBills} className={CONTROLS_CLASSES.link}>
+        <button type="button" data-bills-toggle aria-expanded={billsOpen} aria-controls={billsOpen ? rowId : undefined} onClick={toggleBills} className={CONTROLS_CLASSES.link}>
           {billsOpen ? CONTROLS_COPY.benefits.closeBills : CONTROLS_COPY.benefits.editBills}
         </button>
       </div>

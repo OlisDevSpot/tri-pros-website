@@ -641,3 +641,12 @@ export interface PeelingBoxes {
   bare: BoxSpec[]
   lifted: BoxSpec[]
 }
+
+// A Modify search result: the slot, and the one value the query picked out of it, which Enter sets.
+export interface SceneChangeResult {
+  slot: SceneChangeSlot
+  hit: string | null
+}
+
+// The change Modify last applied, counted so its row's flash replays on each apply.
+export type AppliedSceneChange = { id: string, count: number } | null

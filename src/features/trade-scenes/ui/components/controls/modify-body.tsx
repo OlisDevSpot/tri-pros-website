@@ -1,7 +1,7 @@
 'use client'
 
 import type { RefObject } from 'react'
-import type { SceneChangeSlot, TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { AppliedSceneChange, SceneChangeSlot, TradeSceneInputs } from '@/features/trade-scenes/types'
 
 import { useState } from 'react'
 
@@ -11,7 +11,6 @@ import { useSceneControls } from '@/features/trade-scenes/contexts/scene-control
 import { useApplySceneChange } from '@/features/trade-scenes/hooks/use-apply-scene-change'
 import { useSceneTargets } from '@/features/trade-scenes/hooks/use-scene-targets'
 import { currentYear } from '@/features/trade-scenes/lib/current-year'
-import { missingFacts } from '@/features/trade-scenes/lib/missing-facts'
 import { sceneChangeSlots } from '@/features/trade-scenes/lib/scene-change-slots'
 import { searchSceneChanges } from '@/features/trade-scenes/lib/search-scene-changes'
 import { CollapseRegion } from '@/features/trade-scenes/ui/components/controls/collapse-region'
@@ -32,19 +31,20 @@ export function ModifyBody({ inputRef }: ModifyBodyProps) {
   const state = useSceneInputs((inputs: TradeSceneInputs) => inputs)
   const targets = useSceneTargets()
   const applyChange = useApplySceneChange()
-  const [applied, setApplied] = useState<{ id: string, count: number } | null>(null)
+  const [applied, setApplied] = useState<AppliedSceneChange>(null)
   const slots = sceneChangeSlots(state, targets, currentYear())
   const results = searchSceneChanges(slots, query)
   const searching = query.trim() !== ''
-  const missing = missingFacts(state).map(id => slots.find(slot => slot.id === id)!)
+  const missing = slots.filter(slot => slot.isFact && slot.current === null)
 
   // Focus goes back to the field, so the next word can be typed straight away.
+  const focusSearch = () => inputRef.current!.focus()
   const apply = (slot: SceneChangeSlot, value: string) => {
     if (value !== slot.current) {
       applyChange(slot.change(value))
       setApplied(last => ({ id: slot.id, count: (last?.count ?? 0) + 1 }))
     }
-    inputRef.current!.focus()
+    focusSearch()
   }
   const onQuery = (next: string) => {
     setApplied(null)
@@ -61,7 +61,7 @@ export function ModifyBody({ inputRef }: ModifyBodyProps) {
   }
 
   const content = searching
-    ? <ModifyResults query={query.trim()} results={results} applied={applied} onApply={apply} />
+    ? <ModifyResults query={query.trim()} results={results} applied={applied} onApply={apply} onBillEntered={focusSearch} />
     : missing.length > 0 && <MissingChips slots={missing} onPick={apply} />
 
   return (

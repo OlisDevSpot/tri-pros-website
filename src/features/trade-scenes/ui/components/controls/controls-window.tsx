@@ -54,7 +54,7 @@ export function ControlsWindow({ id }: ControlsWindowProps) {
     },
     modify: {
       content: <ModifyBody inputRef={searchRef} />,
-      // With text, Escape clears it and keeps the window; on an empty field it closes.
+      // A first Escape takes back only the typing, so a mistyped search never costs the window.
       onEscapeKeyDown: (event) => {
         if (query !== '') {
           event.preventDefault()

@@ -37,7 +37,6 @@ export const CONTROLS_CLASSES = {
   // Laid over the shared InputGroup: its own focus classes are restated so the merge replaces them rather than both
   // applying, and its input sits 12 px past the icon.
   field: 'h-11 rounded-xl shadow-none has-[[data-slot=input-group-control]:focus-visible]:border-border-strong has-[[data-slot=input-group-control]:focus-visible]:ring-primary/18 has-[>[data-align=inline-start]]:[&>input]:pl-3',
-  // A heading over a group of chips or results.
   groupTitle: 'pb-2 text-xs font-bold tracking-[.14em] text-muted-foreground uppercase',
   // A value a result row can set; reaches 42 px past its 34 px edge, as the chip does.
   option: 'relative inline-flex h-8.5 cursor-pointer items-center gap-1.25 rounded-lg border border-border bg-input-background px-2.75 text-sm font-bold whitespace-nowrap text-muted-foreground outline-none after:absolute after:inset-x-0 after:-inset-y-1 hover:border-border-strong hover:text-foreground pressed:bg-press focus-visible:ring-[3px] focus-visible:ring-ring/50 [&_svg]:size-3.25 [&_svg]:text-primary',

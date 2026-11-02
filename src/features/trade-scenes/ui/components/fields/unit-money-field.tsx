@@ -13,6 +13,9 @@ interface UnitMoneyFieldProps extends Omit<ComponentProps<typeof MoneyField>, 'v
   unit: string
   placeholder?: string
   className?: string
+  // A fixed 40 px box for a row of small fields: the figure at the row's size, the unit pinned to the right, and the box
+  // never resizing as the figure is typed.
+  compact?: boolean
 }
 
 const FIGURE_TYPE = 'font-sans text-xl md:text-xl tabular-nums'
@@ -20,7 +23,7 @@ const FIGURE_TYPE = 'font-sans text-xl md:text-xl tabular-nums'
 // The shared money field with its unit as an addon rather than MoneyField's inline suffix, so the unit still shows while
 // the field is empty. The box hugs the figure and the unit sits right against it, so "$240/mo" reads as one amount; a
 // placeholder is drawn lighter than a typed figure, so a working number never passes for one the homeowner gave.
-export function UnitMoneyField({ value, unit, cents = false, placeholder = '$0', className, ...rest }: UnitMoneyFieldProps) {
+export function UnitMoneyField({ value, unit, cents = false, placeholder = '$0', className, compact = false, ...rest }: UnitMoneyFieldProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const mirrorRef = useRef<HTMLSpanElement>(null)
   // Written to the DOM rather than held in state, so a keystroke re-renders nothing.
@@ -57,6 +60,23 @@ export function UnitMoneyField({ value, unit, cents = false, placeholder = '$0',
       input.removeEventListener('blur', onEdit)
     }
   }, [syncMirror])
+
+  if (compact) {
+    return (
+      <InputGroup className={cn('h-10 w-29.5 gap-1 rounded-[10px] px-2.5', className)}>
+        <MoneyField
+          {...rest}
+          ref={inputRef}
+          value={value}
+          cents={cents}
+          placeholder={placeholder}
+          className="h-full min-w-0 flex-1 rounded-none border-0 bg-transparent p-0 text-sm font-bold shadow-none placeholder:font-normal focus-visible:ring-0 md:text-sm dark:bg-transparent"
+          data-slot="input-group-control"
+        />
+        <InputGroupAddon align="inline-end" className="pr-0"><InputGroupText className="text-xs font-bold">{unit}</InputGroupText></InputGroupAddon>
+      </InputGroup>
+    )
+  }
 
   return (
     <InputGroup className={cn('h-11 w-auto items-baseline', className)}>
