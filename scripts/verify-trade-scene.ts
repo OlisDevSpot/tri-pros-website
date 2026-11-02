@@ -38,7 +38,7 @@ import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scen
 import { HOME_SYSTEMS } from '@/features/trade-scenes/constants/home-systems'
 import { CRAWL_AIR } from '@/features/trade-scenes/constants/home-temperatures'
 import { HOME_PAINT_KEYS } from '@/features/trade-scenes/constants/home-thermal-zones'
-import { PAINT_WEAR_SHARE, PAINT_WEAR_START } from '@/features/trade-scenes/constants/paint-wear'
+import { PAINT_WEAR_SHARE, PAINT_WEAR_START, PEELING_SEEDS } from '@/features/trade-scenes/constants/paint-wear'
 import { KIT_FLOW } from '@/features/trade-scenes/constants/roof-attic-flows'
 import { KIT_PEEL } from '@/features/trade-scenes/constants/roof-attic-kit'
 import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-categories'
@@ -2004,22 +2004,24 @@ assert.ok(homePanBox(0).max[2] > HOME_ANCHORS.pitched.yard.position[2], 'the box
       }
     }
   }
-  // On the wall lines house-shell and foundation draw them on: each runs out over the corner it meets.
+  // On the wall lines and with the seeds house-shell and foundation draw them with: each wall runs out over the corner it meets.
+  // Two more seeds each, since the rules hold for any.
+  const sides = ['back', 'left', 'right'] as const
   const surfaces = [
-    ...Object.entries(HOUSE_WALLS).map(([label, wall]) => ({ label, wall: (wall.run === 'z' ? { ...wall, from: -HOUSE.halfDepth } : wall) as HouseWall, openings: wall.openings, floorY: HOUSE.floorY, bottom: underFloor, top: WALL_TOP_Y, stretch: 1 })),
-    { label: 'front', wall: { ...FRONT_WALL, from: -HOUSE.halfLength, to: HOUSE.halfLength }, openings: FRONT_OPENINGS, floorY: HOUSE.floorY, bottom: underFloor, top: WALL_TOP_Y, stretch: 1 },
-    ...[
+    ...sides.map(side => ({ label: side, wall: (HOUSE_WALLS[side].run === 'z' ? { ...HOUSE_WALLS[side], from: -HOUSE.halfDepth } : HOUSE_WALLS[side]) as HouseWall, openings: HOUSE_WALLS[side].openings, floorY: HOUSE.floorY, bottom: underFloor, top: WALL_TOP_Y, stretch: 1, seed: PEELING_SEEDS.house[side] })),
+    { label: 'front', wall: { ...FRONT_WALL, from: -HOUSE.halfLength, to: HOUSE.halfLength }, openings: FRONT_OPENINGS, floorY: HOUSE.floorY, bottom: underFloor, top: WALL_TOP_Y, stretch: 1, seed: PEELING_SEEDS.house.front },
+    ...([
       ['back', FOUNDATION_WALLS.back],
       ['left', { ...FOUNDATION_WALLS.left, from: -HOUSE.halfDepth }],
       ['right', { ...FOUNDATION_WALLS.right, from: -HOUSE.halfDepth }],
       ['front', { ...FOUNDATION_FRONT_WALL, from: -HOUSE.halfLength, to: HOUSE.halfLength }],
-    ].map(([label, wall]) => ({ label: `${label} foundation`, wall: wall as HouseWall, openings: (wall as HouseWall).openings, floorY: 0, bottom: 0, top: underFloor, stretch: RAISED_GROUND_STRETCH })),
+    ] as const).map(([label, wall]) => ({ label: `${label} foundation`, wall: wall as HouseWall, openings: wall.openings, floorY: 0, bottom: 0, top: underFloor, stretch: RAISED_GROUND_STRETCH, seed: PEELING_SEEDS.foundation[label] })),
   ]
   let flakes = 0
-  for (const [index, { label, wall, openings, floorY, bottom, top, stretch }] of surfaces.entries()) {
+  for (const { label, wall, openings, floorY, bottom, top, stretch, seed: drawn } of surfaces) {
     const [along, across] = wall.run === 'x' ? [0, 2] as const : [2, 0] as const
     const real = (y: number) => (y - bottom) * stretch
-    for (const seed of [81 + index, 7, 1234]) {
+    for (const seed of [drawn, 7, 1234]) {
       const at = (share: number) => wallPeeling(wall, floorY, bottom, share, seed, openings, stretch, top)
       prefix(`${label} wall, seed ${seed}`, at)
       const heavy = at(4 / 3)
@@ -2068,7 +2070,7 @@ assert.ok(homePanBox(0).max[2] > HOME_ANCHORS.pitched.yard.position[2], 'the box
   assert.ok(flakes > 0, 'Heavy lifts flakes on the walls')
 
   const frame = FRONT_DOOR_BOXES.frame
-  for (const seed of [87, 3]) {
+  for (const seed of [PEELING_SEEDS.door, 3]) {
     prefix(`door frame, seed ${seed}`, share => doorFramePeeling(share, seed))
     for (const share of shares) {
       const { bare, lifted } = doorFramePeeling(share, seed)
@@ -2079,20 +2081,33 @@ assert.ok(homePanBox(0).max[2] > HOME_ANCHORS.pitched.yard.position[2], 'the box
         assert.ok(reachUp >= 0.3 - 1e-9 && reachUp <= 0.4 + 1e-9, `door frame: a jamb's foot peels ${reachUp.toFixed(3)} m up, 30 to 40 cm`)
       }
       for (const box of [...bare, ...lifted]) {
-        const on = frame.filter(each => [0, 1].every(axis => Math.abs(box.position[axis] - each.position[axis]) <= (each.size[axis] - box.size[axis]) / 2 + 1e-9)
-          && box.position[2] > each.position[2] + each.size[2] / 2 && box.position[2] < each.position[2] + each.size[2] / 2 + 0.02)
+        // Every turned corner stays on one frame box's face; the centre stands just proud of it.
+        const on = frame.filter(each => ([0, 1] as const).every((axis) => {
+          const [low, high] = extent(box, axis)
+          return low >= each.position[axis] - each.size[axis] / 2 - 1e-9 && high <= each.position[axis] + each.size[axis] / 2 + 1e-9
+        }) && box.position[2] > each.position[2] + each.size[2] / 2 && box.position[2] < each.position[2] + each.size[2] / 2 + 0.02)
         assert.ok(on.length > 0, `door frame, share ${share.toFixed(2)}: a peeling box at ${box.position.map(value => value.toFixed(3)).join(', ')} lies on the frame's face`)
       }
     }
   }
 
   const { height, thickness } = ROOF_TRIM.fascia
-  for (const run of [[-ROOF_HALF_LENGTH, ROOF_HALF_LENGTH], [-ROOF_HALF_LENGTH, HOUSE.cutX], [HOUSE.cutX, ROOF_HALF_LENGTH]] as const) {
-    prefix(`fascia ${run.join('..')}`, share => fasciaPeeling(run, share, 111))
-    for (const box of Object.values(fasciaPeeling(run, 4 / 3, 111)).flat()) {
-      assert.ok(Math.abs(box.position[2] - (run[0] + run[1]) / 2) <= (run[1] - run[0] - box.size[2]) / 2 + 1e-9, 'a fascia peeling box stays on its run')
-      assert.ok(Math.abs(box.position[1]) <= (height - box.size[1]) / 2 + 1e-9, 'a fascia peeling box stays on the board\'s height')
-      assert.ok(box.position[0] < -thickness / 2 && box.position[0] > -thickness / 2 - 0.02, 'a fascia peeling box lies on the board\'s outer face')
+  // The back slope's one run and the near slope's two parts, with the seeds the roof draws them with.
+  const fascias = [
+    [[-ROOF_HALF_LENGTH, ROOF_HALF_LENGTH], PEELING_SEEDS.fascia.back],
+    [[-ROOF_HALF_LENGTH, HOUSE.cutX], PEELING_SEEDS.fascia.front],
+    [[HOUSE.cutX, ROOF_HALF_LENGTH], PEELING_SEEDS.fascia.front],
+  ] as const
+  for (const [run, drawn] of fascias) {
+    for (const seed of [drawn, 7]) {
+      prefix(`fascia ${run.join('..')}, seed ${seed}`, share => fasciaPeeling(run, share, seed))
+      for (const box of Object.values(fasciaPeeling(run, 4 / 3, seed)).flat()) {
+        const [[start, end], [low, high]] = [extent(box, 2), extent(box, 1)]
+        const where = `fascia ${run.join('..')}, seed ${seed}: a peeling box (${start.toFixed(3)}..${end.toFixed(3)}, ${low.toFixed(3)}..${high.toFixed(3)})`
+        assert.ok(start >= run[0] - 1e-9 && end <= run[1] + 1e-9, `${where} stays on its run`)
+        assert.ok(low >= -height / 2 - 1e-9 && high <= height / 2 + 1e-9, `${where} stays on the board's height`)
+        assert.ok(box.position[0] < -thickness / 2 && box.position[0] > -thickness / 2 - 0.02, `${where} lies on the board's outer face`)
+      }
     }
   }
   assert.match(readFileSync('src/features/trade-scenes/ui/components/home-kit/house-shell.tsx', 'utf8'), /wallPeeling\(FRONT_STAIN_WALL, [^)]*FRONT_OPENINGS\)/, 'the house gives its front wall\'s peeling the door')

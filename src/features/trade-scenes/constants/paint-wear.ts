@@ -19,3 +19,12 @@ export const PAINT_WEAR_SHARE = {
   moderate: 1,
   heavy: WEAR_AMOUNT.failing / WEAR_AMOUNT.worn,
 } satisfies Record<PaintWearLevel, number>
+
+// Each painted surface's peeling seed, read by the parts that draw it and by the checks, so a surface keeps its patches in place
+// and the checks place the same ones.
+export const PEELING_SEEDS = {
+  house: { back: 81, left: 82, right: 83, front: 85 },
+  foundation: { back: 91, left: 92, right: 93, front: 95 },
+  door: 87,
+  fascia: { front: 111, back: 113 },
+} as const

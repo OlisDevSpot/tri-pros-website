@@ -8,9 +8,7 @@ import { seededRandom } from '@/features/trade-scenes/lib/seeded-random'
 import { wallBox } from '@/features/trade-scenes/lib/wall-boxes'
 
 const { peeling: LOOK } = WEAR_LOOKS.paint
-// A bare patch stands under the cracks' depth, so a crack running over it still draws.
-const BARE_THICKNESS = 0.002
-const FLAKE_THICKNESS = 0.002
+const { bareThickness: BARE_THICKNESS, flakeThickness: FLAKE_THICKNESS } = LOOK
 // Working numbers, tuned by eye: how far a patch keeps off an opening's edge, and the smallest piece a clip may leave.
 const OPENING_MARGIN = 0.02
 const SMALLEST = 0.01
@@ -126,10 +124,10 @@ export function doorFramePeeling(share: number, seed: number): PeelingBoxes {
       const along = spanOf(piece === 0 ? leftJamb : rightJamb, 0)
       const room = along[1] - along[0]
       const foot = floor + between(LOOK.jambFoot, at)
-      const tongue = room * (0.35 + 0.35 * wide)
+      const tongue = room * between(LOOK.tongueWidth, wide)
       const tongueLeft = along[0] + place * (room - tongue)
       bare.push(barePatch(FRONT_WALL, FRAME_FACE, along, [floor, foot]))
-      bare.push(barePatch(FRONT_WALL, FRAME_FACE, [tongueLeft, tongueLeft + tongue], [floor, foot + 0.01 + 0.02 * rise]))
+      bare.push(barePatch(FRONT_WALL, FRAME_FACE, [tongueLeft, tongueLeft + tongue], [floor, foot + between(LOOK.tongueReach, rise)]))
       const width = room * between(LOOK.flakeWidth, flakeWide)
       const flakeLeft = along[0] + flakeAt * (room - width)
       lifted.push(hangingFlake(FRONT_WALL, FRAME_FACE, [flakeLeft, flakeLeft + width], foot, between(LOOK.flakeLength, flakeLong), 1))
@@ -143,7 +141,7 @@ export function doorFramePeeling(share: number, seed: number): PeelingBoxes {
       continue
     }
     // Up the jamb's outside edge, clear of its foot and of the head.
-    const low = floor + LOOK.jambFoot[1] + 0.05
+    const low = floor + LOOK.jambFoot[1] + LOOK.chipClearance
     const start = low + at * (headUnder - low - length)
     const along: Span = edge === 0 ? [left, left + LOOK.chipWidth] : [right - LOOK.chipWidth, right]
     bare.push(barePatch(FRONT_WALL, FRAME_FACE, along, [start, start + length]))
@@ -166,10 +164,10 @@ export function fasciaPeeling(run: Span, share: number, seed: number): PeelingBo
     const width = Math.min(between(LOOK.fasciaPatchWidth, wide), length)
     const along = [run[0] + at * (length - width), run[0] + at * (length - width) + width] as const
     const reach = between(LOOK.fasciaPatchHeight, tall)
-    const tongue = width * (0.3 + 0.3 * tongueWide)
+    const tongue = width * between(LOOK.fasciaTongueWidth, tongueWide)
     const tongueAlong = [along[0] + tongueAt * (width - tongue), along[0] + tongueAt * (width - tongue) + tongue] as const
-    const tongueReach = reach + 0.01 + 0.02 * tongueTall
-    if (edge >= 0.75) {
+    const tongueReach = reach + between(LOOK.tongueReach, tongueTall)
+    if (edge >= 1 - LOOK.fasciaTopShare) {
       bare.push(barePatch(board, FASCIA_FACE, along, [half - reach, half]))
       bare.push(barePatch(board, FASCIA_FACE, tongueAlong, [half - tongueReach, half]))
       continue

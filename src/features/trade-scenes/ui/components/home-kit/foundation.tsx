@@ -11,7 +11,7 @@ import { FOUNDATION, FRONT_STEPS } from '@/features/trade-scenes/constants/home-
 import { HOME_FADE_TAGS } from '@/features/trade-scenes/constants/home-fades'
 import { CRAWL_SKIRT_BOXES, CRAWL_VENT_BOXES, FLOOR_FRAMING, FRONT_CRAWL_SKIRT_BOXES, FRONT_CRAWL_VENT_BOXES, FRONT_DOOR, HOUSE, PIERS } from '@/features/trade-scenes/constants/home-geometry'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
-import { PAINT_WEAR_SHARE } from '@/features/trade-scenes/constants/paint-wear'
+import { PAINT_WEAR_SHARE, PEELING_SEEDS } from '@/features/trade-scenes/constants/paint-wear'
 import { WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
 import { facesSummerSun } from '@/features/trade-scenes/lib/faces-summer-sun'
 import { FOUNDATION_FRONT_WALL, FOUNDATION_WALLS, RAISED_GROUND_STRETCH } from '@/features/trade-scenes/lib/foundation-walls'
@@ -45,11 +45,11 @@ const SKIRT_CRACKS = 3
 // front wall over the front skirt's, which stretches the house's full length. Each with its seeds for the fade's blotches and
 // for the peeling.
 const SKIRT_STAIN_WALLS = [
-  { wall: FOUNDATION_WALLS.back, seed: 71, peelingSeed: 91 },
-  { wall: { ...FOUNDATION_WALLS.left, from: -D }, seed: 72, peelingSeed: 92 },
-  { wall: { ...FOUNDATION_WALLS.right, from: -D }, seed: 73, peelingSeed: 93 },
+  { wall: FOUNDATION_WALLS.back, seed: 71, peelingSeed: PEELING_SEEDS.foundation.back },
+  { wall: { ...FOUNDATION_WALLS.left, from: -D }, seed: 72, peelingSeed: PEELING_SEEDS.foundation.left },
+  { wall: { ...FOUNDATION_WALLS.right, from: -D }, seed: 73, peelingSeed: PEELING_SEEDS.foundation.right },
 ]
-const FRONT_SKIRT_STAIN_WALL = { wall: { ...FOUNDATION_FRONT_WALL, from: -L, to: L }, seed: 75, peelingSeed: 95 }
+const FRONT_SKIRT_STAIN_WALL = { wall: { ...FOUNDATION_FRONT_WALL, from: -L, to: L }, seed: 75, peelingSeed: PEELING_SEEDS.foundation.front }
 const sunlit = (wall: HouseWall) => facesSummerSun(wall.run === 'z' ? wall.outward : 0, wall.run === 'x' ? wall.outward : 0)
 
 const SLAB: BoxSpec[] = [{ size: [L * 2 - SLAB_SETBACK * 2, UNDER_FLOOR, D * 2 - SLAB_SETBACK * 2], position: [0, UNDER_FLOOR / 2, 0] }]

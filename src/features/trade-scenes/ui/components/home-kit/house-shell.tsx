@@ -9,7 +9,7 @@ import { useMemo } from 'react'
 import { HOME_FADE_TAGS } from '@/features/trade-scenes/constants/home-fades'
 import { FRONT_CORNERS, FRONT_OPENINGS, FRONT_WALL, HOUSE, HOUSE_WALLS, SIDE_SKIN_FROM, WALL_TOP_Y, WINDOW_FRAMES } from '@/features/trade-scenes/constants/home-geometry'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
-import { PAINT_WEAR_SHARE } from '@/features/trade-scenes/constants/paint-wear'
+import { PAINT_WEAR_SHARE, PEELING_SEEDS } from '@/features/trade-scenes/constants/paint-wear'
 import { WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
 import { facesSummerSun } from '@/features/trade-scenes/lib/faces-summer-sun'
 import { FRONT_DOOR_BOXES } from '@/features/trade-scenes/lib/front-door-boxes'
@@ -77,7 +77,10 @@ const FRONT_ZONE = facesSummerSun(0, FRONT_WALL.outward) ? 'sunlit' : null
 // The stains and the peeling run out to each corner, over the end of the wall that meets it there: the back wall's ends behind
 // the side walls, and the front corners past the front wall's ends. Stopped at the walls' own ends, a corner would show a clean
 // strip.
-const STAIN_WALLS = WALLS.map(wall => ({ wall: wall.run === 'z' ? { ...wall, from: -HOUSE.halfDepth } : wall, sunlit: SUNLIT_WALLS.includes(wall) }))
+const STAIN_WALLS = (Object.keys(HOUSE_WALLS) as (keyof typeof HOUSE_WALLS)[]).map((side) => {
+  const wall = HOUSE_WALLS[side]
+  return { side, wall: wall.run === 'z' ? { ...wall, from: -HOUSE.halfDepth } : wall, sunlit: SUNLIT_WALLS.includes(wall) }
+})
 const FRONT_STAIN_WALL: HouseWall = { ...FRONT_WALL, from: -HOUSE.halfLength, to: HOUSE.halfLength }
 
 export function HouseShell({ windowsType, frameWear, glassWear, paint, windowGlow, thermal }: HouseShellProps) {
@@ -112,9 +115,9 @@ export function HouseShell({ windowsType, frameWear, glassWear, paint, windowGlo
     return { sides: on(WALLS), front: on([FRONT_WALL]) }
   }, [dirty])
   const peeling = useMemo(() => ({
-    sides: STAIN_WALLS.map(({ wall }, index) => wallPeeling(wall, HOUSE.floorY, STUCCO_BOTTOM, peelingShare, 81 + index)),
-    front: wallPeeling(FRONT_STAIN_WALL, HOUSE.floorY, STUCCO_BOTTOM, peelingShare, 85, FRONT_OPENINGS),
-    door: doorFramePeeling(peelingShare, 87),
+    sides: STAIN_WALLS.map(({ side, wall }) => wallPeeling(wall, HOUSE.floorY, STUCCO_BOTTOM, peelingShare, PEELING_SEEDS.house[side])),
+    front: wallPeeling(FRONT_STAIN_WALL, HOUSE.floorY, STUCCO_BOTTOM, peelingShare, PEELING_SEEDS.house.front, FRONT_OPENINGS),
+    door: doorFramePeeling(peelingShare, PEELING_SEEDS.door),
   }), [peelingShare])
   const marks = useMemo(() => {
     const { crackColor, sillDirt: dirtColor, peeling: look } = WEAR_LOOKS.paint

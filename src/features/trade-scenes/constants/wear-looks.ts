@@ -67,19 +67,30 @@ export const WEAR_LOOKS = {
       sillGap: 0.05,
       sillReach: 0.25,
       endReach: 0.3,
+      // A bare patch stands under the cracks' 4 mm, so a crack running over it still draws.
+      bareThickness: 0.002,
       // A flake hangs from its patch's rim, part of the patch's width, its free edge leaning this many radians off the surface.
+      flakeThickness: 0.002,
       flakeLength: [0.04, 0.07],
       flakeWidth: [0.4, 0.8],
       flakeLean: 0.35,
-      // The door frame: the two jambs' feet come first, then chips along the frame's outside edges.
+      // A narrower tongue stands past each door-frame and fascia patch, for a ragged edge: its share of the patch's width, and how
+      // much further it reaches.
+      tongueWidth: [0.35, 0.7],
+      tongueReach: [0.01, 0.03],
+      // The door frame: the two jambs' feet come first, then chips along the frame's outside edges, the jambs' clear of the feet
+      // by `chipClearance`.
       doorPieces: 6,
       jambFoot: [0.3, 0.37],
       chipWidth: 0.012,
       chipLength: [0.04, 0.18],
-      // The fascia: patches hung off its bottom edge, a few off its top.
+      chipClearance: 0.05,
+      // The fascia: patches hung off its bottom edge, and this share of them bitten in from its top.
       fasciaPerMetre: 0.5,
       fasciaPatchWidth: [0.1, 0.35],
       fasciaPatchHeight: [0.03, 0.09],
+      fasciaTongueWidth: [0.3, 0.6],
+      fasciaTopShare: 0.25,
     },
   },
   condenser: {

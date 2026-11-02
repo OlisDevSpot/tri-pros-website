@@ -10,7 +10,7 @@ import { BoxGeometry, ExtrudeGeometry, Shape } from 'three'
 import { ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
 import { EAVE_RUN, FASCIA_CENTRE, HOUSE, RAFTER_ORIGIN_Y, RAFTER_PROFILE, SLOPE_LENGTH } from '@/features/trade-scenes/constants/home-geometry'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
-import { PAINT_WEAR_SHARE } from '@/features/trade-scenes/constants/paint-wear'
+import { PAINT_WEAR_SHARE, PEELING_SEEDS } from '@/features/trade-scenes/constants/paint-wear'
 import { WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
 import { framingGrid } from '@/features/trade-scenes/lib/home-roof-layout'
 import { fasciaPeeling, peelingMarks } from '@/features/trade-scenes/lib/paint-peeling'
@@ -94,7 +94,7 @@ export function RoofSlope({ face, zFrom, zTo, layout, covering, deck, underlayme
   const foilTo = Math.min(zTo, HOUSE.halfLength - HOUSE.wallThickness)
   const peelingShare = PAINT_WEAR_SHARE[paint.paintWear.peeling]
   // Each part of a slope peels its own run, so the near slope's Complete part takes its patches with it.
-  const fasciaMarks = useMemo(() => peelingMarks([fasciaPeeling([zFrom, zTo], peelingShare, face === 'front' ? 111 : 113)], WEAR_LOOKS.paint.peeling.bareWood), [zFrom, zTo, peelingShare, face])
+  const fasciaMarks = useMemo(() => peelingMarks([fasciaPeeling([zFrom, zTo], peelingShare, PEELING_SEEDS.fascia[face])], WEAR_LOOKS.paint.peeling.bareWood), [zFrom, zTo, peelingShare, face])
 
   return (
     <group position={[0, RAFTER_ORIGIN_Y, face === 'front' ? HOUSE.halfDepth : -HOUSE.halfDepth]} rotation={[0, face === 'front' ? Math.PI / 2 : -Math.PI / 2, 0]}>
