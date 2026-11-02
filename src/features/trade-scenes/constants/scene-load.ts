@@ -13,9 +13,10 @@ export const SCENE_LOAD = {
   watchdogMs: 10000,
 } as const
 
+// Working numbers, by eye. Under a 5 % depth jump a roof or a lawn seen nearly edge-on draws as a filled patch.
 export const BLUEPRINT_EDGES = {
   edgeAngleDeg: 30,
-  depthJump: 0.015,
+  depthJump: 0.05,
   innerAlpha: 0.62,
   outlineCssPx: 0.75,
 } as const

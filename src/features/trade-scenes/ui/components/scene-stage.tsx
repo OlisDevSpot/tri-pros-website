@@ -7,6 +7,7 @@ import { useCallback, useMemo, useRef, useState } from 'react'
 
 import { SCENE_LAYOUT } from '@/features/trade-scenes/constants/scene-layout'
 import { SCENE_STAGE_CLASS } from '@/features/trade-scenes/constants/scene-stage'
+import { useSceneLoad } from '@/features/trade-scenes/contexts/scene-load-context'
 import { SceneVisibleAreaProvider } from '@/features/trade-scenes/contexts/scene-visible-area-context'
 import { ShortcutSheetProvider } from '@/features/trade-scenes/contexts/shortcut-sheet-context'
 import { usePanelCollapsed } from '@/features/trade-scenes/hooks/use-panel-collapsed'
@@ -29,6 +30,7 @@ export function SceneStage({ children }: SceneStageProps) {
   const [collapsed] = usePanelCollapsed()
   const shape = stageShapeOf(stage.width, stage.height)
   const [sheetOpen, setSheetOpen] = useState(false)
+  const phase = useSceneLoad(state => state.phase)
   // Whatever had focus when the sheet opened (the dock's button, or body after a tap on the scene) gets it back.
   const sheetOpener = useRef<Element | null>(null)
   const openSheet = useCallback(() => {
@@ -68,6 +70,7 @@ export function SceneStage({ children }: SceneStageProps) {
       data-stage
       data-shape={stage.width > 0 ? shape : undefined}
       data-visible-narrow={visibleNarrow || undefined}
+      data-load-phase={phase}
       style={vars}
       className={SCENE_STAGE_CLASS}
     >

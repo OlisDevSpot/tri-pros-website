@@ -48,15 +48,18 @@ export function BlueprintPaper({ area }: BlueprintPaperProps) {
       <div className="absolute inset-0" style={GRID_STYLE} />
       <div className="absolute inset-[1.6cqw] border" style={{ borderColor: inkAt(32) }} />
       <div className="absolute inset-[2.1cqw] border" style={{ borderColor: inkAt(14) }} />
+      {/* Anchored at the visible area's centre rather than spanning it: a position slide moves the box's edge, so a box that
+          also changed width would carry its centred content past the target and back. Unmeasured, it takes the whole stage,
+          where the route's pending paper put it, so the measure slides it on from there. */}
       <motion.div
         aria-hidden
         layout="position"
         layoutDependency={`${area?.left}:${area?.right}`}
         transition={reduced ? { duration: 0 } : SLIDE}
-        className={`absolute -translate-y-1/2 ${BLUEPRINT_LINE_CLASS}`}
-        style={{ left: 'var(--scene-visible-left, 0px)', right: 'var(--scene-visible-right, 0px)' }}
+        className={`absolute ${BLUEPRINT_LINE_CLASS}`}
+        style={{ left: area ? `calc((${area.left}px + 100% - ${area.right}px) / 2)` : '50%' }}
       >
-        <div className="flex flex-col items-center gap-[0.9em]">
+        <div className="flex w-max -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-[0.9em]">
           <span className="font-mono uppercase tracking-[0.18em] whitespace-nowrap text-(--blueprint-ink)">{SCENE_COPY.loading}</span>
           <div className="relative h-px w-[14cqw] overflow-hidden" style={{ backgroundColor: inkAt(25) }}>
             <div className="h-full w-1/3 bg-(--blueprint-ink) animate-toolbar-shimmer motion-reduce:animate-none" />

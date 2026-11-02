@@ -3,7 +3,7 @@
 import type { HomeAnchorId, ReadingId } from '@/features/trade-scenes/constants/home-anchors'
 import type { HomeKitInputs, TradeSceneInputs } from '@/features/trade-scenes/types'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AgXToneMapping } from 'three'
 import { useShallow } from 'zustand/react/shallow'
 
@@ -12,9 +12,12 @@ import { HOME_ANCHORS, INSIDE_READING_IDS, READING_CALLOUTS } from '@/features/t
 import { HOME_CAMERA_FAR } from '@/features/trade-scenes/constants/home-geometry'
 import { ANCHOR_PIN_LABELS, READING_COPY, SCENE_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_PRIMARY_ASSEMBLY } from '@/features/trade-scenes/constants/scene-controls'
+import { SCENE_LOAD } from '@/features/trade-scenes/constants/scene-load'
+import { useSceneLoad, useSceneLoadApi } from '@/features/trade-scenes/contexts/scene-load-context'
 import { useSceneTargets } from '@/features/trade-scenes/hooks/use-scene-targets'
 import { anchorFromPinId } from '@/features/trade-scenes/lib/anchor-pin-id'
 import { assemblyAtAnchor } from '@/features/trade-scenes/lib/assembly-at-anchor'
+import { advanceSceneLoad } from '@/features/trade-scenes/lib/create-scene-load'
 import { homeLift } from '@/features/trade-scenes/lib/home-lift'
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { liftedFraming } from '@/features/trade-scenes/lib/lifted-framing'
@@ -22,6 +25,8 @@ import { readingFromPinId } from '@/features/trade-scenes/lib/reading-pin-id'
 import { sceneBurstKey } from '@/features/trade-scenes/lib/scene-burst-key'
 import { AnchorPin } from '@/features/trade-scenes/ui/components/anchor-pin'
 import { AssemblyKitHost } from '@/features/trade-scenes/ui/components/assembly-kits/assembly-kit-host'
+import { BlueprintPass } from '@/features/trade-scenes/ui/components/blueprint/blueprint-pass'
+import { SceneReadySignal } from '@/features/trade-scenes/ui/components/blueprint/scene-ready-signal'
 import { CalloutPin } from '@/features/trade-scenes/ui/components/callout-pin'
 import { HomeCameraRig } from '@/features/trade-scenes/ui/components/home-kit/home-camera-rig'
 import { HomeKit } from '@/features/trade-scenes/ui/components/home-kit/home-kit'
@@ -59,6 +64,27 @@ export function HomeSceneCanvas() {
   const wake = () => setTouches(count => count + 1)
   const burstKey = `${inputKey}|${touches}`
   const store = useSceneInputsApi<TradeSceneInputs>()
+  const load = useSceneLoadApi()
+  const phase = useSceneLoad(state => state.phase)
+
+  // Outside the Canvas, so it still fires when no frame ever comes: whatever stalls, the stage never stays covered.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (load.getState().phase !== 'live') {
+        console.warn('The scene took too long to load; showing it as it is.')
+        advanceSceneLoad(load, 'live')
+      }
+    }, SCENE_LOAD.watchdogMs)
+    const unsubscribe = load.subscribe((state) => {
+      if (state.phase === 'live') {
+        clearTimeout(timer)
+      }
+    })
+    return () => {
+      clearTimeout(timer)
+      unsubscribe()
+    }
+  }, [load])
 
   const kit = zoom !== null ? ASSEMBLY_KITS[zoom] : undefined
   const form = homeRoofForm(targets.assemblies[HOME_PRIMARY_ASSEMBLY]?.form)
@@ -127,6 +153,10 @@ export function HomeSceneCanvas() {
           <AssemblyKitHost zoom={zoom} targets={targets} form={form} burstKey={burstKey} />
         </HomeKit>
         <ScenePinsProjector />
+        {/* Last, and the pass before the signal: equal-priority frames run in mount order, so the copy is taken before a
+            real frame can draw over it. At live both go and R3F draws on its own again. */}
+        {(phase === 'paper' || phase === 'drawing' || phase === 'waiting') && <BlueprintPass />}
+        {phase !== 'live' && <SceneReadySignal />}
       </SceneShell>
 
       {/* One overlay at a time owns the shared registry's pin elements: the home's, or the zoomed kit's parts. */}
