@@ -26,7 +26,7 @@ import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-lo
 import { HOME_ANCHORS, INSIDE_READING_IDS, READING_ANCHORS, READING_CALLOUTS, READING_IDS } from '@/features/trade-scenes/constants/home-anchors'
 import { CEILING_OPENING_LOOK, FOUNDATION, FRONT_STEPS, GABLE_VENT, ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
 import { HOME_FADE_TAGS, HOME_FADES_SHOWN, HOME_GHOST_TAG } from '@/features/trade-scenes/constants/home-fades'
-import { ATTIC_FAN_SPOT, ATTIC_JOIST_XS, ATTIC_SPANS, BACK_INNER, CEILING_OPENINGS, COVERING_BASE, COVERING_EAVE_X, CRAWL_VENT_BOXES, DEEPEST_INSULATION, DOWNSPOUTS, EAVE_RUN, EQUIPMENT, FASCIA_CENTRE, FLOOR_FRAMING, FRONT_CORNERS, FRONT_CRAWL_VENT_BOXES, FRONT_DOOR, FRONT_OPENINGS, FRONT_WALL, FRONT_WALL_PROUD, GUTTER_BACK, HOME_FLOOR_Y, HOME_FRAMINGS, HOME_GHOST_OPACITY, HOUSE, HOUSE_WALLS, INSULATION_DEPTH, JOIST_DECK_GAP, LOW_SLOPE_DECK_Y, PIERS, RAFTER_PROFILE, RIDGE_Y, ROOF_HALF_LENGTH, SIDE_SKIN_FROM, SLOPE_LENGTH, WALL_TOP_Y, WINDOW_FRAMES } from '@/features/trade-scenes/constants/home-geometry'
+import { ATTIC_FAN_SPOT, ATTIC_JOIST_XS, ATTIC_SPANS, BACK_INNER, CEILING_OPENINGS, COVERING_BASE, COVERING_EAVE_X, CRAWL_SKIRT_BOXES, CRAWL_VENT_BOXES, DEEPEST_INSULATION, DOWNSPOUTS, EAVE_RUN, EQUIPMENT, FASCIA_CENTRE, FLOOR_FRAMING, FRONT_CORNERS, FRONT_CRAWL_SKIRT_BOXES, FRONT_CRAWL_VENT_BOXES, FRONT_DOOR, FRONT_OPENINGS, FRONT_WALL, FRONT_WALL_PROUD, GUTTER_BACK, HOME_FLOOR_Y, HOME_FRAMINGS, HOME_GHOST_OPACITY, HOUSE, HOUSE_WALLS, INSULATION_DEPTH, JOIST_DECK_GAP, LOW_SLOPE_DECK_Y, PIERS, RAFTER_PROFILE, RIDGE_Y, ROOF_HALF_LENGTH, SIDE_SKIN_FROM, SLOPE_LENGTH, WALL_TOP_Y, WINDOW_FRAMES } from '@/features/trade-scenes/constants/home-geometry'
 import { HEAT_ARROW_SCALE, HEAT_FLOW_STOPPED, METER_LEVEL, PART_HEAT_EFFECTS, STARTING_HOME_HEAT } from '@/features/trade-scenes/constants/home-heat-figures'
 import { ATTIC_FAN_LANE, CEILING_LEAK_LANE, HOME_COMPLETE_ROOF_HEAT_LANES, HOME_COMPLETE_WALL_HEAT_LANES, HOME_COMPLETE_WINDOW_HEAT_LANES, HOME_ROOF_HEAT_LANES, HOME_WALL_HEAT_LANES, HOME_WINDOW_HEAT_LANES, LANE_STANDOFF, OPEN_LANE_REACH } from '@/features/trade-scenes/constants/home-heat-lanes'
 import { LEAK } from '@/features/trade-scenes/constants/home-life'
@@ -1841,6 +1841,17 @@ assert.ok(homePanBox(0).max[2] > HOME_ANCHORS.pitched.yard.position[2], 'the box
   }
   assert.equal(vents, CRAWL_VENT_BOXES.length + FRONT_CRAWL_VENT_BOXES.length, 'every drawn vent is an opening on its foundation wall')
   assert.ok(FOUNDATION_FRONT_WALL.openings.includes(FRONT_DOOR), 'the front foundation wall keeps its cracks off the door too')
+  // A mark may run to its wall's ends, so each wall's run stays on its own skirt box: past it, a side mark would reach onto the
+  // front skirt's end, which leaves with the Complete house.
+  const skirts = [...Object.entries(FOUNDATION_WALLS).map(([side, wall]) => [side, wall, CRAWL_SKIRT_BOXES] as const), ['front', FOUNDATION_FRONT_WALL, FRONT_CRAWL_SKIRT_BOXES] as const]
+  for (const [side, wall, boxes] of skirts) {
+    const [along, across] = wall.run === 'x' ? [0, 2] : [2, 0]
+    const own = boxes.filter(box => Math.abs(box.position[across] - wall.line) < 1e-9)
+    assert.equal(own.length, 1, `the ${side} foundation wall stands on one skirt box`)
+    const [box] = own
+    const [start, end] = [box.position[along] - box.size[along] / 2, box.position[along] + box.size[along] / 2]
+    assert.ok(wall.from >= start - 1e-9 && wall.to <= end + 1e-9, `the ${side} foundation wall's run ${wall.from}..${wall.to} stays on its skirt box ${start}..${end}`)
+  }
 
   const wall = FOUNDATION_WALLS.back
   const cracks = stuccoCracks({ wall, face: HOUSE.wallThickness / 2, floorY: 0, top: underFloor, perWall: 16, seed: 61, share: 4 / 3, band: [0, underFloor], stretch: RAISED_GROUND_STRETCH })

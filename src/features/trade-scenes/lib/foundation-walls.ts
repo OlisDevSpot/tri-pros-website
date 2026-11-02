@@ -17,12 +17,15 @@ function vent(along: number): WallOpening {
   return { along, width: FOUNDATION.vent.long, sill: VENT_SILL, head: VENT_HEAD }
 }
 
+// The side skirts stop at the front skirt, whose end leaves with the Complete house: a mark run past it would hang in the air.
+const SIDE_SKIRT_TO = HOUSE.halfDepth - HOUSE.wallThickness
+
 // The raised foundation's skirt, on the house walls' lines in the ground group's frame, from grade to the floor's underside.
 // Its openings are measured from grade, so a caller places marks on it with a floor at 0.
 export const FOUNDATION_WALLS: Record<keyof typeof HOUSE_WALLS, HouseWall> = {
   back: { ...HOUSE_WALLS.back, openings: CRAWL_VENTS_X.map(vent) },
-  left: { ...HOUSE_WALLS.left, openings: CRAWL_VENTS_Z.map(vent) },
-  right: { ...HOUSE_WALLS.right, openings: CRAWL_VENTS_Z.map(vent) },
+  left: { ...HOUSE_WALLS.left, to: SIDE_SKIRT_TO, openings: CRAWL_VENTS_Z.map(vent) },
+  right: { ...HOUSE_WALLS.right, to: SIDE_SKIRT_TO, openings: CRAWL_VENTS_Z.map(vent) },
 }
 
 // The front skirt stands on its own line, not the front wall's proud one, so every foundation wall's face is half a wall out.

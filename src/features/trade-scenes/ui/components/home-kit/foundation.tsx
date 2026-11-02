@@ -9,7 +9,7 @@ import { useMemo } from 'react'
 
 import { FOUNDATION, FRONT_STEPS } from '@/features/trade-scenes/constants/home-details'
 import { HOME_FADE_TAGS } from '@/features/trade-scenes/constants/home-fades'
-import { CRAWL_VENT_BOXES, FLOOR_FRAMING, FRONT_CRAWL_VENT_BOXES, FRONT_DOOR, HOUSE, PIERS } from '@/features/trade-scenes/constants/home-geometry'
+import { CRAWL_SKIRT_BOXES, CRAWL_VENT_BOXES, FLOOR_FRAMING, FRONT_CRAWL_SKIRT_BOXES, FRONT_CRAWL_VENT_BOXES, FRONT_DOOR, HOUSE, PIERS } from '@/features/trade-scenes/constants/home-geometry'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import { PAINT_WEAR_SHARE } from '@/features/trade-scenes/constants/paint-wear'
 import { WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
@@ -37,14 +37,6 @@ const { slabSetback: SLAB_SETBACK } = FOUNDATION
 const SKIRT_CRACKS = 3
 
 const SLAB: BoxSpec[] = [{ size: [L * 2 - SLAB_SETBACK * 2, UNDER_FLOOR, D * 2 - SLAB_SETBACK * 2], position: [0, UNDER_FLOOR / 2, 0] }]
-
-// Raised: a vented perimeter skirt around an open crawl space.
-const SKIRT: BoxSpec[] = [
-  { size: [L * 2, UNDER_FLOOR, T], position: [0, UNDER_FLOOR / 2, -D + T / 2] },
-  { size: [T, UNDER_FLOOR, D * 2 - T * 2], position: [-L + T / 2, UNDER_FLOOR / 2, 0] },
-  { size: [T, UNDER_FLOOR, D * 2 - T * 2], position: [L - T / 2, UNDER_FLOOR / 2, 0] },
-]
-const FRONT_SKIRT: BoxSpec[] = [{ size: [L * 2, UNDER_FLOOR, T], position: [0, UNDER_FLOOR / 2, D - T / 2] }]
 
 const CRAWL_GROUND: BoxSpec[] = [{ size: [L * 2 - T * 2, FOUNDATION.crawlGround.thickness, D * 2 - T * 2], position: [0, FOUNDATION.crawlGround.y, 0] }]
 
@@ -79,14 +71,14 @@ export function Foundation({ ground, floorInsulation, paint, thermal }: Foundati
           <MergedBoxes boxes={SLAB} color={HOME_PALETTE.concrete} radius={0.02} castShadow receiveShadow />
         </group>
         <group userData={HOME_FADE_TAGS.raised}>
-          <MergedBoxes boxes={SKIRT} color={paint.color} radius={0.02} castShadow receiveShadow />
+          <MergedBoxes boxes={CRAWL_SKIRT_BOXES} color={paint.color} radius={0.02} castShadow receiveShadow />
           <PaintMarks lists={marks.kept} thermal={thermal} />
           <group userData={thermalTag('crawl')}>
             <MergedBoxes boxes={CRAWL_GROUND} color={HOME_PALETTE.crawlGround} roughness={1} />
           </group>
           <MergedBoxes boxes={STEPS} color={HOME_PALETTE.concrete} radius={0.015} castShadow receiveShadow />
           <group userData={HOME_FADE_TAGS.complete}>
-            <MergedBoxes boxes={FRONT_SKIRT} color={paint.color} radius={0.02} castShadow receiveShadow />
+            <MergedBoxes boxes={FRONT_CRAWL_SKIRT_BOXES} color={paint.color} radius={0.02} castShadow receiveShadow />
             <PaintMarks lists={marks.front} thermal={thermal} />
           </group>
         </group>

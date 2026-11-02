@@ -284,6 +284,15 @@ export const CRAWL_VENTS_Z = [-2, 1.5] as const
 const UNDER_FLOOR = HOUSE.floorY - HOUSE.floorThickness
 const { joistDepth: JOIST_DEPTH, girderDepth: GIRDER_DEPTH } = FOUNDATION
 
+// Raised: a vented perimeter skirt around an open crawl space, drawn in the ground group for the house's own floor. The front
+// one is the Complete house's alone.
+export const CRAWL_SKIRT_BOXES: readonly BoxSpec[] = [
+  { size: [HOUSE.halfLength * 2, UNDER_FLOOR, HOUSE.wallThickness], position: [0, UNDER_FLOOR / 2, -HOUSE.halfDepth + HOUSE.wallThickness / 2] },
+  { size: [HOUSE.wallThickness, UNDER_FLOOR, HOUSE.halfDepth * 2 - HOUSE.wallThickness * 2], position: [-HOUSE.halfLength + HOUSE.wallThickness / 2, UNDER_FLOOR / 2, 0] },
+  { size: [HOUSE.wallThickness, UNDER_FLOOR, HOUSE.halfDepth * 2 - HOUSE.wallThickness * 2], position: [HOUSE.halfLength - HOUSE.wallThickness / 2, UNDER_FLOOR / 2, 0] },
+]
+export const FRONT_CRAWL_SKIRT_BOXES: readonly BoxSpec[] = [{ size: [HOUSE.halfLength * 2, UNDER_FLOOR, HOUSE.wallThickness], position: [0, UNDER_FLOOR / 2, HOUSE.halfDepth - HOUSE.wallThickness / 2] }]
+
 // The vents hang under the floor at a fixed depth, not in the stretching ground group, so they keep their size on either floor.
 export const CRAWL_VENT_Y = UNDER_FLOOR * 0.55
 const { vent: VENT } = FOUNDATION
