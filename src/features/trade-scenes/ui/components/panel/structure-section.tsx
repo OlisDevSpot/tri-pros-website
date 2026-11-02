@@ -7,6 +7,7 @@ import { CLIMATE_FALLBACK } from '@/features/trade-scenes/constants/climate-bill
 import { HOME_PROFILE_CHOICES } from '@/features/trade-scenes/constants/home-profile-choices'
 import { PROFILE_COPY, ROOF_FORM_LABELS, STRUCTURE_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { UNKNOWN_CHOICE } from '@/features/trade-scenes/constants/scene-controls'
+import { useApplySceneChange } from '@/features/trade-scenes/hooks/use-apply-scene-change'
 import { useSetProperty } from '@/features/trade-scenes/hooks/use-set-property'
 import { fromChoice, toChoice, withUnknown } from '@/features/trade-scenes/lib/profile-choice'
 import { ScaleField } from '@/features/trade-scenes/ui/components/fields/scale-field'
@@ -23,23 +24,12 @@ export function StructureSection() {
   const property = useSceneInputs((state: TradeSceneInputs) => state.property)
   const inputs = useSceneInputsApi<TradeSceneInputs>()
   const setProperty = useSetProperty()
+  const applyChange = useApplySceneChange()
   const roofForm = roofFormOf(property.roofType)
   const foundation = toChoice(property.foundationType)
   const roofFormChoice = toChoice(roofForm)
 
-  const setRoofForm = (form: RoofForm | null) => {
-    if (form === null) {
-      setProperty({ roofType: null })
-    }
-    else if (form === 'low-slope') {
-      setProperty({ roofType: 'flat' })
-    }
-    // A pitched roof keeps its material. Coming from flat or unset, it starts as shingle, the material the scene already
-    // draws for an unset roof, so the panel and the house agree until the material is picked.
-    else if (roofForm !== 'pitched') {
-      setProperty({ roofType: 'shingle' })
-    }
-  }
+  const setRoofForm = (form: RoofForm | null) => applyChange({ kind: 'roof-form', form })
 
   return (
     <div className="grid divide-y divide-border *:py-2.5">

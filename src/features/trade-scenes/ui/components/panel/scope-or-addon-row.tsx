@@ -10,14 +10,15 @@ import { CheckIcon, ChevronDownIcon, InfoIcon } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 
 import { useId } from 'react'
-import { EFFICIENCY_UPGRADE_LABELS, PANEL_COPY, PART_COPY, PART_LABELS, ROOF_TYPE_LABELS, SCOPES_AND_ADDONS_COPY, WEAR_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
+import { EFFICIENCY_UPGRADE_LABELS, PANEL_COPY, PART_LABELS, SCOPES_AND_ADDONS_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
+import { NO_CHANGE } from '@/features/trade-scenes/constants/scene-change-words'
 import { SCOPE_VERBS } from '@/features/trade-scenes/constants/scope-verbs'
 import { TRAY_REVEAL_TRANSITION } from '@/features/trade-scenes/constants/tray-reveal'
 import { useCrawlCameraFocus } from '@/features/trade-scenes/hooks/use-crawl-camera-focus'
 import { efficiencyUpgradePatch } from '@/features/trade-scenes/lib/efficiency-upgrade-patch'
-import { alsoNewLabels, baseIncludedLabel, existingParts } from '@/features/trade-scenes/lib/part-offers'
-import { offersEfficiencyUpgrade } from '@/features/trade-scenes/lib/scope-chip-options'
+import { alsoNewLabels } from '@/features/trade-scenes/lib/part-offers'
 import { scopePick } from '@/features/trade-scenes/lib/scope-pick'
+import { upgradeRowBlockedLine, upgradeRowExistingLine, upgradeRowState } from '@/features/trade-scenes/lib/upgrade-row-state'
 import { PartGlyph } from '@/features/trade-scenes/ui/components/fields/glyphs/part-glyph'
 import { EfficiencyUpgradeChip } from '@/features/trade-scenes/ui/components/panel/efficiency-upgrade-chip'
 import { OfferKindMark } from '@/features/trade-scenes/ui/components/panel/offer-kind-mark'
@@ -26,12 +27,6 @@ import { useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inpu
 import { ToggleGroup, ToggleGroupItem } from '@/shared/components/ui/toggle-group'
 import { toneClasses } from '@/shared/constants/status-tones'
 import { cn } from '@/shared/lib/utils'
-import { ASSEMBLIES } from '@/shared/modules/construction/core/constants/assemblies'
-import { SCOPE_INSTALLS } from '@/shared/modules/construction/core/constants/scope-installs'
-import { resolveHomeMaterials } from '@/shared/modules/construction/core/lib/resolve-home-materials'
-
-// Radix toggle groups carry strings, so "No change" travels as a value no scope id can take.
-const NO_CHANGE = 'no-change'
 
 interface ScopeOrAddonRowProps {
   row: HomeSystemRow
@@ -46,7 +41,7 @@ interface ScopeOrAddonRowProps {
 // The shared accordion is not used: its trigger sits in a heading, which the app sets in the display face, and the
 // row reads in the body face.
 export function ScopeOrAddonRow({ row, facts, picks, efficiencyUpgrades, scopeName, open, onOpenChange }: ScopeOrAddonRowProps) {
-  const { offer, existing: part, material, scopeIds, blocked, kinds } = row
+  const { offer, scopeIds, kinds } = row
   const inputs = useSceneInputsApi<TradeSceneInputs>()
   const nameId = useId()
   const optionsId = useId()
@@ -55,23 +50,10 @@ export function ScopeOrAddonRow({ row, facts, picks, efficiencyUpgrades, scopeNa
   useCrawlCameraFocus(open && offer.partId === 'floor-insulation')
   const success = toneClasses('success').text
 
-  const { roofType } = facts.property
-  const picked = scopeIds.find(scopeId => picks.includes(scopeId)) ?? null
-  const holdsCoolRoof = offersEfficiencyUpgrade(offer.scopeIds, 'cool-roof')
-  const holdsR8 = offersEfficiencyUpgrade(offer.scopeIds, 'r8-ducts')
-  const coolRoofOffered = offersEfficiencyUpgrade(picks, 'cool-roof')
-  const coolRoofOn = efficiencyUpgrades.includes('cool-roof') && coolRoofOffered
-  const r8On = efficiencyUpgrades.includes('r8-ducts') && picked !== null
+  const { picked, holdsCoolRoof, holdsR8, coolRoofOffered, coolRoofOn, r8On, installsCoolShingle } = upgradeRowState(row, picks, efficiencyUpgrades)
   const alsoNew = picked === null ? [] : alsoNewLabels(offer.assemblyId, facts, picked)
-  const installsCoolShingle = picked !== null && coolRoofOn && (SCOPE_INSTALLS[picked]?.installs ?? []).some(install => install.swapsWith?.['cool-roof'] === 'cool-shingle')
-
-  // The part's own label already says how it has aged ("Worn shingles"), which would repeat or contradict the wear beside it.
-  const plainLabel = (part.material === null ? undefined : ASSEMBLIES[offer.assemblyId].parts.find(candidate => candidate.id === offer.partId)?.materials[part.material]?.copy.label) ?? part.label
-  const wear = material === null ? null : resolveHomeMaterials(facts)[material]?.wear ?? null
-  // The inference draws shingles for a metal or unset roof, so the covering reads the profile instead.
-  const existingState = offer.partId === 'covering' && (roofType === null || roofType === 'metal')
-    ? (roofType === 'metal' ? ROOF_TYPE_LABELS.metal : SCOPES_AND_ADDONS_COPY.notSet)
-    : material === null ? `${part.label} · ${PART_COPY.condition[part.condition]}` : `${plainLabel} · ${wear === null ? SCOPES_AND_ADDONS_COPY.notSet : WEAR_LABELS[wear]}`
+  const existingState = upgradeRowExistingLine(row, facts)
+  const blockedLine = upgradeRowBlockedLine(row, facts, picks)
 
   function pick(next: string) {
     // Tapping the pick again would leave the part with no option on; "No change" is how a part goes back.
@@ -101,10 +83,7 @@ export function ScopeOrAddonRow({ row, facts, picks, efficiencyUpgrades, scopeNa
 
   // A part with nothing to pick says why, or what the covering already brings to it, in a line of its own: the reason
   // is a sentence, too long for the column the verbs share.
-  if (blocked !== null) {
-    const reason = blocked === 'no-offer-for-unit'
-      ? SCOPES_AND_ADDONS_COPY.unitBlocked[facts.property.hvacType === 'portable' ? 'portable' : 'wall-mounted']
-      : blocked === 'base-included' ? null : SCOPES_AND_ADDONS_COPY.blocked[blocked]
+  if (blockedLine !== null) {
     return (
       <div className="grid min-h-14 gap-1.5 border-b border-dashed px-1 py-2.5 last:border-b-0">
         <span className="flex items-center gap-2.5">
@@ -112,17 +91,17 @@ export function ScopeOrAddonRow({ row, facts, picks, efficiencyUpgrades, scopeNa
           {name}
         </span>
         <span className="pl-10.5">
-          {reason === null
+          {blockedLine.included
             ? (
                 <span className={cn('inline-flex items-center gap-1.5 text-xs font-bold', success)}>
                   <CheckIcon aria-hidden className="size-3.5 shrink-0" strokeWidth={3} />
-                  {baseIncludedLabel(offer.assemblyId, picks, existingParts(offer.assemblyId, facts))}
+                  {blockedLine.text}
                 </span>
               )
             : (
                 <span className="inline-flex items-start gap-1.5 text-xs font-semibold text-muted-foreground">
                   <InfoIcon aria-hidden className="mt-px size-3.5 shrink-0" />
-                  <span className="text-pretty">{reason}</span>
+                  <span className="text-pretty">{blockedLine.text}</span>
                 </span>
               )}
         </span>

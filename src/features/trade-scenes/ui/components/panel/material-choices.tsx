@@ -2,16 +2,15 @@
 
 import type { ProfileChoices } from '@/features/trade-scenes/lib/profile-choice'
 import type { TradeSceneInputs } from '@/features/trade-scenes/types'
-import type { DuctMaterial } from '@/shared/modules/construction/core/constants/enums'
 import type { HomeMaterialId } from '@/shared/modules/construction/core/constants/home-material-ids'
 
 import { HOME_PROFILE_CHOICES } from '@/features/trade-scenes/constants/home-profile-choices'
-import { HOME_MATERIAL_LABELS, HOME_MATERIALS_COPY, PROFILE_COPY, ROOF_TYPE_LABELS, STRUCTURE_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
-import { PROFILE_ROOF_TYPES, UNKNOWN_CHOICE } from '@/features/trade-scenes/constants/scene-controls'
+import { DUCT_LABELS, HOME_MATERIAL_LABELS, HOME_MATERIALS_COPY, PROFILE_COPY, ROOF_TYPE_LABELS, STRUCTURE_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
+import { UNKNOWN_CHOICE } from '@/features/trade-scenes/constants/scene-controls'
 import { useSceneTargets } from '@/features/trade-scenes/hooks/use-scene-targets'
 import { useSetHomeMaterial } from '@/features/trade-scenes/hooks/use-set-home-material'
 import { useSetProperty } from '@/features/trade-scenes/hooks/use-set-property'
-import { hasOutdoorUnit } from '@/features/trade-scenes/lib/has-outdoor-unit'
+import { existingDuctChoices, hasAcUnit, roofTypeChoices, showsEquipment } from '@/features/trade-scenes/lib/material-option-choices'
 import { fromChoice, toChoice, withUnknown } from '@/features/trade-scenes/lib/profile-choice'
 import { FieldLabelRow } from '@/features/trade-scenes/ui/components/fields/field-label-row'
 import { HvacGlyph } from '@/features/trade-scenes/ui/components/fields/glyphs/hvac-glyph'
@@ -46,9 +45,6 @@ function slimPair<T extends string>(label: string, choices: ProfileChoices<T>, r
   )
 }
 
-// R-8 is an upgrade, never what the home has.
-const EXISTING_DUCTS: ProfileChoices<DuctMaterial> = { ...HOME_PROFILE_CHOICES.ducts, options: HOME_PROFILE_CHOICES.ducts.options.filter(choice => choice !== 'r8-flex') }
-
 export function MaterialChoices({ id }: { id: HomeMaterialId }) {
   const property = useSceneInputs((state: TradeSceneInputs) => state.property)
   const materials = useSceneInputs((state: TradeSceneInputs) => state.homeMaterials)
@@ -56,15 +52,10 @@ export function MaterialChoices({ id }: { id: HomeMaterialId }) {
   const setProperty = useSetProperty()
   const setHomeMaterial = useSetHomeMaterial()
   const roofForm = roofFormOf(property.roofType)
-  const roofTypes = withUnknown(
-    PROFILE_ROOF_TYPES.filter(type => roofForm === null || roofFormOf(type) === roofForm),
-    ROOF_TYPE_LABELS,
-    PROFILE_COPY.unknown,
-  )
+  const roofTypes = withUnknown(roofTypeChoices(roofForm), ROOF_TYPE_LABELS, PROFILE_COPY.unknown)
   const option = (field: 'exteriorPaint' | 'ducts' | 'crawlInsulation' | 'windowsType' | 'insulationLevel') => (value: string | null) => setHomeMaterial({ kind: 'option', field, value })
 
   const recordedOption = HOME_MATERIALS[id].replaceable !== null && home[id]?.optionBasis === 'recorded'
-  const hasAc = hasOutdoorUnit(property.hvacType, property.hvacComponents) || property.hvacType === 'package-unit'
 
   return (
     <TrayGroup>
@@ -109,7 +100,7 @@ export function MaterialChoices({ id }: { id: HomeMaterialId }) {
             <PaintWearFields />
           </>
         )}
-        {id === 'ducts' && slimPair(HOME_MATERIAL_LABELS.ducts, EXISTING_DUCTS, materials.ducts, option('ducts'))}
+        {id === 'ducts' && slimPair(HOME_MATERIAL_LABELS.ducts, withUnknown(existingDuctChoices(), DUCT_LABELS, PROFILE_COPY.unknown), materials.ducts, option('ducts'))}
         {id === 'crawl-insulation' && slimPair(HOME_MATERIAL_LABELS['crawl-insulation'], HOME_PROFILE_CHOICES.crawlInsulation, materials.crawlInsulation, option('crawlInsulation'))}
         {id === 'heating-cooling' && (
           <>
@@ -121,7 +112,7 @@ export function MaterialChoices({ id }: { id: HomeMaterialId }) {
               glyph={choice => choice === UNKNOWN_CHOICE ? null : <HvacGlyph type={choice} />}
               onChange={choice => setProperty({ hvacType: fromChoice(choice) })}
             />
-            {(property.hvacType ?? 'central') === 'central' && (
+            {showsEquipment(property) && (
               <TrayField
                 id="hvac-components"
                 label={PROFILE_COPY.hvacComponents}
@@ -131,7 +122,7 @@ export function MaterialChoices({ id }: { id: HomeMaterialId }) {
                 onChange={choice => setProperty({ hvacComponents: fromChoice(choice) })}
               />
             )}
-            {hasAc && slimPair(HOME_MATERIALS_COPY.acSize, HOME_PROFILE_CHOICES.acTons, materials.acTons, acTons => setHomeMaterial({ kind: 'fact', patch: { acTons } }))}
+            {hasAcUnit(property) && slimPair(HOME_MATERIALS_COPY.acSize, HOME_PROFILE_CHOICES.acTons, materials.acTons, acTons => setHomeMaterial({ kind: 'fact', patch: { acTons } }))}
           </>
         )}
         {(materials.wear[id] !== undefined || recordedOption || (id === 'exterior-paint' && Object.keys(materials.paintWear).length > 0)) && (

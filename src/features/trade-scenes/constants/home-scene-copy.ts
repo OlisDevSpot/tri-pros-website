@@ -1,5 +1,5 @@
 import type { HomeAnchorId, ReadingId } from '@/features/trade-scenes/constants/home-anchors'
-import type { HomeSystemId, HomeView, PanelSubTab, PanelTab, SavingsCategory, TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { FactsTab, HomeSystemId, HomeView, PanelSubTab, PanelTab, SavingsCategory, SlotGroup, TradeSceneInputs } from '@/features/trade-scenes/types'
 import type { CustomerAgeGroup, HouseholdType, YearBuiltRange } from '@/shared/constants/enums/customers'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
@@ -210,7 +210,7 @@ export const SCOPES_AND_ADDONS_COPY = {
   verbs: { overlay: 'Overlay', torchDown: 'Torch down', tearOff: 'Tear-off', tileReset: 'Tile reset', redeck: 'Redeck', add: 'Add', topOff: 'Top off', replace: 'Replace', seal: 'Seal', new: 'New', repaint: 'Repaint' },
   efficiencyUpgradeSuffix: { 'cool-roof': '(cool roof)', 'r8-ducts': '(R-8)' },
   alsoNew: (list: string) => `Also new: ${list}`,
-  blocked: { 'roof-not-set': 'Set the roof material under Today › Home', 'nothing-on-roof': 'Nothing offered on a metal roof yet', 'needs-tear-off': 'Needs a tear-off: an overlay keeps the old roof on', 'already-new': 'Already new' },
+  blocked: { 'roof-not-set': 'Set the roof under Home facts', 'nothing-on-roof': 'Nothing offered on a metal roof yet', 'needs-tear-off': 'Needs a tear-off: an overlay keeps the old roof on', 'already-new': 'Already new' },
   unitBlocked: { 'wall-mounted': 'Nothing offered for a wall unit yet', 'portable': 'Nothing offered for a portable unit yet' },
   notSet: 'Not set',
 } as const
@@ -273,3 +273,64 @@ export const SHINGLE_COPY = {
 
 export const PAINT_WEAR_LABELS = { cracks: 'Cracks', stains: 'Stains', peeling: 'Peeling' } as const satisfies Record<PaintWearKind, string>
 export const PAINT_WEAR_LEVEL_LABELS = { none: 'None', light: 'Light', moderate: 'Moderate', heavy: 'Heavy' } as const satisfies Record<PaintWearLevel, string>
+
+// Placeholder copy until the owner's copy pass.
+export const CONTROLS_COPY = {
+  label: 'Scene controls',
+  sections: { facts: 'Home facts', systems: 'Systems', modify: 'Modify', benefits: 'Benefits' },
+  factsMissing: (count: number) => `Home facts, ${count} missing`,
+  toggleName: (build: boolean) => build ? 'Showing the Tri Pros build; tap to show today' : 'Showing today; tap to show the Tri Pros build',
+  facts: {
+    tabs: { main: 'Main home', household: 'Household', area: 'Area', lot: 'Lot' } satisfies Record<FactsTab, string>,
+    roofForm: 'Roof form',
+    climate: 'Coastal or inland',
+    missing: 'Missing',
+    soon: 'soon',
+    soonTiles: {
+      area: [{ title: 'Utility', hint: 'LADWP, SCE and the rest.' }, { title: 'Wind', hint: 'The wind zone the home sits in.' }],
+      lot: [{ title: 'Lot size, fence, driveway', hint: 'For fencing and an ADU.' }, { title: 'Landscape and hardscape', hint: 'For dryscaping.' }],
+    },
+  },
+  systems: {
+    title: 'Systems',
+    yearBuilt: 'Year built',
+    setsToday: 'Sets today’s materials',
+    showing: { existing: 'Showing today', proposed: 'Showing the build' } satisfies Record<TradeSceneInputs['view'], string>,
+    noneOnSlab: 'Nothing to add on a slab',
+    condition: 'Condition',
+    eraAttic: { none: 'No attic insulation', low: 'R-11 attic', medium: 'R-19 attic', high: 'R-30 attic' } as const satisfies Record<InsulationLevel, string>,
+    // DUCT_LABELS reads "Original", which loses the noun in the line; the era guesses never give R-8.
+    eraDucts: { 'original-flex': 'Original ducts', 'r6-silver-flex': 'R-6 ducts' } as const satisfies Record<Exclude<DuctMaterial, 'r8-flex'>, string>,
+    eraLine: (eraLabel: string, guessed: boolean) => guessed ? `Not sure, so ${eraLabel}:` : `${eraLabel} code:`,
+    kept: (names: string, count: number) => `${names} kept as you set ${count > 1 ? 'them' : 'it'}`,
+    keptJoin: ' and ',
+    useCode: 'Use code',
+  },
+  modify: {
+    placeholder: { wide: 'Search a change: tile, attic fan, 4 ton…', phone: 'Search a change' },
+    search: 'Search a change',
+    clear: 'Clear search',
+    groupTags: { facts: 'Home facts', area: 'Area', systems: 'Systems', existing: 'Today', proposed: 'Build', bills: 'Bills' } as const satisfies Record<SlotGroup, string>,
+    enter: 'Enter',
+    noResults: (query: string) => `Nothing matches “${query}”. Try a material, a system or a value: tile, attic fan, 4 ton.`,
+    matches: (count: number) => `${count} changes match`,
+    shortcut: 'Modify: search a change',
+    // The roof slot is the covering alone; gutters has its own.
+    roofName: 'Roof',
+    wearName: (material: string) => `${material} condition`,
+    upgradeChoices: { on: 'Add', off: 'No' },
+  },
+  benefits: {
+    title: 'What the build brings',
+    soon: 'Coming soon',
+    body: 'Benefits are being designed. The bills below already feed them.',
+    tag: SCENE_VIEW_LABELS.proposed,
+    basedOn: 'Based on',
+    areaMissing: 'Area missing',
+    billsLine: (climateLabel: string, electric: number, gas: number) => `${climateLabel} · $${Math.round(electric)} electric · $${Math.round(gas)} gas`,
+    editBills: 'Edit bills',
+    closeBills: 'Close bills',
+    billSource: (category: SavingsCategory, typed: boolean, climateLabel: string) => `${BILL_CATEGORY_LABELS[category]} ${typed ? 'as typed' : `from the ${climateLabel.toLowerCase()} defaults`}`,
+    toast: 'Showing the Tri Pros build',
+  },
+} as const

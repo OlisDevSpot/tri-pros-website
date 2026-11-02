@@ -480,12 +480,6 @@ export interface HomeSystemRows {
   rows: HomeSystemRow[]
 }
 
-export type HomeMaterialChange
-  = | { kind: 'wear', id: HomeMaterialId, wear: Wear }
-    | { kind: 'option', field: ReplaceableField, value: string | null }
-    | { kind: 'era-guess', id: HomeMaterialId }
-    | { kind: 'fact', patch: Partial<Pick<HomeMaterialFacts, 'gutters' | 'acTons' | 'shingleColor' | 'paintWear'>> }
-
 export interface PaintLook {
   color: string
   wear: number
@@ -567,3 +561,51 @@ export interface SceneLoadState {
 }
 
 export type PaintWear = Record<PaintWearKind, PaintWearLevel>
+
+// Every write a control makes, so one function applies them all and the picks a write can no longer take go in the same write.
+export type SceneChange
+  = | { kind: 'property', patch: Partial<PropertyProfile> }
+    | { kind: 'roof-form', form: RoofForm | null }
+    | { kind: 'wear', id: HomeMaterialId, wear: Wear }
+    | { kind: 'option', field: ReplaceableField, value: string | null }
+    | { kind: 'era-guess', id: HomeMaterialId }
+    | { kind: 'era-code' }
+    | { kind: 'fact', patch: Partial<Pick<HomeMaterialFacts, 'gutters' | 'acTons' | 'shingleColor' | 'paintWear'>> }
+    | { kind: 'scope', offer: PartOffer, scopeId: ScopeId | null }
+    | { kind: 'efficiency-upgrade', upgrade: EfficiencyUpgradeId, on: boolean }
+    | { kind: 'household', patch: Partial<TradeSceneInputs['household']> }
+    | { kind: 'climate', climate: Climate }
+    | { kind: 'bill', category: SavingsCategory, now: number | null }
+
+export type SlotGroup = 'facts' | 'area' | 'systems' | 'existing' | 'proposed' | 'bills'
+
+export type HomeFactId = 'foundation' | 'roof-form' | 'household' | 'age-group' | 'climate'
+
+export type FactsTab = 'main' | 'household' | 'area' | 'lot'
+
+export interface SceneChangeSlot {
+  id: string
+  group: SlotGroup
+  name: string
+  words: string
+  options: readonly { value: string, label: string }[]
+  current: string | null
+  isFact: boolean
+  // Set only on the two bill slots, which hold a money field instead of options.
+  bill: SavingsCategory | null
+  change: (value: string) => SceneChange
+}
+
+export interface UpgradeRowState {
+  picked: ScopeId | null
+  holdsCoolRoof: boolean
+  holdsR8: boolean
+  // A picked covering has a cool version, so the cool roof can be switched on.
+  coolRoofOffered: boolean
+  coolRoofOn: boolean
+  r8On: boolean
+  installsCoolShingle: boolean
+}
+
+// A blocked row says why, or names the base its covering already brings.
+export type UpgradeRowBlockedLine = { included: false, text: string } | { included: true, text: string | null }

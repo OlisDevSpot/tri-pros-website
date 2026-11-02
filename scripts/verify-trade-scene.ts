@@ -1,7 +1,7 @@
 import type { RemodelRoiFormValues } from '@/features/calculators/remodel-roi-calculator/schemas/form'
 import type { AssemblyKit } from '@/features/trade-scenes/constants/assembly-kits'
 import type { HomePaintKey } from '@/features/trade-scenes/constants/home-thermal-zones'
-import type { ArrowLane, BoxSpec, CeilingOpening, CompleteWallLane, HomeReadings, HomeShell, HouseWall, RoofHeatLane, SceneResolveInputs, SceneSavings, TradeSceneInputs, Vec3, WallHeatLane } from '@/features/trade-scenes/types'
+import type { ArrowLane, BoxSpec, CeilingOpening, CompleteWallLane, HomeReadings, HomeShell, HouseWall, RoofHeatLane, SceneChange, SceneResolveInputs, SceneSavings, TradeSceneInputs, Vec3, WallHeatLane } from '@/features/trade-scenes/types'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
@@ -43,6 +43,7 @@ import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-ca
 import { HOME_VIEWS, SCENE_WEATHERS } from '@/features/trade-scenes/constants/scene-controls'
 import { SCOPE_VERBS } from '@/features/trade-scenes/constants/scope-verbs'
 import { WEAR_AMOUNT, WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
+import { applySceneChange } from '@/features/trade-scenes/lib/apply-scene-change'
 import { arrowStations } from '@/features/trade-scenes/lib/arrow-stations'
 import { atticFanRuns } from '@/features/trade-scenes/lib/attic-fan-runs'
 import { atticInsulationBoxes, atticInsulationTop } from '@/features/trade-scenes/lib/attic-insulation-boxes'
@@ -57,6 +58,7 @@ import { ductRunPoints } from '@/features/trade-scenes/lib/duct-run-points'
 import { ductStrapBoxes } from '@/features/trade-scenes/lib/duct-strap-boxes'
 import { ductsHang } from '@/features/trade-scenes/lib/ducts-hang'
 import { efficiencyUpgradePatch } from '@/features/trade-scenes/lib/efficiency-upgrade-patch'
+import { eraCodeLine } from '@/features/trade-scenes/lib/era-code-line'
 import { foamCollarsShown } from '@/features/trade-scenes/lib/foam-collars-shown'
 import { framingTowardPart } from '@/features/trade-scenes/lib/framing-toward-part'
 import { gableVentBoxes, homeGableVent } from '@/features/trade-scenes/lib/gable-vent-boxes'
@@ -77,6 +79,8 @@ import { kitBarrierBounceEnd, kitHeatLanes, kitHeatSpans } from '@/features/trad
 import { offsetBy, roofAxes } from '@/features/trade-scenes/lib/kit-line-spans'
 import { liftedFraming } from '@/features/trade-scenes/lib/lifted-framing'
 import { lowSlopeRoofBoxes } from '@/features/trade-scenes/lib/low-slope-roof-boxes'
+import { existingDuctChoices, hasAcUnit, roofTypeChoices, showsEquipment } from '@/features/trade-scenes/lib/material-option-choices'
+import { missingFacts } from '@/features/trade-scenes/lib/missing-facts'
 import { partState } from '@/features/trade-scenes/lib/part-state'
 import { piecesInSpan } from '@/features/trade-scenes/lib/pieces-in-span'
 import { repairsRows } from '@/features/trade-scenes/lib/repairs-rows'
@@ -86,13 +90,17 @@ import { gableCracks, parapetCracks } from '@/features/trade-scenes/lib/roof-cra
 import { roofUndersideY } from '@/features/trade-scenes/lib/roof-underside'
 import { savingsFigures } from '@/features/trade-scenes/lib/savings-figures'
 import { sceneBurstKey } from '@/features/trade-scenes/lib/scene-burst-key'
+import { sceneChangeSlots } from '@/features/trade-scenes/lib/scene-change-slots'
 import { selectResolveInputs } from '@/features/trade-scenes/lib/scene-resolve-inputs'
 import { offersEfficiencyUpgrade } from '@/features/trade-scenes/lib/scope-chip-options'
 import { scopePreviewPatch } from '@/features/trade-scenes/lib/scope-preview-patch'
+import { searchSceneChanges } from '@/features/trade-scenes/lib/search-scene-changes'
 import { layoutShingles } from '@/features/trade-scenes/lib/shingle-layout'
 import { stuccoCracks } from '@/features/trade-scenes/lib/stucco-cracks'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { layoutTiles } from '@/features/trade-scenes/lib/tile-layout'
+import { upgradeRowBlockedLine } from '@/features/trade-scenes/lib/upgrade-row-state'
+import { upgradeRows } from '@/features/trade-scenes/lib/upgrade-rows'
 import { ventPipeStubCylinders } from '@/features/trade-scenes/lib/vent-pipe-stub-cylinders'
 import { windowBoxes } from '@/features/trade-scenes/lib/window-boxes'
 import { createKitPartPaint, paintKitPart, restoreKitPart } from '@/features/trade-scenes/ui/components/assembly-kits/lib/kit-part-paint'
@@ -2043,5 +2051,71 @@ for (const form of ROOF_FORMS) {
     near(axis.z, normal.z, 1e-9, `the ${form} flashing at z ${z} lies on the roof (z)`)
   }
 }
+
+// One write vocabulary: the search, the missing facts and the era line all read what the slots and applySceneChange say.
+const applyAll = (state: TradeSceneInputs, changes: readonly SceneChange[]) => changes.reduce((next, change) => ({ ...next, ...applySceneChange(next, change, YEAR) }), state)
+const base = { ...HOME_SCENE_DEFAULTS }
+const targetsOf = (state: TradeSceneInputs) => resolveScene(state, cuts, ASSEMBLY_KITS, YEAR)
+const slotsOf = (state: TradeSceneInputs) => sceneChangeSlots(state, targetsOf(state), YEAR)
+const top = (state: TradeSceneInputs, q: string) => searchSceneChanges(slotsOf(state), q)[0]
+assert.equal(top(base, 'tile')?.slot.id, 'roof')
+assert.equal(top(base, 'tile')?.hit, 'tile')
+assert.equal(top({ ...base, property: { ...base.property, hvacType: 'central', hvacComponents: 'both' } }, '4')?.hit, '4', '"4" finds 4 ton')
+assert.ok(slotsOf({ ...base, property: { ...base.property, hvacType: 'package-unit' } }).some(s => s.id === 'ac-tons'), 'a package unit has an AC size')
+assert.ok(slotsOf({ ...base, property: { ...base.property, hvacType: null } }).some(s => s.id === 'hvac-components'), 'an unknown HVAC type still offers its equipment')
+assert.deepEqual(searchSceneChanges(slotsOf(base), 'worn').map(r => r.slot.id).sort(), slotsOf(base).filter(s => s.id.startsWith('wear:')).map(s => s.id).sort())
+assert.equal(top(base, 'attic fan')?.slot.group, 'proposed')
+assert.equal(searchSceneChanges(slotsOf(base), 'zzqx').length, 0)
+assert.equal(missingFacts(base).length, 5)
+assert.equal(missingFacts(applyAll(base, [{ kind: 'property', patch: { foundationType: null } }])).length, 5, 'Not sure keeps a fact missing')
+assert.deepEqual(missingFacts(applyAll(base, [{ kind: 'climate', climate: 'coastal' }])), ['foundation', 'roof-form', 'household', 'age-group'])
+const line = eraCodeLine({ property: base.property, home: targetsOf(base).home })
+assert.deepEqual(line, { era: '1950-1978', guessed: true, codes: ['R-11 attic', 'Single pane', 'Original ducts'], kept: [] })
+assert.deepEqual(applySceneChange(base, { kind: 'roof-form', form: 'low-slope' }, YEAR).property?.roofType, 'flat')
+const handSet = applyAll(base, [{ kind: 'property', patch: { roofType: 'shingle' } }, { kind: 'wear', id: 'roof', wear: 'worn' }, { kind: 'option', field: 'windowsType', value: 'double' }])
+const coded = applyAll(handSet, [{ kind: 'era-code' }])
+assert.equal(coded.homeMaterials.wear.roof, 'worn', 'Use code keeps the roof\'s Condition: the roof has no era code')
+assert.equal(coded.property.roofType, 'shingle', 'Use code never touches the roof type')
+assert.equal(coded.property.windowsType, null, 'Use code returns the windows to the era guess')
+assert.deepEqual(eraCodeLine({ property: handSet.property, home: targetsOf(handSet).home }).kept, ['windows'])
+
+// The rest of the vocabulary, and the slots' shape.
+assert.equal(applySceneChange(handSet, { kind: 'roof-form', form: 'pitched' }, YEAR).property?.roofType, 'shingle', 'a pitched roof keeps its pitched type')
+assert.equal(applySceneChange({ ...base, property: { ...base.property, roofType: 'flat' } }, { kind: 'roof-form', form: 'pitched' }, YEAR).property?.roofType, 'shingle', 'flat to pitched starts as shingle')
+assert.equal(applySceneChange(handSet, { kind: 'roof-form', form: null }, YEAR).property?.roofType, null)
+assert.deepEqual(applyAll(base, [{ kind: 'household', patch: { type: 'Family' } }]).household, { type: 'Family', ageGroup: null })
+assert.equal(applyAll(base, [{ kind: 'bill', category: 'gas', now: 140 }]).bills.gas.now, 140)
+assert.equal(applyAll(base, [{ kind: 'bill', category: 'gas', now: 140 }, { kind: 'bill', category: 'gas', now: null }]).bills.gas.now, null, 'a cleared bill goes back to the climate default')
+assert.deepEqual(applyAll(base, [{ kind: 'efficiency-upgrade', upgrade: 'r8-ducts', on: true }]).efficiencyUpgrades, ['cool-roof', 'r8-ducts'])
+assert.deepEqual(slotsOf(base).map(s => s.group).filter((group, i, all) => group !== all[i - 1]), ['facts', 'systems', 'existing', 'proposed', 'area', 'bills'], 'the slots run facts, year built, today, the build, area, bills')
+assert.ok(slotsOf(base).every(s => typeof s.words === 'string' && s.words.length > 0), 'every slot has its words')
+assert.equal(new Set(slotsOf(base).map(s => s.id)).size, slotsOf(base).length, 'slot ids are unique')
+assert.ok(!slotsOf(base).some(s => s.id.includes('paint-wear')), 'paint wear is set in the system card only')
+const flatRoof = applyAll(base, [{ kind: 'roof-form', form: 'low-slope' }])
+assert.deepEqual(slotsOf(flatRoof).find(s => s.id === 'roof')?.options, [{ value: 'flat', label: 'Torch down' }], 'a flat roof has one covering')
+const roofSlot = slotsOf(base).find(s => s.id === 'roof')
+assert.ok(roofSlot)
+assert.equal(applyAll(base, [roofSlot.change('tile')]).property.roofType, 'tile', 'a slot\'s change writes its value')
+assert.equal(slotsOf(base).find(s => s.id === 'bill:electric')?.current, '200', 'a bill slot reads the bill in force')
+assert.ok(slotsOf(base).filter(s => s.group === 'existing').length > 8, 'more of today\'s slots than a page holds')
+assert.equal(searchSceneChanges(slotsOf(base), 'today').length, 8, 'at most eight results')
+
+// The option rules the old panel and the slots share.
+assert.deepEqual(roofTypeChoices('low-slope'), ['flat'])
+assert.deepEqual(roofTypeChoices('pitched'), ['shingle', 'tile', 'woodshake', 'metal'])
+assert.deepEqual(roofTypeChoices(null), ['shingle', 'tile', 'woodshake', 'flat', 'metal'])
+assert.ok(!existingDuctChoices().includes('r8-flex'), 'R-8 is an upgrade, never what the home has')
+assert.ok(hasAcUnit({ ...base.property, hvacType: 'package-unit' }), 'a package unit has AC')
+assert.ok(!hasAcUnit({ ...base.property, hvacType: 'central', hvacComponents: 'furnace' }), 'a furnace alone has no AC')
+assert.ok(showsEquipment({ ...base.property, hvacType: null }), 'an unknown HVAC type shows its equipment')
+assert.ok(!showsEquipment({ ...base.property, hvacType: 'package-unit' }))
+const rowOf = (facts: Parameters<typeof upgradeRows>[0], picks: string[], partId: string) => upgradeRows(facts, picks, []).flatMap(system => system.rows).find(row => row.offer.partId === partId)
+const unsetCovering = rowOf({ property: base.property, materials: HOME_MATERIAL_FACTS_UNSET, year: YEAR }, [], 'covering')
+assert.ok(unsetCovering)
+assert.deepEqual(upgradeRowBlockedLine(unsetCovering, { property: base.property, materials: HOME_MATERIAL_FACTS_UNSET, year: YEAR }, []), { included: false, text: 'Set the roof under Home facts' })
+const shakeFacts = { property: { ...base.property, roofType: 'woodshake' as const }, materials: HOME_MATERIAL_FACTS_UNSET, year: YEAR }
+const shakeDeck = rowOf(shakeFacts, [TEAR_OFF], 'deck')
+assert.ok(shakeDeck)
+assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { included: true, text: ROOF_ATTIC.parts.find(part => part.id === 'covering')?.materials.shingle.needsBase?.copy.label }, 'a tear-off over shakes includes the deck\'s base')
 
 console.log('verify-trade-scene: ok')

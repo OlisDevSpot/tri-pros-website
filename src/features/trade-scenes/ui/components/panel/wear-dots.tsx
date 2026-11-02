@@ -5,7 +5,7 @@ import type { ResolvedHomeMaterial } from '@/shared/modules/construction/core/ty
 
 import { HOME_MATERIALS_COPY, WEAR_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { WEAR_TONES } from '@/features/trade-scenes/constants/wear-tones'
-import { useSetHomeMaterial } from '@/features/trade-scenes/hooks/use-set-home-material'
+import { useApplySceneChange } from '@/features/trade-scenes/hooks/use-apply-scene-change'
 import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-context'
 import { RadioGroup, RadioGroupItem } from '@/shared/components/ui/radio-group'
 import { toneClasses } from '@/shared/constants/status-tones'
@@ -26,7 +26,7 @@ interface WearDotsProps {
 // ring come from Radix while the dots stay plain elements.
 export function WearDots({ material, label }: WearDotsProps) {
   const property = useSceneInputs((state: TradeSceneInputs) => state.property)
-  const setHomeMaterial = useSetHomeMaterial()
+  const applyChange = useApplySceneChange()
   const bands = bandsOf(material.id, property)
 
   return (
@@ -41,7 +41,7 @@ export function WearDots({ material, label }: WearDotsProps) {
         const step = ARROW_STEPS[event.key]
         const from = wears.findIndex(wear => wear === (event.target as HTMLElement).dataset.wear)
         if (step !== undefined && from >= 0) {
-          setHomeMaterial({ kind: 'wear', id: material.id, wear: wears[(from + step + wears.length) % wears.length] })
+          applyChange({ kind: 'wear', id: material.id, wear: wears[(from + step + wears.length) % wears.length] })
         }
       }}
       className={cn('mb-2.5 grid w-full grid-cols-5 gap-0 @min-[309px]:mb-0 @min-[309px]:w-45', material.absent && 'opacity-40')}
@@ -63,7 +63,7 @@ export function WearDots({ material, label }: WearDotsProps) {
               value={wear}
               aria-label={HOME_MATERIALS_COPY.dotLabel(label, WEAR_LABELS[wear], years)}
               // A radio that is already on does not report a change, and the era's guess is on without being recorded.
-              onClick={() => setHomeMaterial({ kind: 'wear', id: material.id, wear })}
+              onClick={() => applyChange({ kind: 'wear', id: material.id, wear })}
               data-wear={wear}
               className="absolute inset-0 size-9 cursor-pointer rounded-full border-0 bg-transparent shadow-none hover:bg-hover disabled:cursor-default disabled:hover:bg-transparent focus-visible:ring-(--presentation-accent)/50 *:data-[slot=radio-group-indicator]:hidden"
             />

@@ -1,4 +1,4 @@
-import type { HomeMaterialChange, TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { SceneChange, TradeSceneInputs } from '@/features/trade-scenes/types'
 import type { HomeMaterialId } from '@/shared/modules/construction/core/constants/home-material-ids'
 import type { HomeMaterialFacts, PropertyProfile, ReplaceableField } from '@/shared/modules/construction/core/types'
 
@@ -42,7 +42,7 @@ function writeOption(state: PatchState, field: ReplaceableField, value: string |
   return settled(state, state.property, materials, year)
 }
 
-export function homeMaterialPatch(state: PatchState, change: HomeMaterialChange, year: number): Partial<TradeSceneInputs> {
+export function homeMaterialPatch(state: PatchState, change: Extract<SceneChange, { kind: 'wear' | 'option' | 'era-guess' | 'fact' }>, year: number): Partial<TradeSceneInputs> {
   switch (change.kind) {
     case 'wear':
       return settled(state, state.property, { ...state.homeMaterials, wear: { ...state.homeMaterials.wear, [change.id]: change.wear } }, year)
