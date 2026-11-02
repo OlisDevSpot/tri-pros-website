@@ -7,6 +7,7 @@ import { BoxGeometry, CylinderGeometry } from 'three'
 
 import { COVERING_BASE, COVERING_EAVE_X, HOUSE, SLOPE_LENGTH } from '@/features/trade-scenes/constants/home-geometry'
 import { COVERING_COLORS } from '@/features/trade-scenes/constants/home-palette'
+import { BLUEPRINT_OMIT_TAG } from '@/features/trade-scenes/constants/scene-load'
 import { SHAKE, SHINGLE, TILE } from '@/features/trade-scenes/lib/home-roof-layout'
 import { wornValue } from '@/features/trade-scenes/lib/part-state'
 import { piecesInSpan } from '@/features/trade-scenes/lib/pieces-in-span'
@@ -65,7 +66,7 @@ export function RoofCovering({ material, wear, zFrom, zTo, layout, seed, newTone
   const tile = material === 'tile'
 
   return (
-    <>
+    <group userData={BLUEPRINT_OMIT_TAG}>
       {courses.map(({ course, pieces }) => (
         <InstancedPieces
           key={course}
@@ -77,6 +78,6 @@ export function RoofCovering({ material, wear, zFrom, zTo, layout, seed, newTone
           doubleSided={tile}
         />
       ))}
-    </>
+    </group>
   )
 }
