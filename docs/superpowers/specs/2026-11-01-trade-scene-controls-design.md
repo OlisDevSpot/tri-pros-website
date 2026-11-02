@@ -1,6 +1,7 @@
 # Trade scene controls: the bottom group and one modal
 
-> **Status:** draft for the owner's approval, revised 2026-11-01 after the design was approved (studies round 12.2, the system's card beside the system). Tracker row **Controls** in `docs/plans/2026-10-16-trade-scenes-epic.md` (R147–R194).
+> **Status:** **approved by the owner 2026-11-01** (studies round 12.2, the system's card beside the system). Tracker row **Controls** in `docs/plans/2026-10-16-trade-scenes-epic.md` (R147–R194).
+> **Plan rules (owner):** build it to match the approved studies page as closely as possible (sizes, spacing, motion, copy, behaviour), and write no defensive code.
 > **What the owner approved:** studies round 12.2 with version B (Version 16), https://claude.ai/artifact/L78TX1prrziGqKSJEGiCsB. A frozen copy is in the repo at `docs/plans/assets/2026-11-01-trade-scene-controls/studies.html`; open it with `assets.js` beside it. Where this spec and the mock disagree, this spec wins only where it says why.
 > **Scope:** UI only, feature-local to `src/features/trade-scenes`. No DAL, tRPC, schema or seed change (see §5).
 
