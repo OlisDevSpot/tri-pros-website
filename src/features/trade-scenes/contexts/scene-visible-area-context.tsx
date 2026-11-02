@@ -12,6 +12,9 @@ export interface SceneVisibleAreaValue {
   // The strip of canvas left of the stage, under the dashboard sidebar: the canvas spans it so a sidebar slide never
   // resizes the canvas. 0 until the stage is measured.
   canvasOverhang: number
+  // The layer the controls portal into, so they are placed in stage pixels and the shortcut guard still counts them as
+  // the stage's. Null until the stage mounts.
+  stageElement: HTMLDivElement | null
 }
 
 const SceneVisibleAreaContext = createContext<SceneVisibleAreaValue | null>(null)

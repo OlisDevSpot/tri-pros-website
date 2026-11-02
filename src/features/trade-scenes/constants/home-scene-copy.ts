@@ -277,6 +277,7 @@ export const PAINT_WEAR_LEVEL_LABELS = { none: 'None', light: 'Light', moderate:
 // Placeholder copy until the owner's copy pass.
 export const CONTROLS_COPY = {
   label: 'Scene controls',
+  close: 'Close',
   sections: { facts: 'Home facts', systems: 'Systems', modify: 'Modify', benefits: 'Benefits' },
   factsMissing: (count: number) => `Home facts, ${count} missing`,
   toggleName: (build: boolean) => build ? 'Showing the Tri Pros build; tap to show today' : 'Showing today; tap to show the Tri Pros build',

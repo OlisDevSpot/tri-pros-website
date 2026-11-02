@@ -617,3 +617,8 @@ export interface TintedBoxes {
   boxes: readonly BoxSpec[]
   color: string
 }
+
+export type ControlsSection = 'facts' | 'systems' | 'modify' | 'benefits'
+
+// A system in focus holds the camera (the store's cameraFocus); Year built is a card with no camera view.
+export type SystemsFocus = HomeSystemId | 'year-built' | null

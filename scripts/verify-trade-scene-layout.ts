@@ -1,4 +1,4 @@
-import type { PanelTab, StageShape, TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { ControlsSection, PanelTab, StageShape, SystemsFocus, TradeSceneInputs } from '@/features/trade-scenes/types'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
 import type { ScopeId } from '@/shared/modules/construction/core/constants/scope-ids'
 import type { TradeSlug } from '@/shared/modules/construction/core/constants/trade-slugs'
@@ -18,6 +18,7 @@ import { SCENE_LAYOUT } from '@/features/trade-scenes/constants/scene-layout'
 import { SCENE_SHORTCUTS, SHORTCUT_SHEET_ROWS } from '@/features/trade-scenes/constants/scene-shortcuts'
 import { SCOPE_VERBS } from '@/features/trade-scenes/constants/scope-verbs'
 import { buildSwitchCompact } from '@/features/trade-scenes/lib/build-switch-compact'
+import { flipView, pressFocus, pressSection } from '@/features/trade-scenes/lib/controls-press'
 import { dockHeightFor, dockLayoutFor, dockRegionFor } from '@/features/trade-scenes/lib/dock-layout-for'
 import { efficiencyUpgradePatch } from '@/features/trade-scenes/lib/efficiency-upgrade-patch'
 import { homeHeat } from '@/features/trade-scenes/lib/home-heat'
@@ -342,6 +343,16 @@ assert.deepEqual(press('proposed', true, false, 'home'), { tabs: withLast('home'
 const subbed = pressSubTab(OPENING, 'materials')
 assert.equal(subbed.lastSubTab.home, 'materials')
 assert.equal(subbed.lastSubTab.living, 'household', 'a sub-tab press leaves the other tab alone')
+
+const at = (open: ControlsSection | null, focus: SystemsFocus = null, view: 'existing' | 'proposed' = 'existing') => ({ open, focus, view })
+assert.deepEqual(pressSection(at('facts'), 'facts'), { ...at(null), toast: false }, 'pressing the open section closes it')
+assert.deepEqual(pressSection(at('systems', 'roof'), 'modify'), { ...at('modify'), toast: false }, 'leaving Systems lets the system go')
+assert.deepEqual(pressSection(at(null), 'benefits'), { ...at('benefits', null, 'proposed'), toast: true }, 'Benefits on Today flips first')
+assert.deepEqual(pressSection(at(null, null, 'proposed'), 'benefits'), { ...at('benefits', null, 'proposed'), toast: false })
+assert.deepEqual(flipView(at('benefits', null, 'proposed')), { ...at(null), toast: false }, 'flipping to Today closes Benefits')
+assert.deepEqual(flipView(at('systems', 'roof')), { ...at('systems', 'roof', 'proposed'), toast: false }, 'a flip keeps the system in focus')
+assert.deepEqual(pressFocus(at('systems', 'roof'), 'roof'), { ...at('systems'), toast: false }, 'the same system again lets it go')
+assert.deepEqual(pressFocus(at('systems', 'roof'), 'attic'), { ...at('systems', 'attic'), toast: false })
 const buildTabs = [...BUILD_TABS.existing, ...BUILD_TABS.proposed]
 assert.deepEqual([...buildTabs].sort(), [...PANEL_TABS].sort(), 'every tab belongs to exactly one build')
 assert.equal(new Set(buildTabs).size, buildTabs.length)

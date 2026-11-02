@@ -3,7 +3,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import type { SceneVisibleAreaValue } from '@/features/trade-scenes/contexts/scene-visible-area-context'
 
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { SCENE_LAYOUT } from '@/features/trade-scenes/constants/scene-layout'
 import { SCENE_STAGE_CLASS } from '@/features/trade-scenes/constants/scene-stage'
@@ -27,6 +27,11 @@ interface SceneStageProps {
 export function SceneStage({ children }: SceneStageProps) {
   const ref = useRef<HTMLDivElement>(null)
   const stage = useStageSize(ref)
+  const [stageElement, setStageElement] = useState<HTMLDivElement | null>(null)
+  useLayoutEffect(() => {
+    // eslint-disable-next-line react-hooks-extra/no-direct-set-state-in-use-effect -- the element exists only once mounted, and the portals need it before paint
+    setStageElement(ref.current)
+  }, [])
   const [collapsed] = usePanelCollapsed()
   const shape = stageShapeOf(stage.width, stage.height)
   const [sheetOpen, setSheetOpen] = useState(false)
@@ -53,8 +58,9 @@ export function SceneStage({ children }: SceneStageProps) {
       shape,
       stage: { width: stage.width, height: stage.height },
       canvasOverhang: Math.max(0, Math.round(stage.right - stage.width)),
+      stageElement,
     }),
-    [shape, collapsed, stage],
+    [shape, collapsed, stage, stageElement],
   )
   const { area, canvasOverhang } = layout
   const visibleNarrow = stage.width - area.left - area.right < SCENE_LAYOUT.calloutNarrowBelow
