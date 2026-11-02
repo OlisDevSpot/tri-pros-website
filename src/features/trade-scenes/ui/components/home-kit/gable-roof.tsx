@@ -106,8 +106,8 @@ export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeV
       </group>
       <GableVentBackings />
 
-      <RoofSlope face="back" zFrom={-ROOF_HALF_LENGTH} zTo={ROOF_HALF_LENGTH} trimmedEnds={['from', 'to']} covering={covering} deck={deck} underlayment={underlayment} radiantBarrier={radiantBarrier} shingleTone={shingleTone} />
-      <RoofSlope face="front" zFrom={HOUSE.cutX} zTo={ROOF_HALF_LENGTH} layout={NEAR_SLOPE_LAYOUT} trimmedEnds={['to']} covering={covering} deck={deck} underlayment={underlayment} radiantBarrier={radiantBarrier} shingleTone={shingleTone} />
+      <RoofSlope face="back" zFrom={-ROOF_HALF_LENGTH} zTo={ROOF_HALF_LENGTH} trimmedEnds={['from', 'to']} covering={covering} deck={deck} underlayment={underlayment} radiantBarrier={radiantBarrier} shingleTone={shingleTone} paint={paint} thermal={thermal} />
+      <RoofSlope face="front" zFrom={HOUSE.cutX} zTo={ROOF_HALF_LENGTH} layout={NEAR_SLOPE_LAYOUT} trimmedEnds={['to']} covering={covering} deck={deck} underlayment={underlayment} radiantBarrier={radiantBarrier} shingleTone={shingleTone} paint={paint} thermal={thermal} />
 
       <group userData={thermalTag(null, vented ? 'ridge-vent' : 'covering')}>
         <MergedBoxes boxes={ridge} color={vented ? HOME_PALETTE.ridgeVent : coveringColour} radius={0.025} roughness={0.85} />
@@ -120,7 +120,7 @@ export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeV
 
       {/* The props say z, but along the ridge the near slope runs in x. */}
       <group userData={HOME_FADE_TAGS.complete}>
-        <RoofSlope face="front" zFrom={-ROOF_HALF_LENGTH} zTo={HOUSE.cutX} layout={NEAR_SLOPE_LAYOUT} trimmedEnds={['from']} covering={covering} deck={deck} underlayment={underlayment} radiantBarrier={radiantBarrier} shingleTone={shingleTone} />
+        <RoofSlope face="front" zFrom={-ROOF_HALF_LENGTH} zTo={HOUSE.cutX} layout={NEAR_SLOPE_LAYOUT} trimmedEnds={['from']} covering={covering} deck={deck} underlayment={underlayment} radiantBarrier={radiantBarrier} shingleTone={shingleTone} paint={paint} thermal={thermal} />
         {completeGutter.length > 0 && (
           <group userData={thermalTag(null, 'gutter')}>
             <MergedBoxes boxes={completeGutter} color={gutterColour} radius={0.03} roughness={0.55} castShadow />

@@ -64,6 +64,7 @@ import { eraCodeLine } from '@/features/trade-scenes/lib/era-code-line'
 import { foamCollarsShown } from '@/features/trade-scenes/lib/foam-collars-shown'
 import { FOUNDATION_FRONT_WALL, FOUNDATION_WALLS, RAISED_GROUND_STRETCH } from '@/features/trade-scenes/lib/foundation-walls'
 import { framingTowardPart } from '@/features/trade-scenes/lib/framing-toward-part'
+import { FRONT_DOOR_BOXES } from '@/features/trade-scenes/lib/front-door-boxes'
 import { gableVentBoxes, homeGableVent } from '@/features/trade-scenes/lib/gable-vent-boxes'
 import { GARAGE_BOXES } from '@/features/trade-scenes/lib/garage-boxes'
 import { bounceArrowLane, heatArrowLane } from '@/features/trade-scenes/lib/heat-arrow-lane'
@@ -84,6 +85,7 @@ import { liftedFraming } from '@/features/trade-scenes/lib/lifted-framing'
 import { lowSlopeRoofBoxes } from '@/features/trade-scenes/lib/low-slope-roof-boxes'
 import { existingDuctChoices, hasAcUnit, roofTypeChoices, showsEquipment } from '@/features/trade-scenes/lib/material-option-choices'
 import { missingFacts } from '@/features/trade-scenes/lib/missing-facts'
+import { doorFramePeeling, fasciaPeeling, wallPeeling } from '@/features/trade-scenes/lib/paint-peeling'
 import { partState } from '@/features/trade-scenes/lib/part-state'
 import { piecesInSpan } from '@/features/trade-scenes/lib/pieces-in-span'
 import { repairsRows } from '@/features/trade-scenes/lib/repairs-rows'
@@ -1974,6 +1976,126 @@ assert.ok(homePanBox(0).max[2] > HOME_ANCHORS.pitched.yard.position[2], 'the box
   const plant = tintVertices(new BoxGeometry(1, 1, 1), '#40a040', 0.2, 3)
   assert.equal(plant.getAttribute('color').itemSize, 3, 'a plant keeps a three-channel colour')
   plant.dispose()
+}
+
+// Peeling: None places nothing, and a higher level keeps every patch and flake a lower one placed. On a wall it keeps off every
+// opening, the door included, stays by the foot, under a sill or at an end, and even Heavy bares only a small share of the wall,
+// never whole sheets. The door frame's lies on the frame, low on the jambs or along the outside edges, and the fascia's on its face.
+{
+  const face = HOUSE.wallThickness / 2
+  const underFloor = HOUSE.floorY - HOUSE.floorThickness
+  const reach = 0.6
+  const shares = [0.5, 1, 4 / 3]
+  const empty = { bare: [], lifted: [] }
+  // A flake leans, so its reach on each axis is its turned box's.
+  const extent = (box: BoxSpec, axis: 0 | 1 | 2): readonly [number, number] => {
+    const turn = new Euler(...(box.rotation ?? [0, 0, 0]))
+    const corner = (x: number, y: number, z: number) => new Vector3(x * box.size[0] / 2, y * box.size[1] / 2, z * box.size[2] / 2).applyEuler(turn).getComponent(axis)
+    const reaches = [-1, 1].flatMap(x => [-1, 1].flatMap(y => [-1, 1].map(z => corner(x, y, z))))
+    return [box.position[axis] + Math.min(...reaches), box.position[axis] + Math.max(...reaches)]
+  }
+  const prefix = (label: string, at: (share: number) => { bare: BoxSpec[], lifted: BoxSpec[] }) => {
+    assert.deepEqual(at(0), empty, `${label}: Peeling at None places nothing`)
+    assert.ok(at(4 / 3).bare.length > at(0.5).bare.length, `${label}: Heavy bares more than Light`)
+    for (const [lower, higher] of [[0.5, 1], [1, 4 / 3]]) {
+      const [low, high] = [at(lower), at(higher)]
+      for (const list of ['bare', 'lifted'] as const) {
+        assert.deepEqual(low[list], high[list].slice(0, low[list].length), `${label}: share ${lower.toFixed(2)}'s ${list} boxes are share ${higher.toFixed(2)}'s first ones, in place`)
+      }
+    }
+  }
+  // On the wall lines house-shell and foundation draw them on: each runs out over the corner it meets.
+  const surfaces = [
+    ...Object.entries(HOUSE_WALLS).map(([label, wall]) => ({ label, wall: (wall.run === 'z' ? { ...wall, from: -HOUSE.halfDepth } : wall) as HouseWall, openings: wall.openings, floorY: HOUSE.floorY, bottom: underFloor, top: WALL_TOP_Y, stretch: 1 })),
+    { label: 'front', wall: { ...FRONT_WALL, from: -HOUSE.halfLength, to: HOUSE.halfLength }, openings: FRONT_OPENINGS, floorY: HOUSE.floorY, bottom: underFloor, top: WALL_TOP_Y, stretch: 1 },
+    ...[
+      ['back', FOUNDATION_WALLS.back],
+      ['left', { ...FOUNDATION_WALLS.left, from: -HOUSE.halfDepth }],
+      ['right', { ...FOUNDATION_WALLS.right, from: -HOUSE.halfDepth }],
+      ['front', { ...FOUNDATION_FRONT_WALL, from: -HOUSE.halfLength, to: HOUSE.halfLength }],
+    ].map(([label, wall]) => ({ label: `${label} foundation`, wall: wall as HouseWall, openings: (wall as HouseWall).openings, floorY: 0, bottom: 0, top: underFloor, stretch: RAISED_GROUND_STRETCH })),
+  ]
+  let flakes = 0
+  for (const [index, { label, wall, openings, floorY, bottom, top, stretch }] of surfaces.entries()) {
+    const [along, across] = wall.run === 'x' ? [0, 2] as const : [2, 0] as const
+    const real = (y: number) => (y - bottom) * stretch
+    for (const seed of [81 + index, 7, 1234]) {
+      const at = (share: number) => wallPeeling(wall, floorY, bottom, share, seed, openings, stretch, top)
+      prefix(`${label} wall, seed ${seed}`, at)
+      const heavy = at(4 / 3)
+      flakes += heavy.lifted.length
+      assert.ok(heavy.bare.length > 0, `${label} wall: Heavy peels`)
+      // The bare area counts each centimetre once, since a cluster's patches overlap.
+      const columns = Math.ceil((wall.to - wall.from) * 100)
+      const cells = new Uint8Array(columns * Math.ceil(real(top) * 100))
+      for (const box of heavy.bare) {
+        const [start, end] = extent(box, along)
+        const [low, high] = extent(box, 1)
+        for (let row = Math.round(real(low) * 100); row < Math.round(real(high) * 100); row++) {
+          cells.fill(1, row * columns + Math.round((start - wall.from) * 100), row * columns + Math.round((end - wall.from) * 100))
+        }
+      }
+      const bared = cells.reduce((sum, cell) => sum + cell, 0) / cells.length
+      assert.ok(bared < 0.02, `${label} wall, seed ${seed}: Heavy bares ${(bared * 100).toFixed(2)}% of the wall, under 2%`)
+      for (const share of shares) {
+        const placed = at(share)
+        for (const [list, boxes] of Object.entries(placed)) {
+          for (const box of boxes) {
+            const [[start, end], [low, high]] = [extent(box, along), extent(box, 1)]
+            const where = `${label} wall, seed ${seed}, share ${share.toFixed(2)}: a ${list} box (${start.toFixed(2)}..${end.toFixed(2)}, ${low.toFixed(3)}..${high.toFixed(3)})`
+            assert.ok(start >= wall.from - 1e-9 && end <= wall.to + 1e-9 && low >= bottom - 1e-9 && high <= top + 1e-9, `${where} stays on the wall`)
+            const proud = (box.position[across] - wall.line) * wall.outward - face
+            assert.ok(proud > 0 && proud < 0.02, `${where} lies just proud of the wall's face (${proud.toFixed(4)})`)
+            if (list === 'bare') {
+              assert.equal(box.rotation, undefined, `${where} lies flat`)
+            }
+            for (const opening of openings) {
+              const apart = end <= opening.along - opening.width / 2 + 1e-9 || start >= opening.along + opening.width / 2 - 1e-9
+                || high <= floorY + opening.sill + 1e-9 || low >= floorY + opening.head - 1e-9
+              assert.ok(apart, `${where} keeps off the opening at ${opening.along}`)
+            }
+            const byFoot = real(low) <= reach + 1e-9
+            const byEnd = start - wall.from <= reach + 1e-9 || wall.to - end <= reach + 1e-9
+            const bySill = openings.some(opening => opening.sill > 0
+              && end > opening.along - opening.width / 2 - reach && start < opening.along + opening.width / 2 + reach
+              && real(high) <= real(floorY + opening.sill) + 1e-9 && real(floorY + opening.sill) - real(high) <= reach)
+            assert.ok(byFoot || byEnd || bySill, `${where} lies within ${reach} m of the wall's foot, a sill's underside or an end`)
+          }
+        }
+      }
+    }
+  }
+  assert.ok(flakes > 0, 'Heavy lifts flakes on the walls')
+
+  const frame = FRONT_DOOR_BOXES.frame
+  for (const seed of [87, 3]) {
+    prefix(`door frame, seed ${seed}`, share => doorFramePeeling(share, seed))
+    for (const share of shares) {
+      const { bare, lifted } = doorFramePeeling(share, seed)
+      for (const jamb of frame.slice(0, 2)) {
+        const foot = bare.filter(box => Math.abs(box.position[0] - jamb.position[0]) < jamb.size[0] / 2 && box.position[1] - box.size[1] / 2 <= HOUSE.floorY + 1e-9)
+        assert.ok(foot.length > 0, `door frame, share ${share.toFixed(2)}: the jamb at ${jamb.position[0].toFixed(2)} peels at its foot`)
+        const reachUp = Math.max(...foot.map(box => box.position[1] + box.size[1] / 2)) - HOUSE.floorY
+        assert.ok(reachUp >= 0.3 - 1e-9 && reachUp <= 0.4 + 1e-9, `door frame: a jamb's foot peels ${reachUp.toFixed(3)} m up, 30 to 40 cm`)
+      }
+      for (const box of [...bare, ...lifted]) {
+        const on = frame.filter(each => [0, 1].every(axis => Math.abs(box.position[axis] - each.position[axis]) <= (each.size[axis] - box.size[axis]) / 2 + 1e-9)
+          && box.position[2] > each.position[2] + each.size[2] / 2 && box.position[2] < each.position[2] + each.size[2] / 2 + 0.02)
+        assert.ok(on.length > 0, `door frame, share ${share.toFixed(2)}: a peeling box at ${box.position.map(value => value.toFixed(3)).join(', ')} lies on the frame's face`)
+      }
+    }
+  }
+
+  const { height, thickness } = ROOF_TRIM.fascia
+  for (const run of [[-ROOF_HALF_LENGTH, ROOF_HALF_LENGTH], [-ROOF_HALF_LENGTH, HOUSE.cutX], [HOUSE.cutX, ROOF_HALF_LENGTH]] as const) {
+    prefix(`fascia ${run.join('..')}`, share => fasciaPeeling(run, share, 111))
+    for (const box of Object.values(fasciaPeeling(run, 4 / 3, 111)).flat()) {
+      assert.ok(Math.abs(box.position[2] - (run[0] + run[1]) / 2) <= (run[1] - run[0] - box.size[2]) / 2 + 1e-9, 'a fascia peeling box stays on its run')
+      assert.ok(Math.abs(box.position[1]) <= (height - box.size[1]) / 2 + 1e-9, 'a fascia peeling box stays on the board\'s height')
+      assert.ok(box.position[0] < -thickness / 2 && box.position[0] > -thickness / 2 - 0.02, 'a fascia peeling box lies on the board\'s outer face')
+    }
+  }
+  assert.match(readFileSync('src/features/trade-scenes/ui/components/home-kit/house-shell.tsx', 'utf8'), /wallPeeling\(FRONT_STAIN_WALL, [^)]*FRONT_OPENINGS\)/, 'the house gives its front wall\'s peeling the door')
 }
 
 // The walls close: each wall's stucco is one solid with a hole where each opening's frame sits, every face of it points out of

@@ -47,6 +47,40 @@ export const WEAR_LOOKS = {
       streakDown: [[0, 0], [0.3, 0.55], [0.85, 1], [1, 0.35]],
       blotch: [[0, 0.9], [0.5, 0.8], [0.8, 0.35], [1, 0]],
     },
+    // Peeling, all working numbers. Counts are at Moderate, scaled by the level's share; sizes are metres on the surface, drawn a
+    // touch larger than life so a patch still reads from the whole house.
+    peeling: {
+      // The grey base coat where the stucco's paint has gone, the weathered grey-brown wood of the trim's, and the paint still
+      // lifting off a patch's rim, its edge catching the light.
+      bareStucco: '#6e675c',
+      bareWood: '#5e5243',
+      flake: '#e9dcc5',
+      // On a wall: clusters of a few ragged patches round one spot, at the foot, under a sill or at an end. A wall shorter than
+      // `clusterHeight` carries fewer, so even a short skirt never bares in sheets.
+      clustersPerMetre: 0.45,
+      clusterHeight: 1.2,
+      patches: 3,
+      patchWidth: [0.08, 0.18],
+      patchHeight: [0.06, 0.12],
+      spread: [0.2, 0.1],
+      footReach: 0.2,
+      sillGap: 0.05,
+      sillReach: 0.25,
+      endReach: 0.3,
+      // A flake hangs from its patch's rim, part of the patch's width, its free edge leaning this many radians off the surface.
+      flakeLength: [0.04, 0.07],
+      flakeWidth: [0.4, 0.8],
+      flakeLean: 0.35,
+      // The door frame: the two jambs' feet come first, then chips along the frame's outside edges.
+      doorPieces: 6,
+      jambFoot: [0.3, 0.37],
+      chipWidth: 0.012,
+      chipLength: [0.04, 0.18],
+      // The fascia: patches hung off its bottom edge, a few off its top.
+      fasciaPerMetre: 0.5,
+      fasciaPatchWidth: [0.1, 0.35],
+      fasciaPatchHeight: [0.03, 0.09],
+    },
   },
   condenser: {
     dust: '#b3a58b',

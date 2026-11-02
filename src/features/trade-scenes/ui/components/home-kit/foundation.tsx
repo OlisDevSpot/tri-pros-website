@@ -15,6 +15,7 @@ import { PAINT_WEAR_SHARE } from '@/features/trade-scenes/constants/paint-wear'
 import { WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
 import { facesSummerSun } from '@/features/trade-scenes/lib/faces-summer-sun'
 import { FOUNDATION_FRONT_WALL, FOUNDATION_WALLS, RAISED_GROUND_STRETCH } from '@/features/trade-scenes/lib/foundation-walls'
+import { peelingMarks, wallPeeling } from '@/features/trade-scenes/lib/paint-peeling'
 import { wornShare } from '@/features/trade-scenes/lib/part-state'
 import { fadeBlotches, splashBand } from '@/features/trade-scenes/lib/stain-boxes'
 import { stuccoCracks } from '@/features/trade-scenes/lib/stucco-cracks'
@@ -40,14 +41,15 @@ const { slabSetback: SLAB_SETBACK } = FOUNDATION
 // A working number, tuned by eye: the skirt is under a third of the wall's height, so it carries fewer cracks.
 const SKIRT_CRACKS = 3
 
-// The stains run out to the skirt's corners, as on the house: the side walls over the back skirt's ends, the front wall over
-// the front skirt's, which stretches the house's full length. Each with its seed for the fade's blotches.
+// The stains and the peeling run out to the skirt's corners, as on the house: the side walls over the back skirt's ends, the
+// front wall over the front skirt's, which stretches the house's full length. Each with its seeds for the fade's blotches and
+// for the peeling.
 const SKIRT_STAIN_WALLS = [
-  { wall: FOUNDATION_WALLS.back, seed: 71 },
-  { wall: { ...FOUNDATION_WALLS.left, from: -D }, seed: 72 },
-  { wall: { ...FOUNDATION_WALLS.right, from: -D }, seed: 73 },
+  { wall: FOUNDATION_WALLS.back, seed: 71, peelingSeed: 91 },
+  { wall: { ...FOUNDATION_WALLS.left, from: -D }, seed: 72, peelingSeed: 92 },
+  { wall: { ...FOUNDATION_WALLS.right, from: -D }, seed: 73, peelingSeed: 93 },
 ]
-const FRONT_SKIRT_STAIN_WALL = { wall: { ...FOUNDATION_FRONT_WALL, from: -L, to: L }, seed: 75 }
+const FRONT_SKIRT_STAIN_WALL = { wall: { ...FOUNDATION_FRONT_WALL, from: -L, to: L }, seed: 75, peelingSeed: 95 }
 const sunlit = (wall: HouseWall) => facesSummerSun(wall.run === 'z' ? wall.outward : 0, wall.run === 'x' ? wall.outward : 0)
 
 const SLAB: BoxSpec[] = [{ size: [L * 2 - SLAB_SETBACK * 2, UNDER_FLOOR, D * 2 - SLAB_SETBACK * 2], position: [0, UNDER_FLOOR / 2, 0] }]
@@ -67,7 +69,7 @@ const STEPS: BoxSpec[] = Array.from({ length: FRONT_STEPS.risers }, (_, index) =
 // with the floor; the framing, piers and vents hang under the floor at fixed depths.
 export function Foundation({ ground, floorInsulation, paint, thermal }: FoundationProps) {
   const crackShare = PAINT_WEAR_SHARE[paint.paintWear.cracks]
-  const marks = useMemo(() => {
+  const cracks = useMemo(() => {
     const crack = (wall: HouseWall, seed: number) => [{
       boxes: stuccoCracks({ wall, face: T / 2, floorY: 0, top: UNDER_FLOOR, perWall: SKIRT_CRACKS, seed, share: crackShare, band: [0, UNDER_FLOOR], stretch: RAISED_GROUND_STRETCH }),
       color: WEAR_LOOKS.paint.crackColor,
@@ -77,6 +79,15 @@ export function Foundation({ ground, floorInsulation, paint, thermal }: Foundati
       front: crack(FOUNDATION_FRONT_WALL, 65),
     }
   }, [crackShare])
+  const peelingShare = PAINT_WEAR_SHARE[paint.paintWear.peeling]
+  const peeling = useMemo(() => {
+    const peel = (walls: readonly { wall: HouseWall, peelingSeed: number }[]) => walls.map(({ wall, peelingSeed }) => wallPeeling(wall, 0, 0, peelingShare, peelingSeed, wall.openings, RAISED_GROUND_STRETCH, UNDER_FLOOR))
+    return { kept: peel(SKIRT_STAIN_WALLS), front: peel([FRONT_SKIRT_STAIN_WALL]) }
+  }, [peelingShare])
+  const marks = useMemo(() => {
+    const { bareStucco } = WEAR_LOOKS.paint.peeling
+    return { kept: [...cracks.kept, ...peelingMarks(peeling.kept, bareStucco)], front: [...cracks.front, ...peelingMarks(peeling.front, bareStucco)] }
+  }, [cracks, peeling])
   const stainShare = PAINT_WEAR_SHARE[paint.paintWear.stains]
   const fadeShare = wornShare(paint.wear)
   const stains = useMemo(() => {

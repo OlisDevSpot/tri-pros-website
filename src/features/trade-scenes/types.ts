@@ -634,3 +634,10 @@ export interface StainBoxes {
   color: string
   alpha: number
 }
+
+// Peeling on one painted surface: the bare patches where the paint has gone, lying flush a hair proud of the face, and the flakes
+// still lifting off their rims, a little prouder and leaning out.
+export interface PeelingBoxes {
+  bare: BoxSpec[]
+  lifted: BoxSpec[]
+}

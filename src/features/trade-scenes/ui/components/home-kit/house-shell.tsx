@@ -7,16 +7,17 @@ import type { WindowsType } from '@/shared/modules/construction/core/constants/e
 import { useMemo } from 'react'
 
 import { HOME_FADE_TAGS } from '@/features/trade-scenes/constants/home-fades'
-import { FRONT_CORNERS, FRONT_DOOR, FRONT_DOOR_FRAME, FRONT_OPENINGS, FRONT_WALL, HOUSE, HOUSE_WALLS, SIDE_SKIN_FROM, WALL_TOP_Y, WINDOW_FRAMES } from '@/features/trade-scenes/constants/home-geometry'
+import { FRONT_CORNERS, FRONT_OPENINGS, FRONT_WALL, HOUSE, HOUSE_WALLS, SIDE_SKIN_FROM, WALL_TOP_Y, WINDOW_FRAMES } from '@/features/trade-scenes/constants/home-geometry'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import { PAINT_WEAR_SHARE } from '@/features/trade-scenes/constants/paint-wear'
 import { WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
 import { facesSummerSun } from '@/features/trade-scenes/lib/faces-summer-sun'
+import { FRONT_DOOR_BOXES } from '@/features/trade-scenes/lib/front-door-boxes'
+import { doorFramePeeling, peelingMarks, wallPeeling } from '@/features/trade-scenes/lib/paint-peeling'
 import { wornShare, wornValue } from '@/features/trade-scenes/lib/part-state'
 import { fadeBlotches, runoffStreaks, sillDirt, splashBand } from '@/features/trade-scenes/lib/stain-boxes'
 import { stuccoCracks } from '@/features/trade-scenes/lib/stucco-cracks'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
-import { wallBox } from '@/features/trade-scenes/lib/wall-boxes'
 import { windowBoxes } from '@/features/trade-scenes/lib/window-boxes'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
 import { PaintMarks } from '@/features/trade-scenes/ui/components/home-kit/paint-marks'
@@ -73,23 +74,11 @@ const FRONT_STUCCO: WallSkinSpec[] = [{
 }]
 const FRONT_ZONE = facesSummerSun(0, FRONT_WALL.outward) ? 'sunlit' : null
 
-// The stains run out to each corner, over the end of the wall that meets it there: the back wall's ends behind the side walls,
-// and the front corners past the front wall's ends. Stopped at the walls' own ends, a corner would show a clean strip.
+// The stains and the peeling run out to each corner, over the end of the wall that meets it there: the back wall's ends behind
+// the side walls, and the front corners past the front wall's ends. Stopped at the walls' own ends, a corner would show a clean
+// strip.
 const STAIN_WALLS = WALLS.map(wall => ({ wall: wall.run === 'z' ? { ...wall, from: -HOUSE.halfDepth } : wall, sunlit: SUNLIT_WALLS.includes(wall) }))
 const FRONT_STAIN_WALL: HouseWall = { ...FRONT_WALL, from: -HOUSE.halfLength, to: HOUSE.halfLength }
-
-const DOOR = FRONT_DOOR_FRAME
-const DOOR_LEFT = FRONT_DOOR.along - FRONT_DOOR.width / 2
-const DOOR_RIGHT = FRONT_DOOR.along + FRONT_DOOR.width / 2
-const DOOR_HEAD = HOUSE.floorY + FRONT_DOOR.head
-const DOOR_FRAME = [
-  wallBox(FRONT_WALL, [DOOR_LEFT, DOOR_LEFT + DOOR.jamb], [HOUSE.floorY, DOOR_HEAD], 0, DOOR.depth),
-  wallBox(FRONT_WALL, [DOOR_RIGHT - DOOR.jamb, DOOR_RIGHT], [HOUSE.floorY, DOOR_HEAD], 0, DOOR.depth),
-  wallBox(FRONT_WALL, [DOOR_LEFT, DOOR_RIGHT], [DOOR_HEAD - DOOR.jamb, DOOR_HEAD], 0, DOOR.depth),
-]
-const DOOR_LEAF = [
-  wallBox(FRONT_WALL, [DOOR_LEFT + DOOR.jamb, DOOR_RIGHT - DOOR.jamb], [HOUSE.floorY, DOOR_HEAD - DOOR.jamb], HOUSE.wallThickness / 2 - DOOR.inset - DOOR.leaf / 2, DOOR.leaf),
-]
 
 export function HouseShell({ windowsType, frameWear, glassWear, paint, windowGlow, thermal }: HouseShellProps) {
   // Unknown glazing draws as single: the common case in the homes we visit, and the one the work changes.
@@ -110,14 +99,36 @@ export function HouseShell({ windowsType, frameWear, glassWear, paint, windowGlo
   const crackShare = PAINT_WEAR_SHARE[paint.paintWear.cracks]
   const stainShare = PAINT_WEAR_SHARE[paint.paintWear.stains]
   const fadeShare = wornShare(paint.wear)
-  const marks = useMemo(() => {
+  const peelingShare = PAINT_WEAR_SHARE[paint.paintWear.peeling]
+  // Each kind is placed on its own level, so a change to one leaves the others' placing alone.
+  const cracks = useMemo(() => {
     const crack = (wall: HouseWall, seed: number, openings = wall.openings) => stuccoCracks({ wall, face: HOUSE.wallThickness / 2, floorY: HOUSE.floorY, top: WALL_TOP_Y, perWall: WEAR_LOOKS.paint.crackCount, seed, share: crackShare, openings })
-    const dirt = (walls: readonly HouseWall[]) => ({ boxes: walls.flatMap(wall => sillDirt(wall, HOUSE.floorY, HOUSE.wallThickness, stainShare)), color: WEAR_LOOKS.paint.sillDirt })
+    return { sides: WALLS.flatMap((wall, index) => crack(wall, 11 + index)), front: crack(FRONT_WALL, 5, FRONT_OPENINGS) }
+  }, [crackShare])
+  // The sills' dirt is the same at every level but None.
+  const dirty = stainShare > 0
+  const dirt = useMemo(() => {
+    const on = (walls: readonly HouseWall[]) => walls.flatMap(wall => sillDirt(wall, HOUSE.floorY, HOUSE.wallThickness, dirty ? 1 : 0))
+    return { sides: on(WALLS), front: on([FRONT_WALL]) }
+  }, [dirty])
+  const peeling = useMemo(() => ({
+    sides: STAIN_WALLS.map(({ wall }, index) => wallPeeling(wall, HOUSE.floorY, STUCCO_BOTTOM, peelingShare, 81 + index)),
+    front: wallPeeling(FRONT_STAIN_WALL, HOUSE.floorY, STUCCO_BOTTOM, peelingShare, 85, FRONT_OPENINGS),
+    door: doorFramePeeling(peelingShare, 87),
+  }), [peelingShare])
+  const marks = useMemo(() => {
+    const { crackColor, sillDirt: dirtColor, peeling: look } = WEAR_LOOKS.paint
     return {
-      sides: [{ boxes: WALLS.flatMap((wall, index) => crack(wall, 11 + index)), color: WEAR_LOOKS.paint.crackColor }, dirt(WALLS)],
-      front: [{ boxes: crack(FRONT_WALL, 5, FRONT_OPENINGS), color: WEAR_LOOKS.paint.crackColor }, dirt([FRONT_WALL])],
+      sides: [{ boxes: cracks.sides, color: crackColor }, { boxes: dirt.sides, color: dirtColor }, ...peelingMarks(peeling.sides, look.bareStucco)],
+      // The door frame stands in the front wall's fade group, so its peeling joins the wall's one draw.
+      front: [
+        { boxes: cracks.front, color: crackColor },
+        { boxes: dirt.front, color: dirtColor },
+        ...peelingMarks([peeling.front], look.bareStucco),
+        ...peelingMarks([peeling.door], look.bareWood),
+      ],
     }
-  }, [crackShare, stainShare])
+  }, [cracks, dirt, peeling])
   const stains = useMemo(() => {
     const look = WEAR_LOOKS.paint
     const list = (cell: StainCell, boxes: readonly BoxSpec[], color: string, alpha: number): StainBoxes => ({ cell, boxes, color, alpha: Math.min(1, alpha) })
@@ -159,9 +170,9 @@ export function HouseShell({ windowsType, frameWear, glassWear, paint, windowGlo
         <MergedBoxes boxes={SHADED_CORNERS} color={stucco} castShadow receiveShadow />
         <group userData={thermalTag(FRONT_ZONE)}>
           <WallSkin skins={FRONT_STUCCO} color={stucco} castShadow receiveShadow />
-          <MergedBoxes boxes={DOOR_LEAF} color={HOME_PALETTE.door} radius={0.008} roughness={0.6} castShadow />
+          <MergedBoxes boxes={FRONT_DOOR_BOXES.leaf} color={HOME_PALETTE.door} radius={0.008} roughness={0.6} castShadow />
         </group>
-        <MergedBoxes boxes={DOOR_FRAME} color={HOME_PALETTE.trim} radius={0.01} roughness={0.7} />
+        <MergedBoxes boxes={FRONT_DOOR_BOXES.frame} color={HOME_PALETTE.trim} radius={0.01} roughness={0.7} />
         <PaintMarks lists={marks.front} thermal={thermal} />
         <PaintStains lists={stains.front} thermal={thermal} />
         <group userData={HOME_FADE_TAGS.slab}>

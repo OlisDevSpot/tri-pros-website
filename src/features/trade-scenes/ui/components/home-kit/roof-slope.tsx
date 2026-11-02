@@ -1,6 +1,7 @@
 'use client'
 
 import type { PartState } from '@/features/trade-scenes/lib/part-state'
+import type { PaintLook } from '@/features/trade-scenes/types'
 import type { PieceLayout } from '@/shared/components/scene/types'
 
 import { useMemo } from 'react'
@@ -9,8 +10,12 @@ import { BoxGeometry, ExtrudeGeometry, Shape } from 'three'
 import { ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
 import { EAVE_RUN, FASCIA_CENTRE, HOUSE, RAFTER_ORIGIN_Y, RAFTER_PROFILE, SLOPE_LENGTH } from '@/features/trade-scenes/constants/home-geometry'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
+import { PAINT_WEAR_SHARE } from '@/features/trade-scenes/constants/paint-wear'
+import { WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
 import { framingGrid } from '@/features/trade-scenes/lib/home-roof-layout'
+import { fasciaPeeling, peelingMarks } from '@/features/trade-scenes/lib/paint-peeling'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
+import { PaintMarks } from '@/features/trade-scenes/ui/components/home-kit/paint-marks'
 import { RoofCovering } from '@/features/trade-scenes/ui/components/home-kit/roof-covering'
 import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
 import { useOwnedGeometry } from '@/shared/components/scene/hooks/use-owned-geometry'
@@ -31,6 +36,9 @@ interface RoofSlopeProps {
   shingleTone: string | null
   /** Trim the ends that are real roof edges; a cut edge stays raw so its parts read in section. */
   trimmedEnds: readonly ('from' | 'to')[]
+  /** The fascia is painted with the walls, so it peels with their paint. */
+  paint: PaintLook
+  thermal: boolean
 }
 
 const { deckThickness: DECK, rafterWidth, underlaymentThickness, pitch } = HOUSE
@@ -55,7 +63,7 @@ function extrudedRafter(): ExtrudeGeometry {
 
 // One side of the gable in the slope's own frame: x runs eave to ridge, y is the roof normal, z runs along the ridge.
 // The front slope's z points along +x in the world and the back slope's along −x, so both share one drawing.
-export function RoofSlope({ face, zFrom, zTo, layout, covering, deck, underlayment, radiantBarrier, shingleTone, trimmedEnds }: RoofSlopeProps) {
+export function RoofSlope({ face, zFrom, zTo, layout, covering, deck, underlayment, radiantBarrier, shingleTone, trimmedEnds, paint, thermal }: RoofSlopeProps) {
   const run = zTo - zFrom
   const layoutFrom = layout?.[0] ?? zFrom
   const layoutTo = layout?.[1] ?? zTo
@@ -84,6 +92,9 @@ export function RoofSlope({ face, zFrom, zTo, layout, covering, deck, underlayme
   // The foil hangs between the rafters inside the walls; the overhang is outside the attic.
   const foilFrom = Math.max(zFrom, -HOUSE.halfLength + HOUSE.wallThickness)
   const foilTo = Math.min(zTo, HOUSE.halfLength - HOUSE.wallThickness)
+  const peelingShare = PAINT_WEAR_SHARE[paint.paintWear.peeling]
+  // Each part of a slope peels its own run, so the near slope's Complete part takes its patches with it.
+  const fasciaMarks = useMemo(() => peelingMarks([fasciaPeeling([zFrom, zTo], peelingShare, face === 'front' ? 111 : 113)], WEAR_LOOKS.paint.peeling.bareWood), [zFrom, zTo, peelingShare, face])
 
   return (
     <group position={[0, RAFTER_ORIGIN_Y, face === 'front' ? HOUSE.halfDepth : -HOUSE.halfDepth]} rotation={[0, face === 'front' ? Math.PI / 2 : -Math.PI / 2, 0]}>
@@ -122,6 +133,9 @@ export function RoofSlope({ face, zFrom, zTo, layout, covering, deck, underlayme
 
         {/* Plumb in the world, so it is turned back against the pitch. */}
         <Slab size={[FASCIA.thickness, FASCIA.height, run]} position={[FASCIA_CENTRE[0], FASCIA_CENTRE[1], zMid]} rotation={[0, 0, -pitch]} color={HOME_PALETTE.trim} roughness={0.7} />
+        <group position={[FASCIA_CENTRE[0], FASCIA_CENTRE[1], 0]} rotation={[0, 0, -pitch]}>
+          <PaintMarks lists={fasciaMarks} thermal={thermal} />
+        </group>
         {trimmedEnds.map(end => (
           <Slab key={end} size={[DECK_LENGTH, RAKE.height, RAKE.thickness]} position={[DECK_CENTRE, DECK - RAKE.height / 2 + 0.03, end === 'from' ? zFrom - RAKE.thickness / 2 : zTo + RAKE.thickness / 2]} color={HOME_PALETTE.trim} roughness={0.7} />
         ))}
