@@ -48,8 +48,8 @@ export function BlueprintPass() {
   }, [width, height, dpr, invalidate])
 
   // Drawn mid-glide, the lines would sit where the house was. A fold only tweens the view offset, a rotation also glides
-  // the camera to a new framing, and on a slow frame either takes longer than its nominal clock, so the pass waits for the
-  // camera itself to hold still rather than for a fixed delay.
+  // the camera to a new framing, and on a slow frame either takes longer than its nominal clock, so until the handover the
+  // pass waits for the camera itself to hold still rather than for a fixed delay.
   const seen = useRef('')
   const captured = useRef('')
   const settle = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -60,12 +60,19 @@ export function BlueprintPass() {
     if (view !== seen.current) {
       seen.current = view
       clearTimeout(settle.current)
-      settle.current = setTimeout(() => {
-        if (seen.current !== captured.current) {
-          due.current = true
-          invalidate()
-        }
-      }, SCENE_LOAD.recaptureSettleMs)
+      // Over the handover the lines are on screen beside the colouring-in scene, so they follow every move as it happens;
+      // the signal's real frame still ends each of these frames.
+      if (store.getState().phase === 'handover') {
+        due.current ||= view !== captured.current
+      }
+      else {
+        settle.current = setTimeout(() => {
+          if (seen.current !== captured.current) {
+            due.current = true
+            invalidate()
+          }
+        }, SCENE_LOAD.recaptureSettleMs)
+      }
     }
     // A frame asked for by a layout effect can come before the pass is made; the capture waits for the next.
     const made = pass.current

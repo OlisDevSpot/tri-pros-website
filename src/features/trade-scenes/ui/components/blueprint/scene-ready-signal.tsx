@@ -72,15 +72,20 @@ export function SceneReadySignal() {
       invalidate()
     })
 
+    // Once the cap has handed over, or the canvas is gone, nothing here may run on: a late compile or upload would land in
+    // the handover, at live, or on a renderer that has been swapped for the fallback.
+    let capped = false
+    const cut = () => stopped || capped
+
     const prepare = async () => {
       await waitForEnvironment()
       invalidate()
-      if (stopped) {
+      if (cut()) {
         return
       }
-      await compileScene(gl, scene, camera)
+      await compileScene(gl, scene, camera, cut)
       invalidate()
-      if (stopped) {
+      if (cut()) {
         return
       }
       uploadSceneTextures(gl, scene)
@@ -89,7 +94,11 @@ export function SceneReadySignal() {
 
     let capTimer: ReturnType<typeof setTimeout> | undefined
     const cap = new Promise<void>((resolve) => {
-      capTimer = setTimeout(resolve, SCENE_LOAD.overallCapMs)
+      capTimer = setTimeout(() => {
+        capped = true
+        onFrame.current = null
+        resolve()
+      }, SCENE_LOAD.overallCapMs)
     })
 
     const run = async () => {
