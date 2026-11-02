@@ -11,6 +11,7 @@ import { FIELD_GLYPHS } from '@/features/trade-scenes/constants/field-glyphs'
 import { PART_LABELS, SCENE_COPY, SHORTCUT_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
 import { HOME_SYSTEMS } from '@/features/trade-scenes/constants/home-systems'
+import { PAINT_WEAR_START } from '@/features/trade-scenes/constants/paint-wear'
 import { BUILD_TABS, OPENING_PANEL_TABS, PANEL_TABS } from '@/features/trade-scenes/constants/panel-tabs'
 import { PROFILE_ROOF_TYPES } from '@/features/trade-scenes/constants/scene-controls'
 import { SCENE_LAYOUT } from '@/features/trade-scenes/constants/scene-layout'
@@ -21,6 +22,7 @@ import { dockHeightFor, dockLayoutFor, dockRegionBottom } from '@/features/trade
 import { efficiencyUpgradePatch } from '@/features/trade-scenes/lib/efficiency-upgrade-patch'
 import { homeHeat } from '@/features/trade-scenes/lib/home-heat'
 import { homeMaterialPatch } from '@/features/trade-scenes/lib/home-material-patch'
+import { paintWearInForce } from '@/features/trade-scenes/lib/paint-wear-in-force'
 import { pressPanelTab, pressSubTab } from '@/features/trade-scenes/lib/panel-tab-press'
 import { alsoNewLabels, baseIncludedLabel, existingParts, keepOffered, offeredScopes, partOffers } from '@/features/trade-scenes/lib/part-offers'
 import { propertyPatch } from '@/features/trade-scenes/lib/property-patch'
@@ -36,7 +38,7 @@ import { upgradeRows } from '@/features/trade-scenes/lib/upgrade-rows'
 import { ROOF_ATTIC } from '@/shared/modules/construction/core/constants/assemblies/roof-attic'
 import { ASSEMBLY_IDS } from '@/shared/modules/construction/core/constants/assembly-ids'
 import { CLIMATES } from '@/shared/modules/construction/core/constants/climate-presets'
-import { roofTypes } from '@/shared/modules/construction/core/constants/enums'
+import { paintWearKinds, paintWearLevels, roofTypes, wears } from '@/shared/modules/construction/core/constants/enums'
 import { HOME_MATERIAL_FACTS_UNSET, HOME_MATERIALS } from '@/shared/modules/construction/core/constants/home-materials'
 import { REPAIRS_PER_YEAR } from '@/shared/modules/construction/core/constants/repairs-per-year'
 import { SCOPE_IDS } from '@/shared/modules/construction/core/constants/scope-ids'
@@ -247,6 +249,35 @@ const eraBack = homeMaterialPatch(state({ property: sixties, homeMaterials: { ..
 assert.equal({ ...sixties, ...eraBack.property }.roofType, 'shingle', 'back to the era guess never clears the roof type')
 assert.equal(eraBack.homeMaterials?.gutters, 'none', 'nor the gutters')
 assert.equal(eraBack.homeMaterials?.wear.roof, undefined, 'it clears the wear')
+const paint = (f: HomeFacts) => resolveHomeMaterials(f)['exterior-paint']
+const none = { cracks: 'none', stains: 'none', peeling: 'none' }
+assert.deepEqual(paintWearInForce(paint(unset(sixties)), {}), PAINT_WEAR_START.failing, 'an unset 1950-1978 paint takes its era guess')
+const replaced = { ...HOME_MATERIAL_FACTS_UNSET, exteriorPaint: 'cool' } as const
+assert.deepEqual(paintWearInForce(paint({ property: sixties, materials: replaced, year: YEAR }), {}), PAINT_WEAR_START.worn, 'no wear and no era guess reads as Worn')
+const fair = { ...HOME_MATERIAL_FACTS_UNSET, wear: { 'exterior-paint': 'fair' } } as const
+assert.deepEqual(paintWearInForce(paint({ property: sixties, materials: fair, year: YEAR }), { stains: 'heavy' }), { cracks: 'light', stains: 'heavy', peeling: 'none' })
+const fresh = { ...HOME_MATERIAL_FACTS_UNSET, wear: { 'exterior-paint': 'new' } } as const
+assert.deepEqual(paintWearInForce(paint({ property: sixties, materials: fresh, year: YEAR }), { stains: 'heavy' }), none, 'new paint draws nothing')
+assert.deepEqual(paintWearInForce(undefined, { stains: 'heavy' }), none, 'no paint, no marks')
+for (const kind of paintWearKinds) {
+  const steps = wears.map(wear => paintWearLevels.indexOf(PAINT_WEAR_START[wear][kind]))
+  assert.ok(steps.every((step, index) => index === 0 || step >= steps[index - 1]), `${kind} never gets better as the paint wears`)
+}
+const wornPaint = state({ property: sixties, homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, wear: { 'exterior-paint': 'worn' } } })
+const withStains = state({ ...wornPaint, ...homeMaterialPatch(wornPaint, { kind: 'fact', patch: { paintWear: { stains: 'heavy' } } }, YEAR) })
+assert.deepEqual(withStains.homeMaterials.paintWear, { stains: 'heavy' })
+assert.deepEqual(withStains.homeMaterials.wear, { 'exterior-paint': 'worn' }, 'a level write leaves the wear')
+const withTwo = state({ ...withStains, ...homeMaterialPatch(withStains, { kind: 'fact', patch: { paintWear: { stains: 'heavy', cracks: 'light' } } }, YEAR) })
+assert.deepEqual(withTwo.homeMaterials.paintWear, { stains: 'heavy', cracks: 'light' })
+let walked = withStains
+for (const wear of ['failing', 'new', 'worn'] as const) {
+  walked = state({ ...walked, ...homeMaterialPatch(walked, { kind: 'wear', id: 'exterior-paint', wear }, YEAR) })
+  assert.deepEqual(walked.homeMaterials.paintWear, { stains: 'heavy' }, `a wear change to ${wear} keeps the levels`)
+}
+assert.deepEqual(homeMaterialPatch(withStains, { kind: 'option', field: 'exteriorPaint', value: 'cool' }, YEAR).homeMaterials?.paintWear, { stains: 'heavy' }, 'a paint option change keeps the levels')
+assert.deepEqual(homeMaterialPatch(withStains, { kind: 'era-guess', id: 'exterior-paint' }, YEAR).homeMaterials?.paintWear, {}, 'back to the era guess clears the levels')
+assert.deepEqual(homeMaterialPatch(withStains, { kind: 'era-guess', id: 'roof' }, YEAR).homeMaterials?.paintWear, { stains: 'heavy' }, 'another material keeps them')
+assert.deepEqual(propertyPatch(withStains, { yearBuilt: '1978-1998' }, YEAR).homeMaterials?.paintWear ?? withStains.homeMaterials.paintWear, { stains: 'heavy' }, 'a new era keeps the levels')
 const newRoofNoGutters = state({ property: sixties, homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, gutters: 'none', wear: { roof: 'new' } } })
 const gutterRow = upgradeRows(facts(newRoofNoGutters), [], newRoofNoGutters.efficiencyUpgrades).find(system => system.id === 'roof')!.rows.find(row => row.offer.partId === 'gutter')!
 assert.notEqual(gutterRow.blocked, 'already-new', 'a New roof with no gutters can still be offered gutters')

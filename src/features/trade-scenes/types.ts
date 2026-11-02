@@ -17,7 +17,7 @@ import type { Resolved } from '@/shared/lib/resolve-overridable'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
-import type { Wear } from '@/shared/modules/construction/core/constants/enums'
+import type { PaintWearKind, PaintWearLevel, Wear } from '@/shared/modules/construction/core/constants/enums'
 import type { HomeMaterialId } from '@/shared/modules/construction/core/constants/home-material-ids'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 import type { ScopeId } from '@/shared/modules/construction/core/constants/scope-ids'
@@ -81,8 +81,8 @@ export interface TradeSceneInputs {
 // What resolveScene reads; the drawing-only inputs (peel, emphasis, home view, thermal camera, look) change no target, so a write to
 // them must not re-resolve the scene.
 export type SceneResolveInputs = Pick<TradeSceneInputs, 'property' | 'household' | 'view' | 'weather' | 'climate' | 'zoom' | 'proposedScopeIds' | 'efficiencyUpgrades' | 'bills' | 'repairsOverrides'> & {
-  // The AC size and the shingle colour only draw, so a write to either must not re-resolve.
-  homeMaterials: Omit<HomeMaterialFacts, 'acTons' | 'shingleColor'>
+  // The AC size, the shingle colour and the paint wear only draw, so a write to either must not re-resolve.
+  homeMaterials: Omit<HomeMaterialFacts, 'acTons' | 'shingleColor' | 'paintWear'>
 }
 
 export type Comfort = 'strained' | 'fair' | 'comfortable'
@@ -461,7 +461,7 @@ export interface SceneVisibleArea {
 export type DockFold = typeof DOCK_FOLDS[number]
 
 // What the store selects for the resolver: the home material facts spread flat so a shallow compare sees each one.
-export type SceneResolveSelection = Omit<SceneResolveInputs, 'homeMaterials'> & Omit<HomeMaterialFacts, 'acTons' | 'shingleColor'>
+export type SceneResolveSelection = Omit<SceneResolveInputs, 'homeMaterials'> & Omit<HomeMaterialFacts, 'acTons' | 'shingleColor' | 'paintWear'>
 
 export type HomeSystemId = typeof HOME_SYSTEM_IDS[number]
 
@@ -484,7 +484,7 @@ export type HomeMaterialChange
   = | { kind: 'wear', id: HomeMaterialId, wear: Wear }
     | { kind: 'option', field: ReplaceableField, value: string | null }
     | { kind: 'era-guess', id: HomeMaterialId }
-    | { kind: 'fact', patch: Partial<Pick<HomeMaterialFacts, 'gutters' | 'acTons' | 'shingleColor'>> }
+    | { kind: 'fact', patch: Partial<Pick<HomeMaterialFacts, 'gutters' | 'acTons' | 'shingleColor' | 'paintWear'>> }
 
 export interface PaintLook {
   color: string
@@ -565,3 +565,5 @@ export interface SceneLoadState {
   phase: SceneLoadPhase
   ready: boolean
 }
+
+export type PaintWear = Record<PaintWearKind, PaintWearLevel>

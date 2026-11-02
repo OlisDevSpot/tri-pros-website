@@ -51,9 +51,11 @@ export function homeMaterialPatch(state: PatchState, change: HomeMaterialChange,
     case 'era-guess': {
       // Only the replaceable option goes back to the guess: the roof type, system type, equipment and gutters are facts about the home, not about this material's age.
       const field = HOME_MATERIALS[change.id].replaceable
+      // The recorded levels were set against the paint being forgotten, so they go with its wear.
+      const cleared = change.id === 'exterior-paint' ? { ...state, homeMaterials: { ...state.homeMaterials, paintWear: {} } } : state
       return field === null
         ? settled(state, state.property, withoutWear(state.homeMaterials, change.id), year)
-        : writeOption(state, field, null, year, true)
+        : writeOption(cleared, field, null, year, true)
     }
     case 'fact':
       return settled(state, state.property, { ...state.homeMaterials, ...change.patch }, year)

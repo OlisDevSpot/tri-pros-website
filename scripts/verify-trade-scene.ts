@@ -463,7 +463,7 @@ const shallowEqual = (a: object, b: object) => Object.keys(a).length === Object.
 const select = (patch: Partial<HomeMaterialFacts>) => selectResolveInputs({ ...HOME_SCENE_DEFAULTS, homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, ...patch } })
 assert.ok(shallowEqual(select({ acTons: '3' }), select({ acTons: '5', shingleColor: 'oyster-shell' })), 'the AC size and the shingle colour never re-resolve')
 assert.ok(!shallowEqual(select({ wear: { roof: 'good' } }), select({ wear: { roof: 'worn' } })), 'a wear change does')
-const drawingOnly: 'acTons' | 'shingleColor' extends keyof SceneResolveInputs['homeMaterials'] ? never : true = true
+const drawingOnly: 'acTons' | 'shingleColor' | 'paintWear' extends keyof SceneResolveInputs['homeMaterials'] ? never : true = true
 assert.ok(drawingOnly)
 const cameraFocusIsDrawingOnly: 'cameraFocus' extends keyof SceneResolveInputs ? never : true = true
 assert.ok(cameraFocusIsDrawingOnly)

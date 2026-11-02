@@ -3,7 +3,7 @@ import type { AssemblyId } from '@/shared/modules/construction/core/constants/as
 import type { BillCutAddOnId } from '@/shared/modules/construction/core/constants/bill-cut-add-ons'
 import type { CutMode } from '@/shared/modules/construction/core/constants/cut-modes'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
-import type { AcTons, CrawlInsulation, DuctMaterial, ExteriorPaint, FoundationType, GutterOption, HVACComponent, HVACType, InsulationLevel, RoofType, Wear, WindowsType } from '@/shared/modules/construction/core/constants/enums'
+import type { AcTons, CrawlInsulation, DuctMaterial, ExteriorPaint, FoundationType, GutterOption, HVACComponent, HVACType, InsulationLevel, PaintWearKind, PaintWearLevel, RoofType, Wear, WindowsType } from '@/shared/modules/construction/core/constants/enums'
 import type { HomeMaterialId } from '@/shared/modules/construction/core/constants/home-material-ids'
 import type { OwensCorningColorId } from '@/shared/modules/construction/core/constants/owens-corning-shingles'
 import type { TradeSlug } from '@/shared/modules/construction/core/constants/trade-slugs'
@@ -176,6 +176,7 @@ export interface HomeMaterialFacts {
   crawlInsulation: CrawlInsulation | null
   acTons: AcTons | null
   shingleColor: OwensCorningColorId | null
+  paintWear: Partial<Record<PaintWearKind, PaintWearLevel>>
 }
 
 export interface HomeFacts {

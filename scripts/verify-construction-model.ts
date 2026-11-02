@@ -562,7 +562,7 @@ for (const roofType of roofTypes) {
 function facts(property: PropertyProfile, materials: Partial<HomeMaterialFacts> = {}, year = 2026): HomeFacts {
   return {
     property,
-    materials: { wear: {}, gutters: null, exteriorPaint: null, ducts: null, crawlInsulation: null, acTons: null, shingleColor: null, ...materials },
+    materials: { wear: {}, gutters: null, exteriorPaint: null, ducts: null, crawlInsulation: null, acTons: null, shingleColor: null, paintWear: {}, ...materials },
     year,
   }
 }

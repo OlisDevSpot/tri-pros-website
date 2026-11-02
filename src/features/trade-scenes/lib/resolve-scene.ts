@@ -87,8 +87,8 @@ function headingFor(inputs: SceneResolveInputs, resolved: readonly ResolvedAssem
 // One call composes the construction model for every surface (home, assembly kit, panel), so a colour, a reading, a ribbon width and a
 // dollar figure can never disagree.
 export function resolveScene(inputs: SceneResolveInputs, cuts: TradeBillCuts, kits: Partial<Record<AssemblyId, AssemblyKit>> = ASSEMBLY_KITS, year: number = currentYear()): SceneTargets {
-  // The drawing-only facts (AC size, shingle colour) never reach the resolver, and no inference reads them.
-  const facts: HomeFacts = { property: inputs.property, materials: { ...inputs.homeMaterials, acTons: null, shingleColor: null }, year }
+  // The drawing-only facts (AC size, shingle colour, paint wear) never reach the resolver, and no inference reads them.
+  const facts: HomeFacts = { property: inputs.property, materials: { ...inputs.homeMaterials, acTons: null, shingleColor: null, paintWear: {} }, year }
   const home = resolveHomeMaterials(facts)
   const resolved = ASSEMBLY_IDS.flatMap((id) => {
     if (id === 'yard-ground' || !(ASSEMBLIES[id].appliesTo?.(inputs.property) ?? true)) {

@@ -56,6 +56,12 @@ export type GutterOption = (typeof gutterOptions)[number]
 export const exteriorPaints = ['regular', 'cool'] as const
 export type ExteriorPaint = (typeof exteriorPaints)[number]
 
+export const paintWearKinds = ['cracks', 'stains', 'peeling'] as const
+export type PaintWearKind = (typeof paintWearKinds)[number]
+
+export const paintWearLevels = ['none', 'light', 'moderate', 'heavy'] as const
+export type PaintWearLevel = (typeof paintWearLevels)[number]
+
 export const ductMaterials = ['original-flex', 'r6-silver-flex', 'r8-flex'] as const
 export type DuctMaterial = (typeof ductMaterials)[number]
 
