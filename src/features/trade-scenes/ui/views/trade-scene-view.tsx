@@ -2,12 +2,14 @@
 
 import dynamic from 'next/dynamic'
 import { useRef, useState } from 'react'
+import { preload } from 'react-dom'
 import { useStore } from 'zustand'
 
 import { SCENE_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
 import { SCENE_LAYOUT } from '@/features/trade-scenes/constants/scene-layout'
 import { SCENE_LOAD } from '@/features/trade-scenes/constants/scene-load'
+import { SKY_IMAGE } from '@/features/trade-scenes/constants/weather-skies'
 import { PanelTabsProvider } from '@/features/trade-scenes/contexts/panel-tabs-context'
 import { SceneLoadProvider } from '@/features/trade-scenes/contexts/scene-load-context'
 import { SceneTargetsProvider } from '@/features/trade-scenes/contexts/scene-targets-context'
@@ -40,6 +42,10 @@ const { buildSwitch } = SCENE_LAYOUT
 const { paperFadeMs, linesFadeMs, linesDelayMs } = SCENE_LOAD
 
 export function TradeSceneView() {
+  // In flight before the 3D chunk has downloaded. three's FileLoader fetches it in cors mode with same-origin credentials,
+  // which `crossOrigin: 'anonymous'` matches, so the browser hands the loader this response. Not drei's preload, which would
+  // pull three.js into this bundle.
+  preload(SKY_IMAGE, { as: 'fetch', crossOrigin: 'anonymous' })
   // One store per open scene: seeded once, discarded when the page closes.
   const [store] = useState(() => createSceneInputs(HOME_SCENE_DEFAULTS))
   // Apart from the inputs, so a camera move never touches what the scene draws from; outside the stage, so its shortcuts reach it.
