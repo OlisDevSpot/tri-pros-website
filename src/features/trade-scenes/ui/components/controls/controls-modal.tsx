@@ -18,6 +18,8 @@ import { isToastTarget } from '@/shared/lib/is-toast-target'
 import { cn } from '@/shared/lib/utils'
 
 interface ControlsModalProps {
+  // What the group's section buttons point at.
+  id: string
   // The open section's head, body and foot.
   children: ReactNode
   // The open section's own Escape, run before the window closes; preventing it keeps the window open.
@@ -27,7 +29,7 @@ interface ControlsModalProps {
 // One shell for every section but Systems: a switch swaps the body and moves the shell, so the shell never closes and
 // reopens between two sections. Non-modal, so the group stays pressable while it is open; it portals into the stage, so
 // the scene's keys still count focus inside it as the stage's.
-export function ControlsModal({ children, onEscapeKeyDown }: ControlsModalProps) {
+export function ControlsModal({ id, children, onEscapeKeyDown }: ControlsModalProps) {
   const { open, close } = useSceneControls()
   const { shape, stage, stageElement } = useSceneVisibleArea()
   const reduceMotion = useReducedMotion()
@@ -60,6 +62,7 @@ export function ControlsModal({ children, onEscapeKeyDown }: ControlsModalProps)
         <ControlsScrim />
         <DialogPrimitive.Content
           asChild
+          id={id}
           aria-describedby={undefined}
           onEscapeKeyDown={onEscapeKeyDown}
           onInteractOutside={(event) => {

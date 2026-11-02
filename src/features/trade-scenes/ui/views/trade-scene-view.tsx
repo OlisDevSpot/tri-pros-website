@@ -1,7 +1,7 @@
 'use client'
 
 import dynamic from 'next/dynamic'
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { preload } from 'react-dom'
 import { useStore } from 'zustand'
 
@@ -10,8 +10,10 @@ import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scen
 import { SCENE_LOAD } from '@/features/trade-scenes/constants/scene-load'
 import { SKY_IMAGE } from '@/features/trade-scenes/constants/weather-skies'
 import { PanelTabsProvider } from '@/features/trade-scenes/contexts/panel-tabs-context'
+import { SceneControlsProvider } from '@/features/trade-scenes/contexts/scene-controls-context'
 import { SceneLoadProvider } from '@/features/trade-scenes/contexts/scene-load-context'
 import { SceneTargetsProvider } from '@/features/trade-scenes/contexts/scene-targets-context'
+import { SystemCardBottomProvider } from '@/features/trade-scenes/contexts/system-card-bottom-context'
 import { buildSwitchCompact } from '@/features/trade-scenes/lib/build-switch-compact'
 import { advanceSceneLoad, createSceneLoad } from '@/features/trade-scenes/lib/create-scene-load'
 import { dockRegionFor } from '@/features/trade-scenes/lib/dock-layout-for'
@@ -20,6 +22,8 @@ import { BlueprintLines } from '@/features/trade-scenes/ui/components/blueprint/
 import { BlueprintPaper } from '@/features/trade-scenes/ui/components/blueprint/blueprint-paper'
 import { SceneColourIn } from '@/features/trade-scenes/ui/components/blueprint/scene-colour-in'
 import { BuildSwitch } from '@/features/trade-scenes/ui/components/build-switch/build-switch'
+import { ControlsWindow } from '@/features/trade-scenes/ui/components/controls/controls-window'
+import { SceneControls } from '@/features/trade-scenes/ui/components/controls/scene-controls'
 import { SceneDock } from '@/features/trade-scenes/ui/components/dock/scene-dock'
 import { PanelKnob } from '@/features/trade-scenes/ui/components/panel/panel-knob'
 import { SceneCard } from '@/features/trade-scenes/ui/components/panel/scene-card'
@@ -53,68 +57,75 @@ export function TradeSceneView() {
   const [load] = useState(createSceneLoad)
   const lines = useRef<HTMLCanvasElement>(null)
   const loading = useStore(load, state => state.phase !== 'live')
+  const windowId = useId()
 
   return (
     <SceneInputsProvider store={store}>
       <SceneTargetsProvider>
         <PanelTabsProvider>
-          <SceneCameraProvider store={camera}>
-            <SceneLoadProvider store={load} lines={lines}>
-              {/* `inert` takes the stage out of the accessibility tree, so the status sits beside it. */}
-              {loading && <p role="status" className="sr-only">{SCENE_COPY.loading}</p>}
-              <SceneStage>
-                {({ shape, stage, canvasOverhang, area }) => (
-                  <>
-                    {loading && (
-                      <BlueprintFade durationMs={paperFadeMs}>
-                        <BlueprintPaper area={stage.width > 0 ? area : undefined} />
-                      </BlueprintFade>
-                    )}
-                    {/* Full size whatever the card does, and reaching under the dashboard sidebar to the window's left edge,
-                      so neither a fold nor the sidebar's slide resizes it: a resized canvas redraws stretched and then
-                      reframes. The stage clips the strip under the sidebar. Its own stacking context keeps the pins under
-                      the card. */}
-                    <div
-                      className={stage.width > 0 ? 'absolute inset-y-0 right-0 isolate' : 'absolute inset-0 isolate'}
-                      style={stage.width > 0 ? { width: stage.width + canvasOverhang } : undefined}
-                    >
-                      <SceneColourIn>
-                        <HomeSceneCanvas />
-                      </SceneColourIn>
-                      {/* Over the canvas pixel for pixel, but outside the colour-in, so its filter never reaches the lines.
-                        Its fade ends last, so it is the one that ends the load. */}
-                      {loading && (
-                        <BlueprintFade durationMs={linesFadeMs} delayMs={linesDelayMs} onFaded={() => advanceSceneLoad(load, 'live')}>
-                          <BlueprintLines />
-                        </BlueprintFade>
-                      )}
-                    </div>
-
-                    {/* Placed by the measured shape, which the server cannot know, so nothing is laid out until the stage
-                      has its size. */}
-                    {stage.width > 0 && (
+          <SceneControlsProvider>
+            <SystemCardBottomProvider>
+              <SceneCameraProvider store={camera}>
+                <SceneLoadProvider store={load} lines={lines}>
+                  {/* `inert` takes the stage out of the accessibility tree, so the status sits beside it. */}
+                  {loading && <p role="status" className="sr-only">{SCENE_COPY.loading}</p>}
+                  <SceneStage>
+                    {({ shape, stage, canvasOverhang, area }) => (
                       <>
-                        {/* The dock is centred on the stage's right edge, above the band the bottom group stands in. The
-                          region passes taps through to the canvas everywhere but on the dock. */}
+                        {loading && (
+                          <BlueprintFade durationMs={paperFadeMs}>
+                            <BlueprintPaper area={stage.width > 0 ? area : undefined} />
+                          </BlueprintFade>
+                        )}
+                        {/* Full size whatever the card does, and reaching under the dashboard sidebar to the window's left edge,
+                          so neither a fold nor the sidebar's slide resizes it: a resized canvas redraws stretched and then
+                          reframes. The stage clips the strip under the sidebar. Its own stacking context keeps the pins under
+                          the card. */}
                         <div
-                          data-dock-region
-                          className="pointer-events-none absolute right-0 z-10 w-24 *:pointer-events-auto"
-                          style={dockRegionFor(shape, stage)}
+                          className={stage.width > 0 ? 'absolute inset-y-0 right-0 isolate' : 'absolute inset-0 isolate'}
+                          style={stage.width > 0 ? { width: stage.width + canvasOverhang } : undefined}
                         >
-                          <SceneDock />
+                          <SceneColourIn>
+                            <HomeSceneCanvas />
+                          </SceneColourIn>
+                          {/* Over the canvas pixel for pixel, but outside the colour-in, so its filter never reaches the lines.
+                            Its fade ends last, so it is the one that ends the load. */}
+                          {loading && (
+                            <BlueprintFade durationMs={linesFadeMs} delayMs={linesDelayMs} onFaded={() => advanceSceneLoad(load, 'live')}>
+                              <BlueprintLines />
+                            </BlueprintFade>
+                          )}
                         </div>
-                        <SceneCard />
-                        <PanelKnob />
-                        <SceneKeysButton />
-                        <RecenterChip />
-                        <BuildSwitch compact={buildSwitchCompact(shape, stage.width)} />
+
+                        {/* Placed by the measured shape, which the server cannot know, so nothing is laid out until the stage
+                          has its size. */}
+                        {stage.width > 0 && (
+                          <>
+                            {/* The dock is centred on the stage's right edge, above the band the bottom group stands in. The
+                              region passes taps through to the canvas everywhere but on the dock. */}
+                            <div
+                              data-dock-region
+                              className="pointer-events-none absolute right-0 z-10 w-24 *:pointer-events-auto"
+                              style={dockRegionFor(shape, stage)}
+                            >
+                              <SceneDock />
+                            </div>
+                            <SceneCard />
+                            <PanelKnob />
+                            <SceneKeysButton />
+                            <RecenterChip />
+                            <BuildSwitch compact={buildSwitchCompact(shape, stage.width)} />
+                            <SceneControls windowId={windowId} />
+                            <ControlsWindow id={windowId} />
+                          </>
+                        )}
                       </>
                     )}
-                  </>
-                )}
-              </SceneStage>
-            </SceneLoadProvider>
-          </SceneCameraProvider>
+                  </SceneStage>
+                </SceneLoadProvider>
+              </SceneCameraProvider>
+            </SystemCardBottomProvider>
+          </SceneControlsProvider>
         </PanelTabsProvider>
       </SceneTargetsProvider>
     </SceneInputsProvider>
