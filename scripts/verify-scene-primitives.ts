@@ -153,7 +153,7 @@ assert.equal(SCENE_GESTURES.pressTravelPx.touch, SCENE_MOTION.tapSlopPx, 'touch 
 
 {
   const tr = createTapTracker()
-  assert.equal(tap(tr, 'touch', 100, 100, 0, 80), null, 'single tap is not double')
+  assert.equal(tap(tr, 'touch', 100, 100, 0, 80), 'tap', 'one quick press is a tap')
 }
 {
   const tr = createTapTracker()
@@ -163,17 +163,31 @@ assert.equal(SCENE_GESTURES.pressTravelPx.touch, SCENE_MOTION.tapSlopPx, 'touch 
 {
   const tr = createTapTracker()
   tap(tr, 'touch', 100, 100, 0, 80)
-  assert.equal(tap(tr, 'touch', 100, 100, 80 + 301, 80 + 301 + 50), null, 'slow second tap')
+  assert.equal(tap(tr, 'touch', 100, 100, 80 + 301, 80 + 301 + 50), 'tap', 'slow second tap')
 }
 {
   const tr = createTapTracker()
   tap(tr, 'touch', 100, 100, 0, 80)
-  assert.equal(tap(tr, 'touch', 140, 100, 250, 320), null, 'far second tap')
+  assert.equal(tap(tr, 'touch', 140, 100, 250, 320), 'tap', 'far second tap')
 }
 {
   const tr = createTapTracker()
   assert.equal(tap(tr, 'touch', 100, 100, 0, 350), null, 'long press is no tap')
-  assert.equal(tap(tr, 'touch', 100, 100, 400, 450), null, 'a tap after a long press is not double')
+  assert.equal(tap(tr, 'touch', 100, 100, 400, 450), 'tap', 'a tap after a long press is not double')
+}
+{
+  // What a tap on the scene must be to close Systems: one quick press, and never a pinch, a long press or a drag.
+  assert.equal(tap(createTapTracker(), 'touch', 100, 100, 0, 80), 'tap', 'one quick press taps')
+  const pinch = createTapTracker()
+  pinch.down(s(1, 'touch', 100, 100, 0))
+  pinch.down(s(2, 'touch', 140, 100, 10, { isPrimary: false }))
+  assert.equal(pinch.up(s(2, 'touch', 140, 100, 60)), null)
+  assert.equal(pinch.up(s(1, 'touch', 100, 100, 70)), null, 'a two-pointer press is no tap')
+  assert.equal(tap(createTapTracker(), 'touch', 100, 100, 0, 301), null, 'a long press is no tap')
+  const drag = createTapTracker()
+  drag.down(s(1, 'mouse', 100, 100, 0))
+  drag.move(s(1, 'mouse', 140, 100, 40))
+  assert.equal(drag.up(s(1, 'mouse', 140, 100, 80)), null, 'a 40 px drag is no tap')
 }
 {
   const tr = createTapTracker()
@@ -190,7 +204,7 @@ assert.equal(SCENE_GESTURES.pressTravelPx.touch, SCENE_MOTION.tapSlopPx, 'touch 
   assert.equal(tr.move(s(1, 'touch', 107, 100, 20)), 'moved', 'touch moved')
   assert.equal(tr.move(s(1, 'touch', 120, 100, 30)), null, 'moved reports once')
   assert.equal(tr.up(s(1, 'touch', 120, 100, 60)), null)
-  assert.equal(tap(tr, 'touch', 120, 100, 100, 150), null, 'a moved press leaves no first tap')
+  assert.equal(tap(tr, 'touch', 120, 100, 100, 150), 'tap', 'a moved press leaves no first tap')
 }
 {
   const tr = createTapTracker()
@@ -215,7 +229,7 @@ assert.equal(SCENE_GESTURES.pressTravelPx.touch, SCENE_MOTION.tapSlopPx, 'touch 
 {
   const tr = createTapTracker()
   tap(tr, 'mouse', 100, 100, 0, 50)
-  assert.equal(tap(tr, 'touch', 100, 100, 100, 150), null, 'mixed types')
+  assert.equal(tap(tr, 'touch', 100, 100, 100, 150), 'tap', 'mixed types')
 }
 
 // A failed press must clear a pending first tap: arm one, fail a press, then tap quickly.
@@ -245,20 +259,20 @@ for (const [name, fail] of Object.entries(failures)) {
   const tr = createTapTracker()
   tap(tr, 'touch', 100, 100, 0, 80)
   fail(tr)
-  assert.equal(tap(tr, 'touch', 100, 100, 160, 200, 5), null, `a ${name} clears the pending first tap`)
+  assert.equal(tap(tr, 'touch', 100, 100, 160, 200, 5), 'tap', `a ${name} clears the pending first tap`)
 }
 {
   const tr = createTapTracker()
   tr.down(s(1, 'touch', 100, 100, 0))
   tr.cancel(9)
-  assert.equal(tr.up(s(1, 'touch', 100, 100, 50)), null)
+  assert.equal(tr.up(s(1, 'touch', 100, 100, 50)), 'tap')
   assert.equal(tap(tr, 'touch', 100, 100, 100, 150), 'double', 'cancelling an unknown pointer leaves the live press a tap')
 }
 {
   const tr = createTapTracker()
   tap(tr, 'touch', 100, 100, 0, 80)
   assert.equal(tap(tr, 'touch', 100, 100, 150, 200), 'double')
-  assert.equal(tap(tr, 'touch', 100, 100, 250, 300), null, 'a third quick tap is a fresh first tap')
+  assert.equal(tap(tr, 'touch', 100, 100, 250, 300), 'tap', 'a third quick tap is a fresh first tap')
   assert.equal(tap(tr, 'touch', 100, 100, 350, 400), 'double', 'and the fourth completes it')
 }
 {
@@ -275,7 +289,7 @@ for (const [name, fail] of Object.entries(failures)) {
   tr.down(s(2, 'touch', 130, 100, 155, { isPrimary: false }))
   assert.equal(tr.up(s(2, 'touch', 130, 100, 190)), null)
   assert.equal(tr.up(s(1, 'touch', 100, 100, 200)), null, 'the first pointer lifting last still ends a two-pointer press')
-  assert.equal(tap(tr, 'touch', 100, 100, 250, 300, 7), null, 'and leaves no tap behind')
+  assert.equal(tap(tr, 'touch', 100, 100, 250, 300, 7), 'tap', 'and leaves no tap behind')
 }
 {
   const tr = createTapTracker()
@@ -283,15 +297,15 @@ for (const [name, fail] of Object.entries(failures)) {
   assert.equal(tap(tr, 'touch', 100, 100, 380, 420), 'double', 'a second down exactly 300 ms later still doubles')
   const late = createTapTracker()
   tap(late, 'touch', 100, 100, 0, 80)
-  assert.equal(tap(late, 'touch', 100, 100, 381, 420), null, 'a second down 301 ms later does not')
+  assert.equal(tap(late, 'touch', 100, 100, 381, 420), 'tap', 'a second down 301 ms later does not')
   const near = createTapTracker()
   tap(near, 'touch', 100, 100, 0, 80)
   assert.equal(tap(near, 'touch', 135, 100, 150, 200), 'double', 'exactly 35 px away still doubles')
   const far = createTapTracker()
   tap(far, 'touch', 100, 100, 0, 80)
-  assert.equal(tap(far, 'touch', 135.5, 100, 150, 200), null, 'past 35 px does not')
+  assert.equal(tap(far, 'touch', 135.5, 100, 150, 200), 'tap', 'past 35 px does not')
   const edge = createTapTracker()
-  assert.equal(tap(edge, 'touch', 100, 100, 0, 300), null)
+  assert.equal(tap(edge, 'touch', 100, 100, 0, 300), 'tap')
   assert.equal(tap(edge, 'touch', 100, 100, 350, 400), 'double', 'a 300 ms press is a tap, so it arms the next one')
 }
 
@@ -305,7 +319,7 @@ for (const [name, fail] of Object.entries(failures)) {
   tap(tr, 'mouse', 100, 100, 200, 250)
   tr.down(s(1, 'mouse', 100, 100, 300, right))
   assert.equal(tr.up(s(1, 'mouse', 100, 100, 350, right)), null, 'a left then a right click are no double-tap')
-  assert.equal(tap(tr, 'mouse', 100, 100, 400, 450), null, 'and the right click clears the pending left tap')
+  assert.equal(tap(tr, 'mouse', 100, 100, 400, 450), 'tap', 'and the right click clears the pending left tap')
   const middle = createTapTracker()
   tap(middle, 'mouse', 100, 100, 0, 50)
   middle.down(s(1, 'mouse', 100, 100, 100, { button: 1 }))
@@ -320,7 +334,7 @@ for (const [name, fail] of Object.entries(failures)) {
   const tr = createTapTracker()
   tr.down(s(2, 'touch', 100, 100, 0, { isPrimary: false }))
   assert.equal(tr.up(s(2, 'touch', 100, 100, 50, { isPrimary: false })), null)
-  assert.equal(tap(tr, 'touch', 100, 100, 100, 150), null, 'a lone second finger whose first landed elsewhere never taps')
+  assert.equal(tap(tr, 'touch', 100, 100, 100, 150), 'tap', 'a lone second finger whose first landed elsewhere never taps')
 }
 {
   // A touch whose up and cancel both went missing.

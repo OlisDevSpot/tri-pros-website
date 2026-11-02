@@ -45,51 +45,54 @@ export function ValueMenu<T extends string>({ trigger, label, options, value, on
           sideOffset={6}
           collisionBoundary={stageElement}
           collisionPadding={12}
-          className={CONTROLS_CLASSES.menu}
+          // The stage's controls read at 14 px; the popover would take the page's 16.
+          className={cn(CONTROLS_CLASSES.menu, 'text-sm')}
         >
-          <div id={labelId} className={CONTROLS_CLASSES.menuHeader}>{label}</div>
-          <RadioGroup
-            aria-labelledby={labelId}
-            value={value ?? ''}
-            onKeyDownCapture={(event) => {
-              arrowKey.current = event.key.startsWith('Arrow')
-            }}
-            onKeyUpCapture={() => {
-              arrowKey.current = false
-            }}
-            className="grid gap-px"
-          >
-            {options.map((option) => {
-              const picked = option.value === value
-              return (
-                <div
-                  key={option.value}
-                  className={cn(CONTROLS_CLASSES.menuItem, picked ? (proposed ? 'text-primary' : 'text-foreground') : 'text-muted-foreground')}
-                >
-                  <span aria-hidden className="flex w-4 shrink-0 text-primary">{picked && <CheckIcon className="size-4" />}</span>
-                  <span aria-hidden>{option.label}</span>
-                  <RadioGroupItem
-                    value={option.value}
-                    aria-label={option.label}
-                    // A radio already on reports no change, so the pick is taken from the click.
-                    onClick={() => {
-                      onPick(option.value)
-                      if (!arrowKey.current) {
-                        setOpen(false)
-                      }
-                    }}
-                    className={CONTROLS_CLASSES.menuRadio}
-                  />
-                </div>
-              )
-            })}
-          </RadioGroup>
-          {extra && (
-            <>
-              <div aria-hidden className={CONTROLS_CLASSES.menuSeparator} />
-              {extra}
-            </>
+          <div id={labelId} data-menu-header className={CONTROLS_CLASSES.menuHeader}>{label}</div>
+          {/* A menu with no choices only says why: a blocked build or an upgrade nothing can take yet. */}
+          {options.length > 0 && (
+            <RadioGroup
+              aria-labelledby={labelId}
+              value={value ?? ''}
+              onKeyDownCapture={(event) => {
+                arrowKey.current = event.key.startsWith('Arrow')
+              }}
+              onKeyUpCapture={() => {
+                arrowKey.current = false
+              }}
+              className="grid gap-px"
+            >
+              {options.map((option) => {
+                const picked = option.value === value
+                return (
+                  <div
+                    key={option.value}
+                    className={cn(CONTROLS_CLASSES.menuItem, picked ? (proposed ? 'text-primary' : 'text-foreground') : 'text-muted-foreground')}
+                  >
+                    <span aria-hidden className="flex w-4 shrink-0 text-primary">{picked && <CheckIcon className="size-4" />}</span>
+                    <span aria-hidden>{option.label}</span>
+                    <RadioGroupItem
+                      value={option.value}
+                      aria-label={option.label}
+                      // A radio already on reports no change, so the pick is taken from the click; the current value again
+                      // only closes the menu.
+                      onClick={() => {
+                        if (!picked) {
+                          onPick(option.value)
+                        }
+                        if (!arrowKey.current) {
+                          setOpen(false)
+                        }
+                      }}
+                      className={CONTROLS_CLASSES.menuRadio}
+                    />
+                  </div>
+                )
+              })}
+            </RadioGroup>
           )}
+          {extra && options.length > 0 && <div aria-hidden className={CONTROLS_CLASSES.menuSeparator} />}
+          {extra}
         </PopoverPrimitive.Content>
       </PopoverPrimitive.Portal>
     </Popover>

@@ -6,7 +6,7 @@ import { useState } from 'react'
 
 import { SHINGLE_COPY, SHINGLE_LINE_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { useApplySceneChange } from '@/features/trade-scenes/hooks/use-apply-scene-change'
-import { SegmentedField } from '@/features/trade-scenes/ui/components/panel/segmented-field'
+import { ChoicePill } from '@/features/trade-scenes/ui/components/controls/choice-pill'
 import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-context'
 import { cn } from '@/shared/lib/utils'
 import { LA_MIN_AGED_SRI, OWENS_CORNING_SHINGLES } from '@/shared/modules/construction/core/constants/owens-corning-shingles'
@@ -33,7 +33,7 @@ export function ShingleColors() {
 
   return (
     <div className="grid gap-2 px-1 pt-2">
-      <SegmentedField size="slim" label={SHINGLE_COPY.label} value={line} options={LINES} labels={SHINGLE_LINE_LABELS} onChange={changeLine} />
+      <ChoicePill label={SHINGLE_COPY.label} value={line} options={LINES} labels={SHINGLE_LINE_LABELS} onChange={changeLine} />
       <div role="radiogroup" aria-label={SHINGLE_COPY.label} className="flex flex-wrap gap-1.5">
         {colors.map(color => (
           <button

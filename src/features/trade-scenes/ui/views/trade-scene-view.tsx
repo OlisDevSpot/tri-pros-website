@@ -24,6 +24,7 @@ import { SceneColourIn } from '@/features/trade-scenes/ui/components/blueprint/s
 import { BuildSwitch } from '@/features/trade-scenes/ui/components/build-switch/build-switch'
 import { ControlsWindow } from '@/features/trade-scenes/ui/components/controls/controls-window'
 import { SceneControls } from '@/features/trade-scenes/ui/components/controls/scene-controls'
+import { SystemsSection } from '@/features/trade-scenes/ui/components/controls/systems-section'
 import { SceneDock } from '@/features/trade-scenes/ui/components/dock/scene-dock'
 import { PanelKnob } from '@/features/trade-scenes/ui/components/panel/panel-knob'
 import { SceneCard } from '@/features/trade-scenes/ui/components/panel/scene-card'
@@ -58,6 +59,7 @@ export function TradeSceneView() {
   const lines = useRef<HTMLCanvasElement>(null)
   const loading = useStore(load, state => state.phase !== 'live')
   const windowId = useId()
+  const railId = useId()
 
   return (
     <SceneInputsProvider store={store}>
@@ -82,6 +84,7 @@ export function TradeSceneView() {
                           reframes. The stage clips the strip under the sidebar. Its own stacking context keeps the pins under
                           the card. */}
                         <div
+                          data-scene-canvas
                           className={stage.width > 0 ? 'absolute inset-y-0 right-0 isolate' : 'absolute inset-0 isolate'}
                           style={stage.width > 0 ? { width: stage.width + canvasOverhang } : undefined}
                         >
@@ -115,7 +118,8 @@ export function TradeSceneView() {
                             <SceneKeysButton />
                             <RecenterChip />
                             <BuildSwitch compact={buildSwitchCompact(shape, stage.width)} />
-                            <SceneControls windowId={windowId} />
+                            <SceneControls windowId={windowId} railId={railId} />
+                            <SystemsSection railId={railId} />
                             <ControlsWindow id={windowId} />
                           </>
                         )}

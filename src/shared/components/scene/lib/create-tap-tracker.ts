@@ -63,7 +63,8 @@ export function createTapTracker() {
       }
       return null
     },
-    up(s: PointerSample): 'double' | null {
+    // 'tap' is every tap that is not a double-tap's second, the first of a pair included.
+    up(s: PointerSample): 'tap' | 'double' | null {
       const current = press
       if (!current || !current.starts.has(s.pointerId)) {
         return null
@@ -91,7 +92,7 @@ export function createTapTracker() {
         return 'double'
       }
       lastTap = { type: current.type, x: s.x, y: s.y, time: s.time }
-      return null
+      return 'tap'
     },
     cancel(pointerId: number) {
       if (!press?.starts.has(pointerId)) {

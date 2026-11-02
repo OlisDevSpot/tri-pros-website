@@ -2,6 +2,7 @@
 
 import type { CSSProperties, ReactNode } from 'react'
 import type { SceneVisibleAreaValue } from '@/features/trade-scenes/contexts/scene-visible-area-context'
+import type { TradeSceneInputs } from '@/features/trade-scenes/types'
 
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
@@ -10,12 +11,14 @@ import { SCENE_STAGE_CLASS } from '@/features/trade-scenes/constants/scene-stage
 import { useSceneLoad } from '@/features/trade-scenes/contexts/scene-load-context'
 import { SceneVisibleAreaProvider } from '@/features/trade-scenes/contexts/scene-visible-area-context'
 import { ShortcutSheetProvider } from '@/features/trade-scenes/contexts/shortcut-sheet-context'
+import { useSystemCardBottom } from '@/features/trade-scenes/contexts/system-card-bottom-context'
 import { usePanelCollapsed } from '@/features/trade-scenes/hooks/use-panel-collapsed'
 import { useSceneShortcuts } from '@/features/trade-scenes/hooks/use-scene-shortcuts'
 import { useStageSize } from '@/features/trade-scenes/hooks/use-stage-size'
 import { sceneVisibleAreaFor } from '@/features/trade-scenes/lib/scene-visible-area-for'
 import { stageShapeOf } from '@/features/trade-scenes/lib/stage-shape-of'
 import { ShortcutKeysDialog } from '@/features/trade-scenes/ui/components/shortcut-keys-dialog'
+import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-context'
 
 interface SceneStageProps {
   // Handed the measure as well as given it through context: the stage's own children place themselves by it.
@@ -33,6 +36,10 @@ export function SceneStage({ children }: SceneStageProps) {
     setStageElement(ref.current)
   }, [])
   const [collapsed] = usePanelCollapsed()
+  const systemHeld = useSceneInputs((state: TradeSceneInputs) => state.cameraFocus !== null)
+  const { bottom: systemCardBottom } = useSystemCardBottom()
+  // Only a system that holds the camera is framed clear of its card.
+  const focusCardBottom = systemHeld ? systemCardBottom : null
   const shape = stageShapeOf(stage.width, stage.height)
   const [sheetOpen, setSheetOpen] = useState(false)
   const phase = useSceneLoad(state => state.phase)
@@ -54,13 +61,13 @@ export function SceneStage({ children }: SceneStageProps) {
   const layout = useMemo<SceneVisibleAreaValue>(
     () => ({
       // The open card stands where the close-up card will, so it keeps the room a close-up takes.
-      area: sceneVisibleAreaFor({ shape, width: stage.width, height: stage.height, zoomed: !collapsed, focusCardBottom: null }),
+      area: sceneVisibleAreaFor({ shape, width: stage.width, height: stage.height, zoomed: !collapsed, focusCardBottom }),
       shape,
       stage: { width: stage.width, height: stage.height },
       canvasOverhang: Math.max(0, Math.round(stage.right - stage.width)),
       stageElement,
     }),
-    [shape, collapsed, stage, stageElement],
+    [shape, collapsed, focusCardBottom, stage, stageElement],
   )
   const { area, canvasOverhang } = layout
   const visibleNarrow = stage.width - area.left - area.right < SCENE_LAYOUT.calloutNarrowBelow

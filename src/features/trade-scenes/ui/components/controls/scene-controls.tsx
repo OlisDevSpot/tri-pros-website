@@ -22,11 +22,13 @@ import { cn } from '@/shared/lib/utils'
 interface SceneControlsProps {
   // The window the section buttons open.
   windowId: string
+  // Systems opens no window but the rail.
+  railId: string
 }
 
 // Centred on the stage at max-content, so a name opening widens it evenly and a narrow stage never squeezes it into its
 // right half. Above the window's layer: the window treats a press here as its own, never a press outside.
-export function SceneControls({ windowId }: SceneControlsProps) {
+export function SceneControls({ windowId, railId }: SceneControlsProps) {
   const { shape } = useSceneVisibleArea()
   const missing = useSceneInputs((state: TradeSceneInputs) => missingFacts(state).length)
   // The stage is inert until the scene is live, so the group only needs to look loading.
@@ -54,7 +56,7 @@ export function SceneControls({ windowId }: SceneControlsProps) {
             <span aria-hidden data-missing-dot className={cn('pointer-events-none absolute top-2.25 left-6.5 size-2 rounded-full ring-2 ring-card', toneClasses('attention').dot)} />
           )}
         </ControlsSectionButton>
-        <ControlsSectionButton section="systems" icon={CONTROLS_SECTION_ICONS.systems} windowId={windowId} />
+        <ControlsSectionButton section="systems" icon={CONTROLS_SECTION_ICONS.systems} windowId={railId} />
         <ControlsSectionButton section="modify" icon={CONTROLS_SECTION_ICONS.modify} windowId={windowId} />
         {divider}
         <BuildToggle />
