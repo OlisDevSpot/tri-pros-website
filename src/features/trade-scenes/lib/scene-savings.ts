@@ -1,10 +1,12 @@
 import type { SavingsCategory, SceneSavings, TradeSceneInputs } from '@/features/trade-scenes/types'
 import type { BillCutAddOnId } from '@/shared/modules/construction/core/constants/bill-cut-add-ons'
+import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { Wear } from '@/shared/modules/construction/core/constants/enums'
 import type { TradeSlug } from '@/shared/modules/construction/core/constants/trade-slugs'
 import type { TradeBillCuts } from '@/shared/modules/construction/core/schemas/bill-cuts'
 import type { Assembly, BillCut, ExistingConditions, ResolvedHomeMaterials, ResolvedPart, ScopeInstall } from '@/shared/modules/construction/core/types'
 
+import { CLIMATE_DEFAULT_BILLS } from '@/features/trade-scenes/constants/climate-bills'
 import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-categories'
 import { repairsFigure } from '@/features/trade-scenes/lib/repairs-figure'
 import { HOME_MATERIAL_IDS } from '@/shared/modules/construction/core/constants/home-material-ids'
@@ -17,6 +19,7 @@ import { installKind } from '@/shared/modules/construction/core/lib/install-kind
 interface SceneSavingsInput {
   resolved: readonly { assembly: Assembly, parts: readonly ResolvedPart[], existing: ExistingConditions }[]
   home: ResolvedHomeMaterials
+  climate: Climate
   proposedScopeIds: readonly string[]
   bills: TradeSceneInputs['bills']
   repairsOverrides: TradeSceneInputs['repairsOverrides']
@@ -80,7 +83,7 @@ export function sceneSavings(input: SceneSavingsInput, cuts: TradeBillCuts, inst
   const earned = baseTrades.length > 0 || addOns.length > 0
   // With no cut earned (always so in the existing view, and for a like-for-like build) a typed cut has nothing to apply to, so the figures stay whole.
   const cutOf = (category: SavingsCategory): BillCut => {
-    const bill = input.bills[category]
+    const bill = { ...input.bills[category], now: input.bills[category].now ?? CLIMATE_DEFAULT_BILLS[input.climate][category] }
     if (!earned) {
       return cutFor({ ...bill, cut: { mode: 'trades', value: null } }, [], 0)
     }

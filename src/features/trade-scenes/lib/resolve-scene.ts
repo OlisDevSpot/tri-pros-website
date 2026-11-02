@@ -5,6 +5,7 @@ import type { TradeBillCuts } from '@/shared/modules/construction/core/schemas/b
 import type { Assembly, ExistingConditions, HomeFacts, ResolvedHomeMaterials, ResolvedPart, WaterFlow } from '@/shared/modules/construction/core/types'
 
 import { ASSEMBLY_KITS } from '@/features/trade-scenes/constants/assembly-kits'
+import { CLIMATE_FALLBACK } from '@/features/trade-scenes/constants/climate-bills'
 import { INFER_EXISTING_CONDITIONS } from '@/features/trade-scenes/constants/existing-conditions'
 import { METER_LEVEL } from '@/features/trade-scenes/constants/home-heat-figures'
 import { ASSEMBLY_HEADINGS, ERA_PHRASE } from '@/features/trade-scenes/constants/home-scene-copy'
@@ -87,6 +88,7 @@ function headingFor(inputs: SceneResolveInputs, resolved: readonly ResolvedAssem
 // One call composes the construction model for every surface (home, assembly kit, panel), so a colour, a reading, a ribbon width and a
 // dollar figure can never disagree.
 export function resolveScene(inputs: SceneResolveInputs, cuts: TradeBillCuts, kits: Partial<Record<AssemblyId, AssemblyKit>> = ASSEMBLY_KITS, year: number = currentYear()): SceneTargets {
+  const climate = inputs.climate ?? CLIMATE_FALLBACK
   // The drawing-only facts (AC size, shingle colour, paint wear) never reach the resolver, and no inference reads them.
   const facts: HomeFacts = { property: inputs.property, materials: { ...inputs.homeMaterials, acTons: null, shingleColor: null, paintWear: {} }, year }
   const home = resolveHomeMaterials(facts)
@@ -102,10 +104,10 @@ export function resolveScene(inputs: SceneResolveInputs, cuts: TradeBillCuts, ki
     parts: resolved.flatMap(entry => entry.parts),
     form: homeRoofForm(roofAttic?.targets.form),
   }
-  const heat = inputs.weather === 'rain' ? null : homeHeat(inputs.climate, inputs.weather, shell)
+  const heat = inputs.weather === 'rain' ? null : homeHeat(climate, inputs.weather, shell)
   const comfort = inputs.weather === 'rain' || heat === null
     ? null
-    : comfortFromReadings(heat.readings, CLIMATE_PRESETS[inputs.climate][inputs.weather].setpoint)
+    : comfortFromReadings(heat.readings, CLIMATE_PRESETS[climate][inputs.weather].setpoint)
   const equipmentLoad = heat?.load ?? 0
 
   const rain = inputs.weather === 'rain' ? resolved.flatMap(entry => entry.water ? [entry.water] : []) : []
@@ -115,7 +117,7 @@ export function resolveScene(inputs: SceneResolveInputs, cuts: TradeBillCuts, ki
     soakedPartIds: rain.flatMap(water => Object.keys(water.soaked).filter(id => water.soaked[id] > 0)),
   }
 
-  const savings = sceneSavings({ ...inputs, resolved, home }, cuts)
+  const savings = sceneSavings({ ...inputs, climate, resolved, home }, cuts)
   const { electric } = savings.cuts
   // The meter is electric: a month's draw in this weather, less the share the bill's cut takes off.
   const meterSpeed = inputs.weather === 'rain' ? 0 : METER_LEVEL[inputs.weather] * (1 - electric.combined)

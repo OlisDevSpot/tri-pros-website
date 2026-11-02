@@ -17,7 +17,7 @@ export function useCrawlCameraFocus(open: boolean) {
     if (!looking) {
       return
     }
-    store.setState({ cameraFocus: 'under-floor' })
+    store.setState({ cameraFocus: 'foundation' })
     return () => store.setState({ cameraFocus: null })
   }, [looking, store])
 }

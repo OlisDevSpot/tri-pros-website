@@ -64,14 +64,14 @@ export interface TradeSceneInputs {
   household: { type: HouseholdType | null, ageGroup: CustomerAgeGroup | null }
   view: 'existing' | 'proposed'
   weather: Weather
-  climate: Climate
+  climate: Climate | null
   homeView: HomeView
   thermalCamera: boolean
   zoom: AssemblyId | null
   proposedScopeIds: string[]
   efficiencyUpgrades: EfficiencyUpgradeId[]
   homeMaterials: HomeMaterialFacts
-  cameraFocus: 'under-floor' | null
+  cameraFocus: HomeSystemId | null
   peel: number
   emphasizedPart: string | null
   bills: Record<SavingsCategory, BillEntry>
@@ -164,7 +164,7 @@ export interface SceneTargets {
 }
 
 // What the home kit reads from the scene inputs: a narrower slice than the whole inputs, so a peel drag never redraws the house.
-export type HomeKitInputs = Pick<TradeSceneInputs, 'property' | 'weather' | 'climate' | 'homeMaterials' | 'homeView'>
+export type HomeKitInputs = Pick<TradeSceneInputs, 'property' | 'weather' | 'homeMaterials' | 'homeView'> & { climate: Climate }
 
 // A covering's area, laid in a slope's own frame: x runs eave to ridge, y is the roof normal, z runs along the ridge.
 export interface CourseArea {

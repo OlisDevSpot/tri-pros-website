@@ -44,6 +44,7 @@ assert.equal(2 ** Math.floor(Math.log2(Number(size[2]) / 4)), LIGHTFORMER_RESOLU
 assert.notEqual(HOME_SCENE_DEFAULTS.weather, 'rain', 'the scene mounts dry')
 assert.equal(HOME_SCENE_DEFAULTS.thermalCamera, false, 'the scene mounts without the thermal camera')
 assert.equal(HOME_SCENE_DEFAULTS.zoom, null, 'the scene mounts with no system kit')
+assert.equal(HOME_SCENE_DEFAULTS.climate, null, 'coastal or inland is missing until set')
 
 assert.ok(SCENE_LOAD.watchdogMs > SCENE_LOAD.overallCapMs + SCENE_LOAD.drawMs + SCENE_LOAD.linesDelayMs + SCENE_LOAD.linesFadeMs, 'the watchdog comes after every cap')
 assert.ok(BLUEPRINT_LINE_CLASS.includes(`${SCENE_LAYOUT.portraitBelowWidth}px`), 'the loading line\'s portrait condition is stageShapeOf\'s')

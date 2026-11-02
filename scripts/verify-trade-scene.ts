@@ -19,6 +19,7 @@ import { resolveRemodelRoiConfig } from '@/features/calculators/remodel-roi-calc
 import { ASSEMBLY_KITS } from '@/features/trade-scenes/constants/assembly-kits'
 import { ASSEMBLY_SCREENS } from '@/features/trade-scenes/constants/assembly-screens'
 import { ATTIC_FAN_LOOK } from '@/features/trade-scenes/constants/attic-fan-look'
+import { CLIMATE_DEFAULT_BILLS } from '@/features/trade-scenes/constants/climate-bills'
 import { INFER_EXISTING_CONDITIONS } from '@/features/trade-scenes/constants/existing-conditions'
 import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-look'
 import { HOME_ANCHORS, INSIDE_READING_IDS, READING_ANCHORS, READING_CALLOUTS, READING_IDS } from '@/features/trade-scenes/constants/home-anchors'
@@ -165,7 +166,15 @@ assert.equal(unknown.heading.title, 'What is above a typical ceiling')
 assert.equal(unknown.heading.eyebrow, 'Roof & attic, x-rayed')
 assert.equal(unknown.residents.length, 2, 'an all-null input casts two residents')
 assert.ok(unknown.residents.every(resident => resident.role === 'adult' && resident.age === 'middle'), 'a neutral couple')
-assert.equal(unknown.savings.cuts.electric.bill, 0, 'no bill typed')
+assert.equal(unknown.savings.cuts.electric.bill, 200, 'no bill typed: the inland default')
+assert.equal(HOME_SCENE_DEFAULTS.climate, null, 'coastal or inland is missing until set')
+assert.deepEqual(CLIMATE_DEFAULT_BILLS, { inland: { electric: 200, gas: 100 }, coastal: { electric: 155, gas: 110 } })
+const billsOf = (climate: Climate | null, electric: number | null) => resolveScene({ ...HOME_SCENE_DEFAULTS, climate, view: 'proposed', bills: { ...HOME_SCENE_DEFAULTS.bills, electric: { ...HOME_SCENE_DEFAULTS.bills.electric, now: electric } } }, cuts).savings.cuts
+assert.equal(billsOf(null, null).electric.bill, 200, 'no climate bills as inland')
+assert.equal(billsOf(null, null).gas.bill, 100)
+assert.equal(billsOf('coastal', null).electric.bill, 155)
+assert.equal(billsOf('coastal', null).gas.bill, 110)
+assert.equal(billsOf('coastal', 240).electric.bill, 240, 'a typed bill wins')
 assert.equal(unknown.meterSpeed, METER_LEVEL.normal, 'the untyped Normal meter reads a mild month')
 assert.equal(HOME_SCENE_DEFAULTS.weather, 'normal')
 assert.equal(unknown.meterSpeed, 0.4, 'Normal on Today runs the meter at 0.4')
@@ -384,7 +393,7 @@ console.log(`  comfort gaps: today ${(strained.heat!.readings.ceiling - 76).toFi
 // Rain: worn layers let water through today; a re-roof stops it.
 const rainToday = resolveScene(inputs({ property: shingleR11, weather: 'rain', view: 'existing' }), cuts)
 assert.ok(rainToday.leak.reachesInside > 0, 'today the rain reaches inside')
-assert.equal(rainToday.savings.cuts.electric.bill, 0, 'rain hides no bill')
+assert.equal(rainToday.savings.cuts.electric.bill, 200, 'rain hides no bill: the inland default shows')
 const rainWater = roofAttic(rainToday).water!
 assert.ok(rainToday.leak.soakedPartIds.length > 0, 'worn parts soak')
 assert.deepEqual(rainToday.leak.soakedPartIds, Object.keys(rainWater.soaked).filter(id => rainWater.soaked[id] > 0), 'only parts that actually soak')

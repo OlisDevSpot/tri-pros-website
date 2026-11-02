@@ -3,6 +3,7 @@
 import type { TradeSceneInputs } from '@/features/trade-scenes/types'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 
+import { CLIMATE_FALLBACK } from '@/features/trade-scenes/constants/climate-bills'
 import { HOME_PROFILE_CHOICES } from '@/features/trade-scenes/constants/home-profile-choices'
 import { PROFILE_COPY, ROOF_FORM_LABELS, STRUCTURE_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { UNKNOWN_CHOICE } from '@/features/trade-scenes/constants/scene-controls'
@@ -18,7 +19,7 @@ import { roofFormOf } from '@/shared/modules/construction/core/lib/roof-form-of'
 
 // What no upgrade changes. The roof's form is read off its material rather than stored, so the two can never disagree.
 export function StructureSection() {
-  const climate = useSceneInputs((state: TradeSceneInputs) => state.climate)
+  const climate = useSceneInputs((state: TradeSceneInputs) => state.climate ?? CLIMATE_FALLBACK)
   const property = useSceneInputs((state: TradeSceneInputs) => state.property)
   const inputs = useSceneInputsApi<TradeSceneInputs>()
   const setProperty = useSetProperty()

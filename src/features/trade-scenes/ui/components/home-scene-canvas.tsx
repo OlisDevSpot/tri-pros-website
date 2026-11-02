@@ -8,6 +8,7 @@ import { AgXToneMapping } from 'three'
 import { useShallow } from 'zustand/react/shallow'
 
 import { ASSEMBLY_KITS } from '@/features/trade-scenes/constants/assembly-kits'
+import { CLIMATE_FALLBACK } from '@/features/trade-scenes/constants/climate-bills'
 import { HOME_ANCHORS, INSIDE_READING_IDS, READING_CALLOUTS } from '@/features/trade-scenes/constants/home-anchors'
 import { HOME_CAMERA_FAR } from '@/features/trade-scenes/constants/home-geometry'
 import { ANCHOR_PIN_LABELS, READING_COPY, SCENE_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
@@ -48,7 +49,7 @@ const HOME_TONE_MAPPING = { mapping: AgXToneMapping, exposure: 1.1 }
 
 // Only what the house draws from; a peel drag must not redraw it. The thermal camera is its own one-off prop.
 function selectHomeKitInputs(state: TradeSceneInputs): HomeKitInputs {
-  return { property: state.property, weather: state.weather, climate: state.climate, homeMaterials: state.homeMaterials, homeView: state.homeView }
+  return { property: state.property, weather: state.weather, climate: state.climate ?? CLIMATE_FALLBACK, homeMaterials: state.homeMaterials, homeView: state.homeView }
 }
 
 export function HomeSceneCanvas() {

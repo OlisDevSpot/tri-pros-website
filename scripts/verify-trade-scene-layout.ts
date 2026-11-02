@@ -189,6 +189,7 @@ const shingleFacts = unset(shingleProperty)
 const savings = sceneSavings({
   resolved: [{ assembly: ROOF_ATTIC, existing: INFER_EXISTING_CONDITIONS[ID](shingleFacts, resolveHomeMaterials(shingleFacts)), parts: existingParts(ID, shingleFacts).map(part => (part.id === 'covering' ? { ...part, condition: 'installed' as const, material: 'cool-shingle' } : part)) }],
   home: homeOf(shingleProperty),
+  climate: 'inland',
   proposedScopeIds: [roofTearOff],
   bills: HOME_SCENE_DEFAULTS.bills,
   repairsOverrides: overrides,

@@ -45,7 +45,7 @@ export function HomeCameraRig({ zoomFraming, partFocus }: HomeCameraRigProps) {
   const framing = zoomFraming && focus ? framingTowardPart(zoomFraming, focus) : zoomFraming
   const foundationType = useSceneInputs((state: TradeSceneInputs) => state.property.foundationType)
   // Only where the open front shows the crawl: a slab home or a closed house has none to look into.
-  const looksUnderFloor = useSceneInputs((state: TradeSceneInputs) => state.cameraFocus === 'under-floor' && state.homeView === 'partly-open')
+  const looksUnderFloor = useSceneInputs((state: TradeSceneInputs) => state.cameraFocus === 'foundation' && state.homeView === 'partly-open')
   const lift = homeLift(foundationType)
   const crawlFraming = looksUnderFloor && foundationType === 'raised'
     ? liftedFraming(HOME_ANCHORS.pitched['under-floor'].framing, lift)

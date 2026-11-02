@@ -16,7 +16,7 @@ export const HOME_SCENE_DEFAULTS: TradeSceneInputs = {
   household: { type: null, ageGroup: null },
   view: 'existing',
   weather: 'normal',
-  climate: 'inland',
+  climate: null,
   homeView: 'complete',
   thermalCamera: false,
   zoom: null,

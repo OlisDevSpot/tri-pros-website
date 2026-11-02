@@ -9,6 +9,7 @@ import { useShallow } from 'zustand/react/shallow'
 
 import { ASSEMBLY_KIT_COMPONENTS } from '@/features/trade-scenes/constants/assembly-kit-components'
 import { ASSEMBLY_KITS } from '@/features/trade-scenes/constants/assembly-kits'
+import { CLIMATE_FALLBACK } from '@/features/trade-scenes/constants/climate-bills'
 import { HOME_ANCHORS } from '@/features/trade-scenes/constants/home-anchors'
 import { AssemblyKitFadeContext } from '@/features/trade-scenes/contexts/assembly-kit-fade-context'
 import { useEmphasizePart } from '@/features/trade-scenes/hooks/use-emphasize-part'
@@ -26,7 +27,7 @@ interface AssemblyKitHostProps {
 }
 
 function selectKitScene(state: TradeSceneInputs) {
-  return { weather: state.weather, climate: state.climate, thermalCamera: state.thermalCamera }
+  return { weather: state.weather, climate: state.climate ?? CLIMATE_FALLBACK, thermalCamera: state.thermalCamera }
 }
 
 // Mounts the zoomed assembly's kit at its anchor and crossfades it in while the home fades to a ghost; on the way back it
