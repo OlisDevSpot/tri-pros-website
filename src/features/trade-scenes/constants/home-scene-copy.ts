@@ -67,7 +67,7 @@ export const HOME_VIEW_LABELS = { 'complete': 'Complete', 'partly-open': 'Partly
 // Placeholder copy until the owner's copy pass.
 export const PANEL_COPY = {
   closeUp: 'Close-up',
-  efficiencyUpgradeHints: { 'cool-roof': 'Preview a shingle or flat roof to add a cool roof.' },
+  efficiencyUpgradeHints: { 'cool-roof': 'Preview a shingle or flat roof to add a cool roof.', 'r8-ducts': 'Preview new ducts to step up to R-8.' },
   // The home still shows a weather the zoomed kit cannot draw, so the panel says why the close-up has no flow.
   kitWeatherMissing: (weather: string) => `The close-up has no ${weather.toLowerCase()} view yet. The home still shows it.`,
 } as const
@@ -281,6 +281,7 @@ export const CONTROLS_COPY = {
     valueJoin: ' · ',
     useCode: 'Use code',
     noCrawlSpace: 'Slab, no crawl space',
+    foundationFirst: 'Set the foundation first',
     // A rail chip's name where its dot shows.
     changedByBuild: (system: string) => `${system}, changed by the build`,
     // By part: what a build chip says before a pick, and once picked, from the picked way's verb.
@@ -309,7 +310,6 @@ export const CONTROLS_COPY = {
     enter: 'Enter',
     noResults: (query: string) => `Nothing matches “${query}”. Try a material, a system or a value: tile, attic fan, 4 ton.`,
     matches: (count: number) => `${count} changes match`,
-    shortcut: 'Modify: search a change',
     // The roof slot is the covering alone; gutters has its own.
     roofName: 'Roof',
     wearName: (material: string) => `${material} condition`,

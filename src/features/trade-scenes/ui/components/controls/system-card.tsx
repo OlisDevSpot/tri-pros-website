@@ -6,6 +6,7 @@ import type { HomeSystemId, TradeSceneInputs } from '@/features/trade-scenes/typ
 import { XIcon } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { useLayoutEffect, useRef } from 'react'
+import { flushSync } from 'react-dom'
 
 import { CONTROLS_CLASSES } from '@/features/trade-scenes/constants/controls-classes'
 import { CONTROLS_COPY, HOME_SYSTEM_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
@@ -16,6 +17,7 @@ import { useSceneVisibleArea } from '@/features/trade-scenes/contexts/scene-visi
 import { useSystemCardBottom } from '@/features/trade-scenes/contexts/system-card-bottom-context'
 import { SystemCardBody } from '@/features/trade-scenes/ui/components/controls/system-card-body'
 import { YearBuiltCardBody } from '@/features/trade-scenes/ui/components/controls/year-built-card-body'
+import { focusFell } from '@/features/trade-scenes/ui/lib/leave-close-up'
 import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-context'
 import { cn } from '@/shared/lib/utils'
 
@@ -23,24 +25,37 @@ interface SystemCardProps {
   focus: HomeSystemId | 'year-built'
 }
 
-// Mounted once per focus, so a pick inside never replays its rise while a new system does. Beside the system on wide
-// shapes, clear of the dock; on the phone it spans the top and the camera frames the system below it, by its measured
-// bottom, since its height follows its chips.
+// Mounted once per focus, so a pick inside never replays its rise while a new system does. Beside the system on a wide
+// stage, clear of the dock. A narrower stage has no room beside it, so the card spans the top (clear of the dock, which
+// the phone has no width to spare for) and the camera frames the system below it, by its measured bottom, since its
+// height follows its chips.
 export function SystemCard({ focus }: SystemCardProps) {
   const { focusSystem } = useSceneControls()
-  const { shape } = useSceneVisibleArea()
+  const { shape, stageElement } = useSceneVisibleArea()
   const { setBottom } = useSystemCardBottom()
   const view = useSceneInputs((state: TradeSceneInputs) => state.view)
   const reduceMotion = useReducedMotion()
   const card = useRef<HTMLElement>(null)
   const portrait = shape === 'portrait'
+  const topStrip = shape !== 'landscape'
   const yearBuilt = focus === 'year-built'
   const title = yearBuilt ? CONTROLS_COPY.systems.yearBuilt : HOME_SYSTEM_LABELS[focus]
   const Icon = yearBuilt ? YEAR_BUILT_ICON : HOME_SYSTEM_ICONS[focus]
   const { dock, systemCard } = SCENE_LAYOUT
-  const placement: CSSProperties = portrait
-    ? { top: systemCard.portraitTop, left: systemCard.portraitSide, right: systemCard.portraitSide }
-    : { top: systemCard.top, right: dock.width + dock.gap + systemCard.dockGap, width: systemCard.width }
+  const besideDock = dock.width + dock.gap + systemCard.dockGap
+  const placement: CSSProperties = topStrip
+    ? { top: systemCard.portraitTop, left: systemCard.portraitSide, right: portrait ? systemCard.portraitSide : besideDock }
+    : { top: systemCard.top, right: besideDock, width: systemCard.width }
+
+  // The x leaves with the card, so its focus goes to the system's rail chip.
+  const letGo = () => {
+    const held = document.activeElement
+    // eslint-disable-next-line react-dom/no-flush-sync -- the card leaves only once this write renders
+    flushSync(() => focusSystem(null))
+    if (focusFell(held)) {
+      stageElement!.querySelector<HTMLElement>(`[data-rail-chip="${focus}"]`)!.focus()
+    }
+  }
 
   // Year built holds no camera view, so it leaves the visible area alone.
   useLayoutEffect(() => {
@@ -78,7 +93,7 @@ export function SystemCard({ focus }: SystemCardProps) {
           </span>
         )}
         {/* The 36 px button reaches 40 past its edge. */}
-        <button type="button" aria-label={CONTROLS_COPY.close} onClick={() => focusSystem(null)} className={cn(CONTROLS_CLASSES.closeButton, 'relative size-9 rounded-[10px] after:absolute after:-inset-0.5')}>
+        <button type="button" aria-label={CONTROLS_COPY.close} onClick={letGo} className={cn(CONTROLS_CLASSES.closeButton, 'relative size-9 rounded-[10px] after:absolute after:-inset-0.5')}>
           <XIcon aria-hidden />
         </button>
       </div>

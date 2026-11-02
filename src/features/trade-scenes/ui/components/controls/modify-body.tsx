@@ -34,6 +34,8 @@ export function ModifyBody({ inputRef }: ModifyBodyProps) {
   const [applied, setApplied] = useState<AppliedSceneChange>(null)
   const slots = sceneChangeSlots(state, targets, currentYear())
   const results = searchSceneChanges(slots, query)
+  // An add-on no pick can take yet is listed for its reason only, so Enter passes over it.
+  const lead = results.find(({ slot }) => slot.unavailable === null) ?? null
   const searching = query.trim() !== ''
   const missing = slots.filter(slot => slot.isFact && slot.current === null)
 
@@ -51,17 +53,17 @@ export function ModifyBody({ inputRef }: ModifyBodyProps) {
     setQuery(next)
   }
   const onEnter = () => {
-    if (results.length === 0) {
+    if (lead === null) {
       return
     }
-    const { slot, hit } = results[0]
+    const { slot, hit } = lead
     if (hit !== null && hit !== slot.current) {
       apply(slot, hit)
     }
   }
 
   const content = searching
-    ? <ModifyResults query={query.trim()} results={results} applied={applied} onApply={apply} onBillEntered={focusSearch} />
+    ? <ModifyResults query={query.trim()} results={results} leadId={lead?.slot.id ?? null} applied={applied} onApply={apply} onBillEntered={focusSearch} />
     : missing.length > 0 && <MissingChips slots={missing} onPick={apply} afterPick={focusSearch} />
   // Everything the panel draws from, so the copy it holds for its shut is the one last shown.
   const contentKey = searching

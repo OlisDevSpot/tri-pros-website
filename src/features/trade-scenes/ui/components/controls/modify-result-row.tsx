@@ -2,7 +2,7 @@
 
 import type { SceneChangeSlot, TradeSceneInputs } from '@/features/trade-scenes/types'
 
-import { CheckIcon } from 'lucide-react'
+import { CheckIcon, InfoIcon } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 
 import { CONTROLS_CLASSES } from '@/features/trade-scenes/constants/controls-classes'
@@ -20,7 +20,7 @@ interface ModifyResultRowProps {
   slot: SceneChangeSlot
   // The value the query picked out, if one.
   hit: string | null
-  // The top row, which Enter applies.
+  // The top row an Enter can apply.
   lead: boolean
   // Counts up each time this row's change is applied, replaying its flash.
   flash: number
@@ -69,9 +69,11 @@ export function ModifyResultRow({ slot, hit, lead, flash, onApply, onBillEntered
             {CONTROLS_COPY.modify.enter}
           </kbd>
         )}
-        <span data-result-current className={cn('ml-auto shrink-0 text-sm whitespace-nowrap', missing ? cn(attention.text, 'font-bold') : 'text-muted-foreground')}>
-          {current}
-        </span>
+        {slot.unavailable === null && (
+          <span data-result-current className={cn('ml-auto shrink-0 text-sm whitespace-nowrap', missing ? cn(attention.text, 'font-bold') : 'text-muted-foreground')}>
+            {current}
+          </span>
+        )}
       </div>
       {slot.bill !== null
         ? (
@@ -90,27 +92,34 @@ export function ModifyResultRow({ slot, hit, lead, flash, onApply, onBillEntered
               }}
             />
           )
-        : (
-            <div className="flex flex-wrap gap-1">
-              {slot.options.map((option) => {
-                const isCurrent = option.value === slot.current
-                const isTarget = option.value === target
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    data-hit={isTarget || undefined}
-                    aria-pressed={isCurrent}
-                    onClick={() => onApply(option.value)}
-                    className={cn(CONTROLS_CLASSES.option, isCurrent && CONTROLS_CLASSES.optionCurrent, isTarget && CONTROLS_CLASSES.optionHit)}
-                  >
-                    {isCurrent && <CheckIcon aria-hidden />}
-                    {option.label}
-                  </button>
-                )
-              })}
-            </div>
-          )}
+        : slot.unavailable !== null
+          ? (
+              <p data-result-hint className="flex items-center gap-1.5 text-xs text-pretty text-muted-foreground [&_svg]:size-3.5 [&_svg]:shrink-0">
+                <InfoIcon aria-hidden />
+                {slot.unavailable}
+              </p>
+            )
+          : (
+              <div className="flex flex-wrap gap-1">
+                {slot.options.map((option) => {
+                  const isCurrent = option.value === slot.current
+                  const isTarget = option.value === target
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      data-hit={isTarget || undefined}
+                      aria-pressed={isCurrent}
+                      onClick={() => onApply(option.value)}
+                      className={cn(CONTROLS_CLASSES.option, isCurrent && CONTROLS_CLASSES.optionCurrent, isTarget && CONTROLS_CLASSES.optionHit)}
+                    >
+                      {isCurrent && <CheckIcon aria-hidden />}
+                      {option.label}
+                    </button>
+                  )
+                })}
+              </div>
+            )}
     </div>
   )
 }

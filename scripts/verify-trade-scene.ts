@@ -2437,6 +2437,15 @@ assert.equal(searchSceneChanges(slotsOf(base), 'today').length, 8, 'at most eigh
 assert.equal(top(base, 'wood shake')?.hit, 'woodshake', 'two tokens that name one value pick it')
 assert.equal(searchSceneChanges(slotsOf(base), 'tile metal').find(r => r.slot.id === 'roof')?.hit, null, 'tokens that name two values pick neither')
 assert.equal(top(base, 'roof tile')?.hit, 'tile', 'a token that names only the slot leaves the value token\'s pick')
+// An add-on no pick can take yet stays listed with why, and gives Enter nothing to set.
+const coolRoofOf = (state: TradeSceneInputs) => slotsOf(state).find(s => s.id === 'upgrade:cool-roof')
+assert.deepEqual([coolRoofOf(base)?.options, coolRoofOf(base)?.unavailable], [[], 'Preview a shingle or flat roof to add a cool roof.'], 'the cool roof stays listed before a covering is picked')
+assert.deepEqual([top(base, 'cool roof')?.slot.id, top(base, 'cool roof')?.hit], ['upgrade:cool-roof', null], '"cool roof" finds it, with nothing to set')
+const shingled = applyAll(base, [{ kind: 'property', patch: { roofType: 'shingle' } }])
+const tornOff = applyAll(shingled, [slotsOf(shingled).find(s => s.id === 'build:covering')!.change(TEAR_OFF)])
+assert.deepEqual([coolRoofOf(tornOff)?.unavailable, coolRoofOf(tornOff)?.current], [null, 'on'], 'a tear-off takes the cool roof')
+const ductsRow = slotsOf({ ...base, property: { ...base.property, hvacType: 'central' } }).find(s => s.id === 'upgrade:r8-ducts')
+assert.equal(ductsRow?.unavailable, 'Preview new ducts to step up to R-8.', 'R-8 stays listed before new ducts are picked')
 assert.equal(sceneBurstKey({ ...base, climate: null }), sceneBurstKey({ ...base, climate: CLIMATE_FALLBACK }), 'setting the climate the scene already falls back on wakes nothing')
 
 // The option rules the old panel and the slots share.

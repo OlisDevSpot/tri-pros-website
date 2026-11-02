@@ -7,7 +7,7 @@ import type { RoofForm } from '@/shared/modules/construction/core/constants/roof
 import type { ScopeId } from '@/shared/modules/construction/core/constants/scope-ids'
 import type { HomeFacts, ResolvedHomeMaterial } from '@/shared/modules/construction/core/types'
 
-import { AC_TON_LABELS, AGE_GROUP_LABELS, CONTROLS_COPY, CRAWL_INSULATION_LABELS, DUCT_LABELS, EFFICIENCY_UPGRADE_LABELS, EXTERIOR_PAINT_LABELS, FOUNDATION_TYPE_LABELS, GUTTER_LABELS, HOME_MATERIAL_LABELS, HOME_MATERIALS_COPY, HOUSEHOLD_TYPE_LABELS, HVAC_COMPONENT_LABELS, HVAC_TYPE_LABELS, INSULATION_LEVEL_LABELS, PART_LABELS, PROFILE_COPY, ROOF_FORM_LABELS, ROOF_TYPE_LABELS, SAVINGS_COPY, SCOPES_AND_ADDONS_COPY, WEAR_LABELS, WINDOWS_TYPE_LABELS, YEAR_BUILT_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
+import { AC_TON_LABELS, AGE_GROUP_LABELS, CONTROLS_COPY, CRAWL_INSULATION_LABELS, DUCT_LABELS, EFFICIENCY_UPGRADE_LABELS, EXTERIOR_PAINT_LABELS, FOUNDATION_TYPE_LABELS, GUTTER_LABELS, HOME_MATERIAL_LABELS, HOME_MATERIALS_COPY, HOUSEHOLD_TYPE_LABELS, HVAC_COMPONENT_LABELS, HVAC_TYPE_LABELS, INSULATION_LEVEL_LABELS, PANEL_COPY, PART_LABELS, PROFILE_COPY, ROOF_FORM_LABELS, ROOF_TYPE_LABELS, SAVINGS_COPY, SCOPES_AND_ADDONS_COPY, WEAR_LABELS, WINDOWS_TYPE_LABELS, YEAR_BUILT_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-categories'
 import { SCENE_CHANGE_WORDS } from '@/features/trade-scenes/constants/scene-change-words'
 import { NO_CHANGE_CHOICE } from '@/features/trade-scenes/constants/scene-controls'
@@ -22,10 +22,10 @@ import { HOME_MATERIAL_IDS } from '@/shared/modules/construction/core/constants/
 import { ROOF_FORMS } from '@/shared/modules/construction/core/constants/roof-forms'
 import { roofFormOf } from '@/shared/modules/construction/core/lib/roof-form-of'
 
-type SlotFields = Pick<SceneChangeSlot, 'id' | 'group' | 'name' | 'options' | 'current' | 'change'> & Partial<Pick<SceneChangeSlot, 'isFact' | 'offersNotSure' | 'bill'>>
+type SlotFields = Pick<SceneChangeSlot, 'id' | 'group' | 'name' | 'options' | 'current' | 'change'> & Partial<Pick<SceneChangeSlot, 'isFact' | 'offersNotSure' | 'bill' | 'unavailable'>>
 
 function slot(fields: SlotFields): SceneChangeSlot {
-  return { words: SCENE_CHANGE_WORDS[fields.id], isFact: false, offersNotSure: false, bill: null, ...fields }
+  return { words: SCENE_CHANGE_WORDS[fields.id], isFact: false, offersNotSure: false, bill: null, unavailable: null, ...fields }
 }
 
 function optionsOf<T extends string>(values: readonly T[], labels: Record<T, string>): { value: T, label: string }[] {
@@ -85,11 +85,23 @@ export function sceneChangeSlots(state: TradeSceneInputs, targets: SceneTargets,
   const { property, household } = state
   const facts: HomeFacts = { property, materials: state.homeMaterials, year }
   const rows = upgradeRows(facts, state.proposedScopeIds, state.efficiencyUpgrades).flatMap(system => system.rows)
-  const offered = rows.filter(row => row.blocked === null)
-  const states = offered.map(row => ({ row, ...upgradeRowState(row, state.proposedScopeIds, state.efficiencyUpgrades) }))
-  const coolRoof = states.find(entry => entry.holdsCoolRoof && entry.coolRoofOffered)
-  const r8 = states.find(entry => entry.holdsR8 && entry.picked !== null)
+  const everyState = rows.map(row => ({ row, ...upgradeRowState(row, state.proposedScopeIds, state.efficiencyUpgrades) }))
+  const states = everyState.filter(entry => entry.row.blocked === null)
+  // A row the home cannot take yet still holds its upgrade, so the upgrade is listed with why.
+  const coolRoof = everyState.find(entry => entry.holdsCoolRoof)
+  const r8Taken = states.find(entry => entry.holdsR8 && entry.picked !== null)
+  const r8 = r8Taken ?? everyState.find(entry => entry.holdsR8)
   const toggleOptions = optionsOf(['on', 'off'] as const, CONTROLS_COPY.modify.upgradeChoices)
+  // An upgrade a row holds stays listed while no pick can take it yet, and says why in place of its options.
+  const upgradeSlot = (upgrade: 'cool-roof' | 'r8-ducts', taken: boolean, on: boolean) => slot({
+    id: `upgrade:${upgrade}`,
+    group: 'proposed',
+    name: EFFICIENCY_UPGRADE_LABELS[upgrade],
+    options: taken ? toggleOptions : [],
+    current: taken ? (on ? 'on' : 'off') : null,
+    unavailable: taken ? null : PANEL_COPY.efficiencyUpgradeHints[upgrade],
+    change: value => ({ kind: 'efficiency-upgrade', upgrade, on: value === 'on' }),
+  })
 
   return [
     slot({ id: 'household', group: 'facts', name: PROFILE_COPY.householdType, options: optionsOf(householdTypes, HOUSEHOLD_TYPE_LABELS), current: household.type, isFact: true, offersNotSure: true, change: value => ({ kind: 'household', patch: { type: value as HouseholdType } }) }),
@@ -109,13 +121,8 @@ export function sceneChangeSlots(state: TradeSceneInputs, targets: SceneTargets,
       current: picked ?? NO_CHANGE_CHOICE,
       change: value => ({ kind: 'scope', offer: row.offer, scopeId: value === NO_CHANGE_CHOICE ? null : value as ScopeId }),
     })),
-    // An efficiency upgrade is offered only while a pick can take it.
-    ...coolRoof
-      ? [slot({ id: 'upgrade:cool-roof', group: 'proposed', name: EFFICIENCY_UPGRADE_LABELS['cool-roof'], options: toggleOptions, current: coolRoof.coolRoofOn ? 'on' : 'off', change: value => ({ kind: 'efficiency-upgrade', upgrade: 'cool-roof', on: value === 'on' }) })]
-      : [],
-    ...r8
-      ? [slot({ id: 'upgrade:r8-ducts', group: 'proposed', name: EFFICIENCY_UPGRADE_LABELS['r8-ducts'], options: toggleOptions, current: r8.r8On ? 'on' : 'off', change: value => ({ kind: 'efficiency-upgrade', upgrade: 'r8-ducts', on: value === 'on' }) })]
-      : [],
+    ...coolRoof ? [upgradeSlot('cool-roof', coolRoof.coolRoofOffered, coolRoof.coolRoofOn)] : [],
+    ...r8 ? [upgradeSlot('r8-ducts', r8 === r8Taken, r8.r8On)] : [],
     slot({ id: 'climate', group: 'area', name: CONTROLS_COPY.facts.climate, options: optionsOf(CLIMATES, CLIMATE_LABELS), current: state.climate, isFact: true, change: value => ({ kind: 'climate', climate: value as Climate }) }),
     // A cleared field goes back to the climate's default bill.
     ...SAVINGS_CATEGORIES.map(category => slot({ id: `bill:${category}`, group: 'bills', name: SAVINGS_COPY.billLabel(category), options: [], current: String(targets.savings.cuts[category].bill), bill: category, change: value => ({ kind: 'bill', category, now: value === '' ? null : Number(value) }) })),

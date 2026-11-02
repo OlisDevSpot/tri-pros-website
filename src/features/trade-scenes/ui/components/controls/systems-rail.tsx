@@ -26,7 +26,7 @@ interface SystemsRailProps {
 }
 
 // Year built first, as it sets what the systems start from, then each system in the order the build lists them, marked
-// where the build changes it. On the phone the rail scrolls, and the system in focus is brought to its middle.
+// where the build changes it. A stage too narrow for it scrolls it, and the system in focus is brought to its middle.
 export function SystemsRail({ id }: SystemsRailProps) {
   const { focus, focusSystem } = useSceneControls()
   const { shape } = useSceneVisibleArea()
@@ -43,7 +43,7 @@ export function SystemsRail({ id }: SystemsRailProps) {
   useLayoutEffect(() => {
     const element = rail.current!
     const pressed = element.querySelector<HTMLElement>('[aria-pressed="true"]')
-    if (portrait && pressed) {
+    if (pressed) {
       element.scrollLeft = pressed.offsetLeft - (element.clientWidth - pressed.offsetWidth) / 2
     }
   }, [focus, portrait])
@@ -59,8 +59,8 @@ export function SystemsRail({ id }: SystemsRailProps) {
         transition={{ duration: 0.22, ease: CONTROLS_EASE }}
         style={{ bottom: portrait ? railBottom.portrait : railBottom.wide }}
         className={cn(
-          'absolute z-30 flex items-center gap-1 border bg-card p-1.25 shadow-lg',
-          portrait ? 'inset-x-2.5 overflow-x-auto rounded-[22px] [scrollbar-width:none]' : 'left-1/2 w-max -translate-x-1/2 rounded-full',
+          'absolute z-30 flex items-center gap-1 overflow-x-auto border bg-card p-1.25 shadow-lg [scrollbar-width:none]',
+          portrait ? 'inset-x-2.5 rounded-[22px]' : 'left-1/2 w-max max-w-[calc(100%-20px)] -translate-x-1/2 rounded-full',
         )}
       >
         <Toolbar.Button

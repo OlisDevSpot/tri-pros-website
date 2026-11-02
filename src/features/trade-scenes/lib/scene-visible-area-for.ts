@@ -15,7 +15,7 @@ interface SceneVisibleAreaInput {
 const NOTHING_COVERED: SceneVisibleArea = { left: 0, right: 0, bottom: 0, top: 0 }
 
 // Modals are passing layers over the scene, so only what stays put covers it: the dock, the band the bottom group stands
-// in, a close-up card, and the system card beside or above the system it frames.
+// in, a close-up card, and the system card beside the system it frames, or above it where the stage is too narrow.
 export function sceneVisibleAreaFor({ shape, width, height, zoomed, focusCardBottom }: SceneVisibleAreaInput): SceneVisibleArea {
   if (width === 0 || height === 0) {
     return NOTHING_COVERED
@@ -32,9 +32,16 @@ export function sceneVisibleAreaFor({ shape, width, height, zoomed, focusCardBot
       top: focusCardBottom === null ? 0 : focusCardBottom + systemCard.visibleGap,
     }
   }
-  const closeUpWidth = shape === 'narrow' ? closeUp.narrowWidth : closeUp.width
+  if (shape === 'narrow') {
+    return {
+      left: zoomed ? closeUp.gap + closeUp.narrowWidth : 0,
+      right: dockRight,
+      bottom: controls.modalBottom.wide,
+      top: focusCardBottom === null ? 0 : focusCardBottom + systemCard.visibleGap,
+    }
+  }
   return {
-    left: zoomed ? closeUp.gap + closeUpWidth : 0,
+    left: zoomed ? closeUp.gap + closeUp.width : 0,
     right: focusCardBottom === null ? dockRight : dockRight + systemCard.dockGap + systemCard.width,
     bottom: controls.modalBottom.wide,
     top: 0,

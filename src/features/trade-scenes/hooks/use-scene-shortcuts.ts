@@ -11,7 +11,7 @@ import { SCENE_SHORTCUTS } from '@/features/trade-scenes/constants/scene-shortcu
 import { useSceneControls } from '@/features/trade-scenes/contexts/scene-controls-context'
 import { useSceneLoadApi } from '@/features/trade-scenes/contexts/scene-load-context'
 import { useKeysInUse } from '@/features/trade-scenes/hooks/use-keys-in-use'
-import { leaveCloseUp } from '@/features/trade-scenes/ui/lib/leave-close-up'
+import { focusFell, leaveCloseUp } from '@/features/trade-scenes/ui/lib/leave-close-up'
 import { useSceneCameraApi } from '@/shared/components/scene/contexts/scene-camera-context'
 import { useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inputs-context'
 import { recenterCamera } from '@/shared/components/scene/lib/create-scene-camera'
@@ -88,13 +88,24 @@ export function useSceneShortcuts(stageRef: RefObject<HTMLElement | null>, openS
           openSection('modify')
           return
         case 'wholeHome':
-          // One layer a press: the system in focus, then Systems.
+          // One layer a press: the system in focus, then Systems. Focus the layer took with it goes to the way back in:
+          // the system's rail chip, then the Systems button.
           if (open === 'systems') {
+            const held = document.activeElement
+            const stage = stageRef.current!
             if (focus !== null) {
-              focusSystem(null)
+              // eslint-disable-next-line react-dom/no-flush-sync -- the card leaves only once this write renders
+              flushSync(() => focusSystem(null))
+              if (focusFell(held)) {
+                stage.querySelector<HTMLElement>(`[data-rail-chip="${focus}"]`)!.focus()
+              }
             }
             else {
-              close()
+              // eslint-disable-next-line react-dom/no-flush-sync -- the rail leaves only once this write renders
+              flushSync(close)
+              if (focusFell(held)) {
+                stage.querySelector<HTMLElement>('[data-section-button="systems"]')!.focus()
+              }
             }
             return
           }

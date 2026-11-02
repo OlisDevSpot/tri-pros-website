@@ -1,6 +1,5 @@
 'use client'
 
-import type { ReactNode } from 'react'
 import type { TradeSceneInputs } from '@/features/trade-scenes/types'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 
@@ -16,19 +15,17 @@ import { cn } from '@/shared/lib/utils'
 
 interface AssemblyScreenProps {
   zoom: AssemblyId
-  headerAction?: ReactNode
 }
 
-export function AssemblyScreen({ zoom, headerAction }: AssemblyScreenProps) {
+export function AssemblyScreen({ zoom }: AssemblyScreenProps) {
   const store = useSceneInputsApi<TradeSceneInputs>()
   const { stageElement } = useSceneVisibleArea()
   const blocks = ASSEMBLY_SCREENS[zoom] ?? []
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-6">
-      {/* The way back has the top row, beside any header action, so the heading below keeps the card's full width. */}
-      <div className="flex items-start justify-between gap-3">
+      {/* The way back has the top row, so the heading below keeps the card's full width. */}
+      <div className="flex items-start">
         <BackToHomeButton onBack={() => leaveCloseUp(store, stageElement!)} />
-        {headerAction}
       </div>
       <PanelHeader />
       <div className={cn(PANEL_SCROLL_CLASS, '-mt-3 grid content-start gap-6')}>

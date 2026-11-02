@@ -343,6 +343,7 @@ assert.deepEqual(area('portrait', 390, 844), { left: 0, right: 94, bottom: 76, t
 assert.deepEqual(area('portrait', 390, 844, true), { left: 0, right: 94, bottom: 76 + Math.round(844 * 0.46) + 12, top: 0 })
 assert.deepEqual(area('landscape', 1180, 820, false, 400), { left: 0, right: 94 + 10 + 440, bottom: 80, top: 0 }, 'the card beside the system')
 assert.deepEqual(area('portrait', 390, 844, false, 260), { left: 0, right: 94, bottom: 76, top: 260 + 12 }, 'the system below its card')
+assert.deepEqual(area('narrow', 760, 560, false, 220), { left: 0, right: 94, bottom: 80, top: 220 + 12 }, 'a narrow stage has no room beside the system, so it frames it below its card')
 assert.deepEqual(area('portrait', 0, 0), { left: 0, right: 0, bottom: 0, top: 0 })
 // On portrait the weather always folds; otherwise the dock folds only as far as the room above the band asks. On portrait
 // the dock's region stops above the keys button's corner whether the button shows.

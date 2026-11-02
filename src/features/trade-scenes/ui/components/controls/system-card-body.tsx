@@ -1,11 +1,12 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import type { HomeSystemId, SceneChangeSlotId, TradeSceneInputs } from '@/features/trade-scenes/types'
 
 import { CONTROLS_CLASSES } from '@/features/trade-scenes/constants/controls-classes'
-import { CONTROLS_COPY, EFFICIENCY_UPGRADE_LABELS, PANEL_COPY, PART_LABELS, SCENE_VIEW_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
+import { CONTROLS_COPY, EFFICIENCY_UPGRADE_LABELS, PART_LABELS, SCENE_VIEW_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { NO_CHANGE_CHOICE } from '@/features/trade-scenes/constants/scene-controls'
+import { CONTROLS_EASE_CSS } from '@/features/trade-scenes/constants/scene-layout'
 import { useApplySceneChange } from '@/features/trade-scenes/hooks/use-apply-scene-change'
 import { useSceneTargets } from '@/features/trade-scenes/hooks/use-scene-targets'
 import { currentYear } from '@/features/trade-scenes/lib/current-year'
@@ -13,6 +14,7 @@ import { sceneChangeSlots } from '@/features/trade-scenes/lib/scene-change-slots
 import { upgradeRowBlockedLine, upgradeRowState } from '@/features/trade-scenes/lib/upgrade-row-state'
 import { upgradeRows } from '@/features/trade-scenes/lib/upgrade-rows'
 import { ExistingChip } from '@/features/trade-scenes/ui/components/controls/existing-chip'
+import { MissingChip } from '@/features/trade-scenes/ui/components/controls/missing-chip'
 import { ProposedChip } from '@/features/trade-scenes/ui/components/controls/proposed-chip'
 import { ShingleColors } from '@/features/trade-scenes/ui/components/panel/shingle-colors'
 import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-context'
@@ -74,17 +76,18 @@ export function SystemCardBody({ system }: SystemCardBodyProps) {
           )
         : <ProposedChip key={id} id={id} kind="menu" label={label} add={words.add} short={words.short} slot={slot} extra={installsCoolShingle && shingleColors} />,
     ]
-    const upgrade = (upgradeId: 'cool-roof' | 'r8-ducts', hint: string | null) => {
-      const upgradeSlot = slotOf(`upgrade:${upgradeId}`)
-      const key = `upgrade:${upgradeId}`
-      if (upgradeSlot) {
+    // A row that holds an upgrade always lists its slot, taken or not yet.
+    const upgrade = (upgradeId: 'cool-roof' | 'r8-ducts', saysWhy: boolean) => {
+      const key = `upgrade:${upgradeId}` as const
+      const upgradeSlot = slotOf(key)!
+      if (upgradeSlot.unavailable === null) {
         const on = upgradeSlot.current === 'on'
         return <ProposedChip key={key} id={key} kind="toggle" text={EFFICIENCY_UPGRADE_LABELS[upgradeId]} on={on} onToggle={() => applyChange(upgradeSlot.change(on ? 'off' : 'on'))} />
       }
-      return hint === null ? null : <ProposedChip key={key} id={key} kind="reason" label={EFFICIENCY_UPGRADE_LABELS[upgradeId]} text={EFFICIENCY_UPGRADE_LABELS[upgradeId]} reason={hint} included={false} />
+      return saysWhy && <ProposedChip key={key} id={key} kind="reason" label={EFFICIENCY_UPGRADE_LABELS[upgradeId]} text={EFFICIENCY_UPGRADE_LABELS[upgradeId]} reason={upgradeSlot.unavailable} included={false} />
     }
     // The R-8 step comes only with new ducts, which the chip beside it already says.
-    return [...chips, holdsCoolRoof && upgrade('cool-roof', PANEL_COPY.efficiencyUpgradeHints['cool-roof']), holdsR8 && upgrade('r8-ducts', null)]
+    return [...chips, holdsCoolRoof && upgrade('cool-roof', true), holdsR8 && upgrade('r8-ducts', false)]
   })
 
   const dimmed = state.view === 'existing' ? 'proposed' : 'existing'
@@ -92,8 +95,10 @@ export function SystemCardBody({ system }: SystemCardBodyProps) {
     <div data-system-row={side} data-dimmed={dimmed === side || undefined} className="grid gap-1.5">
       <span className={CONTROLS_CLASSES.capsLabel}>{SCENE_VIEW_LABELS[side]}</span>
       <div
+        // The chips take the controls' curve through a variable: a class cannot read the constant.
+        style={{ '--chip-ease': CONTROLS_EASE_CSS } as CSSProperties}
         className={cn(
-          'flex flex-wrap items-center gap-1.5 *:transition-opacity *:duration-220 motion-reduce:*:transition-none',
+          'flex flex-wrap items-center gap-1.5 *:transition-opacity *:duration-220 *:ease-(--chip-ease) motion-reduce:*:transition-none',
           dimmed === side && '*:opacity-45 *:hover:opacity-85 *:focus-visible:opacity-85 *:data-[state=open]:opacity-85',
         )}
       >
@@ -102,11 +107,22 @@ export function SystemCardBody({ system }: SystemCardBodyProps) {
     </div>
   )
 
+  const note = (text: string) => <span className="text-xs text-muted-foreground">{text}</span>
+  // Only the foundation can have nothing to show: unset, it is asked for here rather than taken for a slab; a slab has no
+  // crawl space to show or build on.
+  if (system === 'foundation' && state.property.foundationType === null) {
+    const foundation = slotOf('foundation')!
+    return (
+      <>
+        {sideRow('existing', <MissingChip slot={foundation} onPick={value => applyChange(foundation.change(value))} />)}
+        {sideRow('proposed', note(CONTROLS_COPY.systems.foundationFirst))}
+      </>
+    )
+  }
   return (
     <>
-      {/* Only a home with no crawl space has nothing to show today. */}
-      {sideRow('existing', existing.length === 0 ? <span className="text-xs text-muted-foreground">{CONTROLS_COPY.systems.noCrawlSpace}</span> : existing)}
-      {sideRow('proposed', rows.length === 0 ? <span className="text-xs text-muted-foreground">{CONTROLS_COPY.systems.noneOnSlab}</span> : proposed)}
+      {sideRow('existing', existing.length === 0 ? note(CONTROLS_COPY.systems.noCrawlSpace) : existing)}
+      {sideRow('proposed', rows.length === 0 ? note(CONTROLS_COPY.systems.noneOnSlab) : proposed)}
     </>
   )
 }

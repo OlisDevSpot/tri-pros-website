@@ -34,7 +34,8 @@ export function ShingleColors() {
   return (
     <div className="grid gap-2 px-1 pt-2">
       <ChoicePill label={SHINGLE_COPY.label} value={line} options={LINES} labels={SHINGLE_LINE_LABELS} onChange={changeLine} />
-      <div role="radiogroup" aria-label={SHINGLE_COPY.label} className="flex flex-wrap gap-1.5">
+      {/* 12 apart, so each swatch's 40 px reach meets its neighbour's without taking a press meant for it. */}
+      <div role="radiogroup" aria-label={SHINGLE_COPY.label} className="flex flex-wrap gap-3">
         {colors.map(color => (
           <button
             key={color.id}
@@ -45,7 +46,8 @@ export function ShingleColors() {
             title={color.name}
             onClick={() => applyChange({ kind: 'fact', patch: { shingleColor: color.id } })}
             style={{ backgroundColor: color.hex }}
-            className={cn('size-7 cursor-pointer rounded-md outline-none ring-1 ring-foreground/20 ring-inset focus-visible:ring-[3px] focus-visible:ring-ring/50', color.id === colorId && 'ring-2 ring-primary')}
+            // The 28 px swatch reaches 40 past its edge.
+            className={cn('relative size-7 cursor-pointer rounded-md outline-none ring-1 ring-foreground/20 ring-inset after:absolute after:-inset-1.5 focus-visible:ring-[3px] focus-visible:ring-ring/50', color.id === colorId && 'ring-2 ring-primary')}
           />
         ))}
       </div>

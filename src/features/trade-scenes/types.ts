@@ -589,6 +589,8 @@ export interface SceneChangeSlot {
   offersNotSure: boolean
   // Set only on the two bill slots, which hold a money field instead of options.
   bill: SavingsCategory | null
+  // Set only on an add-on no pick can take yet: why, said in place of its options, so a search for it still finds it.
+  unavailable: string | null
   change: (value: string) => SceneChange
 }
 

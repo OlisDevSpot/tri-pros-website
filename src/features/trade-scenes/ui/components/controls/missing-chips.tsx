@@ -3,9 +3,8 @@
 import type { SceneChangeSlot } from '@/features/trade-scenes/types'
 
 import { CONTROLS_CLASSES } from '@/features/trade-scenes/constants/controls-classes'
-import { CONTROLS_COPY, PROFILE_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
-import { ControlsChip } from '@/features/trade-scenes/ui/components/controls/controls-chip'
-import { ValueMenu } from '@/features/trade-scenes/ui/components/controls/value-menu'
+import { CONTROLS_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
+import { MissingChip } from '@/features/trade-scenes/ui/components/controls/missing-chip'
 
 interface MissingChipsProps {
   // The missing facts' slots.
@@ -15,29 +14,13 @@ interface MissingChipsProps {
   afterPick: () => void
 }
 
-// An empty search offers what is still missing, each fact opening the same menu it opens everywhere else. A fact the rep
-// may not know shows Not sure checked, as it is while missing. Not sure is the value already held, and the menu sends no
-// pick for the value it holds, so it never writes.
+// An empty search offers what is still missing.
 export function MissingChips({ slots, onPick, afterPick }: MissingChipsProps) {
   return (
     <div className="pt-3.5">
       <div data-missing-title className={CONTROLS_CLASSES.groupTitle}>{CONTROLS_COPY.facts.missing}</div>
       <div className="flex flex-wrap items-center gap-1.5">
-        {slots.map(slot => (
-          <ValueMenu
-            key={slot.id}
-            label={slot.name}
-            options={slot.offersNotSure ? [...slot.options, { value: '', label: PROFILE_COPY.unknown }] : slot.options}
-            value={slot.offersNotSure ? '' : null}
-            onPick={value => onPick(slot, value)}
-            afterPick={afterPick}
-            trigger={(
-              <ControlsChip data-missing-chip={slot.id} variant="miss" keyLabel={slot.name} caret>
-                {CONTROLS_COPY.facts.missing}
-              </ControlsChip>
-            )}
-          />
-        ))}
+        {slots.map(slot => <MissingChip key={slot.id} slot={slot} onPick={value => onPick(slot, value)} afterPick={afterPick} />)}
       </div>
     </div>
   )
