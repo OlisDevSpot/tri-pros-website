@@ -29,6 +29,7 @@ import { homePaintTemperatures } from '@/features/trade-scenes/lib/home-paint-te
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { indoorSide } from '@/features/trade-scenes/lib/indoor-side'
 import { installedShingleTone } from '@/features/trade-scenes/lib/installed-shingle-tone'
+import { paintWearInForce } from '@/features/trade-scenes/lib/paint-wear-in-force'
 import { partState } from '@/features/trade-scenes/lib/part-state'
 import { residentAct } from '@/features/trade-scenes/lib/resident-act'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
@@ -194,7 +195,7 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, open, thermal, onA
   const covering = coveringPart.material
   const windowParts = targets.assemblies.windows?.parts ?? NO_PARTS
   const wallParts = targets.assemblies['exterior-wall']?.parts ?? NO_PARTS
-  const paint = paintLook(partState(wallParts, 'paint'))
+  const paint = paintLook(partState(wallParts, 'paint'), paintWearInForce(targets.home['exterior-paint'], homeMaterials.paintWear))
   const garageRoofTone = coveringTone(covering, roofForm === 'low-slope' ? 'membrane' : 'shingle', coveringPart.wear, installedShingleTone(parts, homeMaterials.shingleColor))
   // The resolver leaves the attic's ducts out for a home whose system has none.
   const ducted = targets.assemblies['hvac-attic'] !== undefined
@@ -237,18 +238,19 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, open, thermal, onA
       <group ref={lift}>
         {/* Outside air is the thermal camera's reading for any part of the house no group below names otherwise. */}
         <group ref={house} userData={HOUSE_TAG}>
-          <Foundation ground={ground} floorInsulation={floorInsulation} />
+          <Foundation ground={ground} floorInsulation={floorInsulation} paint={paint} thermal={thermal} />
           <HouseShell
             windowsType={glazing === 'double-pane' ? 'double' : 'single'}
             frameWear={partState(windowParts, 'frame').wear}
             glassWear={partState(windowParts, 'glazing').wear}
             paint={paint}
             windowGlow={sky.windowGlow}
+            thermal={thermal}
           />
           <group ref={rooms}>
             <Rooms roomLight={sky.roomLight} />
           </group>
-          <HouseRoof form={form} parts={parts} tappable={!ghosted} onTap={() => onAnchorTap('roof')} attic={attic} shingleColor={homeMaterials.shingleColor} paint={paint} atticFanRunning={heat?.atticFanRunning ?? false} burst={burst} ducted={ducted} />
+          <HouseRoof form={form} parts={parts} tappable={!ghosted} onTap={() => onAnchorTap('roof')} attic={attic} shingleColor={homeMaterials.shingleColor} paint={paint} thermal={thermal} atticFanRunning={heat?.atticFanRunning ?? false} burst={burst} ducted={ducted} />
           <HomeEquipment
             hvacType={property.hvacType}
             hvacComponents={property.hvacComponents}

@@ -17,7 +17,7 @@ const LEFT_FRONT_HALF = { ...HOUSE_WALLS.left, from: 0 }
 const LEFT_BACK_HALF = { ...HOUSE_WALLS.left, to: 0 }
 
 // Cracks on the end-wall gables, kept under the rake: a gable is a pentagon, narrower than the wall below it.
-export function gableCracks(wear: number): { left: BoxSpec[], right: BoxSpec[] } {
+export function gableCracks(share: number): { left: BoxSpec[], right: BoxSpec[] } {
   const crack = (wall: typeof HOUSE_WALLS.left | typeof HOUSE_WALLS.right, seed: number) => stuccoCracks({
     wall,
     face: FACE,
@@ -25,7 +25,7 @@ export function gableCracks(wear: number): { left: BoxSpec[], right: BoxSpec[] }
     top: WALL_TOP_Y,
     perWall: GABLE_COUNT,
     seed,
-    wear,
+    share,
     band: GABLE_BAND,
     under: z => roofUndersideY(z, 'pitched') - RAKE_CLEARANCE,
   })
@@ -33,7 +33,7 @@ export function gableCracks(wear: number): { left: BoxSpec[], right: BoxSpec[] }
 }
 
 // The left parapet's front half lifts away with the Complete house, so its cracks are a list of their own.
-export function parapetCracks(wear: number): { kept: BoxSpec[], complete: BoxSpec[] } {
+export function parapetCracks(share: number): { kept: BoxSpec[], complete: BoxSpec[] } {
   const crack = (wall: Parameters<typeof stuccoCracks>[0]['wall'], seed: number) => stuccoCracks({
     wall,
     face: FACE,
@@ -41,7 +41,7 @@ export function parapetCracks(wear: number): { kept: BoxSpec[], complete: BoxSpe
     top: WALL_TOP_Y,
     perWall: PARAPET_COUNT,
     seed,
-    wear,
+    share,
     band: PARAPET_BAND,
   })
   return {

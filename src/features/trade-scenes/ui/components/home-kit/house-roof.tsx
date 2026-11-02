@@ -32,6 +32,7 @@ interface HouseRoofProps {
   attic: Ref<Group>
   shingleColor: OwensCorningColorId | null
   paint: PaintLook
+  thermal: boolean
   atticFanRunning: boolean
   burst: SceneBurst
   // Whether the home has ducts in the attic, and so register boots through its ceiling.
@@ -39,7 +40,7 @@ interface HouseRoofProps {
 }
 
 // The form and every part come from the resolved roof, never the profile: metal arrives here already drawn as its nearest covering.
-export function HouseRoof({ form, parts, tappable, onTap, attic, shingleColor, paint, atticFanRunning, burst, ducted }: HouseRoofProps) {
+export function HouseRoof({ form, parts, tappable, onTap, attic, shingleColor, paint, thermal, atticFanRunning, burst, ducted }: HouseRoofProps) {
   const lowSlope = form === 'low-slope'
   const covering = partState(parts, 'covering')
   const deck = partState(parts, 'deck')
@@ -72,7 +73,7 @@ export function HouseRoof({ form, parts, tappable, onTap, attic, shingleColor, p
       </group>
       <VentPipeStubs lowSlope={lowSlope} covering={covering.material} />
       {lowSlope
-        ? <LowSlopeRoof covering={covering} deck={deck} gutter={gutter} paint={paint} />
+        ? <LowSlopeRoof covering={covering} deck={deck} gutter={gutter} paint={paint} thermal={thermal} />
         : (
             <GableRoof
               covering={covering}
@@ -83,6 +84,7 @@ export function HouseRoof({ form, parts, tappable, onTap, attic, shingleColor, p
               gutter={gutter}
               shingleTone={installedShingleTone(parts, shingleColor)}
               paint={paint}
+              thermal={thermal}
             />
           )}
     </group>

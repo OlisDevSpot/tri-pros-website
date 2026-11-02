@@ -7,8 +7,9 @@ import type { WindowsType } from '@/shared/modules/construction/core/constants/e
 import { useMemo } from 'react'
 
 import { HOME_FADE_TAGS } from '@/features/trade-scenes/constants/home-fades'
-import { FRONT_CORNERS, FRONT_DOOR, FRONT_DOOR_FRAME, FRONT_WALL, HOUSE, HOUSE_WALLS, SIDE_SKIN_FROM, WALL_TOP_Y, WINDOW_FRAMES } from '@/features/trade-scenes/constants/home-geometry'
+import { FRONT_CORNERS, FRONT_DOOR, FRONT_DOOR_FRAME, FRONT_OPENINGS, FRONT_WALL, HOUSE, HOUSE_WALLS, SIDE_SKIN_FROM, WALL_TOP_Y, WINDOW_FRAMES } from '@/features/trade-scenes/constants/home-geometry'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
+import { PAINT_WEAR_SHARE } from '@/features/trade-scenes/constants/paint-wear'
 import { WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
 import { facesSummerSun } from '@/features/trade-scenes/lib/faces-summer-sun'
 import { wornValue } from '@/features/trade-scenes/lib/part-state'
@@ -17,6 +18,7 @@ import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { wallBox } from '@/features/trade-scenes/lib/wall-boxes'
 import { windowBoxes } from '@/features/trade-scenes/lib/window-boxes'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
+import { PaintMarks } from '@/features/trade-scenes/ui/components/home-kit/paint-marks'
 import { WallSkin } from '@/features/trade-scenes/ui/components/home-kit/wall-skin'
 import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
 
@@ -26,6 +28,7 @@ interface HouseShellProps {
   glassWear: number
   paint: PaintLook
   windowGlow: number
+  thermal: boolean
 }
 
 const WALLS = Object.values(HOUSE_WALLS)
@@ -61,7 +64,6 @@ const SUNLIT_CORNERS = cornersOf(SUNLIT_WALLS)
 const SHADED_CORNERS = cornersOf(SHADED_WALLS)
 
 // Drawn full thickness in stucco with no room paint on its inside face: the inside only shows through the glass.
-const FRONT_OPENINGS = [...FRONT_WALL.openings, FRONT_DOOR]
 const FRONT_STUCCO: WallSkinSpec[] = [{
   wall: FRONT_WALL,
   slice: { from: FRONT_WALL.from, to: FRONT_WALL.to, offset: 0, thickness: HOUSE.wallThickness, bottom: STUCCO_BOTTOM, top: WALL_TOP_Y, floorY: HOUSE.floorY },
@@ -82,7 +84,7 @@ const DOOR_LEAF = [
   wallBox(FRONT_WALL, [DOOR_LEFT + DOOR.jamb, DOOR_RIGHT - DOOR.jamb], [HOUSE.floorY, DOOR_HEAD - DOOR.jamb], HOUSE.wallThickness / 2 - DOOR.inset - DOOR.leaf / 2, DOOR.leaf),
 ]
 
-export function HouseShell({ windowsType, frameWear, glassWear, paint, windowGlow }: HouseShellProps) {
+export function HouseShell({ windowsType, frameWear, glassWear, paint, windowGlow, thermal }: HouseShellProps) {
   // Unknown glazing draws as single: the common case in the homes we visit, and the one the work changes.
   const frame = WINDOW_FRAMES[windowsType ?? 'single']
   const { frames, glass, front } = useMemo(() => {
@@ -98,10 +100,14 @@ export function HouseShell({ windowsType, frameWear, glassWear, paint, windowGlo
   const glassColor = wornColor(HOME_PALETTE.glass, WEAR_LOOKS.window.glass, glassWear)
   const glassRoughness = wornValue(0.08, WEAR_LOOKS.window.glassRoughness, glassWear)
   const glassOpacity = Math.min(0.85, wornValue(0.4, WEAR_LOOKS.window.glassOpacity, glassWear))
-  const cracks = useMemo(() => {
-    const crack = (wall: HouseWall, seed: number) => stuccoCracks({ wall, face: HOUSE.wallThickness / 2, floorY: HOUSE.floorY, top: WALL_TOP_Y, perWall: WEAR_LOOKS.paint.crackCount, seed, wear: paint.wear })
-    return { sides: WALLS.flatMap((wall, index) => crack(wall, 11 + index)), front: crack(FRONT_WALL, 5) }
-  }, [paint.wear])
+  const crackShare = PAINT_WEAR_SHARE[paint.paintWear.cracks]
+  const marks = useMemo(() => {
+    const crack = (wall: HouseWall, seed: number, openings = wall.openings) => stuccoCracks({ wall, face: HOUSE.wallThickness / 2, floorY: HOUSE.floorY, top: WALL_TOP_Y, perWall: WEAR_LOOKS.paint.crackCount, seed, share: crackShare, openings })
+    return {
+      sides: [{ boxes: WALLS.flatMap((wall, index) => crack(wall, 11 + index)), color: WEAR_LOOKS.paint.crackColor }],
+      front: [{ boxes: crack(FRONT_WALL, 5, FRONT_OPENINGS), color: WEAR_LOOKS.paint.crackColor }],
+    }
+  }, [crackShare])
 
   return (
     <group>
@@ -109,7 +115,7 @@ export function HouseShell({ windowsType, frameWear, glassWear, paint, windowGlo
         <WallSkin skins={SUNLIT_STUCCO} color={stucco} castShadow receiveShadow />
       </group>
       <WallSkin skins={SHADED_STUCCO} color={stucco} castShadow receiveShadow />
-      {cracks.sides.length > 0 && <MergedBoxes boxes={cracks.sides} color={WEAR_LOOKS.paint.crackColor} roughness={1} />}
+      <PaintMarks lists={marks.sides} thermal={thermal} />
       <MergedBoxes boxes={frames} color={trim} radius={0.01} roughness={0.7} />
       <group userData={thermalTag('window')}>
         <MergedBoxes boxes={glass} color={glassColor} roughness={glassRoughness} opacity={glassOpacity} emissive={HOME_PALETTE.glassGlow} emissiveIntensity={windowGlow} />
@@ -124,7 +130,7 @@ export function HouseShell({ windowsType, frameWear, glassWear, paint, windowGlo
           <MergedBoxes boxes={DOOR_LEAF} color={HOME_PALETTE.door} radius={0.008} roughness={0.6} castShadow />
         </group>
         <MergedBoxes boxes={DOOR_FRAME} color={HOME_PALETTE.trim} radius={0.01} roughness={0.7} />
-        {cracks.front.length > 0 && <MergedBoxes boxes={cracks.front} color={WEAR_LOOKS.paint.crackColor} roughness={1} />}
+        <PaintMarks lists={marks.front} thermal={thermal} />
         <MergedBoxes boxes={front.frames} color={trim} radius={0.01} roughness={0.7} />
         <group userData={thermalTag('window')}>
           <MergedBoxes boxes={front.glass} color={glassColor} roughness={glassRoughness} opacity={glassOpacity} emissive={HOME_PALETTE.glassGlow} emissiveIntensity={windowGlow} />

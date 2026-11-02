@@ -1,10 +1,11 @@
 import type { BufferGeometry } from 'three'
-import type { Vec3 } from '@/features/trade-scenes/types'
+import type { TintedBoxes, Vec3 } from '@/features/trade-scenes/types'
 
 import { BufferAttribute, Color, Euler, Float32BufferAttribute, Matrix4, Quaternion, Vector3 } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
 import { seededRandom } from '@/features/trade-scenes/lib/seeded-random'
+import { mergeBoxes } from '@/features/trade-scenes/ui/lib/merge-boxes'
 
 // Unindexed with a colour per vertex, so a whole plant, or a whole street of houses, merges into one draw call under a
 // single vertexColors material. Each triangle takes its own shade within `jitter`, which reads as leaf and stucco variety.
@@ -49,4 +50,11 @@ export function mergeTinted(parts: readonly BufferGeometry[]): BufferGeometry {
   }
   merged.computeVertexNormals()
   return merged
+}
+
+// A painted surface's marks in one draw, each list in its own colour. Square boxes only: the merge's rebuilt normals come out flat
+// on square faces but would facet a rounded edge. Null when there is nothing to draw, since a merge needs a first part.
+export function mergeTintedBoxes(lists: readonly TintedBoxes[]): BufferGeometry | null {
+  const parts = lists.filter(list => list.boxes.length > 0).map(list => tintVertices(mergeBoxes(list.boxes), list.color))
+  return parts.length > 0 ? mergeTinted(parts) : null
 }

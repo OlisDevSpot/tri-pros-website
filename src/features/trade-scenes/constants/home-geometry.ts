@@ -185,6 +185,9 @@ export const FRONT_WALL: HouseWall = {
   ],
 }
 
+// The door is not one of the front wall's own openings, so the windows' frames never draw round it.
+export const FRONT_OPENINGS: readonly WallOpening[] = [...FRONT_WALL.openings, FRONT_DOOR]
+
 // The side walls end at the cut face, short of the proud front wall and with a strip of room paint between their stucco and
 // its end. The Complete house closes each front corner with the side skin carried out to the front wall's face, and a box over
 // that strip.
@@ -280,6 +283,15 @@ export const CRAWL_VENTS_Z = [-2, 1.5] as const
 
 const UNDER_FLOOR = HOUSE.floorY - HOUSE.floorThickness
 const { joistDepth: JOIST_DEPTH, girderDepth: GIRDER_DEPTH } = FOUNDATION
+
+// The vents hang under the floor at a fixed depth, not in the stretching ground group, so they keep their size on either floor.
+export const CRAWL_VENT_Y = UNDER_FLOOR * 0.55
+const { vent: VENT } = FOUNDATION
+export const CRAWL_VENT_BOXES: readonly BoxSpec[] = [
+  ...CRAWL_VENTS_X.map(x => ({ size: [VENT.long, VENT.high, VENT.proud], position: [x, CRAWL_VENT_Y, -HOUSE.halfDepth - VENT.proud / 2] }) as BoxSpec),
+  ...CRAWL_VENTS_Z.flatMap(z => [-1, 1].map(side => ({ size: [VENT.proud, VENT.high, VENT.long], position: [side * (HOUSE.halfLength + VENT.proud / 2), CRAWL_VENT_Y, z] }) as BoxSpec)),
+]
+export const FRONT_CRAWL_VENT_BOXES: readonly BoxSpec[] = CRAWL_VENTS_X.map(x => ({ size: [VENT.long, VENT.high, VENT.proud], position: [x, CRAWL_VENT_Y, HOUSE.halfDepth + VENT.proud / 2] }))
 
 // Hung at fixed depths under the floor, so they ride with it on either foundation. Every beam stops at the skirt's inner
 // faces: an end in the plane of a skirt's face would show through it.

@@ -9,6 +9,7 @@ import { FLAT_ROOF_PATCHES } from '@/features/trade-scenes/constants/home-detail
 import { HOME_FADE_TAGS } from '@/features/trade-scenes/constants/home-fades'
 import { FRONT_WALL, HOUSE, LOW_SLOPE, LOW_SLOPE_DECK_Y, PARAPET_TOP } from '@/features/trade-scenes/constants/home-geometry'
 import { COVERING_COLORS, HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
+import { PAINT_WEAR_SHARE } from '@/features/trade-scenes/constants/paint-wear'
 import { WEAR_AMOUNT, WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
 import { downspoutBoxes } from '@/features/trade-scenes/lib/downspout-boxes'
 import { lowSlopeRoofBoxes } from '@/features/trade-scenes/lib/low-slope-roof-boxes'
@@ -16,6 +17,7 @@ import { wornValue } from '@/features/trade-scenes/lib/part-state'
 import { parapetCracks } from '@/features/trade-scenes/lib/roof-cracks'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
+import { PaintMarks } from '@/features/trade-scenes/ui/components/home-kit/paint-marks'
 import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
 
 interface LowSlopeRoofProps {
@@ -23,6 +25,7 @@ interface LowSlopeRoofProps {
   deck: PartState
   gutter: PartState
   paint: PaintLook
+  thermal: boolean
 }
 
 const { halfLength: L, halfDepth: D, wallThickness: T, deckThickness: DECK, cutX } = HOUSE
@@ -62,8 +65,12 @@ const PATCHES: BoxSpec[] = FLAT_ROOF_PATCHES.map(([x, z, size]) => ({ size: [siz
 
 const DRAINS = downspoutBoxes('low-slope')
 
-export function LowSlopeRoof({ covering, deck, gutter, paint }: LowSlopeRoofProps) {
-  const cracks = useMemo(() => parapetCracks(paint.wear), [paint.wear])
+export function LowSlopeRoof({ covering, deck, gutter, paint, thermal }: LowSlopeRoofProps) {
+  const crackShare = PAINT_WEAR_SHARE[paint.paintWear.cracks]
+  const marks = useMemo(() => {
+    const { kept, complete } = parapetCracks(crackShare)
+    return { kept: [{ boxes: kept, color: WEAR_LOOKS.paint.crackColor }], complete: [{ boxes: complete, color: WEAR_LOOKS.paint.crackColor }] }
+  }, [crackShare])
   const colours = COVERING_COLORS[covering.material ?? 'membrane'] ?? COVERING_COLORS.membrane
   const membrane = wornColor(colours.new, colours.worn, covering.wear)
   const membraneRoughness = wornValue(0.75, 0.95, covering.wear)
@@ -85,7 +92,7 @@ export function LowSlopeRoof({ covering, deck, gutter, paint }: LowSlopeRoofProp
       <group userData={thermalTag('exterior')}>
         {/* Square: a rounded edge on a square wall top leaves a groove all round. */}
         <MergedBoxes boxes={PARAPETS} color={paint.color} castShadow receiveShadow />
-        {cracks.kept.length > 0 && <MergedBoxes boxes={cracks.kept} color={WEAR_LOOKS.paint.crackColor} roughness={1} />}
+        <PaintMarks lists={marks.kept} thermal={thermal} />
         <MergedBoxes boxes={COPING} color={HOME_PALETTE.trim} radius={0.015} roughness={0.7} />
       </group>
       <group userData={thermalTag('exterior')}>
@@ -102,7 +109,7 @@ export function LowSlopeRoof({ covering, deck, gutter, paint }: LowSlopeRoofProp
         <group userData={thermalTag('exterior')}>
           <MergedBoxes boxes={COMPLETE_PARAPETS} color={paint.color} castShadow receiveShadow />
           <MergedBoxes boxes={PARAPET_CORNERS} color={paint.color} castShadow receiveShadow />
-          {cracks.complete.length > 0 && <MergedBoxes boxes={cracks.complete} color={WEAR_LOOKS.paint.crackColor} roughness={1} />}
+          <PaintMarks lists={marks.complete} thermal={thermal} />
           <MergedBoxes boxes={COMPLETE_COPING} color={HOME_PALETTE.trim} radius={0.015} roughness={0.7} />
         </group>
       </group>

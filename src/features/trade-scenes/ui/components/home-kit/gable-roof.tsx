@@ -10,6 +10,7 @@ import { ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
 import { HOME_FADE_TAGS } from '@/features/trade-scenes/constants/home-fades'
 import { COVERING_BASE, GUTTER_BACK, GUTTER_Y, HOUSE, RAFTER_ORIGIN_Y, RIDGE_Y, ROOF_HALF_LENGTH, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { COVERING_COLORS, HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
+import { PAINT_WEAR_SHARE } from '@/features/trade-scenes/constants/paint-wear'
 import { WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
 import { downspoutBoxes } from '@/features/trade-scenes/lib/downspout-boxes'
 import { facesSummerSun } from '@/features/trade-scenes/lib/faces-summer-sun'
@@ -18,6 +19,7 @@ import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { GableVent } from '@/features/trade-scenes/ui/components/home-kit/gable-vent'
 import { GableVentBackings } from '@/features/trade-scenes/ui/components/home-kit/gable-vent-backings'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
+import { PaintMarks } from '@/features/trade-scenes/ui/components/home-kit/paint-marks'
 import { RoofSlope } from '@/features/trade-scenes/ui/components/home-kit/roof-slope'
 import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
 import { useOwnedGeometry } from '@/shared/components/scene/hooks/use-owned-geometry'
@@ -31,6 +33,7 @@ interface GableRoofProps {
   gutter: PartState
   shingleTone: string | null
   paint: PaintLook
+  thermal: boolean
 }
 
 const { halfLength: L, halfDepth: D, wallThickness: T, pitch } = HOUSE
@@ -56,8 +59,12 @@ function gableGeometry(): ExtrudeGeometry {
   return geometry
 }
 
-export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeVent, gutter, shingleTone, paint }: GableRoofProps) {
-  const cracks = useMemo(() => gableCracks(paint.wear), [paint.wear])
+export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeVent, gutter, shingleTone, paint, thermal }: GableRoofProps) {
+  const crackShare = PAINT_WEAR_SHARE[paint.paintWear.cracks]
+  const marks = useMemo(() => {
+    const { left, right } = gableCracks(crackShare)
+    return { left: [{ boxes: left, color: WEAR_LOOKS.paint.crackColor }], right: [{ boxes: right, color: WEAR_LOOKS.paint.crackColor }] }
+  }, [crackShare])
   const gable = useOwnedGeometry(gableGeometry, [])
   const coveringColours = COVERING_COLORS[covering.material ?? 'shingle'] ?? COVERING_COLORS.shingle
   const coveringColour = wornColor(shingleTone ?? coveringColours.new, coveringColours.worn, covering.wear)
@@ -87,14 +94,14 @@ export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeV
         <mesh geometry={gable} position={[-L, 0, 0]} castShadow receiveShadow>
           <meshStandardMaterial color={paint.color} roughness={0.9} />
         </mesh>
-        {cracks.left.length > 0 && <MergedBoxes boxes={cracks.left} color={WEAR_LOOKS.paint.crackColor} roughness={1} />}
+        <PaintMarks lists={marks.left} thermal={thermal} />
         <GableVent side={-1} />
       </group>
       <group userData={thermalTag(RIGHT_GABLE_ZONE)}>
         <mesh geometry={gable} position={[L - T, 0, 0]} castShadow receiveShadow>
           <meshStandardMaterial color={paint.color} roughness={0.9} />
         </mesh>
-        {cracks.right.length > 0 && <MergedBoxes boxes={cracks.right} color={WEAR_LOOKS.paint.crackColor} roughness={1} />}
+        <PaintMarks lists={marks.right} thermal={thermal} />
         <GableVent side={1} />
       </group>
       <GableVentBackings />

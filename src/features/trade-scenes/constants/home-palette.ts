@@ -6,7 +6,6 @@ export const HOME_PALETTE = {
   trim: '#f3ece0',
   door: '#5d6b73',
   concrete: '#bdb4a5',
-  crawlSkirt: '#cdb894',
   crawlGround: '#5b4b3c',
   vent: '#5a534c',
   // The dark of the open air behind a vent's slats. A working colour, tuned by eye.

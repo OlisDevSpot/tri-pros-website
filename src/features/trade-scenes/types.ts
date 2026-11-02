@@ -484,6 +484,7 @@ export interface HomeSystemRows {
 export interface PaintLook {
   color: string
   wear: number
+  paintWear: PaintWear
 }
 
 // A hole through the ceiling into the attic: a register boot, a recessed light's can or a plumbing vent pipe, at its
@@ -610,3 +611,9 @@ export interface UpgradeRowState {
 
 // A blocked row says why, or names the base its covering already brings.
 export type UpgradeRowBlockedLine = { included: false, text: string } | { included: true, text: string | null }
+
+// One colour's boxes among the marks a painted surface merges into a single draw.
+export interface TintedBoxes {
+  boxes: readonly BoxSpec[]
+  color: string
+}

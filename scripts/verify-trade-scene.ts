@@ -11,6 +11,7 @@ import type { ExistingConditions, HeatWeather, HomeMaterialFacts, PropertyProfil
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { isDeepStrictEqual } from 'node:util'
 import { BoxGeometry, Color, Euler, Group, Mesh, MeshStandardMaterial, Vector3 } from 'three'
 
 import { createRemodelRoiDefaults, createTradePicks } from '@/features/calculators/remodel-roi-calculator/constants/form-defaults'
@@ -25,7 +26,7 @@ import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-lo
 import { HOME_ANCHORS, INSIDE_READING_IDS, READING_ANCHORS, READING_CALLOUTS, READING_IDS } from '@/features/trade-scenes/constants/home-anchors'
 import { CEILING_OPENING_LOOK, FOUNDATION, FRONT_STEPS, GABLE_VENT, ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
 import { HOME_FADE_TAGS, HOME_FADES_SHOWN, HOME_GHOST_TAG } from '@/features/trade-scenes/constants/home-fades'
-import { ATTIC_FAN_SPOT, ATTIC_JOIST_XS, ATTIC_SPANS, BACK_INNER, CEILING_OPENINGS, COVERING_BASE, COVERING_EAVE_X, DEEPEST_INSULATION, DOWNSPOUTS, EAVE_RUN, EQUIPMENT, FASCIA_CENTRE, FLOOR_FRAMING, FRONT_CORNERS, FRONT_DOOR, FRONT_WALL, FRONT_WALL_PROUD, GUTTER_BACK, HOME_FLOOR_Y, HOME_FRAMINGS, HOME_GHOST_OPACITY, HOUSE, HOUSE_WALLS, INSULATION_DEPTH, JOIST_DECK_GAP, LOW_SLOPE_DECK_Y, PIERS, RAFTER_PROFILE, RIDGE_Y, ROOF_HALF_LENGTH, SIDE_SKIN_FROM, SLOPE_LENGTH, WALL_TOP_Y, WINDOW_FRAMES } from '@/features/trade-scenes/constants/home-geometry'
+import { ATTIC_FAN_SPOT, ATTIC_JOIST_XS, ATTIC_SPANS, BACK_INNER, CEILING_OPENINGS, COVERING_BASE, COVERING_EAVE_X, CRAWL_VENT_BOXES, DEEPEST_INSULATION, DOWNSPOUTS, EAVE_RUN, EQUIPMENT, FASCIA_CENTRE, FLOOR_FRAMING, FRONT_CORNERS, FRONT_CRAWL_VENT_BOXES, FRONT_DOOR, FRONT_OPENINGS, FRONT_WALL, FRONT_WALL_PROUD, GUTTER_BACK, HOME_FLOOR_Y, HOME_FRAMINGS, HOME_GHOST_OPACITY, HOUSE, HOUSE_WALLS, INSULATION_DEPTH, JOIST_DECK_GAP, LOW_SLOPE_DECK_Y, PIERS, RAFTER_PROFILE, RIDGE_Y, ROOF_HALF_LENGTH, SIDE_SKIN_FROM, SLOPE_LENGTH, WALL_TOP_Y, WINDOW_FRAMES } from '@/features/trade-scenes/constants/home-geometry'
 import { HEAT_ARROW_SCALE, HEAT_FLOW_STOPPED, METER_LEVEL, PART_HEAT_EFFECTS, STARTING_HOME_HEAT } from '@/features/trade-scenes/constants/home-heat-figures'
 import { ATTIC_FAN_LANE, CEILING_LEAK_LANE, HOME_COMPLETE_ROOF_HEAT_LANES, HOME_COMPLETE_WALL_HEAT_LANES, HOME_COMPLETE_WINDOW_HEAT_LANES, HOME_ROOF_HEAT_LANES, HOME_WALL_HEAT_LANES, HOME_WINDOW_HEAT_LANES, LANE_STANDOFF, OPEN_LANE_REACH } from '@/features/trade-scenes/constants/home-heat-lanes'
 import { LEAK } from '@/features/trade-scenes/constants/home-life'
@@ -37,6 +38,7 @@ import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scen
 import { HOME_SYSTEMS } from '@/features/trade-scenes/constants/home-systems'
 import { CRAWL_AIR } from '@/features/trade-scenes/constants/home-temperatures'
 import { HOME_PAINT_KEYS } from '@/features/trade-scenes/constants/home-thermal-zones'
+import { PAINT_WEAR_SHARE, PAINT_WEAR_START } from '@/features/trade-scenes/constants/paint-wear'
 import { KIT_FLOW } from '@/features/trade-scenes/constants/roof-attic-flows'
 import { KIT_PEEL } from '@/features/trade-scenes/constants/roof-attic-kit'
 import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-categories'
@@ -60,6 +62,7 @@ import { ductsHang } from '@/features/trade-scenes/lib/ducts-hang'
 import { efficiencyUpgradePatch } from '@/features/trade-scenes/lib/efficiency-upgrade-patch'
 import { eraCodeLine } from '@/features/trade-scenes/lib/era-code-line'
 import { foamCollarsShown } from '@/features/trade-scenes/lib/foam-collars-shown'
+import { FOUNDATION_FRONT_WALL, FOUNDATION_WALLS, RAISED_GROUND_STRETCH } from '@/features/trade-scenes/lib/foundation-walls'
 import { framingTowardPart } from '@/features/trade-scenes/lib/framing-toward-part'
 import { gableVentBoxes, homeGableVent } from '@/features/trade-scenes/lib/gable-vent-boxes'
 import { GARAGE_BOXES } from '@/features/trade-scenes/lib/garage-boxes'
@@ -1022,7 +1025,7 @@ for (const [view, wallLanes, expected] of [
     const [name, wall] = on[0] as [keyof typeof perWall, HouseWall]
     perWall[name]++
     const along = lane.face[wall.run === 'x' ? 0 : 2]
-    const keepClear = name === 'front' ? [...wall.openings, FRONT_DOOR, FRONT_STEPS_SPAN] : wall.openings
+    const keepClear = name === 'front' ? [...FRONT_OPENINGS, FRONT_STEPS_SPAN] : wall.openings
     for (const opening of keepClear) {
       const gap = Math.abs(along - opening.along) - opening.width / 2
       assert.ok(gap >= 0.3, `${view} ${name} wall: the lane at ${along} clears the opening at ${opening.along} by ${gap.toFixed(2)} m`)
@@ -1535,7 +1538,7 @@ for (const box of FLOOR_FRAMING) {
 
 near(FRONT_WALL.line + HOUSE.wallThickness / 2, HOUSE.halfDepth + FRONT_WALL_PROUD, 1e-9, 'the front wall stands just proud of the cut face')
 assert.equal(FRONT_WALL.outward, 1)
-const frontOpenings = [...FRONT_WALL.openings, FRONT_DOOR].sort((a, b) => a.along - b.along)
+const frontOpenings = [...FRONT_OPENINGS].sort((a, b) => a.along - b.along)
 frontOpenings.forEach(o => assert.ok(o.along - o.width / 2 >= FRONT_WALL.from && o.along + o.width / 2 <= FRONT_WALL.to, 'every front opening fits its wall'))
 frontOpenings.slice(1).forEach((o, i) => assert.ok(o.along - o.width / 2 - (frontOpenings[i].along + frontOpenings[i].width / 2) >= 0.3, 'front openings keep a pier between them'))
 assert.equal(FRONT_DOOR.sill, 0, 'the door opens at the floor')
@@ -1759,16 +1762,20 @@ assert.ok(homePanBox(0).max[2] > HOME_ANCHORS.pitched.yard.position[2], 'the box
 
 // One paint look: the cracks keep their seeds, stay in their band and under the rake, and leave with their parapet.
 {
-  const spec = { wall: HOUSE_WALLS.back, face: HOUSE.wallThickness / 2, floorY: HOUSE.floorY, top: WALL_TOP_Y, perWall: 8, seed: 11, wear: 1 }
+  const spec = { wall: HOUSE_WALLS.back, face: HOUSE.wallThickness / 2, floorY: HOUSE.floorY, top: WALL_TOP_Y, perWall: 8, seed: 11, share: 4 / 3 }
   const plain = stuccoCracks(spec)
   assert.equal(plain.length, 21, 'the wall cracks keep their count')
   assert.deepEqual(plain[0], { size: [0.011, 0.27809289408847687, 0.004], position: [1.345474869495129, 1.607710282912295, -4.002], rotation: [0, 0, -1.6272249136880397] }, 'the wall cracks keep their seeds')
+  const lighter = stuccoCracks({ ...spec, share: 0.5 })
+  assert.ok(lighter.length > 0, 'a Light level still draws cracks')
+  assert.ok(lighter.every(box => plain.some(each => isDeepStrictEqual(each, box))), 'every Light crack is one of the Heavy cracks, in place')
+  assert.equal(stuccoCracks({ ...spec, share: 0 }).length, 0, 'None draws no cracks')
   const banded = stuccoCracks({ ...spec, band: [3, 3.6] })
   assert.ok(banded.length > 0, 'a band still draws cracks')
   for (const box of banded) {
     assert.ok(box.position[1] >= 3 && box.position[1] <= 3.6, `a banded crack's centre ${box.position[1]} stays in the band`)
   }
-  for (const [side, list] of Object.entries(gableCracks(1))) {
+  for (const [side, list] of Object.entries(gableCracks(4 / 3))) {
     assert.ok(list.length > 0, `the ${side} gable has cracks at Failing`)
     for (const box of list) {
       const [, length] = box.size
@@ -1776,7 +1783,7 @@ assert.ok(homePanBox(0).max[2] > HOME_ANCHORS.pitched.yard.position[2], 'the box
       assert.ok(box.position[1] + length / 2 < roofUndersideY(box.position[2], 'pitched'), `a ${side} gable crack stays under the rake`)
     }
   }
-  const parapets = parapetCracks(1)
+  const parapets = parapetCracks(4 / 3)
   assert.ok(parapets.complete.length > 0 && parapets.kept.length > 0, 'both parapet lists have cracks at Failing')
   for (const box of parapets.kept) {
     assert.ok(Math.abs(box.position[2] - FRONT_WALL.line) > 0.2, 'no kept parapet crack lies on the front wall')
@@ -1784,9 +1791,71 @@ assert.ok(homePanBox(0).max[2] > HOME_ANCHORS.pitched.yard.position[2], 'the box
       assert.ok(box.position[2] <= 0, 'a kept crack on the left parapet lies in its back half')
     }
   }
-  assert.equal(parapetCracks(0.3).kept.length + parapetCracks(0.3).complete.length, 0, 'new paint has no parapet cracks')
-  assert.equal(paintLook({ material: 'cool', wear: 0 }).color, HOME_PALETTE.paintCool)
-  assert.equal(paintLook({ material: 'standard', wear: 0.75 }).wear, 0.75)
+  assert.equal(parapetCracks(0).kept.length + parapetCracks(0).complete.length, 0, 'Cracks at None leave the parapets clean')
+  assert.equal(paintLook({ material: 'cool', wear: 0 }, PAINT_WEAR_START.worn).color, HOME_PALETTE.paintCool)
+  assert.equal(paintLook({ material: 'standard', wear: 0.75 }, PAINT_WEAR_START.worn).wear, 0.75)
+  assert.deepEqual(paintLook({ material: 'standard', wear: 0 }, { cracks: 'heavy', stains: 'heavy', peeling: 'heavy' }).paintWear, { cracks: 'none', stains: 'none', peeling: 'none' }, 'new or installed paint shows no paint wear, whatever was recorded')
+  assert.deepEqual(paintLook({ material: 'standard', wear: 0.75 }, PAINT_WEAR_START.worn).paintWear, PAINT_WEAR_START.worn, 'worn paint shows the levels it is given')
+}
+
+// The front cracks keep off the door. Seed 5, the house's own, never reaches it, so this seed's last crack runs onto the door
+// when the door is left out, and the check can fail.
+{
+  // stuccoCracks' opening margin.
+  const margin = 0.25
+  const ends = (box: BoxSpec) => {
+    const tilt = box.rotation?.[2] ?? 0
+    const half = box.size[1] / 2
+    return [-1, 1].map(sign => [box.position[0] - sign * Math.sin(tilt) * half, box.position[1] + sign * Math.cos(tilt) * half] as const)
+  }
+  const onDoor = (box: BoxSpec) => ends(box).some(([along, height]) => Math.abs(along - FRONT_DOOR.along) <= FRONT_DOOR.width / 2 + margin
+    && height >= HOUSE.floorY + FRONT_DOOR.sill - margin && height <= HOUSE.floorY + FRONT_DOOR.head + margin)
+  const spec = { wall: FRONT_WALL, face: HOUSE.wallThickness / 2, floorY: HOUSE.floorY, top: WALL_TOP_Y, perWall: WEAR_LOOKS.paint.crackCount, seed: 9, share: PAINT_WEAR_SHARE.heavy }
+  const doorless = stuccoCracks(spec)
+  const kept = stuccoCracks({ ...spec, openings: FRONT_OPENINGS })
+  assert.ok(doorless.some(onDoor), 'without the door, a front crack runs onto it')
+  assert.ok(!kept.some(onDoor), 'given the door, no front crack reaches it')
+  assert.deepEqual(kept, doorless.slice(0, kept.length), 'the cracks before the one the door stops are unchanged')
+  assert.ok(doorless.slice(kept.length).every(onDoor), 'and only the boxes on the door go')
+  assert.match(readFileSync('src/features/trade-scenes/ui/components/home-kit/house-shell.tsx', 'utf8'), /crack\(FRONT_WALL, \d+, FRONT_OPENINGS\)/, 'the house gives its front cracks the door')
+}
+
+// The foundation walls: every opening but the door is a drawn crawl vent, carried into the ground frame at the raised floor,
+// and a crack laid out through the stretch keeps its real size and stays off the vents.
+{
+  const lift = HOME_FLOOR_Y.raised - HOUSE.floorY
+  const underFloor = HOUSE.floorY - HOUSE.floorThickness
+  near(FOUNDATION_FRONT_WALL.line + HOUSE.wallThickness / 2, HOUSE.halfDepth, 1e-9, 'the front foundation wall\'s face is the skirt\'s')
+  const walls = [...Object.values(FOUNDATION_WALLS).map(wall => [wall, CRAWL_VENT_BOXES] as const), [FOUNDATION_FRONT_WALL, FRONT_CRAWL_VENT_BOXES] as const]
+  let vents = 0
+  for (const [wall, boxes] of walls) {
+    const [along, across] = wall.run === 'x' ? [0, 2] : [2, 0]
+    for (const opening of wall.openings.filter(each => each !== FRONT_DOOR)) {
+      const on = boxes.filter(box => Math.abs(box.position[along] - opening.along) < 1e-9 && Math.abs(box.size[along] - opening.width) < 1e-9
+        && (box.position[across] - wall.line) * wall.outward > 0
+        && Math.abs((box.position[1] - box.size[1] / 2 + lift) - opening.sill * RAISED_GROUND_STRETCH) < 1e-9
+        && Math.abs((box.position[1] + box.size[1] / 2 + lift) - opening.head * RAISED_GROUND_STRETCH) < 1e-9)
+      assert.equal(on.length, 1, `the foundation opening at ${opening.along} sits on one drawn vent`)
+      vents++
+    }
+  }
+  assert.equal(vents, CRAWL_VENT_BOXES.length + FRONT_CRAWL_VENT_BOXES.length, 'every drawn vent is an opening on its foundation wall')
+  assert.ok(FOUNDATION_FRONT_WALL.openings.includes(FRONT_DOOR), 'the front foundation wall keeps its cracks off the door too')
+
+  const wall = FOUNDATION_WALLS.back
+  const cracks = stuccoCracks({ wall, face: HOUSE.wallThickness / 2, floorY: 0, top: underFloor, perWall: 16, seed: 61, share: 4 / 3, band: [0, underFloor], stretch: RAISED_GROUND_STRETCH })
+  assert.ok(cracks.length > 0, 'the back foundation wall cracks')
+  for (const box of cracks) {
+    const tilt = box.rotation?.[2] ?? 0
+    const half = box.size[1] / 2
+    const [from, to] = [-1, 1].map(sign => [box.position[0] - sign * Math.sin(tilt) * half, (box.position[1] + sign * Math.cos(tilt) * half) * RAISED_GROUND_STRETCH] as const)
+    const length = Math.hypot(to[0] - from[0], to[1] - from[1])
+    assert.ok(length > 0.16 - 1e-9 && length < 0.3 + 1e-9, `a foundation crack reads ${length.toFixed(3)} m long through the stretch`)
+    for (const [x, y] of [from, to]) {
+      assert.ok(y >= -1e-9 && y <= underFloor * RAISED_GROUND_STRETCH + 1e-9, 'a foundation crack stays between grade and the floor')
+      assert.ok(wall.openings.every(vent => Math.abs(x - vent.along) > vent.width / 2 || y < vent.sill * RAISED_GROUND_STRETCH || y > vent.head * RAISED_GROUND_STRETCH), 'a foundation crack stays off the vents')
+    }
+  }
 }
 
 // The walls close: each wall's stucco is one solid with a hole where each opening's frame sits, every face of it points out of
@@ -1795,7 +1864,7 @@ assert.ok(homePanBox(0).max[2] > HOME_ANCHORS.pitched.yard.position[2], 'the box
   const near = (a: number, b: number) => Math.abs(a - b) < 1e-5
   const bottom = HOUSE.floorY - HOUSE.floorThickness
   const skins = [
-    { label: 'front', wall: FRONT_WALL, from: FRONT_WALL.from, offset: 0, thickness: HOUSE.wallThickness, openings: [...FRONT_WALL.openings, FRONT_DOOR] },
+    { label: 'front', wall: FRONT_WALL, from: FRONT_WALL.from, offset: 0, thickness: HOUSE.wallThickness, openings: FRONT_OPENINGS },
     ...Object.entries(HOUSE_WALLS).map(([label, wall]) => ({ label, wall: wall as HouseWall, from: wall.run === 'z' ? SIDE_SKIN_FROM : wall.from, offset: HOUSE.paintThickness / 2, thickness: HOUSE.wallThickness - HOUSE.paintThickness, openings: wall.openings })),
   ]
   for (const { label, wall, from, offset, thickness, openings } of skins) {
@@ -1962,7 +2031,7 @@ assert.ok(homePanBox(0).max[2] > HOME_ANCHORS.pitched.yard.position[2], 'the box
       z: (Math.abs(Math.sin(angle)) * height + Math.abs(Math.cos(angle)) * depth) / 2,
     }
   }
-  const cracks = gableCracks(WEAR_AMOUNT.failing)
+  const cracks = gableCracks(PAINT_WEAR_SHARE.heavy)
   for (const [sign, list] of [[-1, cracks.left], [1, cracks.right]] as const) {
     assert.ok(list.length > 0, `the ${sign} gable cracks at Failing`)
     const { louvres, backing } = homeGableVent(sign)
