@@ -1,5 +1,5 @@
 import type { HomeAnchorId, ReadingId } from '@/features/trade-scenes/constants/home-anchors'
-import type { FactsTab, HomeSystemId, HomeView, PanelSubTab, PanelTab, SavingsCategory, SlotGroup, TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { FactsTab, HomeSystemId, HomeView, SavingsCategory, SlotGroup, TradeSceneInputs } from '@/features/trade-scenes/types'
 import type { CustomerAgeGroup, HouseholdType, YearBuiltRange } from '@/shared/constants/enums/customers'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
@@ -65,11 +65,7 @@ export const WEATHER_LABELS = { normal: 'Normal', summer: 'Summer', winter: 'Win
 export const HOME_VIEW_LABELS = { 'complete': 'Complete', 'partly-open': 'Partly open' } as const satisfies Record<HomeView, string>
 
 // Placeholder copy until the owner's copy pass.
-export const PANEL_TAB_LABELS = { living: 'Living situation', home: 'Home', upgrades: 'Upgrades', savings: 'Savings' } as const satisfies Record<PanelTab, string>
-
 export const PANEL_COPY = {
-  collapse: 'Hide panel',
-  expand: 'Show panel',
   closeUp: 'Close-up',
   efficiencyUpgradeHints: { 'cool-roof': 'Preview a shingle or flat roof to add a cool roof.' },
   // The home still shows a weather the zoomed kit cannot draw, so the panel says why the close-up has no flow.
@@ -84,7 +80,6 @@ export const DOCK_COPY = {
 } as const satisfies { weather: string, homeView: string, thermal: string, thermalHint: string }
 
 export const PROFILE_COPY = {
-  climate: 'Climate',
   yearBuilt: 'Built',
   insulationLevel: 'Insulation',
   foundationType: 'Foundation',
@@ -215,15 +210,11 @@ export const SCOPES_AND_ADDONS_COPY = {
   notSet: 'Not set',
 } as const
 
-export const STRUCTURE_COPY = { roofForm: 'Roof', roofMaterial: 'Roof material' } as const
-
 export const ROOF_FORM_LABELS = { 'pitched': 'Pitched', 'low-slope': 'Flat' } as const satisfies Record<RoofForm, string>
 
-export const SUB_TAB_LABELS = { household: 'Household', repairs: 'Upkeep & Bills', structure: 'Structure', materials: 'Current materials' } as const satisfies Record<PanelSubTab, string>
+export const BUILD_SWITCH_COPY = { compact: { existing: 'Today', proposed: 'Build' } } as const
 
-export const BUILD_SWITCH_COPY = { label: 'Today or the Tri Pros build', compact: { existing: 'Today', proposed: 'Build' } } as const
-
-export const SHORTCUT_COPY = { title: 'Shortcut keys', lines: { weather: 'Weather: Normal, Summer, Winter, Rain', homeView: 'Complete or Partly open', thermal: 'Thermal on or off', build: 'Today or the Tri Pros build', panel: 'Hide or show the panel', wholeHome: 'Back to the whole home, from up close', recenter: 'Recenter the camera', sheet: 'These keys' }, keyNames: { escape: 'Esc' } } as const
+export const SHORTCUT_COPY = { title: 'Shortcut keys', lines: { weather: 'Weather: Normal, Summer, Winter, Rain', homeView: 'Complete or Partly open', thermal: 'Thermal on or off', build: 'Today or the Tri Pros build', modify: 'Modify: search a change', wholeHome: 'Back to the whole home, from up close', recenter: 'Recenter the camera', sheet: 'These keys' }, keyNames: { escape: 'Esc' } } as const
 
 export const EFFICIENCY_UPGRADE_LABELS = { 'cool-roof': 'Cool roof', 'r8-ducts': 'Step up to R-8' } as const satisfies Partial<Record<EfficiencyUpgradeId, string>>
 
@@ -249,10 +240,8 @@ export const HOME_MATERIAL_OPTION_LABELS = {
 } as const satisfies Record<HomeMaterialId, Record<string, string>>
 
 export const HOME_MATERIALS_COPY = {
-  tapHint: 'Tap a name to change it',
   setWear: 'Set its condition',
   nothingToRate: 'Nothing to rate',
-  backToEraGuess: 'Back to the era guess',
   gutters: 'Gutters',
   acSize: 'AC size',
   band: (wear: string, from: string, to: string) => `${wear} · ${from}–${to} yrs`,

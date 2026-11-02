@@ -1,30 +1,26 @@
-import type { ControlsSection, PanelTab, StageShape, SystemsFocus, TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { ControlsSection, StageShape, SystemsFocus, TradeSceneInputs } from '@/features/trade-scenes/types'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
 import type { ScopeId } from '@/shared/modules/construction/core/constants/scope-ids'
 import type { TradeSlug } from '@/shared/modules/construction/core/constants/trade-slugs'
 import type { HomeFacts, PropertyProfile } from '@/shared/modules/construction/core/types'
 import assert from 'node:assert/strict'
 
-import { BUILD_SWITCH } from '@/features/trade-scenes/constants/build-switch'
 import { INFER_EXISTING_CONDITIONS } from '@/features/trade-scenes/constants/existing-conditions'
 import { FIELD_GLYPHS } from '@/features/trade-scenes/constants/field-glyphs'
 import { PART_LABELS, SCENE_COPY, SHORTCUT_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
 import { HOME_SYSTEMS } from '@/features/trade-scenes/constants/home-systems'
 import { PAINT_WEAR_START } from '@/features/trade-scenes/constants/paint-wear'
-import { BUILD_TABS, OPENING_PANEL_TABS, PANEL_TABS } from '@/features/trade-scenes/constants/panel-tabs'
 import { PROFILE_ROOF_TYPES } from '@/features/trade-scenes/constants/scene-controls'
 import { SCENE_LAYOUT } from '@/features/trade-scenes/constants/scene-layout'
 import { SCENE_SHORTCUTS, SHORTCUT_SHEET_ROWS } from '@/features/trade-scenes/constants/scene-shortcuts'
 import { SCOPE_VERBS } from '@/features/trade-scenes/constants/scope-verbs'
-import { buildSwitchCompact } from '@/features/trade-scenes/lib/build-switch-compact'
 import { flipView, pressFocus, pressSection } from '@/features/trade-scenes/lib/controls-press'
 import { dockHeightFor, dockLayoutFor, dockRegionFor } from '@/features/trade-scenes/lib/dock-layout-for'
 import { efficiencyUpgradePatch } from '@/features/trade-scenes/lib/efficiency-upgrade-patch'
 import { homeHeat } from '@/features/trade-scenes/lib/home-heat'
 import { homeMaterialPatch } from '@/features/trade-scenes/lib/home-material-patch'
 import { paintWearInForce } from '@/features/trade-scenes/lib/paint-wear-in-force'
-import { pressPanelTab, pressSubTab } from '@/features/trade-scenes/lib/panel-tab-press'
 import { alsoNewLabels, baseIncludedLabel, existingParts, keepOffered, offeredScopes, partOffers } from '@/features/trade-scenes/lib/part-offers'
 import { propertyPatch } from '@/features/trade-scenes/lib/property-patch'
 import { repairsFigure } from '@/features/trade-scenes/lib/repairs-figure'
@@ -329,21 +325,6 @@ const roofRow = (efficiencyUpgrades: EfficiencyUpgradeId[]) => upgradeRows(facts
 assert.equal(roofRow(['cool-roof']).kinds[SCOPE_IDS.roofTearOff], 'saves-energy')
 assert.equal(roofRow([]).kinds[SCOPE_IDS.roofTearOff], 'like-for-like', 'cool off: like for like')
 
-const OPENING = OPENING_PANEL_TABS
-const press = (view: 'existing' | 'proposed', zoomed: boolean, collapsed: boolean, tab: PanelTab) => pressPanelTab(OPENING, { view, zoomed, collapsed }, tab)
-const withLast = (existing: PanelTab, proposed: PanelTab) => ({ ...OPENING, lastTab: { existing, proposed } })
-assert.deepEqual(press('existing', false, false, 'home'), { tabs: withLast('home', 'upgrades'), view: 'existing', leaveCloseUp: false, collapsed: false })
-assert.deepEqual(press('existing', false, false, 'living'), { tabs: OPENING, view: 'existing', leaveCloseUp: false, collapsed: true })
-assert.deepEqual(press('existing', false, true, 'living'), { tabs: OPENING, view: 'existing', leaveCloseUp: false, collapsed: false })
-assert.deepEqual(press('existing', false, true, 'savings'), { tabs: withLast('living', 'savings'), view: 'proposed', leaveCloseUp: false, collapsed: false })
-assert.deepEqual(press('existing', false, false, 'savings'), { tabs: withLast('living', 'savings'), view: 'proposed', leaveCloseUp: false, collapsed: false })
-assert.deepEqual(press('proposed', true, false, 'upgrades'), { tabs: OPENING, view: 'proposed', leaveCloseUp: true, collapsed: false })
-assert.deepEqual(press('proposed', true, true, 'upgrades'), { tabs: OPENING, view: 'proposed', leaveCloseUp: true, collapsed: false })
-assert.deepEqual(press('proposed', true, false, 'home'), { tabs: withLast('home', 'upgrades'), view: 'existing', leaveCloseUp: true, collapsed: false })
-const subbed = pressSubTab(OPENING, 'materials')
-assert.equal(subbed.lastSubTab.home, 'materials')
-assert.equal(subbed.lastSubTab.living, 'household', 'a sub-tab press leaves the other tab alone')
-
 const at = (open: ControlsSection | null, focus: SystemsFocus = null, view: 'existing' | 'proposed' = 'existing') => ({ open, focus, view })
 assert.deepEqual(pressSection(at('facts'), 'facts'), { ...at(null), toast: false }, 'pressing the open section closes it')
 assert.deepEqual(pressSection(at('systems', 'roof'), 'modify'), { ...at('modify'), toast: false }, 'leaving Systems lets the system go')
@@ -353,11 +334,6 @@ assert.deepEqual(flipView(at('benefits', null, 'proposed')), { ...at(null), toas
 assert.deepEqual(flipView(at('systems', 'roof')), { ...at('systems', 'roof', 'proposed'), toast: false }, 'a flip keeps the system in focus')
 assert.deepEqual(pressFocus(at('systems', 'roof'), 'roof'), { ...at('systems'), toast: false }, 'the same system again lets it go')
 assert.deepEqual(pressFocus(at('systems', 'roof'), 'attic'), { ...at('systems', 'attic'), toast: false })
-const buildTabs = [...BUILD_TABS.existing, ...BUILD_TABS.proposed]
-assert.deepEqual([...buildTabs].sort(), [...PANEL_TABS].sort(), 'every tab belongs to exactly one build')
-assert.equal(new Set(buildTabs).size, buildTabs.length)
-assert.equal(BUILD_SWITCH.setSlidePx, 56)
-assert.equal(SCENE_LAYOUT.card.width, 372)
 assert.equal(stageShapeOf(1440, 900), 'landscape')
 assert.equal(stageShapeOf(768, 700), 'narrow')
 assert.equal(stageShapeOf(820, 1180), 'portrait')
@@ -386,19 +362,16 @@ assert.equal(dockLayoutFor({ shape: 'portrait', stage: { width: 375, height: 667
 const { keysButton } = SCENE_LAYOUT
 assert.deepEqual(dockRegionFor('portrait', { width: 390, height: 844 }), { top: 16, bottom: 76 + keysButton.gap + keysButton.size + keysButton.spacing }, 'above the keys button, which sits on the band')
 assert.deepEqual(dockRegionFor('landscape', { width: 1440, height: 900 }), { top: 16, bottom: 80 }, 'the build switch\'s room is freed; the dock stays above the band')
-assert.equal(buildSwitchCompact('narrow', 768), true)
-assert.equal(buildSwitchCompact('portrait', 599), true)
-assert.equal(buildSwitchCompact('portrait', 820), false)
-assert.equal(buildSwitchCompact('landscape', 1440), false)
 
 // The shortcut-keys dialog is the one place every key is listed, so each key the stage handles has a line, once.
 const sheetKeys: string[] = SHORTCUT_SHEET_ROWS.flatMap(row => [...row.keys])
 assert.deepEqual([...sheetKeys].sort(), Object.keys(SCENE_SHORTCUTS).sort(), 'the dialog lists every shortcut key once, and no other')
-assert.equal(SCENE_SHORTCUTS['/'], 'panel', 'slash folds and unfolds the card')
+assert.ok(sheetKeys.includes('m') && !sheetKeys.includes('/'), 'the sheet lists M and no slash')
+assert.equal(SCENE_SHORTCUTS.m, 'modify', 'M opens Modify')
+assert.equal(SHORTCUT_COPY.lines.modify, 'Modify: search a change')
 assert.equal(SCENE_SHORTCUTS.escape, 'wholeHome', 'Escape leaves a close-up for the whole home')
 assert.equal(SCENE_SHORTCUTS.r, 'recenter', 'R glides the camera back to the framing')
 assert.equal(SHORTCUT_COPY.lines.recenter, 'Recenter the camera')
 assert.equal(SCENE_COPY.recenter, 'Recenter')
-assert.deepEqual(SCENE_LAYOUT.recenter, { besideCard: 22, overBottomCard: 14 }, 'the Recenter chip stands above the visible area\'s bottom')
 
 console.log('✓ trade scene layout')

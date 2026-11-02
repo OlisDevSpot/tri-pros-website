@@ -1,3 +1,4 @@
+// LAZY: Parked for the Benefits interior; re-homed or deleted there.
 'use client'
 
 import { SAVINGS_COPY } from '@/features/trade-scenes/constants/home-scene-copy'

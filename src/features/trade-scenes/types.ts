@@ -4,7 +4,6 @@ import type { HOME_SYSTEM_IDS } from '@/features/trade-scenes/constants/home-sys
 import type { HomePaintKey } from '@/features/trade-scenes/constants/home-thermal-zones'
 import type { LookDevView, MaterialTreatment } from '@/features/trade-scenes/constants/look-dev-options'
 import type { PLANT_SPECIES } from '@/features/trade-scenes/constants/lot-plants'
-import type { BUILD_TABS, PANEL_TABS, SUB_TABS } from '@/features/trade-scenes/constants/panel-tabs'
 import type { HOME_VIEWS } from '@/features/trade-scenes/constants/scene-controls'
 import type { DOCK_FOLDS } from '@/features/trade-scenes/constants/scene-dock'
 import type { SCENE_LOAD_PHASES } from '@/features/trade-scenes/constants/scene-load'
@@ -56,8 +55,6 @@ export interface HandSetFlow {
 export type SavingsCategory = 'electric' | 'gas'
 
 export type HomeView = typeof HOME_VIEWS[number]
-
-export type PanelTab = typeof PANEL_TABS[number]
 
 export interface TradeSceneInputs {
   property: PropertyProfile
@@ -439,13 +436,6 @@ export interface ChoiceFieldProps<T extends string> {
   options: readonly T[]
   labels: Record<T, string>
   onChange: (next: T) => void
-}
-
-export type PanelSubTab = typeof SUB_TABS[keyof typeof SUB_TABS][number]
-
-export interface PanelTabsState {
-  lastTab: { existing: typeof BUILD_TABS.existing[number], proposed: typeof BUILD_TABS.proposed[number] }
-  lastSubTab: { living: typeof SUB_TABS.living[number], home: typeof SUB_TABS.home[number] }
 }
 
 export type StageShape = 'landscape' | 'narrow' | 'portrait'

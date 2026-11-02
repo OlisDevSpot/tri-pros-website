@@ -12,11 +12,10 @@ import { useSceneLoad } from '@/features/trade-scenes/contexts/scene-load-contex
 import { SceneVisibleAreaProvider } from '@/features/trade-scenes/contexts/scene-visible-area-context'
 import { ShortcutSheetProvider } from '@/features/trade-scenes/contexts/shortcut-sheet-context'
 import { useSystemCardBottom } from '@/features/trade-scenes/contexts/system-card-bottom-context'
-import { usePanelCollapsed } from '@/features/trade-scenes/hooks/use-panel-collapsed'
-import { useSceneShortcuts } from '@/features/trade-scenes/hooks/use-scene-shortcuts'
 import { useStageSize } from '@/features/trade-scenes/hooks/use-stage-size'
 import { sceneVisibleAreaFor } from '@/features/trade-scenes/lib/scene-visible-area-for'
 import { stageShapeOf } from '@/features/trade-scenes/lib/stage-shape-of'
+import { SceneShortcuts } from '@/features/trade-scenes/ui/components/scene-shortcuts'
 import { ShortcutKeysDialog } from '@/features/trade-scenes/ui/components/shortcut-keys-dialog'
 import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-context'
 
@@ -35,7 +34,7 @@ export function SceneStage({ children }: SceneStageProps) {
     // eslint-disable-next-line react-hooks-extra/no-direct-set-state-in-use-effect -- the element exists only once mounted, and the portals need it before paint
     setStageElement(ref.current)
   }, [])
-  const [collapsed] = usePanelCollapsed()
+  const zoomed = useSceneInputs((state: TradeSceneInputs) => state.zoom !== null)
   const systemHeld = useSceneInputs((state: TradeSceneInputs) => state.cameraFocus !== null)
   const { bottom: systemCardBottom } = useSystemCardBottom()
   // Only a system that holds the camera is framed clear of its card.
@@ -56,18 +55,15 @@ export function SceneStage({ children }: SceneStageProps) {
       opener.focus()
     }
   }, [])
-  useSceneShortcuts(ref, openSheet)
-
   const layout = useMemo<SceneVisibleAreaValue>(
     () => ({
-      // The open card stands where the close-up card will, so it keeps the room a close-up takes.
-      area: sceneVisibleAreaFor({ shape, width: stage.width, height: stage.height, zoomed: !collapsed, focusCardBottom }),
+      area: sceneVisibleAreaFor({ shape, width: stage.width, height: stage.height, zoomed, focusCardBottom }),
       shape,
       stage: { width: stage.width, height: stage.height },
       canvasOverhang: Math.max(0, Math.round(stage.right - stage.width)),
       stageElement,
     }),
-    [shape, collapsed, focusCardBottom, stage, stageElement],
+    [shape, zoomed, focusCardBottom, stage, stageElement],
   )
   const { area, canvasOverhang } = layout
   const visibleNarrow = stage.width - area.left - area.right < SCENE_LAYOUT.calloutNarrowBelow
@@ -75,6 +71,7 @@ export function SceneStage({ children }: SceneStageProps) {
     '--scene-visible-left': `${area.left}px`,
     '--scene-visible-right': `${area.right}px`,
     '--scene-visible-bottom': `${area.bottom}px`,
+    '--scene-visible-top': `${area.top}px`,
     '--scene-canvas-overhang': `${canvasOverhang}px`,
   } as CSSProperties
 
@@ -93,6 +90,7 @@ export function SceneStage({ children }: SceneStageProps) {
       <SceneVisibleAreaProvider value={layout}>
         <ShortcutSheetProvider openSheet={openSheet}>{children(layout)}</ShortcutSheetProvider>
       </SceneVisibleAreaProvider>
+      <SceneShortcuts stageRef={ref} openSheet={openSheet} />
       <ShortcutKeysDialog open={sheetOpen} onOpenChange={setSheetOpen} onCloseAutoFocus={returnFocus} />
     </div>
   )

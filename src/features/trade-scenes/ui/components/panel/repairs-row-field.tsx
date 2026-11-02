@@ -1,3 +1,4 @@
+// LAZY: Parked for the Benefits interior; re-homed or deleted there.
 'use client'
 
 import type { RepairsRow } from '@/features/trade-scenes/lib/repairs-rows'

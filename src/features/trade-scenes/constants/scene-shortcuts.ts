@@ -1,7 +1,7 @@
 import type { SHORTCUT_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 
 // Matched on `event.key.toLowerCase()`, so a held Shift or Caps Lock still reaches the letter.
-export const SCENE_SHORTCUTS = { '1': 'normal', '2': 'summer', '3': 'winter', '4': 'rain', 'v': 'homeView', 't': 'thermal', 'b': 'build', '/': 'panel', 'escape': 'wholeHome', 'r': 'recenter', '?': 'sheet' } as const
+export const SCENE_SHORTCUTS = { '1': 'normal', '2': 'summer', '3': 'winter', '4': 'rain', 'v': 'homeView', 't': 'thermal', 'b': 'build', 'm': 'modify', 'escape': 'wholeHome', 'r': 'recenter', '?': 'sheet' } as const
 
 export type SceneShortcutKey = keyof typeof SCENE_SHORTCUTS
 
@@ -15,7 +15,7 @@ export const SHORTCUT_SHEET_ROWS = [
   { line: 'homeView', keys: ['v'] },
   { line: 'thermal', keys: ['t'] },
   { line: 'build', keys: ['b'] },
-  { line: 'panel', keys: ['/'] },
+  { line: 'modify', keys: ['m'] },
   { line: 'wholeHome', keys: ['escape'] },
   { line: 'recenter', keys: ['r'] },
   { line: 'sheet', keys: ['?'] },
