@@ -3,12 +3,18 @@
 import type { ReactNode } from 'react'
 import type { ControlsSection } from '@/features/trade-scenes/types'
 
+import { useRef } from 'react'
+
 import { FACTS_TABS } from '@/features/trade-scenes/constants/facts-tabs'
 import { useSceneControls } from '@/features/trade-scenes/contexts/scene-controls-context'
+import { BenefitsBody } from '@/features/trade-scenes/ui/components/controls/benefits-body'
+import { BenefitsHead } from '@/features/trade-scenes/ui/components/controls/benefits-head'
+import { BillsFooter } from '@/features/trade-scenes/ui/components/controls/bills-footer'
 import { ControlsModal } from '@/features/trade-scenes/ui/components/controls/controls-modal'
 import { ControlsToast } from '@/features/trade-scenes/ui/components/controls/controls-toast'
 import { HomeFactsBody } from '@/features/trade-scenes/ui/components/controls/home-facts-body'
 import { HomeFactsHead } from '@/features/trade-scenes/ui/components/controls/home-facts-head'
+import { ModifyBody } from '@/features/trade-scenes/ui/components/controls/modify-body'
 import { Tabs } from '@/shared/components/ui/tabs'
 
 interface ControlsWindowProps {
@@ -23,12 +29,11 @@ interface WindowSection {
   onEscapeKeyDown?: (event: KeyboardEvent) => void
 }
 
-// The one window every section but Systems shows in, and the toast that says the side shown changed. A section joins the
-// window by adding its entry; until then its button only opens it and slides out its name, since the shell focuses the
-// body's first control as it opens and an empty body has none.
+// The one window every section but Systems shows in, and the toast that says the side shown changed.
 export function ControlsWindow({ id }: ControlsWindowProps) {
-  const { open, factsTab, setFactsTab } = useSceneControls()
-  const sections: Partial<Record<Exclude<ControlsSection, 'systems'>, WindowSection>> = {
+  const { open, factsTab, setFactsTab, query, setQuery } = useSceneControls()
+  const searchRef = useRef<HTMLInputElement>(null)
+  const sections: Record<Exclude<ControlsSection, 'systems'>, WindowSection> = {
     // One tabs root across the head and the body, so the tabs beside the title still own the panels below it.
     facts: {
       content: (
@@ -47,8 +52,28 @@ export function ControlsWindow({ id }: ControlsWindowProps) {
         </Tabs>
       ),
     },
+    modify: {
+      content: <ModifyBody inputRef={searchRef} />,
+      // With text, Escape clears it and keeps the window; on an empty field it closes.
+      onEscapeKeyDown: (event) => {
+        if (query !== '') {
+          event.preventDefault()
+          setQuery('')
+          searchRef.current!.focus()
+        }
+      },
+    },
+    benefits: {
+      content: (
+        <>
+          <BenefitsHead />
+          <BenefitsBody />
+          <BillsFooter />
+        </>
+      ),
+    },
   }
-  const shown = open === null || open === 'systems' ? undefined : sections[open]
+  const shown = open === null || open === 'systems' ? null : sections[open]
 
   return (
     <>

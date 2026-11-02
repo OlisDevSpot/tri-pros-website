@@ -34,5 +34,15 @@ export const CONTROLS_CLASSES = {
   capsLabel: 'text-xs font-bold tracking-[.12em] text-muted-foreground uppercase',
   tag: 'rounded-full border border-border px-2 py-0.5 text-xs font-bold tracking-[.08em] whitespace-nowrap text-muted-foreground uppercase',
   tagProposed: 'border-primary bg-primary text-primary-foreground',
-  field: 'flex h-11 min-w-0 items-center gap-2.5 rounded-xl border border-input bg-input-background pr-1.5 pl-3 text-muted-foreground focus-within:border-border-strong focus-within:ring-[3px] focus-within:ring-primary/18',
+  // Laid over the shared InputGroup: its own focus classes are restated so the merge replaces them rather than both
+  // applying, and its input sits 12 px past the icon.
+  field: 'h-11 rounded-xl shadow-none has-[[data-slot=input-group-control]:focus-visible]:border-border-strong has-[[data-slot=input-group-control]:focus-visible]:ring-primary/18 has-[>[data-align=inline-start]]:[&>input]:pl-3',
+  // A heading over a group of chips or results.
+  groupTitle: 'pb-2 text-xs font-bold tracking-[.14em] text-muted-foreground uppercase',
+  // A value a result row can set; reaches 42 px past its 34 px edge, as the chip does.
+  option: 'relative inline-flex h-8.5 cursor-pointer items-center gap-1.25 rounded-lg border border-border bg-input-background px-2.75 text-sm font-bold whitespace-nowrap text-muted-foreground outline-none after:absolute after:inset-x-0 after:-inset-y-1 hover:border-border-strong hover:text-foreground pressed:bg-press focus-visible:ring-[3px] focus-visible:ring-ring/50 [&_svg]:size-3.25 [&_svg]:text-primary',
+  optionCurrent: 'border-border-strong bg-muted text-foreground',
+  // The value Enter would set.
+  optionHit: 'border-primary text-foreground ring-1 ring-primary ring-inset',
+  link: 'min-h-10 shrink-0 cursor-pointer rounded-md px-1 text-xs font-bold whitespace-nowrap text-primary outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50',
 } as const
