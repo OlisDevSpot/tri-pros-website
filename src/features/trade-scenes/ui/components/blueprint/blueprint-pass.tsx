@@ -1,19 +1,25 @@
 'use client'
 
+import type { Camera } from 'three'
 import type { BlueprintEdgePass } from '@/features/trade-scenes/ui/lib/blueprint-edge-pass'
 
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
 
+import { SCENE_LOAD } from '@/features/trade-scenes/constants/scene-load'
 import { useSceneLoadApi, useSceneLoadLines } from '@/features/trade-scenes/contexts/scene-load-context'
-import { useSceneVisibleArea } from '@/features/trade-scenes/contexts/scene-visible-area-context'
 import { advanceSceneLoad } from '@/features/trade-scenes/lib/create-scene-load'
 import { createBlueprintEdgePass, drawBlueprint } from '@/features/trade-scenes/ui/lib/blueprint-edge-pass'
 import { copyBlueprintLines } from '@/features/trade-scenes/ui/lib/copy-blueprint-lines'
-import { SCENE_MOTION } from '@/shared/components/scene/constants/scene-motion'
+
+// Where the camera stands and what its lens frames: the view offset and the fov live in the projection.
+function cameraKey(camera: Camera): string {
+  const { position: p, quaternion: q } = camera
+  return `${p.x},${p.y},${p.z},${q.x},${q.y},${q.z},${q.w},${camera.projectionMatrix.elements.join(',')}`
+}
 
 // Priority 1 holds R3F's own render, and mounted before the ready signal its frame runs first, so the copy is taken before
-// a real frame can overwrite the drawing buffer.
+// the signal's real frame overwrites the drawing buffer in the same frame.
 export function BlueprintPass() {
   const store = useSceneLoadApi()
   const lines = useSceneLoadLines()
@@ -21,10 +27,6 @@ export function BlueprintPass() {
   const width = useThree(state => state.size.width)
   const height = useThree(state => state.size.height)
   const dpr = useThree(state => state.viewport.dpr)
-  // The camera frames from all of these, not the area alone: a sidebar fold moves the canvas's overhang and keeps the area.
-  const { area, stage, canvasOverhang } = useSceneVisibleArea()
-  const framingKey = `${area.left},${area.right},${area.bottom},${stage.width},${stage.height},${canvasOverhang}`
-
   const pass = useRef<BlueprintEdgePass | null>(null)
   const due = useRef(true)
   const warned = useRef(false)
@@ -45,28 +47,33 @@ export function BlueprintPass() {
     invalidate()
   }, [width, height, dpr, invalidate])
 
-  // A fold keeps the canvas's size and only tweens the camera's view offset, on this clock; drawn before it settles, the
-  // lines would sit where the house was.
-  const lastFraming = useRef(framingKey)
-  useEffect(() => {
-    if (lastFraming.current === framingKey) {
-      return
-    }
-    lastFraming.current = framingKey
-    const timer = setTimeout(() => {
-      due.current = true
-      invalidate()
-    }, SCENE_MOTION.transition.duration * 1000)
-    return () => clearTimeout(timer)
-  }, [framingKey, invalidate])
+  // Drawn mid-glide, the lines would sit where the house was. A fold only tweens the view offset, a rotation also glides
+  // the camera to a new framing, and on a slow frame either takes longer than its nominal clock, so the pass waits for the
+  // camera itself to hold still rather than for a fixed delay.
+  const seen = useRef('')
+  const captured = useRef('')
+  const settle = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  useEffect(() => () => clearTimeout(settle.current), [])
 
   useFrame(({ gl, scene, camera }) => {
+    const view = cameraKey(camera)
+    if (view !== seen.current) {
+      seen.current = view
+      clearTimeout(settle.current)
+      settle.current = setTimeout(() => {
+        if (seen.current !== captured.current) {
+          due.current = true
+          invalidate()
+        }
+      }, SCENE_LOAD.recaptureSettleMs)
+    }
     // A frame asked for by a layout effect can come before the pass is made; the capture waits for the next.
     const made = pass.current
     if (!due.current || !made) {
       return
     }
     due.current = false
+    captured.current = view
     const warn = (reason: unknown) => {
       if (!warned.current) {
         warned.current = true

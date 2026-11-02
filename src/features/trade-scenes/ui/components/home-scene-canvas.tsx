@@ -154,8 +154,10 @@ export function HomeSceneCanvas() {
         </HomeKit>
         <ScenePinsProjector />
         {/* Last, and the pass before the signal: equal-priority frames run in mount order, so the copy is taken before a
-            real frame can draw over it. At live both go and R3F draws on its own again. */}
-        {(phase === 'paper' || phase === 'drawing' || phase === 'waiting') && <BlueprintPass />}
+            real frame draws over it in the same frame. The pass stays through the handover, so a resize or a sidebar fold
+            that lands as the scene turns ready still redraws the lines over the house. At live both go and R3F draws on its
+            own again. */}
+        {phase !== 'live' && <BlueprintPass />}
         {phase !== 'live' && <SceneReadySignal />}
       </SceneShell>
 

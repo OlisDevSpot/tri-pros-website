@@ -11,6 +11,8 @@ export const SCENE_LOAD = {
   envCapMs: 2000,
   overallCapMs: 6000,
   watchdogMs: 10000,
+  // How long the camera must hold still before the lines are redrawn for a new framing.
+  recaptureSettleMs: 150,
 } as const
 
 // Working numbers, by eye. Under a 5 % depth jump a roof or a lawn seen nearly edge-on draws as a filled patch.

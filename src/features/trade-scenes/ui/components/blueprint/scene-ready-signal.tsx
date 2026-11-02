@@ -34,7 +34,9 @@ export function SceneReadySignal() {
 
   useFrame(({ gl: renderer, scene: drawn, camera: viewer }) => {
     onFrame.current?.()
-    if (showReal.current) {
+    // The canvas is visible from the handover on, so every frame then ends on the real scene, even one that only ran for a
+    // recapture: the pass's normal-map image must never be what gets presented.
+    if (showReal.current || store.getState().phase === 'handover') {
       renderer.render(drawn, viewer)
       // Its own render, not `gl.info.render.frame`, which a recapture or an environment bake moves as well.
       onDrewReal.current?.()

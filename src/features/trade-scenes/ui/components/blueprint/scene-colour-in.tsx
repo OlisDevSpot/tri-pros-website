@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react'
 
 import { motion, useReducedMotion } from 'motion/react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { SCENE_LOAD } from '@/features/trade-scenes/constants/scene-load'
 import { useSceneLoad } from '@/features/trade-scenes/contexts/scene-load-context'
@@ -33,6 +33,23 @@ export function SceneColourIn({ children }: SceneColourInProps) {
   const [colouredIn, setColouredIn] = useState(false)
   const shown = phase === 'live' || colouredIn
   const handover = phase === 'handover' && !colouredIn
+  const layer = useRef<HTMLDivElement>(null)
+  // Written straight onto the element as well: motion applies even an instant change on its own frame loop, and a load the
+  // watchdog ends may be one where no frame ever comes. On the change motion first writes back the value it starts from
+  // (in a microtask after the effects), so the write is repeated once that has run.
+  useEffect(() => {
+    const element = layer.current
+    if (!shown || !element) {
+      return
+    }
+    const show = () => {
+      element.style.opacity = '1'
+      element.style.filter = 'none'
+    }
+    show()
+    const again = setTimeout(show, 0)
+    return () => clearTimeout(again)
+  }, [shown])
 
   const animate = shown ? SHOWN : handover ? (reduced ? { opacity: 1 } : COLOUR_IN) : { opacity: 0 }
   const transition = shown
@@ -43,6 +60,7 @@ export function SceneColourIn({ children }: SceneColourInProps) {
 
   return (
     <motion.div
+      ref={layer}
       className="absolute inset-0"
       initial={false}
       animate={animate}
