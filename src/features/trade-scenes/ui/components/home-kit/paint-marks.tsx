@@ -26,7 +26,7 @@ export function PaintMarks({ lists, thermal }: PaintMarksProps) {
   }
   return (
     <group visible={!thermal} userData={BLUEPRINT_OMIT_TAG}>
-      <mesh geometry={geometry} raycast={ignoreRaycast}>
+      <mesh geometry={geometry} raycast={ignoreRaycast} receiveShadow>
         <meshStandardMaterial vertexColors roughness={1} />
       </mesh>
     </group>

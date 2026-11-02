@@ -81,7 +81,7 @@ export interface TradeSceneInputs {
 // What resolveScene reads; the drawing-only inputs (peel, emphasis, home view, thermal camera, look) change no target, so a write to
 // them must not re-resolve the scene.
 export type SceneResolveInputs = Pick<TradeSceneInputs, 'property' | 'household' | 'view' | 'weather' | 'climate' | 'zoom' | 'proposedScopeIds' | 'efficiencyUpgrades' | 'bills' | 'repairsOverrides'> & {
-  // The AC size, the shingle colour and the paint wear only draw, so a write to either must not re-resolve.
+  // The AC size, the shingle colour and the paint wear only draw, so a write to any of them must not re-resolve.
   homeMaterials: Omit<HomeMaterialFacts, 'acTons' | 'shingleColor' | 'paintWear'>
 }
 
