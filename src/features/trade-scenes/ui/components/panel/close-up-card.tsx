@@ -8,7 +8,7 @@ import { motion, useReducedMotion } from 'motion/react'
 
 import { PANEL_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { CONTROLS_EASE, SCENE_LAYOUT } from '@/features/trade-scenes/constants/scene-layout'
-import { useSceneControls } from '@/features/trade-scenes/contexts/scene-controls-context'
+import { useControlsOpen } from '@/features/trade-scenes/contexts/scene-controls-context'
 import { useSceneVisibleArea } from '@/features/trade-scenes/contexts/scene-visible-area-context'
 import { AssemblyScreen } from '@/features/trade-scenes/ui/components/panel/assembly-screen'
 import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-context'
@@ -18,7 +18,7 @@ import { cn } from '@/shared/lib/utils'
 // so it steps away under one and keeps its scroll and peel for when the window closes.
 export function CloseUpCard() {
   const zoom = useSceneInputs((state: TradeSceneInputs) => state.zoom)
-  const { open } = useSceneControls()
+  const open = useControlsOpen()
   const { shape, stage } = useSceneVisibleArea()
   const reduceMotion = useReducedMotion()
   if (zoom === null) {

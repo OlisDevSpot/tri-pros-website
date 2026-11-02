@@ -8,6 +8,7 @@ import { Toolbar } from 'radix-ui'
 import { CONTROLS_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { CONTROLS_SECTION_ICONS } from '@/features/trade-scenes/constants/scene-control-icons'
 import { CONTROLS_EASE_CSS, SCENE_LAYOUT } from '@/features/trade-scenes/constants/scene-layout'
+import { SCENE_SHORTCUT_KEYS } from '@/features/trade-scenes/constants/scene-shortcuts'
 import { useSceneLoad } from '@/features/trade-scenes/contexts/scene-load-context'
 import { useSceneVisibleArea } from '@/features/trade-scenes/contexts/scene-visible-area-context'
 import { missingFacts } from '@/features/trade-scenes/lib/missing-facts'
@@ -57,7 +58,7 @@ export function SceneControls({ windowId, railId }: SceneControlsProps) {
           )}
         </ControlsSectionButton>
         <ControlsSectionButton section="systems" icon={CONTROLS_SECTION_ICONS.systems} windowId={railId} />
-        <ControlsSectionButton section="modify" icon={CONTROLS_SECTION_ICONS.modify} windowId={windowId} />
+        <ControlsSectionButton section="modify" icon={CONTROLS_SECTION_ICONS.modify} windowId={windowId} keyShortcut={SCENE_SHORTCUT_KEYS.modify} />
         {divider}
         <BuildToggle />
         {divider}

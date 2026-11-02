@@ -7,7 +7,7 @@ import { KeyboardIcon } from 'lucide-react'
 import { SHORTCUT_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { SCENE_LAYOUT } from '@/features/trade-scenes/constants/scene-layout'
 import { SCENE_SHORTCUT_KEYS } from '@/features/trade-scenes/constants/scene-shortcuts'
-import { useSceneControls } from '@/features/trade-scenes/contexts/scene-controls-context'
+import { useControlsOpen } from '@/features/trade-scenes/contexts/scene-controls-context'
 import { useSceneVisibleArea } from '@/features/trade-scenes/contexts/scene-visible-area-context'
 import { useOpenShortcutSheet } from '@/features/trade-scenes/contexts/shortcut-sheet-context'
 import { useKeysInUse } from '@/features/trade-scenes/hooks/use-keys-in-use'
@@ -21,7 +21,7 @@ const { controls, keysButton } = SCENE_LAYOUT
 // pressed; the `?` key opens the sheet either way.
 export function SceneKeysButton() {
   const { shape } = useSceneVisibleArea()
-  const { open } = useSceneControls()
+  const open = useControlsOpen()
   const zoomed = useSceneInputs((state: TradeSceneInputs) => state.zoom !== null)
   const [keysInUse] = useKeysInUse()
   const finePointer = useMediaQuery('(pointer: fine)')

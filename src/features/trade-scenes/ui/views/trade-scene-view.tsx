@@ -66,7 +66,7 @@ export function TradeSceneView() {
                 {/* `inert` takes the stage out of the accessibility tree, so the status sits beside it. */}
                 {loading && <p role="status" className="sr-only">{SCENE_COPY.loading}</p>}
                 <SceneStage>
-                  {({ shape, stage, canvasOverhang, area }) => (
+                  {({ shape, stage, zoomed, canvasOverhang, area }) => (
                     <>
                       {loading && (
                         <BlueprintFade durationMs={paperFadeMs}>
@@ -98,12 +98,13 @@ export function TradeSceneView() {
                         has its size. */}
                       {stage.width > 0 && (
                         <>
-                          {/* The dock is centred on the stage's right edge, above the band the bottom group stands in. The
-                            region passes taps through to the canvas everywhere but on the dock. */}
+                          {/* The dock is centred on the stage's right edge, above the band the bottom group stands in, or
+                            above a portrait close-up card. The region passes taps through to the canvas everywhere but on
+                            the dock. */}
                           <div
                             data-dock-region
                             className="pointer-events-none absolute right-0 z-10 w-24 *:pointer-events-auto"
-                            style={dockRegionFor(shape, stage)}
+                            style={dockRegionFor(shape, stage, zoomed)}
                           >
                             <SceneDock />
                           </div>

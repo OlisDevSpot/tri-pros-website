@@ -5,6 +5,7 @@ import type { ControlsSection, FactsTab, SystemsFocus, TradeSceneInputs } from '
 
 import { createContext, use, useMemo, useState } from 'react'
 
+import { LEAVE_CLOSE_UP } from '@/features/trade-scenes/constants/scene-controls'
 import { flipView, pressFocus, pressSection } from '@/features/trade-scenes/lib/controls-press'
 import { useSceneInputs, useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inputs-context'
 
@@ -26,6 +27,9 @@ interface SceneControlsValue {
 }
 
 const SceneControlsContext = createContext<SceneControlsValue | null>(null)
+
+// The open section alone, for what only steps aside for one: the whole value changes with every key typed in Modify.
+const ControlsOpenContext = createContext<ControlsSection | null | undefined>(undefined)
 
 interface SceneControlsProviderProps {
   children: ReactNode
@@ -49,8 +53,10 @@ export function SceneControlsProvider({ children }: SceneControlsProviderProps) 
     const apply = (next: ReturnType<typeof pressSection>) => {
       setOpen(next.open)
       setYearBuilt(next.focus === 'year-built')
-      // One write, so the camera's glide and the side shown start on the same frame.
-      store.setState({ view: next.view, cameraFocus: next.focus === 'year-built' ? null : next.focus })
+      // One write, so the camera's glide and the side shown start on the same frame. Systems frames the whole home's
+      // systems, so it takes the scene out of a close-up, as a zoom puts Systems away.
+      const leave = next.open === 'systems' && store.getState().zoom !== null
+      store.setState({ view: next.view, cameraFocus: next.focus === 'year-built' ? null : next.focus, ...(leave ? LEAVE_CLOSE_UP : {}) })
       if (next.toast) {
         setToast(count => count + 1)
       }
@@ -75,7 +81,11 @@ export function SceneControlsProvider({ children }: SceneControlsProviderProps) 
     }
   }, [open, factsTab, query, billsOpen, focus, toast, store])
 
-  return <SceneControlsContext value={value}>{children}</SceneControlsContext>
+  return (
+    <SceneControlsContext value={value}>
+      <ControlsOpenContext value={open}>{children}</ControlsOpenContext>
+    </SceneControlsContext>
+  )
 }
 
 export function useSceneControls(): SceneControlsValue {
@@ -84,4 +94,12 @@ export function useSceneControls(): SceneControlsValue {
     throw new Error('useSceneControls must be used inside a SceneControlsProvider')
   }
   return value
+}
+
+export function useControlsOpen(): ControlsSection | null {
+  const open = use(ControlsOpenContext)
+  if (open === undefined) {
+    throw new Error('useControlsOpen must be used inside a SceneControlsProvider')
+  }
+  return open
 }

@@ -7,11 +7,11 @@ import type { TradeSceneInputs } from '@/features/trade-scenes/types'
 import { useEffect } from 'react'
 import { flushSync } from 'react-dom'
 
-import { LEAVE_CLOSE_UP } from '@/features/trade-scenes/constants/scene-controls'
 import { SCENE_SHORTCUTS } from '@/features/trade-scenes/constants/scene-shortcuts'
 import { useSceneControls } from '@/features/trade-scenes/contexts/scene-controls-context'
 import { useSceneLoadApi } from '@/features/trade-scenes/contexts/scene-load-context'
 import { useKeysInUse } from '@/features/trade-scenes/hooks/use-keys-in-use'
+import { leaveCloseUp } from '@/features/trade-scenes/ui/lib/leave-close-up'
 import { useSceneCameraApi } from '@/shared/components/scene/contexts/scene-camera-context'
 import { useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inputs-context'
 import { recenterCamera } from '@/shared/components/scene/lib/create-scene-camera'
@@ -76,9 +76,14 @@ export function useSceneShortcuts(stageRef: RefObject<HTMLElement | null>, openS
           }
           return
         }
-        // The search a close kept is left behind, so the key always opens on an empty field; the key is already
-        // prevented, so the field that takes focus never types it.
+        // M only ever opens Modify: pressed inside it, it hands the field focus and keeps the search. Opening, the search
+        // a close kept is left behind, so the key always opens on an empty field; the key is already prevented, so the
+        // field that takes focus never types it.
         case 'modify':
+          if (open === 'modify') {
+            stageRef.current!.querySelector<HTMLElement>('[data-modify-search] input')!.focus()
+            return
+          }
           setQuery('')
           openSection('modify')
           return
@@ -93,7 +98,7 @@ export function useSceneShortcuts(stageRef: RefObject<HTMLElement | null>, openS
             }
             return
           }
-          store.setState(LEAVE_CLOSE_UP)
+          leaveCloseUp(store, stageRef.current!)
           return
         case 'recenter':
           if (state.cameraFocus !== null) {

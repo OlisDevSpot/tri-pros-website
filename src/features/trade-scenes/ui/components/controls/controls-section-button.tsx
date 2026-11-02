@@ -21,13 +21,15 @@ interface ControlsSectionButtonProps {
   windowId: string
   // The accessible name, where it says more than the section's name (a missing count).
   label?: string
+  // The scene key that opens it, where it has one.
+  keyShortcut?: string
   // Marks pinned over the icon.
   children?: ReactNode
 }
 
 // Only the open section shows its name. The name opens on a 0fr to 1fr column, so the group widens on the same curve
 // with nothing measured and no size held in state.
-export function ControlsSectionButton({ section, icon: Icon, windowId, label, children }: ControlsSectionButtonProps) {
+export function ControlsSectionButton({ section, icon: Icon, windowId, label, keyShortcut, children }: ControlsSectionButtonProps) {
   const { open, openSection } = useSceneControls()
   const { shape } = useSceneVisibleArea()
   const reduceMotion = useReducedMotion()
@@ -41,6 +43,7 @@ export function ControlsSectionButton({ section, icon: Icon, windowId, label, ch
       aria-expanded={expanded}
       aria-controls={windowId}
       aria-label={label ?? name}
+      aria-keyshortcuts={keyShortcut}
       onClick={() => openSection(section)}
       style={{ transition: reduceMotion ? 'none' : `background-color 200ms ${CONTROLS_EASE_CSS}, color 200ms ${CONTROLS_EASE_CSS}` }}
       className={cn(

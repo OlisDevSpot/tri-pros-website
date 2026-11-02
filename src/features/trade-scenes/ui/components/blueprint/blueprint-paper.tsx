@@ -7,7 +7,6 @@ import { motion, useReducedMotion } from 'motion/react'
 
 import { SCENE_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { BLUEPRINT_LINE_CLASS } from '@/features/trade-scenes/constants/scene-load'
-import { usePanelCollapsed } from '@/features/trade-scenes/hooks/use-panel-collapsed'
 import { sceneVisibleAreaFor } from '@/features/trade-scenes/lib/scene-visible-area-for'
 import { BRAND_EASE } from '@/shared/constants/motion'
 
@@ -42,20 +41,18 @@ function centreOf(area: Pick<SceneVisibleArea, 'left' | 'right'>) {
   return `calc((${area.left}px + 100% - ${area.right}px) / 2)`
 }
 
-function lineLefts(cardOpen: boolean): CSSProperties {
-  const centre = (shape: StageShape) => centreOf(sceneVisibleAreaFor({ shape, width: 1, height: 1, zoomed: cardOpen, focusCardBottom: null }))
+// A page opens on the whole home and the stage's shape is a container query, so each shape's visible area is known before
+// the stage is measured, and the measure finds the line already standing where it belongs.
+function lineLefts(): CSSProperties {
+  const centre = (shape: StageShape) => centreOf(sceneVisibleAreaFor({ shape, width: 1, height: 1, zoomed: false, focusCardBottom: null }))
   return { '--line-left-wide': centre('landscape'), '--line-left-narrow': centre('narrow'), '--line-left-portrait': centre('portrait') } as CSSProperties
 }
 
-// The card's fold is remembered for the tab and the stage's shape is a container query, so each shape's visible area is
-// known before the stage is measured, and the measure finds the line already standing where it belongs.
-const CARD_OPEN_LEFTS = lineLefts(true)
-const CARD_FOLDED_LEFTS = lineLefts(false)
+const LINE_LEFTS = lineLefts()
 
 // A size container, so `cqw` is the stage's width and the line can ask the stage's shape before anything is measured.
 export function BlueprintPaper({ area }: BlueprintPaperProps) {
   const reduced = useReducedMotion()
-  const [collapsed] = usePanelCollapsed()
 
   return (
     <div
@@ -75,7 +72,7 @@ export function BlueprintPaper({ area }: BlueprintPaperProps) {
         layoutDependency={`${area?.left}:${area?.right}`}
         transition={reduced ? { duration: 0 } : SLIDE}
         className={`absolute ${BLUEPRINT_LINE_CLASS}`}
-        style={{ ...(collapsed ? CARD_FOLDED_LEFTS : CARD_OPEN_LEFTS), left: area ? centreOf(area) : undefined }}
+        style={{ ...LINE_LEFTS, left: area ? centreOf(area) : undefined }}
       >
         <div className="flex w-max -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-[0.9em]">
           <span className="font-mono uppercase tracking-[0.18em] whitespace-nowrap text-(--blueprint-ink)">{SCENE_COPY.loading}</span>

@@ -7,7 +7,7 @@ import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/con
 import type { AcTons, CrawlInsulation, DuctMaterial, ExteriorPaint, FoundationType, GutterOption, HVACComponent, HVACType, InsulationLevel, PaintWearKind, PaintWearLevel, RoofType, Wear, WindowsType } from '@/shared/modules/construction/core/constants/enums'
 import type { HomeMaterialId } from '@/shared/modules/construction/core/constants/home-material-ids'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
-import type { Basis, HeatWeather, OfferKind, PartCondition, ShingleColor, Weather } from '@/shared/modules/construction/core/types'
+import type { Basis, HeatWeather, PartCondition, ShingleColor, Weather } from '@/shared/modules/construction/core/types'
 
 import { BILL_CATEGORY_LABELS } from '@/shared/modules/construction/core/constants/bill-categories'
 
@@ -81,9 +81,7 @@ export const DOCK_COPY = {
 
 export const PROFILE_COPY = {
   yearBuilt: 'Built',
-  insulationLevel: 'Insulation',
   foundationType: 'Foundation',
-  hvacType: 'Heating & cooling',
   hvacComponents: 'Equipment',
   windowsType: 'Windows',
   householdType: 'Household',
@@ -203,8 +201,6 @@ export const PART_LABELS: Record<string, string> = {
 export const SCOPES_AND_ADDONS_COPY = {
   noChange: 'No change',
   verbs: { overlay: 'Overlay', torchDown: 'Torch down', tearOff: 'Tear-off', tileReset: 'Tile reset', redeck: 'Redeck', add: 'Add', topOff: 'Top off', replace: 'Replace', seal: 'Seal', new: 'New', repaint: 'Repaint' },
-  efficiencyUpgradeSuffix: { 'cool-roof': '(cool roof)', 'r8-ducts': '(R-8)' },
-  alsoNew: (list: string) => `Also new: ${list}`,
   blocked: { 'roof-not-set': 'Set the roof under Home facts', 'nothing-on-roof': 'Nothing offered on a metal roof yet', 'needs-tear-off': 'Needs a tear-off: an overlay keeps the old roof on', 'already-new': 'Already new' },
   unitBlocked: { 'wall-mounted': 'Nothing offered for a wall unit yet', 'portable': 'Nothing offered for a portable unit yet' },
   notSet: 'Not set',
@@ -214,7 +210,7 @@ export const ROOF_FORM_LABELS = { 'pitched': 'Pitched', 'low-slope': 'Flat' } as
 
 export const BUILD_SWITCH_COPY = { compact: { existing: 'Today', proposed: 'Build' } } as const
 
-export const SHORTCUT_COPY = { title: 'Shortcut keys', lines: { weather: 'Weather: Normal, Summer, Winter, Rain', homeView: 'Complete or Partly open', thermal: 'Thermal on or off', build: 'Today or the Tri Pros build', modify: 'Modify: search a change', wholeHome: 'Back to the whole home, from up close', recenter: 'Recenter the camera', sheet: 'These keys' }, keyNames: { escape: 'Esc' } } as const
+export const SHORTCUT_COPY = { title: 'Shortcut keys', lines: { weather: 'Weather: Normal, Summer, Winter, Rain', homeView: 'Complete or Partly open', thermal: 'Thermal on or off', build: 'Today or the Tri Pros build', modify: 'Modify: search a change', wholeHome: 'Step back: a menu, the system, the window, then the close-up', recenter: 'Recenter the camera', sheet: 'These keys' }, keyNames: { escape: 'Esc' } } as const
 
 export const EFFICIENCY_UPGRADE_LABELS = { 'cool-roof': 'Cool roof', 'r8-ducts': 'Step up to R-8' } as const satisfies Partial<Record<EfficiencyUpgradeId, string>>
 
@@ -226,26 +222,11 @@ export const DUCT_LABELS = { 'original-flex': 'Original', 'r6-silver-flex': 'R-6
 export const CRAWL_INSULATION_LABELS = { none: 'None', insulated: 'Insulated' } as const satisfies Record<CrawlInsulation, string>
 export const AC_TON_LABELS = { 3: '3 ton', 4: '4 ton', 5: '5 ton' } as const satisfies Record<AcTons, string>
 
-export const OFFER_KIND_LABELS = { 'saves-energy': 'Saves energy', 'like-for-like': 'Like for like' } as const satisfies Record<OfferKind, string>
 export const HOME_SYSTEM_LABELS = { 'roof': 'Roof & gutters', 'attic': 'Attic', 'windows': 'Windows', 'walls': 'Walls', 'heating-cooling': 'Heating & cooling', 'foundation': 'Foundation' } as const satisfies Record<HomeSystemId, string>
 
-export const HOME_MATERIAL_OPTION_LABELS = {
-  'roof': ROOF_TYPE_LABELS,
-  'attic-insulation': INSULATION_LEVEL_LABELS,
-  'windows': WINDOWS_TYPE_LABELS,
-  'exterior-paint': EXTERIOR_PAINT_LABELS,
-  'heating-cooling': HVAC_TYPE_LABELS,
-  'ducts': DUCT_LABELS,
-  'crawl-insulation': CRAWL_INSULATION_LABELS,
-} as const satisfies Record<HomeMaterialId, Record<string, string>>
-
 export const HOME_MATERIALS_COPY = {
-  setWear: 'Set its condition',
-  nothingToRate: 'Nothing to rate',
   gutters: 'Gutters',
   acSize: 'AC size',
-  band: (wear: string, from: string, to: string) => `${wear} · ${from}–${to} yrs`,
-  bandFrom: (wear: string, from: string) => `${wear} · ${from}+ yrs`,
   dotLabel: (material: string, wear: string, years: string) => `${material}: ${wear}, ${years}`,
   years: (from: string, to: string) => `${from}–${to} years`,
   yearsFrom: (from: string) => `${from}+ years`,

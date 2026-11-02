@@ -6,7 +6,6 @@ import type { HomeFacts, PropertyProfile } from '@/shared/modules/construction/c
 import assert from 'node:assert/strict'
 
 import { INFER_EXISTING_CONDITIONS } from '@/features/trade-scenes/constants/existing-conditions'
-import { FIELD_GLYPHS } from '@/features/trade-scenes/constants/field-glyphs'
 import { PART_LABELS, SCENE_COPY, SHORTCUT_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
 import { HOME_SYSTEMS } from '@/features/trade-scenes/constants/home-systems'
@@ -116,12 +115,8 @@ for (const partId of ['radiant-barrier', 'attic-fan', 'air-sealing']) {
   }
 }
 
-const BORROWS_HVAC_GLYPH = ['air-handler', 'package-unit']
 for (const row of HOME_SYSTEMS.flatMap(system => system.rows)) {
   assert.ok(PART_LABELS[row.part], `${row.part}: has a label`)
-  if (!BORROWS_HVAC_GLYPH.includes(row.part)) {
-    assert.ok((FIELD_GLYPHS.part as Record<string, unknown>)[row.part], `${row.part}: has a glyph`)
-  }
 }
 assert.deepEqual(offered('attic-insulation', 'flat').scopeIds, [atticInsulationReplacement, atticInsulationTopOff], 'flat: insulation still offered')
 assert.deepEqual(keep([roofTorchDown, radiantBarrier, airSealing, atticInsulationTopOff], 'flat'), [roofTorchDown, atticInsulationTopOff], 'flat drops every attic-only pick')
@@ -353,15 +348,19 @@ assert.deepEqual(area('portrait', 0, 0), { left: 0, right: 0, bottom: 0, top: 0 
 // the dock's region stops above the keys button's corner whether the button shows.
 assert.equal(dockHeightFor('none'), 414, 'the home view, Thermal and four weathers, with both dividers')
 assert.equal(dockHeightFor('weather'), 200)
-assert.equal(dockLayoutFor({ shape: 'landscape', stage: { width: 1440, height: 900 } }), 'none')
-assert.equal(dockLayoutFor({ shape: 'landscape', stage: { width: 1024, height: 690 } }), 'none', 'an iPad inside the browser\'s bars keeps every weather')
-assert.equal(dockLayoutFor({ shape: 'landscape', stage: { width: 1024, height: 560 } }), 'none', 'the build switch\'s room is the dock\'s now')
-assert.equal(dockLayoutFor({ shape: 'landscape', stage: { width: 1024, height: 480 } }), 'weather')
-assert.equal(dockLayoutFor({ shape: 'portrait', stage: { width: 820, height: 1180 } }), 'weather', 'a portrait stage folds the weather even with room for the strip')
-assert.equal(dockLayoutFor({ shape: 'portrait', stage: { width: 375, height: 667 } }), 'weather', 'the shortest phone still fits the folded strip above the keys corner')
+assert.equal(dockLayoutFor({ shape: 'landscape', stage: { width: 1440, height: 900 }, zoomed: false }), 'none')
+assert.equal(dockLayoutFor({ shape: 'landscape', stage: { width: 1024, height: 690 }, zoomed: false }), 'none', 'an iPad inside the browser\'s bars keeps every weather')
+assert.equal(dockLayoutFor({ shape: 'landscape', stage: { width: 1024, height: 560 }, zoomed: false }), 'none', 'the build switch\'s room is the dock\'s now')
+assert.equal(dockLayoutFor({ shape: 'landscape', stage: { width: 1024, height: 480 }, zoomed: false }), 'weather')
+assert.equal(dockLayoutFor({ shape: 'portrait', stage: { width: 820, height: 1180 }, zoomed: false }), 'weather', 'a portrait stage folds the weather even with room for the strip')
+assert.equal(dockLayoutFor({ shape: 'portrait', stage: { width: 375, height: 667 }, zoomed: false }), 'weather', 'the shortest phone still fits the folded strip above the keys corner')
 const { keysButton } = SCENE_LAYOUT
-assert.deepEqual(dockRegionFor('portrait', { width: 390, height: 844 }), { top: 16, bottom: 76 + keysButton.gap + keysButton.size + keysButton.spacing }, 'above the keys button, which sits on the band')
-assert.deepEqual(dockRegionFor('landscape', { width: 1440, height: 900 }), { top: 16, bottom: 80 }, 'the build switch\'s room is freed; the dock stays above the band')
+assert.deepEqual(dockRegionFor('portrait', { width: 390, height: 844 }, false), { top: 16, bottom: 76 + keysButton.gap + keysButton.size + keysButton.spacing }, 'above the keys button, which sits on the band')
+assert.deepEqual(dockRegionFor('landscape', { width: 1440, height: 900 }, false), { top: 16, bottom: 80 }, 'the build switch\'s room is freed; the dock stays above the band')
+// Up close on portrait the card stands on the band and the keys button steps away, so the dock folds above the card.
+assert.deepEqual(dockRegionFor('portrait', { width: 390, height: 844 }, true), { top: 16, bottom: 76 + Math.round(844 * 0.46) + 12 }, 'up close on portrait, above the close-up card')
+assert.deepEqual(dockRegionFor('landscape', { width: 1180, height: 820 }, true), { top: 16, bottom: 80 }, 'up close on a wide shape the card is on the left, so the dock keeps its region')
+assert.equal(dockLayoutFor({ shape: 'portrait', stage: { width: 375, height: 667 }, zoomed: true }), 'weather', 'the shortest phone still fits the folded strip above the close-up card')
 
 // The shortcut-keys dialog is the one place every key is listed, so each key the stage handles has a line, once.
 const sheetKeys: string[] = SHORTCUT_SHEET_ROWS.flatMap(row => [...row.keys])

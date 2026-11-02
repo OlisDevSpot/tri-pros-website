@@ -60,6 +60,7 @@ export function SceneStage({ children }: SceneStageProps) {
       area: sceneVisibleAreaFor({ shape, width: stage.width, height: stage.height, zoomed, focusCardBottom }),
       shape,
       stage: { width: stage.width, height: stage.height },
+      zoomed,
       canvasOverhang: Math.max(0, Math.round(stage.right - stage.width)),
       stageElement,
     }),
