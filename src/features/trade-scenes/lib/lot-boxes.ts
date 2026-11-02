@@ -79,7 +79,7 @@ export function lotBoxes(): LotBoxes {
   const concrete: BoxSpec[] = [
     ...fromPadToSidewalk(DRIVE.x0, DRIVE.x1, GARAGE.z1, SLAB),
     { size: [DRIVE.x1 - DRIVE.x0 + 1.2, SLAB, STREET_Z.curb + GRADE.curb - LOT.front], position: [(DRIVE.x0 + DRIVE.x1) / 2, GRADE.walk + SLAB / 2, (LOT.front + STREET_Z.curb + GRADE.curb) / 2] },
-    // The walk from the stoop to the sidewalk, and the stoop a slab home steps up from.
+    // The stoop stands taller than the walk so a slab home still steps up onto it.
     ...fromPadToSidewalk(WALK.x0, WALK.x1, STOOP_Z, SLAB),
     { size: [1.9, 0.14, 0.9], position: [-0.6, 0.07, HOUSE.halfDepth + 0.45] },
     { size: [SPAN * 2, SLAB, SIDEWALK], position: [0, GRADE.walk + SLAB / 2, (STREET_Z.sidewalk[0] + STREET_Z.sidewalk[1]) / 2] },
@@ -106,7 +106,6 @@ export function lotBoxes(): LotBoxes {
     { size: [SPAN * 2, 0.02, STREET_Z.farCurb - STREET_Z.curb - 2 * GRADE.curb], position: [0, GRADE.street + 0.002, (STREET_Z.curb + STREET_Z.farCurb) / 2] },
   ]
 
-  // Beds on the pad along the front, either side of the walk, and at the left side yard's front corner.
   const mulch: BoxSpec[] = [
     { size: [4.6, 0.03, 1.3], position: [-3.75, 0.015, HOUSE.halfDepth + 0.85] },
     { size: [4.4, 0.03, 1.3], position: [2.6, 0.015, HOUSE.halfDepth + 0.85] },

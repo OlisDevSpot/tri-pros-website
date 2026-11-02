@@ -5,7 +5,6 @@ import { BoxGeometry, BufferGeometry, Float32BufferAttribute } from 'three'
 import { NEIGHBOUR_LOOK as LOOK } from '@/features/trade-scenes/constants/neighbourhood'
 import { mergeTinted, placeGeometry, tintVertices } from '@/features/trade-scenes/ui/lib/vertex-tinted-geometry'
 
-// A hip roof over a width × depth footprint, its ridge along the longer side, its eaves at y 0.
 function hipRoof(width: number, depth: number, rise: number, hex: string, seed: number): BufferGeometry {
   const long = Math.max(width, depth)
   const half = Math.min(width, depth) / 2
@@ -41,7 +40,7 @@ export function neighbourGeometry(houses: readonly NeighbourHouse[]): { walls: B
       windows.push(tintVertices(placeGeometry(new BoxGeometry(0.08, 1.1, 1.1), [x - w / 2 - 0.02, y, z + along * d]), LOOK.window, 0.1, 140 + i))
       windows.push(tintVertices(placeGeometry(new BoxGeometry(0.08, 1.1, 1.1), [x + w / 2 + 0.02, y, z + along * d]), LOOK.window, 0.1, 150 + i))
     }
-    // Their own garage door, toward the street.
+    // Merged into the window mesh, so a neighbour's door costs no draw call of its own.
     windows.push(tintVertices(placeGeometry(new BoxGeometry(4.9, 2.13, 0.08), [x + facing * w * 0.22, 1.07, z + facing * (d / 2 + 0.03)]), LOOK.garageDoor, 0.05, 160 + i))
   })
   return { walls: mergeTinted(walls), roofs: mergeTinted(roofs), windows: mergeTinted(windows) }

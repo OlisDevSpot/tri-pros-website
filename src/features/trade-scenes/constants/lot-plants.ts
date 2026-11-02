@@ -8,8 +8,8 @@ export const PLANT_SPECIES = ['fan-palm', 'queen-palm', 'pygmy-palm', 'sago', 'a
 // and how far it is turned about its trunk.
 export type PlantPlacement = readonly [x: number, z: number, scale: number, turn: number]
 
-// The street's tall trees, in other yards or the back of ours: they cast no shadow, which would reach past the lot's shadow
-// camera, and a double-tap passes through them.
+// The street's tall trees, in other yards or the back of ours: they cast no shadow, because their crowns stand above
+// LOT_SHADOW_BOX's top and the lot-fitted shadow camera cannot hold them. A double-tap passes through them.
 export const FAR_PLANT_SPECIES: readonly PlantSpecies[] = ['fan-palm', 'queen-palm', 'eucalyptus', 'cypress']
 
 // Metres. Hand-tuned working numbers. The bed plants keep out of every heat-arrow lane and every up-close view line.

@@ -107,7 +107,7 @@ export function garageBoxes(form: RoofForm): GarageBoxes {
     doorMouldings: doorCells([0, 1, 2, 3], 0.05, 0.008, 0),
     doorFields: doorCells([0, 1, 2], 0.078, 0.014, 0.008),
     doorWindows: doorCells([3], 0.075, 0.006, 0.008),
-    // The joints between sections.
+    // A hair proud of the door face so the joints do not z-fight with it.
     doorLines: [1, 2, 3].map(i => ({
       size: [DOOR.width - 0.02, 0.014, 0.004] as const,
       position: [GARAGE_CX, CELL_H * i, DOOR_FRONT + 0.002] as const,

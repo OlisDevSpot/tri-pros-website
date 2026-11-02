@@ -51,7 +51,6 @@ export const WEATHER_SKIES = {
   },
 } as const satisfies Record<Weather, WeatherSky>
 
-// The sky dome around the lot, the sun light's distance from the lot's centre, and the shadow map's size (the shadow camera is fitted to the lot).
 export const SKY_RIG = { domeRadius: 118, shadowMapSize: 2048, sunDistance: 60 } as const
 
 // Served from this site: an in-home connection must never wait on, or fail at, another host.
