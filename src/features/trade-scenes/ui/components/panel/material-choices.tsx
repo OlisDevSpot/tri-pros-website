@@ -20,6 +20,7 @@ import { ScaleField } from '@/features/trade-scenes/ui/components/fields/scale-f
 import { SlimPairValue } from '@/features/trade-scenes/ui/components/fields/slim-pair-value'
 import { TrayField } from '@/features/trade-scenes/ui/components/fields/tray-field'
 import { TrayGroup } from '@/features/trade-scenes/ui/components/fields/tray-group'
+import { PaintWearFields } from '@/features/trade-scenes/ui/components/panel/paint-wear-fields'
 import { SegmentedField } from '@/features/trade-scenes/ui/components/panel/segmented-field'
 import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-context'
 import { HOME_MATERIALS } from '@/shared/modules/construction/core/constants/home-materials'
@@ -102,7 +103,12 @@ export function MaterialChoices({ id }: { id: HomeMaterialId }) {
           <ScaleField label={PROFILE_COPY.insulationLevel} value={toChoice(property.insulationLevel)} {...HOME_PROFILE_CHOICES.insulationLevel} onChange={choice => option('insulationLevel')(fromChoice(choice))} />
         )}
         {id === 'windows' && slimPair(HOME_MATERIAL_LABELS.windows, HOME_PROFILE_CHOICES.windowsType, property.windowsType, option('windowsType'))}
-        {id === 'exterior-paint' && slimPair(HOME_MATERIAL_LABELS['exterior-paint'], HOME_PROFILE_CHOICES.exteriorPaint, materials.exteriorPaint, option('exteriorPaint'))}
+        {id === 'exterior-paint' && (
+          <>
+            {slimPair(HOME_MATERIAL_LABELS['exterior-paint'], HOME_PROFILE_CHOICES.exteriorPaint, materials.exteriorPaint, option('exteriorPaint'))}
+            <PaintWearFields />
+          </>
+        )}
         {id === 'ducts' && slimPair(HOME_MATERIAL_LABELS.ducts, EXISTING_DUCTS, materials.ducts, option('ducts'))}
         {id === 'crawl-insulation' && slimPair(HOME_MATERIAL_LABELS['crawl-insulation'], HOME_PROFILE_CHOICES.crawlInsulation, materials.crawlInsulation, option('crawlInsulation'))}
         {id === 'heating-cooling' && (
@@ -128,7 +134,7 @@ export function MaterialChoices({ id }: { id: HomeMaterialId }) {
             {hasAc && slimPair(HOME_MATERIALS_COPY.acSize, HOME_PROFILE_CHOICES.acTons, materials.acTons, acTons => setHomeMaterial({ kind: 'fact', patch: { acTons } }))}
           </>
         )}
-        {(materials.wear[id] !== undefined || recordedOption) && (
+        {(materials.wear[id] !== undefined || recordedOption || (id === 'exterior-paint' && Object.keys(materials.paintWear).length > 0)) && (
           <button
             type="button"
             onClick={() => setHomeMaterial({ kind: 'era-guess', id })}

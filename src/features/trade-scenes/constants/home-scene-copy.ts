@@ -4,7 +4,7 @@ import type { CustomerAgeGroup, HouseholdType, YearBuiltRange } from '@/shared/c
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
-import type { AcTons, CrawlInsulation, DuctMaterial, ExteriorPaint, FoundationType, GutterOption, HVACComponent, HVACType, InsulationLevel, RoofType, Wear, WindowsType } from '@/shared/modules/construction/core/constants/enums'
+import type { AcTons, CrawlInsulation, DuctMaterial, ExteriorPaint, FoundationType, GutterOption, HVACComponent, HVACType, InsulationLevel, PaintWearKind, PaintWearLevel, RoofType, Wear, WindowsType } from '@/shared/modules/construction/core/constants/enums'
 import type { HomeMaterialId } from '@/shared/modules/construction/core/constants/home-material-ids'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 import type { Basis, HeatWeather, OfferKind, PartCondition, ShingleColor, Weather } from '@/shared/modules/construction/core/types'
@@ -270,3 +270,6 @@ export const SHINGLE_COPY = {
   sriMeetsLa: (sri: string) => `Aged SRI ${sri}: meets Title 24 and the City of LA's 20`,
   sriMeetsTitle24: (sri: string) => `Aged SRI ${sri}: meets Title 24`,
 } as const
+
+export const PAINT_WEAR_LABELS = { cracks: 'Cracks', stains: 'Stains', peeling: 'Peeling' } as const satisfies Record<PaintWearKind, string>
+export const PAINT_WEAR_LEVEL_LABELS = { none: 'None', light: 'Light', moderate: 'Moderate', heavy: 'Heavy' } as const satisfies Record<PaintWearLevel, string>
