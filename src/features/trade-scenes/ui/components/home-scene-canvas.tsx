@@ -60,8 +60,7 @@ export function HomeSceneCanvas() {
   const thermal = useSceneInputs((state: TradeSceneInputs) => state.thermalCamera)
   const inputKey = useSceneInputs(sceneBurstKey)
   const load = useSceneLoadApi()
-  const phase = useSceneLoad(state => state.phase)
-  const live = phase === 'live'
+  const live = useSceneLoad(state => state.phase === 'live')
   // A touch or a wheel stream on the canvas wakes a home that went still, so a rep who reaches for it mid-story, or pans it
   // on a trackpad, sees it live again.
   const [touches, setTouches] = useState(0)
@@ -160,8 +159,8 @@ export function HomeSceneCanvas() {
             real frame draws over it in the same frame. The pass stays through the handover, so a resize or a sidebar fold
             that lands as the scene turns ready still redraws the lines over the house. At live both go and R3F draws on its
             own again. */}
-        {phase !== 'live' && <BlueprintPass />}
-        {phase !== 'live' && <SceneReadySignal />}
+        {!live && <BlueprintPass />}
+        {!live && <SceneReadySignal />}
       </SceneShell>
 
       {/* One overlay at a time owns the shared registry's pin elements: the home's, or the zoomed kit's parts. */}

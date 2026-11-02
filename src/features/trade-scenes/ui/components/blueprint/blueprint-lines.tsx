@@ -27,11 +27,17 @@ export function BlueprintLines() {
       finishDrawIn(store)
       return
     }
+    let cancelled = false
     const transition = { duration: SCENE_LOAD.drawMs / 1000, ease: BRAND_EASE }
     const wipe = animate(element, { transform: ['translateX(-100%)', 'translateX(0%)'] }, transition)
     const counter = animate(canvas, { transform: ['translateX(100%)', 'translateX(0%)'] }, transition)
-    void Promise.all([wipe, counter]).then(() => finishDrawIn(store))
+    void Promise.all([wipe, counter]).then(() => {
+      if (!cancelled) {
+        finishDrawIn(store)
+      }
+    })
     return () => {
+      cancelled = true
       wipe.stop()
       counter.stop()
     }
@@ -47,20 +53,16 @@ export function BlueprintLines() {
     }
   }, [lines])
 
-  // The copy lands in the same frame the phase turns to drawing, before React can start the wipe, so both start wiped out.
-  // React never rewrites an unchanged style, so the wipe's end state stays.
+  // The copy lands in the same frame the phase turns to drawing, before React can start the wipe, so both start wiped out. The
+  // start is a class, not a style: useReducedMotion is null on the server and true on the client's first render, so a style
+  // prop would hydrate mismatched and React never repairs an attribute.
   return (
     <div
       ref={box}
       aria-hidden
-      className="pointer-events-none absolute inset-0 overflow-hidden"
-      style={reduced ? undefined : { transform: 'translateX(-100%)' }}
+      className="pointer-events-none absolute inset-0 overflow-hidden [transform:translateX(-100%)] motion-reduce:[transform:none]"
     >
-      <canvas
-        ref={lines}
-        className="absolute inset-0 size-full"
-        style={reduced ? undefined : { transform: 'translateX(100%)' }}
-      />
+      <canvas ref={lines} className="absolute inset-0 size-full [transform:translateX(100%)] motion-reduce:[transform:none]" />
     </div>
   )
 }
