@@ -17,6 +17,7 @@ import { SystemCardBottomProvider } from '@/features/trade-scenes/contexts/syste
 import { buildSwitchCompact } from '@/features/trade-scenes/lib/build-switch-compact'
 import { advanceSceneLoad, createSceneLoad } from '@/features/trade-scenes/lib/create-scene-load'
 import { dockRegionFor } from '@/features/trade-scenes/lib/dock-layout-for'
+import { ArriveWithColourIn } from '@/features/trade-scenes/ui/components/blueprint/arrive-with-colour-in'
 import { BlueprintFade } from '@/features/trade-scenes/ui/components/blueprint/blueprint-fade'
 import { BlueprintLines } from '@/features/trade-scenes/ui/components/blueprint/blueprint-lines'
 import { BlueprintPaper } from '@/features/trade-scenes/ui/components/blueprint/blueprint-paper'
@@ -100,7 +101,7 @@ export function TradeSceneView() {
                         {/* Placed by the measured shape, which the server cannot know, so nothing is laid out until the stage
                           has its size. */}
                         {stage.width > 0 && (
-                          <>
+                          <ArriveWithColourIn>
                             {/* The dock is centred on the stage's right edge, above the band the bottom group stands in. The
                               region passes taps through to the canvas everywhere but on the dock. */}
                             <div
@@ -117,7 +118,7 @@ export function TradeSceneView() {
                             <BuildSwitch compact={buildSwitchCompact(shape, stage.width)} />
                             <SceneControls windowId={windowId} />
                             <ControlsWindow id={windowId} />
-                          </>
+                          </ArriveWithColourIn>
                         )}
                       </>
                     )}

@@ -1,11 +1,13 @@
 'use client'
 
 import type { CSSProperties } from 'react'
+import type { SceneVisibleArea, StageShape } from '@/features/trade-scenes/types'
 
 import { motion, useReducedMotion } from 'motion/react'
 
 import { SCENE_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { BLUEPRINT_LINE_CLASS } from '@/features/trade-scenes/constants/scene-load'
+import { sceneVisibleAreaFor } from '@/features/trade-scenes/lib/scene-visible-area-for'
 import { BRAND_EASE } from '@/shared/constants/motion'
 
 interface BlueprintPaperProps {
@@ -35,6 +37,22 @@ const GRID_STYLE: CSSProperties = {
 
 const SLIDE = { duration: 0.4, ease: BRAND_EASE } as const
 
+function centreOf(area: Pick<SceneVisibleArea, 'left' | 'right'>) {
+  return `calc((${area.left}px + 100% - ${area.right}px) / 2)`
+}
+
+function openCardCentre(shape: StageShape) {
+  return centreOf(sceneVisibleAreaFor({ shape, width: 1, height: 1, zoomed: true, focusCardBottom: null }))
+}
+
+// The card starts open unless it was folded earlier in this tab, so each shape's visible area is known before the stage is
+// measured, and the measure finds the line already standing where it belongs.
+const OPEN_CARD_LEFTS = {
+  '--line-left-wide': openCardCentre('landscape'),
+  '--line-left-narrow': openCardCentre('narrow'),
+  '--line-left-portrait': openCardCentre('portrait'),
+} as CSSProperties
+
 // A size container, so `cqw` is the stage's width and the line can ask the stage's shape before anything is measured.
 export function BlueprintPaper({ area }: BlueprintPaperProps) {
   const reduced = useReducedMotion()
@@ -49,15 +67,15 @@ export function BlueprintPaper({ area }: BlueprintPaperProps) {
       <div className="absolute inset-[1.6cqw] border" style={{ borderColor: inkAt(32) }} />
       <div className="absolute inset-[2.1cqw] border" style={{ borderColor: inkAt(14) }} />
       {/* Anchored at the visible area's centre rather than spanning it: a position slide moves the box's edge, so a box that
-          also changed width would carry its centred content past the target and back. Unmeasured, it takes the whole stage,
-          where the route's pending paper put it, so the measure slides it on from there. */}
+          also changed width would carry its centred content past the target and back. Only a measure that differs from the
+          open card's area (a folded card, a sidebar slide) slides it. */}
       <motion.div
         aria-hidden
         layout="position"
         layoutDependency={`${area?.left}:${area?.right}`}
         transition={reduced ? { duration: 0 } : SLIDE}
         className={`absolute ${BLUEPRINT_LINE_CLASS}`}
-        style={{ left: area ? `calc((${area.left}px + 100% - ${area.right}px) / 2)` : '50%' }}
+        style={{ ...OPEN_CARD_LEFTS, left: area ? centreOf(area) : undefined }}
       >
         <div className="flex w-max -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-[0.9em]">
           <span className="font-mono uppercase tracking-[0.18em] whitespace-nowrap text-(--blueprint-ink)">{SCENE_COPY.loading}</span>

@@ -50,5 +50,6 @@ assert.equal(HOME_SCENE_DEFAULTS.climate, null, 'coastal or inland is missing un
 // out, so this is a same-clock lower bound, not proof the watchdog never cuts a slow handover.
 assert.ok(SCENE_LOAD.watchdogMs > SCENE_LOAD.overallCapMs + SCENE_LOAD.drawMs + SCENE_LOAD.linesDelayMs + SCENE_LOAD.linesFadeMs, 'the watchdog comes after every cap')
 assert.ok(BLUEPRINT_LINE_CLASS.includes(`${SCENE_LAYOUT.portraitBelowWidth}px`), 'the loading line\'s portrait condition is stageShapeOf\'s')
+assert.ok(BLUEPRINT_LINE_CLASS.includes(`${SCENE_LAYOUT.portraitBelowWidth}px)_and_(width<${SCENE_LAYOUT.narrowBelowWidth}px`), 'the loading line\'s narrow condition is stageShapeOf\'s')
 
 console.log('ok')

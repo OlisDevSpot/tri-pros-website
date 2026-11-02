@@ -26,6 +26,7 @@ export const BLUEPRINT_EDGES = {
 // Shared and frozen so a re-render hands R3F the same object. A group's tag, never a mesh's; untagged means drawn.
 export const BLUEPRINT_OMIT_TAG: Readonly<{ blueprintOmit: true }> = Object.freeze({ blueprintOmit: true })
 
-// Must be a plain literal so Tailwind's scanner sees it. The portrait condition is `stageShapeOf`'s, asked of the paper's
-// size container so the line is placed right on the first paint, before the stage is measured.
-export const BLUEPRINT_LINE_CLASS = 'top-[74%] text-[max(12px,1.05cqw)] [@container_(orientation:portrait)_or_(width<600px)]:top-[49%] [@container_(orientation:portrait)_or_(width<600px)]:text-[max(12px,1.9cqw)]'
+// Must be a plain literal so Tailwind's scanner sees it. The portrait and narrow conditions are `stageShapeOf`'s, asked of
+// the paper's size container so the line is placed right on the first paint, before the stage is measured; the paper
+// supplies each shape's left in `--line-left-*`.
+export const BLUEPRINT_LINE_CLASS = 'top-[74%] left-(--line-left-wide) text-[max(12px,1.05cqw)] [@container_(orientation:landscape)_and_(width>=600px)_and_(width<800px)]:left-(--line-left-narrow) [@container_(orientation:portrait)_or_(width<600px)]:top-[49%] [@container_(orientation:portrait)_or_(width<600px)]:left-(--line-left-portrait) [@container_(orientation:portrait)_or_(width<600px)]:text-[max(12px,1.9cqw)]'
