@@ -2,11 +2,11 @@
 
 import type { TradeSceneInputs } from '@/features/trade-scenes/types'
 
-import { HouseIcon, LayersIcon, SlidersHorizontalIcon, SparklesIcon } from 'lucide-react'
 import { useReducedMotion } from 'motion/react'
 import { Toolbar } from 'radix-ui'
 
 import { CONTROLS_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
+import { CONTROLS_SECTION_ICONS } from '@/features/trade-scenes/constants/scene-control-icons'
 import { CONTROLS_EASE_CSS, SCENE_LAYOUT } from '@/features/trade-scenes/constants/scene-layout'
 import { useSceneLoad } from '@/features/trade-scenes/contexts/scene-load-context'
 import { useSceneVisibleArea } from '@/features/trade-scenes/contexts/scene-visible-area-context'
@@ -29,7 +29,7 @@ interface SceneControlsProps {
 export function SceneControls({ windowId }: SceneControlsProps) {
   const { shape } = useSceneVisibleArea()
   const missing = useSceneInputs((state: TradeSceneInputs) => missingFacts(state).length)
-  // The stage is inert until the scene is live, so the group only needs to look it.
+  // The stage is inert until the scene is live, so the group only needs to look loading.
   const loading = useSceneLoad(state => state.phase !== 'live')
   const reduceMotion = useReducedMotion()
   const portrait = shape === 'portrait'
@@ -49,17 +49,17 @@ export function SceneControls({ windowId }: SceneControlsProps) {
           loading && 'opacity-60',
         )}
       >
-        <ControlsSectionButton section="facts" icon={HouseIcon} windowId={windowId} label={missing > 0 ? CONTROLS_COPY.factsMissing(missing) : undefined}>
+        <ControlsSectionButton section="facts" icon={CONTROLS_SECTION_ICONS.facts} windowId={windowId} label={missing > 0 ? CONTROLS_COPY.factsMissing(missing) : undefined}>
           {missing > 0 && (
             <span aria-hidden data-missing-dot className={cn('pointer-events-none absolute top-2.25 left-6.5 size-2 rounded-full ring-2 ring-card', toneClasses('attention').dot)} />
           )}
         </ControlsSectionButton>
-        <ControlsSectionButton section="systems" icon={LayersIcon} windowId={windowId} />
-        <ControlsSectionButton section="modify" icon={SlidersHorizontalIcon} windowId={windowId} />
+        <ControlsSectionButton section="systems" icon={CONTROLS_SECTION_ICONS.systems} windowId={windowId} />
+        <ControlsSectionButton section="modify" icon={CONTROLS_SECTION_ICONS.modify} windowId={windowId} />
         {divider}
         <BuildToggle />
         {divider}
-        <ControlsSectionButton section="benefits" icon={SparklesIcon} windowId={windowId} />
+        <ControlsSectionButton section="benefits" icon={CONTROLS_SECTION_ICONS.benefits} windowId={windowId} />
         <ControlsRecenter />
       </Toolbar.Root>
     </>

@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react'
-import type { HomeView, PanelSubTab, PanelTab, TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { ControlsSection, FactsTab, HomeView, PanelSubTab, PanelTab, TradeSceneInputs } from '@/features/trade-scenes/types'
 
-import { ChevronDownIcon, FlameIcon, HammerIcon, HouseIcon, LayersIcon, PanelLeftCloseIcon, PanelTopIcon, PanelTopOpenIcon, PiggyBankIcon, UsersIcon } from 'lucide-react'
+import { ChevronDownIcon, FlameIcon, HammerIcon, HouseIcon, LandPlotIcon, LayersIcon, MapPinIcon, PanelLeftCloseIcon, PanelTopIcon, PanelTopOpenIcon, PiggyBankIcon, SlidersHorizontalIcon, SparklesIcon, UsersIcon } from 'lucide-react'
 
 export const HOME_VIEW_ICONS = { 'complete': PanelTopIcon, 'partly-open': PanelTopOpenIcon } as const satisfies Record<HomeView, LucideIcon>
 
@@ -15,3 +15,7 @@ export const BUILD_END_ICONS = { existing: null, proposed: HammerIcon } as const
 
 // The card folds toward the edge it leaves by: the left side beside the scene, the bottom under it.
 export const PANEL_COLLAPSE_ICONS = { side: PanelLeftCloseIcon, bottom: ChevronDownIcon } as const satisfies Record<'side' | 'bottom', LucideIcon>
+
+export const CONTROLS_SECTION_ICONS = { facts: HouseIcon, systems: LayersIcon, modify: SlidersHorizontalIcon, benefits: SparklesIcon } as const satisfies Record<ControlsSection, LucideIcon>
+
+export const FACTS_TAB_ICONS = { main: HouseIcon, household: UsersIcon, area: MapPinIcon, lot: LandPlotIcon } as const satisfies Record<FactsTab, LucideIcon>

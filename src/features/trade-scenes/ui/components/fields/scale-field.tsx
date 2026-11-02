@@ -12,10 +12,16 @@ import { SCENE_MOTION } from '@/shared/components/scene/constants/scene-motion'
 import { RadioGroup, RadioGroupItem } from '@/shared/components/ui/radio-group'
 import { cn } from '@/shared/lib/utils'
 
+interface ScaleFieldProps<T extends string> extends ChoiceFieldProps<T> {
+  // A row that draws its own label names the scale by it; the field then draws no label row of its own.
+  labelledBy?: string
+}
+
 // Ordered choices as stops on a track. The drawn track and stops sit under the radio items, which stay transparent hit
 // targets on top: the radios keep their roving arrow keys and focus ring, and the stops animate as plain elements.
-export function ScaleField<T extends string>({ label, value, options, labels, onChange }: ChoiceFieldProps<T>) {
-  const labelId = useId()
+export function ScaleField<T extends string>({ label, value, options, labels, onChange, labelledBy }: ScaleFieldProps<T>) {
+  const ownLabelId = useId()
+  const labelId = labelledBy ?? ownLabelId
   const reduceMotion = useReducedMotion()
   const transition = reduceMotion ? { duration: 0 } : SCENE_MOTION.transition
   const stops = options.filter(option => option !== UNKNOWN_CHOICE)
@@ -25,16 +31,18 @@ export function ScaleField<T extends string>({ label, value, options, labels, on
 
   return (
     <div className="grid gap-1.5">
-      <FieldLabelRow
-        id={labelId}
-        label={label}
-        action={(
-          <span className="inline-flex items-baseline gap-1.5">
-            {chosen >= 0 && <span className="text-sm font-bold text-foreground">{labels[value]}</span>}
-            {unknown !== undefined && <NotSureLink pressed={value === unknown} onPress={() => onChange(unknown)} />}
-          </span>
-        )}
-      />
+      {labelledBy === undefined && (
+        <FieldLabelRow
+          id={labelId}
+          label={label}
+          action={(
+            <span className="inline-flex items-baseline gap-1.5">
+              {chosen >= 0 && <span className="text-sm font-bold text-foreground">{labels[value]}</span>}
+              {unknown !== undefined && <NotSureLink pressed={value === unknown} onPress={() => onChange(unknown)} />}
+            </span>
+          )}
+        />
+      )}
       <div className="relative mx-3 h-8.5">
         <span
           aria-hidden

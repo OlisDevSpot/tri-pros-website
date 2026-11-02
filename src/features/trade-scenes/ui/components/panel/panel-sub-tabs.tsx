@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react'
 
 import { PANEL_TAB_LABELS, SUB_TAB_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
-import { PANEL_SCROLL_CLASS } from '@/features/trade-scenes/constants/panel-layout'
+import { PANEL_SCROLL_CLASS, UNDERLINE_TAB_TRIGGER_CLASS } from '@/features/trade-scenes/constants/panel-layout'
 import { SUB_TABS } from '@/features/trade-scenes/constants/panel-tabs'
 import { SUB_TAB_ICONS } from '@/features/trade-scenes/constants/scene-control-icons'
 import { usePanelTabs } from '@/features/trade-scenes/contexts/panel-tabs-context'
@@ -35,7 +35,7 @@ export function PanelSubTabs({ tab, children }: PanelSubTabsProps) {
             <TabsTrigger
               key={option}
               value={option}
-              className="min-h-11 gap-1.75 px-0 text-sm font-bold data-[state=active]:border-(--presentation-accent) [&_svg]:size-3.75"
+              className={UNDERLINE_TAB_TRIGGER_CLASS}
             >
               <Icon aria-hidden />
               {SUB_TAB_LABELS[option]}

@@ -287,6 +287,8 @@ export const CONTROLS_COPY = {
     climate: 'Coastal or inland',
     missing: 'Missing',
     soon: 'soon',
+    tabName: (tab: string, missing: number) => missing > 0 ? `${tab}, ${missing} missing` : tab,
+    soonName: (tab: string) => `${tab}, soon`,
     soonTiles: {
       area: [{ title: 'Utility', hint: 'LADWP, SCE and the rest.' }, { title: 'Wind', hint: 'The wind zone the home sits in.' }],
       lot: [{ title: 'Lot size, fence, driveway', hint: 'For fencing and an ADU.' }, { title: 'Landscape and hardscape', hint: 'For dryscaping.' }],

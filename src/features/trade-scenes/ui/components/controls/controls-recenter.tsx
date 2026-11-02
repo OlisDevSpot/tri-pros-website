@@ -7,6 +7,7 @@ import { useReducedMotion } from 'motion/react'
 import { Toolbar } from 'radix-ui'
 import { useLayoutEffect, useRef } from 'react'
 
+import { CONTROLS_CLASSES } from '@/features/trade-scenes/constants/controls-classes'
 import { SCENE_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { CONTROLS_EASE_CSS } from '@/features/trade-scenes/constants/scene-layout'
 import { SCENE_SHORTCUT_KEYS } from '@/features/trade-scenes/constants/scene-shortcuts'
@@ -60,8 +61,9 @@ export function ControlsRecenter() {
           recenterCamera(camera)
         }}
         className={cn(
-          'relative inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground outline-none hover:bg-hover hover:text-foreground pressed:bg-press focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset [&_svg]:size-4',
-          shape === 'portrait' ? 'min-w-10 px-2.5' : 'min-w-11 px-3',
+          CONTROLS_CLASSES.barItem.base,
+          'hover:bg-hover hover:text-foreground pressed:bg-press focus-visible:ring-inset',
+          shape === 'portrait' ? CONTROLS_CLASSES.barItem.portrait : CONTROLS_CLASSES.barItem.wide,
         )}
       >
         <LocateFixedIcon aria-hidden />

@@ -1,8 +1,14 @@
-// The type ramp stops at 12 px and Tailwind's steps, and weights at 700, so the studies' 13 px and 800 land on text-sm and
-// font-bold, and their 10.5 to 12.5 px labels on text-xs.
+// Lint holds type to Tailwind's steps with text-xs (12 px) as the floor, and weights to font-bold: no arbitrary sizes, no
+// heavier weights.
 export const CONTROLS_CLASSES = {
+  // A button in the bottom group; the group is 44 px on wide shapes and 40 on portrait.
+  barItem: {
+    base: 'relative inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 [&_svg]:size-4 [&_svg]:shrink-0',
+    wide: 'min-w-11 px-3',
+    portrait: 'min-w-10 px-2.5',
+  },
   // The 34 px chip reaches 42 px past its edge, so a wrapped row keeps its targets without growing its rhythm.
-  chip: 'relative inline-flex h-8.5 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-input-background px-2.75 text-sm font-bold whitespace-nowrap text-foreground outline-none after:absolute after:inset-x-0 after:-inset-y-1 hover:border-border-strong pressed:brightness-90 focus-visible:ring-[3px] focus-visible:ring-ring/50',
+  chip: 'relative inline-flex h-8.5 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-input-background px-2.75 text-sm font-bold whitespace-nowrap text-foreground outline-none after:absolute after:inset-x-0 after:-inset-y-1 hover:border-border-strong pressed:bg-press focus-visible:ring-[3px] focus-visible:ring-ring/50',
   chipOn: 'border-border-strong bg-muted',
   chipAdd: 'border-dashed bg-transparent text-muted-foreground hover:text-foreground',
   chipMiss: 'border-status-attention-dot/60',
@@ -19,7 +25,9 @@ export const CONTROLS_CLASSES = {
   // The 34 px option reaches 42 px past its edge, as the chip does.
   pillItem: 'relative h-auto min-h-8.5 min-w-0 flex-none rounded-full px-3.25 py-1.5 text-sm font-bold text-muted-foreground after:absolute after:inset-x-0 after:-inset-y-1 first:rounded-full last:rounded-full data-[state=off]:hover:text-foreground data-[state=on]:bg-muted data-[state=on]:text-foreground data-[state=on]:ring-1 data-[state=on]:ring-border-strong data-[state=on]:ring-inset',
   tile: 'grid size-10.5 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground [&_svg]:size-4',
-  closeButton: 'ml-auto grid size-10.5 shrink-0 cursor-pointer place-items-center rounded-xl bg-muted text-muted-foreground outline-none hover:text-foreground pressed:brightness-90 focus-visible:ring-[3px] focus-visible:ring-ring/50 [&_svg]:size-4',
+  closeButton: 'ml-auto grid size-10.5 shrink-0 cursor-pointer place-items-center rounded-xl bg-muted text-muted-foreground outline-none hover:text-foreground pressed:bg-press focus-visible:ring-[3px] focus-visible:ring-ring/50 [&_svg]:size-4',
+  // A section's body scrolls inside the window; the fades sit over its padding at rest, as the card's scroll column does.
+  body: 'min-h-0 flex-1 overflow-y-auto overscroll-contain px-(--panel-padding) pt-1 pb-4 [mask-image:linear-gradient(to_bottom,transparent,black_0.75rem,black_calc(100%_-_1rem),transparent)]',
   capsLabel: 'text-xs font-bold tracking-[.12em] text-muted-foreground uppercase',
   tag: 'rounded-full border border-border px-2 py-0.5 text-xs font-bold tracking-[.08em] whitespace-nowrap text-muted-foreground uppercase',
   tagProposed: 'border-primary bg-primary text-primary-foreground',

@@ -7,6 +7,7 @@ import type { ControlsSection } from '@/features/trade-scenes/types'
 import { useReducedMotion } from 'motion/react'
 import { Toolbar } from 'radix-ui'
 
+import { CONTROLS_CLASSES } from '@/features/trade-scenes/constants/controls-classes'
 import { CONTROLS_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { CONTROLS_EASE_CSS } from '@/features/trade-scenes/constants/scene-layout'
 import { useSceneControls } from '@/features/trade-scenes/contexts/scene-controls-context'
@@ -43,9 +44,9 @@ export function ControlsSectionButton({ section, icon: Icon, windowId, label, ch
       onClick={() => openSection(section)}
       style={{ transition: reduceMotion ? 'none' : `background-color 200ms ${CONTROLS_EASE_CSS}, color 200ms ${CONTROLS_EASE_CSS}` }}
       className={cn(
-        'relative inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-sm font-bold whitespace-nowrap text-muted-foreground outline-none not-aria-expanded:hover:bg-hover not-aria-expanded:hover:text-foreground not-aria-expanded:pressed:bg-press focus-visible:ring-[3px] focus-visible:ring-ring/50 [&_svg]:size-4 [&_svg]:shrink-0',
-        portrait ? 'min-w-10 px-2.5' : 'min-w-11 px-3',
-        // Modify is the one section that wears the primary colour, and only while open.
+        CONTROLS_CLASSES.barItem.base,
+        'text-sm font-bold whitespace-nowrap not-aria-expanded:hover:bg-hover not-aria-expanded:hover:text-foreground not-aria-expanded:pressed:bg-press',
+        portrait ? CONTROLS_CLASSES.barItem.portrait : CONTROLS_CLASSES.barItem.wide,
         section === 'modify'
           ? 'aria-expanded:bg-primary aria-expanded:text-primary-foreground'
           : 'aria-expanded:bg-muted aria-expanded:text-foreground aria-expanded:inset-ring aria-expanded:inset-ring-border-strong',
