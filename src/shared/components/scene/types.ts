@@ -37,6 +37,7 @@ export interface VisibleArea {
   left: number
   right: number
   bottom: number
+  top: number
 }
 
 export interface PanBox {

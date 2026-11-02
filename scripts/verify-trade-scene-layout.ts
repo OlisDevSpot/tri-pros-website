@@ -1,4 +1,4 @@
-import type { PanelTab, TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { PanelTab, StageShape, TradeSceneInputs } from '@/features/trade-scenes/types'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
 import type { ScopeId } from '@/shared/modules/construction/core/constants/scope-ids'
 import type { TradeSlug } from '@/shared/modules/construction/core/constants/trade-slugs'
@@ -18,7 +18,7 @@ import { SCENE_LAYOUT } from '@/features/trade-scenes/constants/scene-layout'
 import { SCENE_SHORTCUTS, SHORTCUT_SHEET_ROWS } from '@/features/trade-scenes/constants/scene-shortcuts'
 import { SCOPE_VERBS } from '@/features/trade-scenes/constants/scope-verbs'
 import { buildSwitchCompact } from '@/features/trade-scenes/lib/build-switch-compact'
-import { dockHeightFor, dockLayoutFor, dockRegionBottom } from '@/features/trade-scenes/lib/dock-layout-for'
+import { dockHeightFor, dockLayoutFor, dockRegionFor } from '@/features/trade-scenes/lib/dock-layout-for'
 import { efficiencyUpgradePatch } from '@/features/trade-scenes/lib/efficiency-upgrade-patch'
 import { homeHeat } from '@/features/trade-scenes/lib/home-heat'
 import { homeMaterialPatch } from '@/features/trade-scenes/lib/home-material-patch'
@@ -353,24 +353,28 @@ assert.equal(stageShapeOf(820, 1180), 'portrait')
 assert.equal(stageShapeOf(764, 1000), 'portrait')
 assert.equal(stageShapeOf(390, 844), 'portrait')
 assert.equal(stageShapeOf(599, 300), 'portrait')
-assert.deepEqual(sceneVisibleAreaFor({ shape: 'landscape', collapsed: false, width: 1440, height: 900 }), { left: 388, right: 94, bottom: 0 })
-assert.deepEqual(sceneVisibleAreaFor({ shape: 'landscape', collapsed: true, width: 1440, height: 900 }), { left: 0, right: 94, bottom: 0 })
-assert.deepEqual(sceneVisibleAreaFor({ shape: 'narrow', collapsed: false, width: 768, height: 700 }), { left: 336, right: 94, bottom: 0 })
-assert.deepEqual(sceneVisibleAreaFor({ shape: 'narrow', collapsed: true, width: 768, height: 700 }), { left: 0, right: 94, bottom: 0 })
-assert.deepEqual(sceneVisibleAreaFor({ shape: 'portrait', collapsed: false, width: 820, height: 1180 }), { left: 0, right: 94, bottom: 555 })
-assert.deepEqual(sceneVisibleAreaFor({ shape: 'portrait', collapsed: true, width: 820, height: 1180 }), { left: 0, right: 94, bottom: 0 }, 'the dock keeps its edge over a bottom card')
-assert.deepEqual(sceneVisibleAreaFor({ shape: 'portrait', collapsed: false, width: 0, height: 0 }), { left: 0, right: 0, bottom: 0 }, 'an unmeasured stage covers nothing')
-// Over a bottom card the weather always folds; otherwise the dock folds only as far as the room between the build switch
-// and the card asks. Over a bottom card the dock's region stops above the keys button's corner whether the button shows.
+const area = (shape: StageShape, width: number, height: number, zoomed = false, focusCardBottom: number | null = null) => sceneVisibleAreaFor({ shape, width, height, zoomed, focusCardBottom })
+assert.deepEqual(area('landscape', 1180, 820), { left: 0, right: 94, bottom: 80, top: 0 })
+assert.deepEqual(area('landscape', 1180, 820, true), { left: 388, right: 94, bottom: 80, top: 0 })
+assert.deepEqual(area('narrow', 768, 700, true), { left: 336, right: 94, bottom: 80, top: 0 })
+assert.deepEqual(area('portrait', 390, 844), { left: 0, right: 94, bottom: 76, top: 0 })
+assert.deepEqual(area('portrait', 390, 844, true), { left: 0, right: 94, bottom: 76 + Math.round(844 * 0.46) + 12, top: 0 })
+assert.deepEqual(area('landscape', 1180, 820, false, 400), { left: 0, right: 94 + 10 + 440, bottom: 80, top: 0 }, 'the card beside the system')
+assert.deepEqual(area('portrait', 390, 844, false, 260), { left: 0, right: 94, bottom: 76, top: 260 + 12 }, 'the system below its card')
+assert.deepEqual(area('portrait', 0, 0), { left: 0, right: 0, bottom: 0, top: 0 })
+// On portrait the weather always folds; otherwise the dock folds only as far as the room above the band asks. On portrait
+// the dock's region stops above the keys button's corner whether the button shows.
 assert.equal(dockHeightFor('none'), 414, 'the home view, Thermal and four weathers, with both dividers')
 assert.equal(dockHeightFor('weather'), 200)
 assert.equal(dockLayoutFor({ shape: 'landscape', stage: { width: 1440, height: 900 } }), 'none')
 assert.equal(dockLayoutFor({ shape: 'landscape', stage: { width: 1024, height: 690 } }), 'none', 'an iPad inside the browser\'s bars keeps every weather')
-assert.equal(dockLayoutFor({ shape: 'landscape', stage: { width: 1024, height: 560 } }), 'weather')
+assert.equal(dockLayoutFor({ shape: 'landscape', stage: { width: 1024, height: 560 } }), 'none', 'the build switch\'s room is the dock\'s now')
+assert.equal(dockLayoutFor({ shape: 'landscape', stage: { width: 1024, height: 480 } }), 'weather')
 assert.equal(dockLayoutFor({ shape: 'portrait', stage: { width: 820, height: 1180 } }), 'weather', 'a portrait stage folds the weather even with room for the strip')
 assert.equal(dockLayoutFor({ shape: 'portrait', stage: { width: 375, height: 667 } }), 'weather', 'the shortest phone still fits the folded strip above the keys corner')
-assert.equal(dockRegionBottom('portrait', { width: 820, height: 1180 }), 555 + 16 + 44 + 8)
-assert.equal(dockRegionBottom('landscape', { width: 1440, height: 900 }), 0)
+const { keysButton } = SCENE_LAYOUT
+assert.deepEqual(dockRegionFor('portrait', { width: 390, height: 844 }), { top: 16, bottom: 76 + keysButton.gap + keysButton.size + keysButton.spacing }, 'above the keys button, which sits on the band')
+assert.deepEqual(dockRegionFor('landscape', { width: 1440, height: 900 }), { top: 16, bottom: 80 }, 'the build switch\'s room is freed; the dock stays above the band')
 assert.equal(buildSwitchCompact('narrow', 768), true)
 assert.equal(buildSwitchCompact('portrait', 599), true)
 assert.equal(buildSwitchCompact('portrait', 820), false)

@@ -5,11 +5,15 @@ import type { CameraFraming, VisibleArea } from '@/shared/components/scene/types
 
 import { HOME_ANCHORS } from '@/features/trade-scenes/constants/home-anchors'
 import { HOME_ORBIT, HOME_PAN } from '@/features/trade-scenes/constants/home-geometry'
+import { HOME_PRIMARY_ASSEMBLY } from '@/features/trade-scenes/constants/scene-controls'
+import { SYSTEM_CAMERA_VIEWS } from '@/features/trade-scenes/constants/system-camera-views'
 import { useSceneVisibleArea } from '@/features/trade-scenes/contexts/scene-visible-area-context'
+import { useSceneTargets } from '@/features/trade-scenes/hooks/use-scene-targets'
 import { framingTowardPart } from '@/features/trade-scenes/lib/framing-toward-part'
 import { homeFramingFor } from '@/features/trade-scenes/lib/home-framing-for'
 import { homeLift } from '@/features/trade-scenes/lib/home-lift'
 import { homePanBox } from '@/features/trade-scenes/lib/home-pan-box'
+import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { liftedFraming } from '@/features/trade-scenes/lib/lifted-framing'
 import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-context'
 import { CameraRig } from '@/shared/components/scene/ui/camera-rig'
@@ -36,6 +40,7 @@ export function HomeCameraRig({ zoomFraming, partFocus }: HomeCameraRigProps) {
     left: (canvasOverhang + area.left) / canvasWidth,
     right: area.right / canvasWidth,
     bottom: area.bottom / Math.max(stage.height, 1),
+    top: area.top / Math.max(stage.height, 1),
   }
   const aspect = stage.width / Math.max(stage.height, 1)
   const emphasizedPart = useSceneInputs((state: TradeSceneInputs) => state.emphasizedPart)
@@ -44,13 +49,19 @@ export function HomeCameraRig({ zoomFraming, partFocus }: HomeCameraRigProps) {
   const focus = zoomFraming && partFocus && emphasizedPart !== null ? partFocus(emphasizedPart, peel) : null
   const framing = zoomFraming && focus ? framingTowardPart(zoomFraming, focus) : zoomFraming
   const foundationType = useSceneInputs((state: TradeSceneInputs) => state.property.foundationType)
-  // Only where the open front shows the crawl: a slab home or a closed house has none to look into.
-  const looksUnderFloor = useSceneInputs((state: TradeSceneInputs) => state.cameraFocus === 'foundation' && state.homeView === 'partly-open')
+  const cameraFocus = useSceneInputs((state: TradeSceneInputs) => state.cameraFocus)
+  const partlyOpen = useSceneInputs((state: TradeSceneInputs) => state.homeView === 'partly-open')
+  // The form the house is drawn with, so a system's view lands where its pin sits.
+  const form = homeRoofForm(useSceneTargets().assemblies[HOME_PRIMARY_ASSEMBLY]?.form)
   const lift = homeLift(foundationType)
-  const crawlFraming = looksUnderFloor && foundationType === 'raised'
-    ? liftedFraming(HOME_ANCHORS.pitched['under-floor'].framing, lift)
-    : null
+  // Only where the open front shows the crawl does the foundation look into it: a slab home or a closed house has none.
+  const looksUnderFloor = cameraFocus === 'foundation' && partlyOpen && foundationType === 'raised'
+  const focusFraming = cameraFocus === null
+    ? null
+    : looksUnderFloor
+      ? liftedFraming(HOME_ANCHORS.pitched['under-floor'].framing, lift)
+      : SYSTEM_CAMERA_VIEWS[cameraFocus](form, lift)
   // Up close a tap already leans toward a part, so a double-tap looks at a spot only on the whole home, the crawl view included.
   const pan = { box: homePanBox(lift), doubleTapDistance: zoomFraming === null ? HOME_PAN.doubleTapDistance : null }
-  return <CameraRig framing={framing ?? crawlFraming ?? homeFramingFor(aspect)} orbit={HOME_ORBIT} visibleArea={visibleArea} pan={pan} />
+  return <CameraRig framing={framing ?? focusFraming ?? homeFramingFor(aspect)} orbit={HOME_ORBIT} visibleArea={visibleArea} pan={pan} />
 }

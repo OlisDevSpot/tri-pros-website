@@ -48,7 +48,8 @@ export function SceneStage({ children }: SceneStageProps) {
 
   const layout = useMemo<SceneVisibleAreaValue>(
     () => ({
-      area: sceneVisibleAreaFor({ shape, collapsed, width: stage.width, height: stage.height }),
+      // The open card stands where the close-up card will, so it keeps the room a close-up takes.
+      area: sceneVisibleAreaFor({ shape, width: stage.width, height: stage.height, zoomed: !collapsed, focusCardBottom: null }),
       shape,
       stage: { width: stage.width, height: stage.height },
       canvasOverhang: Math.max(0, Math.round(stage.right - stage.width)),

@@ -4,24 +4,39 @@ import { SCENE_LAYOUT } from '@/features/trade-scenes/constants/scene-layout'
 
 interface SceneVisibleAreaInput {
   shape: StageShape
-  collapsed: boolean
   width: number
   height: number
+  zoomed: boolean
+  // The system card's measured bottom, in stage px, while a system holds the camera; else null.
+  focusCardBottom: number | null
 }
 
 // A stage not yet measured has nothing on it to keep clear of.
-const NOTHING_COVERED: SceneVisibleArea = { left: 0, right: 0, bottom: 0 }
+const NOTHING_COVERED: SceneVisibleArea = { left: 0, right: 0, bottom: 0, top: 0 }
 
-export function sceneVisibleAreaFor({ shape, collapsed, width, height }: SceneVisibleAreaInput): SceneVisibleArea {
+// Modals are passing layers over the scene, so only what stays put covers it: the dock, the band the bottom group stands
+// in, a close-up card, and the system card beside or above the system it frames.
+export function sceneVisibleAreaFor({ shape, width, height, zoomed, focusCardBottom }: SceneVisibleAreaInput): SceneVisibleArea {
   if (width === 0 || height === 0) {
     return NOTHING_COVERED
   }
-  const { card, bottomCard, dock } = SCENE_LAYOUT
-  // The dock stands at the right edge in every shape, over a bottom card too.
-  const right = dock.width + dock.gap
+  const { closeUp, controls, dock, systemCard } = SCENE_LAYOUT
+  // The dock stands at the right edge in every shape.
+  const dockRight = dock.width + dock.gap
   if (shape === 'portrait') {
-    return { left: 0, right, bottom: collapsed ? 0 : Math.round(height * bottomCard.share) + bottomCard.gap }
+    const band = controls.modalBottom.portrait
+    return {
+      left: 0,
+      right: dockRight,
+      bottom: zoomed ? band + Math.round(height * closeUp.portrait.share) + closeUp.portrait.gap : band,
+      top: focusCardBottom === null ? 0 : focusCardBottom + systemCard.visibleGap,
+    }
   }
-  const cardWidth = shape === 'narrow' ? card.narrowWidth : card.width
-  return { left: collapsed ? 0 : card.gap + cardWidth, right, bottom: 0 }
+  const closeUpWidth = shape === 'narrow' ? closeUp.narrowWidth : closeUp.width
+  return {
+    left: zoomed ? closeUp.gap + closeUpWidth : 0,
+    right: focusCardBottom === null ? dockRight : dockRight + systemCard.dockGap + systemCard.width,
+    bottom: controls.modalBottom.wide,
+    top: 0,
+  }
 }

@@ -7,7 +7,6 @@ import { useStore } from 'zustand'
 
 import { SCENE_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
-import { SCENE_LAYOUT } from '@/features/trade-scenes/constants/scene-layout'
 import { SCENE_LOAD } from '@/features/trade-scenes/constants/scene-load'
 import { SKY_IMAGE } from '@/features/trade-scenes/constants/weather-skies'
 import { PanelTabsProvider } from '@/features/trade-scenes/contexts/panel-tabs-context'
@@ -15,7 +14,7 @@ import { SceneLoadProvider } from '@/features/trade-scenes/contexts/scene-load-c
 import { SceneTargetsProvider } from '@/features/trade-scenes/contexts/scene-targets-context'
 import { buildSwitchCompact } from '@/features/trade-scenes/lib/build-switch-compact'
 import { advanceSceneLoad, createSceneLoad } from '@/features/trade-scenes/lib/create-scene-load'
-import { dockRegionBottom } from '@/features/trade-scenes/lib/dock-layout-for'
+import { dockRegionFor } from '@/features/trade-scenes/lib/dock-layout-for'
 import { BlueprintFade } from '@/features/trade-scenes/ui/components/blueprint/blueprint-fade'
 import { BlueprintLines } from '@/features/trade-scenes/ui/components/blueprint/blueprint-lines'
 import { BlueprintPaper } from '@/features/trade-scenes/ui/components/blueprint/blueprint-paper'
@@ -38,7 +37,6 @@ const HomeSceneCanvas = dynamic(() => import('@/features/trade-scenes/ui/compone
   loading: () => null,
 })
 
-const { buildSwitch } = SCENE_LAYOUT
 const { paperFadeMs, linesFadeMs, linesDelayMs } = SCENE_LOAD
 
 export function TradeSceneView() {
@@ -96,15 +94,12 @@ export function TradeSceneView() {
                       has its size. */}
                     {stage.width > 0 && (
                       <>
-                        {/* Beside the scene the dock is centred on the stage's right edge; over a bottom card it is centred
-                          between the build switch and the keys button on the open card, so a fold never moves it. The
+                        {/* The dock is centred on the stage's right edge, above the band the bottom group stands in. The
                           region passes taps through to the canvas everywhere but on the dock. */}
                         <div
                           data-dock-region
-                          className="pointer-events-none absolute top-0 right-0 z-10 w-24 *:pointer-events-auto"
-                          style={shape === 'portrait'
-                            ? { top: buildSwitch.top + buildSwitch.height + buildSwitch.clearance, bottom: dockRegionBottom(shape, stage) }
-                            : { bottom: 0 }}
+                          className="pointer-events-none absolute right-0 z-10 w-24 *:pointer-events-auto"
+                          style={dockRegionFor(shape, stage)}
                         >
                           <SceneDock />
                         </div>

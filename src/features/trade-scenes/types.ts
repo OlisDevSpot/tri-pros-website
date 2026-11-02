@@ -455,6 +455,7 @@ export interface SceneVisibleArea {
   left: number
   right: number
   bottom: number
+  top: number
 }
 
 // How far the dock folds to fit the room it is given, in the order it folds.

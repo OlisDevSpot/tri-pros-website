@@ -34,28 +34,28 @@ interface CameraRigProps {
   pan?: { box: PanBox, doubleTapDistance: number | null }
 }
 
-type AreaFractions = readonly [left: number, right: number, bottom: number]
+type AreaFractions = readonly [left: number, right: number, bottom: number, top: number]
 
-const WHOLE_CANVAS: AreaFractions = [0, 0, 0]
+const WHOLE_CANVAS: AreaFractions = [0, 0, 0, 0]
 
 // The canvas itself never resizes for what covers it: shifting the frustum keeps the scene drawn under the cover while
 // the framing centres in what is left, and the lens widens for that part's shape, not the canvas's. OrbitControls sizes
-// a pan by the whole canvas height, so its speed makes up the share a bottom card hides.
-function frameVisibleArea(camera: PerspectiveCamera, controls: { panSpeed: number } | null, size: { width: number, height: number }, [left, right, bottom]: AreaFractions, baseFov: number) {
+// a pan by the whole canvas height, so its speed makes up the share a cover above or a card below hides.
+function frameVisibleArea(camera: PerspectiveCamera, controls: { panSpeed: number } | null, size: { width: number, height: number }, [left, right, bottom, top]: AreaFractions, baseFov: number) {
   const { width, height } = size
   const visibleW = width * Math.max(1 - left - right, MIN_SHARE)
-  const visibleH = visibleHeight(height, bottom)
+  const visibleH = visibleHeight(height, top, bottom)
   camera.fov = widenFovForAspect(baseFov, visibleW / visibleH)
   if (controls) {
-    controls.panSpeed = panSpeedFor(bottom)
+    controls.panSpeed = panSpeedFor(top, bottom)
   }
-  if (left === 0 && right === 0 && bottom === 0) {
+  if (left === 0 && right === 0 && bottom === 0 && top === 0) {
     // clearViewOffset leaves the visible area's aspect behind.
     camera.aspect = width / Math.max(height, 1)
     camera.clearViewOffset()
     return
   }
-  camera.setViewOffset(visibleW, visibleH, -left * width, 0, width, height)
+  camera.setViewOffset(visibleW, visibleH, -left * width, -top * height, width, height)
 }
 
 export function CameraRig({ framing, orbit, visibleArea, pan }: CameraRigProps) {
@@ -76,7 +76,7 @@ export function CameraRig({ framing, orbit, visibleArea, pan }: CameraRigProps) 
   // The numbers, not the size object, which R3F rebuilds when the canvas only moves.
   const width = useThree(state => state.size.width)
   const height = useThree(state => state.size.height)
-  const area: AreaFractions = visibleArea ? [visibleArea.left, visibleArea.right, visibleArea.bottom] : WHOLE_CANVAS
+  const area: AreaFractions = visibleArea ? [visibleArea.left, visibleArea.right, visibleArea.bottom, visibleArea.top] : WHOLE_CANVAS
 
   // Advanced in render, since the glide target below needs this render's goal, and committed in a layout effect, since a
   // render may be thrown away. The reducer is pure and an equal render changes nothing. A double-tap reaches it as state,
@@ -184,7 +184,8 @@ export function CameraRig({ framing, orbit, visibleArea, pan }: CameraRigProps) 
     }
     stopGlides()
     camera.updateMatrix()
-    const worldPerPx = worldPerPixel(camera.position.distanceTo(live.target), camera.fov, visibleHeight(get().size.height, applied.current[2]))
+    const [, , bottom, top] = applied.current
+    const worldPerPx = worldPerPixel(camera.position.distanceTo(live.target), camera.fov, visibleHeight(get().size.height, top, bottom))
     const right = new Vector3().setFromMatrixColumn(camera.matrix, 0)
     const up = new Vector3().setFromMatrixColumn(camera.matrix, 1)
     const offset = panOffset({ dxPx, dyPx, right, up, worldPerPx })
