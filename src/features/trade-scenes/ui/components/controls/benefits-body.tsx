@@ -16,7 +16,7 @@ export function BenefitsBody() {
         <span className={cn(CONTROLS_CLASSES.tag, 'border-dashed border-muted-foreground px-1.75 tracking-[.1em]')}>
           {CONTROLS_COPY.benefits.soon}
         </span>
-        <p className="max-w-[40ch] text-xs text-muted-foreground">{CONTROLS_COPY.benefits.body}</p>
+        <p className="max-w-70 text-xs text-muted-foreground">{CONTROLS_COPY.benefits.body}</p>
       </div>
     </div>
   )

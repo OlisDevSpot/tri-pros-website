@@ -6,7 +6,7 @@ import type { SceneChangeSlot } from '@/features/trade-scenes/types'
 import { CheckIcon, InfoIcon, PlusIcon } from 'lucide-react'
 
 import { CONTROLS_CLASSES } from '@/features/trade-scenes/constants/controls-classes'
-import { NO_CHANGE } from '@/features/trade-scenes/constants/scene-change-words'
+import { NO_CHANGE_CHOICE } from '@/features/trade-scenes/constants/scene-controls'
 import { useApplySceneChange } from '@/features/trade-scenes/hooks/use-apply-scene-change'
 import { ControlsChip } from '@/features/trade-scenes/ui/components/controls/controls-chip'
 import { ValueMenu } from '@/features/trade-scenes/ui/components/controls/value-menu'
@@ -36,7 +36,7 @@ export function ProposedChip(props: ProposedChipProps) {
 
   if (props.kind === 'menu') {
     const { label, add, short, slot, extra } = props
-    const picked = slot.current !== NO_CHANGE
+    const picked = slot.current !== NO_CHANGE_CHOICE
     return (
       <ValueMenu
         label={label}

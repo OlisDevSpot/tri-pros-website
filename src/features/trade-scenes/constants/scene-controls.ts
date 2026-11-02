@@ -16,6 +16,9 @@ export const HOME_PRIMARY_ASSEMBLY: AssemblyId = 'roof-attic'
 // Radix toggle groups carry strings, so a profile field that is not on record travels as this value.
 export const UNKNOWN_CHOICE = 'unknown'
 
+// The same for a build row left at No change: a value no scope id can take.
+export const NO_CHANGE_CHOICE = 'no-change'
+
 // The peel slider's resolution: fine enough that a slow drag reads as continuous.
 export const PEEL_SLIDER_STEPS = 100
 

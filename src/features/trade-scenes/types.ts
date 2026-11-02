@@ -1,6 +1,7 @@
+import type { FACTS_TABS } from '@/features/trade-scenes/constants/facts-tabs'
 import type { ReadingId } from '@/features/trade-scenes/constants/home-anchors'
 import type { HOME_FADES } from '@/features/trade-scenes/constants/home-fades'
-import type { HOME_SYSTEM_IDS } from '@/features/trade-scenes/constants/home-systems'
+import type { HOME_SYSTEM_IDS, SYSTEM_PART_IDS } from '@/features/trade-scenes/constants/home-systems'
 import type { HomePaintKey } from '@/features/trade-scenes/constants/home-thermal-zones'
 import type { LookDevView, MaterialTreatment } from '@/features/trade-scenes/constants/look-dev-options'
 import type { PLANT_SPECIES } from '@/features/trade-scenes/constants/lot-plants'
@@ -457,6 +458,7 @@ export type SceneResolveSelection = Omit<SceneResolveInputs, 'homeMaterials'> & 
 export type HomeSystemId = typeof HOME_SYSTEM_IDS[number]
 
 export interface HomeSystemRow {
+  part: SystemPartId
   offer: PartOffer
   existing: ResolvedPart
   material: HomeMaterialId | null
@@ -573,16 +575,18 @@ export type SlotGroup = 'facts' | 'area' | 'systems' | 'existing' | 'proposed' |
 
 export type HomeFactId = 'foundation' | 'roof-form' | 'household' | 'age-group' | 'climate'
 
-export type FactsTab = 'main' | 'household' | 'area' | 'lot'
+export type FactsTab = typeof FACTS_TABS[number]
 
 export interface SceneChangeSlot {
-  id: string
+  id: SceneChangeSlotId
   group: SlotGroup
   name: string
   words: string
   options: readonly { value: string, label: string }[]
   current: string | null
   isFact: boolean
+  // A fact the rep may not know; a home always has a roof form and sits coastal or inland.
+  offersNotSure: boolean
   // Set only on the two bill slots, which hold a money field instead of options.
   bill: SavingsCategory | null
   change: (value: string) => SceneChange
@@ -640,3 +644,11 @@ export interface SceneChangeResult {
 
 // The change Modify last applied, counted so its row's flash replays on each apply.
 export type AppliedSceneChange = { id: string, count: number } | null
+
+// A part the Upgrades list offers.
+export type SystemPartId = typeof SYSTEM_PART_IDS[number]
+
+export type SceneChangeSlotId
+  = | 'household' | 'age-group' | 'foundation' | 'roof-form' | 'year-built' | 'climate'
+    | HomeMaterialId | 'gutters' | 'hvac-components' | 'ac-tons' | `wear:${HomeMaterialId}`
+    | `build:${SystemPartId}` | `upgrade:${EfficiencyUpgradeId}` | `bill:${SavingsCategory}`

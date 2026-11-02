@@ -1,5 +1,5 @@
 import type { HomeAnchorId, ReadingId } from '@/features/trade-scenes/constants/home-anchors'
-import type { FactsTab, HomeSystemId, HomeView, SavingsCategory, SlotGroup, TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { FactsTab, HomeSystemId, HomeView, SavingsCategory, SlotGroup, SystemPartId, TradeSceneInputs } from '@/features/trade-scenes/types'
 import type { CustomerAgeGroup, HouseholdType, YearBuiltRange } from '@/shared/constants/enums/customers'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
@@ -283,22 +283,23 @@ export const CONTROLS_COPY = {
     noCrawlSpace: 'Slab, no crawl space',
     // A rail chip's name where its dot shows.
     changedByBuild: (system: string) => `${system}, changed by the build`,
-    // By part: what a build chip says before a pick, and once picked, from the picked way's verb. A part missing here
-    // reads its PART_LABELS name.
+    // By part: what a build chip says before a pick, and once picked, from the picked way's verb.
     buildChips: {
       'covering': { add: 'New roof', short: (verb: string) => verb },
-      'deck': { add: 'Redeck', short: (_verb: string) => 'Redeck' },
-      'gutter': { add: 'Gutters', short: (_verb: string) => 'New gutters' },
-      'radiant-barrier': { add: 'Radiant barrier', short: (_verb: string) => 'Radiant barrier' },
+      'deck': { add: 'Redeck', short: () => 'Redeck' },
+      'gutter': { add: 'Gutters', short: () => 'New gutters' },
+      'radiant-barrier': { add: 'Radiant barrier', short: () => 'Radiant barrier' },
       'attic-insulation': { add: 'Insulation', short: (verb: string) => verb === SCOPES_AND_ADDONS_COPY.verbs.topOff ? verb : 'R-30 insulation' },
-      'air-sealing': { add: 'Air sealing', short: (_verb: string) => 'Air sealing' },
-      'attic-fan': { add: 'Attic fan', short: (_verb: string) => 'Attic fan' },
-      'glazing': { add: 'New windows', short: (_verb: string) => 'Dual-pane windows' },
-      'paint': { add: 'Cool Life repaint', short: (_verb: string) => 'Cool Life repaint' },
-      'air-handler': { add: 'New system', short: (_verb: string) => 'New system' },
-      'duct-runs': { add: 'New ducts', short: (_verb: string) => 'New ducts' },
-      'floor-insulation': { add: 'Crawl insulation', short: (_verb: string) => 'Crawl insulation' },
-    } as Partial<Record<string, { add: string, short: (verb: string) => string }>>,
+      'air-sealing': { add: 'Air sealing', short: () => 'Air sealing' },
+      'attic-fan': { add: 'Attic fan', short: () => 'Attic fan' },
+      'glazing': { add: 'New windows', short: () => 'Dual-pane windows' },
+      'paint': { add: 'Cool Life repaint', short: () => 'Cool Life repaint' },
+      'air-handler': { add: 'New system', short: () => 'New system' },
+      // No chip words of its own yet, so it reads its part's name.
+      'package-unit': { add: PART_LABELS['package-unit'], short: () => PART_LABELS['package-unit'] },
+      'duct-runs': { add: 'New ducts', short: () => 'New ducts' },
+      'floor-insulation': { add: 'Crawl insulation', short: () => 'Crawl insulation' },
+    } satisfies Record<SystemPartId, { add: string, short: (verb: string) => string }>,
   },
   modify: {
     placeholder: { wide: 'Search a change: tile, attic fan, 4 ton…', phone: 'Search a change' },

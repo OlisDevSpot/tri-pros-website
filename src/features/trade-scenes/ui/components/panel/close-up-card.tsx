@@ -39,15 +39,16 @@ export function CloseUpCard() {
       initial={reduceMotion ? false : { opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.22, ease: CONTROLS_EASE }}
-      // The frame carries the shadow and the clip inside it the overflow, so the shadow is never clipped.
+      // The frame carries the shadow and the clip inside it the overflow, so the shadow is never clipped. It wears the
+      // windows' and the system card's radius and lift, as one more card on the stage.
       style={placement}
-      className={cn('absolute z-10 shadow-lg', portrait ? 'rounded-2xl' : 'rounded-[14px]', covered && 'invisible')}
+      className={cn('absolute z-10 shadow-2xl', portrait ? 'rounded-[20px]' : 'rounded-2xl', covered && 'invisible')}
     >
       {/* A card on the stage's ground, so the fields and controls in it take their rungs from the card's; the scroll
           columns inside bleed by the padding set here. */}
       <div
         style={{ '--panel-padding': `${portrait ? closeUp.portrait.padding : closeUp.padding}px` } as CSSProperties}
-        className={cn('flex h-full flex-col overflow-hidden border bg-card px-(--panel-padding)', portrait ? 'rounded-2xl pt-4' : 'rounded-[14px] pt-(--panel-padding)')}
+        className={cn('flex h-full flex-col overflow-hidden border bg-card px-(--panel-padding)', portrait ? 'rounded-[20px] pt-4' : 'rounded-2xl pt-(--panel-padding)')}
       >
         <AssemblyScreen zoom={zoom} />
       </div>

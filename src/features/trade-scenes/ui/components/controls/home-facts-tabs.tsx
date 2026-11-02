@@ -2,6 +2,7 @@
 
 import type { TradeSceneInputs } from '@/features/trade-scenes/types'
 
+import { Fragment } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 
 import { FACTS_TABS } from '@/features/trade-scenes/constants/facts-tabs'
@@ -29,42 +30,46 @@ export function HomeFactsTabs() {
     <TabsList
       variant="underline"
       aria-label={CONTROLS_COPY.sections.facts}
-      // Portrait steps 12 apart rather than 16, so a 390 phone fits all four with every count showing.
-      className={inHead ? 'ml-4.5 w-auto gap-5.5 self-center border-b-0' : cn('mt-1.5 shrink-0', portrait ? 'gap-3' : 'gap-5.5')}
+      className={inHead ? 'ml-4.5 w-auto gap-5.5 self-center border-b-0' : cn('mt-1.5 shrink-0', portrait ? 'gap-0' : 'gap-5.5')}
     >
-      {FACTS_TABS.map((tab) => {
+      {FACTS_TABS.map((tab, index) => {
         const Icon = FACTS_TAB_ICONS[tab]
         const name = CONTROLS_COPY.facts.tabs[tab]
         const soon = !HOME_FACTS.some(fact => fact.tab === tab)
         const count = HOME_FACTS.filter(fact => fact.tab === tab && missing.includes(fact.id)).length
         return (
-          <TabsTrigger
-            key={tab}
-            value={tab}
-            aria-label={soon ? CONTROLS_COPY.facts.soonName(name) : CONTROLS_COPY.facts.tabName(name, count)}
-            // In the head, the top padding matches the underline's 2 px, so the label sits on the title's line.
-            className={cn(UNDERLINE_TAB_TRIGGER_CLASS, inHead && 'mb-0 min-h-10.5 pt-0.5')}
-          >
-            {!portrait && <Icon aria-hidden />}
-            <span data-tab-label>{name}</span>
-            {soon
-              ? (
-                  <span
-                    aria-hidden
-                    className={cn(
-                      'rounded-full border border-dashed border-muted-foreground text-muted-foreground',
-                      portrait ? 'size-1.75' : 'px-1.25 text-xs leading-3.75 font-bold tracking-[.06em] uppercase',
-                    )}
-                  >
-                    {!portrait && CONTROLS_COPY.facts.soon}
+          <Fragment key={tab}>
+            {/* Portrait steps 12 apart rather than 16, so a 390 phone fits all four with every count showing; a narrower
+                phone closes the steps rather than wrap the row or run it past the window. */}
+            {portrait && index > 0 && <span aria-hidden data-tab-step className="w-3 min-w-1.5 shrink" />}
+            <TabsTrigger
+              value={tab}
+              aria-label={soon ? CONTROLS_COPY.facts.soonName(name) : CONTROLS_COPY.facts.tabName(name, count)}
+              // In the head, the top padding matches the underline's 2 px, so the label sits on the title's line. Portrait's
+              // Lot, a short name and a dot, is held to the 40 px floor.
+              className={cn(UNDERLINE_TAB_TRIGGER_CLASS, inHead && 'mb-0 min-h-10.5 pt-0.5', portrait && 'min-w-10')}
+            >
+              {!portrait && <Icon aria-hidden />}
+              <span data-tab-label>{name}</span>
+              {soon
+                ? (
+                    <span
+                      aria-hidden
+                      className={cn(
+                        'rounded-full border border-dashed border-muted-foreground text-muted-foreground',
+                        portrait ? 'size-1.75' : 'px-1.25 text-xs leading-3.75 font-bold tracking-[.06em] uppercase',
+                      )}
+                    >
+                      {!portrait && CONTROLS_COPY.facts.soon}
+                    </span>
+                  )
+                : count > 0 && (
+                  <span aria-hidden className={cn('inline-grid h-4.5 min-w-4.5 place-items-center rounded-full px-1.25 text-xs font-bold', attention.wash, attention.text)}>
+                    {count}
                   </span>
-                )
-              : count > 0 && (
-                <span aria-hidden className={cn('inline-grid h-4.5 min-w-4.5 place-items-center rounded-full px-1.25 text-xs font-bold', attention.wash, attention.text)}>
-                  {count}
-                </span>
-              )}
-          </TabsTrigger>
+                )}
+            </TabsTrigger>
+          </Fragment>
         )
       })}
     </TabsList>

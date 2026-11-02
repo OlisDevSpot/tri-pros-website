@@ -1,11 +1,11 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import type { HomeSystemId, TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { HomeSystemId, SceneChangeSlotId, TradeSceneInputs } from '@/features/trade-scenes/types'
 
 import { CONTROLS_CLASSES } from '@/features/trade-scenes/constants/controls-classes'
 import { CONTROLS_COPY, EFFICIENCY_UPGRADE_LABELS, PANEL_COPY, PART_LABELS, SCENE_VIEW_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
-import { NO_CHANGE } from '@/features/trade-scenes/constants/scene-change-words'
+import { NO_CHANGE_CHOICE } from '@/features/trade-scenes/constants/scene-controls'
 import { useApplySceneChange } from '@/features/trade-scenes/hooks/use-apply-scene-change'
 import { useSceneTargets } from '@/features/trade-scenes/hooks/use-scene-targets'
 import { currentYear } from '@/features/trade-scenes/lib/current-year'
@@ -29,7 +29,7 @@ export function SystemCardBody({ system }: SystemCardBodyProps) {
   const applyChange = useApplySceneChange()
   const year = currentYear()
   const slots = sceneChangeSlots(state, targets, year)
-  const slotOf = (id: string) => slots.find(slot => slot.id === id)
+  const slotOf = (id: SceneChangeSlotId) => slots.find(slot => slot.id === id)
   const facts = { property: state.property, materials: state.homeMaterials, year }
   const picks = state.proposedScopeIds
   const rows = upgradeRows(facts, picks, state.efficiencyUpgrades).find(entry => entry.id === system)?.rows ?? []
@@ -51,10 +51,9 @@ export function SystemCardBody({ system }: SystemCardBodyProps) {
   )
 
   const proposed = rows.flatMap((row): ReactNode[] => {
-    const partId = row.offer.partId
-    const id = `build:${partId}`
-    const label = PART_LABELS[partId]
-    const words = CONTROLS_COPY.systems.buildChips[partId] ?? { add: label, short: () => label }
+    const id = `build:${row.part}` as const
+    const label = PART_LABELS[row.part]
+    const words = CONTROLS_COPY.systems.buildChips[row.part]
     if (row.blocked !== null) {
       const line = upgradeRowBlockedLine(row, facts, picks)!
       return [<ProposedChip key={id} id={id} kind="reason" label={label} text={words.add} reason={line.text} included={line.included} />]
@@ -68,9 +67,9 @@ export function SystemCardBody({ system }: SystemCardBodyProps) {
               key={id}
               id={id}
               kind="toggle"
-              text={slot.current === NO_CHANGE ? words.add : words.short(slot.options.find(option => option.value === slot.current)!.label)}
-              on={slot.current !== NO_CHANGE}
-              onToggle={() => applyChange(slot.change(slot.current === NO_CHANGE ? row.scopeIds[0] : NO_CHANGE))}
+              text={slot.current === NO_CHANGE_CHOICE ? words.add : words.short(slot.options.find(option => option.value === slot.current)!.label)}
+              on={slot.current !== NO_CHANGE_CHOICE}
+              onToggle={() => applyChange(slot.change(slot.current === NO_CHANGE_CHOICE ? row.scopeIds[0] : NO_CHANGE_CHOICE))}
             />
           )
         : <ProposedChip key={id} id={id} kind="menu" label={label} add={words.add} short={words.short} slot={slot} extra={installsCoolShingle && shingleColors} />,

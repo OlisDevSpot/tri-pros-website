@@ -175,7 +175,7 @@ export function HomeSceneCanvas() {
             }
             const anchor = anchorFromPinId(id)
             const label = anchor && ANCHOR_PIN_LABELS[anchor]
-            return anchor && label ? <AnchorPin label={label} onSelect={() => zoomInto(anchor)} /> : null
+            return anchor && label ? <AnchorPin anchor={anchor} label={label} onSelect={() => zoomInto(anchor)} /> : null
           }}
         />
       )}

@@ -4,7 +4,6 @@ import type { TradeSceneInputs } from '@/features/trade-scenes/types'
 import { flushSync } from 'react-dom'
 
 import { ASSEMBLY_KITS } from '@/features/trade-scenes/constants/assembly-kits'
-import { ANCHOR_PIN_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { LEAVE_CLOSE_UP } from '@/features/trade-scenes/constants/scene-controls'
 
 // Back to the whole home. Focus a close-up control held, or that had already fallen to the page, goes to the pin that
@@ -16,8 +15,7 @@ export function leaveCloseUp(store: StoreApi<TradeSceneInputs>, stage: Element):
   // eslint-disable-next-line react-dom/no-flush-sync -- the close-up's controls leave only once this write renders
   flushSync(() => store.setState(LEAVE_CLOSE_UP))
   if (held === document.body || (held instanceof HTMLElement && !held.isConnected)) {
-    const label = anchor && ANCHOR_PIN_LABELS[anchor]
-    const pin = [...stage.querySelectorAll<HTMLButtonElement>('button')].find(button => label && button.textContent === label)
+    const pin = anchor ? stage.querySelector<HTMLElement>(`[data-anchor-pin="${anchor}"]`) : null
     ;(pin ?? stage.querySelector<HTMLElement>('[data-section-button="systems"]')!).focus()
   }
 }

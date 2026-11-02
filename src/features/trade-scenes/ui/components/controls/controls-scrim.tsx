@@ -11,6 +11,7 @@ export function ControlsScrim() {
   return (
     <motion.div
       aria-hidden
+      data-controls-scrim
       initial={reduceMotion ? false : { opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.16, ease: CONTROLS_EASE }}

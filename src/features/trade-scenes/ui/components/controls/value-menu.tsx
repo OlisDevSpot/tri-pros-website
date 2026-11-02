@@ -23,16 +23,19 @@ interface ValueMenuProps<T extends string> {
   proposed?: boolean
   // Under the choices: the wear dots, paint wear, the AC size or a blocked reason.
   extra?: ReactNode
+  // Where focus goes once a pick closes the menu, the value it held included; else it goes back to the chip.
+  afterPick?: () => void
 }
 
 // A popover rather than a menu: it holds a radio group and the extra controls, and Radix menus take only items. It
 // portals into the stage, so the scene's keys still count it as the stage's, and it flips to stay inside the stage.
-export function ValueMenu<T extends string>({ trigger, label, options, value, onPick, proposed = false, extra }: ValueMenuProps<T>) {
+export function ValueMenu<T extends string>({ trigger, label, options, value, onPick, proposed = false, extra, afterPick }: ValueMenuProps<T>) {
   const { stageElement } = useSceneVisibleArea()
   const [open, setOpen] = useState(false)
   const labelId = useId()
   // Radix checks the radio an arrow lands on by clicking it; that click picks, as a radio does, but keeps the menu open.
   const arrowKey = useRef(false)
+  const closedByPick = useRef(false)
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -45,6 +48,13 @@ export function ValueMenu<T extends string>({ trigger, label, options, value, on
           sideOffset={6}
           collisionBoundary={stageElement}
           collisionPadding={12}
+          onCloseAutoFocus={(event) => {
+            if (afterPick && closedByPick.current) {
+              event.preventDefault()
+              afterPick()
+            }
+            closedByPick.current = false
+          }}
           className={CONTROLS_CLASSES.menu}
         >
           <div id={labelId} data-menu-header className={CONTROLS_CLASSES.menuHeader}>{label}</div>
@@ -80,6 +90,7 @@ export function ValueMenu<T extends string>({ trigger, label, options, value, on
                           onPick(option.value)
                         }
                         if (!arrowKey.current) {
+                          closedByPick.current = true
                           setOpen(false)
                         }
                       }}

@@ -6,13 +6,12 @@ import { Fragment, useId } from 'react'
 
 import { CLIMATE_FALLBACK } from '@/features/trade-scenes/constants/climate-bills'
 import { CONTROLS_CLASSES } from '@/features/trade-scenes/constants/controls-classes'
-import { CONTROLS_COPY, PROFILE_COPY, SAVINGS_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
+import { CONTROLS_COPY, SAVINGS_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-categories'
 import { useSceneControls } from '@/features/trade-scenes/contexts/scene-controls-context'
 import { useApplySceneChange } from '@/features/trade-scenes/hooks/use-apply-scene-change'
 import { useSceneTargets } from '@/features/trade-scenes/hooks/use-scene-targets'
 import { climateDefaultBill } from '@/features/trade-scenes/lib/climate-default-bill'
-import { fromChoice, toChoice, withUnknown } from '@/features/trade-scenes/lib/profile-choice'
 import { ChoicePill } from '@/features/trade-scenes/ui/components/controls/choice-pill'
 import { UnitMoneyField } from '@/features/trade-scenes/ui/components/fields/unit-money-field'
 import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-context'
@@ -30,7 +29,6 @@ export function BillsFooter() {
   const applyChange = useApplySceneChange()
   const rowId = useId()
   const fieldId = useId()
-  const climates = withUnknown(CLIMATES, CLIMATE_LABELS, PROFILE_COPY.unknown)
   const summary = CONTROLS_COPY.benefits.billsLine(
     climate === null ? CONTROLS_COPY.benefits.areaMissing : CLIMATE_LABELS[climate],
     savings.cuts.electric.bill,
@@ -43,11 +41,10 @@ export function BillsFooter() {
         <div id={rowId} data-bills-edit className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
           <ChoicePill
             label={CONTROLS_COPY.facts.climate}
-            value={toChoice(climate)}
+            value={climate}
             options={CLIMATES}
-            labels={climates.labels}
-            // The pill offers only the two climates, so a pick is never Not sure.
-            onChange={choice => applyChange({ kind: 'climate', climate: fromChoice(choice)! })}
+            labels={CLIMATE_LABELS}
+            onChange={next => applyChange({ kind: 'climate', climate: next })}
           />
           {SAVINGS_CATEGORIES.map(category => (
             <Fragment key={category}>

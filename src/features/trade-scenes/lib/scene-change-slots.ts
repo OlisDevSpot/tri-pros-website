@@ -1,4 +1,4 @@
-import type { SceneChangeSlot, SceneTargets, TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { SceneChangeSlot, SceneChangeSlotId, SceneTargets, TradeSceneInputs } from '@/features/trade-scenes/types'
 import type { CustomerAgeGroup, HouseholdType, YearBuiltRange } from '@/shared/constants/enums/customers'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { AcTons, CrawlInsulation, DuctMaterial, ExteriorPaint, FoundationType, GutterOption, HVACComponent, HVACType, InsulationLevel, RoofType, Wear, WindowsType } from '@/shared/modules/construction/core/constants/enums'
@@ -9,7 +9,8 @@ import type { HomeFacts, ResolvedHomeMaterial } from '@/shared/modules/construct
 
 import { AC_TON_LABELS, AGE_GROUP_LABELS, CONTROLS_COPY, CRAWL_INSULATION_LABELS, DUCT_LABELS, EFFICIENCY_UPGRADE_LABELS, EXTERIOR_PAINT_LABELS, FOUNDATION_TYPE_LABELS, GUTTER_LABELS, HOME_MATERIAL_LABELS, HOME_MATERIALS_COPY, HOUSEHOLD_TYPE_LABELS, HVAC_COMPONENT_LABELS, HVAC_TYPE_LABELS, INSULATION_LEVEL_LABELS, PART_LABELS, PROFILE_COPY, ROOF_FORM_LABELS, ROOF_TYPE_LABELS, SAVINGS_COPY, SCOPES_AND_ADDONS_COPY, WEAR_LABELS, WINDOWS_TYPE_LABELS, YEAR_BUILT_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-categories'
-import { NO_CHANGE, SCENE_CHANGE_WORDS } from '@/features/trade-scenes/constants/scene-change-words'
+import { SCENE_CHANGE_WORDS } from '@/features/trade-scenes/constants/scene-change-words'
+import { NO_CHANGE_CHOICE } from '@/features/trade-scenes/constants/scene-controls'
 import { SCOPE_VERBS } from '@/features/trade-scenes/constants/scope-verbs'
 import { existingDuctChoices, hasAcUnit, roofTypeChoices, showsEquipment } from '@/features/trade-scenes/lib/material-option-choices'
 import { upgradeRowState } from '@/features/trade-scenes/lib/upgrade-row-state'
@@ -21,17 +22,17 @@ import { HOME_MATERIAL_IDS } from '@/shared/modules/construction/core/constants/
 import { ROOF_FORMS } from '@/shared/modules/construction/core/constants/roof-forms'
 import { roofFormOf } from '@/shared/modules/construction/core/lib/roof-form-of'
 
-type SlotFields = Pick<SceneChangeSlot, 'id' | 'group' | 'name' | 'options' | 'current' | 'change'> & Partial<Pick<SceneChangeSlot, 'isFact' | 'bill'>>
+type SlotFields = Pick<SceneChangeSlot, 'id' | 'group' | 'name' | 'options' | 'current' | 'change'> & Partial<Pick<SceneChangeSlot, 'isFact' | 'offersNotSure' | 'bill'>>
 
 function slot(fields: SlotFields): SceneChangeSlot {
-  return { words: SCENE_CHANGE_WORDS[fields.id], isFact: false, bill: null, ...fields }
+  return { words: SCENE_CHANGE_WORDS[fields.id], isFact: false, offersNotSure: false, bill: null, ...fields }
 }
 
 function optionsOf<T extends string>(values: readonly T[], labels: Record<T, string>): { value: T, label: string }[] {
   return values.map(value => ({ value, label: labels[value] }))
 }
 
-function existingSlot(id: string, name: string, options: SceneChangeSlot['options'], current: string | null, change: SceneChangeSlot['change']): SceneChangeSlot {
+function existingSlot(id: SceneChangeSlotId, name: string, options: SceneChangeSlot['options'], current: string | null, change: SceneChangeSlot['change']): SceneChangeSlot {
   return slot({ id, group: 'existing', name, options, current, change })
 }
 
@@ -91,9 +92,9 @@ export function sceneChangeSlots(state: TradeSceneInputs, targets: SceneTargets,
   const toggleOptions = optionsOf(['on', 'off'] as const, CONTROLS_COPY.modify.upgradeChoices)
 
   return [
-    slot({ id: 'household', group: 'facts', name: PROFILE_COPY.householdType, options: optionsOf(householdTypes, HOUSEHOLD_TYPE_LABELS), current: household.type, isFact: true, change: value => ({ kind: 'household', patch: { type: value as HouseholdType } }) }),
-    slot({ id: 'age-group', group: 'facts', name: PROFILE_COPY.ageGroup, options: optionsOf(customerAgeGroups, AGE_GROUP_LABELS), current: household.ageGroup, isFact: true, change: value => ({ kind: 'household', patch: { ageGroup: value as CustomerAgeGroup } }) }),
-    slot({ id: 'foundation', group: 'facts', name: PROFILE_COPY.foundationType, options: optionsOf(foundationTypes, FOUNDATION_TYPE_LABELS), current: property.foundationType, isFact: true, change: value => ({ kind: 'property', patch: { foundationType: value as FoundationType } }) }),
+    slot({ id: 'household', group: 'facts', name: PROFILE_COPY.householdType, options: optionsOf(householdTypes, HOUSEHOLD_TYPE_LABELS), current: household.type, isFact: true, offersNotSure: true, change: value => ({ kind: 'household', patch: { type: value as HouseholdType } }) }),
+    slot({ id: 'age-group', group: 'facts', name: PROFILE_COPY.ageGroup, options: optionsOf(customerAgeGroups, AGE_GROUP_LABELS), current: household.ageGroup, isFact: true, offersNotSure: true, change: value => ({ kind: 'household', patch: { ageGroup: value as CustomerAgeGroup } }) }),
+    slot({ id: 'foundation', group: 'facts', name: PROFILE_COPY.foundationType, options: optionsOf(foundationTypes, FOUNDATION_TYPE_LABELS), current: property.foundationType, isFact: true, offersNotSure: true, change: value => ({ kind: 'property', patch: { foundationType: value as FoundationType } }) }),
     slot({ id: 'roof-form', group: 'facts', name: CONTROLS_COPY.facts.roofForm, options: optionsOf(ROOF_FORMS, ROOF_FORM_LABELS), current: roofFormOf(property.roofType), isFact: true, change: value => ({ kind: 'roof-form', form: value as RoofForm }) }),
     slot({ id: 'year-built', group: 'systems', name: CONTROLS_COPY.systems.yearBuilt, options: optionsOf(yearBuiltRanges, YEAR_BUILT_LABELS), current: property.yearBuilt, change: value => ({ kind: 'property', patch: { yearBuilt: value as YearBuiltRange } }) }),
     ...HOME_MATERIAL_IDS.flatMap((id) => {
@@ -101,12 +102,12 @@ export function sceneChangeSlots(state: TradeSceneInputs, targets: SceneTargets,
       return material ? materialSlots(id, material, state) : []
     }),
     ...states.map(({ row, picked }) => slot({
-      id: `build:${row.offer.partId}`,
+      id: `build:${row.part}`,
       group: 'proposed',
       name: PART_LABELS[row.offer.partId],
-      options: [{ value: NO_CHANGE, label: SCOPES_AND_ADDONS_COPY.noChange }, ...row.scopeIds.map(scopeId => ({ value: scopeId, label: SCOPES_AND_ADDONS_COPY.verbs[SCOPE_VERBS[scopeId]] }))],
-      current: picked ?? NO_CHANGE,
-      change: value => ({ kind: 'scope', offer: row.offer, scopeId: value === NO_CHANGE ? null : value as ScopeId }),
+      options: [{ value: NO_CHANGE_CHOICE, label: SCOPES_AND_ADDONS_COPY.noChange }, ...row.scopeIds.map(scopeId => ({ value: scopeId, label: SCOPES_AND_ADDONS_COPY.verbs[SCOPE_VERBS[scopeId]] }))],
+      current: picked ?? NO_CHANGE_CHOICE,
+      change: value => ({ kind: 'scope', offer: row.offer, scopeId: value === NO_CHANGE_CHOICE ? null : value as ScopeId }),
     })),
     // An efficiency upgrade is offered only while a pick can take it.
     ...coolRoof

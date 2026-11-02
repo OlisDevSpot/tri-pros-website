@@ -62,12 +62,16 @@ export function ModifyBody({ inputRef }: ModifyBodyProps) {
 
   const content = searching
     ? <ModifyResults query={query.trim()} results={results} applied={applied} onApply={apply} onBillEntered={focusSearch} />
-    : missing.length > 0 && <MissingChips slots={missing} onPick={apply} />
+    : missing.length > 0 && <MissingChips slots={missing} onPick={apply} afterPick={focusSearch} />
+  // Everything the panel draws from, so the copy it holds for its shut is the one last shown.
+  const contentKey = searching
+    ? JSON.stringify([query.trim(), applied, results.map(({ slot, hit }) => [slot.id, slot.current, hit])])
+    : missing.length > 0 ? JSON.stringify(missing.map(slot => slot.id)) : null
 
   return (
     <>
       <ModifySearchRow inputRef={inputRef} query={query} onQuery={onQuery} onEnter={onEnter} />
-      <CollapseRegion>
+      <CollapseRegion contentKey={contentKey}>
         {content && (
           <div className="flex min-h-0 flex-col border-t border-border">
             <div className={CONTROLS_CLASSES.body}>{content}</div>

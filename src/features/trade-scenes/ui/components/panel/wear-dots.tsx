@@ -22,7 +22,7 @@ interface WearDotsProps {
   label: string
 }
 
-// The radios are transparent 36 px targets over the drawn dots, as the scale field's stops are, so arrow keys and the focus
+// The radios are transparent 40 px targets over the drawn dots, as the scale field's stops are, so arrow keys and the focus
 // ring come from Radix while the dots stay plain elements.
 export function WearDots({ material, label }: WearDotsProps) {
   const property = useSceneInputs((state: TradeSceneInputs) => state.property)
@@ -44,7 +44,7 @@ export function WearDots({ material, label }: WearDotsProps) {
           applyChange({ kind: 'wear', id: material.id, wear: wears[(from + step + wears.length) % wears.length] })
         }
       }}
-      className={cn('mb-2.5 grid w-full grid-cols-5 gap-0 @min-[309px]:mb-0 @min-[309px]:w-45', material.absent && 'opacity-40')}
+      className={cn('mb-2.5 grid w-full min-w-50 grid-cols-5 gap-0 @min-[309px]:mb-0 @min-[309px]:w-50', material.absent && 'opacity-40')}
     >
       {wears.map((wear) => {
         const [from, to] = ageBandOf(bands, wear)
@@ -52,7 +52,7 @@ export function WearDots({ material, label }: WearDotsProps) {
         const picked = material.wear === wear
         const guessed = picked && material.wearBasis !== 'recorded'
         return (
-          <span key={wear} className="relative size-9 justify-self-center">
+          <span key={wear} className="relative size-10 justify-self-center">
             <span aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center">
               <span className={cn('relative size-5 rounded-full', toneClasses(WEAR_TONES[wear]).dot)}>
                 {!picked && <span className="absolute inset-0.5 rounded-full bg-(--card)" />}
@@ -65,7 +65,7 @@ export function WearDots({ material, label }: WearDotsProps) {
               // A radio that is already on does not report a change, and the era's guess is on without being recorded.
               onClick={() => applyChange({ kind: 'wear', id: material.id, wear })}
               data-wear={wear}
-              className="absolute inset-0 size-9 cursor-pointer rounded-full border-0 bg-transparent shadow-none hover:bg-hover disabled:cursor-default disabled:hover:bg-transparent focus-visible:ring-(--presentation-accent)/50 *:data-[slot=radio-group-indicator]:hidden"
+              className="absolute inset-0 size-10 cursor-pointer rounded-full border-0 bg-transparent shadow-none hover:bg-hover disabled:cursor-default disabled:hover:bg-transparent focus-visible:ring-(--presentation-accent)/50 *:data-[slot=radio-group-indicator]:hidden"
             />
           </span>
         )

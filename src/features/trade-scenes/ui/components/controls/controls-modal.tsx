@@ -80,8 +80,11 @@ export function ControlsModal({ id, children, onEscapeKeyDown }: ControlsModalPr
           }}
           onCloseAutoFocus={(event) => {
             event.preventDefault()
-            // Focus left with the window's content; a press on another control has already taken it there.
-            if (document.activeElement === document.body) {
+            // Focus left with the window's content; a press on another control has already taken it there. A switch to
+            // Systems closes the window too, and a tap that never focused the Systems button must not send focus back here.
+            // This runs after the close has rendered, so the group's buttons, not this render's state, say what is open.
+            const switched = stageElement!.querySelector('[data-section-button][aria-expanded="true"]') !== null
+            if (document.activeElement === document.body && !switched) {
               stageElement!.querySelector<HTMLElement>(`[data-section-button="${section}"]`)!.focus()
             }
           }}

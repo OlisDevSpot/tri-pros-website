@@ -20,7 +20,7 @@ import { resolveRemodelRoiConfig } from '@/features/calculators/remodel-roi-calc
 import { ASSEMBLY_KITS } from '@/features/trade-scenes/constants/assembly-kits'
 import { ASSEMBLY_SCREENS } from '@/features/trade-scenes/constants/assembly-screens'
 import { ATTIC_FAN_LOOK } from '@/features/trade-scenes/constants/attic-fan-look'
-import { CLIMATE_DEFAULT_BILLS } from '@/features/trade-scenes/constants/climate-bills'
+import { CLIMATE_DEFAULT_BILLS, CLIMATE_FALLBACK } from '@/features/trade-scenes/constants/climate-bills'
 import { INFER_EXISTING_CONDITIONS } from '@/features/trade-scenes/constants/existing-conditions'
 import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-look'
 import { HOME_ANCHORS, INSIDE_READING_IDS, READING_ANCHORS, READING_CALLOUTS, READING_IDS } from '@/features/trade-scenes/constants/home-anchors'
@@ -2434,6 +2434,10 @@ assert.equal(applyAll(base, [roofSlot.change('tile')]).property.roofType, 'tile'
 assert.equal(slotsOf(base).find(s => s.id === 'bill:electric')?.current, '200', 'a bill slot reads the bill in force')
 assert.ok(slotsOf(base).filter(s => s.group === 'existing').length > 8, 'more of today\'s slots than a page holds')
 assert.equal(searchSceneChanges(slotsOf(base), 'today').length, 8, 'at most eight results')
+assert.equal(top(base, 'wood shake')?.hit, 'woodshake', 'two tokens that name one value pick it')
+assert.equal(searchSceneChanges(slotsOf(base), 'tile metal').find(r => r.slot.id === 'roof')?.hit, null, 'tokens that name two values pick neither')
+assert.equal(top(base, 'roof tile')?.hit, 'tile', 'a token that names only the slot leaves the value token\'s pick')
+assert.equal(sceneBurstKey({ ...base, climate: null }), sceneBurstKey({ ...base, climate: CLIMATE_FALLBACK }), 'setting the climate the scene already falls back on wakes nothing')
 
 // The option rules the old panel and the slots share.
 assert.deepEqual(roofTypeChoices('low-slope'), ['flat'])

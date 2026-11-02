@@ -1,7 +1,7 @@
 // Lint holds type to Tailwind's steps with text-xs (12 px) as the floor, and weights to font-bold: no arbitrary sizes, no
 // heavier weights.
 export const CONTROLS_CLASSES = {
-  // A button in the bottom group; the group is 44 px on wide shapes and 40 on portrait.
+  // A button in the bottom group, 44 px tall on every shape; portrait lets an icon-only button narrow to 40.
   barItem: {
     base: 'relative inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 [&_svg]:size-4 [&_svg]:shrink-0',
     wide: 'min-w-11 px-3',
@@ -24,9 +24,12 @@ export const CONTROLS_CLASSES = {
   menuRadio: 'absolute inset-0 aspect-auto size-auto cursor-pointer rounded-lg border-0 bg-transparent shadow-none hover:bg-hover pressed:bg-press *:data-[slot=radio-group-indicator]:hidden',
   menuSeparator: 'mx-0.5 my-1 h-px bg-border-strong',
   menuRow: 'flex flex-wrap items-center gap-2 px-2.5 py-1.5',
-  pill: 'inline-flex flex-wrap gap-0.5 self-start justify-self-start rounded-full border border-border bg-(--card) p-0.75',
+  // A wrapped pill's rows stand 8 apart, so each option's 42 px reach stays its own.
+  pill: 'inline-flex flex-wrap gap-x-0.5 gap-y-2 self-start justify-self-start rounded-full border border-border bg-(--card) p-0.75',
   // The 34 px option reaches 42 px past its edge, as the chip does.
   pillItem: 'relative h-auto min-h-8.5 min-w-0 flex-none rounded-full px-3.25 py-1.5 text-sm font-bold text-muted-foreground after:absolute after:inset-x-0 after:-inset-y-1 first:rounded-full last:rounded-full data-[state=off]:hover:text-foreground data-[state=on]:bg-muted data-[state=on]:text-foreground data-[state=on]:ring-1 data-[state=on]:ring-border-strong data-[state=on]:ring-inset',
+  // A fact still to come: a dashed tile, its title over a hint.
+  soonTile: 'grid gap-0.5 rounded-[10px] border border-dashed border-border-strong px-3 py-2.5',
   tile: 'grid size-10.5 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground [&_svg]:size-4',
   closeButton: 'ml-auto grid size-10.5 shrink-0 cursor-pointer place-items-center rounded-xl bg-muted text-muted-foreground outline-none hover:text-foreground pressed:bg-press focus-visible:ring-[3px] focus-visible:ring-ring/50 [&_svg]:size-4',
   // A section's body scrolls inside the window; the fades sit over its padding at rest, as the card's scroll column does.

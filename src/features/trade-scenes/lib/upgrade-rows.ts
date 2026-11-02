@@ -30,9 +30,10 @@ export function upgradeRows(facts: HomeFacts, picks: readonly string[], efficien
   return HOME_SYSTEMS.flatMap(({ id, rows }): HomeSystemRows[] => {
     if (id === 'heating-cooling' && unitless) {
       // Nothing is offered for a wall or portable unit, but the system keeps its place so the rep sees why.
-      const offer = partOffers('hvac-attic').find(candidate => candidate.partId === rows[0]?.part)
-      const existing = existingParts('hvac-attic', facts).find(candidate => candidate.id === rows[0]?.part)
-      return offer && existing ? [{ id, rows: [{ offer, existing, material: 'heating-cooling' as const, scopeIds: [], blocked: 'no-offer-for-unit' as const, kinds: {} }] }] : []
+      const [{ part }] = rows
+      const offer = partOffers('hvac-attic').find(candidate => candidate.partId === part)
+      const existing = existingParts('hvac-attic', facts).find(candidate => candidate.id === part)
+      return offer && existing ? [{ id, rows: [{ part, offer, existing, material: 'heating-cooling' as const, scopeIds: [], blocked: 'no-offer-for-unit' as const, kinds: {} }] }] : []
     }
     const built = rows.flatMap(({ assembly, part }) => {
       const offer = partOffers(assembly).find(candidate => candidate.partId === part)
@@ -46,6 +47,7 @@ export function upgradeRows(facts: HomeFacts, picks: readonly string[], efficien
       }
       const { scopeIds, blocked } = offeredScopes(offer, { roofType: property.roofType, picks, existing: existingAssembly, assemblyId: assembly, wear: partWear(assembly, part, home) })
       return [{
+        part,
         offer,
         existing,
         material: materialOfPart(assembly, part),

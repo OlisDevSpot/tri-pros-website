@@ -3,17 +3,19 @@
 import type { TradeSceneInputs } from '@/features/trade-scenes/types'
 
 import { useId } from 'react'
+import { useShallow } from 'zustand/react/shallow'
 
 import { CONTROLS_CLASSES } from '@/features/trade-scenes/constants/controls-classes'
 import { HOME_PROFILE_CHOICES } from '@/features/trade-scenes/constants/home-profile-choices'
 import { CONTROLS_COPY, PROFILE_COPY, ROOF_FORM_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
-import { UNKNOWN_CHOICE } from '@/features/trade-scenes/constants/scene-controls'
 import { useSceneVisibleArea } from '@/features/trade-scenes/contexts/scene-visible-area-context'
 import { useApplySceneChange } from '@/features/trade-scenes/hooks/use-apply-scene-change'
-import { fromChoice, toChoice, withUnknown } from '@/features/trade-scenes/lib/profile-choice'
+import { missingFacts } from '@/features/trade-scenes/lib/missing-facts'
+import { fromChoice, toChoice } from '@/features/trade-scenes/lib/profile-choice'
 import { ChoicePill } from '@/features/trade-scenes/ui/components/controls/choice-pill'
 import { FactRow } from '@/features/trade-scenes/ui/components/controls/fact-row'
 import { HomeFactsTabs } from '@/features/trade-scenes/ui/components/controls/home-facts-tabs'
+import { SoonTiles } from '@/features/trade-scenes/ui/components/controls/soon-tiles'
 import { ScaleField } from '@/features/trade-scenes/ui/components/fields/scale-field'
 import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-context'
 import { TabsContent } from '@/shared/components/ui/tabs'
@@ -29,85 +31,69 @@ export function HomeFactsBody() {
   const property = useSceneInputs((state: TradeSceneInputs) => state.property)
   const household = useSceneInputs((state: TradeSceneInputs) => state.household)
   const climate = useSceneInputs((state: TradeSceneInputs) => state.climate)
+  const missing = useSceneInputs(useShallow((state: TradeSceneInputs) => missingFacts(state)))
   const applyChange = useApplySceneChange()
   const ageLabelId = useId()
-  const roofForms = withUnknown(ROOF_FORMS, ROOF_FORM_LABELS, PROFILE_COPY.unknown)
-  const climates = withUnknown(CLIMATES, CLIMATE_LABELS, PROFILE_COPY.unknown)
-  const foundation = toChoice(property.foundationType)
-  const roofForm = toChoice(roofFormOf(property.roofType))
-  const householdType = toChoice(household.type)
-  const ageGroup = toChoice(household.ageGroup)
-  const climateChoice = toChoice(climate)
-  const shown = <T extends string>(choice: T, labels: Record<T, string>) => choice === UNKNOWN_CHOICE ? null : labels[choice]
+  const { foundationType, householdType, ageGroup } = HOME_PROFILE_CHOICES
+  const roofForm = roofFormOf(property.roofType)
   const panel = 'min-h-50 pt-1'
-  const soonTiles = (tiles: readonly { title: string, hint: string }[]) => (
-    <div className="grid gap-2 pt-2.5">
-      {tiles.map(tile => (
-        <div key={tile.title} data-soon-tile className="grid gap-0.5 rounded-[10px] border border-dashed border-border-strong px-3 py-2.5">
-          <span data-soon-title className="text-sm font-bold">{tile.title}</span>
-          <span className="text-xs text-muted-foreground">{tile.hint}</span>
-        </div>
-      ))}
-    </div>
-  )
 
   return (
     <div className={CONTROLS_CLASSES.body}>
       {shape !== 'landscape' && <HomeFactsTabs />}
       <TabsContent value="main" className={panel}>
-        <FactRow id="foundation" label={PROFILE_COPY.foundationType} value={shown(foundation, HOME_PROFILE_CHOICES.foundationType.labels)}>
+        <FactRow id="foundation" label={PROFILE_COPY.foundationType} missing={missing.includes('foundation')} value={foundationType.labels[toChoice(property.foundationType)]}>
           <ChoicePill
             label={PROFILE_COPY.foundationType}
-            value={foundation}
-            {...HOME_PROFILE_CHOICES.foundationType}
+            value={toChoice(property.foundationType)}
+            {...foundationType}
             onChange={choice => applyChange({ kind: 'property', patch: { foundationType: fromChoice(choice) } })}
           />
         </FactRow>
-        <FactRow id="roof-form" label={CONTROLS_COPY.facts.roofForm} value={shown(roofForm, roofForms.labels)}>
+        <FactRow id="roof-form" label={CONTROLS_COPY.facts.roofForm} missing={missing.includes('roof-form')} value={roofForm && ROOF_FORM_LABELS[roofForm]}>
           <ChoicePill
             label={CONTROLS_COPY.facts.roofForm}
             value={roofForm}
             options={ROOF_FORMS}
-            labels={roofForms.labels}
-            onChange={choice => applyChange({ kind: 'roof-form', form: fromChoice(choice) })}
+            labels={ROOF_FORM_LABELS}
+            onChange={form => applyChange({ kind: 'roof-form', form })}
           />
         </FactRow>
       </TabsContent>
       <TabsContent value="household" className={panel}>
-        <FactRow id="household" label={PROFILE_COPY.householdType} value={shown(householdType, HOME_PROFILE_CHOICES.householdType.labels)}>
+        <FactRow id="household" label={PROFILE_COPY.householdType} missing={missing.includes('household')} value={householdType.labels[toChoice(household.type)]}>
           <ChoicePill
             label={PROFILE_COPY.householdType}
-            value={householdType}
-            {...HOME_PROFILE_CHOICES.householdType}
+            value={toChoice(household.type)}
+            {...householdType}
             onChange={choice => applyChange({ kind: 'household', patch: { type: fromChoice(choice) } })}
           />
         </FactRow>
-        <FactRow id="age-group" label={PROFILE_COPY.ageGroup} labelId={ageLabelId} value={shown(ageGroup, HOME_PROFILE_CHOICES.ageGroup.labels)}>
+        <FactRow id="age-group" label={PROFILE_COPY.ageGroup} labelId={ageLabelId} missing={missing.includes('age-group')} value={ageGroup.labels[toChoice(household.ageGroup)]}>
           <ScaleField
             labelledBy={ageLabelId}
             label={PROFILE_COPY.ageGroup}
-            value={ageGroup}
+            value={toChoice(household.ageGroup)}
             options={customerAgeGroups}
-            labels={HOME_PROFILE_CHOICES.ageGroup.labels}
+            labels={ageGroup.labels}
             onChange={choice => applyChange({ kind: 'household', patch: { ageGroup: fromChoice(choice) } })}
           />
         </FactRow>
       </TabsContent>
       <TabsContent value="area" className={panel}>
-        <FactRow id="climate" label={CONTROLS_COPY.facts.climate} value={shown(climateChoice, climates.labels)}>
+        <FactRow id="climate" label={CONTROLS_COPY.facts.climate} missing={missing.includes('climate')} value={climate && CLIMATE_LABELS[climate]}>
           <ChoicePill
             label={CONTROLS_COPY.facts.climate}
-            value={climateChoice}
+            value={climate}
             options={CLIMATES}
-            labels={climates.labels}
-            // The pill offers only the two climates, so a pick is never Not sure.
-            onChange={choice => applyChange({ kind: 'climate', climate: fromChoice(choice)! })}
+            labels={CLIMATE_LABELS}
+            onChange={next => applyChange({ kind: 'climate', climate: next })}
           />
         </FactRow>
-        {soonTiles(CONTROLS_COPY.facts.soonTiles.area)}
+        <SoonTiles tiles={CONTROLS_COPY.facts.soonTiles.area} />
       </TabsContent>
       <TabsContent value="lot" className={panel}>
-        {soonTiles(CONTROLS_COPY.facts.soonTiles.lot)}
+        <SoonTiles tiles={CONTROLS_COPY.facts.soonTiles.lot} />
       </TabsContent>
     </div>
   )

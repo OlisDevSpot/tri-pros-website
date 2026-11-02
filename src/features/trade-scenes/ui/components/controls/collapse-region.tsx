@@ -8,28 +8,29 @@ import { useState } from 'react'
 import { CONTROLS_EASE_CSS } from '@/features/trade-scenes/constants/scene-layout'
 
 interface CollapseRegionProps {
-  // Shown while truthy.
+  // Names what the children show, so a re-render that shows the same thing keeps the copy held for the shut; null shuts it.
+  contentKey: string | null
   children: ReactNode
 }
 
 // Opens and shuts on a 0fr to 1fr row, so it grows to its content without measuring it. While it shuts it keeps the last
 // content it showed, so that content leaves with it rather than vanishing first.
-export function CollapseRegion({ children }: CollapseRegionProps) {
+export function CollapseRegion({ contentKey, children }: CollapseRegionProps) {
   const reduceMotion = useReducedMotion()
-  const shown = Boolean(children)
-  const [last, setLast] = useState<ReactNode>(null)
-  if (shown && children !== last) {
-    setLast(children)
+  const shown = contentKey !== null
+  const [last, setLast] = useState<{ key: string | null, content: ReactNode }>({ key: null, content: null })
+  if (shown && contentKey !== last.key) {
+    setLast({ key: contentKey, content: children })
   }
   // With no transition there is no transitionend to clear it on.
-  const leaving = !shown && !reduceMotion ? last : null
+  const leaving = !shown && !reduceMotion ? last.content : null
 
   return (
     <div
       inert={!shown}
       onTransitionEnd={(event) => {
         if (event.target === event.currentTarget && event.propertyName === 'grid-template-rows' && !shown) {
-          setLast(null)
+          setLast({ key: null, content: null })
         }
       }}
       style={{

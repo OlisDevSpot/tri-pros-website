@@ -1,10 +1,12 @@
-import type { HomeSystemId } from '@/features/trade-scenes/types'
+import type { HomeSystemId, SystemPartId } from '@/features/trade-scenes/types'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 
 export const HOME_SYSTEM_IDS = ['roof', 'attic', 'windows', 'walls', 'heating-cooling', 'foundation'] as const
 
+export const SYSTEM_PART_IDS = ['covering', 'deck', 'gutter', 'radiant-barrier', 'attic-insulation', 'air-sealing', 'attic-fan', 'glazing', 'paint', 'air-handler', 'package-unit', 'duct-runs', 'floor-insulation'] as const
+
 // The Upgrades list groups its rows the way the owner names a home's systems, so a part sits under the system a rep would look for it in.
-export const HOME_SYSTEMS: readonly { id: HomeSystemId, rows: readonly { assembly: AssemblyId, part: string }[] }[] = [
+export const HOME_SYSTEMS: readonly { id: HomeSystemId, rows: readonly { assembly: AssemblyId, part: SystemPartId }[] }[] = [
   { id: 'roof', rows: [{ assembly: 'roof-attic', part: 'covering' }, { assembly: 'roof-attic', part: 'deck' }, { assembly: 'roof-attic', part: 'gutter' }] },
   { id: 'attic', rows: [{ assembly: 'roof-attic', part: 'radiant-barrier' }, { assembly: 'roof-attic', part: 'attic-insulation' }, { assembly: 'roof-attic', part: 'air-sealing' }, { assembly: 'roof-attic', part: 'attic-fan' }] },
   { id: 'windows', rows: [{ assembly: 'windows', part: 'glazing' }] },

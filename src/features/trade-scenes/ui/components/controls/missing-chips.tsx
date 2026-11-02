@@ -11,34 +11,33 @@ interface MissingChipsProps {
   // The missing facts' slots.
   slots: readonly SceneChangeSlot[]
   onPick: (slot: SceneChangeSlot, value: string) => void
+  // Any pick, Not sure included, hands focus back to the search.
+  afterPick: () => void
 }
 
 // An empty search offers what is still missing, each fact opening the same menu it opens everywhere else. A fact the rep
-// may not know shows Not sure checked, as it is while missing; a home always has a roof form and sits coastal or inland, so
-// those two have none. Not sure is the value already held, and the menu sends no pick for the value it holds, so it never
-// writes.
-export function MissingChips({ slots, onPick }: MissingChipsProps) {
+// may not know shows Not sure checked, as it is while missing. Not sure is the value already held, and the menu sends no
+// pick for the value it holds, so it never writes.
+export function MissingChips({ slots, onPick, afterPick }: MissingChipsProps) {
   return (
     <div className="pt-3.5">
       <div data-missing-title className={CONTROLS_CLASSES.groupTitle}>{CONTROLS_COPY.facts.missing}</div>
       <div className="flex flex-wrap items-center gap-1.5">
-        {slots.map((slot) => {
-          const unsure = slot.id !== 'roof-form' && slot.id !== 'climate'
-          return (
-            <ValueMenu
-              key={slot.id}
-              label={slot.name}
-              options={unsure ? [...slot.options, { value: '', label: PROFILE_COPY.unknown }] : slot.options}
-              value={unsure ? '' : null}
-              onPick={value => onPick(slot, value)}
-              trigger={(
-                <ControlsChip data-missing-chip={slot.id} variant="miss" keyLabel={slot.name} caret>
-                  {CONTROLS_COPY.facts.missing}
-                </ControlsChip>
-              )}
-            />
-          )
-        })}
+        {slots.map(slot => (
+          <ValueMenu
+            key={slot.id}
+            label={slot.name}
+            options={slot.offersNotSure ? [...slot.options, { value: '', label: PROFILE_COPY.unknown }] : slot.options}
+            value={slot.offersNotSure ? '' : null}
+            onPick={value => onPick(slot, value)}
+            afterPick={afterPick}
+            trigger={(
+              <ControlsChip data-missing-chip={slot.id} variant="miss" keyLabel={slot.name} caret>
+                {CONTROLS_COPY.facts.missing}
+              </ControlsChip>
+            )}
+          />
+        ))}
       </div>
     </div>
   )

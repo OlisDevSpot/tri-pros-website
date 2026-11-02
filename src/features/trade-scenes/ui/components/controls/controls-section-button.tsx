@@ -28,7 +28,8 @@ interface ControlsSectionButtonProps {
 }
 
 // Only the open section shows its name. The name opens on a 0fr to 1fr column, so the group widens on the same curve
-// with nothing measured and no size held in state.
+// with nothing measured and no size held in state, driven by the button's own aria-expanded. Its fade waits for the column
+// to open, and goes at once on the shut.
 export function ControlsSectionButton({ section, icon: Icon, windowId, label, keyShortcut, children }: ControlsSectionButtonProps) {
   const { open, openSection } = useSceneControls()
   const { shape } = useSceneVisibleArea()
@@ -48,7 +49,7 @@ export function ControlsSectionButton({ section, icon: Icon, windowId, label, ke
       style={{ transition: reduceMotion ? 'none' : `background-color 200ms ${CONTROLS_EASE_CSS}, color 200ms ${CONTROLS_EASE_CSS}` }}
       className={cn(
         CONTROLS_CLASSES.barItem.base,
-        'text-sm font-bold whitespace-nowrap not-aria-expanded:hover:bg-hover not-aria-expanded:hover:text-foreground not-aria-expanded:pressed:bg-press',
+        'group text-sm font-bold whitespace-nowrap not-aria-expanded:hover:bg-hover not-aria-expanded:hover:text-foreground not-aria-expanded:pressed:bg-press',
         portrait ? CONTROLS_CLASSES.barItem.portrait : CONTROLS_CLASSES.barItem.wide,
         section === 'modify'
           ? 'aria-expanded:bg-primary aria-expanded:text-primary-foreground'
@@ -58,12 +59,13 @@ export function ControlsSectionButton({ section, icon: Icon, windowId, label, ke
       <Icon aria-hidden />
       <span
         data-section-name
-        style={{
-          transition: reduceMotion
-            ? 'none'
-            : `grid-template-columns 300ms ${CONTROLS_EASE_CSS}, opacity 180ms ${CONTROLS_EASE_CSS} ${expanded ? 80 : 0}ms, margin-left 300ms ${CONTROLS_EASE_CSS}`,
-        }}
-        className={cn('inline-grid', expanded ? cn('grid-cols-[1fr] opacity-100', portrait ? 'ml-1.5' : 'ml-2') : 'ml-0 grid-cols-[0fr] opacity-0')}
+        style={reduceMotion
+          ? { transition: 'none' }
+          : { transitionProperty: 'grid-template-columns, opacity, margin-left', transitionDuration: '300ms, 180ms, 300ms', transitionTimingFunction: CONTROLS_EASE_CSS }}
+        className={cn(
+          'inline-grid grid-cols-[0fr] opacity-0 group-aria-expanded:grid-cols-[1fr] group-aria-expanded:opacity-100 group-aria-expanded:[transition-delay:0ms,80ms,0ms]',
+          portrait ? 'group-aria-expanded:ml-1.5' : 'group-aria-expanded:ml-2',
+        )}
       >
         <span className="min-w-0 overflow-hidden">{name}</span>
       </span>
