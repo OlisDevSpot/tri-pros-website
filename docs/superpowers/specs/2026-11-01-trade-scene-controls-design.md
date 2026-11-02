@@ -441,7 +441,7 @@ The system in focus is **not** UI state: it is the inputs store's `cameraFocus` 
 - Viewports: iPad landscape 1180 × 820, iPad portrait 820 × 1180, phone 390 × 844, desktop 1440 × 900 with the sidebar.
 - At each:
   1. At rest: the group is centred (iPad: its centre within 1 px of the stage's), with no horizontal overflow.
-  2. Open each section: the name slides open, and the toggle's x moves by 0 px on the phone, or by half the name's width (symmetric) on the iPad.
+  2. Open each section: the name slides open, and the toggle's x moves by half the name's width (symmetric) on every shape, since the group stays centred.
   3. Systems: the rail shows and no card; tap Roof & gutters: the card sits beside the system (right on the iPad, top on the phone) and the camera frames the roof inside the visible area; flip: the tag changes and the dimmed row swaps; tap Heating & cooling: the camera moves and the card swaps; tap the open scene: Systems closes and the camera returns. No Done button exists anywhere.
   4. Modify:
      - the input is focused on open; M opens it with an empty field;
