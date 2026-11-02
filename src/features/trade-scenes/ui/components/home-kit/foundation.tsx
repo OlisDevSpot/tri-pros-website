@@ -3,7 +3,7 @@
 import type { Ref } from 'react'
 import type { Group } from 'three'
 import type { PartState } from '@/features/trade-scenes/lib/part-state'
-import type { BoxSpec, HouseWall, PaintLook } from '@/features/trade-scenes/types'
+import type { BoxSpec, HouseWall, PaintLook, StainBoxes } from '@/features/trade-scenes/types'
 
 import { useMemo } from 'react'
 
@@ -13,12 +13,16 @@ import { CRAWL_SKIRT_BOXES, CRAWL_VENT_BOXES, FLOOR_FRAMING, FRONT_CRAWL_SKIRT_B
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import { PAINT_WEAR_SHARE } from '@/features/trade-scenes/constants/paint-wear'
 import { WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
+import { facesSummerSun } from '@/features/trade-scenes/lib/faces-summer-sun'
 import { FOUNDATION_FRONT_WALL, FOUNDATION_WALLS, RAISED_GROUND_STRETCH } from '@/features/trade-scenes/lib/foundation-walls'
+import { wornShare } from '@/features/trade-scenes/lib/part-state'
+import { fadeBlotches, splashBand } from '@/features/trade-scenes/lib/stain-boxes'
 import { stuccoCracks } from '@/features/trade-scenes/lib/stucco-cracks'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { CrawlInsulation } from '@/features/trade-scenes/ui/components/home-kit/crawl-insulation'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
 import { PaintMarks } from '@/features/trade-scenes/ui/components/home-kit/paint-marks'
+import { PaintStains } from '@/features/trade-scenes/ui/components/home-kit/paint-stains'
 
 interface FoundationProps {
   // Spans grade to the floor's underside; the kit sets its height and stretch to the foundation's floor.
@@ -35,6 +39,16 @@ const { halfLength: L, halfDepth: D, wallThickness: T } = HOUSE
 const { slabSetback: SLAB_SETBACK } = FOUNDATION
 // A working number, tuned by eye: the skirt is under a third of the wall's height, so it carries fewer cracks.
 const SKIRT_CRACKS = 3
+
+// The stains run out to the skirt's corners, as on the house: the side walls over the back skirt's ends, the front wall over
+// the front skirt's, which stretches the house's full length. Each with its seed for the fade's blotches.
+const SKIRT_STAIN_WALLS = [
+  { wall: FOUNDATION_WALLS.back, seed: 71 },
+  { wall: { ...FOUNDATION_WALLS.left, from: -D }, seed: 72 },
+  { wall: { ...FOUNDATION_WALLS.right, from: -D }, seed: 73 },
+]
+const FRONT_SKIRT_STAIN_WALL = { wall: { ...FOUNDATION_FRONT_WALL, from: -L, to: L }, seed: 75 }
+const sunlit = (wall: HouseWall) => facesSummerSun(wall.run === 'z' ? wall.outward : 0, wall.run === 'x' ? wall.outward : 0)
 
 const SLAB: BoxSpec[] = [{ size: [L * 2 - SLAB_SETBACK * 2, UNDER_FLOOR, D * 2 - SLAB_SETBACK * 2], position: [0, UNDER_FLOOR / 2, 0] }]
 
@@ -63,6 +77,16 @@ export function Foundation({ ground, floorInsulation, paint, thermal }: Foundati
       front: crack(FOUNDATION_FRONT_WALL, 65),
     }
   }, [crackShare])
+  const stainShare = PAINT_WEAR_SHARE[paint.paintWear.stains]
+  const fadeShare = wornShare(paint.wear)
+  const stains = useMemo(() => {
+    const look = WEAR_LOOKS.paint
+    const on = (walls: readonly { wall: HouseWall, seed: number }[]): StainBoxes[] => [
+      { cell: 'splash', boxes: walls.flatMap(({ wall }) => splashBand(wall, 0, stainShare, wall.openings, RAISED_GROUND_STRETCH)), color: look.splashColor, alpha: Math.min(1, look.splashAlpha * stainShare) },
+      { cell: 'blotch', boxes: walls.flatMap(({ wall, seed }) => fadeBlotches(wall, 0, UNDER_FLOOR, fadeShare, seed, sunlit(wall), wall.openings, RAISED_GROUND_STRETCH)), color: look.blotchColor, alpha: Math.min(1, look.blotchAlpha * fadeShare) },
+    ]
+    return { kept: on(SKIRT_STAIN_WALLS), front: on([FRONT_SKIRT_STAIN_WALL]) }
+  }, [stainShare, fadeShare])
 
   return (
     <group>
@@ -73,6 +97,7 @@ export function Foundation({ ground, floorInsulation, paint, thermal }: Foundati
         <group userData={HOME_FADE_TAGS.raised}>
           <MergedBoxes boxes={CRAWL_SKIRT_BOXES} color={paint.color} radius={0.02} castShadow receiveShadow />
           <PaintMarks lists={marks.kept} thermal={thermal} />
+          <PaintStains lists={stains.kept} thermal={thermal} />
           <group userData={thermalTag('crawl')}>
             <MergedBoxes boxes={CRAWL_GROUND} color={HOME_PALETTE.crawlGround} roughness={1} />
           </group>
@@ -80,6 +105,7 @@ export function Foundation({ ground, floorInsulation, paint, thermal }: Foundati
           <group userData={HOME_FADE_TAGS.complete}>
             <MergedBoxes boxes={FRONT_CRAWL_SKIRT_BOXES} color={paint.color} radius={0.02} castShadow receiveShadow />
             <PaintMarks lists={marks.front} thermal={thermal} />
+            <PaintStains lists={stains.front} thermal={thermal} />
           </group>
         </group>
       </group>

@@ -12,6 +12,13 @@ const PANE_THICKNESS = 0.008
 const MULLION_ABOVE_WIDTH = 1.2
 const SILL_LEDGE = { depth: 0.07, height: 0.04, overhang: 0.06 }
 
+// The ledge under a window, standing out from the wall's face; its top is the sill.
+export function sillLedgeBox(wall: HouseWall, opening: WallOpening, floorY: number, wallThickness: number): BoxSpec {
+  const sill = floorY + opening.sill
+  const along = [opening.along - opening.width / 2 - SILL_LEDGE.overhang, opening.along + opening.width / 2 + SILL_LEDGE.overhang] as const
+  return wallBox(wall, along, [sill - SILL_LEDGE.height, sill], wallThickness / 2 + SILL_LEDGE.depth / 2 - 0.02, SILL_LEDGE.depth)
+}
+
 // A frame of four bars (and a mullion on wide windows), an outside sill ledge, and one or two panes of glass.
 export function windowBoxes(wall: HouseWall, opening: WallOpening, frame: WindowFrame, floorY: number, wallThickness: number): { frames: BoxSpec[], glass: BoxSpec[] } {
   const left = opening.along - opening.width / 2
@@ -24,7 +31,7 @@ export function windowBoxes(wall: HouseWall, opening: WallOpening, frame: Window
     wallBox(wall, [left, right], [sill, sill + bar], 0, depth),
     wallBox(wall, [left, left + bar], [sill, head], 0, depth),
     wallBox(wall, [right - bar, right], [sill, head], 0, depth),
-    wallBox(wall, [left - SILL_LEDGE.overhang, right + SILL_LEDGE.overhang], [sill - SILL_LEDGE.height, sill], wallThickness / 2 + SILL_LEDGE.depth / 2 - 0.02, SILL_LEDGE.depth),
+    sillLedgeBox(wall, opening, floorY, wallThickness),
   ]
   if (opening.width > MULLION_ABOVE_WIDTH) {
     frames.push(wallBox(wall, [opening.along - bar * 0.4, opening.along + bar * 0.4], [sill, head], 0, depth * 0.8))

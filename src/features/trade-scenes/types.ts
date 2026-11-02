@@ -622,3 +622,15 @@ export type ControlsSection = 'facts' | 'systems' | 'modify' | 'benefits'
 
 // A system in focus holds the camera (the store's cameraFocus); Year built is a card with no camera view.
 export type SystemsFocus = HomeSystemId | 'year-built' | null
+
+// Which of the stain atlas's soft shapes a stain draws: the band at a wall's foot, a runoff streak, or a fade blotch.
+export type StainCell = 'splash' | 'streak' | 'blotch'
+
+// One kind of stain among the see-through ones a painted surface merges into a single draw. Its strength rides in the vertex
+// colour, since the view fades own the material's opacity.
+export interface StainBoxes {
+  cell: StainCell
+  boxes: readonly BoxSpec[]
+  color: string
+  alpha: number
+}

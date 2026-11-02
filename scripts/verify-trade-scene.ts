@@ -99,19 +99,22 @@ import { offersEfficiencyUpgrade } from '@/features/trade-scenes/lib/scope-chip-
 import { scopePreviewPatch } from '@/features/trade-scenes/lib/scope-preview-patch'
 import { searchSceneChanges } from '@/features/trade-scenes/lib/search-scene-changes'
 import { layoutShingles } from '@/features/trade-scenes/lib/shingle-layout'
+import { fadeBlotches, runoffStreaks, sillDirt, splashBand } from '@/features/trade-scenes/lib/stain-boxes'
 import { stuccoCracks } from '@/features/trade-scenes/lib/stucco-cracks'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { layoutTiles } from '@/features/trade-scenes/lib/tile-layout'
 import { upgradeRowBlockedLine } from '@/features/trade-scenes/lib/upgrade-row-state'
 import { upgradeRows } from '@/features/trade-scenes/lib/upgrade-rows'
 import { ventPipeStubCylinders } from '@/features/trade-scenes/lib/vent-pipe-stub-cylinders'
-import { windowBoxes } from '@/features/trade-scenes/lib/window-boxes'
+import { sillLedgeBox, windowBoxes } from '@/features/trade-scenes/lib/window-boxes'
 import { createKitPartPaint, paintKitPart, restoreKitPart } from '@/features/trade-scenes/ui/components/assembly-kits/lib/kit-part-paint'
 import { applyGhost } from '@/features/trade-scenes/ui/lib/apply-ghost'
 import { applyHomeFloor } from '@/features/trade-scenes/ui/lib/apply-home-floor'
+import { STAIN_CELL_U } from '@/features/trade-scenes/ui/lib/create-stain-atlas'
 import { paintLook } from '@/features/trade-scenes/ui/lib/paint-look'
 import { riseFadeGroup } from '@/features/trade-scenes/ui/lib/rise-fade-group'
 import { createThermalPaintSet, paintThermal, restoreThermalPaint } from '@/features/trade-scenes/ui/lib/thermal-paint-set'
+import { mergeStainBoxes, tintVertices } from '@/features/trade-scenes/ui/lib/vertex-tinted-geometry'
 import { wallSkinGeometry } from '@/features/trade-scenes/ui/lib/wall-skin-geometry'
 import { watchSubtree } from '@/features/trade-scenes/ui/lib/watch-subtree'
 import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
@@ -1867,6 +1870,110 @@ assert.ok(homePanBox(0).max[2] > HOME_ANCHORS.pitched.yard.position[2], 'the box
       assert.ok(wall.openings.every(vent => Math.abs(x - vent.along) > vent.width / 2 || y < vent.sill * RAISED_GROUND_STRETCH || y > vent.head * RAISED_GROUND_STRETCH), 'a foundation crack stays off the vents')
     }
   }
+}
+
+// Stains keep off every opening, the door and the crawl vents included; a higher level keeps every stain a lower one placed and
+// adds to them; each lies flat on its own wall's face; streaks hang from under a sill; and each window's sill top carries dirt.
+{
+  const face = HOUSE.wallThickness / 2
+  const underFloor = HOUSE.floorY - HOUSE.floorThickness
+  const surfaces = [
+    ...Object.entries(HOUSE_WALLS).map(([label, wall]) => ({ label, wall: wall as HouseWall, openings: wall.openings, floorY: HOUSE.floorY, base: underFloor, top: WALL_TOP_Y, stretch: 1 })),
+    { label: 'front', wall: FRONT_WALL, openings: FRONT_OPENINGS, floorY: HOUSE.floorY, base: underFloor, top: WALL_TOP_Y, stretch: 1 },
+    ...[...Object.entries(FOUNDATION_WALLS), ['front', FOUNDATION_FRONT_WALL] as const].map(([label, wall]) => ({ label: `${label} foundation`, wall, openings: wall.openings, floorY: 0, base: 0, top: underFloor, stretch: RAISED_GROUND_STRETCH })),
+  ]
+  const placed = { splash: 0, streaks: 0, blotches: 0 }
+  for (const [index, { label, wall, openings, floorY, base, top, stretch }] of surfaces.entries()) {
+    const [along, across] = wall.run === 'x' ? [0, 2] : [2, 0]
+    const line = wall.line + wall.outward * face
+    const place = {
+      splash: (share: number) => splashBand(wall, base, share, openings, stretch),
+      streaks: (share: number) => runoffStreaks(wall, floorY, top, share, 21 + index, openings),
+      blotches: (share: number) => fadeBlotches(wall, floorY, top, share, 31 + index, index % 2 === 0, openings, stretch),
+    }
+    for (const [kind, at] of Object.entries(place) as [keyof typeof place, (share: number) => BoxSpec[]][]) {
+      assert.deepEqual(at(0), [], `${label} wall: ${kind} at None places nothing`)
+      const moderate = at(1)
+      const heavy = at(4 / 3)
+      assert.deepEqual(moderate, heavy.slice(0, moderate.length), `${label} wall: Moderate's ${kind} are Heavy's first ones, in place`)
+      placed[kind] += heavy.length
+      for (const share of [0.5, 1, 4 / 3]) {
+        for (const box of at(share)) {
+          const [start, end] = [box.position[along] - box.size[along] / 2, box.position[along] + box.size[along] / 2]
+          const [bottom, height] = [box.position[1] - box.size[1] / 2, box.position[1] + box.size[1] / 2]
+          assert.ok(box.size[along] > 0 && box.size[1] > 0, `${label} wall: a ${kind} box has a width and a height`)
+          assert.equal(box.size[across], 0, `${label} wall: a ${kind} box is flat`)
+          assert.equal(box.rotation, undefined, `${label} wall: a ${kind} box stands square`)
+          near(box.position[across], line, 0.01, `${label} wall: a ${kind} box lies on its wall's face`)
+          for (const opening of openings) {
+            const apart = end <= opening.along - opening.width / 2 + 1e-9 || start >= opening.along + opening.width / 2 - 1e-9
+              || height <= floorY + opening.sill + 1e-9 || bottom >= floorY + opening.head - 1e-9
+            assert.ok(apart, `${label} wall: ${kind} at share ${share.toFixed(2)} (${start.toFixed(2)}..${end.toFixed(2)}, ${bottom.toFixed(2)}..${height.toFixed(2)}) keeps off the opening at ${opening.along}`)
+          }
+          if (kind === 'streaks') {
+            for (const opening of openings.filter(each => each.sill > 0)) {
+              const under = start < opening.along + opening.width / 2 && end > opening.along - opening.width / 2 && bottom < floorY + opening.head
+              assert.ok(!under || height <= floorY + opening.sill + 1e-9, `${label} wall: a streak under the opening at ${opening.along} hangs from its sill`)
+            }
+          }
+        }
+      }
+      if (kind === 'streaks') {
+        for (const opening of openings.filter(each => each.sill > 0)) {
+          const hung = moderate.some(box => Math.abs(box.position[along] - opening.along) < opening.width / 2
+            && box.position[1] + box.size[1] / 2 <= floorY + opening.sill && box.position[1] + box.size[1] / 2 > floorY + opening.sill - 0.05)
+          assert.ok(hung, `${label} wall: at Moderate the opening at ${opening.along} has a streak hanging from just under its sill`)
+        }
+      }
+    }
+  }
+  for (const [kind, count] of Object.entries(placed)) {
+    assert.ok(count > 0, `Heavy places ${kind} (${count})`)
+  }
+  // On the stretched foundation wall the band is laid out at its drawn height divided by the stretch, so it reads its real height.
+  const band = splashBand(FOUNDATION_WALLS.back, 0, 1, [], RAISED_GROUND_STRETCH)
+  const house = splashBand(HOUSE_WALLS.back, underFloor, 1, [])
+  assert.deepEqual(band.map(box => box.size[1] * RAISED_GROUND_STRETCH).map(height => height.toFixed(9)), house.map(box => box.size[1].toFixed(9)), 'the foundation\'s band reads the house wall\'s heights through the stretch')
+
+  for (const wall of [...Object.values(HOUSE_WALLS) as HouseWall[], FRONT_WALL]) {
+    const windows = wall.openings.filter(opening => opening.sill > 0)
+    const dirt = sillDirt(wall, HOUSE.floorY, HOUSE.wallThickness, 1)
+    assert.deepEqual(sillDirt(wall, HOUSE.floorY, HOUSE.wallThickness, 0), [], 'clean stains leave the sills clean')
+    assert.equal(dirt.length, windows.length, 'one layer of dirt per window sill')
+    for (const [index, opening] of windows.entries()) {
+      const ledge = sillLedgeBox(wall, opening, HOUSE.floorY, HOUSE.wallThickness)
+      assert.deepEqual(windowBoxes(wall, opening, WINDOW_FRAMES.single, HOUSE.floorY, HOUSE.wallThickness).frames[4], ledge, 'the window draws the sill ledge the dirt lies on')
+      const layer = dirt[index]
+      assert.ok(layer.size[1] > 0, 'the dirt has a thickness')
+      near(layer.position[1] - layer.size[1] / 2, ledge.position[1] + ledge.size[1] / 2, 1e-9, 'the dirt lies on the ledge\'s top')
+      for (const axis of [0, 2] as const) {
+        near(layer.position[axis], ledge.position[axis], 1e-9, 'the dirt sits over the ledge')
+        near(layer.size[axis], ledge.size[axis], 1e-9, 'the dirt covers the ledge\'s top')
+      }
+    }
+  }
+
+  // Each stain list takes its own atlas cell and its own strength in the colour's fourth channel; plants keep three channels.
+  const geometry = mergeStainBoxes([
+    { cell: 'splash', boxes: splashBand(HOUSE_WALLS.back, underFloor, 1), color: '#806040', alpha: 0.5 },
+    { cell: 'blotch', boxes: [], color: '#ffffff', alpha: 1 },
+    { cell: 'streak', boxes: runoffStreaks(HOUSE_WALLS.back, HOUSE.floorY, WALL_TOP_Y, 1, 21), color: '#906040', alpha: 0.25 },
+  ])
+  assert.ok(geometry, 'stains merge into one geometry')
+  const color = geometry.getAttribute('color')
+  const uv = geometry.getAttribute('uv')
+  assert.equal(color.itemSize, 4, 'a stain carries its strength as the colour\'s fourth channel')
+  const alphas = new Set(Array.from({ length: color.count }, (_, vertex) => color.getW(vertex)))
+  assert.deepEqual([...alphas].sort(), [0.25, 0.5], 'each list draws at its own strength')
+  for (let vertex = 0; vertex < uv.count; vertex++) {
+    const [from, to] = color.getW(vertex) === 0.5 ? STAIN_CELL_U.splash : STAIN_CELL_U.streak
+    assert.ok(uv.getX(vertex) >= from - 1e-6 && uv.getX(vertex) <= to + 1e-6, 'a stain\'s UVs stay inside its own atlas cell')
+  }
+  geometry.dispose()
+  assert.equal(mergeStainBoxes([{ cell: 'splash', boxes: [], color: '#806040', alpha: 1 }]), null, 'nothing to draw merges to nothing')
+  const plant = tintVertices(new BoxGeometry(1, 1, 1), '#40a040', 0.2, 3)
+  assert.equal(plant.getAttribute('color').itemSize, 3, 'a plant keeps a three-channel colour')
+  plant.dispose()
 }
 
 // The walls close: each wall's stucco is one solid with a hole where each opening's frame sits, every face of it points out of

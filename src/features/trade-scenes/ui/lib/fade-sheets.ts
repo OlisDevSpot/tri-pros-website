@@ -90,7 +90,8 @@ export function settleFadeSheets(sheets: FadeSheets): void {
     let twin = sheets.drawn.get(mesh)
     if (twin === undefined) {
       mesh.userData.sheetBaseOrder = mesh.renderOrder
-      mesh.renderOrder = FADE_SHEET_ORDER.color
+      // A part's own order rides on top, so a stain still draws after the wall it lies on while both fade.
+      mesh.renderOrder = FADE_SHEET_ORDER.color + mesh.renderOrder
       twin = null
     }
     // The thermal camera can turn see-through glass solid mid-fade, and back.
