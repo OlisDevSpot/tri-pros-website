@@ -10,6 +10,7 @@ import { flushSync } from 'react-dom'
 import { LEAVE_CLOSE_UP } from '@/features/trade-scenes/constants/scene-controls'
 import { SCENE_SHORTCUTS } from '@/features/trade-scenes/constants/scene-shortcuts'
 import { usePanelTabs } from '@/features/trade-scenes/contexts/panel-tabs-context'
+import { useSceneLoadApi } from '@/features/trade-scenes/contexts/scene-load-context'
 import { useKeysInUse } from '@/features/trade-scenes/hooks/use-keys-in-use'
 import { usePanelCollapsed } from '@/features/trade-scenes/hooks/use-panel-collapsed'
 import { foldFocusTarget, unfoldFocusTarget } from '@/features/trade-scenes/ui/lib/panel-fold-focus'
@@ -28,11 +29,16 @@ export function useSceneShortcuts(stageRef: RefObject<HTMLElement | null>, openS
   const { pressBuild } = usePanelTabs()
   const store = useSceneInputsApi<TradeSceneInputs>()
   const cameraStore = useSceneCameraApi()
+  const loadStore = useSceneLoadApi()
   const [collapsed, setCollapsed] = usePanelCollapsed()
   const [, markInUse] = useKeysInUse()
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
+      // `inert` on the stage does not reach a listener on `window`.
+      if (loadStore.getState().phase !== 'live') {
+        return
+      }
       // A held key repeats: Thermal and the fold would flap with it.
       if (!isUnclaimedKey(event, stageRef.current) || event.repeat) {
         return
@@ -105,5 +111,5 @@ export function useSceneShortcuts(stageRef: RefObject<HTMLElement | null>, openS
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [stageRef, openSheet, pressBuild, store, cameraStore, collapsed, setCollapsed, markInUse])
+  }, [stageRef, openSheet, pressBuild, store, cameraStore, loadStore, collapsed, setCollapsed, markInUse])
 }

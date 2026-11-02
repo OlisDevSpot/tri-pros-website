@@ -58,14 +58,15 @@ export function HomeSceneCanvas() {
   const zoom = useSceneInputs((state: TradeSceneInputs) => state.zoom)
   const thermal = useSceneInputs((state: TradeSceneInputs) => state.thermalCamera)
   const inputKey = useSceneInputs(sceneBurstKey)
+  const load = useSceneLoadApi()
+  const phase = useSceneLoad(state => state.phase)
+  const live = phase === 'live'
   // A touch or a wheel stream on the canvas wakes a home that went still, so a rep who reaches for it mid-story, or pans it
   // on a trackpad, sees it live again.
   const [touches, setTouches] = useState(0)
   const wake = () => setTouches(count => count + 1)
-  const burstKey = `${inputKey}|${touches}`
+  const burstKey = `${inputKey}|${touches}|${live}`
   const store = useSceneInputsApi<TradeSceneInputs>()
-  const load = useSceneLoadApi()
-  const phase = useSceneLoad(state => state.phase)
 
   // Outside the Canvas, so it still fires when no frame ever comes: whatever stalls, the stage never stays covered.
   useEffect(() => {
@@ -138,6 +139,7 @@ export function HomeSceneCanvas() {
         toneMapping={HOME_TONE_MAPPING}
         onPointerDown={wake}
         onWheelStream={wake}
+        onFallback={() => advanceSceneLoad(load, 'live')}
         overlay={(
           <>
             {thermal && <ThermalLegend />}
@@ -162,8 +164,8 @@ export function HomeSceneCanvas() {
       </SceneShell>
 
       {/* One overlay at a time owns the shared registry's pin elements: the home's, or the zoomed kit's parts. */}
-      {zoom !== null && <PartPins parts={kitParts} renderReading={renderReading} />}
-      {zoom === null && (
+      {live && zoom !== null && <PartPins parts={kitParts} renderReading={renderReading} />}
+      {live && zoom === null && (
         <ScenePins
           visible={id => anchorFromPinId(id) !== null || readingFromPinId(id) !== null}
           render={(id) => {

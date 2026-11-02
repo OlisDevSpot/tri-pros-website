@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic'
 import { useRef, useState } from 'react'
 import { useStore } from 'zustand'
 
+import { SCENE_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
 import { SCENE_LAYOUT } from '@/features/trade-scenes/constants/scene-layout'
 import { SCENE_LOAD } from '@/features/trade-scenes/constants/scene-load'
@@ -55,6 +56,8 @@ export function TradeSceneView() {
         <PanelTabsProvider>
           <SceneCameraProvider store={camera}>
             <SceneLoadProvider store={load} lines={lines}>
+              {/* `inert` takes the stage out of the accessibility tree, so the status sits beside it. */}
+              {loading && <p role="status" className="sr-only">{SCENE_COPY.loading}</p>}
               <SceneStage>
                 {({ shape, stage, canvasOverhang, area }) => (
                   <>

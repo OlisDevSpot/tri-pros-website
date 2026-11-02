@@ -30,17 +30,22 @@ interface SceneShellProps {
   onPointerDown?: () => void
   // Once per wheel stream, not per event: a trackpad sends dozens a second.
   onWheelStream?: () => void
+  // Only when the fallback really replaces the canvas (a lost context or a render error).
+  onFallback?: () => void
   // DOM drawn over the live canvas only (a key to its colours): never over the fallback, where it would explain nothing.
   overlay?: ReactNode
   children: ReactNode
 }
 
-export function SceneShell({ label, fallback, renderer = 'webgl', bloom = false, camera = SCENE_DEFAULT_CAMERA, lights = <SceneLights />, shadows = false, toneMapping, onPointerDown, onWheelStream, overlay, children }: SceneShellProps) {
+export function SceneShell({ label, fallback, renderer = 'webgl', bloom = false, camera = SCENE_DEFAULT_CAMERA, lights = <SceneLights />, shadows = false, toneMapping, onPointerDown, onWheelStream, onFallback, overlay, children }: SceneShellProps) {
   const reducedMotion = useReducedMotion() ?? false
   const [lost, setLost] = useState(false)
   const [live, setLive] = useState(false)
   const motion = useMemo(() => ({ reducedMotion }), [reducedMotion])
   const lastWheelAt = useRef<number | null>(null)
+  // The context listener is attached once, in onCreated, so it reads the latest callback through a ref.
+  const onFallbackRef = useRef(onFallback)
+  onFallbackRef.current = onFallback
 
   // An iPad under memory pressure can drop the context mid-meeting; the fallback carries the story from there.
   if (lost) {
@@ -48,7 +53,7 @@ export function SceneShell({ label, fallback, renderer = 'webgl', bloom = false,
   }
 
   return (
-    <ErrorBoundary fallback={fallback}>
+    <ErrorBoundary fallback={fallback} onError={() => onFallbackRef.current?.()}>
       <Canvas
         dpr={[1, 2]}
         frameloop="demand"
@@ -71,7 +76,10 @@ export function SceneShell({ label, fallback, renderer = 'webgl', bloom = false,
           }
         })}
         onCreated={({ gl }) => {
-          gl.domElement.addEventListener('webglcontextlost', () => setLost(true), { once: true })
+          gl.domElement.addEventListener('webglcontextlost', () => {
+            setLost(true)
+            onFallbackRef.current?.()
+          }, { once: true })
           setLive(true)
         }}
       >

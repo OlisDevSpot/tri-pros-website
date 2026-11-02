@@ -71,8 +71,10 @@ export function SceneStage({ children }: SceneStageProps) {
       data-shape={stage.width > 0 ? shape : undefined}
       data-visible-narrow={visibleNarrow || undefined}
       data-load-phase={phase}
+      inert={phase !== 'live'}
+      aria-busy={phase !== 'live' || undefined}
       style={vars}
-      className={SCENE_STAGE_CLASS}
+      className={phase === 'live' ? SCENE_STAGE_CLASS : `${SCENE_STAGE_CLASS} select-none`}
     >
       <SceneVisibleAreaProvider value={layout}>
         <ShortcutSheetProvider openSheet={openSheet}>{children(layout)}</ShortcutSheetProvider>
