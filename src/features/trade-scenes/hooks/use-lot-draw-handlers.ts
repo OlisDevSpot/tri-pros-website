@@ -16,6 +16,7 @@ import { tileAt } from '@/features/trade-scenes/lib/tile-at'
 import { useSceneCameraApi } from '@/shared/components/scene/contexts/scene-camera-context'
 import { useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inputs-context'
 import { setSceneCameraDrawing } from '@/shared/components/scene/lib/create-scene-camera'
+import { isDoubleTapStop } from '@/shared/components/scene/lib/is-double-tap-stop'
 
 interface OpenStroke {
   pointerId: number
@@ -32,6 +33,8 @@ export function useLotDrawHandlers(resolved: ResolvedLayout): GroundHandlers | n
   const inputs = useSceneInputsApi<TradeSceneInputs>()
   const camera = useSceneCameraApi()
   const invalidate = useThree(state => state.invalidate)
+  const scene = useThree(state => state.scene)
+  const raycaster = useThree(state => state.raycaster)
   const open = useRef<OpenStroke | null>(null)
 
   const closeStroke = useCallback(() => {
@@ -65,6 +68,13 @@ export function useLotDrawHandlers(resolved: ResolvedLayout): GroundHandlers | n
     if (!event.isPrimary || event.button !== 0 || open.current) {
       return
     }
+    // R3F raycasts only meshes with handlers, so the house never stands between the finger and the ground: a press on a
+    // wall or the roof would paint ground the user cannot see. It orbits instead, as it does outside draw mode.
+    raycaster.setFromCamera(event.pointer, event.camera)
+    const nearest = raycaster.intersectObjects(scene.children, true).find(hit => isDoubleTapStop(hit.object, hit.face?.materialIndex) === 'stop')
+    if (nearest?.object !== event.object) {
+      return
+    }
     const tile = tileAt(resolved.origin, resolved.layout.lot, event.point.x, event.point.z)
     if (!tile) {
       return
@@ -74,8 +84,8 @@ export function useLotDrawHandlers(resolved: ResolvedLayout): GroundHandlers | n
     target.setPointerCapture(event.pointerId)
     const doc = (event.nativeEvent.target as Node | null)?.ownerDocument ?? document
     const { pointerId } = event
-    // With touch-action none a pinch fires no pointercancel, and a finger on the house never reaches the ground; R3F
-    // forwards no pointercancel to a mesh either, so the document hears both.
+    // With touch-action none a pinch fires no pointercancel, and a second finger off the ground never reaches this mesh;
+    // R3F forwards no pointercancel to a mesh either, so the document hears both.
     const onSecond = (native: PointerEvent) => {
       if (!native.isPrimary) {
         closeStroke()
@@ -100,7 +110,7 @@ export function useLotDrawHandlers(resolved: ResolvedLayout): GroundHandlers | n
     setSceneCameraDrawing(camera, true)
     editor.setState({ stroke: { from: tile, to: tile } })
     invalidate()
-  }, [resolved, camera, editor, invalidate, closeStroke])
+  }, [resolved, scene, raycaster, camera, editor, invalidate, closeStroke])
 
   const onPointerMove = useCallback((event: ThreeEvent<PointerEvent>) => {
     const active = open.current

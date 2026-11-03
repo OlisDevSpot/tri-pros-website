@@ -53,7 +53,7 @@ export function PropertyLayoutLabView() {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null
       const typing = target !== null && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
-      if (typing || event.metaKey || event.ctrlKey || event.altKey || event.key.toLowerCase() !== 'd') {
+      if (typing || event.repeat || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || event.key.toLowerCase() !== 'd') {
         return
       }
       editor.setState(state => ({ mode: state.mode === 'draw' ? 'orbit' : 'draw' }))

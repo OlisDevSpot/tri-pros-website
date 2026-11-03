@@ -422,6 +422,10 @@ assert.ok(rig.includes('useSceneTaps({ enabled: enabled && !drawing'), 'the rig\
 assert.ok(rig.includes('useCameraWheel({ enabled: enabled && !drawing'), 'the rig\'s wheel stops while drawing')
 assert.ok(rig.includes('enabled={!drawing}'), 'the orbit controls stop while drawing')
 assert.ok(!rig.includes('useSceneCamera('), 'the rig reads the flag without the hook that throws outside a provider')
+const drawHandlers = readFileSync('src/features/trade-scenes/hooks/use-lot-draw-handlers.ts', 'utf8')
+assert.ok(drawHandlers.includes('intersectObjects('), 'a press opens a stroke only where the ground is the nearest solid hit')
+const labKeys = readFileSync('src/features/trade-scenes/ui/views/property-layout-lab-view.tsx', 'utf8')
+assert.ok(labKeys.includes('event.repeat') && labKeys.includes('event.shiftKey'), 'the D toggle ignores key repeat and Shift')
 
 assert.equal(resolved.heightAt(0), 0, 'the pad is level')
 near(resolved.heightAt(bounds.front - 1e-9), GRADE.walk, 0.02, 'the front yard falls to the sidewalk')
