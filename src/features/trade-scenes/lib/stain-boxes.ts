@@ -148,13 +148,15 @@ export function sillDirt(wall: HouseWall, floorY: number, wallThickness: number,
 // Worn look, not a level. A patch that would cover an opening or a vent is dropped, its draws still taken, so a higher share keeps
 // every patch a lower one placed. On a stretched wall each patch is laid out at its real size, no taller than the wall. On a
 // `face` that wears up past `top`, the patches spread up to its top edge and the face carries more, by its average height over
-// the wall's: one wall and its gable read as one painted surface.
+// the wall's: one wall and its gable read as one painted surface. A shaded one takes the raised rate, or its few patches would
+// mostly land on the wall and leave the gable or parapet unfaded.
 export function fadeBlotches(wall: HouseWall, floorY: number, top: number, share: number, seed: number, sunlit: boolean, openings: readonly WallOpening[] = wall.openings, stretch = 1, face?: PaintedSurface): BoxSpec[] {
   const wallHeight = top - floorY
-  const taller = face
-    ? (face.topEdge(wall.from) - floorY + (face.topEdge((wall.from + wall.to) / 2) - floorY) + (face.topEdge(wall.to) - floorY)) / (3 * wallHeight)
-    : 1
-  const count = Math.round((wall.to - wall.from) * LOOK.blotchesPerMetre[sunlit ? 'sunlit' : 'shaded'] * share * taller)
+  const edges = face ? [face.topEdge(wall.from), face.topEdge((wall.from + wall.to) / 2), face.topEdge(wall.to)] : [top, top, top]
+  const taller = face ? (edges[0] - floorY + (edges[1] - floorY) + (edges[2] - floorY)) / (3 * wallHeight) : 1
+  const raised = edges.some(edge => edge > top)
+  const perMetre = sunlit ? LOOK.blotchesPerMetre.sunlit : raised ? LOOK.raisedShadedBlotchesPerMetre : LOOK.blotchesPerMetre.shaded
+  const count = Math.round((wall.to - wall.from) * perMetre * share * taller)
   const blocking = [...openings, ...(face?.vents ?? [])]
   const random = seededRandom(seed)
   const boxes: BoxSpec[] = []

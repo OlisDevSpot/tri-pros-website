@@ -2073,15 +2073,21 @@ assert.ok(homePanBox(0).max[2] > HOME_ANCHORS.pitched.yard.position[2], 'the box
   for (const side of Object.keys(walls) as Side[]) {
     assert.equal(paintTopEdge(side, 'low-slope')(1), PARAPET_TOP, `a flat home's ${side} wall reaches the cap`)
   }
-  // The eave walls of a pitched home draw what the house drew before, with the same seeds and the same lists.
+  // The eave walls of a pitched home draw what a wall with no face draws, with the same seeds and the same lists; and a wall with
+  // no face (the house walls today, the foundation) keeps today's shaded rate, so today's patches stay where they were. Only a
+  // shaded face reaching above the seam takes the raised rate.
+  const back = STAIN_WALLS.find(each => each.side === 'back')!
+  assert.equal(WEAR_LOOKS.paint.blotchesPerMetre.shaded, 0.15, 'a shaded wall keeps today\'s blotch rate')
+  assert.deepEqual(fadeBlotches(back.wall, HOUSE.floorY, WALL_TOP_Y, 1, STAIN_SEEDS.blotches.back, false), [
+    { size: [1.1705792812397702, 0.8692500656370676, 0], position: [2.703678083029981, 0.9643966528098321, -4.002] },
+  ], 'the back wall\'s Worn blotches, with no face, are today\'s, in place')
   for (const share of [0.5, 1, 4 / 3]) {
     const pitched = paintedSurfaceStains('pitched', share, share)
-    const back = STAIN_WALLS.find(each => each.side === 'back')!
     const backStreaks = pitched.walls.sides.streaks.filter(box => sideOf(box, 'pitched back') === 'back')
-    assert.deepEqual(backStreaks, runoffStreaks(back.wall, HOUSE.floorY, WALL_TOP_Y, share, STAIN_SEEDS.streaks.back), 'the pitched back wall keeps its streaks')
-    assert.deepEqual(pitched.walls.sides.blotches.filter(box => sideOf(box, 'pitched back') === 'back'), fadeBlotches(back.wall, HOUSE.floorY, WALL_TOP_Y, share, STAIN_SEEDS.blotches.back, back.sunlit), 'the pitched back wall keeps its blotches')
-    assert.deepEqual(pitched.walls.front.streaks, runoffStreaks(FRONT_STAIN_WALL, HOUSE.floorY, WALL_TOP_Y, share, STAIN_SEEDS.streaks.front, FRONT_OPENINGS), 'the pitched front wall keeps its streaks')
-    assert.deepEqual(pitched.walls.front.blotches, fadeBlotches(FRONT_STAIN_WALL, HOUSE.floorY, WALL_TOP_Y, share, STAIN_SEEDS.blotches.front, true, FRONT_OPENINGS), 'the pitched front wall keeps its blotches')
+    assert.deepEqual(backStreaks, runoffStreaks(back.wall, HOUSE.floorY, WALL_TOP_Y, share, STAIN_SEEDS.streaks.back), 'the pitched back wall draws the streaks a wall with no face does')
+    assert.deepEqual(pitched.walls.sides.blotches.filter(box => sideOf(box, 'pitched back') === 'back'), fadeBlotches(back.wall, HOUSE.floorY, WALL_TOP_Y, share, STAIN_SEEDS.blotches.back, back.sunlit), 'the pitched back wall draws the blotches a wall with no face does, at today\'s rate')
+    assert.deepEqual(pitched.walls.front.streaks, runoffStreaks(FRONT_STAIN_WALL, HOUSE.floorY, WALL_TOP_Y, share, STAIN_SEEDS.streaks.front, FRONT_OPENINGS), 'the pitched front wall draws the streaks a wall with no face does')
+    assert.deepEqual(pitched.walls.front.blotches, fadeBlotches(FRONT_STAIN_WALL, HOUSE.floorY, WALL_TOP_Y, share, STAIN_SEEDS.blotches.front, true, FRONT_OPENINGS), 'the pitched front wall draws the blotches a wall with no face does')
   }
   assert.deepEqual(STAIN_WALLS.map(({ side, sunlit }) => [side, sunlit]), [['back', false], ['left', true], ['right', false]], 'each wall takes the summer sun the house shell gives it')
 
