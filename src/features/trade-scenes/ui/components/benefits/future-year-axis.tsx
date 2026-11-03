@@ -19,11 +19,15 @@ const YEARS = Array.from({ length: LOOK_AHEAD.max - LOOK_AHEAD.min + 1 }, (_, in
 // key is still down by then, so quick presses on a busy frame leave focus and the checked year apart.
 export function FutureYearAxis({ portrait }: FutureYearAxisProps) {
   const { lookAhead, setLookAhead } = useBenefits()
+  // Every key Radix's roving focus answers on a horizontal group (it ignores ArrowUp and ArrowDown there), so none reaches
+  // it to move focus off the picked year.
   const keyed: Partial<Record<string, number>> = {
     ArrowLeft: Math.max(LOOK_AHEAD.min, lookAhead - 1),
     ArrowRight: Math.min(LOOK_AHEAD.max, lookAhead + 1),
     Home: LOOK_AHEAD.min,
+    PageUp: LOOK_AHEAD.min,
     End: LOOK_AHEAD.max,
+    PageDown: LOOK_AHEAD.max,
   }
 
   return (
