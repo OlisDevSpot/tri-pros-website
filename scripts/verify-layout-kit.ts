@@ -45,6 +45,24 @@ for (let v = 0; v < blockPositions.count; v++) {
   assert.equal(blockPositions.getY(v), f32(raise), `vertex ${v} sits at the raise on flat ground`)
 }
 
+// Non-indexed so a strip's vertices carry their own uvs and the tiling texture repeats per metre.
+assert.equal(blockStrip.getIndex(), null, 'the strip is non-indexed')
+assert.equal(blockPositions.count, 12, 'two quads are 12 vertices')
+
+const blockNormals = blockStrip.getAttribute('normal')
+const blockUvAttr = blockStrip.getAttribute('uv')
+for (let v = 0; v < blockPositions.count; v++) {
+  assert.deepEqual([blockNormals.getX(v), blockNormals.getY(v), blockNormals.getZ(v)], [0, 1, 0], `vertex ${v} normal points up`)
+  assert.equal(blockUvAttr.getY(v), blockPositions.getZ(v), `vertex ${v} uv.y is its world z`)
+}
+
+// The y of (b - a) x (c - a) is (bz - az)(cx - ax) - (bx - ax)(cz - az); above zero means the face looks up.
+for (let t = 0; t < blockPositions.count; t += 3) {
+  const [a, b, c] = [t, t + 1, t + 2].map(v => ({ x: blockPositions.getX(v), z: blockPositions.getZ(v) }))
+  const facingY = (b.z - a.z) * (c.x - a.x) - (b.x - a.x) * (c.z - a.z)
+  assert.ok(facingY > 0, `triangle ${t / 3} faces up (${facingY})`)
+}
+
 const blockUvs = blockStrip.getAttribute('uv')
 const uvXs = Array.from({ length: blockUvs.count }, (_, v) => blockUvs.getX(v))
 assert.equal(Math.min(...uvXs), f32(origin.originX + 1 * origin.tile), 'uv x starts at the block\'s left edge')
