@@ -7,10 +7,12 @@ import { GARAGE, LOT, WALK } from '@/features/trade-scenes/constants/home-lot'
 import { DEFAULT_LAYOUT } from '@/features/trade-scenes/constants/layout-fixtures'
 import { FEET_PER_METRE, LAYOUT_TILE } from '@/features/trade-scenes/constants/layout-grid'
 import { groundMaterialAt } from '@/features/trade-scenes/lib/ground-material-at'
+import { decodePropertyLayout, encodePropertyLayout } from '@/features/trade-scenes/lib/layout-codec'
 import { lotRegions, regionAreaM2, regionAt, regionPerimeterM, regionTileIndices } from '@/features/trade-scenes/lib/lot-regions'
 import { massMask } from '@/features/trade-scenes/lib/mass-mask'
 import { paintTiles, rectBetween } from '@/features/trade-scenes/lib/paint-tiles'
 import { regionRings } from '@/features/trade-scenes/lib/region-rings'
+import { retilePropertyLayout } from '@/features/trade-scenes/lib/retile-property-layout'
 import { metresOf, tilesOf } from '@/features/trade-scenes/lib/tile-units'
 
 function near(actual: number, expected: number, tolerance: number, label: string) {
@@ -211,5 +213,67 @@ assert.equal(regions.filter(r => r.existing === 'mulch').length, 3, 'three mulch
 const driveway = concreteRegions[0]
 assert.equal(driveway.bbox.cols, tilesOf(GARAGE.x1 - GARAGE.x0 - 0.3, LAYOUT_TILE), 'the driveway is the garage width less its margins')
 near(regionAreaM2(driveway, LAYOUT_TILE), (GARAGE.x1 - GARAGE.x0 - 0.3) * (LOT.front - GARAGE.z1), 2 * LAYOUT_TILE * (LOT.front - GARAGE.z1), 'the driveway area')
+
+const encoded = encodePropertyLayout(layout)
+assert.ok(encoded.length < 2000, `the default layout encodes to ${encoded.length} characters`)
+assert.equal(encodePropertyLayout(layout), encoded, 'encoding is deterministic')
+const decoded = decodePropertyLayout(encoded, LAYOUT_TILE)
+assert.ok(decoded, 'the default layout decodes')
+assert.deepEqual(
+  { ...decoded, lot: { ...decoded.lot, existing: Array.from(decoded.lot.existing), proposed: Array.from(decoded.lot.proposed) } },
+  { ...layout, lot: { ...lot, existing: Array.from(lot.existing), proposed: Array.from(lot.proposed) } },
+  'the default layout survives a round trip',
+)
+const wire = JSON.parse(encoded)
+function reject(label: string, edit: (w: any) => void) {
+  const copy = JSON.parse(encoded)
+  edit(copy)
+  assert.equal(decodePropertyLayout(JSON.stringify(copy), LAYOUT_TILE), null, label)
+}
+assert.equal(decodePropertyLayout('not json', LAYOUT_TILE), null, 'not JSON is rejected')
+reject('runs one tile short are rejected', (w) => {
+  w.lot.existing = w.lot.existing.replace(/\*(\d+)$/, (_m: string, n: string) => `*${Number(n) - 1}`)
+})
+reject('a zero-count run is rejected', (w) => {
+  w.lot.proposed = `0*0,${w.lot.proposed}`
+})
+reject('a fractional value is rejected', (w) => {
+  w.lot.proposed = `1.5*${wire.lot.c * wire.lot.r}`
+})
+reject('a tile value of 99 is rejected', (w) => {
+  w.lot.proposed = `99*${wire.lot.c * wire.lot.r}`
+})
+reject('a mass past the lot is rejected', (w) => {
+  w.house.masses[0].c0 = wire.lot.c - w.house.masses[0].cols + 1
+})
+reject('overlapping masses are rejected', (w) => {
+  Object.assign(w.house.masses[1], { c0: w.house.masses[0].c0, r0: w.house.masses[0].r0 })
+})
+reject('two mains are rejected', (w) => {
+  w.house.masses[1].role = 'main'
+})
+reject('no main is rejected', (w) => {
+  w.house.masses[0].role = 'wing'
+})
+reject('an unknown roof is rejected', (w) => {
+  w.house.roof = 'dome'
+})
+reject('a wrong version is rejected', (w) => {
+  w._v = 2
+})
+
+const half = LAYOUT_TILE / 2
+const fine = retilePropertyLayout(layout, half)
+assert.equal(retilePropertyLayout(layout, LAYOUT_TILE), layout, 'a same-tile re-tile returns the input')
+assert.equal(fine.tile, half)
+assert.equal(fine.lot.existing.length, 4 * lot.existing.length, 'half the tile is four times the tiles')
+const fineConcrete = fine.lot.existing.filter(v => v === GROUND_MATERIAL_INDEX.concrete).length
+near(fineConcrete, 4 * concreteTiles, 0.02 * 4 * concreteTiles, 'concrete area survives a re-tile')
+const coarse = retilePropertyLayout(fine, LAYOUT_TILE)
+const { id: _id, stories: _s, role: _r, ridgeAxis: _a, ...mainRect } = coarse.house.masses.find(m => m.role === 'main')!
+assert.deepEqual(mainRect, { c0: main.c0, r0: main.r0, cols: main.cols, rows: main.rows }, 'the main mass rect survives a round trip through half tiles')
+const fromFine = decodePropertyLayout(encodePropertyLayout(fine), LAYOUT_TILE)
+assert.equal(fromFine?.tile, LAYOUT_TILE, 'a layout encoded at another tile decodes at the asked tile')
+assert.equal(fromFine?.lot.cols, lot.cols)
 
 console.log('verify-property-layout: ok')
