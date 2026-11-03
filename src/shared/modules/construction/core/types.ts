@@ -189,6 +189,8 @@ export interface HomeMaterialDefinition {
   trade: TradeSlug
   repairs: boolean
   parts: readonly { assembly: AssemblyId, part: string }[]
+  // The part that is the material: a new gutter is not a new roof.
+  repairsEndWith: readonly { assembly: AssemblyId, part: string }[]
   // Keyed 'all', or by roof type for the roof.
   bands: Readonly<Record<string, AgeBands>>
   replaceable: ReplaceableField | null
