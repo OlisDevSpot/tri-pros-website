@@ -1,4 +1,5 @@
 import type { FACTS_TABS } from '@/features/trade-scenes/constants/facts-tabs'
+import type { GROUND_MATERIAL_IDS } from '@/features/trade-scenes/constants/ground-materials'
 import type { ReadingId } from '@/features/trade-scenes/constants/home-anchors'
 import type { HOME_FADES } from '@/features/trade-scenes/constants/home-fades'
 import type { HOME_SYSTEM_IDS, SYSTEM_PART_IDS } from '@/features/trade-scenes/constants/home-systems'
@@ -17,7 +18,7 @@ import type { Resolved } from '@/shared/lib/resolve-overridable'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
-import type { PaintWearKind, PaintWearLevel, Wear } from '@/shared/modules/construction/core/constants/enums'
+import type { FoundationType, PaintWearKind, PaintWearLevel, Wear } from '@/shared/modules/construction/core/constants/enums'
 import type { HomeMaterialId } from '@/shared/modules/construction/core/constants/home-material-ids'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 import type { ScopeId } from '@/shared/modules/construction/core/constants/scope-ids'
@@ -678,3 +679,23 @@ export type SceneChangeSlotId
   = | 'household' | 'age-group' | 'foundation' | 'roof-form' | 'year-built' | 'climate'
     | HomeMaterialId | 'gutters' | 'hvac-components' | 'ac-tons' | `wear:${HomeMaterialId}`
     | `build:${SystemPartId}` | `upgrade:${EfficiencyUpgradeId}` | `bill:${SavingsCategory}`
+
+export type RoofShape = 'gable' | 'hip' | 'flat'
+export type MassRole = 'main' | 'wing' | 'garage'
+export interface TileRect { c0: number, r0: number, cols: number, rows: number }
+export interface Mass extends TileRect { id: string, stories: 1 | 2, ridgeAxis?: 'x' | 'z', role: MassRole }
+export type LotSide = 'left' | 'right' | 'back' | 'front'
+export type LotEdgeKind = 'blockWall' | 'lowWall' | 'woodFence' | 'none'
+// `from`/`to` are tile indices along the side: columns on front/back, rows on left/right; `to` exclusive.
+export interface LotEdge { side: LotSide, kind: LotEdgeKind, from: number, to: number }
+// The fence that closes a side yard, from the house's face to the lot wall, at a row.
+export interface LotGate { side: 'left' | 'right', row: number, kind: 'woodFence' | 'blockWall' }
+export interface LotGrade { padEndRow: number, walkDrop: number, streetDrop: number }
+export interface LotLayout { cols: number, rows: number, existing: Uint8Array, proposed: Uint8Array, edges: readonly LotEdge[], gates: readonly LotGate[], grade: LotGrade }
+export interface RoomStandIn { massId: string, kind: 'living' | 'kitchen' | 'bed' | 'bath', span: TileRect, story: 1 | 2 }
+export interface HouseLayout { masses: readonly Mass[], roof: RoofShape, foundation: FoundationType, rooms: readonly RoomStandIn[] }
+export interface DraftProvenance { address: string, imageryDate: string | null, sources: readonly string[], confidence: number }
+export type LayoutSource = 'default' | 'drafted' | 'edited'
+export interface PropertyLayout { version: 1, tile: number, lot: LotLayout, house: HouseLayout, source: LayoutSource, draft?: DraftProvenance }
+export type GroundMaterialId = typeof GROUND_MATERIAL_IDS[number]
+export type GroundLayer = TradeSceneInputs['view']
