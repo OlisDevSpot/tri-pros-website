@@ -179,9 +179,9 @@ function topOf(box: BoxSpec): number {
 
 const noPeeling = (): PeelingBoxes => ({ bare: [], lifted: [] })
 
-// Peeling up the gables and the parapets, by the walls' own rule, measured from the wall top so the foot's clusters sit just over
-// it. A patch or a flake that would reach past the top edge is dropped, its draws still taken. A flake leans only about its wall's
-// run, so its span along the run is its box's.
+// Peeling up the gables and the parapets, by the walls' own rule, measured from the wall top and with no foot, so no row of
+// patches sits on the seam. A patch or a flake that would reach past the top edge is dropped, its draws still taken. A flake
+// leans only about its wall's run, so its span along the run is its box's.
 export function roofPeeling(form: RoofForm, share: number): {
   gables: { left: PeelingBoxes, right: PeelingBoxes }
   parapets: { kept: PeelingBoxes[], complete: PeelingBoxes[] }
@@ -190,7 +190,7 @@ export function roofPeeling(form: RoofForm, share: number): {
     const { wall } = SURFACES[side]
     const face = paintedSurface(side, form)
     const highest = Math.max(face.topEdge(wall.from), face.topEdge((wall.from + wall.to) / 2), face.topEdge(wall.to))
-    const { bare, lifted } = wallPeeling(wall, HOUSE.floorY, WALL_TOP_Y, share, seed, face.vents, 1, highest)
+    const { bare, lifted } = wallPeeling(wall, HOUSE.floorY, WALL_TOP_Y, share, seed, face.vents, 1, highest, false)
     const axis = wall.run === 'x' ? 0 : 2
     const under = (box: BoxSpec) => {
       const [start, end] = spanOf(box, axis)

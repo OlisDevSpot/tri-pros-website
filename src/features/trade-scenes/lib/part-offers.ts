@@ -109,8 +109,9 @@ export function offeredScopes(offer: PartOffer, ctx: OfferContext): { scopeIds: 
   }
   // A part its form lacks never resolves, so it has no row to offer from.
   if (!offer.dependsOnRoof) {
-    // An upgrade that files its options as two scopes offers the one it names.
+    // An upgrade that files its options as two scopes offers the one it names, and only on the row for the part the pair installs.
     const unnamed = unnamedUpgradeScopes(ctx.assemblyId, ctx.efficiencyUpgrades, ctx.existing)
+      .filter(id => SCOPE_INSTALLS[id]?.installs.some(install => install.part === offer.partId))
     return { scopeIds: offer.scopeIds.filter(id => !unnamed.includes(id)), blocked: null }
   }
   if (ctx.roofType === null) {

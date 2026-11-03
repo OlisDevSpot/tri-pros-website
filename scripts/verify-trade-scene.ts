@@ -2297,6 +2297,15 @@ assert.ok(homePanBox(0).max[2] > HOME_ANCHORS.pitched.yard.position[2], 'the box
         assert.deepEqual(low[list], high[list].slice(0, low[list].length), `${form}: Moderate's ${list} peeling ${index} is Heavy's first, in place`)
       }
     }
+    // Water collects at the ground, so a raised face has no foot: its patches do not line up on the seam. 25 cm is the foot's reach plus a margin; the vent's own sill cluster
+    // sits a little higher on the left gable, and is not the seam.
+    for (const share of [1, 4 / 3]) {
+      const placed = roofPeeling(form, share)
+      for (const [list, peeling] of (form === 'pitched' ? [['left gable', placed.gables.left], ['right gable', placed.gables.right]] : []) as [string, PeelingBoxes][]) {
+        const nearSeam = peeling.bare.filter(box => extent(box, 1)[0] < WALL_TOP_Y + 0.25).length
+        assert.ok(nearSeam * 2 < peeling.bare.length, `${form} at ${share.toFixed(2)}: ${nearSeam} of ${peeling.bare.length} bare patches on the ${list} start within 25 cm of the seam, fewer than half`)
+      }
+    }
     assert.ok(peeled > 0, `${form}: the roof's painted faces peel`)
   }
 
@@ -2832,6 +2841,8 @@ const paintSwitchedOff = applyAll(repainted, [coolPaintOf(repainted)!.change('of
 assert.deepEqual([paintSwitchedOff.efficiencyUpgrades.includes('cool-paint'), paintSwitchedOff.proposedScopeIds.includes(SCOPE_IDS.waterBasedRepaint)], [false, true], 'off, the repaint is the water-based scope')
 assert.deepEqual(repaintOption(paintSwitchedOff).map(o => o.label), ['Repaint'], 'and still reads Repaint')
 const coolPainted = applyAll(noCoolPaint, [{ kind: 'option', field: 'exteriorPaint', value: 'cool' }])
+assert.deepEqual(paintRow(coolFacts, [], []).scopeIds, [SCOPE_IDS.coolLifeRepaint], 'a Cool Life home is offered only the Cool Life repaint')
+assert.deepEqual(repaintOption(coolPainted).map(o => o.value), [SCOPE_IDS.coolLifeRepaint], 'and its one Repaint option is that scope')
 assert.equal(coolPaintOf(applyAll(coolPainted, [slotsOf(coolPainted).find(s => s.id === 'build:paint')!.change(repaintOption(coolPainted)[0]!.value)])), undefined, 'a Cool Life home shows no Cool Life switch')
 assert.deepEqual([CONTROLS_COPY.systems.buildChips.paint.add, CONTROLS_COPY.systems.buildChips.paint.short()], ['Repaint', 'Repaint'], 'the repaint never names Cool Life, which may be off')
 assert.equal(EFFICIENCY_UPGRADE_LABELS['cool-paint'], 'Cool Life paint')

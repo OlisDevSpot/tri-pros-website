@@ -602,7 +602,7 @@ export interface UpgradeRowState {
   // A picked covering has a cool version, so the cool roof can be switched on.
   coolRoofOffered: boolean
   coolRoofOn: boolean
-  // The pick is the truth: the flag can lag a write.
+  // The pick is the truth: a Cool Life home holds the upgraded scope while the switch is off.
   coolPaintOn: boolean
   r8On: boolean
   installsCoolShingle: boolean
