@@ -7,6 +7,7 @@ import { eraCodeLine } from '@/features/trade-scenes/lib/era-code-line'
 import { homeMaterialPatch } from '@/features/trade-scenes/lib/home-material-patch'
 import { propertyPatch } from '@/features/trade-scenes/lib/property-patch'
 import { scopePick } from '@/features/trade-scenes/lib/scope-pick'
+import { withUpgradeScopes } from '@/features/trade-scenes/lib/upgrade-scopes'
 import { resolveHomeMaterials } from '@/shared/modules/construction/core/lib/resolve-home-materials'
 import { roofFormOf } from '@/shared/modules/construction/core/lib/roof-form-of'
 
@@ -49,7 +50,11 @@ export function applySceneChange(state: TradeSceneInputs, change: SceneChange, y
     case 'scope':
       return scopePick(state, change.offer, change.scopeId)
     case 'efficiency-upgrade':
-      return efficiencyUpgradePatch(state, change.upgrade, change.on)
+    {
+      const patch = efficiencyUpgradePatch(state, change.upgrade, change.on)
+      const facts = { property: state.property, materials: state.homeMaterials, year }
+      return { ...patch, proposedScopeIds: withUpgradeScopes(state.proposedScopeIds, patch.efficiencyUpgrades, facts) }
+    }
     case 'household':
       return { household: { ...state.household, ...change.patch } }
     case 'climate':

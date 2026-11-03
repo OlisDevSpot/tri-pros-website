@@ -33,6 +33,7 @@ export const SCOPE_INSTALLS: Partial<Record<string, ScopeInstall>> = {
   // The glazing comes first: a scope is filed under its first install's part.
   [SCOPE_IDS.windowReplacement]: { assembly: 'windows', trade: 'windows-and-doors', installs: [{ part: 'glazing', material: 'double-pane' }, { part: 'frame', material: 'vinyl-frame' }] },
   [SCOPE_IDS.coolLifeRepaint]: { assembly: 'exterior-wall', trade: 'exterior-paint-stucco-and-siding', installs: [{ part: 'paint', material: 'cool' }] },
+  [SCOPE_IDS.waterBasedRepaint]: { assembly: 'exterior-wall', trade: 'exterior-paint-stucco-and-siding', installs: [{ part: 'paint', material: 'standard' }] },
   // A full system, so a furnace-only home gains a condenser.
   [SCOPE_IDS.splitSystemReplacement]: { assembly: 'hvac-attic', trade: 'hvac', installs: [{ part: 'air-handler', material: 'high-efficiency' }, { part: 'condenser', material: 'high-seer' }, { part: 'refrigerant-lines', material: 'copper' }] },
   [SCOPE_IDS.packageUnitReplacement]: { assembly: 'hvac-attic', trade: 'hvac', installs: [{ part: 'package-unit', material: 'high-efficiency-package' }] },

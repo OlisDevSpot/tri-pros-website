@@ -1,10 +1,12 @@
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
+import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
 import type { RoofType, Wear } from '@/shared/modules/construction/core/constants/enums'
 import type { HomeMaterialId } from '@/shared/modules/construction/core/constants/home-material-ids'
 import type { ScopeId } from '@/shared/modules/construction/core/constants/scope-ids'
 import type { HomeFacts, ResolvedHomeMaterials, ResolvedPart } from '@/shared/modules/construction/core/types'
 
 import { INFER_EXISTING_CONDITIONS } from '@/features/trade-scenes/constants/existing-conditions'
+import { unnamedUpgradeScopes } from '@/features/trade-scenes/lib/upgrade-scopes'
 import { ASSEMBLIES } from '@/shared/modules/construction/core/constants/assemblies'
 import { ASSEMBLY_IDS } from '@/shared/modules/construction/core/constants/assembly-ids'
 import { HOME_MATERIAL_IDS } from '@/shared/modules/construction/core/constants/home-material-ids'
@@ -34,6 +36,7 @@ interface OfferContext {
   assemblyId: AssemblyId
   // The wear of the home material that draws the part; unset reads as Worn.
   wear: Wear | null | undefined
+  efficiencyUpgrades: readonly EfficiencyUpgradeId[]
 }
 
 type HomeAssemblyId = Exclude<AssemblyId, 'yard-ground'>
@@ -106,7 +109,9 @@ export function offeredScopes(offer: PartOffer, ctx: OfferContext): { scopeIds: 
   }
   // A part its form lacks never resolves, so it has no row to offer from.
   if (!offer.dependsOnRoof) {
-    return { scopeIds: offer.scopeIds, blocked: null }
+    // An upgrade that files its options as two scopes offers the one it names.
+    const unnamed = unnamedUpgradeScopes(ctx.assemblyId, ctx.efficiencyUpgrades, ctx.existing)
+    return { scopeIds: offer.scopeIds.filter(id => !unnamed.includes(id)), blocked: null }
   }
   if (ctx.roofType === null) {
     return { scopeIds: [], blocked: 'roof-not-set' }
@@ -130,7 +135,7 @@ export function baseIncludedLabel(assemblyId: AssemblyId, picks: readonly string
   return bases.flatMap(base => includedBase(base.part, { assemblyId, picks, existing }) ?? []).at(0)?.copy.label ?? null
 }
 
-export function keepOffered(picks: readonly string[], facts: HomeFacts): string[] {
+export function keepOffered(picks: readonly string[], facts: HomeFacts, efficiencyUpgrades: readonly EfficiencyUpgradeId[]): string[] {
   const home = resolveHomeMaterials(facts)
   const { property } = facts
   const views = HOME_ASSEMBLY_IDS.map(id => ({
@@ -151,7 +156,7 @@ export function keepOffered(picks: readonly string[], facts: HomeFacts): string[
       if (!view.applies || !view.existing.some(part => part.id === offer.partId)) {
         return false
       }
-      const ctx = { roofType: property.roofType, picks: kept, existing: view.existing, assemblyId: view.id, wear: partWear(view.id, offer.partId, home) }
+      const ctx = { roofType: property.roofType, picks: kept, existing: view.existing, assemblyId: view.id, wear: partWear(view.id, offer.partId, home), efficiencyUpgrades }
       return (offeredScopes(offer, ctx).scopeIds as string[]).includes(pick)
     })
     if (next.length === kept.length) {

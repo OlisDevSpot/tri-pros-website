@@ -79,6 +79,7 @@ import { homePanBox } from '@/features/trade-scenes/lib/home-pan-box'
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { SHINGLE, TILE } from '@/features/trade-scenes/lib/home-roof-layout'
 import { insideHouse } from '@/features/trade-scenes/lib/inside-house'
+import { keepEfficiencyUpgrades } from '@/features/trade-scenes/lib/keep-efficiency-upgrades'
 import { kitBarrierBounceEnd, kitHeatLanes, kitHeatSpans } from '@/features/trade-scenes/lib/kit-heat-lanes'
 import { offsetBy, roofAxes } from '@/features/trade-scenes/lib/kit-line-spans'
 import { liftedFraming } from '@/features/trade-scenes/lib/lifted-framing'
@@ -107,6 +108,7 @@ import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { layoutTiles } from '@/features/trade-scenes/lib/tile-layout'
 import { upgradeRowBlockedLine } from '@/features/trade-scenes/lib/upgrade-row-state'
 import { upgradeRows } from '@/features/trade-scenes/lib/upgrade-rows'
+import { upgradeScope, withUpgradeScopes } from '@/features/trade-scenes/lib/upgrade-scopes'
 import { ventPipeStubCylinders } from '@/features/trade-scenes/lib/vent-pipe-stub-cylinders'
 import { sillLedgeBox, windowBoxes } from '@/features/trade-scenes/lib/window-boxes'
 import { createKitPartPaint, paintKitPart, restoreKitPart } from '@/features/trade-scenes/ui/components/assembly-kits/lib/kit-part-paint'
@@ -474,6 +476,31 @@ assert.ok((regularTearOff.savings.repairsByTrade['roof-and-gutters']?.value ?? 0
 const woodShakeTearOff = at({ property: profile({ roofType: 'woodshake' }), view: 'proposed', proposedScopeIds: [SCOPE_IDS.roofTearOff], efficiencyUpgrades: [], bills: BILLS })
 assert.equal(woodShakeTearOff.savings.cuts.electric.combined, 0, 'a regular shingle over wood shake is like for like')
 assert.ok((woodShakeTearOff.savings.repairsByTrade['roof-and-gutters']?.value ?? 0) > 0, 'and its repairs are still credited')
+const regularHome = profile({ yearBuilt: '1950-1978', roofType: 'shingle' })
+const paintOf = (scene: ReturnType<typeof at>) => scene.assemblies['exterior-wall']!.parts.find(part => part.id === 'paint')!
+const waterBased = at({ property: regularHome, view: 'proposed', proposedScopeIds: [SCOPE_IDS.waterBasedRepaint], efficiencyUpgrades: [], bills: BILLS })
+assert.equal(paintOf(waterBased).material, 'standard')
+assert.ok(!waterBased.savings.cuts.electric.parts.some(part => part.source === 'exterior-paint-stucco-and-siding'), 'a water-based repaint cuts no bill')
+assert.ok((waterBased.savings.repairsByTrade['exterior-paint-stucco-and-siding']?.value ?? 0) > 0, 'and fresh paint still earns its repairs')
+const coolLife = at({ property: regularHome, view: 'proposed', proposedScopeIds: [SCOPE_IDS.coolLifeRepaint], efficiencyUpgrades: ['cool-paint'], bills: BILLS })
+assert.ok(coolLife.savings.cuts.electric.parts.some(part => part.source === 'exterior-paint-stucco-and-siding'), 'Cool Life paint cuts the electric bill')
+const todayHeat = at({ property: regularHome, weather: 'summer' }).heat
+assert.deepEqual(at({ property: regularHome, weather: 'summer', view: 'proposed', proposedScopeIds: [SCOPE_IDS.waterBasedRepaint], efficiencyUpgrades: [] }).heat, todayHeat, 'a water-based repaint moves no reading, arrow or load')
+assert.notDeepEqual(at({ property: regularHome, weather: 'summer', view: 'proposed', proposedScopeIds: [SCOPE_IDS.coolLifeRepaint], efficiencyUpgrades: ['cool-paint'] }).heat, todayHeat, 'Cool Life does')
+const regularFacts = { property: regularHome, materials: HOME_MATERIAL_FACTS_UNSET, year: YEAR }
+const coolFacts = { ...regularFacts, materials: { ...HOME_MATERIAL_FACTS_UNSET, exteriorPaint: 'cool' as const } }
+assert.equal(upgradeScope('cool-paint', ['cool-paint'], 'standard'), SCOPE_IDS.coolLifeRepaint)
+assert.equal(upgradeScope('cool-paint', [], 'standard'), SCOPE_IDS.waterBasedRepaint)
+assert.equal(upgradeScope('cool-paint', [], 'cool'), SCOPE_IDS.coolLifeRepaint, 'a Cool Life home repaints with Cool Life whatever the switch says')
+assert.deepEqual(withUpgradeScopes([SCOPE_IDS.coolLifeRepaint], [], regularFacts), [SCOPE_IDS.waterBasedRepaint], 'switched off, the pick is the water-based scope')
+assert.deepEqual(withUpgradeScopes([SCOPE_IDS.waterBasedRepaint], [], coolFacts), [SCOPE_IDS.coolLifeRepaint], 'a Cool Life home never holds the water-based scope')
+const paintRow = (facts: Parameters<typeof upgradeRows>[0], picks: string[], upgrades: EfficiencyUpgradeId[]) => upgradeRows(facts, picks, upgrades).flatMap(system => system.rows).find(row => row.offer.partId === 'paint')!
+assert.deepEqual(paintRow(regularFacts, [], ['cool-paint']).scopeIds, [SCOPE_IDS.coolLifeRepaint], 'one repaint chip, the Cool Life scope while the switch is on')
+assert.deepEqual(paintRow(regularFacts, [], []).scopeIds, [SCOPE_IDS.waterBasedRepaint], 'and the water-based scope while it is off')
+assert.equal(paintRow(regularFacts, [SCOPE_IDS.waterBasedRepaint], []).kinds[SCOPE_IDS.waterBasedRepaint], 'like-for-like')
+assert.equal(paintRow(regularFacts, [SCOPE_IDS.coolLifeRepaint], ['cool-paint']).kinds[SCOPE_IDS.coolLifeRepaint], 'saves-energy')
+assert.equal(paintRow(coolFacts, [SCOPE_IDS.coolLifeRepaint], []).kinds[SCOPE_IDS.coolLifeRepaint], 'like-for-like', 'Cool Life over Cool Life saves nothing')
+assert.deepEqual(keepEfficiencyUpgrades(['cool-roof', 'cool-paint'], []), ['cool-roof', 'cool-paint'], 'Cool Life paint stays as the rep left it when the repaint is unpicked')
 const barrierOnly = at({ property: profile({ roofType: 'shingle' }), view: 'proposed', proposedScopeIds: [SCOPE_IDS.radiantBarrier], bills: BILLS })
 assert.deepEqual(barrierOnly.savings.cuts.electric.parts, [{ source: 'radiant-barrier', percent: 5 }], 'radiant barrier alone: its add-on, not the insulation base')
 const fanOnly = resolveScene(inputs({ property: shingleR11, weather: 'summer', view: 'proposed', proposedScopeIds: [SCOPE_IDS.atticFan], bills: BILLS }), cuts)
@@ -507,7 +534,7 @@ const heatAt = (wear: Wear) => at({ homeMaterials: { ...HOME_MATERIAL_FACTS_UNSE
 for (const wear of wears) {
   assert.deepEqual(heatAt(wear), heatAt('worn'), `${wear}: wear never changes a heat figure`)
 }
-assert.deepEqual(HOME_SCENE_DEFAULTS.efficiencyUpgrades, ['cool-roof'], 'every roof pick starts cool')
+assert.deepEqual(HOME_SCENE_DEFAULTS.efficiencyUpgrades, ['cool-roof', 'cool-paint'], 'every roof and repaint pick starts on the upgrade')
 assert.deepEqual(TRADE_BILL_CUTS['roof-and-gutters'], { base: { electric: 8 } }, 'the cool roof is the roof\'s own cut')
 assert.ok(!(BILL_CUT_ADD_ON_IDS as readonly string[]).includes('cool-roof'), 'cool roof is not an add-on')
 const coolOn = at({ property: profile({ roofType: 'shingle' }), view: 'proposed', proposedScopeIds: [TEAR_OFF], bills: BILLS })
@@ -2421,7 +2448,14 @@ assert.equal(applySceneChange(handSet, { kind: 'roof-form', form: null }, YEAR).
 assert.deepEqual(applyAll(base, [{ kind: 'household', patch: { type: 'Family' } }]).household, { type: 'Family', ageGroup: null })
 assert.equal(applyAll(base, [{ kind: 'bill', category: 'gas', now: 140 }]).bills.gas.now, 140)
 assert.equal(applyAll(base, [{ kind: 'bill', category: 'gas', now: 140 }, { kind: 'bill', category: 'gas', now: null }]).bills.gas.now, null, 'a cleared bill goes back to the climate default')
-assert.deepEqual(applyAll(base, [{ kind: 'efficiency-upgrade', upgrade: 'r8-ducts', on: true }]).efficiencyUpgrades, ['cool-roof', 'r8-ducts'])
+assert.deepEqual(applyAll(base, [{ kind: 'efficiency-upgrade', upgrade: 'r8-ducts', on: true }]).efficiencyUpgrades, ['cool-roof', 'cool-paint', 'r8-ducts'])
+const waterBasedState = { ...base, property: regularHome, efficiencyUpgrades: ['cool-roof'] as EfficiencyUpgradeId[], proposedScopeIds: [SCOPE_IDS.waterBasedRepaint] }
+const switchedOn = applyAll(waterBasedState, [{ kind: 'efficiency-upgrade', upgrade: 'cool-paint', on: true }])
+assert.ok(switchedOn.proposedScopeIds.includes(SCOPE_IDS.coolLifeRepaint) && !switchedOn.proposedScopeIds.includes(SCOPE_IDS.waterBasedRepaint), 'switching Cool Life paint on swaps the pick in the same write')
+const switchedOff = applyAll(switchedOn, [{ kind: 'efficiency-upgrade', upgrade: 'cool-paint', on: false }])
+assert.ok(switchedOff.proposedScopeIds.includes(SCOPE_IDS.waterBasedRepaint) && !switchedOff.proposedScopeIds.includes(SCOPE_IDS.coolLifeRepaint), 'and switching it off swaps it back')
+const coolHome = applyAll(waterBasedState, [{ kind: 'option', field: 'exteriorPaint', value: 'cool' }])
+assert.ok(coolHome.proposedScopeIds.includes(SCOPE_IDS.coolLifeRepaint) && !coolHome.proposedScopeIds.includes(SCOPE_IDS.waterBasedRepaint), 'a home set to Cool Life paint repaints with Cool Life in the same write')
 assert.deepEqual(slotsOf(base).map(s => s.group).filter((group, i, all) => group !== all[i - 1]), ['facts', 'systems', 'existing', 'proposed', 'area', 'bills'], 'the slots run facts, year built, today, the build, area, bills')
 assert.ok(slotsOf(base).every(s => typeof s.words === 'string' && s.words.length > 0), 'every slot has its words')
 assert.equal(new Set(slotsOf(base).map(s => s.id)).size, slotsOf(base).length, 'slot ids are unique')

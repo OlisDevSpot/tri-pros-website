@@ -62,6 +62,7 @@ export const SCENE_CHANGE_WORDS = {
   ...BUILD_ROW_WORDS,
   'upgrade:cool-roof': `${SYSTEM_WORDS.roof} cool roof`,
   'upgrade:r8-ducts': `${SYSTEM_WORDS['heating-cooling']} step up to r-8`,
+  'upgrade:cool-paint': `${SYSTEM_WORDS.walls} cool life paint`,
   'climate': 'climate coastal inland area bills',
   'bill:electric': 'electric electricity bill bills power',
   'bill:gas': 'gas bill bills',

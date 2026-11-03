@@ -14,6 +14,7 @@ import { PROFILE_ROOF_TYPES } from '@/features/trade-scenes/constants/scene-cont
 import { SCENE_LAYOUT } from '@/features/trade-scenes/constants/scene-layout'
 import { SCENE_SHORTCUTS, SHORTCUT_SHEET_ROWS } from '@/features/trade-scenes/constants/scene-shortcuts'
 import { SCOPE_VERBS } from '@/features/trade-scenes/constants/scope-verbs'
+import { applySceneChange } from '@/features/trade-scenes/lib/apply-scene-change'
 import { flipView, pressFocus, pressSection } from '@/features/trade-scenes/lib/controls-press'
 import { dockHeightFor, dockLayoutFor, dockRegionFor } from '@/features/trade-scenes/lib/dock-layout-for'
 import { efficiencyUpgradePatch } from '@/features/trade-scenes/lib/efficiency-upgrade-patch'
@@ -53,9 +54,9 @@ function offerOf(partId: string) {
 }
 const unset = (property: PropertyProfile): HomeFacts => ({ property, materials: HOME_MATERIAL_FACTS_UNSET, year: YEAR })
 function offered(partId: string, roofType: PropertyProfile['roofType'], picks: readonly string[] = []) {
-  return offeredScopes(offerOf(partId), { roofType, picks, existing: existingParts(ID, unset(profile({ roofType }))), assemblyId: ID, wear: null })
+  return offeredScopes(offerOf(partId), { roofType, picks, existing: existingParts(ID, unset(profile({ roofType }))), assemblyId: ID, wear: null, efficiencyUpgrades: [] })
 }
-const keep = (picks: string[], roofType: PropertyProfile['roofType']) => keepOffered(picks, unset(profile({ roofType })))
+const keep = (picks: string[], roofType: PropertyProfile['roofType']) => keepOffered(picks, unset(profile({ roofType })), [])
 
 const { roofTorchDown, roofOverlay, roofTearOff, roofRedeck, gutters, radiantBarrier, airSealing, atticInsulationReplacement, atticInsulationTopOff } = SCOPE_IDS
 
@@ -206,14 +207,27 @@ function pick(state: TradeSceneInputs, partId: string, picked: ScopeId | null): 
 }
 const coveringId = partOffers(ID).find(offer => (offer.scopeIds as string[]).includes(roofTearOff))!.partId
 let walk = pick(pickState(), coveringId, roofTearOff)
-assert.deepEqual(HOME_SCENE_DEFAULTS.efficiencyUpgrades, ['cool-roof'], 'every roof pick starts cool')
-assert.deepEqual(walk.efficiencyUpgrades, ['cool-roof'], 'a covering pick leaves the cool roof as it was')
+assert.deepEqual(HOME_SCENE_DEFAULTS.efficiencyUpgrades, ['cool-roof', 'cool-paint'], 'every roof and repaint pick starts on the upgrade')
+assert.deepEqual(walk.efficiencyUpgrades, ['cool-roof', 'cool-paint'], 'a covering pick leaves the upgrades as they were')
 walk = { ...walk, ...efficiencyUpgradePatch(walk, 'cool-roof', false) }
-assert.deepEqual(walk.efficiencyUpgrades, [], 'the chip turns the cool roof off')
+assert.deepEqual(walk.efficiencyUpgrades, ['cool-paint'], 'the chip turns the cool roof off')
 walk = pick(walk, coveringId, roofOverlay)
-assert.deepEqual(walk.efficiencyUpgrades, [], 'and a later covering pick does not turn it back on')
+assert.deepEqual(walk.efficiencyUpgrades, ['cool-paint'], 'and a later covering pick does not turn it back on')
 walk = { ...walk, ...efficiencyUpgradePatch(walk, 'cool-roof', true) }
-assert.deepEqual(walk.efficiencyUpgrades, ['cool-roof'], 'the chip turns it on again')
+assert.deepEqual(walk.efficiencyUpgrades, ['cool-paint', 'cool-roof'], 'the chip turns it on again')
+// Cool Life paint walk: the repaint pick is the scope the switch names, and it survives an unpick and a repick.
+const paintOffer = partOffers('exterior-wall').find(offer => offer.partId === 'paint')!
+const paintPick = (state: TradeSceneInputs, picked: ScopeId | null): TradeSceneInputs => ({ ...state, ...scopePick(state, paintOffer, picked) })
+let paintWalk = pickState({ property: profile({ roofType: 'shingle' }) })
+paintWalk = paintPick(paintWalk, SCOPE_IDS.coolLifeRepaint)
+assert.deepEqual(paintWalk.proposedScopeIds, [SCOPE_IDS.coolLifeRepaint], 'picking Repaint with the switch on holds the Cool Life scope')
+paintWalk = { ...paintWalk, ...applySceneChange(paintWalk, { kind: 'efficiency-upgrade', upgrade: 'cool-paint', on: false }, YEAR) }
+assert.deepEqual(paintWalk.proposedScopeIds, [SCOPE_IDS.waterBasedRepaint], 'switching Cool Life paint off swaps the pick')
+paintWalk = paintPick(paintWalk, null)
+assert.deepEqual(paintWalk.proposedScopeIds, [])
+paintWalk = paintPick(paintWalk, SCOPE_IDS.coolLifeRepaint)
+assert.deepEqual(paintWalk.proposedScopeIds, [SCOPE_IDS.waterBasedRepaint], 'a repick keeps the water-based scope')
+assert.ok(!paintWalk.efficiencyUpgrades.includes('cool-paint'), 'with Cool Life paint still off')
 walk = pick(walk, coveringId, roofTearOff)
 walk = pick(walk, 'deck', roofRedeck)
 assert.deepEqual(walk.proposedScopeIds, [roofTearOff, roofRedeck])

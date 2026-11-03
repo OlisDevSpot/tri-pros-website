@@ -1,5 +1,6 @@
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
+import type { ScopeId } from '@/shared/modules/construction/core/constants/scope-ids'
 import type { Assembly, ExistingConditions, HeatWeather, HomeFacts, HomeMaterialFacts, PartMaterialDefinition, PropertyProfile, ResolvedPart, ScopeInstall, Season, ThermalReadings } from '@/shared/modules/construction/core/types'
 import assert from 'node:assert/strict'
 
@@ -15,6 +16,7 @@ import { HOME_MATERIAL_FACTS_UNSET, HOME_MATERIALS } from '@/shared/modules/cons
 import { OWENS_CORNING_SHINGLES } from '@/shared/modules/construction/core/constants/owens-corning-shingles'
 import { SCOPE_IDS } from '@/shared/modules/construction/core/constants/scope-ids'
 import { SCOPE_INSTALLS } from '@/shared/modules/construction/core/constants/scope-installs'
+import { NOT_DRAWN } from '@/shared/modules/construction/core/constants/scope-not-drawn'
 import { SCOPES_BY_EXISTING_ROOF } from '@/shared/modules/construction/core/constants/scopes-by-existing-roof'
 import { TRADE_BILL_CUTS } from '@/shared/modules/construction/core/constants/trade-bill-cuts'
 import { tradeSlugs } from '@/shared/modules/construction/core/constants/trade-slugs'
@@ -679,6 +681,10 @@ assert.equal(windowsFor({ windowsType: 'double' }).glazing.material, 'double-pan
 assert.equal(windowsFor({ windowsType: null, yearBuilt: '1950-1978' }).glazing.material, 'single-pane', 'the era guess')
 assert.equal(windowsFor({ windowsType: 'single' }).frame.material, 'original-frame')
 const wallFor = (f: HomeFacts) => inferExteriorWallExistingConditions(f, resolveHomeMaterials(f))
+const repaintWith = (scopeId: ScopeId) => resolveAssembly(ASSEMBLIES['exterior-wall'], { existing: wallFor({ property: profile({}), materials: HOME_MATERIAL_FACTS_UNSET, year: 2026 }), proposedScopeIds: [scopeId], view: 'proposed' }).find(part => part.id === 'paint')!
+assert.deepEqual([repaintWith(SCOPE_IDS.waterBasedRepaint).material, repaintWith(SCOPE_IDS.waterBasedRepaint).condition], ['standard', 'installed'], 'the water-based repaint puts on regular paint, new')
+assert.equal(repaintWith(SCOPE_IDS.coolLifeRepaint).material, 'cool')
+assert.equal(NOT_DRAWN[SCOPE_IDS.waterBasedRepaint], undefined, 'the water-based repaint is drawn')
 assert.equal(wallFor(facts(profile({}))).form, 'stucco')
 assert.equal(wallFor(facts(profile({}))).parts.paint.material, 'standard')
 assert.equal(wallFor(facts(profile({}), { exteriorPaint: 'cool' })).parts.paint.material, 'cool')
