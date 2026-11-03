@@ -208,3 +208,9 @@ export interface ResolvedHomeMaterial {
 }
 
 export type ResolvedHomeMaterials = Partial<Record<HomeMaterialId, ResolvedHomeMaterial>>
+
+export interface BillYear<C extends string> {
+  t: number
+  billsNow: Record<C, number>
+  billsAfter: Record<C, number>
+}
