@@ -231,6 +231,8 @@ function reject(label: string, edit: (w: any) => void) {
   assert.equal(decodePropertyLayout(JSON.stringify(copy), LAYOUT_TILE), null, label)
 }
 assert.equal(decodePropertyLayout('not json', LAYOUT_TILE), null, 'not JSON is rejected')
+const lastRun = /\*(\d+)$/.exec(wire.lot.existing)
+assert.ok(lastRun && Number(lastRun[1]) >= 2, 'the shortened run stays a valid run')
 reject('runs one tile short are rejected', (w) => {
   w.lot.existing = w.lot.existing.replace(/\*(\d+)$/, (_m: string, n: string) => `*${Number(n) - 1}`)
 })
@@ -247,13 +249,17 @@ reject('a mass past the lot is rejected', (w) => {
   w.house.masses[0].c0 = wire.lot.c - w.house.masses[0].cols + 1
 })
 reject('overlapping masses are rejected', (w) => {
-  Object.assign(w.house.masses[1], { c0: w.house.masses[0].c0, r0: w.house.masses[0].r0 })
+  Object.assign(w.house.masses[1], { c0: w.house.masses[0].c0, r0: w.house.masses[0].r0, cols: 1, rows: 1 })
 })
 reject('two mains are rejected', (w) => {
   w.house.masses[1].role = 'main'
 })
 reject('no main is rejected', (w) => {
   w.house.masses[0].role = 'wing'
+})
+reject('a huge lot is rejected before anything is allocated', (w) => {
+  w.lot.c = 100000
+  w.lot.r = 100000
 })
 reject('an unknown roof is rejected', (w) => {
   w.house.roof = 'dome'
@@ -272,6 +278,17 @@ near(fineConcrete, 4 * concreteTiles, 0.02 * 4 * concreteTiles, 'concrete area s
 const coarse = retilePropertyLayout(fine, LAYOUT_TILE)
 const { id: _id, stories: _s, role: _r, ridgeAxis: _a, ...mainRect } = coarse.house.masses.find(m => m.role === 'main')!
 assert.deepEqual(mainRect, { c0: main.c0, r0: main.r0, cols: main.cols, rows: main.rows }, 'the main mass rect survives a round trip through half tiles')
+const abutting = {
+  ...layout,
+  house: { ...layout.house, masses: [
+    { ...main, c0: 2, r0: 2, cols: 1, rows: 2 },
+    { ...garage, c0: 3, r0: 2, cols: 3, rows: 2 },
+  ], rooms: [] },
+}
+const [leftMass, rightMass] = retilePropertyLayout(abutting, LAYOUT_TILE / 1.5).house.masses
+assert.equal(leftMass.c0 + leftMass.cols, rightMass.c0, 'abutting masses still abut at a non-integer scale')
+const third = retilePropertyLayout(layout, LAYOUT_TILE / 1.5)
+near(third.lot.existing.filter(v => v === GROUND_MATERIAL_INDEX.concrete).length, 2.25 * concreteTiles, 0.05 * 2.25 * concreteTiles, 'concrete area survives a 1.5 re-tile')
 const fromFine = decodePropertyLayout(encodePropertyLayout(fine), LAYOUT_TILE)
 assert.equal(fromFine?.tile, LAYOUT_TILE, 'a layout encoded at another tile decodes at the asked tile')
 assert.equal(fromFine?.lot.cols, lot.cols)

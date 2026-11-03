@@ -20,6 +20,7 @@ export function retilePropertyLayout(layout: PropertyLayout, tile: number): Prop
   const cols = Math.max(1, Math.round(layout.lot.cols * scale))
   const rows = Math.max(1, Math.round(layout.lot.rows * scale))
   const scaled = (n: number, max: number) => Math.min(max, Math.round(n * scale))
+  // Scaling both boundaries keeps abutting shapes abutting; rounding a size on its own would not.
   const rect = <T extends TileRect>(shape: T): T => {
     const c0 = scaled(shape.c0, cols - 1)
     const r0 = scaled(shape.r0, rows - 1)
@@ -27,8 +28,8 @@ export function retilePropertyLayout(layout: PropertyLayout, tile: number): Prop
       ...shape,
       c0,
       r0,
-      cols: Math.max(1, Math.min(cols - c0, Math.round(shape.cols * scale))),
-      rows: Math.max(1, Math.min(rows - r0, Math.round(shape.rows * scale))),
+      cols: Math.max(1, scaled(shape.c0 + shape.cols, cols) - c0),
+      rows: Math.max(1, scaled(shape.r0 + shape.rows, rows) - r0),
     }
   }
   const alongSide = (side: LotEdge['side']) => (side === 'left' || side === 'right' ? rows : cols)

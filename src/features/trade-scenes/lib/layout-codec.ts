@@ -39,6 +39,14 @@ function overlaps(a: TileRect, b: TileRect) {
   return a.c0 < b.c0 + b.cols && b.c0 < a.c0 + a.cols && a.r0 < b.r0 + b.rows && b.r0 < a.r0 + a.rows
 }
 
+function massesAreValid(layout: PropertyLayout): boolean {
+  const { masses } = layout.house
+  const { cols, rows } = layout.lot
+  return masses.filter(m => m.role === 'main').length === 1
+    && masses.every(m => m.c0 + m.cols <= cols && m.r0 + m.rows <= rows)
+    && !masses.some((a, i) => masses.slice(i + 1).some(b => overlaps(a, b)))
+}
+
 export function encodePropertyLayout(layout: PropertyLayout): string {
   const { lot, house } = layout
   const wire: PropertyLayoutWire = {
@@ -82,16 +90,6 @@ export function decodePropertyLayout(text: string, tile: number): PropertyLayout
     if (existing.some(v => v >= limit) || proposed.some(v => v >= limit)) {
       return null
     }
-    const { masses } = house
-    if (masses.filter(m => m.role === 'main').length !== 1) {
-      return null
-    }
-    if (masses.some(m => m.c0 + m.cols > lot.c || m.r0 + m.rows > lot.r)) {
-      return null
-    }
-    if (masses.some((a, i) => masses.slice(i + 1).some(b => overlaps(a, b)))) {
-      return null
-    }
     const layout: PropertyLayout = {
       version: 1,
       tile: parsed.data.t,
@@ -100,7 +98,11 @@ export function decodePropertyLayout(text: string, tile: number): PropertyLayout
       source: parsed.data.source,
       ...(parsed.data.draft ? { draft: parsed.data.draft } : {}),
     }
-    return retilePropertyLayout(layout, tile)
+    if (!massesAreValid(layout)) {
+      return null
+    }
+    const retiled = retilePropertyLayout(layout, tile)
+    return massesAreValid(retiled) ? retiled : null
   }
   catch {
     return null
