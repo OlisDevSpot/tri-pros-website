@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { GROUND_MATERIAL_IDS, GROUND_MATERIAL_INDEX, GROUND_MATERIALS } from '@/features/trade-scenes/constants/ground-materials'
 import { HOUSE } from '@/features/trade-scenes/constants/home-geometry'
 import { GARAGE, GRADE, GROUND_ROWS, LOT, MULCH_BEDS, STREET_BAND, WALK } from '@/features/trade-scenes/constants/home-lot'
 import { DEFAULT_LAYOUT } from '@/features/trade-scenes/constants/layout-fixtures'
 import { FEET_PER_METRE, LAYOUT_TILE } from '@/features/trade-scenes/constants/layout-grid'
+import { propertyLayoutParser } from '@/features/trade-scenes/constants/property-layout-query-parsers'
 import { groundMaterialAt } from '@/features/trade-scenes/lib/ground-material-at'
 import { decodePropertyLayout, encodePropertyLayout } from '@/features/trade-scenes/lib/layout-codec'
 import { boards, padToFront } from '@/features/trade-scenes/lib/lot-box-parts'
@@ -477,5 +478,27 @@ assert.deepEqual(mainWorld, resolved.main, 'the main rect is the main mass in th
 assert.deepEqual(tileAt(origin, lot, mainWorld.x0 + 1e-6, mainWorld.z1 - 1e-6), [main.c0, main.r0], 'the main rect\'s front-left corner is the mass\'s first tile')
 const centre = tileAt(origin, lot, (mainWorld.x0 + mainWorld.x1) / 2, (mainWorld.z0 + mainWorld.z1) / 2)
 assert.ok(centre && centre[0] >= main.c0 && centre[0] < main.c0 + main.cols && centre[1] >= main.r0 && centre[1] < main.r0 + main.rows, 'the main rect\'s centre lies on the main mass')
+
+const labPage = 'src/app/(frontend)/dashboard/labs/scene-layout/page.tsx'
+assert.ok(existsSync(labPage), 'the property layout lab has a page')
+assert.ok(readFileSync(labPage, 'utf8').includes('PropertyLayoutLabView'), 'the lab page renders the property layout lab view')
+assert.ok(
+  readFileSync('src/features/trade-scenes/ui/views/trade-scene-view.tsx', 'utf8').includes('inputs ?? createSceneInputs(HOME_SCENE_DEFAULTS)'),
+  'the trade scene takes a store from outside and seeds its own otherwise',
+)
+const labView = readFileSync('src/features/trade-scenes/ui/views/property-layout-lab-view.tsx', 'utf8')
+for (const token of ['LotSlotContext', 'ResolvedLayoutProvider', 'useQueryState', 'dynamic(']) {
+  assert.ok(labView.includes(token), `the lab view uses ${token}`)
+}
+assert.equal(propertyLayoutParser.parse('not json'), null, 'the URL parser rejects a value that is not a layout')
+assert.deepEqual(propertyLayoutParser.parse(propertyLayoutParser.serialize(DEFAULT_LAYOUT)), DEFAULT_LAYOUT, 'a layout survives the URL')
+function filesUnder(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name)
+    return statSync(path).isDirectory() ? filesUnder(path) : [path]
+  })
+}
+const misnamed = filesUnder('src/features/trade-scenes').filter(path => readFileSync(path, 'utf8').includes('SceneLayoutLab'))
+assert.deepEqual(misnamed, [], 'the lab goes by the glossary name')
 
 console.log('verify-property-layout: ok')
