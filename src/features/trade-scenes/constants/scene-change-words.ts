@@ -10,7 +10,7 @@ export const SCENE_CHANGE_RESULTS_MAX = 8
 // every roof upgrade.
 const MATERIAL_WORDS = {
   'roof': 'roof roofing',
-  'attic-insulation': 'attic insulation batts',
+  'attic-insulation': 'attic insulation batts r11 r19 r30 r38',
   'windows': 'window windows glass',
   'exterior-paint': 'paint walls exterior stucco',
   'heating-cooling': 'hvac ac air conditioner heating cooling system furnace',

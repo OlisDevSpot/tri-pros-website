@@ -10,7 +10,8 @@ import { yearBuiltRanges } from '@/shared/constants/enums/customers'
 import { ASSEMBLIES } from '@/shared/modules/construction/core/constants/assemblies'
 import { ASSEMBLY_IDS } from '@/shared/modules/construction/core/constants/assembly-ids'
 import { CLIMATE_PRESETS, CLIMATES, HEAT_WEATHER_PROFILES, THERMAL_SCALE_F } from '@/shared/modules/construction/core/constants/climate-presets'
-import { insulationLevels, roofTypes, wears } from '@/shared/modules/construction/core/constants/enums'
+import { INSULATION_LEVEL_LABELS, insulationLevels, roofTypes, wears } from '@/shared/modules/construction/core/constants/enums'
+import { INSULATION_BY_ERA } from '@/shared/modules/construction/core/constants/era-defaults'
 import { HOME_MATERIAL_IDS } from '@/shared/modules/construction/core/constants/home-material-ids'
 import { HOME_MATERIAL_FACTS_UNSET, HOME_MATERIALS } from '@/shared/modules/construction/core/constants/home-materials'
 import { OWENS_CORNING_SHINGLES } from '@/shared/modules/construction/core/constants/owens-corning-shingles'
@@ -125,7 +126,7 @@ function inferRoof(property: PropertyProfile) {
   const homeFacts = facts(property)
   return inferRoofAtticExistingConditions(homeFacts, resolveHomeMaterials(homeFacts))
 }
-const profile = (patch: Partial<PropertyProfile>): PropertyProfile => ({ yearBuilt: '1950-1978', roofType: 'shingle', foundationType: 'slab', hvacType: 'central', insulationLevel: 'low', windowsType: null, hvacComponents: null, ...patch })
+const profile = (patch: Partial<PropertyProfile>): PropertyProfile => ({ yearBuilt: '1950-1978', roofType: 'shingle', foundationType: 'slab', hvacType: 'central', insulationLevel: 'r11', windowsType: null, hvacComponents: null, ...patch })
 
 // Basis: "recorded" only when every input was recorded and draws exactly.
 for (const roofType of [...roofTypes, null]) {
@@ -153,7 +154,12 @@ const shakeHome = inferRoof(profile({ roofType: 'woodshake' }))
 assert.equal(shakeHome.parts.covering.material, 'wood-shake', 'shakes draw as themselves')
 assert.equal(shakeHome.parts.deck.material, 'spaced-boards', 'shakes sit on spaced boards')
 assert.equal(shakeHome.basis, 'recorded', 'a recorded wood-shake profile is exact')
-assert.equal(inferRoof(profile({ insulationLevel: 'medium' })).parts['attic-insulation'].material, 'batts-r19')
+assert.equal(inferRoof(profile({ insulationLevel: 'r19' })).parts['attic-insulation'].material, 'batts-r19')
+assert.deepEqual([...insulationLevels], ['none', 'r11', 'r19', 'r30', 'r38'], 'insulation levels are named by R-value')
+assert.equal(INSULATION_LEVEL_LABELS.r38, '12 in. (R-38)', 'one set of depth and R-value labels')
+assert.equal(inferRoof(profile({ insulationLevel: 'r38' })).parts['attic-insulation'].material, 'blown-r38')
+assert.equal(inferRoof(profile({ insulationLevel: 'none' })).parts['attic-insulation'].material, null, 'none infers absent')
+assert.equal(INSULATION_BY_ERA['Post-2014'], 'r30', 'the newest era guess is R-30')
 assert.equal(inferRoof(profile({ insulationLevel: null, yearBuilt: 'Post-2014' })).parts['attic-insulation'].material, 'batts-r30', 'era fallback')
 
 // Spaced boards only ever sit under wood shakes.
@@ -167,7 +173,7 @@ for (const yearBuilt of yearBuiltRanges) {
 // A low-slope roof with no recorded insulation draws no batts; a recorded level still does.
 assert.equal(inferRoof(profile({ roofType: 'flat', insulationLevel: null })).parts['attic-insulation'].material, null, 'no era guess under a flat roof')
 assert.equal(inferRoof(profile({ roofType: 'flat', insulationLevel: null })).parts['attic-insulation'].condition, 'absent')
-assert.equal(inferRoof(profile({ roofType: 'flat', insulationLevel: 'low' })).parts['attic-insulation'].material, 'batts-r11')
+assert.equal(inferRoof(profile({ roofType: 'flat', insulationLevel: 'r11' })).parts['attic-insulation'].material, 'batts-r11')
 
 // A new covering that cannot be fastened to spaced boards brings its solid deck.
 for (const roofType of roofTypes) {
@@ -600,7 +606,7 @@ assert.equal(rated.windows?.wear, 'good')
 assert.equal(rated.windows?.wearBasis, 'recorded')
 const moved = resolveHomeMaterials(facts(profile({ yearBuilt: 'Post-2014', windowsType: 'double', insulationLevel: null }), { wear: { windows: 'good' } }))
 assert.equal(moved.windows?.wear, 'good', 'an era change leaves what the rep set')
-assert.equal(moved['attic-insulation']?.option, 'high', 'and refills what the rep left')
+assert.equal(moved['attic-insulation']?.option, 'r30', 'and refills what the rep left')
 for (const roofType of [null, 'shingle'] as const) {
   const recent = resolveHomeMaterials(facts(profile({ yearBuilt: 'Post-2014', roofType })))
   assert.ok(['new', 'good'].includes(recent.roof!.wear!), `Post-2014 roof (${roofType}): New or Good, so no leak`)

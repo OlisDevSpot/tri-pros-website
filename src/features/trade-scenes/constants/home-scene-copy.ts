@@ -91,7 +91,6 @@ export const PROFILE_COPY = {
 
 export const ROOF_TYPE_LABELS = { shingle: 'Shingle', tile: 'Tile', woodshake: 'Wood shake', flat: 'Torch down', metal: 'Metal' } as const satisfies Record<RoofType, string>
 export const YEAR_BUILT_LABELS = { 'Pre-1950': 'Before 1950', '1950-1978': '1950–1978', '1978-1998': '1978–1998', '1998-2014': '1998–2014', 'Post-2014': 'After 2014' } as const satisfies Record<YearBuiltRange, string>
-export const INSULATION_LEVEL_LABELS = { none: 'None', low: 'Low', medium: 'Medium', high: 'High' } as const satisfies Record<InsulationLevel, string>
 export const FOUNDATION_TYPE_LABELS = { raised: 'Raised', slab: 'Slab' } as const satisfies Record<FoundationType, string>
 export const HVAC_TYPE_LABELS = { 'central': 'Central', 'wall-mounted': 'Wall unit', 'portable': 'Portable', 'package-unit': 'Package unit' } as const satisfies Record<HVACType, string>
 export const HVAC_COMPONENT_LABELS = { furnace: 'Furnace', ac: 'AC', both: 'Both' } as const satisfies Record<HVACComponent, string>
@@ -271,7 +270,7 @@ export const CONTROLS_COPY = {
     showing: { existing: 'Showing today', proposed: 'Showing the build' } satisfies Record<TradeSceneInputs['view'], string>,
     noneOnSlab: 'Nothing to add on a slab',
     condition: 'Condition',
-    eraAttic: { none: 'No attic insulation', low: 'R-11 attic', medium: 'R-19 attic', high: 'R-30 attic' } as const satisfies Record<InsulationLevel, string>,
+    eraAttic: { none: 'No attic insulation', r11: 'R-11 attic', r19: 'R-19 attic', r30: 'R-30 attic', r38: 'R-38 attic' } as const satisfies Record<InsulationLevel, string>,
     // DUCT_LABELS reads "Original", which loses the noun in the line; the era guesses never give R-8.
     eraDucts: { 'original-flex': 'Original ducts', 'r6-silver-flex': 'R-6 ducts' } as const satisfies Record<Exclude<DuctMaterial, 'r8-flex'>, string>,
     eraLine: (eraLabel: string, guessed: boolean) => guessed ? `Not sure, so ${eraLabel}:` : `${eraLabel} code:`,

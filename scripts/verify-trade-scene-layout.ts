@@ -136,7 +136,7 @@ assert.equal(bare.basis, 'recorded', 'none is a recorded level, not a guess')
 // A flat roof's ceiling runs far hotter than a vented attic's, insulation alike, and colder on a winter night.
 for (const climate of CLIMATES) {
   const ceilingOf = (roofType: 'shingle' | 'flat', weather: 'normal' | 'summer' | 'winter') => {
-    const scene = resolveScene({ ...HOME_SCENE_DEFAULTS, property: profile({ yearBuilt: '1950-1978', roofType, insulationLevel: 'low' }), weather, climate }, resolveTradeBillCuts())
+    const scene = resolveScene({ ...HOME_SCENE_DEFAULTS, property: profile({ yearBuilt: '1950-1978', roofType, insulationLevel: 'r11' }), weather, climate }, resolveTradeBillCuts())
     assert.ok(scene.heat)
     return scene.heat.readings.ceiling
   }
@@ -317,9 +317,9 @@ const eraMoved = propertyPatch(eraWear, { yearBuilt: 'Post-2014' }, YEAR)
 assert.deepEqual(eraMoved.homeMaterials.wear, { 'windows': 'good', 'attic-insulation': 'good', 'ducts': 'good' }, 'an era change keeps a wear the rep set')
 const eraOnly = state({ property: { ...sixties, windowsType: null }, homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, wear: { windows: 'good' } } })
 assert.equal(propertyPatch(eraOnly, { yearBuilt: 'Post-2014' }, YEAR).homeMaterials.wear.windows, 'good', 'a windows wear set without a recorded type survives an era change')
-const levelWear = state({ property: { ...sixties, insulationLevel: 'low' }, homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, wear: { 'attic-insulation': 'good' } } })
-assert.equal(propertyPatch(levelWear, { insulationLevel: 'high' }, YEAR).homeMaterials.wear['attic-insulation'], undefined, 'an explicit insulation level that moves the option clears its wear')
-assert.equal(propertyPatch(levelWear, { insulationLevel: 'low' }, YEAR).homeMaterials.wear['attic-insulation'], 'good', 'the same level keeps it')
+const levelWear = state({ property: { ...sixties, insulationLevel: 'r11' }, homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, wear: { 'attic-insulation': 'good' } } })
+assert.equal(propertyPatch(levelWear, { insulationLevel: 'r30' }, YEAR).homeMaterials.wear['attic-insulation'], undefined, 'an explicit insulation level that moves the option clears its wear')
+assert.equal(propertyPatch(levelWear, { insulationLevel: 'r11' }, YEAR).homeMaterials.wear['attic-insulation'], 'good', 'the same level keeps it')
 const unitGroup = upgradeRows({ property: { ...sixties, hvacType: 'wall-mounted' }, materials: HOME_MATERIAL_FACTS_UNSET, year: YEAR }, [], []).find(system => system.id === 'heating-cooling')!
 assert.deepEqual(unitGroup.rows.map(row => row.blocked), ['no-offer-for-unit'])
 const packageGroup = upgradeRows({ property: { ...sixties, hvacType: 'package-unit', hvacComponents: 'furnace' }, materials: HOME_MATERIAL_FACTS_UNSET, year: YEAR }, [], []).find(system => system.id === 'heating-cooling')!

@@ -140,7 +140,7 @@ import { BILL_GROWTH_RATES_PERCENT } from '@/shared/modules/construction/core/co
 import { CLIMATE_PRESETS, CLIMATES } from '@/shared/modules/construction/core/constants/climate-presets'
 import { CONSTRUCTION_GROWTH_RATE_PERCENT } from '@/shared/modules/construction/core/constants/construction-growth-rate'
 import { EFFICIENCY_UPGRADE_IDS } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
-import { insulationLevels, roofTypes, wears } from '@/shared/modules/construction/core/constants/enums'
+import { INSULATION_LEVEL_LABELS, insulationLevels, roofTypes, wears } from '@/shared/modules/construction/core/constants/enums'
 import { HOME_MATERIAL_IDS } from '@/shared/modules/construction/core/constants/home-material-ids'
 import { HOME_MATERIAL_FACTS_UNSET, HOME_MATERIALS } from '@/shared/modules/construction/core/constants/home-materials'
 import { OWENS_CORNING_SHINGLES } from '@/shared/modules/construction/core/constants/owens-corning-shingles'
@@ -216,7 +216,7 @@ assert.equal(unknown.meterSpeed, 0.4, 'Normal on Today runs the meter at 0.4')
 
 // Criterion 1: readings, paint and savings all come from the one set of resolved parts.
 for (const roofType of roofTypes) {
-  const property = profile({ yearBuilt: '1950-1978', roofType, insulationLevel: 'low' })
+  const property = profile({ yearBuilt: '1950-1978', roofType, insulationLevel: 'r11' })
   const facts = { property, materials: HOME_MATERIAL_FACTS_UNSET, year: currentYear() }
   const existing = INFER_EXISTING_CONDITIONS['roof-attic'](facts, resolveHomeMaterials(facts))
   for (const weather of SCENE_WEATHERS) {
@@ -294,7 +294,7 @@ function checkOneScene({ label, property, existing, weather, climate, view, effi
 }
 
 // The pinned savings: a pitched re-roof with cool shingles in summer cuts the attic, the cool roof and the radiant barrier; a torch-down on a pitched home lands nothing.
-const coolSummer = resolveScene(inputs({ property: profile({ yearBuilt: '1950-1978', roofType: 'shingle', insulationLevel: 'low' }), view: 'proposed', proposedScopeIds: FULL_BUILD, efficiencyUpgrades: ['cool-roof'], bills: BILLS }), cuts)
+const coolSummer = resolveScene(inputs({ property: profile({ yearBuilt: '1950-1978', roofType: 'shingle', insulationLevel: 'r11' }), view: 'proposed', proposedScopeIds: FULL_BUILD, efficiencyUpgrades: ['cool-roof'], bills: BILLS }), cuts)
 assert.deepEqual(coolSummer.savings.cuts.electric.parts.map(part => part.source), ['roof-and-gutters', 'attic-and-basement', 'radiant-barrier'])
 const torchDownOnPitched = resolveScene(inputs({ property: profile({ roofType: 'shingle' }), view: 'proposed', proposedScopeIds: [TORCH_DOWN], efficiencyUpgrades: ['cool-roof'], bills: BILLS }), cuts)
 assert.equal(roofAttic(torchDownOnPitched).parts.find(part => part.id === 'covering')?.condition, 'worn', 'a membrane cannot go on a pitched roof')
@@ -417,7 +417,7 @@ assert.equal(comfortFromReadings(readings(79.5), 76), 'fair')
 assert.equal(comfortFromReadings(readings(78.8), 76), 'comfortable', '2.8 °F is comfortable')
 assert.equal(comfortFromReadings(readings(68.4), 70), 'comfortable')
 
-const shingleR11 = profile({ yearBuilt: '1950-1978', roofType: 'shingle', insulationLevel: 'low' })
+const shingleR11 = profile({ yearBuilt: '1950-1978', roofType: 'shingle', insulationLevel: 'r11' })
 const strained = resolveScene(inputs({ property: shingleR11, weather: 'summer', climate: 'inland', view: 'existing' }), cuts)
 assert.equal(strained.comfort, 'strained', `R-11 inland summer today (ceiling ${strained.heat?.readings.ceiling})`)
 const comfortable = resolveScene(inputs({ property: shingleR11, weather: 'summer', climate: 'inland', view: 'proposed', proposedScopeIds: FULL_BUILD, efficiencyUpgrades: ['cool-roof'] }), cuts)
@@ -601,7 +601,7 @@ assert.ok(noSummer.heat !== null)
 assert.equal(roofAttic(resolveScene(inputs({ property: shingleR11, weather: 'rain' }), cuts)).mode, 'water', 'the registered kit draws rain')
 
 // The assembly kit's flows: the ribbons the rep points at must tell the same story as the model.
-const flatR11 = profile({ yearBuilt: '1950-1978', roofType: 'flat', insulationLevel: 'low' })
+const flatR11 = profile({ yearBuilt: '1950-1978', roofType: 'flat', insulationLevel: 'r11' })
 for (const [label, property, roofScope] of [['gable', shingleR11, TEAR_OFF], ['flat', flatR11, TORCH_DOWN]] as const) {
   const kitFlows = (weather: Weather, view: 'existing' | 'proposed', scopeIds: string[], efficiencyUpgrades: EfficiencyUpgradeId[], peel = 1) => {
     const target = roofAttic(resolveScene(inputs({ property, weather, view, proposedScopeIds: scopeIds, efficiencyUpgrades }), cuts))
@@ -1200,7 +1200,7 @@ const laneLength = (lane: ArrowLane) => lane.points.slice(1).reduce((sum, point,
 const MIN_ARROW_SPACING = 0.5 * HEAT_ARROW_LOOK.size.home
 const HOMES_BY_FORM: Record<RoofForm, { property: PropertyProfile, build: string[] }> = {
   'pitched': { property: shingleR11, build: FULL_BUILD },
-  'low-slope': { property: profile({ yearBuilt: '1950-1978', roofType: 'flat', insulationLevel: 'low' }), build: [TORCH_DOWN, ATTIC_REPLACEMENT] },
+  'low-slope': { property: profile({ yearBuilt: '1950-1978', roofType: 'flat', insulationLevel: 'r11' }), build: [TORCH_DOWN, ATTIC_REPLACEMENT] },
 }
 const tightest = new Map<string, number>()
 for (const climate of CLIMATES) {
@@ -2789,6 +2789,12 @@ const slotsOf = (state: TradeSceneInputs) => sceneChangeSlots(state, targetsOf(s
 const top = (state: TradeSceneInputs, q: string) => searchSceneChanges(slotsOf(state), q)[0]
 assert.equal(top(base, 'tile')?.slot.id, 'roof')
 assert.equal(top(base, 'tile')?.hit, 'tile')
+const atticSlot = slotsOf(base).find(s => s.id === 'attic-insulation')!
+assert.deepEqual(atticSlot.options.map(o => o.label), insulationLevels.map(level => INSULATION_LEVEL_LABELS[level]), 'the attic slot reads the core labels')
+for (const query of ['r-30', 'r30', '10 in']) {
+  assert.ok(searchSceneChanges(slotsOf(base), query).some(r => r.slot.id === 'attic-insulation'), `"${query}" finds the attic insulation slot`)
+}
+assert.equal(top(base, 'r-30')?.hit, 'r30', '"r-30" picks the R-30 level')
 assert.equal(top({ ...base, property: { ...base.property, hvacType: 'central', hvacComponents: 'both' } }, '4')?.hit, '4', '"4" finds 4 ton')
 assert.ok(slotsOf({ ...base, property: { ...base.property, hvacType: 'package-unit' } }).some(s => s.id === 'ac-tons'), 'a package unit has an AC size')
 assert.ok(slotsOf({ ...base, property: { ...base.property, hvacType: null } }).some(s => s.id === 'hvac-components'), 'an unknown HVAC type still offers its equipment')
