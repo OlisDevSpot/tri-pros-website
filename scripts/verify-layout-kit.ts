@@ -1,0 +1,88 @@
+import type { BufferGeometry } from 'three'
+import type { LotLayout, LotOrigin } from '@/features/trade-scenes/types'
+import assert from 'node:assert/strict'
+
+import { LAYOUT_TILE } from '@/features/trade-scenes/constants/layout-grid'
+import { pickLayer } from '@/features/trade-scenes/lib/pick-layer'
+import { regionStripGeometry } from '@/features/trade-scenes/ui/lib/region-strip-geometry'
+
+const COLS = 4
+const ROWS = 3
+const origin: LotOrigin = { originX: -1, frontZ: 2, tile: LAYOUT_TILE }
+const raise = 0.04
+const flat = () => 0
+// The attributes are float32, so an expected metre is rounded the same way before it is compared.
+const f32 = Math.fround
+
+function quadsOf(geometry: BufferGeometry): number {
+  return (geometry.getIndex()?.count ?? geometry.getAttribute('position').count) / 6
+}
+
+function lotOf(existing: number[], proposed: number[] = existing.map(() => 0)): LotLayout {
+  return {
+    cols: COLS,
+    rows: ROWS,
+    existing: Uint8Array.from(existing),
+    proposed: Uint8Array.from(proposed),
+    edges: [],
+    gates: [],
+    grade: { padEndRow: 0, walkDrop: 0, streetDrop: 0 },
+  }
+}
+
+const lot = lotOf(Array.from({ length: COLS * ROWS }, () => 1))
+const noMask = new Uint8Array(COLS * ROWS)
+const tileIndex = (c: number, r: number) => r * COLS + c
+const block = new Set([tileIndex(1, 0), tileIndex(2, 0), tileIndex(1, 1), tileIndex(2, 1)])
+
+// A 2 × 2 block is one run on each of its two rows: two quads.
+const blockStrip = regionStripGeometry(lot, origin, flat, noMask, i => block.has(i), raise)
+const blockPositions = blockStrip.getAttribute('position')
+assert.equal(quadsOf(blockStrip), 2, 'a 2 × 2 block is two quads')
+assert.equal(blockPositions.count, blockStrip.getIndex() ? 8 : 12, 'two quads are 12 vertices, or 8 with an index')
+
+for (let v = 0; v < blockPositions.count; v++) {
+  assert.equal(blockPositions.getY(v), f32(raise), `vertex ${v} sits at the raise on flat ground`)
+}
+
+const blockUvs = blockStrip.getAttribute('uv')
+const uvXs = Array.from({ length: blockUvs.count }, (_, v) => blockUvs.getX(v))
+assert.equal(Math.min(...uvXs), f32(origin.originX + 1 * origin.tile), 'uv x starts at the block\'s left edge')
+assert.equal(Math.max(...uvXs), f32(origin.originX + 3 * origin.tile), 'uv x ends at the block\'s right edge')
+
+// Each corner takes the height at its own z, so the strip follows the grade from the street back.
+const nearZ = f32(origin.frontZ)
+const farZ = f32(origin.frontZ - 2 * origin.tile)
+function cornerHeights(heightAt: (z: number) => number) {
+  const positions = regionStripGeometry(lot, origin, heightAt, noMask, i => block.has(i), raise).getAttribute('position')
+  const front: number[] = []
+  const back: number[] = []
+  for (let v = 0; v < positions.count; v++) {
+    const z = positions.getZ(v)
+    assert.ok(Math.abs(positions.getY(v) - (heightAt(z) + raise)) < 1e-5, `vertex ${v} sits on the grade at its own z`)
+    if (z === nearZ) {
+      front.push(positions.getY(v))
+    }
+    if (z === farZ) {
+      back.push(positions.getY(v))
+    }
+  }
+  assert.ok(front.length > 0 && back.length > 0, 'the block has front and back corners')
+  return { front, back }
+}
+const rising = cornerHeights(z => z)
+assert.ok(Math.min(...rising.front) > Math.max(...rising.back), 'with heightAt = z, the front corners sit higher than the back ones')
+const fallingToStreet = cornerHeights(z => -z)
+assert.ok(Math.max(...fallingToStreet.front) < Math.min(...fallingToStreet.back), 'on a grade that falls to the street, the front corners sit lower than the back ones')
+
+// A masked tile in the middle of a picked row splits the row's run in two.
+const mask = new Uint8Array(COLS * ROWS)
+mask[tileIndex(1, 2)] = 1
+const splitStrip = regionStripGeometry(lot, origin, flat, mask, i => Math.floor(i / COLS) === 2, raise)
+assert.equal(quadsOf(splitStrip), 2, 'a masked tile breaks the run into two quads')
+
+assert.equal(pickLayer(lotOf([2], [0]), 'existing', 0), 2, 'the existing layer reads the existing value')
+assert.equal(pickLayer(lotOf([2], [0]), 'proposed', 0), 2, 'a kept proposed tile falls back to the existing value')
+assert.equal(pickLayer(lotOf([2], [5]), 'proposed', 0), 5, 'a proposed value wins in the proposed layer')
+
+console.log('verify-layout-kit: ok')
