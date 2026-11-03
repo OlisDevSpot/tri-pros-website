@@ -1,5 +1,5 @@
 import type { PropertyLayout } from '@/features/trade-scenes/types'
-import { createParser } from 'nuqs/server'
+import { createParser, throttle } from 'nuqs/server'
 
 import { LAYOUT_TILE } from '@/features/trade-scenes/constants/layout-grid'
 import { decodePropertyLayout, encodePropertyLayout } from '@/features/trade-scenes/lib/layout-codec'
@@ -11,4 +11,4 @@ export const propertyLayoutParser = createParser<PropertyLayout>({
   parse: text => decodePropertyLayout(text, LAYOUT_TILE),
   serialize: encodePropertyLayout,
   eq: (a, b) => a === b,
-}).withOptions({ history: 'replace', throttleMs: 300 })
+}).withOptions({ history: 'replace', limitUrlUpdates: throttle(300) })

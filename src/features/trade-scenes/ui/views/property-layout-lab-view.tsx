@@ -4,7 +4,7 @@ import type { WeatherSky } from '@/features/trade-scenes/types'
 
 import dynamic from 'next/dynamic'
 import { useQueryState } from 'nuqs'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { CONTROLS_CLASSES } from '@/features/trade-scenes/constants/controls-classes'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
@@ -45,16 +45,21 @@ export function PropertyLayoutLabView() {
     }
   }), [store])
 
+  // nuqs re-renders the hook's owner on every layout write, so the scene is built once per store and that render stops here.
+  const scene = useMemo(() => (
+    <ResolvedLayoutProvider store={store}>
+      <LotSlotContext value={lotSlot}>
+        <TradeSceneView inputs={store} />
+      </LotSlotContext>
+    </ResolvedLayoutProvider>
+  ), [store])
+
   return (
     <>
       <div className="fixed top-4 left-4 z-20">
         <span className={cn(CONTROLS_CLASSES.tag, 'border-warning bg-warning/15 text-warning')}>{PROPERTY_LAYOUT_LAB_COPY.badge}</span>
       </div>
-      <ResolvedLayoutProvider store={store}>
-        <LotSlotContext value={lotSlot}>
-          <TradeSceneView inputs={store} />
-        </LotSlotContext>
-      </ResolvedLayoutProvider>
+      {scene}
     </>
   )
 }

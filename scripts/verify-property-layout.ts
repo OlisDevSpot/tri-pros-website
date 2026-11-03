@@ -490,6 +490,7 @@ const labView = readFileSync('src/features/trade-scenes/ui/views/property-layout
 for (const token of ['LotSlotContext', 'ResolvedLayoutProvider', 'useQueryState', 'dynamic(']) {
   assert.ok(labView.includes(token), `the lab view uses ${token}`)
 }
+assert.ok(!readFileSync('src/features/trade-scenes/constants/property-layout-query-parsers.ts', 'utf8').includes('throttleMs'), 'the URL parser uses nuqs\'s current throttle option')
 assert.equal(propertyLayoutParser.parse('not json'), null, 'the URL parser rejects a value that is not a layout')
 assert.deepEqual(propertyLayoutParser.parse(propertyLayoutParser.serialize(DEFAULT_LAYOUT)), DEFAULT_LAYOUT, 'a layout survives the URL')
 function filesUnder(dir: string): string[] {
