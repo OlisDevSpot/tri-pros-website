@@ -2812,6 +2812,17 @@ assert.deepEqual(eraCodeLine({ property: handSet.property, home: targetsOf(handS
 assert.equal(applySceneChange(handSet, { kind: 'roof-form', form: 'pitched' }, YEAR).property?.roofType, 'shingle', 'a pitched roof keeps its pitched type')
 assert.equal(applySceneChange({ ...base, property: { ...base.property, roofType: 'flat' } }, { kind: 'roof-form', form: 'pitched' }, YEAR).property?.roofType, 'shingle', 'flat to pitched starts as shingle')
 assert.equal(applySceneChange(handSet, { kind: 'roof-form', form: null }, YEAR).property?.roofType, null)
+{
+  const repairsBase = inputs({ homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, wear: { roof: 'worn' } } })
+  const step = (state: TradeSceneInputs, perYear: number | null) => ({ ...state, ...applySceneChange(state, { kind: 'repairs', trade: 'roof-and-gutters', perYear }, YEAR) })
+  const typed = step(repairsBase, 900)
+  assert.equal(typed.repairsOverrides['roof-and-gutters'], 900)
+  assert.equal(step(typed, 0).repairsOverrides['roof-and-gutters'], 0, 'a typed 0 is kept')
+  assert.equal(step(typed, null).repairsOverrides['roof-and-gutters'], null, 'cleared goes back to the working figure')
+  const noGas = resolveScene(inputs({ property: profile({ roofType: 'shingle' }), view: 'proposed', proposedScopeIds: [TEAR_OFF], bills: { ...BILLS, gas: { now: 0, cut: { mode: 'trades', value: null } } } }), cuts).savings
+  assert.equal(noGas.cuts.gas.bill, 0, 'a typed $0 gas bill stays $0, not the area default')
+  assert.equal(noGas.cuts.gas.after, 0)
+}
 assert.deepEqual(applyAll(base, [{ kind: 'household', patch: { type: 'Family' } }]).household, { type: 'Family', ageGroup: null })
 assert.equal(applyAll(base, [{ kind: 'bill', category: 'gas', now: 140 }]).bills.gas.now, 140)
 assert.equal(applyAll(base, [{ kind: 'bill', category: 'gas', now: 140 }, { kind: 'bill', category: 'gas', now: null }]).bills.gas.now, null, 'a cleared bill goes back to the climate default')

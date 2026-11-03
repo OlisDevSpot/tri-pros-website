@@ -61,5 +61,7 @@ export function applySceneChange(state: TradeSceneInputs, change: SceneChange, y
       return { climate: change.climate }
     case 'bill':
       return { bills: { ...state.bills, [change.category]: { ...state.bills[change.category], now: change.now } } }
+    case 'repairs':
+      return { repairsOverrides: { ...state.repairsOverrides, [change.trade]: change.perYear } }
   }
 }

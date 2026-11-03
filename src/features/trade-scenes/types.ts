@@ -570,6 +570,7 @@ export type SceneChange
     | { kind: 'household', patch: Partial<TradeSceneInputs['household']> }
     | { kind: 'climate', climate: Climate }
     | { kind: 'bill', category: SavingsCategory, now: number | null }
+    | { kind: 'repairs', trade: TradeSlug, perYear: number | null }
 
 export type SlotGroup = 'facts' | 'area' | 'systems' | 'existing' | 'proposed' | 'bills'
 
