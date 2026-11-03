@@ -33,7 +33,7 @@ import { LEAK } from '@/features/trade-scenes/constants/home-life'
 import { GARAGE } from '@/features/trade-scenes/constants/home-lot'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import * as HOME_SCENE_COPY from '@/features/trade-scenes/constants/home-scene-copy'
-import { ANCHOR_PIN_LABELS, ASSEMBLY_HEADINGS, ASSEMBLY_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
+import { ANCHOR_PIN_LABELS, ASSEMBLY_HEADINGS, ASSEMBLY_LABELS, CONTROLS_COPY, EFFICIENCY_UPGRADE_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
 import { HOME_SYSTEMS } from '@/features/trade-scenes/constants/home-systems'
 import { CRAWL_AIR } from '@/features/trade-scenes/constants/home-temperatures'
@@ -1835,10 +1835,13 @@ assert.ok(homePanBox(0).max[2] > HOME_ANCHORS.pitched.yard.position[2], 'the box
     }
   }
   assert.equal(parapetCracks(0).kept.length + parapetCracks(0).complete.length, 0, 'Cracks at None leave the parapets clean')
-  assert.equal(paintLook({ material: 'cool', wear: 0 }, PAINT_WEAR_START.worn).color, HOME_PALETTE.paintCool)
-  assert.equal(paintLook({ material: 'standard', wear: 0.75 }, PAINT_WEAR_START.worn).wear, 0.75)
-  assert.deepEqual(paintLook({ material: 'standard', wear: 0 }, { cracks: 'heavy', stains: 'heavy', peeling: 'heavy' }).paintWear, { cracks: 'none', stains: 'none', peeling: 'none' }, 'new or installed paint shows no paint wear, whatever was recorded')
-  assert.deepEqual(paintLook({ material: 'standard', wear: 0.75 }, PAINT_WEAR_START.worn).paintWear, PAINT_WEAR_START.worn, 'worn paint shows the levels it is given')
+  assert.equal(paintLook({ material: 'standard', wear: 0 }, PAINT_WEAR_START.worn, true).color, HOME_PALETTE.paintCool, 'a water-based repaint takes the build colour')
+  assert.equal(paintLook({ material: 'cool', wear: 0 }, PAINT_WEAR_START.worn, true).color, HOME_PALETTE.paintCool, 'so does Cool Life: the switch never changes the colour')
+  assert.equal(paintLook({ material: 'cool', wear: 0.75 }, PAINT_WEAR_START.worn, false).color, wornColor(HOME_PALETTE.paintCool, WEAR_LOOKS.paint.chalk, 0.75), 'today\'s Cool Life keeps its colour')
+  assert.equal(paintLook({ material: 'standard', wear: 0 }, PAINT_WEAR_START.worn, false).color, HOME_PALETTE.stucco, 'today\'s new regular paint keeps the stucco colour')
+  assert.equal(paintLook({ material: 'standard', wear: 0.75 }, PAINT_WEAR_START.worn, false).wear, 0.75)
+  assert.deepEqual(paintLook({ material: 'standard', wear: 0 }, { cracks: 'heavy', stains: 'heavy', peeling: 'heavy' }, false).paintWear, { cracks: 'none', stains: 'none', peeling: 'none' }, 'new or installed paint shows no paint wear, whatever was recorded')
+  assert.deepEqual(paintLook({ material: 'standard', wear: 0.75 }, PAINT_WEAR_START.worn, false).paintWear, PAINT_WEAR_START.worn, 'worn paint shows the levels it is given')
 }
 
 // The front cracks keep off the door. Seed 5, the house's own, never reaches it, so this seed's last crack runs onto the door
@@ -2480,6 +2483,20 @@ const tornOff = applyAll(shingled, [slotsOf(shingled).find(s => s.id === 'build:
 assert.deepEqual([coolRoofOf(tornOff)?.unavailable, coolRoofOf(tornOff)?.current], [null, 'on'], 'a tear-off takes the cool roof')
 const ductsRow = slotsOf({ ...base, property: { ...base.property, hvacType: 'central' } }).find(s => s.id === 'upgrade:r8-ducts')
 assert.equal(ductsRow?.unavailable, 'Preview new ducts to step up to R-8.', 'R-8 stays listed before new ducts are picked')
+const noCoolPaint = { ...base, efficiencyUpgrades: base.efficiencyUpgrades.filter(upgrade => upgrade !== 'cool-paint') }
+const coolPaintOf = (state: TradeSceneInputs) => slotsOf(state).find(s => s.id === 'upgrade:cool-paint')
+assert.equal(coolPaintOf(base)?.unavailable, 'Preview a repaint to add Cool Life paint.', 'Cool Life paint stays listed before a repaint is picked')
+const repaintOption = (state: TradeSceneInputs) => slotsOf(state).find(s => s.id === 'build:paint')!.options.filter(o => o.value !== 'no-change')
+assert.deepEqual(repaintOption(base).map(o => [o.value, o.label]), [[SCOPE_IDS.coolLifeRepaint, 'Repaint']], 'one Repaint option, the Cool Life scope by default')
+const repainted = applyAll(base, [slotsOf(base).find(s => s.id === 'build:paint')!.change(SCOPE_IDS.coolLifeRepaint)])
+assert.deepEqual([coolPaintOf(repainted)?.unavailable, coolPaintOf(repainted)?.current], [null, 'on'], 'a repaint takes Cool Life paint, on by default')
+const paintSwitchedOff = applyAll(repainted, [coolPaintOf(repainted)!.change('off')])
+assert.deepEqual([paintSwitchedOff.efficiencyUpgrades.includes('cool-paint'), paintSwitchedOff.proposedScopeIds.includes(SCOPE_IDS.waterBasedRepaint)], [false, true], 'off, the repaint is the water-based scope')
+assert.deepEqual(repaintOption(paintSwitchedOff).map(o => o.label), ['Repaint'], 'and still reads Repaint')
+const coolPainted = applyAll(noCoolPaint, [{ kind: 'option', field: 'exteriorPaint', value: 'cool' }])
+assert.equal(coolPaintOf(applyAll(coolPainted, [slotsOf(coolPainted).find(s => s.id === 'build:paint')!.change(repaintOption(coolPainted)[0]!.value)])), undefined, 'a Cool Life home shows no Cool Life switch')
+assert.deepEqual([CONTROLS_COPY.systems.buildChips.paint.add, CONTROLS_COPY.systems.buildChips.paint.short()], ['Repaint', 'Repaint'], 'the repaint never names Cool Life, which may be off')
+assert.equal(EFFICIENCY_UPGRADE_LABELS['cool-paint'], 'Cool Life paint')
 assert.equal(sceneBurstKey({ ...base, climate: null }), sceneBurstKey({ ...base, climate: CLIMATE_FALLBACK }), 'setting the climate the scene already falls back on wakes nothing')
 
 // The option rules the old panel and the slots share.

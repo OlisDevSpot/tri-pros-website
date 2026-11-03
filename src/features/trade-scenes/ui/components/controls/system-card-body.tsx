@@ -2,6 +2,7 @@
 
 import type { CSSProperties, ReactNode } from 'react'
 import type { HomeSystemId, SceneChangeSlotId, TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
 
 import { CONTROLS_CLASSES } from '@/features/trade-scenes/constants/controls-classes'
 import { CONTROLS_COPY, EFFICIENCY_UPGRADE_LABELS, PART_LABELS, SCENE_VIEW_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
@@ -61,7 +62,7 @@ export function SystemCardBody({ system }: SystemCardBodyProps) {
       return [<ProposedChip key={id} id={id} kind="reason" label={label} text={words.add} reason={line.text} included={line.included} />]
     }
     const slot = slotOf(id)!
-    const { holdsCoolRoof, holdsR8, installsCoolShingle } = upgradeRowState(row, picks, state.efficiencyUpgrades)
+    const { holdsCoolRoof, holdsR8, holdsCoolPaint, installsCoolShingle } = upgradeRowState(row, picks, state.efficiencyUpgrades)
     const chips: ReactNode[] = [
       row.scopeIds.length === 1
         ? (
@@ -77,7 +78,7 @@ export function SystemCardBody({ system }: SystemCardBodyProps) {
         : <ProposedChip key={id} id={id} kind="menu" label={label} add={words.add} short={words.short} slot={slot} extra={installsCoolShingle && shingleColors} />,
     ]
     // A row that holds an upgrade always lists its slot, taken or not yet.
-    const upgrade = (upgradeId: 'cool-roof' | 'r8-ducts', saysWhy: boolean) => {
+    const upgrade = (upgradeId: EfficiencyUpgradeId, saysWhy: boolean) => {
       const key = `upgrade:${upgradeId}` as const
       const upgradeSlot = slotOf(key)!
       if (upgradeSlot.unavailable === null) {
@@ -86,8 +87,8 @@ export function SystemCardBody({ system }: SystemCardBodyProps) {
       }
       return saysWhy && <ProposedChip key={key} id={key} kind="reason" label={EFFICIENCY_UPGRADE_LABELS[upgradeId]} text={EFFICIENCY_UPGRADE_LABELS[upgradeId]} reason={upgradeSlot.unavailable} included={false} />
     }
-    // The R-8 step comes only with new ducts, which the chip beside it already says.
-    return [...chips, holdsCoolRoof && upgrade('cool-roof', true), holdsR8 && upgrade('r8-ducts', false)]
+    // The R-8 step and Cool Life paint come only with the chip beside them, which already says why.
+    return [...chips, holdsCoolRoof && upgrade('cool-roof', true), holdsR8 && upgrade('r8-ducts', false), holdsCoolPaint && upgrade('cool-paint', false)]
   })
 
   const dimmed = state.view === 'existing' ? 'proposed' : 'existing'

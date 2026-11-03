@@ -37,7 +37,7 @@ const BUILD_WORDS = {
   'air-sealing': 'air sealing',
   'attic-fan': 'attic fan',
   'glazing': 'new windows',
-  'paint': 'cool life repaint',
+  'paint': 'repaint',
   'air-handler': 'new system',
   'package-unit': 'new system',
   'duct-runs': 'new ducts',

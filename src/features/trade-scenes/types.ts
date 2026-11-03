@@ -598,9 +598,12 @@ export interface UpgradeRowState {
   picked: ScopeId | null
   holdsCoolRoof: boolean
   holdsR8: boolean
+  holdsCoolPaint: boolean
   // A picked covering has a cool version, so the cool roof can be switched on.
   coolRoofOffered: boolean
   coolRoofOn: boolean
+  // The pick is the truth: the flag can lag a write.
+  coolPaintOn: boolean
   r8On: boolean
   installsCoolShingle: boolean
 }

@@ -1,6 +1,7 @@
 import type { SceneChangeSlot, SceneChangeSlotId, SceneTargets, TradeSceneInputs } from '@/features/trade-scenes/types'
 import type { CustomerAgeGroup, HouseholdType, YearBuiltRange } from '@/shared/constants/enums/customers'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
+import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
 import type { AcTons, CrawlInsulation, DuctMaterial, ExteriorPaint, FoundationType, GutterOption, HVACComponent, HVACType, InsulationLevel, RoofType, Wear, WindowsType } from '@/shared/modules/construction/core/constants/enums'
 import type { HomeMaterialId } from '@/shared/modules/construction/core/constants/home-material-ids'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
@@ -89,11 +90,15 @@ export function sceneChangeSlots(state: TradeSceneInputs, targets: SceneTargets,
   const states = everyState.filter(entry => entry.row.blocked === null)
   // A row the home cannot take yet still holds its upgrade, so the upgrade is listed with why.
   const coolRoof = everyState.find(entry => entry.holdsCoolRoof)
-  const r8Taken = states.find(entry => entry.holdsR8 && entry.picked !== null)
-  const r8 = r8Taken ?? everyState.find(entry => entry.holdsR8)
+  const heldBy = (hold: 'holdsR8' | 'holdsCoolPaint') => {
+    const taken = states.find(entry => entry[hold] && entry.picked !== null)
+    return { taken, row: taken ?? everyState.find(entry => entry[hold]) }
+  }
+  const r8 = heldBy('holdsR8')
+  const coolPaint = heldBy('holdsCoolPaint')
   const toggleOptions = optionsOf(['on', 'off'] as const, CONTROLS_COPY.modify.upgradeChoices)
   // An upgrade a row holds stays listed while no pick can take it yet, and says why in place of its options.
-  const upgradeSlot = (upgrade: 'cool-roof' | 'r8-ducts', taken: boolean, on: boolean) => slot({
+  const upgradeSlot = (upgrade: EfficiencyUpgradeId, taken: boolean, on: boolean) => slot({
     id: `upgrade:${upgrade}`,
     group: 'proposed',
     name: EFFICIENCY_UPGRADE_LABELS[upgrade],
@@ -122,7 +127,8 @@ export function sceneChangeSlots(state: TradeSceneInputs, targets: SceneTargets,
       change: value => ({ kind: 'scope', offer: row.offer, scopeId: value === NO_CHANGE_CHOICE ? null : value as ScopeId }),
     })),
     ...coolRoof ? [upgradeSlot('cool-roof', coolRoof.coolRoofOffered, coolRoof.coolRoofOn)] : [],
-    ...r8 ? [upgradeSlot('r8-ducts', r8 === r8Taken, r8.r8On)] : [],
+    ...r8.row ? [upgradeSlot('r8-ducts', r8.row === r8.taken, r8.row.r8On)] : [],
+    ...coolPaint.row ? [upgradeSlot('cool-paint', coolPaint.row === coolPaint.taken, coolPaint.row.coolPaintOn)] : [],
     slot({ id: 'climate', group: 'area', name: CONTROLS_COPY.facts.climate, options: optionsOf(CLIMATES, CLIMATE_LABELS), current: state.climate, isFact: true, change: value => ({ kind: 'climate', climate: value as Climate }) }),
     // A cleared field goes back to the climate's default bill.
     ...SAVINGS_CATEGORIES.map(category => slot({ id: `bill:${category}`, group: 'bills', name: SAVINGS_COPY.billLabel(category), options: [], current: String(targets.savings.cuts[category].bill), bill: category, change: value => ({ kind: 'bill', category, now: value === '' ? null : Number(value) }) })),

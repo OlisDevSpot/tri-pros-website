@@ -67,7 +67,7 @@ export const HOME_VIEW_LABELS = { 'complete': 'Complete', 'partly-open': 'Partly
 // Placeholder copy until the owner's copy pass.
 export const PANEL_COPY = {
   closeUp: 'Close-up',
-  efficiencyUpgradeHints: { 'cool-roof': 'Preview a shingle or flat roof to add a cool roof.', 'r8-ducts': 'Preview new ducts to step up to R-8.' },
+  efficiencyUpgradeHints: { 'cool-roof': 'Preview a shingle or flat roof to add a cool roof.', 'r8-ducts': 'Preview new ducts to step up to R-8.', 'cool-paint': 'Preview a repaint to add Cool Life paint.' },
   // The home still shows a weather the zoomed kit cannot draw, so the panel says why the close-up has no flow.
   kitWeatherMissing: (weather: string) => `The close-up has no ${weather.toLowerCase()} view yet. The home still shows it.`,
 } as const
@@ -212,7 +212,7 @@ export const BUILD_SWITCH_COPY = { compact: { existing: 'Today', proposed: 'Buil
 
 export const SHORTCUT_COPY = { title: 'Shortcut keys', lines: { weather: 'Weather: Normal, Summer, Winter, Rain', homeView: 'Complete or Partly open', thermal: 'Thermal on or off', build: 'Today or the Tri Pros build', modify: 'Modify: search a change', wholeHome: 'Step back: a menu, the system, the window, then the close-up', recenter: 'Recenter the camera', sheet: 'These keys' }, keyNames: { escape: 'Esc' } } as const
 
-export const EFFICIENCY_UPGRADE_LABELS = { 'cool-roof': 'Cool roof', 'r8-ducts': 'Step up to R-8' } as const satisfies Partial<Record<EfficiencyUpgradeId, string>>
+export const EFFICIENCY_UPGRADE_LABELS = { 'cool-roof': 'Cool roof', 'r8-ducts': 'Step up to R-8', 'cool-paint': 'Cool Life paint' } as const satisfies Partial<Record<EfficiencyUpgradeId, string>>
 
 export const WEAR_LABELS = { new: 'New', good: 'Good', fair: 'Fair', worn: 'Worn', failing: 'Failing' } as const satisfies Record<Wear, string>
 export const HOME_MATERIAL_LABELS = { 'roof': 'Roof & gutters', 'attic-insulation': 'Attic insulation', 'windows': 'Windows', 'exterior-paint': 'Exterior paint', 'heating-cooling': 'Heating & cooling', 'ducts': 'Ducts', 'crawl-insulation': 'Crawl space insulation' } as const satisfies Record<HomeMaterialId, string>
@@ -294,7 +294,7 @@ export const CONTROLS_COPY = {
       'air-sealing': { add: 'Air sealing', short: () => 'Air sealing' },
       'attic-fan': { add: 'Attic fan', short: () => 'Attic fan' },
       'glazing': { add: 'New windows', short: () => 'Dual-pane windows' },
-      'paint': { add: 'Cool Life repaint', short: () => 'Cool Life repaint' },
+      'paint': { add: 'Repaint', short: () => 'Repaint' },
       'air-handler': { add: 'New system', short: () => 'New system' },
       // No chip words of its own yet, so it reads its part's name.
       'package-unit': { add: PART_LABELS['package-unit'], short: () => PART_LABELS['package-unit'] },
