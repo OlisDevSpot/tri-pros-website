@@ -21,6 +21,7 @@ import { resolveRemodelRoiConfig } from '@/features/calculators/remodel-roi-calc
 import { ASSEMBLY_KITS } from '@/features/trade-scenes/constants/assembly-kits'
 import { ASSEMBLY_SCREENS } from '@/features/trade-scenes/constants/assembly-screens'
 import { ATTIC_FAN_LOOK } from '@/features/trade-scenes/constants/attic-fan-look'
+import { ADD_ON_SYSTEM, TRADE_SYSTEM } from '@/features/trade-scenes/constants/benefit-systems'
 import { CLIMATE_DEFAULT_BILLS, CLIMATE_FALLBACK } from '@/features/trade-scenes/constants/climate-bills'
 import { INFER_EXISTING_CONDITIONS } from '@/features/trade-scenes/constants/existing-conditions'
 import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-look'
@@ -51,6 +52,7 @@ import { arrowStations } from '@/features/trade-scenes/lib/arrow-stations'
 import { atticFanRuns } from '@/features/trade-scenes/lib/attic-fan-runs'
 import { atticInsulationBoxes, atticInsulationTop } from '@/features/trade-scenes/lib/attic-insulation-boxes'
 import { atticJoistBoxes } from '@/features/trade-scenes/lib/attic-joist-boxes'
+import { buildBenefits } from '@/features/trade-scenes/lib/build-benefits'
 import { castResidents } from '@/features/trade-scenes/lib/cast-residents'
 import { ceilingOpenings } from '@/features/trade-scenes/lib/ceiling-openings'
 import { comfortFromReadings } from '@/features/trade-scenes/lib/comfort-from-readings'
@@ -90,6 +92,7 @@ import { missingFacts } from '@/features/trade-scenes/lib/missing-facts'
 import { doorFramePeeling, fasciaPeeling, wallPeeling } from '@/features/trade-scenes/lib/paint-peeling'
 import { FRONT_STAIN_WALL, gableVentOpening, paintedSurfaceStains, paintTopEdge, roofPeeling, splitAlong, splitAtSeam, STAIN_WALLS } from '@/features/trade-scenes/lib/painted-surface-stains'
 import { partState } from '@/features/trade-scenes/lib/part-state'
+import { pickedUpgrades } from '@/features/trade-scenes/lib/picked-upgrades'
 import { piecesInSpan } from '@/features/trade-scenes/lib/pieces-in-span'
 import { repairsRows } from '@/features/trade-scenes/lib/repairs-rows'
 import { resolveScene } from '@/features/trade-scenes/lib/resolve-scene'
@@ -106,6 +109,7 @@ import { searchSceneChanges } from '@/features/trade-scenes/lib/search-scene-cha
 import { layoutShingles } from '@/features/trade-scenes/lib/shingle-layout'
 import { fadeBlotches, runoffStreaks, sillDirt, splashBand } from '@/features/trade-scenes/lib/stain-boxes'
 import { stuccoCracks } from '@/features/trade-scenes/lib/stucco-cracks'
+import { systemCuts } from '@/features/trade-scenes/lib/system-cuts'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { layoutTiles } from '@/features/trade-scenes/lib/tile-layout'
 import { upgradeRowBlockedLine } from '@/features/trade-scenes/lib/upgrade-row-state'
@@ -2960,6 +2964,64 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   assert.equal(UPGRADE_REGISTRY[SCOPE_IDS.roofTileReset].benefits.some(benefit => benefit.kind === 'warranty'), false, 'the tile reset carries no warranty line')
   assert.notEqual(installedMaterial(SCOPE_IDS.roofTearOff, ['cool-roof']), installedMaterial(SCOPE_IDS.roofTearOff, []), 'the cool roof swaps the covering')
   assert.equal(fillBenefitText('{material}|{rValue}', installedMaterial(SCOPE_IDS.atticInsulationReplacement, [])), 'R-38 blown-in insulation|R-38')
+}
+
+// ── The build's benefit lines ──────────────────────────────────────────────────
+{
+  const roofOnlyWorn = { homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, wear: { 'roof': 'worn', 'windows': 'new', 'exterior-paint': 'new', 'heating-cooling': 'new' } } } as const
+  const shingle = profile({ roofType: 'shingle' })
+  const facts = { property: shingle, materials: roofOnlyWorn.homeMaterials, year: currentYear() }
+  const roofAndAttic = [TEAR_OFF, ATTIC_REPLACEMENT, RADIANT_BARRIER]
+  const picks = pickedUpgrades(facts, roofAndAttic, ['cool-roof'])
+  assert.deepEqual(picks.roof, [TEAR_OFF])
+  assert.deepEqual(picks.attic, [RADIANT_BARRIER, ATTIC_REPLACEMENT], 'in the Upgrades list\'s order')
+
+  const scene = resolveScene(inputs({ ...roofOnlyWorn, property: shingle, view: 'proposed', proposedScopeIds: roofAndAttic, efficiencyUpgrades: ['cool-roof'], bills: BILLS }), cuts)
+  const bySystem = systemCuts(scene.savings)
+  for (const category of SAVINGS_CATEGORIES) {
+    const kept = Object.values(bySystem).reduce((product, cut) => product * (1 - (cut[category]?.percent ?? 0) / 100), 1)
+    near(1 - kept, scene.savings.cuts[category].combined, 1e-12, `${category}: the systems' cuts compound to the build's`)
+  }
+
+  const lines = buildBenefits({ facts, picks, savings: scene.savings, repairs: repairsRows(shingle, scene.home), efficiencyUpgrades: ['cool-roof'] })
+  assert.ok(lines.some(line => line.system === 'roof' && line.kind === 'warranty' && line.title === 'Owens Corning Duration COOL'), 'onlyWith cool-roof shows with it on')
+  assert.ok(!lines.some(line => line.title === 'New shingles'), 'onlyWithout cool-roof hides with it on')
+  const upkeep = lines.find(line => line.system === 'roof' && line.title === 'Roof upkeep ends')!
+  assert.equal(upkeep.detail, 'Keeping up the old roof costs about $400 a year (Worn). The new one starts that at zero.')
+  assert.equal(upkeep.figure, 33)
+  assert.equal(lines.find(line => line.system === 'roof' && line.kind === 'savings' && line.from === null && line !== upkeep)!.title, 'Electric about 8% lower')
+  assert.ok(lines.some(line => line.system === 'roof' && line.kind === 'planet' && line.soon))
+
+  const noGas = resolveScene(inputs({ ...roofOnlyWorn, property: shingle, view: 'proposed', proposedScopeIds: [ATTIC_REPLACEMENT], bills: { ...BILLS, gas: { now: 0, cut: { mode: 'trades', value: null } } } }), cuts)
+  const noGasLines = buildBenefits({ facts, picks: pickedUpgrades(facts, [ATTIC_REPLACEMENT], []), savings: noGas.savings, repairs: repairsRows(shingle, noGas.home), efficiencyUpgrades: [] })
+  assert.ok(noGasLines.every(line => !/gas/i.test(line.title)), 'a $0 gas bill earns no gas claim')
+
+  const repaint = resolveScene(inputs({ view: 'proposed', proposedScopeIds: [SCOPE_IDS.waterBasedRepaint], bills: BILLS }), cuts)
+  const repaintFacts = { property: HOME_SCENE_DEFAULTS.property, materials: HOME_SCENE_DEFAULTS.homeMaterials, year: currentYear() }
+  const likeForLike = buildBenefits({ facts: repaintFacts, picks: pickedUpgrades(repaintFacts, [SCOPE_IDS.waterBasedRepaint], []), savings: repaint.savings, repairs: repairsRows(HOME_SCENE_DEFAULTS.property, repaint.home), efficiencyUpgrades: [] })
+  assert.ok(!likeForLike.some(line => line.kind === 'planet'), 'a like-for-like build has no Planet dot')
+  assert.ok(likeForLike.some(line => line.title === 'Paint upkeep ends'), 'its upkeep still ends')
+
+  const atticOnly = resolveScene(inputs({ ...roofOnlyWorn, property: shingle, view: 'proposed', proposedScopeIds: [ATTIC_REPLACEMENT, RADIANT_BARRIER], bills: BILLS }), cuts)
+  const atticLines = buildBenefits({ facts, picks: pickedUpgrades(facts, [ATTIC_REPLACEMENT, RADIANT_BARRIER], []), savings: atticOnly.savings, repairs: repairsRows(shingle, atticOnly.home), efficiencyUpgrades: [] })
+  assert.equal(atticLines.find(line => line.system === 'attic' && line.kind === 'savings' && line.from === null)!.title, 'Electric about 15%, gas about 17% lower')
+
+  for (const [scopeId, entry] of Object.entries(SCOPE_INSTALLS)) {
+    const system = HOME_SYSTEMS.find(({ id }) => Object.entries(pickedUpgrades(facts, [scopeId], [])).some(([key, ids]) => key === id && ids.includes(scopeId as never)))?.id
+    if (system) {
+      assert.equal(TRADE_SYSTEM[entry!.trade], system, `${scopeId}: its trade's system is where the Upgrades list files it`)
+    }
+  }
+  for (const assembly of Object.values(ASSEMBLIES)) {
+    for (const part of assembly.parts) {
+      for (const material of Object.values(part.materials)) {
+        if (material.cut) {
+          const system = HOME_SYSTEMS.find(({ rows }) => rows.some(row => row.assembly === assembly.id && row.part === part.id))?.id
+          assert.equal(ADD_ON_SYSTEM[material.cut], system, `${material.cut}: the add-on's system is its part's`)
+        }
+      }
+    }
+  }
 }
 
 console.log('verify-trade-scene: ok')

@@ -15,6 +15,7 @@ import type { SceneBurst, SceneRenderer } from '@/shared/components/scene/types'
 import type { CustomerAgeGroup, HouseholdType } from '@/shared/constants/enums/customers'
 import type { Resolved } from '@/shared/lib/resolve-overridable'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
+import type { BenefitKind } from '@/shared/modules/construction/core/constants/benefit-kinds'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
 import type { PaintWearKind, PaintWearLevel, Wear } from '@/shared/modules/construction/core/constants/enums'
@@ -679,3 +680,16 @@ export type SceneChangeSlotId
   = | 'household' | 'age-group' | 'foundation' | 'roof-form' | 'year-built' | 'climate'
     | HomeMaterialId | 'gutters' | 'hvac-components' | 'ac-tons' | `wear:${HomeMaterialId}`
     | `build:${SystemPartId}` | `upgrade:${EfficiencyUpgradeId}` | `bill:${SavingsCategory}`
+
+// One statement in the Benefits window: written in the upgrade registry, or worked out from the picks and the savings.
+export interface BenefitLine {
+  system: HomeSystemId
+  kind: BenefitKind
+  title: string
+  detail: string
+  // The upgrade it is written for; null for a line worked out from the picks.
+  from: string | null
+  // Dollars a month.
+  figure: number | null
+  soon: boolean
+}

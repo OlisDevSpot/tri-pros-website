@@ -333,3 +333,30 @@ export const CONTROLS_COPY = {
     toast: 'Showing the Tri Pros build',
   },
 } as const
+
+export const BENEFITS_COPY = {
+  savings: {
+    clause: (bill: string, claim: string) => `${bill.toLowerCase()} ${claim}`,
+    title: (clauses: string) => `${clauses.charAt(0).toUpperCase()}${clauses.slice(1)} lower`,
+    billAmount: (bill: string, amount: string) => `$${amount} ${bill.toLowerCase()}`,
+    detail: (saved: string, bills: string) => `About $${saved} a month off ${bills}, on the team's working numbers.`,
+    and: ' and ',
+  },
+  upkeep: {
+    materials: {
+      'roof': { title: 'Roof upkeep ends', old: 'the old roof' },
+      'windows': { title: 'Window upkeep ends', old: 'the old windows' },
+      'exterior-paint': { title: 'Paint upkeep ends', old: 'the old paint' },
+      'heating-cooling': { title: 'Heating & cooling upkeep ends', old: 'the old system' },
+    },
+    typed: 'typed',
+    cost: (amount: string) => `about $${amount} a year`,
+    costTyped: (amount: string) => `$${amount} a year`,
+    condition: (label: string) => ` (${label})`,
+    detail: (old: string, cost: string, condition: string) => `Keeping up ${old} costs ${cost}${condition}. The new one starts that at zero.`,
+  },
+  planet: {
+    title: 'CO₂ saved and trees equivalent',
+    detail: 'Figures come soon after launch.',
+  },
+} as const
