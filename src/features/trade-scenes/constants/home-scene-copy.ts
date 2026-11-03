@@ -319,22 +319,33 @@ export const CONTROLS_COPY = {
     title: 'What the build brings',
     soon: 'Coming soon',
     body: 'Benefits are being designed. The bills below already feed them.',
-    tag: SCENE_VIEW_LABELS.proposed,
-    basedOn: 'Based on',
-    areaMissing: 'Area missing',
-    billsLine: (climateLabel: string, electric: number, gas: number) => `${climateLabel} · $${Math.round(electric)} electric · $${Math.round(gas)} gas`,
-    editBills: 'Edit bills',
-    closeBills: 'Close bills',
-    // One sentence for both bills, each as typed or from its climate's default.
-    billsSource: (electricTyped: boolean, gasTyped: boolean, climateLabel: string) => {
-      const source = (typed: boolean) => typed ? 'as typed' : `from the ${climateLabel.toLowerCase()} defaults`
-      return `${BILL_CATEGORY_LABELS.electric} ${source(electricTyped)}, ${BILL_CATEGORY_LABELS.gas.toLowerCase()} ${source(gasTyped)}.`
-    },
     toast: 'Showing the Tri Pros build',
   },
 } as const
 
 export const BENEFITS_COPY = {
+  tag: SCENE_VIEW_LABELS.proposed,
+  areaMissing: 'Area missing',
+  head: {
+    todayCosts: 'Today\'s costs',
+    // The area leads the line in its own span, so a missing one can take the attention tone.
+    parts: (electric: string, gas: string, repairs: string) => ` · $${electric} electric · $${gas} gas · $${repairs} repairs`,
+    editCosts: 'Edit costs',
+    why: 'What are future savings?',
+  },
+  editor: {
+    label: 'Today\'s costs',
+    bills: 'The bills, a month',
+    repairs: 'Repairs, a year',
+    area: 'Area',
+    missing: 'missing',
+    missingNote: 'Until it is set the bills use the inland defaults.',
+    setNote: 'From Home facts → Area; change it there.',
+    billName: (bill: string) => `${bill} bill a month`,
+    repairsName: (material: string) => `${material} repairs a year`,
+    tags: { working: 'Working number', typed: 'Typed' },
+    foot: 'Working numbers are the team\'s, not yet sourced; a typed figure wins. A material\'s condition is set in Systems.',
+  },
   savings: {
     clause: (bill: string, claim: string) => `${bill.toLowerCase()} ${claim}`,
     title: (clauses: string) => `${clauses.charAt(0).toUpperCase()}${clauses.slice(1)} lower`,

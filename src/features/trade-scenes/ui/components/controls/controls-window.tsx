@@ -6,12 +6,12 @@ import type { ControlsSection } from '@/features/trade-scenes/types'
 import { useRef } from 'react'
 
 import { FACTS_TABS } from '@/features/trade-scenes/constants/facts-tabs'
+import { BenefitsFiguresProvider } from '@/features/trade-scenes/contexts/benefits-figures-context'
 import { useSceneControls } from '@/features/trade-scenes/contexts/scene-controls-context'
 import { useBenefits } from '@/features/trade-scenes/hooks/use-benefits'
 import { benefitsStepBack } from '@/features/trade-scenes/lib/benefits-step-back'
+import { BenefitsHead } from '@/features/trade-scenes/ui/components/benefits/benefits-head'
 import { BenefitsBody } from '@/features/trade-scenes/ui/components/controls/benefits-body'
-import { BenefitsHead } from '@/features/trade-scenes/ui/components/controls/benefits-head'
-import { BillsFooter } from '@/features/trade-scenes/ui/components/controls/bills-footer'
 import { ControlsModal } from '@/features/trade-scenes/ui/components/controls/controls-modal'
 import { ControlsToast } from '@/features/trade-scenes/ui/components/controls/controls-toast'
 import { HomeFactsBody } from '@/features/trade-scenes/ui/components/controls/home-facts-body'
@@ -68,11 +68,10 @@ export function ControlsWindow({ id }: ControlsWindowProps) {
     },
     benefits: {
       content: (
-        <>
+        <BenefitsFiguresProvider>
           <BenefitsHead />
           <BenefitsBody />
-          <BillsFooter />
-        </>
+        </BenefitsFiguresProvider>
       ),
       // Each Escape closes one layer and hands focus to the control that opened it.
       onEscapeKeyDown: (event) => {

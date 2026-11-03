@@ -13,7 +13,6 @@ interface SceneControlsValue {
   open: ControlsSection | null
   factsTab: FactsTab
   query: string
-  billsOpen: boolean
   focus: SystemsFocus
   // Bumps each time the toast should play again.
   toast: number
@@ -23,7 +22,6 @@ interface SceneControlsValue {
   focusSystem: (focus: SystemsFocus) => void
   setQuery: (query: string) => void
   setFactsTab: (tab: FactsTab) => void
-  toggleBills: () => void
 }
 
 const SceneControlsContext = createContext<SceneControlsValue | null>(null)
@@ -41,7 +39,6 @@ export function SceneControlsProvider({ children }: SceneControlsProviderProps) 
   const [open, setOpen] = useState<ControlsSection | null>(null)
   const [factsTab, setFactsTab] = useState<FactsTab>('main')
   const [query, setQuery] = useState('')
-  const [billsOpen, setBillsOpen] = useState(false)
   const [yearBuilt, setYearBuilt] = useState(false)
   const [toast, setToast] = useState(0)
   const cameraFocus = useSceneInputs((state: TradeSceneInputs) => state.cameraFocus)
@@ -65,21 +62,16 @@ export function SceneControlsProvider({ children }: SceneControlsProviderProps) 
       open,
       factsTab,
       query,
-      billsOpen,
       focus,
       toast,
-      openSection: (section) => {
-        setBillsOpen(false)
-        apply(pressSection(now(), section))
-      },
+      openSection: section => apply(pressSection(now(), section)),
       close: () => apply({ ...now(), open: null, focus: null, toast: false }),
       flip: () => apply(flipView(now())),
       focusSystem: next => apply(pressFocus(now(), next)),
       setQuery,
       setFactsTab,
-      toggleBills: () => setBillsOpen(current => !current),
     }
-  }, [open, factsTab, query, billsOpen, focus, toast, store])
+  }, [open, factsTab, query, focus, toast, store])
 
   return (
     <SceneControlsContext value={value}>
