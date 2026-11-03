@@ -1,7 +1,7 @@
 import type { PropertyLayout, RoomStandIn, TileRect } from '@/features/trade-scenes/types'
 import { GROUND_MATERIAL_INDEX } from '@/features/trade-scenes/constants/ground-materials'
 import { HOUSE, PARTITIONS_X } from '@/features/trade-scenes/constants/home-geometry'
-import { GARAGE, GRADE, LOT, WALK } from '@/features/trade-scenes/constants/home-lot'
+import { GARAGE, GRADE, LOT, MULCH_BEDS, WALK } from '@/features/trade-scenes/constants/home-lot'
 import { paintTiles } from '@/features/trade-scenes/lib/paint-tiles'
 import { tilesOf } from '@/features/trade-scenes/lib/tile-units'
 
@@ -29,10 +29,9 @@ export function defaultLayout(tile: number): PropertyLayout {
   let existing: Uint8Array = new Uint8Array(cols * rows).fill(index.sod)
   existing = paintTiles(existing, cols, rows, rect(GARAGE.x0 + 0.15, GARAGE.x1 - 0.15, LOT.front, GARAGE.z1), index.concrete)
   existing = paintTiles(existing, cols, rows, rect(WALK.x0, WALK.x1, LOT.front, HOUSE.halfDepth + 0.9), index.concrete)
-  // The three beds of lot-boxes.ts: two along the house front, one down the left side yard.
-  existing = paintTiles(existing, cols, rows, rect(-3.75 - 2.3, -3.75 + 2.3, HOUSE.halfDepth + 0.85 + 0.65, HOUSE.halfDepth + 0.85 - 0.65), index.mulch)
-  existing = paintTiles(existing, cols, rows, rect(2.6 - 2.2, 2.6 + 2.2, HOUSE.halfDepth + 0.85 + 0.65, HOUSE.halfDepth + 0.85 - 0.65), index.mulch)
-  existing = paintTiles(existing, cols, rows, rect(LOT.left + 0.1, LOT.left + 1.6, GRADE.padEnd, LOT.gateZ), index.mulch)
+  for (const bed of MULCH_BEDS) {
+    existing = paintTiles(existing, cols, rows, rect(bed.x0, bed.x1, bed.z1, bed.z0), index.mulch)
+  }
 
   const gateRow = tilesOf(LOT.front - LOT.gateZ, tile)
 
