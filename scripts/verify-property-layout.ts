@@ -425,6 +425,47 @@ for (const kind of ['blockWall', 'woodFence'] as const) {
   }
 }
 
+function withEdges(side: 'left' | 'right' | 'front', kind: 'blockWall' | 'woodFence') {
+  const length = side === 'front' ? lot.cols : lot.rows
+  const edges = [...lot.edges.filter(e => e.side !== side), { side, kind, from: 0, to: length }]
+  return resolvePropertyLayout({ ...layout, lot: { ...lot, edges } })
+}
+{
+  const fenced = withEdges('right', 'woodFence')
+  const sideBoards = fenced.boxes.fenceBoards.filter(b => b.position[0] === fenced.bounds.right && b.position[2] > padEnd)
+  assert.ok(sideBoards.length > 0, 'a whole right woodFence has boards in the front yard')
+  for (const board of sideBoards) {
+    const bottom = board.position[1] - board.size[1] / 2
+    assert.ok(Math.abs(bottom - fenced.heightAt(board.position[2])) <= 0.02, `a side board at z ${board.position[2]} stands on the grade (${bottom})`)
+  }
+  const sideRails = fenced.boxes.fenceRails.filter(b => b.size[2] > b.size[0] && b.position[2] > padEnd)
+  assert.ok(sideRails.length > 0, 'a whole right woodFence has rails in the front yard')
+  for (const rail of sideRails) {
+    const above = rail.position[1] - fenced.heightAt(rail.position[2])
+    assert.ok([0.3, LOT.wall.height - 0.08].some(y => Math.abs(above - y) <= 0.02), `a side rail at z ${rail.position[2]} follows the grade (${above})`)
+  }
+}
+{
+  const walled = withEdges('left', 'blockWall')
+  const onSlope = walled.boxes.blockWalls.filter(b => b.position[2] > padEnd && b.position[2] <= walled.bounds.front)
+  assert.ok(onSlope.length > 0, 'a whole left blockWall has a part in the front yard')
+  for (const wall of onSlope) {
+    near(wall.position[1], walled.heightAt(wall.position[2]) + LOT.wall.height / 2, 0.05, `the left block wall part at z ${wall.position[2]} stands on the grade`)
+  }
+  for (const wall of walled.boxes.blockWalls) {
+    const bottom = wall.position[1] - wall.size[1] / 2
+    assert.ok(bottom - walled.heightAt(wall.position[2]) <= 0.05, `no wall part floats over the grade (z ${wall.position[2]}, ${bottom})`)
+  }
+}
+{
+  const fenced = withEdges('front', 'woodFence')
+  const frontBoards = fenced.boxes.fenceBoards.filter(b => b.position[2] === fenced.bounds.front)
+  assert.ok(frontBoards.length > 0, 'a front woodFence has boards')
+  for (const board of frontBoards) {
+    near(board.position[1] - board.size[1] / 2, fenced.heightAt(fenced.bounds.front), 0.02, 'a front board stands on the ground at the front')
+  }
+}
+
 assert.deepEqual(tileAt(origin, lot, -8.3, 9.9), [0, 0], 'the lot\'s street-side left corner is tile (0, 0)')
 assert.equal(tileAt(origin, lot, bounds.left - 0.01, 0), null, 'left of the lot is outside')
 assert.equal(tileAt(origin, lot, 0, bounds.front + 0.01), null, 'past the front is outside')

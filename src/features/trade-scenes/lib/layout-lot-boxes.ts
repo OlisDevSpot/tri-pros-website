@@ -46,25 +46,29 @@ export function layoutLotBoxes(layout: PropertyLayout, origin: LotOrigin, bounds
     wallCaps.push(...capsOf([wall], CAP))
   }
 
-  // Laid on the grade, so it steps down the front yard; behind the pad's end the grade is flat and so is the wall.
-  const lowWallAlongZ = (x: number, zFar: number, zNear: number) => {
-    const parts = (x0: number, x1: number, thickness: number, raise: number) => zFar < padEnd && padEnd < zNear
+  // A side runs down the front yard's slope, so whatever stands on it is laid on the grade, broken where the pad ends.
+  const alongSide = (kind: LotEdgeKind, x: number, zFar: number, zNear: number, inward: number) => {
+    const graded = (x0: number, x1: number, thickness: number, raise: number) => zFar < padEnd && padEnd < zNear
       ? padToFront(heightAt, padEnd, zNear, x0, x1, zFar, thickness, raise)
       : [onGrade(heightAt, x0, x1, zFar, zNear, thickness, raise)]
-    blockWalls.push(...parts(x - T / 2, x + T / 2, LOW_WALL_BODY, 0))
-    wallCaps.push(...parts(x - CAP.width / 2, x + CAP.width / 2, CAP.height, LOW_WALL_BODY))
-  }
-
-  const alongSide = (kind: LotEdgeKind, x: number, zFar: number, zNear: number, inward: number) => {
-    if (kind === 'blockWall') {
+    const wallOnGrade = (body: number) => {
+      blockWalls.push(...graded(x - T / 2, x + T / 2, body, 0))
+      wallCaps.push(...graded(x - CAP.width / 2, x + CAP.width / 2, CAP.height, body))
+    }
+    if (kind === 'blockWall' && zNear <= padEnd) {
       blockWall(run(x, zFar, x, zNear, H, T))
     }
+    else if (kind === 'blockWall') {
+      wallOnGrade(H)
+    }
     else if (kind === 'lowWall') {
-      lowWallAlongZ(x, zFar, zNear)
+      wallOnGrade(LOW_WALL_BODY)
     }
     else if (kind === 'woodFence') {
-      fenceBoards.push(...boards(zFar, zNear, x, H).map(alongZ))
-      fenceRails.push(...rails(zFar, zNear, x + inward * 0.03, [H - 0.08, 0.3]).map(alongZ))
+      fenceBoards.push(...boards(zFar, zNear, x, H).map(alongZ).map(board => lifted(board, heightAt(board.position[2]))))
+      for (const y of [H - 0.08, 0.3]) {
+        fenceRails.push(...graded(x + inward * 0.03 - 0.02, x + inward * 0.03 + 0.02, 0.09, y - 0.045))
+      }
     }
   }
 
