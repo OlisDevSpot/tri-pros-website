@@ -26,7 +26,6 @@ interface LayoutLotProps {
 // them pass it through to what is underneath.
 export function LayoutLot({ ground }: LayoutLotProps) {
   const resolved = useResolvedLayout()
-  const lot = useSceneInputs((state: TradeSceneInputs) => state.layout.lot)
   const layer = useSceneInputs((state: TradeSceneInputs) => state.view)
   const handlers = useLotDrawHandlers(resolved)
   const mode = useLayoutEditor(state => state.mode)
@@ -39,7 +38,7 @@ export function LayoutLot({ ground }: LayoutLotProps) {
         <LotPlants />
         <Neighbours />
       </group>
-      <LayoutRegions lot={lot} resolved={resolved} layer={layer} />
+      <LayoutRegions lot={resolved.layout.lot} resolved={resolved} layer={layer} />
       {mode === 'draw' && (
         <>
           <LayoutTileGrid resolved={resolved} />

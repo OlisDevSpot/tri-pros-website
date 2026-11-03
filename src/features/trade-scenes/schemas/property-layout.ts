@@ -16,6 +16,10 @@ const storyCounts = [1, 2] as const satisfies readonly Mass['stories'][]
 // Far above any re-tiled lot; stops a crafted size from allocating gigabytes before the runs are checked.
 export const LAYOUT_MAX_TILES_PER_SIDE = 512
 
+// No real survey uses a tile outside this range; bounding it keeps zero, negative and absurd tiles out of the re-tile arithmetic.
+export const LAYOUT_MIN_WIRE_TILE = 0.05
+export const LAYOUT_MAX_WIRE_TILE = 10
+
 // tsc fails here when a union gains a member the wire list lacks.
 type Covers<Union, Listed> = [Union] extends [Listed] ? true : never
 const _enumsCoverTheTypes: [
@@ -88,7 +92,7 @@ const draftSchema = z.object({
 
 export const propertyLayoutWireSchema = z.object({
   _v: z.literal(1),
-  t: z.number().positive(),
+  t: z.number().min(LAYOUT_MIN_WIRE_TILE).max(LAYOUT_MAX_WIRE_TILE),
   lot: z.object({
     c: count.max(LAYOUT_MAX_TILES_PER_SIDE),
     r: count.max(LAYOUT_MAX_TILES_PER_SIDE),

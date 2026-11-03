@@ -24,6 +24,7 @@ import { resolvePropertyLayout } from '@/features/trade-scenes/lib/resolve-prope
 import { retilePropertyLayout } from '@/features/trade-scenes/lib/retile-property-layout'
 import { tileAt, worldRectOf } from '@/features/trade-scenes/lib/tile-at'
 import { metresOf, tilesOf } from '@/features/trade-scenes/lib/tile-units'
+import { LAYOUT_MAX_TILES_PER_SIDE, LAYOUT_MAX_WIRE_TILE } from '@/features/trade-scenes/schemas/property-layout'
 import { createSceneCamera, setSceneCameraDrawing } from '@/shared/components/scene/lib/create-scene-camera'
 import { createSceneInputs } from '@/shared/components/scene/lib/create-scene-inputs'
 
@@ -309,6 +310,23 @@ reject('two overlapping spans on one side are rejected', (w) => {
 reject('a gate past the last row is rejected', (w) => {
   w.lot.gates[0].row = wire.lot.r
 })
+reject('a wire tile 200 times the grid tile is rejected', (w) => {
+  w.t = LAYOUT_TILE * 200
+})
+reject('a zero wire tile is rejected', (w) => {
+  w.t = 0
+})
+reject('a negative wire tile is rejected', (w) => {
+  w.t = -1
+})
+assert.ok(Math.round(wire.lot.c * LAYOUT_MAX_WIRE_TILE / LAYOUT_TILE) > LAYOUT_MAX_TILES_PER_SIDE, 'the largest wire tile re-tiles the default grid past the cap')
+reject('a wire tile that re-tiles past the cap is rejected before the re-tile', (w) => {
+  w.t = LAYOUT_MAX_WIRE_TILE
+})
+const fromCoarse = decodePropertyLayout(JSON.stringify({ ...wire, t: LAYOUT_TILE * 2 }), LAYOUT_TILE)
+assert.equal(fromCoarse?.tile, LAYOUT_TILE, 'a layout at twice the tile decodes at the asked tile')
+assert.equal(fromCoarse?.lot.cols, 2 * wire.lot.c, 'twice the tile re-tiles to twice the columns')
+assert.equal(fromCoarse?.lot.rows, 2 * wire.lot.r, 'twice the tile re-tiles to twice the rows')
 
 const half = LAYOUT_TILE / 2
 const fine = retilePropertyLayout(layout, half)

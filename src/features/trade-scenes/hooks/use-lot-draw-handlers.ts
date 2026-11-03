@@ -23,6 +23,8 @@ interface OpenStroke {
   target: Element
   // A captured pointer whose ray misses the ground is handed the press's own hit again, point and all.
   downPoint: Vector3
+  // Keeps the camera drawing past a cancel until every finger is up, then hands it back.
+  hold: () => void
   detach: () => void
 }
 
@@ -36,18 +38,24 @@ export function useLotDrawHandlers(resolved: ResolvedLayout): GroundHandlers | n
   const scene = useThree(state => state.scene)
   const raycaster = useThree(state => state.raycaster)
   const open = useRef<OpenStroke | null>(null)
+  const held = useRef<(() => void) | null>(null)
 
-  const closeStroke = useCallback(() => {
+  const closeStroke = useCallback((holdCamera = false) => {
     const active = open.current
     if (!active) {
       return null
     }
     open.current = null
-    active.detach()
     if (active.target.hasPointerCapture(active.pointerId)) {
       active.target.releasePointerCapture(active.pointerId)
     }
-    setSceneCameraDrawing(camera, false)
+    if (holdCamera) {
+      active.hold()
+    }
+    else {
+      active.detach()
+      setSceneCameraDrawing(camera, false)
+    }
     const { stroke } = editor.getState()
     editor.setState({ stroke: null })
     invalidate()
@@ -61,11 +69,12 @@ export function useLotDrawHandlers(resolved: ResolvedLayout): GroundHandlers | n
     }
     return () => {
       closeStroke()
+      held.current?.()
     }
   }, [mode, closeStroke])
 
   const onPointerDown = useCallback((event: ThreeEvent<PointerEvent>) => {
-    if (!event.isPrimary || event.button !== 0 || open.current) {
+    if (!event.isPrimary || event.button !== 0 || open.current || held.current) {
       return
     }
     // R3F raycasts only meshes with handlers, so the house never stands between the finger and the ground: a press on a
@@ -86,26 +95,45 @@ export function useLotDrawHandlers(resolved: ResolvedLayout): GroundHandlers | n
     const { pointerId } = event
     // With touch-action none a pinch fires no pointercancel, and a second finger off the ground never reaches this mesh;
     // R3F forwards no pointercancel to a mesh either, so the document hears both.
-    const onSecond = (native: PointerEvent) => {
+    // OrbitControls never saw the first finger (it was off while drawing), and three's touch move does not skip pointers
+    // it is not tracking: handed back mid-pinch, it would rotate by the gap between the fingers on every move. So after a
+    // cancel the camera stays off until the last finger lifts.
+    const down = new Set([pointerId])
+    const listening = new AbortController()
+    const detach = () => listening.abort()
+    const release = () => {
+      held.current = null
+      detach()
+      setSceneCameraDrawing(camera, false)
+      invalidate()
+    }
+    const onDown = (native: PointerEvent) => {
+      down.add(native.pointerId)
       if (!native.isPrimary) {
-        closeStroke()
+        closeStroke(true)
       }
     }
-    const onCancel = (native: PointerEvent) => {
-      if (native.pointerId === pointerId) {
-        closeStroke()
+    const onLift = (native: PointerEvent) => {
+      down.delete(native.pointerId)
+      if (native.type === 'pointercancel' && native.pointerId === pointerId) {
+        closeStroke(true)
+      }
+      if (held.current && down.size === 0) {
+        release()
       }
     }
-    doc.addEventListener('pointerdown', onSecond, true)
-    doc.addEventListener('pointercancel', onCancel, true)
+    const options = { capture: true, signal: listening.signal }
+    doc.addEventListener('pointerdown', onDown, options)
+    doc.addEventListener('pointerup', onLift, options)
+    doc.addEventListener('pointercancel', onLift, options)
     open.current = {
       pointerId,
       target,
       downPoint: event.point,
-      detach: () => {
-        doc.removeEventListener('pointerdown', onSecond, true)
-        doc.removeEventListener('pointercancel', onCancel, true)
+      hold: () => {
+        held.current = release
       },
+      detach,
     }
     setSceneCameraDrawing(camera, true)
     editor.setState({ stroke: { from: tile, to: tile } })

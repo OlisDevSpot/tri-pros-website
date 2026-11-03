@@ -2,7 +2,7 @@ import type { PropertyLayoutWire } from '@/features/trade-scenes/schemas/propert
 import type { PropertyLayout, TileRect } from '@/features/trade-scenes/types'
 import { GROUND_MATERIAL_IDS } from '@/features/trade-scenes/constants/ground-materials'
 import { retilePropertyLayout } from '@/features/trade-scenes/lib/retile-property-layout'
-import { propertyLayoutWireSchema } from '@/features/trade-scenes/schemas/property-layout'
+import { LAYOUT_MAX_TILES_PER_SIDE, propertyLayoutWireSchema } from '@/features/trade-scenes/schemas/property-layout'
 
 function encodeRuns(map: Uint8Array): string {
   const runs: string[] = []
@@ -99,6 +99,11 @@ export function decodePropertyLayout(text: string, tile: number): PropertyLayout
       ...(parsed.data.draft ? { draft: parsed.data.draft } : {}),
     }
     if (!massesAreValid(layout)) {
+      return null
+    }
+    // The wire cap bounds the grid as sent; a coarse wire tile re-tiled to a fine one multiplies it, so check the grid that will be built.
+    const scale = layout.tile / tile
+    if (Math.max(1, Math.round(lot.c * scale)) > LAYOUT_MAX_TILES_PER_SIDE || Math.max(1, Math.round(lot.r * scale)) > LAYOUT_MAX_TILES_PER_SIDE) {
       return null
     }
     const retiled = retilePropertyLayout(layout, tile)
