@@ -16,7 +16,9 @@ import { LotSlotContext } from '@/features/trade-scenes/contexts/lot-slot-contex
 import { ResolvedLayoutProvider } from '@/features/trade-scenes/contexts/resolved-layout-context'
 import { createLayoutEditor } from '@/features/trade-scenes/lib/create-layout-editor'
 import { encodePropertyLayout } from '@/features/trade-scenes/lib/layout-codec'
+import { LayoutEditorPanel } from '@/features/trade-scenes/ui/components/layout-editor/layout-editor-panel'
 import { TradeSceneView } from '@/features/trade-scenes/ui/views/trade-scene-view'
+import { SceneInputsProvider } from '@/shared/components/scene/contexts/scene-inputs-context'
 import { createSceneInputs } from '@/shared/components/scene/lib/create-scene-inputs'
 import { cn } from '@/shared/lib/utils'
 
@@ -62,23 +64,26 @@ export function PropertyLayoutLabView() {
     return () => window.removeEventListener('keydown', onKey)
   }, [editor])
 
-  // nuqs re-renders the hook's owner on every layout write, so the scene is built once per store and that render stops here.
+  // nuqs re-renders the hook's owner on every layout write, and so does the resolved layout above it, so the scene is built
+  // once per store and those renders stop here.
   const scene = useMemo(() => (
-    <LayoutEditorProvider store={editor}>
-      <ResolvedLayoutProvider store={store}>
-        <LotSlotContext value={lotSlot}>
-          <TradeSceneView inputs={store} />
-        </LotSlotContext>
-      </ResolvedLayoutProvider>
-    </LayoutEditorProvider>
-  ), [store, editor])
+    <LotSlotContext value={lotSlot}>
+      <TradeSceneView inputs={store} />
+    </LotSlotContext>
+  ), [store])
 
   return (
-    <>
-      <div className="fixed top-4 left-4 z-20">
-        <span className={cn(CONTROLS_CLASSES.tag, 'border-warning bg-warning/15 text-warning')}>{PROPERTY_LAYOUT_LAB_COPY.badge}</span>
-      </div>
-      {scene}
-    </>
+    <LayoutEditorProvider store={editor}>
+      <ResolvedLayoutProvider store={store}>
+        <div className="fixed top-4 left-4 z-20">
+          <span className={cn(CONTROLS_CLASSES.tag, 'border-warning bg-warning/15 text-warning')}>{PROPERTY_LAYOUT_LAB_COPY.badge}</span>
+        </div>
+        {/* The scene mounts its own inputs provider inside; the panel sits beside the scene, so it is given the same store here. */}
+        <SceneInputsProvider store={store}>
+          <LayoutEditorPanel />
+        </SceneInputsProvider>
+        {scene}
+      </ResolvedLayoutProvider>
+    </LayoutEditorProvider>
   )
 }

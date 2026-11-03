@@ -4,11 +4,14 @@ import { join } from 'node:path'
 import { GROUND_MATERIAL_IDS, GROUND_MATERIAL_INDEX, GROUND_MATERIALS, PROPOSED_KEEP } from '@/features/trade-scenes/constants/ground-materials'
 import { HOUSE } from '@/features/trade-scenes/constants/home-geometry'
 import { GARAGE, GRADE, GROUND_ROWS, LOT, MULCH_BEDS, STREET_BAND, WALK } from '@/features/trade-scenes/constants/home-lot'
+import { SCENE_VIEW_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
+import { LAYOUT_EDITOR_COPY } from '@/features/trade-scenes/constants/layout-editor-copy'
 import { DEFAULT_LAYOUT } from '@/features/trade-scenes/constants/layout-fixtures'
 import { FEET_PER_METRE, LAYOUT_TILE } from '@/features/trade-scenes/constants/layout-grid'
 import { propertyLayoutParser } from '@/features/trade-scenes/constants/property-layout-query-parsers'
 import { applyStroke, commitLayout, createLayoutEditor, pushUndo } from '@/features/trade-scenes/lib/create-layout-editor'
+import { formatFeet, formatSquareFeet } from '@/features/trade-scenes/lib/format-feet'
 import { groundMaterialAt } from '@/features/trade-scenes/lib/ground-material-at'
 import { decodePropertyLayout, encodePropertyLayout } from '@/features/trade-scenes/lib/layout-codec'
 import { boards, padToFront } from '@/features/trade-scenes/lib/lot-box-parts'
@@ -293,6 +296,18 @@ reject('an unknown roof is rejected', (w) => {
 })
 reject('a wrong version is rejected', (w) => {
   w._v = 2
+})
+reject('an edge that ends where it starts is rejected', (w) => {
+  w.lot.edges[0].to = w.lot.edges[0].from
+})
+reject('an edge past its side is rejected', (w) => {
+  w.lot.edges.find((e: { side: string }) => e.side === 'back').to = wire.lot.c + 1
+})
+reject('two overlapping spans on one side are rejected', (w) => {
+  w.lot.edges.push({ side: 'left', kind: 'woodFence', from: 0, to: 2 })
+})
+reject('a gate past the last row is rejected', (w) => {
+  w.lot.gates[0].row = wire.lot.r
 })
 
 const half = LAYOUT_TILE / 2
@@ -594,5 +609,35 @@ function filesUnder(dir: string): string[] {
 }
 const misnamed = filesUnder('src/features/trade-scenes').filter(path => readFileSync(path, 'utf8').includes('SceneLayoutLab'))
 assert.deepEqual(misnamed, [], 'the lab goes by the glossary name')
+
+assert.equal(formatFeet(3.6576), '12 ft', 'twelve feet, rounded')
+assert.equal(formatSquareFeet(115.2), '1,240 sq ft', 'square feet, grouped')
+assert.deepEqual(Object.keys(LAYOUT_EDITOR_COPY).sort(), ['brush', 'fences', 'layout', 'mode', 'region'], 'the panel\'s copy has its five sections')
+const viewLabels: readonly string[] = Object.values(SCENE_VIEW_LABELS)
+let copyChecked = 0
+for (const [section, lines] of Object.entries(LAYOUT_EDITOR_COPY)) {
+  for (const [key, line] of Object.entries(lines)) {
+    copyChecked++
+    assert.ok(typeof line === 'string' && line.length > 0, `${section}.${key} is a non-empty string`)
+    assert.ok(!viewLabels.includes(line), `${section}.${key} does not restate a view label`)
+  }
+}
+assert.ok(copyChecked >= 5, 'the copy loop covers every line')
+const copySource = readFileSync('src/features/trade-scenes/constants/layout-editor-copy.ts', 'utf8')
+assert.ok(!copySource.includes(`'${SCENE_VIEW_LABELS.existing}'`) && !copySource.includes(`'${SCENE_VIEW_LABELS.proposed}'`), 'the panel\'s copy holds no view label of its own')
+const editorDir = 'src/features/trade-scenes/ui/components/layout-editor'
+const brushPicker = readFileSync(`${editorDir}/brush-picker.tsx`, 'utf8')
+assert.ok(brushPicker.includes('SCENE_VIEW_LABELS.existing') && brushPicker.includes('SCENE_VIEW_LABELS.proposed'), 'the brush rows read the view labels')
+const regionCard = readFileSync(`${editorDir}/region-card.tsx`, 'utf8')
+const cardMeasures = /import \{([^}]*)\} from '@\/features\/trade-scenes\/lib\/lot-regions'/.exec(regionCard)?.[1].split(',').map(name => name.trim()) ?? []
+assert.ok(cardMeasures.includes('regionPerimeterM') && cardMeasures.includes('regionAreaM2'), 'the region card imports the perimeter and the area')
+const measurers = filesUnder('src/features/trade-scenes').filter(path => /\bregion(?:PerimeterM|AreaM2)\b/.test(readFileSync(path, 'utf8'))).sort()
+assert.deepEqual(measurers, [`${editorDir}/region-card.tsx`, 'src/features/trade-scenes/lib/lot-regions.ts'].sort(), 'a region\'s perimeter and area are shown, never passed on')
+const edgeFields = readFileSync(`${editorDir}/lot-edges-fields.tsx`, 'utf8')
+const frontKinds = /const FRONT_EDGE_KINDS = \[([^\]]*)\]/.exec(edgeFields)
+assert.ok(frontKinds, 'the lot edge fields list the front\'s kinds')
+assert.deepEqual(frontKinds[1].split(',').map(kind => kind.trim().replace(/'/g, '')).filter(Boolean), ['lowWall', 'woodFence', 'none'], 'the front offers no block wall')
+assert.ok(edgeFields.includes('side === \'front\' ? FRONT_EDGE_KINDS'), 'the front side takes the front\'s kinds')
+assert.ok(labView.includes('<LayoutEditorPanel'), 'the lab view mounts the editor panel')
 
 console.log('verify-property-layout: ok')
