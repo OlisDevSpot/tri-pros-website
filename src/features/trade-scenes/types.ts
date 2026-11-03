@@ -707,4 +707,4 @@ export interface WorldRect { x0: number, x1: number, z0: number, z1: number }
 export interface LotBounds { left: number, right: number, front: number, back: number }
 // The stoop and the driveway apron ride in `concrete`; the driveway, the walk and the beds are regions.
 export type LayoutLotBoxes = Omit<LotBoxes, 'concreteJoints' | 'mulch'>
-export interface ResolvedLayout { origin: LotOrigin, bounds: LotBounds, groundRows: readonly (readonly [number, number])[], heightAt: (z: number) => number, mask: Uint8Array, regions: readonly LotRegion[], main: WorldRect, garage: WorldRect | null, boxes: LayoutLotBoxes }
+export interface ResolvedLayout { layout: PropertyLayout, origin: LotOrigin, bounds: LotBounds, groundRows: readonly (readonly [number, number])[], heightAt: (z: number) => number, mask: Uint8Array, regions: readonly LotRegion[], main: WorldRect, garage: WorldRect | null, boxes: LayoutLotBoxes }

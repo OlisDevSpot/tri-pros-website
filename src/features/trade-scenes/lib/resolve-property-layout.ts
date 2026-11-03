@@ -35,6 +35,7 @@ export function resolvePropertyLayout(layout: PropertyLayout): ResolvedLayout {
   const mask = massMask(layout)
   const garage = layout.house.masses.find(mass => mass.role === 'garage')
   return {
+    layout,
     origin,
     bounds,
     groundRows,

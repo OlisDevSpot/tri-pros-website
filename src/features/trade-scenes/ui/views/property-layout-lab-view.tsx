@@ -11,8 +11,10 @@ import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scen
 import { DEFAULT_LAYOUT } from '@/features/trade-scenes/constants/layout-fixtures'
 import { PROPERTY_LAYOUT_LAB_COPY } from '@/features/trade-scenes/constants/property-layout-lab-copy'
 import { LAYOUT_URL_MAX, propertyLayoutParser } from '@/features/trade-scenes/constants/property-layout-query-parsers'
+import { LayoutEditorProvider } from '@/features/trade-scenes/contexts/layout-editor-context'
 import { LotSlotContext } from '@/features/trade-scenes/contexts/lot-slot-context'
 import { ResolvedLayoutProvider } from '@/features/trade-scenes/contexts/resolved-layout-context'
+import { createLayoutEditor } from '@/features/trade-scenes/lib/create-layout-editor'
 import { encodePropertyLayout } from '@/features/trade-scenes/lib/layout-codec'
 import { TradeSceneView } from '@/features/trade-scenes/ui/views/trade-scene-view'
 import { createSceneInputs } from '@/shared/components/scene/lib/create-scene-inputs'
@@ -31,6 +33,7 @@ export function PropertyLayoutLabView() {
   const [fromUrl, setUrlLayout] = useQueryState('layout', propertyLayoutParser)
   // Seeded once from the link; after that the store leads and the URL follows it.
   const [store] = useState(() => createSceneInputs({ ...HOME_SCENE_DEFAULTS, layout: fromUrl ?? DEFAULT_LAYOUT }))
+  const [editor] = useState(() => createLayoutEditor())
   const setUrl = useRef(setUrlLayout)
   useEffect(() => {
     setUrl.current = setUrlLayout
@@ -45,14 +48,30 @@ export function PropertyLayoutLabView() {
     }
   }), [store])
 
+  // The lab's own listener: the shortcut registry's actions run in the working scene, which has no draw mode.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null
+      const typing = target !== null && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
+      if (typing || event.metaKey || event.ctrlKey || event.altKey || event.key.toLowerCase() !== 'd') {
+        return
+      }
+      editor.setState(state => ({ mode: state.mode === 'draw' ? 'orbit' : 'draw' }))
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [editor])
+
   // nuqs re-renders the hook's owner on every layout write, so the scene is built once per store and that render stops here.
   const scene = useMemo(() => (
-    <ResolvedLayoutProvider store={store}>
-      <LotSlotContext value={lotSlot}>
-        <TradeSceneView inputs={store} />
-      </LotSlotContext>
-    </ResolvedLayoutProvider>
-  ), [store])
+    <LayoutEditorProvider store={editor}>
+      <ResolvedLayoutProvider store={store}>
+        <LotSlotContext value={lotSlot}>
+          <TradeSceneView inputs={store} />
+        </LotSlotContext>
+      </ResolvedLayoutProvider>
+    </LayoutEditorProvider>
+  ), [store, editor])
 
   return (
     <>

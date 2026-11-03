@@ -69,4 +69,7 @@ export interface SceneCameraState {
   moved: boolean
   recenters: number
   tapMark: { x: number, y: number, at: number } | null
+  // A stroke drawn on the scene holds the camera still: the rig's taps and wheel listen on the DOM, where a mesh's
+  // stopPropagation never reaches.
+  drawing: boolean
 }

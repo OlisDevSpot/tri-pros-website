@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { GROUND_MATERIAL_IDS, GROUND_MATERIAL_INDEX, GROUND_MATERIALS } from '@/features/trade-scenes/constants/ground-materials'
+import { GROUND_MATERIAL_IDS, GROUND_MATERIAL_INDEX, GROUND_MATERIALS, PROPOSED_KEEP } from '@/features/trade-scenes/constants/ground-materials'
 import { HOUSE } from '@/features/trade-scenes/constants/home-geometry'
 import { GARAGE, GRADE, GROUND_ROWS, LOT, MULCH_BEDS, STREET_BAND, WALK } from '@/features/trade-scenes/constants/home-lot'
+import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
 import { DEFAULT_LAYOUT } from '@/features/trade-scenes/constants/layout-fixtures'
 import { FEET_PER_METRE, LAYOUT_TILE } from '@/features/trade-scenes/constants/layout-grid'
 import { propertyLayoutParser } from '@/features/trade-scenes/constants/property-layout-query-parsers'
+import { applyStroke, commitLayout, createLayoutEditor, pushUndo } from '@/features/trade-scenes/lib/create-layout-editor'
 import { groundMaterialAt } from '@/features/trade-scenes/lib/ground-material-at'
 import { decodePropertyLayout, encodePropertyLayout } from '@/features/trade-scenes/lib/layout-codec'
 import { boards, padToFront } from '@/features/trade-scenes/lib/lot-box-parts'
@@ -19,6 +21,8 @@ import { resolvePropertyLayout } from '@/features/trade-scenes/lib/resolve-prope
 import { retilePropertyLayout } from '@/features/trade-scenes/lib/retile-property-layout'
 import { tileAt, worldRectOf } from '@/features/trade-scenes/lib/tile-at'
 import { metresOf, tilesOf } from '@/features/trade-scenes/lib/tile-units'
+import { createSceneCamera, setSceneCameraDrawing } from '@/shared/components/scene/lib/create-scene-camera'
+import { createSceneInputs } from '@/shared/components/scene/lib/create-scene-inputs'
 
 function near(actual: number, expected: number, tolerance: number, label: string) {
   assert.ok(Math.abs(actual - expected) <= tolerance, `${label}: ${actual} is not within ${tolerance} of ${expected}`)
@@ -333,6 +337,91 @@ near(resolved.garage.z0, GARAGE.z0, LAYOUT_TILE, 'the garage back')
 near(resolved.garage.z1, GARAGE.z1, LAYOUT_TILE, 'the garage front')
 assert.equal(resolved.mask.filter(v => v === 1).length, mask.filter(v => v === 1).length, 'the resolved mask is the mass mask')
 assert.equal(resolved.regions.length, regions.length, 'the resolved regions are the lot\'s regions')
+
+assert.equal(resolved.layout, layout, 'the resolved layout carries the layout it was resolved from')
+
+const strokeRect = { c0: 0, r0: 0, cols: lot.cols, rows: 6 }
+const existingBefore = Array.from(lot.existing)
+const proposedBefore = Array.from(lot.proposed)
+const inStroke = (i: number) => Math.floor(i / lot.cols) < strokeRect.rows
+const paved = applyStroke(layout, strokeRect, { existing: 'pavers', proposed: null })
+assert.notEqual(paved, layout, 'a stroke that paints returns a new layout')
+assert.equal(paved.source, 'edited', 'a painted layout is edited')
+assert.equal(paved.lot.proposed, lot.proposed, 'an existing-only brush leaves the proposed layer alone')
+paved.lot.existing.forEach((v, i) => {
+  const expected = !inStroke(i) || mask[i] === 1 ? existingBefore[i] : GROUND_MATERIAL_INDEX.pavers
+  assert.equal(v, expected, `an existing-only stroke at tile ${i}`)
+})
+assert.deepEqual(Array.from(lot.existing), existingBefore, 'a stroke never mutates the existing layer it paints')
+assert.equal(layout.source, 'default', 'a stroke never mutates the layout it paints')
+assert.equal(applyStroke(paved, strokeRect, { existing: 'pavers', proposed: null }), paved, 'painting the same again returns the same layout')
+assert.equal(applyStroke(layout, strokeRect, { existing: null, proposed: null }), layout, 'a brush of two No changes returns the same layout')
+
+const turfed = applyStroke(layout, strokeRect, { existing: null, proposed: 'turf' })
+assert.equal(turfed.lot.existing, lot.existing, 'a proposed-only brush leaves the existing layer alone')
+turfed.lot.proposed.forEach((v, i) => {
+  assert.equal(v, inStroke(i) && mask[i] !== 1 ? GROUND_MATERIAL_INDEX.turf : 0, `a proposed-only stroke at tile ${i}`)
+})
+assert.deepEqual(Array.from(lot.proposed), proposedBefore, 'a stroke never mutates the proposed layer it paints')
+
+const turfedResolved = resolvePropertyLayout(turfed)
+const turfRegion = turfedResolved.regions.find(r => r.proposed === 'turf')
+assert.ok(turfRegion, 'the turf stroke makes a turf region')
+const turfTiles = regionTileIndices(turfedResolved.regions, turfed.lot, turfedResolved.mask, turfRegion.id)
+assert.ok(turfTiles.length > 0, 'the turf region has tiles')
+const kept = applyStroke(turfed, turfTiles, { existing: null, proposed: PROPOSED_KEEP })
+assert.equal(kept.source, 'edited', 'a region stroke is an edit')
+assert.ok(turfTiles.every(i => kept.lot.proposed[i] === 0), 'Keep over a turf region sets its proposed tiles back to 0')
+assert.ok(turfTiles.every(i => turfed.lot.proposed[i] === GROUND_MATERIAL_INDEX.turf), 'a tile-list stroke never mutates its input')
+assert.equal(kept.lot.existing, turfed.lot.existing, 'a proposed Keep leaves the existing layer alone')
+const keptRect = applyStroke(turfed, strokeRect, { existing: null, proposed: PROPOSED_KEEP })
+assert.ok(keptRect.lot.proposed.every(v => v === 0), 'Keep over the turf rectangle sets every proposed tile back to 0')
+assert.equal(applyStroke(kept, turfTiles, { existing: null, proposed: PROPOSED_KEEP }), kept, 'a no-op tile-list stroke returns the same layout')
+
+const massTile = main.r0 * lot.cols + main.c0
+const listed = applyStroke(layout, [massTile, 0], { existing: 'gravel', proposed: null })
+assert.equal(listed.lot.existing[massTile], existingBefore[massTile], 'a tile-list stroke skips a mass tile')
+assert.equal(listed.lot.existing[0], GROUND_MATERIAL_INDEX.gravel, 'a tile-list stroke paints the tiles it names')
+assert.equal(applyStroke(layout, [massTile], { existing: 'gravel', proposed: 'turf' }), layout, 'a tile list of only mass tiles changes nothing')
+
+const overMass = applyStroke(layout, { c0: main.c0 - 1, r0: main.r0 - 1, cols: main.cols + 2, rows: main.rows + 2 }, { existing: 'pool', proposed: 'dg' })
+let massTiles = 0
+mask.forEach((m, i) => {
+  if (m === 1) {
+    massTiles++
+    assert.equal(overMass.lot.existing[i], existingBefore[i], `a stroke over the house leaves mass tile ${i} existing alone`)
+    assert.equal(overMass.lot.proposed[i], proposedBefore[i], `a stroke over the house leaves mass tile ${i} proposed alone`)
+  }
+})
+assert.ok(massTiles > 0, 'the mass check covers mass tiles')
+assert.ok(overMass.lot.existing.includes(GROUND_MATERIAL_INDEX.pool), 'the stroke around the house still paints the ring outside it')
+
+const editor = createLayoutEditor()
+assert.deepEqual(editor.getState(), { mode: 'orbit', brush: { existing: null, proposed: null }, selected: null, stroke: null, undo: [] }, 'the editor opens in orbit with an empty brush and no stroke')
+assert.notEqual(createLayoutEditor(), editor, 'each editor is its own store')
+const history = Array.from({ length: 11 }, () => ({ ...layout }))
+const undo = history.reduce<readonly typeof layout[]>((stack, each) => pushUndo(stack, each), [])
+assert.equal(undo.length, 10, 'pushing 11 layouts keeps 10')
+assert.equal(undo[9], history[10], 'the newest layout is kept')
+assert.equal(undo[0], history[1], 'the oldest layout is the one dropped')
+const inputs = createSceneInputs({ ...HOME_SCENE_DEFAULTS, layout })
+commitLayout(inputs, editor, layout)
+assert.equal(editor.getState().undo.length, 0, 'committing the same layout pushes no undo')
+commitLayout(inputs, editor, paved)
+assert.equal(inputs.getState().layout, paved, 'a commit writes the layout to the scene inputs')
+assert.deepEqual(editor.getState().undo, [layout], 'a commit pushes the previous layout onto undo')
+
+const camera = createSceneCamera()
+assert.equal(camera.getState().drawing, false, 'the camera opens not drawing')
+setSceneCameraDrawing(camera, true)
+assert.equal(camera.getState().drawing, true, 'a stroke marks the camera drawing')
+setSceneCameraDrawing(camera, false)
+assert.equal(camera.getState().drawing, false, 'the stroke\'s end clears it')
+const rig = readFileSync('src/shared/components/scene/ui/camera-rig.tsx', 'utf8')
+assert.ok(rig.includes('useSceneTaps({ enabled: enabled && !drawing'), 'the rig\'s taps stop while drawing')
+assert.ok(rig.includes('useCameraWheel({ enabled: enabled && !drawing'), 'the rig\'s wheel stops while drawing')
+assert.ok(rig.includes('enabled={!drawing}'), 'the orbit controls stop while drawing')
+assert.ok(!rig.includes('useSceneCamera('), 'the rig reads the flag without the hook that throws outside a provider')
 
 assert.equal(resolved.heightAt(0), 0, 'the pad is level')
 near(resolved.heightAt(bounds.front - 1e-9), GRADE.walk, 0.02, 'the front yard falls to the sidewalk')

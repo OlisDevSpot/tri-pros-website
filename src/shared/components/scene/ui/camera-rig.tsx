@@ -68,6 +68,7 @@ export function CameraRig({ framing, orbit, visibleArea, pan }: CameraRigProps) 
   const store = enabled ? provided : null
   const subscribe = useCallback((listener: () => void) => store?.subscribe(listener) ?? (() => {}), [store])
   const recenters = useSyncExternalStore(subscribe, () => store?.getState().recenters ?? 0, () => 0)
+  const drawing = useSyncExternalStore(subscribe, () => store?.getState().drawing ?? false, () => false)
 
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null)
   const camera = useThree(state => state.camera) as PerspectiveCamera
@@ -233,13 +234,14 @@ export function CameraRig({ framing, orbit, visibleArea, pan }: CameraRigProps) 
     const origin = (events.connected as HTMLElement | undefined)?.getBoundingClientRect() ?? rect
     store.setState({ moved: true, tapMark: { x: clientX - origin.left, y: clientY - origin.top, at: performance.now() } })
   }
-  useSceneTaps({ enabled, onMoved: markMoved, onDouble: lookAtTap })
-  useCameraWheel({ enabled, panBy, zoomBy, onMoved: markMoved })
+  useSceneTaps({ enabled: enabled && !drawing, onMoved: markMoved, onDouble: lookAtTap })
+  useCameraWheel({ enabled: enabled && !drawing, panBy, zoomBy, onMoved: markMoved })
 
   return (
     <OrbitControls
       ref={controls}
       makeDefault
+      enabled={!drawing}
       enablePan={enabled}
       screenSpacePanning
       enableDamping
