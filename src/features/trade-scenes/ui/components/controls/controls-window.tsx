@@ -7,6 +7,8 @@ import { useRef } from 'react'
 
 import { FACTS_TABS } from '@/features/trade-scenes/constants/facts-tabs'
 import { useSceneControls } from '@/features/trade-scenes/contexts/scene-controls-context'
+import { useBenefits } from '@/features/trade-scenes/hooks/use-benefits'
+import { benefitsStepBack } from '@/features/trade-scenes/lib/benefits-step-back'
 import { BenefitsBody } from '@/features/trade-scenes/ui/components/controls/benefits-body'
 import { BenefitsHead } from '@/features/trade-scenes/ui/components/controls/benefits-head'
 import { BillsFooter } from '@/features/trade-scenes/ui/components/controls/bills-footer'
@@ -32,6 +34,7 @@ interface WindowSection {
 // The one window every section but Systems shows in, and the toast that says the side shown changed.
 export function ControlsWindow({ id }: ControlsWindowProps) {
   const { open, factsTab, setFactsTab, query, setQuery } = useSceneControls()
+  const benefits = useBenefits()
   const searchRef = useRef<HTMLInputElement>(null)
   const sections: Record<Exclude<ControlsSection, 'systems'>, WindowSection> = {
     // One tabs root across the head and the body, so the tabs beside the title still own the panels below it.
@@ -71,6 +74,17 @@ export function ControlsWindow({ id }: ControlsWindowProps) {
           <BillsFooter />
         </>
       ),
+      // Each Escape closes one layer and hands focus to the control that opened it.
+      onEscapeKeyDown: (event) => {
+        const next = benefitsStepBack(benefits)
+        if (next === null) {
+          return
+        }
+        event.preventDefault()
+        const opener = benefits.whyOpen ? benefits.openers.why : benefits.costsOpen ? benefits.openers.costs : benefits.openers.selection
+        benefits.restore(next)
+        opener.current?.focus()
+      },
     },
   }
   const shown = open === null || open === 'systems' ? null : sections[open]

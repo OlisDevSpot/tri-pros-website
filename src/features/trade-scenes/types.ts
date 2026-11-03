@@ -695,6 +695,20 @@ export type SceneChangeSlotId
     | HomeMaterialId | 'gutters' | 'hvac-components' | 'ac-tons' | `wear:${HomeMaterialId}`
     | `build:${SystemPartId}` | `upgrade:${EfficiencyUpgradeId}` | `bill:${SavingsCategory}`
 
+// What the Benefits window has picked: one dot, a whole system row, or a whole kind column.
+export type BenefitSelection
+  = | { type: 'dot', system: HomeSystemId, kind: BenefitKind }
+    | { type: 'system', system: HomeSystemId }
+    | { type: 'kind', kind: BenefitKind }
+
+export interface BenefitsState {
+  selection: BenefitSelection | null
+  // The year the two futures are read at.
+  lookAhead: number
+  costsOpen: boolean
+  whyOpen: boolean
+}
+
 // One statement in the Benefits window: written in the upgrade registry, or worked out from the picks and the savings.
 export interface BenefitLine {
   system: HomeSystemId

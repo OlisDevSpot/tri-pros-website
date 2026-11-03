@@ -1,7 +1,7 @@
 import type { RemodelRoiFormValues } from '@/features/calculators/remodel-roi-calculator/schemas/form'
 import type { AssemblyKit } from '@/features/trade-scenes/constants/assembly-kits'
 import type { HomePaintKey } from '@/features/trade-scenes/constants/home-thermal-zones'
-import type { ArrowLane, BoxSpec, CeilingOpening, CompleteWallLane, HomeReadings, HomeShell, HouseWall, PeelingBoxes, RoofHeatLane, SceneChange, SceneResolveInputs, StainBox, SurfaceStains, TradeSceneInputs, Vec3, WallHeatLane } from '@/features/trade-scenes/types'
+import type { ArrowLane, BenefitsState, BoxSpec, CeilingOpening, CompleteWallLane, HomeReadings, HomeShell, HouseWall, PeelingBoxes, RoofHeatLane, SceneChange, SceneResolveInputs, StainBox, SurfaceStains, TradeSceneInputs, Vec3, WallHeatLane } from '@/features/trade-scenes/types'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
@@ -52,6 +52,7 @@ import { arrowStations } from '@/features/trade-scenes/lib/arrow-stations'
 import { atticFanRuns } from '@/features/trade-scenes/lib/attic-fan-runs'
 import { atticInsulationBoxes, atticInsulationTop } from '@/features/trade-scenes/lib/attic-insulation-boxes'
 import { atticJoistBoxes } from '@/features/trade-scenes/lib/attic-joist-boxes'
+import { benefitsStepBack } from '@/features/trade-scenes/lib/benefits-step-back'
 import { buildBenefits } from '@/features/trade-scenes/lib/build-benefits'
 import { castResidents } from '@/features/trade-scenes/lib/cast-residents'
 import { ceilingOpenings } from '@/features/trade-scenes/lib/ceiling-openings'
@@ -3050,6 +3051,18 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   for (const costs of [tearOff, guttersOnly]) {
     assert.equal(futureYear(costs.today, costs.after, 1).saves, costs.today.total - costs.after.total, 'one saving figure')
   }
+}
+
+// ── Escape steps back through Benefits' layers ──────────────────────────────────
+{
+  const open: BenefitsState = { selection: { type: 'dot', system: 'roof', kind: 'protection' }, lookAhead: 7, costsOpen: true, whyOpen: true }
+  const noWhy = benefitsStepBack(open)
+  assert.deepEqual(noWhy, { ...open, whyOpen: false })
+  const noCosts = benefitsStepBack(noWhy!)
+  assert.deepEqual(noCosts, { ...open, whyOpen: false, costsOpen: false })
+  const noSelection = benefitsStepBack(noCosts!)
+  assert.deepEqual(noSelection, { selection: null, lookAhead: 7, costsOpen: false, whyOpen: false })
+  assert.equal(benefitsStepBack(noSelection!), null, 'nothing left to close')
 }
 
 console.log('verify-trade-scene: ok')
