@@ -2,7 +2,7 @@ import type { BoxSpec, LotBoxes } from '@/features/trade-scenes/types'
 
 import { HOUSE } from '@/features/trade-scenes/constants/home-geometry'
 import { GARAGE, GRADE, LOT, MULCH_BEDS, STREET_BAND, STREET_Z, WALK } from '@/features/trade-scenes/constants/home-lot'
-import { boards, capsOf, padToFront, run, SLAB, STREET_SPAN, streetBand } from '@/features/trade-scenes/lib/lot-box-parts'
+import { boards, capsOf, padToFront, run, SLAB, STOOP, STREET_SPAN, streetBand } from '@/features/trade-scenes/lib/lot-box-parts'
 import { lotHeightAt } from '@/features/trade-scenes/lib/lot-height-at'
 
 const H = LOT.wall.height
@@ -42,9 +42,8 @@ export function lotBoxes(): LotBoxes {
   const concrete: BoxSpec[] = [
     ...fromPadToSidewalk(DRIVE.x0, DRIVE.x1, GARAGE.z1, SLAB),
     { size: [DRIVE.x1 - DRIVE.x0 + 1.2, SLAB, STREET_Z.curb + GRADE.curb - LOT.front], position: [(DRIVE.x0 + DRIVE.x1) / 2, GRADE.walk + SLAB / 2, (LOT.front + STREET_Z.curb + GRADE.curb) / 2] },
-    // The stoop stands taller than the walk so a slab home still steps up onto it.
     ...fromPadToSidewalk(WALK.x0, WALK.x1, STOOP_Z, SLAB),
-    { size: [1.9, 0.14, 0.9], position: [-0.6, 0.07, HOUSE.halfDepth + 0.45] },
+    STOOP,
     ...street.concrete,
   ]
 

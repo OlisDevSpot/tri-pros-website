@@ -44,11 +44,11 @@ export function defaultLayout(tile: number): PropertyLayout {
       existing,
       proposed: new Uint8Array(cols * rows),
       edges: [
-        { side: 'left', kind: 'blockWall', from: 0, to: gateRow },
-        { side: 'right', kind: 'blockWall', from: 0, to: gateRow },
+        { side: 'left', kind: 'blockWall', from: gateRow, to: rows },
+        { side: 'right', kind: 'blockWall', from: gateRow, to: rows },
         { side: 'back', kind: 'blockWall', from: 0, to: cols },
-        { side: 'left', kind: 'lowWall', from: gateRow, to: rows },
-        { side: 'right', kind: 'none', from: gateRow, to: rows },
+        { side: 'left', kind: 'lowWall', from: 0, to: gateRow },
+        { side: 'right', kind: 'none', from: 0, to: gateRow },
         { side: 'front', kind: 'none', from: 0, to: cols },
       ],
       gates: [

@@ -700,3 +700,10 @@ export interface PropertyLayout { version: 1, tile: number, lot: LotLayout, hous
 export type GroundMaterialId = typeof GROUND_MATERIAL_IDS[number]
 export type GroundLayer = TradeSceneInputs['view']
 export interface LotRegion { id: string, existing: GroundMaterialId | null, proposed: GroundMaterialId | null, tiles: number, rings: readonly (readonly [number, number])[][], bbox: TileRect }
+// Not "frame": that word is the presentation's. Tile (0, 0) is the street-side left corner; rows run away from the street.
+export interface LotOrigin { originX: number, frontZ: number, tile: number }
+export interface WorldRect { x0: number, x1: number, z0: number, z1: number }
+export interface LotBounds { left: number, right: number, front: number, back: number }
+// The stoop and the driveway apron ride in `concrete`; the driveway, the walk and the beds are regions.
+export type LayoutLotBoxes = Omit<LotBoxes, 'concreteJoints' | 'mulch'>
+export interface ResolvedLayout { origin: LotOrigin, bounds: LotBounds, groundRows: readonly (readonly [number, number])[], heightAt: (z: number) => number, mask: Uint8Array, regions: readonly LotRegion[], main: WorldRect, garage: WorldRect | null, boxes: LayoutLotBoxes }

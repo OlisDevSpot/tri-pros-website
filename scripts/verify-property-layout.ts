@@ -3,16 +3,20 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { GROUND_MATERIAL_IDS, GROUND_MATERIAL_INDEX, GROUND_MATERIALS } from '@/features/trade-scenes/constants/ground-materials'
 import { HOUSE } from '@/features/trade-scenes/constants/home-geometry'
-import { GARAGE, LOT, WALK } from '@/features/trade-scenes/constants/home-lot'
+import { GARAGE, GRADE, GROUND_ROWS, LOT, MULCH_BEDS, STREET_BAND, WALK } from '@/features/trade-scenes/constants/home-lot'
 import { DEFAULT_LAYOUT } from '@/features/trade-scenes/constants/layout-fixtures'
 import { FEET_PER_METRE, LAYOUT_TILE } from '@/features/trade-scenes/constants/layout-grid'
 import { groundMaterialAt } from '@/features/trade-scenes/lib/ground-material-at'
 import { decodePropertyLayout, encodePropertyLayout } from '@/features/trade-scenes/lib/layout-codec'
+import { boards, padToFront } from '@/features/trade-scenes/lib/lot-box-parts'
+import { LOT_BOXES } from '@/features/trade-scenes/lib/lot-boxes'
 import { lotRegions, regionAreaM2, regionAt, regionPerimeterM, regionTileIndices } from '@/features/trade-scenes/lib/lot-regions'
 import { massMask } from '@/features/trade-scenes/lib/mass-mask'
 import { paintTiles, rectBetween } from '@/features/trade-scenes/lib/paint-tiles'
 import { regionRings } from '@/features/trade-scenes/lib/region-rings'
+import { resolvePropertyLayout } from '@/features/trade-scenes/lib/resolve-property-layout'
 import { retilePropertyLayout } from '@/features/trade-scenes/lib/retile-property-layout'
+import { tileAt, worldRectOf } from '@/features/trade-scenes/lib/tile-at'
 import { metresOf, tilesOf } from '@/features/trade-scenes/lib/tile-units'
 
 function near(actual: number, expected: number, tolerance: number, label: string) {
@@ -110,7 +114,25 @@ for (const mass of house.masses) {
   }
 }
 
+for (const [i, bed] of MULCH_BEDS.entries()) {
+  const c0 = tilesOf(bed.x0 - LOT.left, tile)
+  const c1 = tilesOf(bed.x1 - LOT.left, tile)
+  const r0 = tilesOf(LOT.front - bed.z1, tile)
+  const r1 = tilesOf(LOT.front - bed.z0, tile)
+  assert.ok(c1 > c0 && r1 > r0, `mulch bed ${i} covers tiles`)
+  for (let r = r0; r < r1; r++) {
+    for (let c = c0; c < c1; c++) {
+      assert.equal(lot.existing[r * lot.cols + c], GROUND_MATERIAL_INDEX.mulch, `mulch bed ${i} is mulch at (${c}, ${r})`)
+    }
+  }
+}
+
 assert.equal(lot.edges.filter(e => e.kind === 'lowWall').length, 1, 'one low wall')
+const gateRow = lot.gates[0].row
+for (const side of ['left', 'right'] as const) {
+  assert.ok(lot.edges.some(e => e.side === side && e.kind === 'blockWall' && e.from === gateRow && e.to === lot.rows), `the ${side} block wall runs from the gate row to the back`)
+}
+assert.ok(lot.edges.some(e => e.side === 'left' && e.kind === 'lowWall' && e.from === 0 && e.to === gateRow), 'the low wall runs from the street to the gate row')
 assert.equal(lot.edges.filter(e => e.kind === 'blockWall').length, 3, 'three block walls')
 assert.equal(lot.gates.length, 2, 'two side gates')
 assert.equal(layout.source, 'default')
@@ -292,5 +314,127 @@ near(third.lot.existing.filter(v => v === GROUND_MATERIAL_INDEX.concrete).length
 const fromFine = decodePropertyLayout(encodePropertyLayout(fine), LAYOUT_TILE)
 assert.equal(fromFine?.tile, LAYOUT_TILE, 'a layout encoded at another tile decodes at the asked tile')
 assert.equal(fromFine?.lot.cols, lot.cols)
+
+const resolved = resolvePropertyLayout(layout)
+const { bounds, origin, boxes } = resolved
+near(bounds.left, LOT.left, LAYOUT_TILE, 'the lot left')
+near(bounds.right, LOT.right, LAYOUT_TILE, 'the lot right')
+near(bounds.front, LOT.front, LAYOUT_TILE, 'the lot front')
+near(bounds.back, LOT.back, LAYOUT_TILE, 'the lot back')
+near(resolved.main.x0, -HOUSE.halfLength, 1e-9, 'the main mass stands at the house\'s left face')
+near(resolved.main.z1, HOUSE.halfDepth, 1e-9, 'the main mass stands at the house\'s front face')
+near(resolved.main.x1, HOUSE.halfLength, LAYOUT_TILE, 'the main mass right')
+near(resolved.main.z0, -HOUSE.halfDepth, LAYOUT_TILE, 'the main mass back')
+assert.ok(resolved.garage, 'the default layout has a garage')
+near(resolved.garage.x0, GARAGE.x0, LAYOUT_TILE, 'the garage left')
+near(resolved.garage.x1, GARAGE.x1, LAYOUT_TILE, 'the garage right')
+near(resolved.garage.z0, GARAGE.z0, LAYOUT_TILE, 'the garage back')
+near(resolved.garage.z1, GARAGE.z1, LAYOUT_TILE, 'the garage front')
+assert.equal(resolved.mask.filter(v => v === 1).length, mask.filter(v => v === 1).length, 'the resolved mask is the mass mask')
+assert.equal(resolved.regions.length, regions.length, 'the resolved regions are the lot\'s regions')
+
+assert.equal(resolved.heightAt(0), 0, 'the pad is level')
+near(resolved.heightAt(bounds.front - 1e-9), GRADE.walk, 0.02, 'the front yard falls to the sidewalk')
+const curbZ = bounds.front + STREET_BAND.sidewalk + STREET_BAND.parkway
+assert.equal(resolved.heightAt(curbZ + STREET_BAND.street / 2), GRADE.street, 'the street\'s middle sits at the street grade')
+assert.equal(resolved.groundRows.length, GROUND_ROWS.length, 'the same ground rows as the scene')
+
+const T = LOT.wall.thickness
+const padEnd = bounds.front - metresOf(lot.grade.padEndRow, tile)
+const gateZ = bounds.front - metresOf(gateRow, tile)
+near(gateZ, LOT.gateZ, LAYOUT_TILE, 'the gate row lands at the scene\'s gate')
+const lowWallParts = padToFront(resolved.heightAt, padEnd, bounds.front, 0, 1, gateZ, 1).length
+assert.equal(boxes.blockWalls.length, 3 + lowWallParts, 'three block walls and the low wall\'s parts')
+assert.equal(boxes.wallCaps.length, 3 + lowWallParts, 'every wall part carries a cap')
+boxes.blockWalls.slice(0, 3).forEach((wall, i) => near(wall.size[1], LOT.wall.height, 1e-9, `block wall ${i} is 1.83 high`))
+boxes.blockWalls.slice(3).forEach((wall, i) => {
+  const cap = boxes.wallCaps[3 + i]
+  const top = cap.position[1] + cap.size[1] / 2
+  assert.ok(top - resolved.heightAt(cap.position[2]) <= LOT.frontFence + 1e-9, `low wall part ${i} stays within 1.07 m, cap included`)
+  assert.ok(wall.position[1] + wall.size[1] / 2 <= top, `low wall part ${i} carries its cap`)
+})
+const wallLists = ['blockWalls', 'wallCaps', 'fenceRails'] as const
+for (const list of wallLists) {
+  assert.equal(boxes[list].length, LOT_BOXES[list].length, `${list}: as many as the scene's`)
+  boxes[list].forEach((box, i) => {
+    const was = LOT_BOXES[list][i]
+    for (let axis = 0; axis < 3; axis++) {
+      near(box.position[axis], was.position[axis], LAYOUT_TILE, `${list} ${i} position ${axis}`)
+      near(box.size[axis], was.size[axis], LAYOUT_TILE, `${list} ${i} size ${axis}`)
+    }
+  })
+}
+const boardsLeftOf = (list: typeof boxes.fenceBoards) => list.filter(b => b.position[0] < -HOUSE.halfLength)
+const boardsRightOf = (list: typeof boxes.fenceBoards) => list.filter(b => b.position[0] > GARAGE.x1)
+const leftBoards = boardsLeftOf(boxes.fenceBoards)
+const rightBoards = boardsRightOf(boxes.fenceBoards)
+assert.equal(leftBoards.length + rightBoards.length, boxes.fenceBoards.length, 'every board belongs to a gate')
+assert.equal(leftBoards.length, boards(bounds.left + T / 2, -HOUSE.halfLength, gateZ, LOT.wall.height).length, 'the left gate fills its own span')
+assert.equal(rightBoards.length, boards(GARAGE.x1, bounds.right - T / 2, gateZ, LOT.wall.height).length, 'the right gate fills its own span')
+assert.ok(Math.abs(leftBoards.length - boardsLeftOf(LOT_BOXES.fenceBoards).length) <= 1, 'the left gate is within a board of the scene\'s')
+assert.ok(Math.abs(rightBoards.length - boardsRightOf(LOT_BOXES.fenceBoards).length) <= 1, 'the right gate is within a board of the scene\'s')
+assert.ok(boxes.fenceBoards.every(b => b.position[2] === gateZ), 'the gate boards stand on the gate row')
+assert.equal(boxes.fenceRails.length, 3, 'two rails on the left gate, one on the right')
+
+assert.equal(boxes.concrete.length, 8, 'six street boxes, the apron and the stoop')
+assert.equal(boxes.asphalt.length, 1, 'one street of asphalt')
+const shift = bounds.front - LOT.front
+const sceneStreet = LOT_BOXES.concrete.filter(b => b.size[0] > 100)
+assert.equal(sceneStreet.length, 6, 'the scene has six street boxes')
+for (const [i, was] of [...sceneStreet, ...LOT_BOXES.asphalt].entries()) {
+  const now = [...boxes.concrete, ...boxes.asphalt].filter(b => b.size[0] > 100)[i]
+  now.size.forEach((v, axis) => near(v, was.size[axis], 1e-9, `street box ${i} size ${axis}`))
+  near(now.position[0], was.position[0], 1e-9, `street box ${i} x`)
+  near(now.position[1], was.position[1], 1e-9, `street box ${i} y`)
+  near(now.position[2], was.position[2] + shift, 1e-9, `street box ${i} z, moved with the front`)
+}
+const stoop = LOT_BOXES.concrete.find(b => b.size[1] === 0.14)
+assert.ok(stoop, 'the scene has a stoop')
+assert.deepEqual(boxes.concrete.filter(b => b.size[1] === 0.14), [stoop], 'the stoop is the scene\'s')
+let runStart = -1
+let runLength = 0
+for (let c = 0; c <= lot.cols; c++) {
+  if (c < lot.cols && lot.existing[c] === GROUND_MATERIAL_INDEX.concrete) {
+    runStart = runStart < 0 ? c : runStart
+  }
+  else if (runStart >= 0) {
+    runLength = Math.max(runLength, c - runStart)
+    runStart = -1
+  }
+}
+assert.equal(runLength, 10, 'the driveway meets the street 10 tiles wide')
+const aprons = boxes.concrete.filter(b => b.size[0] < 100 && b.position[2] > bounds.front)
+assert.equal(aprons.length, 1, 'one apron')
+near(aprons[0].size[0], metresOf(runLength, tile) + 1.2, 1e-9, 'the apron is the driveway plus 1.2 m')
+near(aprons[0].position[2] - aprons[0].size[2] / 2, bounds.front, 1e-9, 'the apron starts at the lot front')
+near(aprons[0].position[2] + aprons[0].size[2] / 2, curbZ + GRADE.curb, 1e-9, 'the apron reaches the curb')
+
+function frontTops(kind: 'blockWall' | 'woodFence') {
+  const edges = [...lot.edges.filter(e => e.side !== 'front'), { side: 'front' as const, kind, from: 0, to: lot.cols }]
+  const fenced = resolvePropertyLayout({ ...layout, lot: { ...lot, edges } })
+  const onFront = [...fenced.boxes.blockWalls, ...fenced.boxes.wallCaps, ...fenced.boxes.fenceBoards, ...fenced.boxes.fenceRails]
+    .filter(b => Math.abs(b.position[2] - fenced.bounds.front) <= 0.1)
+  return { onFront, heightAt: fenced.heightAt }
+}
+for (const kind of ['blockWall', 'woodFence'] as const) {
+  const { onFront, heightAt } = frontTops(kind)
+  assert.ok(onFront.length > 0, `a front ${kind} builds something on the front`)
+  for (const box of onFront) {
+    const top = box.position[1] + box.size[1] / 2
+    assert.ok(top - heightAt(box.position[2]) <= LOT.frontFence + 1e-9, `a front ${kind} stands no taller than 42 in (${top - heightAt(box.position[2])})`)
+  }
+}
+
+assert.deepEqual(tileAt(origin, lot, -8.3, 9.9), [0, 0], 'the lot\'s street-side left corner is tile (0, 0)')
+assert.equal(tileAt(origin, lot, bounds.left - 0.01, 0), null, 'left of the lot is outside')
+assert.equal(tileAt(origin, lot, 0, bounds.front + 0.01), null, 'past the front is outside')
+assert.equal(tileAt(origin, lot, bounds.right, 0), null, 'the right edge itself is outside')
+assert.equal(tileAt(origin, lot, 0, bounds.back), null, 'the back edge itself is outside')
+assert.deepEqual(tileAt(origin, lot, bounds.right - 1e-6, bounds.back + 1e-6), [lot.cols - 1, lot.rows - 1], 'just inside the far corner is the last tile')
+const mainWorld = worldRectOf(origin, main)
+assert.deepEqual(mainWorld, resolved.main, 'the main rect is the main mass in the world')
+assert.deepEqual(tileAt(origin, lot, mainWorld.x0 + 1e-6, mainWorld.z1 - 1e-6), [main.c0, main.r0], 'the main rect\'s front-left corner is the mass\'s first tile')
+const centre = tileAt(origin, lot, (mainWorld.x0 + mainWorld.x1) / 2, (mainWorld.z0 + mainWorld.z1) / 2)
+assert.ok(centre && centre[0] >= main.c0 && centre[0] < main.c0 + main.cols && centre[1] >= main.r0 && centre[1] < main.r0 + main.rows, 'the main rect\'s centre lies on the main mass')
 
 console.log('verify-property-layout: ok')
