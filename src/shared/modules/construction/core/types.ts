@@ -1,5 +1,6 @@
 import type { YearBuiltRange } from '@/shared/constants/enums/customers'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
+import type { WrittenBenefitKind } from '@/shared/modules/construction/core/constants/benefit-kinds'
 import type { BillCutAddOnId } from '@/shared/modules/construction/core/constants/bill-cut-add-ons'
 import type { CutMode } from '@/shared/modules/construction/core/constants/cut-modes'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
@@ -120,6 +121,19 @@ export interface ScopeInstall {
   // The catalog owns a scope's trade; it is copied here because the core cannot read the catalog, and the scope check holds the two equal.
   trade: TradeSlug
   installs: readonly { part: string, material: string, swapsWith?: Partial<Record<EfficiencyUpgradeId, string>> }[]
+}
+
+export interface UpgradeBenefit {
+  kind: WrittenBenefitKind
+  title: string
+  detail: string
+  onlyWith?: EfficiencyUpgradeId
+  onlyWithout?: EfficiencyUpgradeId
+}
+
+export interface UpgradeEntry {
+  name: string
+  benefits: readonly UpgradeBenefit[]
 }
 
 export interface FlowProfile {

@@ -132,6 +132,7 @@ import { BILL_CUT_ADD_ON_IDS } from '@/shared/modules/construction/core/constant
 import { BILL_GROWTH_RATES_PERCENT } from '@/shared/modules/construction/core/constants/bill-growth-rates'
 import { CLIMATE_PRESETS, CLIMATES } from '@/shared/modules/construction/core/constants/climate-presets'
 import { CONSTRUCTION_GROWTH_RATE_PERCENT } from '@/shared/modules/construction/core/constants/construction-growth-rate'
+import { EFFICIENCY_UPGRADE_IDS } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
 import { insulationLevels, roofTypes, wears } from '@/shared/modules/construction/core/constants/enums'
 import { HOME_MATERIAL_IDS } from '@/shared/modules/construction/core/constants/home-material-ids'
 import { HOME_MATERIAL_FACTS_UNSET, HOME_MATERIALS } from '@/shared/modules/construction/core/constants/home-materials'
@@ -141,8 +142,11 @@ import { SCOPE_IDS } from '@/shared/modules/construction/core/constants/scope-id
 import { SCOPE_INSTALLS } from '@/shared/modules/construction/core/constants/scope-installs'
 import { NOT_DRAWN } from '@/shared/modules/construction/core/constants/scope-not-drawn'
 import { TRADE_BILL_CUTS } from '@/shared/modules/construction/core/constants/trade-bill-cuts'
+import { UPGRADE_REGISTRY } from '@/shared/modules/construction/core/constants/upgrade-registry'
 import { combineCuts } from '@/shared/modules/construction/core/lib/combine-cuts'
 import { cutFor } from '@/shared/modules/construction/core/lib/cut-for'
+import { fillBenefitText } from '@/shared/modules/construction/core/lib/fill-benefit-text'
+import { installedMaterial } from '@/shared/modules/construction/core/lib/installed-material'
 import { projectBillYears } from '@/shared/modules/construction/core/lib/project-bill-years'
 import { relativeWaterFlow } from '@/shared/modules/construction/core/lib/relative-water-flow'
 import { resolveAssembly } from '@/shared/modules/construction/core/lib/resolve-assembly'
@@ -900,7 +904,10 @@ function copyStrings(value: unknown, path: string): [string, string][] {
 }
 // The recorded title is the one line allowed "your"; the heading loop above proves it shows only over a recorded basis.
 const RECORDED_TITLE = /^ASSEMBLY_HEADINGS\.[\w-]+\.title\.recorded\(/
-const screenCopy = Object.entries(HOME_SCENE_COPY).flatMap(([name, value]) => copyStrings(value, name))
+const screenCopy = [
+  ...Object.entries(HOME_SCENE_COPY).flatMap(([name, value]) => copyStrings(value, name)),
+  ...copyStrings(UPGRADE_REGISTRY, 'UPGRADE_REGISTRY'),
+]
 assert.ok(screenCopy.some(([path]) => path.startsWith('SAVINGS_COPY.')) && screenCopy.some(([path]) => path.startsWith('PANEL_COPY.')), 'the copy walk reaches the savings and panel copy')
 for (const [path, line] of screenCopy) {
   assert.ok(RECORDED_TITLE.test(path) || !/\byour\b/i.test(line), `${path}: no "your" (${line})`)
@@ -2926,6 +2933,33 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   form.bills.electric = { now: 300, cut: { mode: 'trades', value: null } }
   const years = projectRemodelRoi(form, roiConfig).years
   near(years[5].billsNowByCategory.electric, 300 * 1.0757 ** 4, 1e-9, 'the calculator\'s year 5 is unchanged')
+}
+
+// ── The upgrade registry ───────────────────────────────────────────────────────
+{
+  const placeholder = /\{(?:material|rValue)\}/
+  for (const scopeId of Object.values(SCOPE_IDS)) {
+    const entry = UPGRADE_REGISTRY[scopeId]
+    assert.ok(entry.benefits.length > 0, `${entry.name}: at least one statement`)
+    for (const benefit of entry.benefits) {
+      for (const text of [benefit.title, benefit.detail]) {
+        assert.ok(!/\byour\b/i.test(text) && !/solar/i.test(text), `${entry.name}: copy rules`)
+        for (const upgrade of [null, ...EFFICIENCY_UPGRADE_IDS]) {
+          assert.ok(!placeholder.test(fillBenefitText(text, installedMaterial(scopeId, upgrade ? [upgrade] : []))), `${entry.name}: every placeholder fills`)
+        }
+      }
+      for (const upgrade of [benefit.onlyWith, benefit.onlyWithout].filter(id => id !== undefined)) {
+        assert.ok(offersEfficiencyUpgrade([scopeId], upgrade), `${entry.name}: ${upgrade} applies to this upgrade`)
+      }
+    }
+  }
+  for (const scopeId of [SCOPE_IDS.atticInsulationReplacement, SCOPE_IDS.atticInsulationTopOff]) {
+    const filled = fillBenefitText(UPGRADE_REGISTRY[scopeId].benefits[0].detail, installedMaterial(scopeId, []))
+    assert.ok(filled.includes(`R-${installedMaterial(scopeId, []).thermal?.rValue}`), 'the insulation statement names the R-value installed')
+  }
+  assert.equal(UPGRADE_REGISTRY[SCOPE_IDS.roofTileReset].benefits.some(benefit => benefit.kind === 'warranty'), false, 'the tile reset carries no warranty line')
+  assert.notEqual(installedMaterial(SCOPE_IDS.roofTearOff, ['cool-roof']), installedMaterial(SCOPE_IDS.roofTearOff, []), 'the cool roof swaps the covering')
+  assert.equal(fillBenefitText('{material}|{rValue}', installedMaterial(SCOPE_IDS.atticInsulationReplacement, [])), 'R-38 blown-in insulation|R-38')
 }
 
 console.log('verify-trade-scene: ok')

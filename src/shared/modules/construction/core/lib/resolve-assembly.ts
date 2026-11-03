@@ -2,6 +2,7 @@ import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/con
 import type { Assembly, ExistingConditions, PartCopy, PartDefinition, ResolvedPart, ScopeInstall } from '@/shared/modules/construction/core/types'
 
 import { SCOPE_INSTALLS } from '@/shared/modules/construction/core/constants/scope-installs'
+import { installedMaterialId } from '@/shared/modules/construction/core/lib/installed-material'
 
 interface ResolveInput {
   existing: ExistingConditions
@@ -51,9 +52,10 @@ export function resolveAssembly(assembly: Assembly, { existing, proposedScopeIds
       if (entry?.assembly !== assembly.id) {
         continue
       }
-      for (const { part, material: planned, swapsWith } of entry.installs) {
+      for (const install of entry.installs) {
+        const { part } = install
         // Swapped here, before the base pass, so a swapped covering still brings the deck it needs.
-        const material = efficiencyUpgrades.flatMap(upgrade => swapsWith?.[upgrade] ?? []).at(0) ?? planned
+        const material = installedMaterialId(install, efficiencyUpgrades)
         const definition = assembly.parts.find(candidate => candidate.id === part)
         if (!definition) {
           throw new Error(`Scope ${scopeId} installs part "${part}", which assembly ${assembly.id} does not have`)

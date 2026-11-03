@@ -8,15 +8,17 @@ import { existingParts, materialOfPart, offeredScopes, partOffers, partWear } fr
 import { ASSEMBLIES } from '@/shared/modules/construction/core/constants/assemblies'
 import { SCOPE_INSTALLS } from '@/shared/modules/construction/core/constants/scope-installs'
 import { installKind } from '@/shared/modules/construction/core/lib/install-kind'
+import { installedMaterialId } from '@/shared/modules/construction/core/lib/installed-material'
 import { resolveHomeMaterials } from '@/shared/modules/construction/core/lib/resolve-home-materials'
 
 // The scene credits an install only when it beats what the home has there, with the efficiency upgrades applied, so the row says the same.
 function kindOf(scopeId: ScopeId, existing: readonly ResolvedPart[], efficiencyUpgrades: readonly EfficiencyUpgradeId[]): OfferKind {
   const entry = SCOPE_INSTALLS[scopeId]
   const parts = entry ? ASSEMBLIES[entry.assembly].parts : []
-  const saves = (entry?.installs ?? []).some(({ part, material, swapsWith }) => {
+  const saves = (entry?.installs ?? []).some((install) => {
+    const { part } = install
     const definition = parts.find(candidate => candidate.id === part)
-    const installed = efficiencyUpgrades.flatMap(upgrade => swapsWith?.[upgrade] ?? []).at(0) ?? material
+    const installed = installedMaterialId(install, efficiencyUpgrades)
     return definition !== undefined && installKind(definition, existing.find(candidate => candidate.id === part)?.material ?? null, installed) === 'saves-energy'
   })
   return saves ? 'saves-energy' : 'like-for-like'
