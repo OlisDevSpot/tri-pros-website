@@ -1,7 +1,7 @@
 import type { RemodelRoiFormValues } from '@/features/calculators/remodel-roi-calculator/schemas/form'
 import type { AssemblyKit } from '@/features/trade-scenes/constants/assembly-kits'
 import type { HomePaintKey } from '@/features/trade-scenes/constants/home-thermal-zones'
-import type { ArrowLane, BoxSpec, CeilingOpening, CompleteWallLane, HomeReadings, HomeShell, HouseWall, PeelingBoxes, RoofHeatLane, SceneChange, SceneResolveInputs, SceneSavings, StainBox, SurfaceStains, TradeSceneInputs, Vec3, WallHeatLane } from '@/features/trade-scenes/types'
+import type { ArrowLane, BoxSpec, CeilingOpening, CompleteWallLane, HomeReadings, HomeShell, HouseWall, PeelingBoxes, RoofHeatLane, SceneChange, SceneResolveInputs, StainBox, SurfaceStains, TradeSceneInputs, Vec3, WallHeatLane } from '@/features/trade-scenes/types'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
@@ -68,6 +68,7 @@ import { foamCollarsShown } from '@/features/trade-scenes/lib/foam-collars-shown
 import { FOUNDATION_FRONT_WALL, FOUNDATION_WALLS, RAISED_GROUND_STRETCH } from '@/features/trade-scenes/lib/foundation-walls'
 import { framingTowardPart } from '@/features/trade-scenes/lib/framing-toward-part'
 import { FRONT_DOOR_BOXES } from '@/features/trade-scenes/lib/front-door-boxes'
+import { futureYear } from '@/features/trade-scenes/lib/future-year'
 import { gableVentBoxes, homeGableVent } from '@/features/trade-scenes/lib/gable-vent-boxes'
 import { GARAGE_BOXES } from '@/features/trade-scenes/lib/garage-boxes'
 import { bounceArrowLane, heatArrowLane } from '@/features/trade-scenes/lib/heat-arrow-lane'
@@ -99,7 +100,6 @@ import { resolveScene } from '@/features/trade-scenes/lib/resolve-scene'
 import { rainRibbonPath } from '@/features/trade-scenes/lib/ribbon-paths'
 import { gableCracks, LEFT_PARAPET_CUT, parapetCracks } from '@/features/trade-scenes/lib/roof-cracks'
 import { roofUndersideY } from '@/features/trade-scenes/lib/roof-underside'
-import { savingsFigures } from '@/features/trade-scenes/lib/savings-figures'
 import { sceneBurstKey } from '@/features/trade-scenes/lib/scene-burst-key'
 import { sceneChangeSlots } from '@/features/trade-scenes/lib/scene-change-slots'
 import { selectResolveInputs } from '@/features/trade-scenes/lib/scene-resolve-inputs'
@@ -112,11 +112,13 @@ import { stuccoCracks } from '@/features/trade-scenes/lib/stucco-cracks'
 import { systemCuts } from '@/features/trade-scenes/lib/system-cuts'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { layoutTiles } from '@/features/trade-scenes/lib/tile-layout'
+import { afterCosts, todayCosts } from '@/features/trade-scenes/lib/today-costs'
 import { upgradeRowBlockedLine } from '@/features/trade-scenes/lib/upgrade-row-state'
 import { upgradeRows } from '@/features/trade-scenes/lib/upgrade-rows'
 import { upgradeScope, withUpgradeScopes } from '@/features/trade-scenes/lib/upgrade-scopes'
 import { ventPipeStubCylinders } from '@/features/trade-scenes/lib/vent-pipe-stub-cylinders'
 import { sillLedgeBox, windowBoxes } from '@/features/trade-scenes/lib/window-boxes'
+import { yearLabel } from '@/features/trade-scenes/lib/year-label'
 import { createKitPartPaint, paintKitPart, restoreKitPart } from '@/features/trade-scenes/ui/components/assembly-kits/lib/kit-part-paint'
 import { applyGhost } from '@/features/trade-scenes/ui/lib/apply-ghost'
 import { applyHomeFloor } from '@/features/trade-scenes/ui/lib/apply-home-floor'
@@ -355,20 +357,6 @@ const overridden = resolveScene(inputs({ ...wornRoof, view: 'proposed', proposed
 assert.deepEqual(overridden.repairsByTrade, { 'roof-and-gutters': { value: 600, source: 'input' } })
 assert.equal(overridden.repairsMonthly, 50)
 assert.equal(resolveScene(inputs({ ...wornRoof, view: 'proposed', proposedScopeIds: [TEAR_OFF], weather: 'rain' }), cuts).savings.repairsMonthly, 33, 'repairs do not depend on the weather')
-
-// Savings figures: a bill with no cut, or no typed bill, shows nothing rather than $0.
-const billCut = (bill: number, after: number): SceneSavings['cuts']['electric'] => ({ bill, parts: [], combined: bill === 0 ? 0 : 1 - after / bill, after, typed: false })
-const landedRepairs: SceneSavings['repairsByTrade'] = { 'roof-and-gutters': { value: 400, source: 'working' } }
-const oneBill = savingsFigures({ cuts: { electric: billCut(300, 210), gas: billCut(0, 0) }, repairsMonthly: 33, repairsByTrade: landedRepairs })
-assert.deepEqual(oneBill, { bills: { electric: 90, gas: null }, repairs: 33, total: 123 }, 'one bill typed, the other empty')
-const electricOnly = savingsFigures({ cuts: { electric: billCut(300, 210), gas: billCut(0, 0) }, repairsMonthly: 0, repairsByTrade: landedRepairs })
-assert.equal(electricOnly.total, null, 'a single figure has nothing to total')
-const nothingLanded = savingsFigures({ cuts: { electric: billCut(300, 300), gas: billCut(120, 120) }, repairsMonthly: 0, repairsByTrade: {} })
-assert.deepEqual(nothingLanded, { bills: { electric: null, gas: null }, repairs: null, total: null }, 'nothing landed')
-const noGasCut = savingsFigures({ cuts: { electric: billCut(300, 210), gas: billCut(120, 120) }, repairsMonthly: 33, repairsByTrade: landedRepairs })
-assert.equal(noGasCut.bills.gas, null, 'a gas bill with no cut shows no figure')
-const bothBills = savingsFigures({ cuts: { electric: billCut(300, 210), gas: billCut(120, 100) }, repairsMonthly: 33, repairsByTrade: landedRepairs })
-assert.equal(bothBills.total, 90 + 20 + 33, 'together sums the shown figures')
 
 // Criterion 3: the dollars the scene shows a homeowner equal the Remodel ROI calculator's for the same bill and picks.
 const roiConfig = resolveRemodelRoiConfig()
@@ -3021,6 +3009,46 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
         }
       }
     }
+  }
+}
+
+// ── Today's costs and the two futures ──────────────────────────────────────────
+{
+  assert.equal(yearLabel(1, 2026), 'Now')
+  assert.equal(yearLabel(5, 2026), '2031')
+  assert.equal(yearLabel(10, 2026), '2036')
+  const today = { electric: 300, gas: 120, repairs: 50, total: 470 }
+  const after = { electric: 210, gas: 120, repairs: 0, total: 330 }
+  const now = futureYear(today, after, 1)
+  assert.deepEqual(now.without, today, 'year 1 is today')
+  assert.equal(now.saves, 140)
+  const year5 = futureYear(today, after, 5)
+  near(year5.without.electric, 300 * 1.0757 ** 4, 1e-9, 'electric at its rate')
+  near(year5.without.gas, 120 * 1.091 ** 4, 1e-9, 'gas at its rate')
+  near(year5.without.repairs, 50 * 1.05 ** 4, 1e-9, 'upkeep at the construction rate')
+  const form = createRemodelRoiDefaults(roiConfig)
+  form.bills.electric = { now: 300, cut: { mode: 'trades', value: null } }
+  form.bills.gas = { now: 120, cut: { mode: 'trades', value: null } }
+  const calculatorYear5 = projectRemodelRoi(form, roiConfig).years[5]
+  near(calculatorYear5.billsNowByCategory.electric, year5.without.electric, 1e-9, 'year 5 electric matches the calculator\'s')
+  near(calculatorYear5.billsNowByCategory.gas, year5.without.gas, 1e-9, 'year 5 gas matches the calculator\'s')
+
+  const roofOnlyWorn = { homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, wear: { 'roof': 'worn', 'windows': 'new', 'exterior-paint': 'new', 'heating-cooling': 'new' } } } as const
+  const shingle = profile({ roofType: 'shingle' })
+  const costsFor = (proposedScopeIds: string[], repairsOverrides: TradeSceneInputs['repairsOverrides'] = {}) => {
+    const scene = resolveScene(inputs({ ...roofOnlyWorn, property: shingle, view: 'proposed', proposedScopeIds, bills: BILLS, repairsOverrides }), cuts)
+    const rows = repairsRows(shingle, scene.home)
+    return { today: todayCosts(scene.savings, rows, repairsOverrides), after: afterCosts(scene.savings, rows, repairsOverrides) }
+  }
+  const tearOff = costsFor([TEAR_OFF])
+  assert.equal(tearOff.today.repairs, 33)
+  assert.equal(tearOff.today.total, 300 + 120 + 33)
+  assert.equal(tearOff.after.repairs, 0, 'a tear-off ends the roof\'s upkeep')
+  assert.equal(costsFor([TEAR_OFF], { 'roof-and-gutters': 0 }).today.repairs, 0, 'a typed $0 stays $0')
+  const guttersOnly = costsFor([GUTTERS])
+  assert.equal(guttersOnly.after.repairs, 33, 'gutters alone keep the roof\'s upkeep')
+  for (const costs of [tearOff, guttersOnly]) {
+    assert.equal(futureYear(costs.today, costs.after, 1).saves, costs.today.total - costs.after.total, 'one saving figure')
   }
 }
 

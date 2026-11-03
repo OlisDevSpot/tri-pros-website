@@ -147,6 +147,20 @@ export interface SceneSavings {
   repairsByTrade: Partial<Record<TradeSlug, Resolved>>
 }
 
+export interface MonthlyCosts {
+  electric: number
+  gas: number
+  repairs: number
+  total: number
+}
+
+export interface FutureYear {
+  year: number
+  without: MonthlyCosts
+  with: MonthlyCosts
+  saves: number
+}
+
 export interface SceneTargets {
   assemblies: Partial<Record<AssemblyId, AssemblyTargets>>
   heat: HomeHeat | null
