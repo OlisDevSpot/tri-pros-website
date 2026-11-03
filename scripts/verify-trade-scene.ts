@@ -2855,4 +2855,24 @@ const shakeDeck = rowOf(shakeFacts, [TEAR_OFF], 'deck')
 assert.ok(shakeDeck)
 assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { included: true, text: ROOF_ATTIC.parts.find(part => part.id === 'covering')?.materials.shingle.needsBase?.copy.label }, 'a tear-off over shakes includes the deck\'s base')
 
+// The gables, the parapets and the wall draw their stains from one layout, each on the same shares, so the halves line up.
+{
+  const kit = (file: string) => readFileSync(join('src/features/trade-scenes/ui/components/home-kit', file), 'utf8')
+  const groupsOf = (source: string, marker: string) => source.split(marker).slice(1).map(part => part.slice(0, part.indexOf('</group>')))
+  const gableSource = kit('gable-roof.tsx')
+  const lowSlopeSource = kit('low-slope-roof.tsx')
+  const shellSource = kit('house-shell.tsx')
+  const gableGroups = groupsOf(gableSource, 'userData={thermalTag(LEFT_GABLE_ZONE)}').concat(groupsOf(gableSource, 'userData={thermalTag(RIGHT_GABLE_ZONE)}'))
+  assert.equal(gableGroups.length, 2)
+  assert.ok(gableGroups.every(group => group.includes('<PaintStains')), 'each gable draws its stains in its own group')
+  const keptGroup = lowSlopeSource.slice(lowSlopeSource.indexOf('<PaintMarks lists={marks.kept}'), lowSlopeSource.indexOf('</group>', lowSlopeSource.indexOf('<PaintMarks lists={marks.kept}')))
+  const completeGroup = lowSlopeSource.slice(lowSlopeSource.indexOf('<PaintMarks lists={marks.complete}'), lowSlopeSource.indexOf('</group>', lowSlopeSource.indexOf('<PaintMarks lists={marks.complete}')))
+  assert.ok(keptGroup.includes('<PaintStains') && completeGroup.includes('<PaintStains'), 'the kept and the complete parapets each draw their stains')
+  assert.ok(shellSource.includes('surfaceStainLists') && !shellSource.includes('onWalls'), 'the house shell builds its stain lists from the shared layout')
+  for (const [name, source] of [['house-shell', shellSource], ['gable-roof', gableSource], ['low-slope-roof', lowSlopeSource]] as const) {
+    assert.ok(source.includes('stainShare = PAINT_WEAR_SHARE[paint.paintWear.stains]'), `${name} takes the stain share as the shell does`)
+    assert.ok(source.includes('fadeShare = wornShare(paint.wear)'), `${name} takes the fade share as the shell does`)
+  }
+}
+
 console.log('verify-trade-scene: ok')

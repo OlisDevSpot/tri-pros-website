@@ -244,6 +244,7 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, open, thermal, onA
             frameWear={partState(windowParts, 'frame').wear}
             glassWear={partState(windowParts, 'glazing').wear}
             paint={paint}
+            roofForm={roofForm}
             windowGlow={sky.windowGlow}
             thermal={thermal}
           />
