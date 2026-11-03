@@ -38,6 +38,7 @@ import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scen
 import { HOME_SYSTEMS } from '@/features/trade-scenes/constants/home-systems'
 import { CRAWL_AIR } from '@/features/trade-scenes/constants/home-temperatures'
 import { HOME_PAINT_KEYS } from '@/features/trade-scenes/constants/home-thermal-zones'
+import { DEFAULT_LAYOUT } from '@/features/trade-scenes/constants/layout-fixtures'
 import { PAINT_WEAR_SHARE, PAINT_WEAR_START, PEELING_SEEDS, STAIN_SEEDS } from '@/features/trade-scenes/constants/paint-wear'
 import { KIT_FLOW } from '@/features/trade-scenes/constants/roof-attic-flows'
 import { KIT_PEEL } from '@/features/trade-scenes/constants/roof-attic-kit'
@@ -906,13 +907,19 @@ for (const [id, kit] of Object.entries(ASSEMBLY_KITS) as [AssemblyId, AssemblyKi
 
 // The resolver tier stays free of three.js, so the resolver and these scripts never pull a renderer in.
 const THREE_IMPORT = /^\s*import\s[^;]*?\sfrom\s+'(?:three|three\/[^']*|@react-three\/[^']*)'|^\s*import\s+'(?:three|three\/[^']*|@react-three\/[^']*)'|\bimport\(\s*'(?:three|three\/[^']*|@react-three\/[^']*)'/m
-const pureTier = ['lib', 'constants'].flatMap(folder => readdirSync(join('src/features/trade-scenes', folder), { recursive: true, encoding: 'utf8' })
+const pureTier = ['lib', 'constants', 'schemas'].flatMap(folder => readdirSync(join('src/features/trade-scenes', folder), { recursive: true, encoding: 'utf8' })
   .filter(file => /\.tsx?$/.test(file))
   .map(file => join('src/features/trade-scenes', folder, file)))
 for (const file of [...pureTier, 'src/features/trade-scenes/types.ts']) {
   assert.ok(!THREE_IMPORT.test(readFileSync(file, 'utf8')), `${file}: imports three.js, so it belongs under ui/`)
 }
 assert.ok(THREE_IMPORT.test('import type { Mesh } from \'three\'\n') && THREE_IMPORT.test('import {\n  useFrame,\n} from \'@react-three/fiber\'\n') && THREE_IMPORT.test('import { mergeGeometries } from \'three/examples/jsm/utils/BufferGeometryUtils.js\'\n'), 'the three.js import check catches what it guards')
+
+// A type-level check: tsc fails here if the layout ever joins what resolveScene reads.
+const layoutIsDrawingOnly: 'layout' extends keyof SceneResolveInputs ? never : true = true
+assert.ok(layoutIsDrawingOnly)
+assert.equal(sceneBurstKey({ ...HOME_SCENE_DEFAULTS, layout: { ...HOME_SCENE_DEFAULTS.layout, source: 'edited' } }), sceneBurstKey(HOME_SCENE_DEFAULTS), 'a layout edit redraws, it never wakes the home')
+assert.equal(HOME_SCENE_DEFAULTS.layout, DEFAULT_LAYOUT, 'the scene opens on the default layout')
 
 const ROOF_GROUP = [TEAR_OFF, GUTTERS]
 const otherGroupKept = scopePreviewPatch({ proposedScopeIds: [ATTIC_REPLACEMENT], efficiencyUpgrades: ['cool-roof'] }, ROOF_GROUP, [GUTTERS])

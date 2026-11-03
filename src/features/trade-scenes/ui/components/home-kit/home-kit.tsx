@@ -18,6 +18,7 @@ import { RAIN_PRESET_WEATHER } from '@/features/trade-scenes/constants/home-temp
 import { OWN_PAINT } from '@/features/trade-scenes/constants/home-thermal-zones'
 import { HOME_PRIMARY_ASSEMBLY } from '@/features/trade-scenes/constants/scene-controls'
 import { WEATHER_SKIES } from '@/features/trade-scenes/constants/weather-skies'
+import { useLotSlot } from '@/features/trade-scenes/contexts/lot-slot-context'
 import { useSceneScan } from '@/features/trade-scenes/hooks/use-scene-scan'
 import { atticInsulationTop } from '@/features/trade-scenes/lib/attic-insulation-boxes'
 import { ceilingOpenings } from '@/features/trade-scenes/lib/ceiling-openings'
@@ -82,6 +83,7 @@ const HOUSE_TAG = Object.freeze({ ...thermalTag('exterior'), ...HOME_GHOST_TAG }
 
 // The whole home, drawn once from the profile and the resolved roof: every trade's assembly kit sits at one of its anchors.
 export function HomeKit({ targets, inputs, burstKey, ghosted, open, thermal, onAnchorTap, children }: HomeKitProps) {
+  const lotSlot = useLotSlot()
   const lift = useRef<Group>(null)
   const house = useRef<Group>(null)
   const ground = useRef<Group>(null)
@@ -216,7 +218,7 @@ export function HomeKit({ targets, inputs, burstKey, ghosted, open, thermal, onA
       <WeatherSky weather={weather} thermal={thermal} />
       <primitive object={sheets.layer} />
       <group userData={thermalTag('exterior')}>
-        <Lot ground={sky.ground} />
+        {lotSlot ? lotSlot(sky.ground) : <Lot ground={sky.ground} />}
         <Garage form={roofForm} wallColor={paint.color} roofTone={garageRoofTone} />
       </group>
       {/* On the ground whatever the foundation, ghosted with the house. */}

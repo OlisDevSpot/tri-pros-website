@@ -75,6 +75,7 @@ export interface TradeSceneInputs {
   emphasizedPart: string | null
   bills: Record<SavingsCategory, BillEntry>
   repairsOverrides: Partial<Record<TradeSlug, number | null>>
+  layout: PropertyLayout
 }
 
 // What resolveScene reads; the drawing-only inputs (peel, emphasis, home view, thermal camera, look) change no target, so a write to
