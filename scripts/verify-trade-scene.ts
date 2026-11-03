@@ -1,7 +1,7 @@
 import type { RemodelRoiFormValues } from '@/features/calculators/remodel-roi-calculator/schemas/form'
 import type { AssemblyKit } from '@/features/trade-scenes/constants/assembly-kits'
 import type { HomePaintKey } from '@/features/trade-scenes/constants/home-thermal-zones'
-import type { ArrowLane, BoxSpec, CeilingOpening, CompleteWallLane, HomeReadings, HomeShell, HouseWall, RoofHeatLane, SceneChange, SceneResolveInputs, SceneSavings, TradeSceneInputs, Vec3, WallHeatLane } from '@/features/trade-scenes/types'
+import type { ArrowLane, BoxSpec, CeilingOpening, CompleteWallLane, HomeReadings, HomeShell, HouseWall, PeelingBoxes, RoofHeatLane, SceneChange, SceneResolveInputs, SceneSavings, StainBox, SurfaceStains, TradeSceneInputs, Vec3, WallHeatLane } from '@/features/trade-scenes/types'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
@@ -26,7 +26,7 @@ import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-lo
 import { HOME_ANCHORS, INSIDE_READING_IDS, READING_ANCHORS, READING_CALLOUTS, READING_IDS } from '@/features/trade-scenes/constants/home-anchors'
 import { CEILING_OPENING_LOOK, FOUNDATION, FRONT_STEPS, GABLE_VENT, ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
 import { FADE_SHEET_ORDER, HOME_FADE_TAGS, HOME_FADES_SHOWN, HOME_GHOST_TAG } from '@/features/trade-scenes/constants/home-fades'
-import { ATTIC_FAN_SPOT, ATTIC_JOIST_XS, ATTIC_SPANS, BACK_INNER, CEILING_OPENINGS, COVERING_BASE, COVERING_EAVE_X, CRAWL_SKIRT_BOXES, CRAWL_VENT_BOXES, DEEPEST_INSULATION, DOWNSPOUTS, EAVE_RUN, EQUIPMENT, FASCIA_CENTRE, FLOOR_FRAMING, FRONT_CORNERS, FRONT_CRAWL_SKIRT_BOXES, FRONT_CRAWL_VENT_BOXES, FRONT_DOOR, FRONT_OPENINGS, FRONT_WALL, FRONT_WALL_PROUD, GUTTER_BACK, HOME_FLOOR_Y, HOME_FRAMINGS, HOME_GHOST_OPACITY, HOUSE, HOUSE_WALLS, INSULATION_DEPTH, JOIST_DECK_GAP, LOW_SLOPE_DECK_Y, PIERS, RAFTER_PROFILE, RIDGE_Y, ROOF_HALF_LENGTH, SIDE_SKIN_FROM, SLOPE_LENGTH, WALL_TOP_Y, WINDOW_FRAMES } from '@/features/trade-scenes/constants/home-geometry'
+import { ATTIC_FAN_SPOT, ATTIC_JOIST_XS, ATTIC_SPANS, BACK_INNER, CEILING_OPENINGS, COVERING_BASE, COVERING_EAVE_X, CRAWL_SKIRT_BOXES, CRAWL_VENT_BOXES, DEEPEST_INSULATION, DOWNSPOUTS, EAVE_RUN, EQUIPMENT, FASCIA_CENTRE, FLOOR_FRAMING, FRONT_CORNERS, FRONT_CRAWL_SKIRT_BOXES, FRONT_CRAWL_VENT_BOXES, FRONT_DOOR, FRONT_OPENINGS, FRONT_WALL, FRONT_WALL_PROUD, GABLE_VENT_Y, GUTTER_BACK, HOME_FLOOR_Y, HOME_FRAMINGS, HOME_GHOST_OPACITY, HOUSE, HOUSE_WALLS, INSULATION_DEPTH, JOIST_DECK_GAP, LOW_SLOPE_DECK_Y, PARAPET_TOP, PIERS, RAFTER_PROFILE, RIDGE_Y, ROOF_HALF_LENGTH, SIDE_SKIN_FROM, SLOPE_LENGTH, WALL_TOP_Y, WINDOW_FRAMES } from '@/features/trade-scenes/constants/home-geometry'
 import { HEAT_ARROW_SCALE, HEAT_FLOW_STOPPED, METER_LEVEL, PART_HEAT_EFFECTS, STARTING_HOME_HEAT } from '@/features/trade-scenes/constants/home-heat-figures'
 import { ATTIC_FAN_LANE, CEILING_LEAK_LANE, HOME_COMPLETE_ROOF_HEAT_LANES, HOME_COMPLETE_WALL_HEAT_LANES, HOME_COMPLETE_WINDOW_HEAT_LANES, HOME_ROOF_HEAT_LANES, HOME_WALL_HEAT_LANES, HOME_WINDOW_HEAT_LANES, LANE_STANDOFF, OPEN_LANE_REACH } from '@/features/trade-scenes/constants/home-heat-lanes'
 import { LEAK } from '@/features/trade-scenes/constants/home-life'
@@ -38,7 +38,7 @@ import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scen
 import { HOME_SYSTEMS } from '@/features/trade-scenes/constants/home-systems'
 import { CRAWL_AIR } from '@/features/trade-scenes/constants/home-temperatures'
 import { HOME_PAINT_KEYS } from '@/features/trade-scenes/constants/home-thermal-zones'
-import { PAINT_WEAR_SHARE, PAINT_WEAR_START, PEELING_SEEDS } from '@/features/trade-scenes/constants/paint-wear'
+import { PAINT_WEAR_SHARE, PAINT_WEAR_START, PEELING_SEEDS, STAIN_SEEDS } from '@/features/trade-scenes/constants/paint-wear'
 import { KIT_FLOW } from '@/features/trade-scenes/constants/roof-attic-flows'
 import { KIT_PEEL } from '@/features/trade-scenes/constants/roof-attic-kit'
 import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-categories'
@@ -87,12 +87,13 @@ import { lowSlopeRoofBoxes } from '@/features/trade-scenes/lib/low-slope-roof-bo
 import { existingDuctChoices, hasAcUnit, roofTypeChoices, showsEquipment } from '@/features/trade-scenes/lib/material-option-choices'
 import { missingFacts } from '@/features/trade-scenes/lib/missing-facts'
 import { doorFramePeeling, fasciaPeeling, wallPeeling } from '@/features/trade-scenes/lib/paint-peeling'
+import { FRONT_STAIN_WALL, gableVentOpening, paintedSurfaceStains, paintTopEdge, roofPeeling, splitAlong, splitAtSeam, STAIN_WALLS } from '@/features/trade-scenes/lib/painted-surface-stains'
 import { partState } from '@/features/trade-scenes/lib/part-state'
 import { piecesInSpan } from '@/features/trade-scenes/lib/pieces-in-span'
 import { repairsRows } from '@/features/trade-scenes/lib/repairs-rows'
 import { resolveScene } from '@/features/trade-scenes/lib/resolve-scene'
 import { rainRibbonPath } from '@/features/trade-scenes/lib/ribbon-paths'
-import { gableCracks, parapetCracks } from '@/features/trade-scenes/lib/roof-cracks'
+import { gableCracks, LEFT_PARAPET_CUT, parapetCracks } from '@/features/trade-scenes/lib/roof-cracks'
 import { roofUndersideY } from '@/features/trade-scenes/lib/roof-underside'
 import { savingsFigures } from '@/features/trade-scenes/lib/savings-figures'
 import { sceneBurstKey } from '@/features/trade-scenes/lib/scene-burst-key'
@@ -2017,6 +2018,337 @@ assert.ok(homePanBox(0).max[2] > HOME_ANCHORS.pitched.yard.position[2], 'the box
   const plant = tintVertices(new BoxGeometry(1, 1, 1), '#40a040', 0.2, 3)
   assert.equal(plant.getAttribute('color').itemSize, 3, 'a plant keeps a three-channel colour')
   plant.dispose()
+}
+
+// A painted surface stains all the way up to its top edge: the rake on a gable wall, the cap on a flat roof. The wall's half of a
+// stain stays on the wall, the gable's or parapet's half inside that face, and the two meet at the seam as one stain. The eave
+// walls keep their look, the vents stay clear, and the left parapet's front half takes only what lies in front of its cut.
+{
+  type Side = 'back' | 'left' | 'right' | 'front'
+  const eps = 1e-9
+  const stainFace = HOUSE.wallThickness / 2 + 0.002
+  const walls = { ...Object.fromEntries(STAIN_WALLS.map(({ side, wall }) => [side, wall])), front: FRONT_STAIN_WALL } as Record<Side, HouseWall>
+  const openingsOf = (side: Side) => side === 'front' ? FRONT_OPENINGS : walls[side].openings
+  const axesOf = (wall: HouseWall) => wall.run === 'x' ? [0, 2] as const : [2, 0] as const
+  const span = (box: BoxSpec, axis: 0 | 1 | 2) => [box.position[axis] - box.size[axis] / 2, box.position[axis] + box.size[axis] / 2] as const
+  const sideOf = (box: StainBox, where: string): Side => {
+    const sides = (Object.keys(walls) as Side[]).filter((side) => {
+      const [, across] = axesOf(walls[side])
+      return box.size[across] === 0 && Math.abs(box.position[across] - (walls[side].line + walls[side].outward * stainFace)) <= 0.01
+    })
+    assert.equal(sides.length, 1, `${where}: a stain lies flat on one wall's stain face`)
+    return sides[0]
+  }
+  const alongOf = (box: StainBox, side: Side) => span(box, axesOf(walls[side])[0])
+  const vents = { left: gableVentOpening('left'), right: gableVentOpening('right') }
+  const ventBottom = GABLE_VENT_Y - GABLE_VENT.height / 2
+  assert.deepEqual(vents.left, { along: 0, width: GABLE_VENT.width, sill: ventBottom - HOUSE.floorY, head: ventBottom - HOUSE.floorY + GABLE_VENT.height }, 'the gable vent\'s opening is the drawn vent')
+  for (const side of ['left', 'right'] as const) {
+    const louvres = homeGableVent(side === 'left' ? -1 : 1).louvres
+    near(Math.min(...louvres.map(box => box.position[1] - box.size[1] / 2)), HOUSE.floorY + vents[side].sill, 1e-9, `the ${side} vent's sill is the drawn vent's bottom`)
+    near(Math.max(...louvres.map(box => box.position[1] + box.size[1] / 2)), HOUSE.floorY + vents[side].head, 1e-9, `the ${side} vent's head is the drawn vent's top`)
+  }
+  const clearOf = (opening: { along: number, width: number, sill: number, head: number }, along: readonly [number, number], rise: readonly [number, number]) =>
+    along[1] <= opening.along - opening.width / 2 + eps || along[0] >= opening.along + opening.width / 2 - eps
+    || rise[1] <= HOUSE.floorY + opening.sill + eps || rise[0] >= HOUSE.floorY + opening.head - eps
+  for (const side of Object.keys(walls) as Side[]) {
+    assert.ok(Object.values(vents).every(vent => !openingsOf(side).some(opening => isDeepStrictEqual(opening, vent))), `the ${side} wall's openings hold no gable vent`)
+  }
+
+  // An eave face changes nothing.
+  const eave = { topEdge: () => WALL_TOP_Y, vents: [] }
+  for (const [index, wall] of [...Object.values(HOUSE_WALLS) as HouseWall[], FRONT_WALL, ...Object.values(walls)].entries()) {
+    for (const seed of [21 + index, 31 + index, 1234]) {
+      for (const share of [0.5, 1, 4 / 3]) {
+        assert.deepEqual(runoffStreaks(wall, HOUSE.floorY, WALL_TOP_Y, share, seed, wall.openings, eave), runoffStreaks(wall, HOUSE.floorY, WALL_TOP_Y, share, seed), `an eave face leaves wall ${index}'s streaks as they are (seed ${seed})`)
+        for (const sunlit of [true, false]) {
+          assert.deepEqual(fadeBlotches(wall, HOUSE.floorY, WALL_TOP_Y, share, seed, sunlit, wall.openings, 1, eave), fadeBlotches(wall, HOUSE.floorY, WALL_TOP_Y, share, seed, sunlit), `an eave face leaves wall ${index}'s blotches as they are (seed ${seed})`)
+        }
+      }
+    }
+  }
+  assert.equal(paintTopEdge('back', 'pitched')(0), WALL_TOP_Y, 'a pitched home\'s back wall tops out at the eave line')
+  assert.equal(paintTopEdge('front', 'pitched')(0), WALL_TOP_Y, 'and so does its front wall')
+  near(paintTopEdge('left', 'pitched')(0), roofUndersideY(0, 'pitched'), 1e-9, 'a gable wall tops out at the rake')
+  for (const side of Object.keys(walls) as Side[]) {
+    assert.equal(paintTopEdge(side, 'low-slope')(1), PARAPET_TOP, `a flat home's ${side} wall reaches the cap`)
+  }
+  // The eave walls of a pitched home draw what the house drew before, with the same seeds and the same lists.
+  for (const share of [0.5, 1, 4 / 3]) {
+    const pitched = paintedSurfaceStains('pitched', share, share)
+    const back = STAIN_WALLS.find(each => each.side === 'back')!
+    const backStreaks = pitched.walls.sides.streaks.filter(box => sideOf(box, 'pitched back') === 'back')
+    assert.deepEqual(backStreaks, runoffStreaks(back.wall, HOUSE.floorY, WALL_TOP_Y, share, STAIN_SEEDS.streaks.back), 'the pitched back wall keeps its streaks')
+    assert.deepEqual(pitched.walls.sides.blotches.filter(box => sideOf(box, 'pitched back') === 'back'), fadeBlotches(back.wall, HOUSE.floorY, WALL_TOP_Y, share, STAIN_SEEDS.blotches.back, back.sunlit), 'the pitched back wall keeps its blotches')
+    assert.deepEqual(pitched.walls.front.streaks, runoffStreaks(FRONT_STAIN_WALL, HOUSE.floorY, WALL_TOP_Y, share, STAIN_SEEDS.streaks.front, FRONT_OPENINGS), 'the pitched front wall keeps its streaks')
+    assert.deepEqual(pitched.walls.front.blotches, fadeBlotches(FRONT_STAIN_WALL, HOUSE.floorY, WALL_TOP_Y, share, STAIN_SEEDS.blotches.front, true, FRONT_OPENINGS), 'the pitched front wall keeps its blotches')
+  }
+  assert.deepEqual(STAIN_WALLS.map(({ side, sunlit }) => [side, sunlit]), [['back', false], ['left', true], ['right', false]], 'each wall takes the summer sun the house shell gives it')
+
+  const emptyStains = { streaks: [], blotches: [] }
+  for (const form of ['pitched', 'low-slope'] as const) {
+    const none = paintedSurfaceStains(form, 0, 0)
+    for (const face of [none.walls.sides, none.walls.front, none.gables.left, none.gables.right, none.parapets.kept, none.parapets.complete]) {
+      assert.deepEqual(face, emptyStains, `${form}: None places no stain`)
+    }
+    const peelNone = roofPeeling(form, 0)
+    for (const peeling of [peelNone.gables.left, peelNone.gables.right, ...peelNone.parapets.kept, ...peelNone.parapets.complete]) {
+      assert.deepEqual(peeling, { bare: [], lifted: [] }, `${form}: None peels nothing`)
+    }
+    for (const share of [0.5, 1, 4 / 3]) {
+      const label = `${form} at ${share.toFixed(2)}`
+      const placed = paintedSurfaceStains(form, share, share)
+      const other = form === 'pitched' ? [placed.parapets.kept, placed.parapets.complete] : [placed.gables.left, placed.gables.right]
+      assert.ok(other.every(face => isDeepStrictEqual(face, emptyStains)), `${label}: the other form's lists are empty`)
+      const uppers: [string, SurfaceStains][] = form === 'pitched'
+        ? [['left gable', placed.gables.left], ['right gable', placed.gables.right]]
+        : [['kept parapet', placed.parapets.kept], ['complete parapet', placed.parapets.complete]]
+
+      for (const face of [placed.walls.sides, placed.walls.front]) {
+        for (const kind of ['streaks', 'blotches'] as const) {
+          for (const box of face[kind]) {
+            const side = sideOf(box, `${label} wall ${kind}`)
+            const [bottom, top] = span(box, 1)
+            const along = alongOf(box, side)
+            const where = `${label}: a ${side} wall ${kind} box (${along[0].toFixed(2)}..${along[1].toFixed(2)}, ${bottom.toFixed(3)}..${top.toFixed(3)})`
+            assert.ok(top <= WALL_TOP_Y + eps, `${where} stays under the seam`)
+            assert.ok(bottom >= HOUSE.floorY + (kind === 'streaks' ? 0.05 : 0) - eps, `${where} stays over the floor clearance`)
+            for (const opening of openingsOf(side)) {
+              assert.ok(clearOf(opening, along, [bottom, top]), `${where} keeps off the opening at ${opening.along}`)
+            }
+            if (form === 'pitched' && (side === 'left' || side === 'right')) {
+              assert.ok(clearOf(vents[side], along, [bottom, top]), `${where} keeps off the vent`)
+            }
+            if (kind === 'streaks') {
+              for (const opening of openingsOf(side).filter(each => each.sill > 0)) {
+                const under = along[0] < opening.along + opening.width / 2 && along[1] > opening.along - opening.width / 2 && bottom < HOUSE.floorY + opening.head - eps
+                assert.ok(!under || top <= HOUSE.floorY + opening.sill + eps, `${where}: a streak under the opening at ${opening.along} hangs from its sill`)
+              }
+            }
+          }
+        }
+      }
+
+      const upperRuns = new Map<Side, { streaks: StainBox[], blotches: StainBox[] }>()
+      for (const [list, face] of uppers) {
+        for (const kind of ['streaks', 'blotches'] as const) {
+          for (const box of face[kind]) {
+            const side = sideOf(box, `${label} ${list} ${kind}`)
+            const [bottom, top] = span(box, 1)
+            const along = alongOf(box, side)
+            const where = `${label}: a ${list} ${kind} box on the ${side} (${along[0].toFixed(2)}..${along[1].toFixed(2)}, ${bottom.toFixed(3)}..${top.toFixed(3)})`
+            assert.ok(box.size[1] > 0 && along[1] > along[0], `${where} has a width and a height`)
+            assert.ok(bottom >= WALL_TOP_Y - eps, `${where} stays over the seam`)
+            if (form === 'pitched') {
+              assert.equal(side, list.startsWith('left') ? 'left' : 'right', `${where} lies on its own gable`)
+              assert.ok(top <= roofUndersideY(along[0], 'pitched') + eps && top <= roofUndersideY(along[1], 'pitched') + eps, `${where} stays under the rake`)
+              assert.ok(along[0] >= -HOUSE.halfDepth - eps && along[1] <= HOUSE.halfDepth + eps, `${where} stays within the gable's run`)
+              assert.ok(clearOf(vents[side as 'left' | 'right'], along, [bottom, top]), `${where} keeps off the vent`)
+            }
+            else {
+              assert.ok(top <= PARAPET_TOP + eps, `${where} stays under the cap`)
+              const kept = list.startsWith('kept')
+              assert.ok(kept ? side !== 'front' : side === 'front' || side === 'left', `${where} lifts with its own half of the parapet`)
+              if (side === 'left') {
+                assert.ok(kept ? along[1] <= LEFT_PARAPET_CUT + eps : along[0] >= LEFT_PARAPET_CUT - eps, `${where} lies on its side of the left parapet's cut`)
+              }
+            }
+            const entry = upperRuns.get(side) ?? { streaks: [], blotches: [] }
+            entry[kind].push(box)
+            upperRuns.set(side, entry)
+          }
+        }
+      }
+      // The left parapet's two halves of one cut stain show its two sides of the atlas cell.
+      if (form === 'low-slope') {
+        for (const kind of ['streaks', 'blotches'] as const) {
+          const kept = placed.parapets.kept[kind].filter(box => sideOf(box, label) === 'left' && Math.abs(alongOf(box, 'left')[1] - LEFT_PARAPET_CUT) < eps)
+          for (const box of kept) {
+            const twin = placed.parapets.complete[kind].filter(each => sideOf(each, label) === 'left' && Math.abs(alongOf(each, 'left')[0] - LEFT_PARAPET_CUT) < eps
+              && Math.abs(each.position[1] - box.position[1]) < eps && Math.abs(each.size[1] - box.size[1]) < eps)
+            assert.equal(twin.length, 1, `${label}: a ${kind} box cut at the left parapet's cut has one other half`)
+            const [behind, before] = [box.u ?? [0, 1], twin[0].u ?? [0, 1]]
+            assert.ok(Math.abs(behind[1] - before[0]) < eps || Math.abs(behind[0] - before[1]) < eps, `${label}: the cut ${kind} halves' u ranges meet`)
+          }
+        }
+      }
+
+      // The halves line up across the seam.
+      const pairs = new Map<Side, number>()
+      for (const kind of ['streaks', 'blotches'] as const) {
+        for (const box of [...placed.walls.sides[kind], ...placed.walls.front[kind]]) {
+          const [, top] = span(box, 1)
+          if (Math.abs(top - WALL_TOP_Y) > eps || (box.v?.[1] ?? 1) >= 1) {
+            continue
+          }
+          const side = sideOf(box, label)
+          const along = alongOf(box, side)
+          const above = (upperRuns.get(side)?.[kind] ?? []).filter(each => Math.abs(span(each, 1)[0] - WALL_TOP_Y) < eps
+            && alongOf(each, side)[0] >= along[0] - eps && alongOf(each, side)[1] <= along[1] + eps)
+          const cut = form === 'low-slope' && side === 'left' && along[0] < LEFT_PARAPET_CUT - eps && along[1] > LEFT_PARAPET_CUT + eps
+          const where = `${label}: the ${side} wall's ${kind} box at ${along[0].toFixed(2)}..${along[1].toFixed(2)}`
+          if (cut) {
+            assert.equal(above.length, 2, `${where} carries on above the seam, in the parapet's two halves`)
+            const spans = above.map(each => alongOf(each, side)).sort((a, b) => a[0] - b[0])
+            assert.ok(Math.abs(spans[0][0] - along[0]) < eps && Math.abs(spans[0][1] - LEFT_PARAPET_CUT) < eps && Math.abs(spans[1][0] - LEFT_PARAPET_CUT) < eps && Math.abs(spans[1][1] - along[1]) < eps, `${where}: its two upper halves cover its span`)
+          }
+          else {
+            assert.equal(above.length, 1, `${where} carries on above the seam in one box`)
+            const [start, end] = alongOf(above[0], side)
+            assert.ok(Math.abs(start - along[0]) < eps && Math.abs(end - along[1]) < eps, `${where}: its upper half has its along span`)
+          }
+          for (const each of above) {
+            near(each.v?.[0] ?? 0, box.v?.[1] ?? 1, eps, `${where}: its upper half's v starts where its own ends`)
+          }
+          if (kind === 'streaks') {
+            pairs.set(side, (pairs.get(side) ?? 0) + 1)
+          }
+        }
+      }
+      const runs: Side[] = form === 'pitched' ? ['left', 'right'] : ['back', 'left', 'right', 'front']
+      if (share === 1) {
+        for (const run of runs) {
+          assert.ok((pairs.get(run) ?? 0) > 0, `${label}: the ${run} ${form === 'pitched' ? 'gable' : 'parapet'} has a streak running down across the seam`)
+          assert.ok((upperRuns.get(run)?.blotches.length ?? 0) > 0, `${label}: the ${run} ${form === 'pitched' ? 'gable' : 'parapet'} has a blotch above the seam at the Worn look`)
+        }
+        if (form === 'pitched') {
+          for (const side of ['left', 'right'] as const) {
+            const hung = (upperRuns.get(side)?.streaks ?? []).some((box) => {
+              const [start, end] = alongOf(box, side)
+              const [, top] = span(box, 1)
+              return start >= vents[side].along - vents[side].width / 2 - eps && end <= vents[side].along + vents[side].width / 2 + eps
+                && top <= ventBottom + eps && top > ventBottom - 0.05
+            })
+            assert.ok(hung, `${label}: the ${side} gable has a streak hanging from just under its vent`)
+          }
+        }
+      }
+    }
+
+    // More share keeps what less placed, run by run.
+    const [moderate, heavy] = [paintedSurfaceStains(form, 1, 1), paintedSurfaceStains(form, 4 / 3, 4 / 3)]
+    const faces = (placed: typeof moderate) => form === 'pitched' ? [placed.gables.left, placed.gables.right] : [placed.parapets.kept, placed.parapets.complete]
+    for (const [index, face] of faces(moderate).entries()) {
+      const more = faces(heavy)[index]
+      for (const side of Object.keys(walls) as Side[]) {
+        const lower = face.streaks.filter(box => sideOf(box, form) === side)
+        const higher = more.streaks.filter(box => sideOf(box, form) === side)
+        assert.deepEqual(lower, higher.slice(0, lower.length), `${form}: Moderate's ${side} upper streaks are Heavy's first ones, in place`)
+      }
+    }
+
+    // Peeling joins the gables and the parapets, inside each face.
+    const extent = (box: BoxSpec, axis: 0 | 1 | 2): readonly [number, number] => {
+      const turn = new Euler(...(box.rotation ?? [0, 0, 0]))
+      const corner = (x: number, y: number, z: number) => new Vector3(x * box.size[0] / 2, y * box.size[1] / 2, z * box.size[2] / 2).applyEuler(turn).getComponent(axis)
+      const reaches = [-1, 1].flatMap(x => [-1, 1].flatMap(y => [-1, 1].map(z => corner(x, y, z))))
+      return [box.position[axis] + Math.min(...reaches), box.position[axis] + Math.max(...reaches)]
+    }
+    // A patch or flake is thinnest across its own wall.
+    const peelSide = (box: BoxSpec): Side => box.size[0] < box.size[2] ? (box.position[0] < 0 ? 'left' : 'right') : (box.position[2] < 0 ? 'back' : 'front')
+    let peeled = 0
+    for (const share of [0.5, 1, 4 / 3]) {
+      const peel = roofPeeling(form, share)
+      const lists: [string, PeelingBoxes][] = form === 'pitched'
+        ? [['left gable', peel.gables.left], ['right gable', peel.gables.right]]
+        : [...peel.parapets.kept.map(each => ['kept parapet', each] as [string, PeelingBoxes]), ...peel.parapets.complete.map(each => ['complete parapet', each] as [string, PeelingBoxes])]
+      if (form === 'low-slope') {
+        assert.ok(isDeepStrictEqual(roofPeeling(form, share).gables, { left: { bare: [], lifted: [] }, right: { bare: [], lifted: [] } }), `${form}: a flat roof has no gable peeling`)
+      }
+      else {
+        assert.equal(peel.parapets.kept.length + peel.parapets.complete.length, 0, 'a pitched roof has no parapet peeling')
+      }
+      for (const [list, peeling] of lists) {
+        for (const box of [...peeling.bare, ...peeling.lifted]) {
+          const side = peelSide(box)
+          const [alongAxis] = axesOf(walls[side])
+          const along = extent(box, alongAxis)
+          const [bottom, top] = extent(box, 1)
+          const where = `${form} at ${share.toFixed(2)}: a ${list} peeling box on the ${side} (${along[0].toFixed(2)}..${along[1].toFixed(2)}, ${bottom.toFixed(3)}..${top.toFixed(3)})`
+          const edge = paintTopEdge(side, form)
+          assert.ok(bottom >= WALL_TOP_Y - eps, `${where} stays over the seam`)
+          assert.ok(top <= edge(along[0]) + eps && top <= edge(along[1]) + eps, `${where} stays under the top edge`)
+          assert.ok(along[0] >= walls[side].from - eps && along[1] <= walls[side].to + eps, `${where} stays within its wall's run`)
+          if (form === 'pitched') {
+            assert.equal(side, list.startsWith('left') ? 'left' : 'right', `${where} lies on its own gable`)
+            assert.ok(clearOf(vents[side as 'left' | 'right'], along, [bottom, top]), `${where} keeps off the vent`)
+          }
+          else if (side === 'left') {
+            assert.ok(list.startsWith('kept') ? along[1] <= LEFT_PARAPET_CUT + eps : along[0] >= LEFT_PARAPET_CUT - eps, `${where} lies on its side of the left parapet's cut`)
+          }
+          else {
+            assert.equal(list.startsWith('kept'), side !== 'front', `${where} lifts with its own half of the parapet`)
+          }
+          peeled++
+        }
+      }
+    }
+    const [lowPeel, highPeel] = [roofPeeling(form, 1), roofPeeling(form, 4 / 3)]
+    const peelings = (peel: typeof lowPeel) => [peel.gables.left, peel.gables.right, ...peel.parapets.kept, ...peel.parapets.complete]
+    for (const [index, low] of peelings(lowPeel).entries()) {
+      const high = peelings(highPeel)[index]
+      for (const list of ['bare', 'lifted'] as const) {
+        assert.deepEqual(low[list], high[list].slice(0, low[list].length), `${form}: Moderate's ${list} peeling ${index} is Heavy's first, in place`)
+      }
+    }
+    assert.ok(peeled > 0, `${form}: the roof's painted faces peel`)
+  }
+
+  // The merge carries a box's share of its atlas cell.
+  const [streak] = runoffStreaks(HOUSE_WALLS.back, HOUSE.floorY, WALL_TOP_Y, 1, 21)
+  const top = streak.position[1] + streak.size[1] / 2
+  const lowered = mergeStainBoxes([{ cell: 'streak', boxes: [{ ...streak, v: [0.25, 1] }], color: '#906040', alpha: 0.25 }])
+  assert.ok(lowered, 'a box with a v merges')
+  const [loweredUv, loweredPosition] = [lowered.getAttribute('uv'), lowered.getAttribute('position')]
+  for (let vertex = 0; vertex < loweredUv.count; vertex++) {
+    assert.ok(loweredUv.getY(vertex) >= 0.25 - 1e-6 && loweredUv.getY(vertex) <= 1 + 1e-6, 'a box\'s vertex v stays within its own v')
+  }
+  // BoxGeometry's last twelve vertices are the two faces looking along z, a back-wall stain's own.
+  for (let vertex = 24; vertex < 36; vertex++) {
+    if (Math.abs(loweredPosition.getY(vertex) - top) < 1e-6) {
+      near(loweredUv.getY(vertex), 1, 1e-6, 'the stain face\'s top vertices stay at v = 1')
+    }
+  }
+  lowered.dispose()
+  const halved = mergeStainBoxes([{ cell: 'blotch', boxes: [{ ...streak, u: [0, 0.5] }], color: '#ffffff', alpha: 0.4 }])
+  assert.ok(halved, 'a box with a u merges')
+  const [from, to] = STAIN_CELL_U.blotch
+  const halvedUv = halved.getAttribute('uv')
+  for (let vertex = 0; vertex < halvedUv.count; vertex++) {
+    assert.ok(halvedUv.getX(vertex) >= from - 1e-6 && halvedUv.getX(vertex) <= from + (to - from) / 2 + 1e-6, 'a box with u [0, 0.5] keeps to the first half of its cell')
+  }
+  halved.dispose()
+
+  // Today's seeds cut no stain at the left parapet's cut, so the cut is checked on a blotch laid across it: its halves meet there,
+  // and the atlas shows the same point of the shape either side of it on the face looking out.
+  const left = STAIN_WALLS.find(each => each.side === 'left')!.wall
+  const across = { size: [0, 0.6, 1.2], position: [left.line + left.outward * stainFace, WALL_TOP_Y + 0.4, LEFT_PARAPET_CUT + 0.2], v: [0.3, 1] } as const satisfies StainBox
+  const { before, after } = splitAlong([across], LEFT_PARAPET_CUT)
+  assert.equal(before.length + after.length, 2, 'a stain across the left parapet\'s cut becomes two')
+  near(span(before[0], 2)[1], LEFT_PARAPET_CUT, eps, 'the half behind ends at the cut')
+  near(span(after[0], 2)[0], LEFT_PARAPET_CUT, eps, 'the half in front starts at the cut')
+  assert.deepEqual([before[0].v, after[0].v], [across.v, across.v], 'a cut across the run keeps the box\'s v')
+  const uAtCut = (box: StainBox) => {
+    const merged = mergeStainBoxes([{ cell: 'blotch', boxes: [box], color: '#ffffff', alpha: 1 }])!
+    const [position, uv] = [merged.getAttribute('position'), merged.getAttribute('uv')]
+    // BoxGeometry's vertices 6 to 11 are the face looking toward −x, the left wall's outside.
+    const us = Array.from({ length: 6 }, (_, index) => index + 6).filter(vertex => Math.abs(position.getZ(vertex) - LEFT_PARAPET_CUT) < 1e-6).map(vertex => uv.getX(vertex))
+    merged.dispose()
+    return us
+  }
+  const [behindU, aheadU] = [uAtCut(before[0]), uAtCut(after[0])]
+  assert.ok(behindU.length > 0 && aheadU.length > 0, 'both halves have vertices at the cut')
+  for (const u of [...behindU, ...aheadU]) {
+    near(u, behindU[0], 1e-6, 'the cut halves show the same point of the atlas either side of the cut')
+  }
+  const seamed = splitAtSeam([{ ...across, position: [across.position[0], WALL_TOP_Y, across.position[2]] }], WALL_TOP_Y)
+  assert.equal(seamed.below.length + seamed.above.length, 2, 'a stain across the seam becomes two')
+  near(seamed.below[0].v![0], 0.3, eps, 'the lower half keeps the box\'s own v from its foot')
+  near(seamed.below[0].v![1], 0.65, eps, 'and the halves meet halfway up the box\'s own v')
+  near(seamed.above[0].v![0], 0.65, eps, 'the upper half starts where the lower one ends')
+  near(seamed.above[0].v![1], 1, eps, 'and runs to the box\'s own top')
+  near(span(seamed.below[0], 1)[1], WALL_TOP_Y, eps, 'the lower half ends at the seam')
+  near(span(seamed.above[0], 1)[0], WALL_TOP_Y, eps, 'the upper half starts at the seam')
 }
 
 // Peeling: None places nothing, and a higher level keeps every patch and flake a lower one placed. On a wall it keeps off every

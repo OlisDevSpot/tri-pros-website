@@ -629,9 +629,30 @@ export type StainCell = 'splash' | 'streak' | 'blotch'
 // colour, since the view fades own the material's opacity.
 export interface StainBoxes {
   cell: StainCell
-  boxes: readonly BoxSpec[]
+  boxes: readonly StainBox[]
   color: string
   alpha: number
+}
+
+// A stain may show only part of its atlas cell: a stain cut where the wall meets the gable or parapet above it is two boxes, each
+// showing its own share of the one shape, so the eye reads one stain across the seam. `u` is the share along the run, as seen
+// from outside, and `v` the share of the height; each defaults to the whole cell.
+export interface StainBox extends BoxSpec {
+  u?: readonly [number, number]
+  v?: readonly [number, number]
+}
+
+// A painted surface that wears up past its wall's top: its top edge at each point along the run, and the vents in it. A vent
+// hangs streaks as a window does but has no sill to gather dirt, and the stains read any opening above the floor as a window, so a
+// vent is never one of the wall's openings.
+export interface PaintedSurface {
+  topEdge: (along: number) => number
+  vents: readonly WallOpening[]
+}
+
+export interface SurfaceStains {
+  streaks: StainBox[]
+  blotches: StainBox[]
 }
 
 // Peeling on one painted surface: the bare patches where the paint has gone, lying flush a hair proud of the face, and the flakes

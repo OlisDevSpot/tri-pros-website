@@ -38,7 +38,7 @@ export const WEAR_LOOKS = {
     blotchAlpha: 0.45,
     blotchWidth: [0.7, 1.4],
     blotchAspect: [0.45, 0.8],
-    blotchesPerMetre: { sunlit: 0.45, shaded: 0.15 },
+    blotchesPerMetre: { sunlit: 0.45, shaded: 0.28 },
     // The atlas's strength stops, from 0 to 1: the splash from grade up, the streak across its width and from its foot up, the
     // blotch from its centre out. The splash's first stop holds full strength for the thin grime line at grade.
     stainAtlas: {
