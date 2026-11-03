@@ -2,19 +2,8 @@ import type { PropertyLayout, RoomStandIn, TileRect } from '@/features/trade-sce
 import { GROUND_MATERIAL_INDEX } from '@/features/trade-scenes/constants/ground-materials'
 import { HOUSE, PARTITIONS_X } from '@/features/trade-scenes/constants/home-geometry'
 import { GARAGE, GRADE, LOT, WALK } from '@/features/trade-scenes/constants/home-lot'
+import { paintTiles } from '@/features/trade-scenes/lib/paint-tiles'
 import { tilesOf } from '@/features/trade-scenes/lib/tile-units'
-
-// Superseded by paintTiles in the next change.
-function fill(map: Uint8Array, cols: number, rect: TileRect, value: number) {
-  const rows = map.length / cols
-  const c1 = Math.min(cols, rect.c0 + rect.cols)
-  const r1 = Math.min(rows, rect.r0 + rect.rows)
-  for (let r = Math.max(0, rect.r0); r < r1; r++) {
-    for (let c = Math.max(0, rect.c0); c < c1; c++) {
-      map[r * cols + c] = value
-    }
-  }
-}
 
 export function defaultLayout(tile: number): PropertyLayout {
   const cols = tilesOf(LOT.right - LOT.left, tile)
@@ -37,13 +26,13 @@ export function defaultLayout(tile: number): PropertyLayout {
   }
 
   const index = GROUND_MATERIAL_INDEX
-  const existing = new Uint8Array(cols * rows).fill(index.sod)
-  fill(existing, cols, rect(GARAGE.x0 + 0.15, GARAGE.x1 - 0.15, LOT.front, GARAGE.z1), index.concrete)
-  fill(existing, cols, rect(WALK.x0, WALK.x1, LOT.front, HOUSE.halfDepth + 0.9), index.concrete)
+  let existing: Uint8Array = new Uint8Array(cols * rows).fill(index.sod)
+  existing = paintTiles(existing, cols, rows, rect(GARAGE.x0 + 0.15, GARAGE.x1 - 0.15, LOT.front, GARAGE.z1), index.concrete)
+  existing = paintTiles(existing, cols, rows, rect(WALK.x0, WALK.x1, LOT.front, HOUSE.halfDepth + 0.9), index.concrete)
   // The three beds of lot-boxes.ts: two along the house front, one down the left side yard.
-  fill(existing, cols, rect(-3.75 - 2.3, -3.75 + 2.3, HOUSE.halfDepth + 0.85 + 0.65, HOUSE.halfDepth + 0.85 - 0.65), index.mulch)
-  fill(existing, cols, rect(2.6 - 2.2, 2.6 + 2.2, HOUSE.halfDepth + 0.85 + 0.65, HOUSE.halfDepth + 0.85 - 0.65), index.mulch)
-  fill(existing, cols, rect(LOT.left + 0.1, LOT.left + 1.6, GRADE.padEnd, LOT.gateZ), index.mulch)
+  existing = paintTiles(existing, cols, rows, rect(-3.75 - 2.3, -3.75 + 2.3, HOUSE.halfDepth + 0.85 + 0.65, HOUSE.halfDepth + 0.85 - 0.65), index.mulch)
+  existing = paintTiles(existing, cols, rows, rect(2.6 - 2.2, 2.6 + 2.2, HOUSE.halfDepth + 0.85 + 0.65, HOUSE.halfDepth + 0.85 - 0.65), index.mulch)
+  existing = paintTiles(existing, cols, rows, rect(LOT.left + 0.1, LOT.left + 1.6, GRADE.padEnd, LOT.gateZ), index.mulch)
 
   const gateRow = tilesOf(LOT.front - LOT.gateZ, tile)
 

@@ -699,3 +699,4 @@ export type LayoutSource = 'default' | 'drafted' | 'edited'
 export interface PropertyLayout { version: 1, tile: number, lot: LotLayout, house: HouseLayout, source: LayoutSource, draft?: DraftProvenance }
 export type GroundMaterialId = typeof GROUND_MATERIAL_IDS[number]
 export type GroundLayer = TradeSceneInputs['view']
+export interface LotRegion { id: string, existing: GroundMaterialId | null, proposed: GroundMaterialId | null, tiles: number, rings: readonly (readonly [number, number])[][], bbox: TileRect }
