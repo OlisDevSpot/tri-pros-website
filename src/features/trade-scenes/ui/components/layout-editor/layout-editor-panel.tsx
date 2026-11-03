@@ -22,19 +22,21 @@ import { useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inpu
 import { Button } from '@/shared/components/ui/button'
 import { Card } from '@/shared/components/ui/card'
 import { Separator } from '@/shared/components/ui/separator'
-import { useMediaQuery } from '@/shared/hooks/use-media-query'
 import { cn } from '@/shared/lib/utils'
 
-const NARROW_QUERY = `(max-width: ${SCENE_LAYOUT.narrowBelowWidth - 1}px)`
 // Docked above the Controls' bottom band, which stands this high on a narrow stage.
 const NARROW_BOTTOM = SCENE_LAYOUT.controls.groupBottom.portrait + SCENE_LAYOUT.controls.groupHeight + 8
 
-export function LayoutEditorPanel() {
+interface LayoutEditorPanelProps {
+  // Read from the stage's box, not the viewport: an open sidebar narrows the stage on a wide screen.
+  narrow: boolean
+}
+
+export function LayoutEditorPanel({ narrow }: LayoutEditorPanelProps) {
   const inputs = useSceneInputsApi<TradeSceneInputs>()
   const editor = useLayoutEditorApi()
   const { layout } = useResolvedLayout()
   const undoDepth = useLayoutEditor(state => state.undo.length)
-  const narrow = useMediaQuery(NARROW_QUERY)
   // Copied stays shown until the layout moves on, so the label never claims a link that is out of date.
   const [copiedLayout, setCopiedLayout] = useState<PropertyLayout | null>(null)
   const tooLong = useMemo(() => encodePropertyLayout(layout).length > LAYOUT_URL_MAX, [layout])
@@ -59,8 +61,9 @@ export function LayoutEditorPanel() {
     <Card
       aria-label={PROPERTY_LAYOUT_LAB_COPY.title}
       className={cn(
-        'fixed z-20 gap-4 overflow-y-auto overscroll-contain px-4 py-4 shadow-2xl',
-        narrow ? 'inset-x-0 max-h-[45dvh] rounded-b-none' : 'top-16 left-4 max-h-[calc(100dvh-9rem)] w-80',
+        // Scoped dark, as the stage is: the panel sits beside the stage rather than in it, on the same dark ground.
+        'dark absolute z-20 gap-4 overflow-y-auto overscroll-contain px-4 py-4 text-foreground shadow-2xl',
+        narrow ? 'inset-x-0 max-h-[45%] rounded-b-none' : 'top-16 left-4 max-h-[calc(100%-9rem)] w-80',
       )}
       style={narrow ? { bottom: NARROW_BOTTOM } : undefined}
     >

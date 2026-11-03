@@ -58,7 +58,7 @@ export function LotEdgesFields() {
               <SelectTrigger size="sm" className="w-full" aria-label={copy[side]} data-lot-side={side}>
                 <SelectValue placeholder={copy.mixed} />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="dark">
                 {kindsFor(side).map(kind => <SelectItem key={kind} value={kind}>{copy[kind]}</SelectItem>)}
               </SelectContent>
             </Select>

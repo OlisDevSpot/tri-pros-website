@@ -11,9 +11,11 @@ import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scen
 import { DEFAULT_LAYOUT } from '@/features/trade-scenes/constants/layout-fixtures'
 import { PROPERTY_LAYOUT_LAB_COPY } from '@/features/trade-scenes/constants/property-layout-lab-copy'
 import { LAYOUT_URL_MAX, propertyLayoutParser } from '@/features/trade-scenes/constants/property-layout-query-parsers'
+import { SCENE_LAYOUT } from '@/features/trade-scenes/constants/scene-layout'
 import { LayoutEditorProvider } from '@/features/trade-scenes/contexts/layout-editor-context'
 import { LotSlotContext } from '@/features/trade-scenes/contexts/lot-slot-context'
 import { ResolvedLayoutProvider } from '@/features/trade-scenes/contexts/resolved-layout-context'
+import { useStageSize } from '@/features/trade-scenes/hooks/use-stage-size'
 import { createLayoutEditor } from '@/features/trade-scenes/lib/create-layout-editor'
 import { encodePropertyLayout } from '@/features/trade-scenes/lib/layout-codec'
 import { LayoutEditorPanel } from '@/features/trade-scenes/ui/components/layout-editor/layout-editor-panel'
@@ -36,6 +38,10 @@ export function PropertyLayoutLabView() {
   // Seeded once from the link; after that the store leads and the URL follows it.
   const [store] = useState(() => createSceneInputs({ ...HOME_SCENE_DEFAULTS, layout: fromUrl ?? DEFAULT_LAYOUT }))
   const [editor] = useState(() => createLayoutEditor())
+  // The stage's own box: the panel is placed in it and reads its width, so it never covers the sidebar.
+  const frame = useRef<HTMLDivElement>(null)
+  const { width } = useStageSize(frame)
+  const narrow = width > 0 && width < SCENE_LAYOUT.narrowBelowWidth
   const setUrl = useRef(setUrlLayout)
   useEffect(() => {
     setUrl.current = setUrlLayout
@@ -75,14 +81,16 @@ export function PropertyLayoutLabView() {
   return (
     <LayoutEditorProvider store={editor}>
       <ResolvedLayoutProvider store={store}>
-        <div className="fixed top-4 left-4 z-20">
-          <span className={cn(CONTROLS_CLASSES.tag, 'border-warning bg-warning/15 text-warning')}>{PROPERTY_LAYOUT_LAB_COPY.badge}</span>
+        <div ref={frame} className="relative h-full">
+          <div className="dark absolute top-4 left-4 z-20 text-foreground">
+            <span className={cn(CONTROLS_CLASSES.tag, 'border-warning bg-warning/15 text-warning')}>{PROPERTY_LAYOUT_LAB_COPY.badge}</span>
+          </div>
+          {/* The scene mounts its own inputs provider inside; the panel sits beside the scene, so it is given the same store here. */}
+          <SceneInputsProvider store={store}>
+            <LayoutEditorPanel narrow={narrow} />
+          </SceneInputsProvider>
+          {scene}
         </div>
-        {/* The scene mounts its own inputs provider inside; the panel sits beside the scene, so it is given the same store here. */}
-        <SceneInputsProvider store={store}>
-          <LayoutEditorPanel />
-        </SceneInputsProvider>
-        {scene}
       </ResolvedLayoutProvider>
     </LayoutEditorProvider>
   )

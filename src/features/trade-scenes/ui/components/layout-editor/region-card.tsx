@@ -71,7 +71,7 @@ export function RegionCard() {
             <SelectTrigger size="sm" className="w-full" aria-label={SCENE_VIEW_LABELS.existing}>
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="dark">
               {EXISTING_IDS.map(id => <SelectItem key={id} value={id}>{GROUND_MATERIALS[id].label}</SelectItem>)}
             </SelectContent>
           </Select>
@@ -90,7 +90,7 @@ export function RegionCard() {
             <SelectTrigger size="sm" className="w-full" aria-label={SCENE_VIEW_LABELS.proposed}>
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="dark">
               {PROPOSED_IDS.map(id => <SelectItem key={id} value={id}>{GROUND_MATERIALS[id].label}</SelectItem>)}
               <SelectItem value={KEEP}>{LAYOUT_EDITOR_COPY.brush.keep}</SelectItem>
             </SelectContent>
