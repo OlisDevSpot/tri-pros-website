@@ -1696,38 +1696,63 @@ for (const run of EQUIPMENT.ductRuns) {
   const backSlopeY = (z: number) => WALL_TOP_Y + HOUSE.heel + (HOUSE.halfDepth + z) * Math.tan(PITCH) + (COVERING_BASE + SHINGLE.thickness) / Math.cos(PITCH)
   // The vented ridge is the deeper of the two, 0.42 m across.
   const RIDGE_HALF = 0.21
+  // The roof's top at a point, ridge cap included, for a sight line to pass over; null off the roof.
+  const RIDGE_CAP_TOP = RIDGE_Y + (COVERING_BASE + 0.04) / Math.cos(PITCH) + 0.045
+  const roofTopAt = (x: number, z: number) => Math.abs(x) > ROOF_HALF_LENGTH || Math.abs(z) > HOUSE.halfDepth + HOUSE.eaveOverhang
+    ? null
+    : Math.max(backSlopeY(-Math.abs(z)), Math.abs(z) <= RIDGE_HALF ? RIDGE_CAP_TOP : -Infinity)
   for (const scale of [1, ...Object.values(AC_SCALE)]) {
     const placement = packageUnitPlacement(false, scale)
     const { position: [x, top, z], curb } = placement
-    const [curbW, curbH, curbD] = curb.size
-    const [curbX, curbY, curbZ] = curb.position
+    const { at: [curbX, curbZ], footprint: [curbW, curbD], bottom } = curb
     assert.ok(z < 0, `at scale ${scale} the gable's package unit stands on the far slope (z ${z})`)
     assert.ok(Math.abs(x - plenumX) <= plenumW / 2 && Math.abs(z - plenumZ) <= plenumD / 2, `at scale ${scale} the unit stands over the plenum`)
-    near(curbY + curbH / 2, top, 1e-9, `at scale ${scale} the unit stands on its curb's level top`)
-    const bottom = curbY - curbH / 2
-    for (const cornerZ of [curbZ - curbD / 2, curbZ + curbD / 2]) {
-      for (const cornerX of [curbX - curbW / 2, curbX + curbW / 2]) {
-        const depth = backSlopeY(cornerZ) - bottom
-        assert.ok(depth >= 0, `at scale ${scale} the curb's corner ${cornerX.toFixed(2)},${cornerZ.toFixed(2)} floats ${(-depth).toFixed(3)} m over the far slope`)
-      }
+    assert.ok(curbX === x && curbZ === z && curb.top === top, `at scale ${scale} the unit stands on its curb's level top`)
+    const corners = [[curbZ - curbD / 2, bottom.back], [curbZ + curbD / 2, bottom.front]].flatMap(([cornerZ, cornerY]) => [-1, 1].map(side => [curbX + side * curbW / 2, cornerY, cornerZ] as const))
+    for (const [cornerX, cornerY, cornerZ] of corners) {
+      const depth = backSlopeY(cornerZ) - cornerY
+      assert.ok(depth >= 0 && depth <= 0.02 + 1e-9, `at scale ${scale} the curb's corner ${cornerX.toFixed(2)},${cornerZ.toFixed(2)} sits ${depth.toFixed(3)} m under the far slope, not within 0.02`)
     }
-    const lowEdgeDepth = backSlopeY(curbZ - curbD / 2) - bottom
-    assert.ok(lowEdgeDepth <= 0.02 + 1e-9, `at scale ${scale} the curb's low edge sits ${lowEdgeDepth.toFixed(3)} m under the far slope, past 0.02`)
     assert.ok(curbZ + curbD / 2 <= -RIDGE_HALF, `at scale ${scale} the curb reaches ${(curbZ + curbD / 2).toFixed(2)}, under the ridge cap`)
     assert.ok(curbZ - curbD / 2 >= -HOUSE.halfDepth, `at scale ${scale} the curb hangs past the back wall over the eave`)
 
     const drop = packageUnitDrop(placement)
     const [dropW, dropH, dropD] = drop.size
     const [dropX, dropY, dropZ] = drop.position
-    near(dropY + dropH / 2, top, 1e-9, `at scale ${scale} the drop starts at the unit's underside`)
+    const dropTop = dropY + dropH / 2
+    const undersideAt = (at: number) => bottom.back + (bottom.front - bottom.back) * (at - (curbZ - curbD / 2)) / curbD
+    assert.ok([dropZ - dropD / 2, dropZ + dropD / 2].every(at => dropTop >= undersideAt(at) - 1e-9) && dropTop < curb.top, `at scale ${scale} the drop meets the curb's underside all across it`)
     assert.ok(Math.abs(dropX - curbX) + dropW / 2 <= curbW / 2 && Math.abs(dropZ - curbZ) + dropD / 2 <= curbD / 2, `at scale ${scale} the drop comes down inside the curb`)
     near(dropY - dropH / 2, PACKAGE_UNIT.trunk.top, 1e-9, `at scale ${scale} the drop ends on the trunk's top`)
     assert.ok(Math.abs(dropX - plenumX) + dropW / 2 <= plenumW / 2 && Math.abs(dropZ - plenumZ) + dropD / 2 <= plenumD / 2, `at scale ${scale} the drop lands on the trunk`)
 
+    const flatTop = LOW_SLOPE_ROOF_Y + PACKAGE_UNIT.curbHeight
     assert.deepEqual(packageUnitPlacement(true, scale), {
-      position: [-1.6, LOW_SLOPE_ROOF_Y + PACKAGE_UNIT.curbHeight, -1.3],
-      curb: { size: [PACKAGE_UNIT.size[0] * scale + 0.1, PACKAGE_UNIT.curbHeight, PACKAGE_UNIT.size[2] * scale + 0.1], position: [-1.6, LOW_SLOPE_ROOF_Y + PACKAGE_UNIT.curbHeight / 2, -1.3] },
+      position: [-1.6, flatTop, -1.3],
+      curb: { at: [-1.6, -1.3], footprint: [PACKAGE_UNIT.size[0] * scale + 0.1, PACKAGE_UNIT.size[2] * scale + 0.1], top: flatTop, bottom: { back: LOW_SLOPE_ROOF_Y, front: LOW_SLOPE_ROOF_Y } },
     }, `at scale ${scale} the flat roof's unit stays where it was`)
+
+    // From its heating & cooling view the whole unit shows: no sight line to a corner of its curb's foot or its lid passes
+    // under the roof or the ridge cap on the way.
+    const [unitL, unitH, unitD] = PACKAGE_UNIT.size
+    const lidCorners = [-1, 1].flatMap(sx => [-1, 1].map(sz => [x + sx * (unitL + 0.06) * scale / 2, top + (unitH + 0.04) * scale, z + sz * (unitD + 0.06) * scale / 2] as const))
+    for (const shape of ['landscape', 'narrow', 'portrait'] as const) {
+      const { position: camera } = SYSTEM_CAMERA_VIEWS['heating-cooling']('pitched', shape, 0, { type: 'package-unit', scale })
+      for (const corner of [...corners, ...lidCorners]) {
+        const length = Math.hypot(camera[0] - corner[0], camera[1] - corner[1], camera[2] - corner[2])
+        const steps = Math.ceil(length / 0.02)
+        for (let step = 0; step <= steps; step++) {
+          const along = step / steps
+          // The last few centimetres stand on the curb itself.
+          if (along * length < 0.15) {
+            continue
+          }
+          const [px, py, pz] = [0, 1, 2].map(axis => corner[axis] + (camera[axis] - corner[axis]) * along)
+          const roof = roofTopAt(px, pz)
+          assert.ok(roof === null || py > roof, `${shape} at scale ${scale}: the roof hides the unit's corner ${corner.map(v => v.toFixed(2))} at ${[px, py, pz].map(v => v.toFixed(2))}`)
+        }
+      }
+    }
 
     for (const form of ROOF_FORMS) {
       for (const lift of [0, 0.6]) {

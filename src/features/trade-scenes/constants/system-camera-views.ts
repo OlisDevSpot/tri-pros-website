@@ -23,21 +23,37 @@ function viewOf(target: readonly [number, number, number], shape: StageShape, li
   return liftedFraming({ position: [x + (homeX - aimX) / zoom, y + (homeY - aimY) / zoom, z + (homeZ - aimZ) / zoom], target: [x, y, z], fov: SYSTEM_VIEW_FOV }, lift)
 }
 
+// A package unit stands behind the ridge on the far slope, so its view keeps the home's bearing and distance but rises
+// until every sight line to the curb's back foot clears the ridge cap: about 34 degrees, against the home view's 12.
+// A working number, set by eye.
+const OVER_THE_RIDGE = 0.6
+
+function overTheRidgeViewOf(target: readonly [number, number, number], shape: StageShape, lift: number): CameraFraming {
+  const [x, y, z] = target
+  const zoom = SYSTEM_VIEW_ZOOM[shape]
+  const [dx, dy, dz] = [(homeX - aimX) / zoom, (homeY - aimY) / zoom, (homeZ - aimZ) / zoom]
+  const distance = Math.hypot(dx, dy, dz)
+  const ground = Math.hypot(dx, dz)
+  const across = distance * Math.cos(OVER_THE_RIDGE) / ground
+  return liftedFraming({ position: [x + dx * across, y + distance * Math.sin(OVER_THE_RIDGE), z + dz * across], target: [x, y, z], fov: SYSTEM_VIEW_FOV }, lift)
+}
+
 // What heating & cooling needs to find the home's outdoor equipment: the system, and the size it is drawn at.
 interface HomeHvac {
   type: HVACType | null
   scale: number
 }
 
-// Heating & cooling aims at a package unit where it stands on the roof, and at the condenser's pad for any other system.
-// The pad stands on the ground, so it takes no lift from the foundation; the unit rises with the house.
+// Heating & cooling looks at a package unit where it stands on the roof, over the ridge on a gable, and at the condenser's
+// pad for any other system. The pad stands on the ground, so it takes no lift from the foundation; the unit rises with the
+// house.
 export const SYSTEM_CAMERA_VIEWS: Record<HomeSystemId, (form: RoofForm, shape: StageShape, lift: number, hvac: HomeHvac) => CameraFraming> = {
   'roof': (form, shape, lift) => viewOf(HOME_ANCHORS[form].roof.position, shape, lift),
   'attic': (form, shape, lift) => viewOf(HOME_ANCHORS[form].attic.position, shape, lift),
   'windows': (form, shape, lift) => viewOf(READING_ANCHORS[form].window, shape, lift),
   'walls': (form, shape, lift) => viewOf(READING_ANCHORS[form]['exterior-wall'], shape, lift),
   'heating-cooling': (form, shape, lift, { type, scale }) => type === 'package-unit'
-    ? viewOf(packageUnitPlacement(form === 'low-slope', scale).position, shape, lift)
+    ? (form === 'low-slope' ? viewOf : overTheRidgeViewOf)(packageUnitPlacement(form === 'low-slope', scale).position, shape, lift)
     : viewOf(EQUIPMENT.condenser.position, shape, 0),
   'foundation': (form, shape, lift) => viewOf(HOME_ANCHORS[form]['under-floor'].position, shape, lift),
 }
