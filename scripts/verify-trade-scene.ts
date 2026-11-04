@@ -3526,8 +3526,6 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     // Neither is drawn on the house yet.
     'ice-and-water': 'drawn with the stepped cutaway',
     'drip-edge': 'drawn with the stepped cutaway',
-    // The furnace and coil draw as the plenum box the ducts leave from, so they light with the ducts.
-    'air-handler': 'drawn as the plenum, inside the ducts',
   }
   // Pieces are drawn on their whole part, and get their own tags with the stepped cutaway.
   const wholeOnHouse = SYSTEM_PARTS.filter(entry => entry.id === entry.part && entry.systems.some(system => (LOOK_INSIDE_SYSTEM_IDS as readonly HomeSystemId[]).includes(system)))

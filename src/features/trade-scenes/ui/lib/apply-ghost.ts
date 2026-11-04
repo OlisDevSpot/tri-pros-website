@@ -1,6 +1,5 @@
 import type { Material, Object3D } from 'three'
-import type { SystemPartTagData } from '@/features/trade-scenes/lib/system-part-tag'
-import type { HomeFade, HomeFadeLevels, SystemLit } from '@/features/trade-scenes/types'
+import type { HomeFade, HomeFadeLevels, SystemLit, SystemPartTagData } from '@/features/trade-scenes/types'
 import type { FadeSheets } from '@/features/trade-scenes/ui/lib/fade-sheets'
 
 import { Mesh } from 'three'

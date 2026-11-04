@@ -95,7 +95,8 @@ export function AtticDucts({ lowSlope, heatLoad, material, wear, airHandler, acS
     ]
   }, [lowSlope, airHandler, points, radius, acScale])
 
-  // The straps, the boots and the plenum (with a package unit's drop) are all the duct runs' install.
+  // The straps, the boots and a package unit's trunk and drop are all the duct runs' install; on a central system the
+  // plenum box is the air handler itself.
   return (
     <group userData={systemPartTag('duct-runs')}>
       <mesh geometry={geometry}>
@@ -105,7 +106,11 @@ export function AtticDucts({ lowSlope, heatLoad, material, wear, airHandler, acS
       </mesh>
       {straps.length > 0 && <MergedBoxes boxes={straps} color={HOME_PALETTE.ductBoot} roughness={0.5} metalness={0.4} />}
       <MergedBoxes boxes={boots} color={HOME_PALETTE.ductBoot} radius={0.02} emissive={EQUIPMENT_STRAIN.heat.color} materialRef={bootGlow} />
-      {plenum.length > 0 && <MergedBoxes boxes={plenum} color={airHandler ? HOME_PALETTE.unit : HOME_PALETTE.ductBoot} radius={0.04} roughness={0.7} emissive={EQUIPMENT_STRAIN.heat.color} materialRef={plenumGlow} />}
+      {plenum.length > 0 && (
+        <group userData={systemPartTag(airHandler ? 'air-handler' : 'duct-runs')}>
+          <MergedBoxes boxes={plenum} color={airHandler ? HOME_PALETTE.unit : HOME_PALETTE.ductBoot} radius={0.04} roughness={0.7} emissive={EQUIPMENT_STRAIN.heat.color} materialRef={plenumGlow} />
+        </group>
+      )}
     </group>
   )
 }

@@ -84,7 +84,7 @@ export function HomeSceneCanvas() {
     : null
 
   const open = inputs.homeView === 'partly-open' || zoom !== null
-  // The close-up lights the roof, whichever assembly it opens.
+  // Up close lights the roof, whichever assembly it opens.
   const lit = useMemo((): SystemLit | null => {
     if (zoom === null) {
       return null

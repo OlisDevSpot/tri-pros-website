@@ -1,9 +1,5 @@
 import type { SystemPartId } from '@/features/trade-scenes/types'
 
-export interface SystemPartTagData {
-  scenePart?: SystemPartId
-}
-
 const TAGS = new Map<SystemPartId, Readonly<{ scenePart: SystemPartId }>>()
 
 // The `userData` of a group whose meshes draw one system part. A group's userData is one object, so this always goes on a

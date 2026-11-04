@@ -7,7 +7,7 @@ import type { HomeFade, HomeKitInputs, SceneTargets, SystemLit } from '@/feature
 import type { ResolvedPart } from '@/shared/modules/construction/core/types'
 
 import { useThree } from '@react-three/fiber'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-look'
 import { AC_SCALE } from '@/features/trade-scenes/constants/home-equipment-sizes'
@@ -105,16 +105,24 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onAncho
   const invalidate = useThree(state => state.invalidate)
   const { weather, climate, property, homeMaterials } = inputs
   const floorY = homeFloorY(property.foundationType)
+  // The lit system the fades draw. A new one takes over at once; a leaving one holds until the ghost has eased home, or its
+  // parts would drop to the ghost and climb back with everything else.
+  const shownLit = useRef<SystemLit | null>(lit)
+  useLayoutEffect(() => {
+    if (lit !== null) {
+      shownLit.current = lit
+    }
+  }, [lit])
 
   const fadeHome = useCallback(() => {
     if (house.current) {
-      applyGhost(house.current, ghost.current, levels.current, sheets, lit)
+      applyGhost(house.current, ghost.current, levels.current, sheets, shownLit.current)
     }
     if (groundLevel.current) {
-      applyGhost(groundLevel.current, ghost.current, levels.current, sheets, lit)
+      applyGhost(groundLevel.current, ghost.current, levels.current, sheets, shownLit.current)
     }
     settleFadeSheets(sheets)
-  }, [sheets, lit])
+  }, [sheets])
 
   // A settled Complete house draws nothing it cannot show: no window looks into the attic, and under the thermal camera the
   // paint turns the glass solid, so the rooms and everyone in them go out of sight too. Group flags, so they never fight
@@ -122,11 +130,12 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onAncho
   // Up close on the attic or on heating & cooling, their parts show even through a sealed house.
   const hideUnseen = useCallback((thermalOn: boolean) => {
     const roomsShown = !(sealed.current && thermalOn)
+    const system = shownLit.current?.system
     if (attic.current) {
-      attic.current.visible = !sealed.current || lit?.system === 'attic'
+      attic.current.visible = !sealed.current || system === 'attic'
     }
     if (ducts.current) {
-      ducts.current.visible = !sealed.current || lit?.system === 'heating-cooling'
+      ducts.current.visible = !sealed.current || system === 'heating-cooling'
     }
     if (rooms.current) {
       rooms.current.visible = roomsShown
@@ -134,10 +143,13 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onAncho
     if (roomLife.current) {
       roomLife.current.visible = roomsShown
     }
-  }, [lit])
+  }, [])
 
   useEased([lit !== null ? LOOK_INSIDE.ghostOpacity : 1, floorY, open ? 1 : 0], ([opacity, easedFloorY, opened]) => {
     ghost.current = opacity
+    if (lit === null && opacity === 1) {
+      shownLit.current = null
+    }
     if (lift.current && ground.current) {
       applyHomeFloor(lift.current, ground.current, easedFloorY)
     }
@@ -165,7 +177,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onAncho
   // first frame. One foundation is always faded out, so this runs at rest too.
   const scanHome = (root: Object3D) => {
     if (homeFadeNeeded(ghost.current, levels.current)) {
-      applyGhost(root, ghost.current, levels.current, sheets, lit)
+      applyGhost(root, ghost.current, levels.current, sheets, shownLit.current)
     }
     return false
   }
@@ -181,7 +193,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onAncho
     hideUnseen(thermal)
     fadeHome()
     invalidate()
-  }, [thermal, hideUnseen, fadeHome, invalidate])
+  }, [thermal, lit, hideUnseen, fadeHome, invalidate])
 
   const roof = targets.assemblies[HOME_PRIMARY_ASSEMBLY]
   const parts = roof?.parts ?? NO_PARTS

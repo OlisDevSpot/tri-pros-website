@@ -761,6 +761,11 @@ type PieceIdOf<P> = P extends { id: infer Id, part: infer Part } ? (Id extends P
 // The system parts that are pieces of a construction part rather than the whole of one.
 export type SystemPieceId = PieceIdOf<(typeof SYSTEM_PARTS)[number]>
 
+// What a group whose meshes draw one system part carries in its `userData`; untagged groups carry none.
+export interface SystemPartTagData {
+  scenePart?: SystemPartId
+}
+
 // The system up close: the system parts it keeps solid, and the one a tap keeps whole while the rest of it dims.
 export interface SystemLit {
   system: HomeSystemId

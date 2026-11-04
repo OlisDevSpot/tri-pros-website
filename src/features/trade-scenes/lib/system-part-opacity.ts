@@ -1,5 +1,4 @@
-import type { SystemPartTagData } from '@/features/trade-scenes/lib/system-part-tag'
-import type { SystemLit } from '@/features/trade-scenes/types'
+import type { SystemLit, SystemPartTagData } from '@/features/trade-scenes/types'
 
 import { LOOK_INSIDE } from '@/features/trade-scenes/constants/look-inside'
 
