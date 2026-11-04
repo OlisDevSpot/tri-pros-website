@@ -1,13 +1,14 @@
 import type { FACTS_TABS } from '@/features/trade-scenes/constants/facts-tabs'
 import type { ReadingId } from '@/features/trade-scenes/constants/home-anchors'
 import type { HOME_FADES } from '@/features/trade-scenes/constants/home-fades'
-import type { HOME_SYSTEM_IDS, SYSTEM_PART_IDS } from '@/features/trade-scenes/constants/home-systems'
+import type { BUILD_ROW_PART_IDS, HOME_SPOT_IDS, HOME_SYSTEM_IDS } from '@/features/trade-scenes/constants/home-systems'
 import type { HomePaintKey } from '@/features/trade-scenes/constants/home-thermal-zones'
 import type { LookDevView, MaterialTreatment } from '@/features/trade-scenes/constants/look-dev-options'
 import type { PLANT_SPECIES } from '@/features/trade-scenes/constants/lot-plants'
 import type { HOME_VIEWS } from '@/features/trade-scenes/constants/scene-controls'
 import type { DOCK_FOLDS } from '@/features/trade-scenes/constants/scene-dock'
 import type { SCENE_LOAD_PHASES } from '@/features/trade-scenes/constants/scene-load'
+import type { SYSTEM_PARTS } from '@/features/trade-scenes/constants/system-parts'
 import type { OfferBlockedReason, PartOffer } from '@/features/trade-scenes/lib/part-offers'
 import type { RibbonStyle } from '@/shared/components/scene/constants/ribbon-styles'
 import type { ThermalSeason, ThermalStyle } from '@/shared/components/scene/constants/thermal-palettes'
@@ -18,7 +19,7 @@ import type { AssemblyId } from '@/shared/modules/construction/core/constants/as
 import type { BenefitKind } from '@/shared/modules/construction/core/constants/benefit-kinds'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
-import type { PaintWearKind, PaintWearLevel, Wear } from '@/shared/modules/construction/core/constants/enums'
+import type { HVACType, PaintWearKind, PaintWearLevel, Wear } from '@/shared/modules/construction/core/constants/enums'
 import type { HomeMaterialId } from '@/shared/modules/construction/core/constants/home-material-ids'
 import type { InstallStyleId } from '@/shared/modules/construction/core/constants/install-styles'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
@@ -475,7 +476,7 @@ export type SceneResolveSelection = Omit<SceneResolveInputs, 'homeMaterials'> & 
 export type HomeSystemId = typeof HOME_SYSTEM_IDS[number]
 
 export interface HomeSystemRow {
-  part: SystemPartId
+  part: BuildRowPartId
   offer: PartOffer
   existing: ResolvedPart
   material: HomeMaterialId | null
@@ -695,13 +696,13 @@ export interface SceneChangeResult {
 // The change Modify last applied, counted so its row's flash replays on each apply.
 export type AppliedSceneChange = { id: string, count: number } | null
 
-// A part the Upgrades list offers.
-export type SystemPartId = typeof SYSTEM_PART_IDS[number]
+// A part a system card's build row offers.
+export type BuildRowPartId = typeof BUILD_ROW_PART_IDS[number]
 
 export type SceneChangeSlotId
   = | 'household' | 'age-group' | 'foundation' | 'roof-form' | 'year-built' | 'climate'
     | HomeMaterialId | 'gutters' | 'hvac-components' | 'ac-tons' | `wear:${HomeMaterialId}`
-    | `build:${SystemPartId}` | `upgrade:${EfficiencyUpgradeId}` | `style:${InstallStyleId}` | `bill:${SavingsCategory}`
+    | `build:${BuildRowPartId}` | `upgrade:${EfficiencyUpgradeId}` | `style:${InstallStyleId}` | `bill:${SavingsCategory}`
 
 // What the Benefits window has picked: one dot, a whole system row, or a whole kind column.
 export type BenefitSelection
@@ -729,3 +730,33 @@ export interface BenefitLine {
   figure: number | null
   soon: boolean
 }
+
+// Where a tap on the house asks which systems are there.
+export type HomeSpotId = typeof HOME_SPOT_IDS[number]
+
+// What a spot needs to know to say which systems it opens.
+export interface HomeSpotContext {
+  form: RoofForm
+  picks: readonly string[]
+  hvacType: HVACType | null
+}
+
+// What a shared system part is lit for in each of its systems.
+export type SystemPartStory = 'leak' | 'air-gaps'
+
+// A whole construction part (its id is the part's) or a piece drawn on one, which names and steps open but never moves a
+// figure; membership is its own list because the part's group drives the heat math.
+export interface SystemPart<Id extends string = SystemPartId> {
+  id: Id
+  assembly: AssemblyId
+  part: string
+  systems: readonly HomeSystemId[]
+  story?: Partial<Record<HomeSystemId, SystemPartStory>>
+  drawnFor?: (part: ResolvedPart) => boolean
+}
+
+export type SystemPartId = (typeof SYSTEM_PARTS)[number]['id']
+
+type PieceIdOf<P> = P extends { id: infer Id, part: infer Part } ? (Id extends Part ? never : Id) : never
+// The system parts that are pieces of a construction part rather than the whole of one.
+export type SystemPieceId = PieceIdOf<(typeof SYSTEM_PARTS)[number]>

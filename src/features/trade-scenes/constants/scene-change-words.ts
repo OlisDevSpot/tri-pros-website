@@ -1,4 +1,4 @@
-import type { HomeSystemId, SceneChangeSlotId, SystemPartId } from '@/features/trade-scenes/types'
+import type { BuildRowPartId, HomeSystemId, SceneChangeSlotId } from '@/features/trade-scenes/types'
 import type { HomeMaterialId } from '@/shared/modules/construction/core/constants/home-material-ids'
 
 import { HOME_SYSTEMS } from '@/features/trade-scenes/constants/home-systems'
@@ -42,11 +42,11 @@ const BUILD_WORDS = {
   'package-unit': 'new system',
   'duct-runs': 'new ducts',
   'floor-insulation': 'crawl insulation',
-} as const satisfies Record<SystemPartId, string>
+} as const satisfies Record<BuildRowPartId, string>
 
 // Object.fromEntries widens its keys to string; each list below holds every id of its kind.
 const WEAR_WORDS = Object.fromEntries(HOME_MATERIAL_IDS.map(id => [`wear:${id}`, `${MATERIAL_WORDS[id]} condition wear`])) as Record<`wear:${HomeMaterialId}`, string>
-const BUILD_ROW_WORDS = Object.fromEntries(HOME_SYSTEMS.flatMap(({ id, rows }) => rows.map(({ part }) => [`build:${part}`, `${SYSTEM_WORDS[id]} ${BUILD_WORDS[part]} upgrade`]))) as Record<`build:${SystemPartId}`, string>
+const BUILD_ROW_WORDS = Object.fromEntries(HOME_SYSTEMS.flatMap(({ id, rows }) => rows.map(({ part }) => [`build:${part}`, `${SYSTEM_WORDS[id]} ${BUILD_WORDS[part]} upgrade`]))) as Record<`build:${BuildRowPartId}`, string>
 
 export const SCENE_CHANGE_WORDS = {
   'household': 'household family couple single relatives',

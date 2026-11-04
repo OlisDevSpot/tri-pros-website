@@ -1,7 +1,7 @@
 import type { RemodelRoiFormValues } from '@/features/calculators/remodel-roi-calculator/schemas/form'
 import type { AssemblyKit } from '@/features/trade-scenes/constants/assembly-kits'
 import type { HomePaintKey } from '@/features/trade-scenes/constants/home-thermal-zones'
-import type { ArrowLane, BenefitsState, BoxSpec, CeilingOpening, CompleteWallLane, HomeReadings, HomeShell, HouseWall, PeelingBoxes, RoofHeatLane, SceneChange, SceneResolveInputs, StainBox, SurfaceStains, TradeSceneInputs, Vec3, WallHeatLane } from '@/features/trade-scenes/types'
+import type { ArrowLane, BenefitsState, BoxSpec, CeilingOpening, CompleteWallLane, HomeReadings, HomeShell, HomeSystemId, HouseWall, PeelingBoxes, RoofHeatLane, SceneChange, SceneResolveInputs, StainBox, SurfaceStains, SystemPart, TradeSceneInputs, Vec3, WallHeatLane } from '@/features/trade-scenes/types'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
@@ -36,9 +36,9 @@ import { LEAK } from '@/features/trade-scenes/constants/home-life'
 import { GARAGE } from '@/features/trade-scenes/constants/home-lot'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import * as HOME_SCENE_COPY from '@/features/trade-scenes/constants/home-scene-copy'
-import { ANCHOR_PIN_LABELS, ASSEMBLY_HEADINGS, ASSEMBLY_LABELS, CONTROLS_COPY, EFFICIENCY_UPGRADE_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
+import { ANCHOR_PIN_LABELS, ASSEMBLY_HEADINGS, ASSEMBLY_LABELS, CONTROLS_COPY, EFFICIENCY_UPGRADE_LABELS, SYSTEM_PART_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
-import { HOME_SYSTEMS } from '@/features/trade-scenes/constants/home-systems'
+import { BUILD_ROW_PART_IDS, HOME_SYSTEMS, LOOK_INSIDE_SYSTEM_IDS, SPOT_OF } from '@/features/trade-scenes/constants/home-systems'
 import { CRAWL_AIR } from '@/features/trade-scenes/constants/home-temperatures'
 import { HOME_PAINT_KEYS } from '@/features/trade-scenes/constants/home-thermal-zones'
 import { PAINT_WEAR_SHARE, PAINT_WEAR_START, PEELING_SEEDS, STAIN_SEEDS } from '@/features/trade-scenes/constants/paint-wear'
@@ -47,6 +47,7 @@ import { KIT_PEEL } from '@/features/trade-scenes/constants/roof-attic-kit'
 import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-categories'
 import { HOME_VIEWS, SCENE_WEATHERS } from '@/features/trade-scenes/constants/scene-controls'
 import { SCOPE_VERBS } from '@/features/trade-scenes/constants/scope-verbs'
+import { SYSTEM_PARTS } from '@/features/trade-scenes/constants/system-parts'
 import { WEAR_AMOUNT, WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
 import { applySceneChange } from '@/features/trade-scenes/lib/apply-scene-change'
 import { arrowStations } from '@/features/trade-scenes/lib/arrow-stations'
@@ -112,6 +113,9 @@ import { layoutShingles } from '@/features/trade-scenes/lib/shingle-layout'
 import { fadeBlotches, runoffStreaks, sillDirt, splashBand } from '@/features/trade-scenes/lib/stain-boxes'
 import { stuccoCracks } from '@/features/trade-scenes/lib/stucco-cracks'
 import { systemCuts } from '@/features/trade-scenes/lib/system-cuts'
+import { systemMaterialIds } from '@/features/trade-scenes/lib/system-material-ids'
+import { systemOfPart } from '@/features/trade-scenes/lib/system-of-part'
+import { canLookInside, systemsAtSpot } from '@/features/trade-scenes/lib/systems-at-spot'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { layoutTiles } from '@/features/trade-scenes/lib/tile-layout'
 import { afterCosts, todayCosts } from '@/features/trade-scenes/lib/today-costs'
@@ -136,6 +140,7 @@ import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
 import { yearBuiltRanges } from '@/shared/constants/enums/customers'
 import { ASSEMBLIES } from '@/shared/modules/construction/core/constants/assemblies'
 import { ROOF_ATTIC } from '@/shared/modules/construction/core/constants/assemblies/roof-attic'
+import { ASSEMBLY_IDS } from '@/shared/modules/construction/core/constants/assembly-ids'
 import { BILL_CUT_ADD_ON_IDS } from '@/shared/modules/construction/core/constants/bill-cut-add-ons'
 import { BILL_GROWTH_RATES_PERCENT } from '@/shared/modules/construction/core/constants/bill-growth-rates'
 import { CLIMATE_PRESETS, CLIMATES } from '@/shared/modules/construction/core/constants/climate-presets'
@@ -3237,6 +3242,74 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   const r30Repairs = repairsRows(atticProfile('r19'), r30Build.home)
   const r30After = afterCosts(r30Build.savings, r30Repairs, {})
   assert.ok(futureYear(today, after, 10).saves > futureYear(todayCosts(r30Build.savings, r30Repairs, {}), r30After, 10).saves, 'R-38 saves more than R-30 in the two futures')
+}
+
+// ── Each system lists its system parts, and the spots that open it ─────────────
+{
+  const wholeParts = SYSTEM_PARTS.filter(entry => entry.id === entry.part)
+  const homeAssemblies = ASSEMBLY_IDS.filter(id => id !== 'yard-ground')
+  for (const assembly of homeAssemblies) {
+    for (const { id } of ASSEMBLIES[assembly].parts) {
+      const matches = wholeParts.filter(entry => entry.assembly === assembly && entry.part === id)
+      assert.equal(matches.length, 1, `${assembly}/${id} is exactly one whole system part`)
+      assert.equal(matches[0]!.systems.length, id === 'ceiling' ? 2 : 1, `${assembly}/${id}: only the ceiling is shared`)
+    }
+  }
+  assert.ok(SYSTEM_PARTS.every(entry => homeAssemblies.includes(entry.assembly) && ASSEMBLIES[entry.assembly].parts.some(part => part.id === entry.part)), 'every system part sits on a construction part of the home, never the yard')
+  assert.ok(SYSTEM_PARTS.every(entry => entry.id === entry.part || wholeParts.some(whole => whole.assembly === entry.assembly && whole.part === entry.part && whole.systems.join() === entry.systems.join())), 'a piece belongs to its whole part\'s system')
+  assert.equal(new Set(SYSTEM_PARTS.map(entry => entry.id)).size, SYSTEM_PARTS.length, 'system part ids are unique')
+  assert.deepEqual(SYSTEM_PARTS.find(entry => entry.id === 'ceiling'), { id: 'ceiling', assembly: 'roof-attic', part: 'ceiling', systems: ['roof', 'attic'], story: { roof: 'leak', attic: 'air-gaps' } })
+  for (const { id, rows } of HOME_SYSTEMS) {
+    for (const { assembly, part } of rows) {
+      assert.ok(wholeParts.some(entry => entry.assembly === assembly && entry.part === part && (entry.systems as readonly HomeSystemId[]).includes(id)), `${id}'s row ${part} is a whole system part of ${id}`)
+      assert.equal(systemOfPart(assembly, part), id, `${assembly}/${part} looks up to ${id}`)
+    }
+  }
+  assert.equal(systemOfPart('roof-attic', 'ceiling'), null, 'a shared system part has no one system')
+  assert.equal(systemOfPart('hvac-attic', 'condenser'), 'heating-cooling')
+  assert.equal(systemOfPart('crawl-space', 'soil'), 'foundation')
+  assert.deepEqual(Object.keys(SYSTEM_PART_LABELS).sort(), SYSTEM_PARTS.filter(entry => entry.id !== entry.part).map(entry => entry.id).sort(), 'every piece has a label, and only pieces')
+
+  const everyHome = resolveHomeMaterials({ property: profile({ yearBuilt: '1950-1978', roofType: 'shingle', foundationType: 'raised', hvacType: 'central' }), materials: HOME_MATERIAL_FACTS_UNSET, year: YEAR })
+  assert.deepEqual(systemMaterialIds('heating-cooling', everyHome), ['heating-cooling', 'ducts'], 'a central home: the system and its ducts')
+  assert.deepEqual(systemMaterialIds('roof', everyHome), ['roof'], 'gutters ride with the roof')
+  const union = HOME_SYSTEMS.flatMap(({ id }) => systemMaterialIds(id, everyHome))
+  assert.deepEqual([...union].sort(), [...HOME_MATERIAL_IDS].sort(), 'every material belongs to one system, once')
+  const wallUnit = resolveHomeMaterials({ property: profile({ hvacType: 'wall-mounted', foundationType: 'slab' }), materials: HOME_MATERIAL_FACTS_UNSET, year: YEAR })
+  assert.deepEqual(systemMaterialIds('heating-cooling', wallUnit), ['heating-cooling'], 'a wall unit has no ducts')
+  assert.deepEqual(systemMaterialIds('foundation', wallUnit), [], 'a slab has no crawl insulation')
+
+  const lowSlope = { form: 'low-slope', hvacType: 'central' } as const
+  assert.deepEqual(systemsAtSpot('roof', { ...lowSlope, picks: [] }), ['roof'], 'a flat roof alone')
+  assert.deepEqual(systemsAtSpot('roof', { ...lowSlope, picks: [TORCH_DOWN] }), ['roof'], 'a torch down keeps the deck on')
+  assert.deepEqual(systemsAtSpot('roof', { ...lowSlope, picks: [TORCH_DOWN, REDECK] }), ['roof', 'attic'], 'a redeck opens the joists')
+  assert.deepEqual(systemsAtSpot('roof', { form: 'pitched', picks: [], hvacType: null }), ['roof', 'attic'], 'a pitched roof opens the attic')
+  assert.deepEqual(systemsAtSpot('window', { form: 'pitched', picks: [], hvacType: null }), ['windows'])
+  assert.deepEqual(systemsAtSpot('equipment', { form: 'pitched', picks: [], hvacType: 'package-unit' }), ['heating-cooling'])
+  assert.deepEqual(systemsAtSpot('equipment', { form: 'pitched', picks: [], hvacType: 'portable' }), [], 'a portable unit has no equipment spot')
+  assert.equal(canLookInside('heating-cooling', { form: 'pitched', picks: [], hvacType: 'wall-mounted' }), false, 'a wall unit has nothing to look inside')
+  assert.equal(canLookInside('heating-cooling', { form: 'pitched', picks: [], hvacType: null }), true)
+  assert.equal(canLookInside('walls', { form: 'pitched', picks: [], hvacType: null }), false, 'walls wait for a later round')
+  assert.equal(canLookInside('attic', { ...lowSlope, picks: [TORCH_DOWN] }), false, 'a flat roof\'s attic opens only with a redeck')
+  assert.equal(canLookInside('attic', { ...lowSlope, picks: [TORCH_DOWN, REDECK] }), true)
+  assert.deepEqual(LOOK_INSIDE_SYSTEM_IDS.map(id => SPOT_OF[id]), ['roof', 'roof', 'window', 'equipment'])
+
+  const glazingOf = (patch: Partial<TradeSceneInputs>) => at(patch).assemblies.windows!.parts.find(part => part.id === 'glazing')!
+  const installedDouble = glazingOf({ property: sixtiesSingle, view: 'proposed', proposedScopeIds: [SCOPE_IDS.windowReplacement], bills: BILLS })
+  const wornDouble = glazingOf({ property: { ...sixtiesSingle, windowsType: 'double' }, homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, wear: { windows: 'worn' } } })
+  assert.deepEqual([installedDouble.material, installedDouble.condition, wornDouble.material, wornDouble.condition], ['double-pane', 'installed', 'double-pane', 'worn'], 'the fixtures are what they say')
+  const drawnFor = (id: string) => (SYSTEM_PARTS.find(entry => entry.id === id) as SystemPart).drawnFor!
+  assert.equal(drawnFor('low-e')(installedDouble), true, 'a new double-pane has its Low-E coating')
+  assert.equal(drawnFor('low-e')(wornDouble), false, 'a worn double-pane draws none')
+  assert.equal(drawnFor('argon')(installedDouble), true)
+  assert.equal(drawnFor('argon')(wornDouble), false)
+  assert.equal(drawnFor('air-gap')(installedDouble), false, 'argon fills a new window\'s gap')
+  assert.equal(drawnFor('air-gap')(wornDouble), true, 'an old double-pane has a plain air gap')
+
+  // Captured before the rename: Modify's build slots keep their ids.
+  const BUILD_SLOT_IDS = ['build:covering', 'build:deck', 'build:gutter', 'build:radiant-barrier', 'build:attic-insulation', 'build:air-sealing', 'build:attic-fan', 'build:glazing', 'build:paint', 'build:air-handler', 'build:package-unit', 'build:duct-runs', 'build:floor-insulation']
+  assert.deepEqual(HOME_SYSTEMS.flatMap(({ rows }) => rows.map(({ part }) => `build:${part}`)), BUILD_SLOT_IDS, 'the build slot ids are unchanged')
+  assert.deepEqual(BUILD_ROW_PART_IDS.map(part => `build:${part}`), BUILD_SLOT_IDS)
 }
 
 console.log('verify-trade-scene: ok')

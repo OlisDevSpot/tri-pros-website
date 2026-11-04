@@ -1,5 +1,5 @@
 import type { HomeAnchorId, ReadingId } from '@/features/trade-scenes/constants/home-anchors'
-import type { FactsTab, HomeSystemId, HomeView, SavingsCategory, SlotGroup, SystemPartId, TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { BuildRowPartId, FactsTab, HomeSystemId, HomeView, SavingsCategory, SlotGroup, SystemPieceId, TradeSceneInputs } from '@/features/trade-scenes/types'
 import type { CustomerAgeGroup, HouseholdType, YearBuiltRange } from '@/shared/constants/enums/customers'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
@@ -301,7 +301,7 @@ export const CONTROLS_COPY = {
       'package-unit': { add: PART_LABELS['package-unit'], short: () => PART_LABELS['package-unit'] },
       'duct-runs': { add: 'New ducts', short: () => 'New ducts' },
       'floor-insulation': { add: 'Crawl insulation', short: () => 'Crawl insulation' },
-    } satisfies Record<SystemPartId, { add: string, short: (verb: string) => string }>,
+    } satisfies Record<BuildRowPartId, { add: string, short: (verb: string) => string }>,
   },
   modify: {
     placeholder: { wide: 'Search a change: tile, attic fan, 4 ton…', phone: 'Search a change' },
@@ -434,3 +434,18 @@ export const REQUIRED_UPGRADE_COPY = {
   included: 'Included',
   reason: 'Included: without it the build would not beat or match what the home already has.',
 } as const
+
+// The pieces a construction part opens into up close; a whole system part reads its resolved part's label.
+export const SYSTEM_PART_LABELS = {
+  'pane': 'Glass',
+  'outer-pane': 'Outer pane',
+  'low-e': 'Low-E coating',
+  'argon': 'Argon gas',
+  'air-gap': 'Air gap',
+  'inner-pane': 'Inner pane',
+  'seals': 'Seals',
+  'flashing': 'Flashing',
+  'jacket': 'Silver mylar jacket',
+  'blanket': 'Insulation blanket',
+  'core': 'Inner core on its wire coil',
+} as const satisfies Record<SystemPieceId, string>

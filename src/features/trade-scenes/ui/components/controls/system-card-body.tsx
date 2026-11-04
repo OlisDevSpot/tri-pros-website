@@ -12,6 +12,7 @@ import { useApplySceneChange } from '@/features/trade-scenes/hooks/use-apply-sce
 import { useSceneTargets } from '@/features/trade-scenes/hooks/use-scene-targets'
 import { currentYear } from '@/features/trade-scenes/lib/current-year'
 import { sceneChangeSlots } from '@/features/trade-scenes/lib/scene-change-slots'
+import { systemMaterialIds } from '@/features/trade-scenes/lib/system-material-ids'
 import { upgradeRowBlockedLine, upgradeRowState } from '@/features/trade-scenes/lib/upgrade-row-state'
 import { upgradeRows } from '@/features/trade-scenes/lib/upgrade-rows'
 import { ExistingChip } from '@/features/trade-scenes/ui/components/controls/existing-chip'
@@ -36,11 +37,8 @@ export function SystemCardBody({ system }: SystemCardBodyProps) {
   const facts = { property: state.property, materials: state.homeMaterials, year }
   const picks = state.proposedScopeIds
   const rows = upgradeRows(facts, picks, state.efficiencyUpgrades).find(entry => entry.id === system)?.rows ?? []
-  // The materials the system's rows are made of, as far as the home has them; gutters rides with the roof.
-  const materials = [...new Set(rows.flatMap(row => row.material === null ? [] : [row.material]))]
-    .filter(id => targets.home[id] !== undefined)
-
-  const existing = materials.flatMap(id => [
+  // Gutters rides with the roof.
+  const existing = systemMaterialIds(system, targets.home).flatMap(id => [
     <ExistingChip key={id} slot={slotOf(id)!} slots={slots} material={targets.home[id]!} />,
     ...id === 'roof' ? [<ExistingChip key="gutters" slot={slotOf('gutters')!} slots={slots} material={null} />] : [],
   ])
