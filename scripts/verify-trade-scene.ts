@@ -101,6 +101,7 @@ import { FRONT_STAIN_WALL, gableVentOpening, paintedSurfaceStains, paintTopEdge,
 import { partState } from '@/features/trade-scenes/lib/part-state'
 import { pickedUpgrades } from '@/features/trade-scenes/lib/picked-upgrades'
 import { piecesInSpan } from '@/features/trade-scenes/lib/pieces-in-span'
+import { railGroups } from '@/features/trade-scenes/lib/rail-groups'
 import { repairsRows } from '@/features/trade-scenes/lib/repairs-rows'
 import { resolveScene } from '@/features/trade-scenes/lib/resolve-scene'
 import { rainRibbonPath } from '@/features/trade-scenes/lib/ribbon-paths'
@@ -145,6 +146,7 @@ import { yearBuiltRanges } from '@/shared/constants/enums/customers'
 import { ASSEMBLIES } from '@/shared/modules/construction/core/constants/assemblies'
 import { ROOF_ATTIC } from '@/shared/modules/construction/core/constants/assemblies/roof-attic'
 import { ASSEMBLY_IDS } from '@/shared/modules/construction/core/constants/assembly-ids'
+import { BENEFIT_KINDS } from '@/shared/modules/construction/core/constants/benefit-kinds'
 import { BILL_CUT_ADD_ON_IDS } from '@/shared/modules/construction/core/constants/bill-cut-add-ons'
 import { BILL_GROWTH_RATES_PERCENT } from '@/shared/modules/construction/core/constants/bill-growth-rates'
 import { CLIMATE_PRESETS, CLIMATES } from '@/shared/modules/construction/core/constants/climate-presets'
@@ -3148,6 +3150,36 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   for (const costs of [tearOff, guttersOnly]) {
     assert.equal(futureYear(costs.today, costs.after, 1).saves, costs.today.total - costs.after.total, 'one saving figure')
   }
+}
+
+// ── The rail's groups and header ───────────────────────────────────────────────
+{
+  const roofOnlyWorn = { homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, wear: { 'roof': 'worn', 'windows': 'new', 'exterior-paint': 'new', 'heating-cooling': 'new' } } } as const
+  const shingle = profile({ roofType: 'shingle' })
+  const facts = { property: shingle, materials: roofOnlyWorn.homeMaterials, year: currentYear() }
+  const roofAndAttic = [TEAR_OFF, ATTIC_REPLACEMENT, RADIANT_BARRIER]
+  const scene = resolveScene(inputs({ ...roofOnlyWorn, property: shingle, view: 'proposed', proposedScopeIds: roofAndAttic, efficiencyUpgrades: ['cool-roof'], bills: BILLS }), cuts)
+  const repairs = repairsRows(shingle, scene.home)
+  const lines = buildBenefits({ facts, picks: pickedUpgrades(facts, roofAndAttic, ['cool-roof']), savings: scene.savings, repairs, efficiencyUpgrades: ['cool-roof'] })
+  const savingNow = futureYear(todayCosts(scene.savings, repairs, {}), afterCosts(scene.savings, repairs, {}), 1).saves
+
+  const roof = railGroups(lines, { type: 'system', system: 'roof' }, savingNow)
+  assert.ok(roof.header.startsWith('Roof & gutters · '), roof.header)
+  assert.deepEqual(roof.groups.map(group => group.id), BENEFIT_KINDS.filter(kind => lines.some(line => line.system === 'roof' && line.kind === kind)), 'a system groups by kind, in the kinds\' order')
+  assert.ok(roof.groups.every(group => group.lines.length > 0 && group.lines.every(line => line.system === 'roof' && line.kind === group.id)))
+
+  const protection = railGroups(lines, { type: 'kind', kind: 'protection' }, savingNow)
+  assert.ok(protection.header.startsWith('Protection across the home · '), protection.header)
+  assert.deepEqual(protection.groups.map(group => group.id), HOME_SYSTEMS.map(({ id }) => id).filter(id => lines.some(line => line.system === id && line.kind === 'protection')), 'a kind groups by system, in the systems\' order')
+
+  const dot = railGroups(lines, { type: 'dot', system: 'roof', kind: 'protection' }, savingNow)
+  assert.equal(dot.header, 'Roof & gutters · Protection · 1 benefit')
+  assert.equal(dot.groups.length, 1, 'a dot is one group')
+
+  const savingsKind = railGroups(lines, { type: 'kind', kind: 'savings' }, savingNow)
+  const summed = lines.filter(line => line.kind === 'savings').reduce((total, line) => total + (line.figure ?? 0), 0)
+  assert.ok(savingNow > 0 && summed !== savingNow, `the fixture's system lines (${summed}) overstate the build's saving (${savingNow})`)
+  assert.ok(savingsKind.header.endsWith(` · $${savingNow}/mo in savings`), `the Savings header reads the build's saving now: ${savingsKind.header}`)
 }
 
 // ── Escape steps back through Benefits' layers ──────────────────────────────────

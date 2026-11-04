@@ -49,5 +49,6 @@ export const CONTROLS_CLASSES = {
   optionCurrent: 'border-border-strong bg-muted text-foreground hover:bg-muted',
   // The value Enter would set.
   optionHit: 'border-primary text-foreground ring-1 ring-primary ring-inset',
-  link: 'h-auto min-h-10 shrink-0 cursor-pointer rounded-md px-1 text-xs font-bold whitespace-nowrap text-primary outline-none hover:text-primary hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50',
+  // A Benefits matrix head: a whole kind or system to pick, pressed as the rail's chips are.
+  matrixHead: 'size-full cursor-pointer rounded-[10px] outline-none not-aria-pressed:enabled:hover:bg-hover pressed:bg-press focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-default aria-pressed:bg-muted aria-pressed:inset-ring aria-pressed:inset-ring-primary',
 } as const

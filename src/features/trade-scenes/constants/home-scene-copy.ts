@@ -316,14 +316,12 @@ export const CONTROLS_COPY = {
     wearName: (material: string) => `${material} condition`,
     upgradeChoices: { on: 'Add', off: 'No' },
   },
-  benefits: {
-    toast: 'Showing the Tri Pros build',
-  },
 } as const
 
 export const BENEFITS_COPY = {
   tag: SCENE_VIEW_LABELS.proposed,
   areaMissing: 'Area missing',
+  toast: 'Showing the Tri Pros build',
   head: {
     todayCosts: 'Today\'s costs',
     // The area leads the line in its own span, so a missing one can take the attention tone.
@@ -367,6 +365,27 @@ export const BENEFITS_COPY = {
   planet: {
     title: 'CO₂ saved and trees equivalent',
     detail: 'Figures come soon after launch.',
+  },
+  matrix: {
+    noChange: 'No change',
+    upgradesJoin: ', ',
+    soon: 'soon',
+    count: (count: number) => count === 1 ? '1 benefit' : `${count} benefits`,
+    none: 'none',
+    cellName: (system: string, kind: string, count: string) => `${system}, ${kind}: ${count}`,
+    headName: (head: string, count: string) => `${head}: ${count}`,
+  },
+  rail: {
+    back: 'All benefits',
+    join: ' · ',
+    across: (kind: string) => `${kind} across the home`,
+    savings: (amount: string) => `$${amount}/mo in savings`,
+    soon: 'Coming soon',
+  },
+  empty: {
+    title: 'Nothing picked for the build yet',
+    body: 'Pick upgrades in Modify or Systems, and every benefit they bring appears here.',
+    openModify: 'Open Modify',
   },
   futures: {
     by: (year: string) => `By ${year}`,

@@ -25,7 +25,7 @@ const WITH_SHAPE = (props: BarShapeProps) => <FutureBarRect {...props} payload={
 
 // The picked year lights through the shapes, so the data depends on the figures alone and holds across a year step.
 export function TwoFuturesChart({ portrait }: TwoFuturesChartProps) {
-  const { today, after } = useBenefitsFigures()
+  const { today, after, empty } = useBenefitsFigures()
   const reduceMotion = useReducedMotion()
   const data = useMemo(() => Array.from({ length: LOOK_AHEAD.max }, (_, index) => {
     const year = futureYear(today, after, index + 1)
@@ -44,7 +44,8 @@ export function TwoFuturesChart({ portrait }: TwoFuturesChartProps) {
         <XAxis dataKey="year" hide />
         <YAxis domain={DOMAIN} hide />
         <Bar dataKey="without" isAnimationActive={!reduceMotion} shape={WITHOUT_SHAPE} />
-        <Bar dataKey="with" isAnimationActive={!reduceMotion} shape={WITH_SHAPE} />
+        {/* With nothing picked the build has no future of its own to draw; picks change only while Benefits is shut. */}
+        {!empty && <Bar dataKey="with" isAnimationActive={!reduceMotion} shape={WITH_SHAPE} />}
       </BarChart>
     </ChartContainer>
   )

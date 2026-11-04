@@ -26,6 +26,8 @@ export interface BenefitsFigures {
   repairsResolved: Partial<Record<TradeSlug, Resolved>>
   lines: BenefitLine[]
   picks: Record<HomeSystemId, ScopeId[]>
+  // Nothing picked in any system: the matrix shows its note and the band only the Without columns.
+  empty: boolean
 }
 
 export const BenefitsFiguresContext = createContext<BenefitsFigures | null>(null)
@@ -62,6 +64,7 @@ export function BenefitsFiguresProvider({ children }: BenefitsFiguresProviderPro
       repairsResolved: repairsFigure(repairs, repairsOverrides).byTrade,
       lines: buildBenefits({ facts, picks, savings, repairs, efficiencyUpgrades, installStyles }),
       picks,
+      empty: Object.values(picks).every(scopeIds => scopeIds.length === 0),
     }
   }, [property, homeMaterials, proposedScopeIds, efficiencyUpgrades, installStyles, repairsOverrides, home, savings])
 
