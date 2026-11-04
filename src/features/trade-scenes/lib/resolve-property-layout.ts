@@ -2,6 +2,7 @@ import type { LotOrigin, Mass, PropertyLayout, ResolvedLayout } from '@/features
 import { HOUSE } from '@/features/trade-scenes/constants/home-geometry'
 import { fenceCellMask } from '@/features/trade-scenes/lib/fence-cells'
 import { heightOnRows } from '@/features/trade-scenes/lib/height-on-rows'
+import { layoutFenceBoxes } from '@/features/trade-scenes/lib/layout-fence-boxes'
 import { layoutGroundRows } from '@/features/trade-scenes/lib/layout-ground-rows'
 import { layoutLotBoxes } from '@/features/trade-scenes/lib/layout-lot-boxes'
 import { lotFenceLines } from '@/features/trade-scenes/lib/lot-fences'
@@ -36,6 +37,7 @@ export function resolvePropertyLayout(layout: PropertyLayout): ResolvedLayout {
   const heightAt = (z: number) => heightOnRows(groundRows, z)
   const mask = massMask(layout)
   const fenceMask = fenceCellMask(layout.lot, mask)
+  const fences = lotFenceLines(layout, fenceMask)
   const garage = layout.house.masses.find(mass => mass.role === 'garage')
   return {
     layout,
@@ -46,9 +48,13 @@ export function resolvePropertyLayout(layout: PropertyLayout): ResolvedLayout {
     mask,
     regions: lotRegions(layout.lot, mask),
     fenceMask,
-    fences: lotFenceLines(layout, fenceMask),
+    fences,
     main: worldRectOf(origin, mainMassOf(layout)),
     garage: garage ? worldRectOf(origin, garage) : null,
-    boxes: layoutLotBoxes(layout, origin, bounds, heightAt),
+    boxes: layoutLotBoxes(layout, origin, bounds),
+    fenceBoxes: {
+      existing: layoutFenceBoxes(layout, origin, bounds, heightAt, fences, fenceMask, 'existing'),
+      proposed: layoutFenceBoxes(layout, origin, bounds, heightAt, fences, fenceMask, 'proposed'),
+    },
   }
 }

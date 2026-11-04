@@ -1,3 +1,4 @@
+import type { BoxSpec, LineRange } from '@/features/trade-scenes/types'
 import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
@@ -25,6 +26,7 @@ import { lotRegions, regionAreaM2, regionAt, regionPerimeterM, regionTileIndices
 import { massMask } from '@/features/trade-scenes/lib/mass-mask'
 import { paintFenceCells, paintFenceList } from '@/features/trade-scenes/lib/paint-fence'
 import { paintTiles, rectBetween } from '@/features/trade-scenes/lib/paint-tiles'
+import { perimeterKindsFor } from '@/features/trade-scenes/lib/perimeter-kinds'
 import { regionRings } from '@/features/trade-scenes/lib/region-rings'
 import { resolvePropertyLayout } from '@/features/trade-scenes/lib/resolve-property-layout'
 import { retilePropertyLayout } from '@/features/trade-scenes/lib/retile-property-layout'
@@ -171,14 +173,7 @@ for (const [i, bed] of MULCH_BEDS.entries()) {
   }
 }
 
-assert.equal(lot.edges.filter(e => e.kind === 'lowWall').length, 1, 'one low wall')
-const sideYardRow = lot.gates[0].row
-for (const side of ['left', 'right'] as const) {
-  assert.ok(lot.edges.some(e => e.side === side && e.kind === 'blockWall' && e.from === sideYardRow && e.to === lot.rows), `the ${side} block wall runs from the gate row to the back`)
-}
-assert.ok(lot.edges.some(e => e.side === 'left' && e.kind === 'lowWall' && e.from === 0 && e.to === sideYardRow), 'the low wall runs from the street to the gate row')
-assert.equal(lot.edges.filter(e => e.kind === 'blockWall').length, 3, 'three block walls')
-assert.equal(lot.gates.length, 2, 'two side gates')
+const sideYardRow = tilesOf(LOT.front - LOT.gateZ, tile)
 const sizes = fenceMapSizes(lot)
 assert.equal(lot.fence.existing.across.length, sizes.across, 'one across cell per column on every line')
 assert.equal(lot.fence.existing.along.length, sizes.along, 'one along cell per row on every line')
@@ -379,18 +374,6 @@ reject('an unknown roof is rejected', (w) => {
 reject('a wire version 1 is rejected', (w) => {
   w._v = 1
 })
-reject('an edge that ends where it starts is rejected', (w) => {
-  w.lot.edges[0].to = w.lot.edges[0].from
-})
-reject('an edge past its side is rejected', (w) => {
-  w.lot.edges.find((e: { side: string }) => e.side === 'back').to = wire.lot.c + 1
-})
-reject('two overlapping spans on one side are rejected', (w) => {
-  w.lot.edges.push({ side: 'left', kind: 'woodFence', from: 0, to: 2 })
-})
-reject('a gate past the last row is rejected', (w) => {
-  w.lot.gates[0].row = wire.lot.r
-})
 reject('a wire tile 200 times the grid tile is rejected', (w) => {
   w.t = LAYOUT_TILE * 200
 })
@@ -414,6 +397,7 @@ reject('a payload without fences is rejected', (w) => {
   delete w.lot.fence
 })
 assert.equal(wire._v, 2, 'the wire is version 2')
+assert.ok(!('edges' in wire.lot) && !('gates' in wire.lot), 'the wire carries no spans')
 console.log(`  default layout URL length: ${encoded.length} of ${LAYOUT_URL_MAX}`)
 assert.ok(encoded.length < 2000, 'the default lot\'s link stays short (1,292 before fences; the along map is line-major so a lot line is one run)')
 const fromCoarse = decodePropertyLayout(JSON.stringify({ ...wire, t: LAYOUT_TILE * 2 }), LAYOUT_TILE)
@@ -578,6 +562,17 @@ assert.equal(editor.getState().undo.length, 0, 'committing the same layout pushe
 commitLayout(inputs, editor, paved)
 assert.equal(inputs.getState().layout, paved, 'a commit writes the layout to the scene inputs')
 assert.deepEqual(editor.getState().undo, [layout], 'a commit pushes the previous layout onto undo')
+{
+  const rightLine: LineRange = { axis: 'along', line: lot.cols, from: 0, to: lot.rows }
+  const vinyl = paintFenceCells(lot.fence.existing, lot, rightLine, K.vinylFence, cellMask)
+  const fencedLines = resolvePropertyLayout({ ...layout, lot: { ...lot, fence: { ...lot.fence, existing: vinyl } } }).fences
+  const whole = fenceLineAt(fencedLines, 'along', lot.cols, 0)
+  assert.ok(whole && whole.from === 0 && whole.to === lot.rows && whole.existing === 'vinylFence', 'a perimeter select writes its whole lot line as one fence line')
+  assert.equal(perimeterSideOf(lot, whole), 'right')
+  const cleared = paintFenceCells(vinyl, lot, rightLine, FENCE_NONE, cellMask)
+  const clearedLines = resolvePropertyLayout({ ...layout, lot: { ...lot, fence: { ...lot.fence, existing: cleared } } }).fences
+  assert.ok(!clearedLines.some(f => f.axis === 'along' && f.line === lot.cols), 'None clears the whole lot line')
+}
 
 const camera = createSceneCamera()
 assert.equal(camera.getState().drawing, false, 'the camera opens not drawing')
@@ -606,37 +601,47 @@ const padEnd = bounds.front - metresOf(lot.grade.padEndRow, tile)
 const gateZ = bounds.front - metresOf(sideYardRow, tile)
 near(gateZ, LOT.gateZ, LAYOUT_TILE, 'the gate row lands at the scene\'s gate')
 const lowWallParts = padToFront(resolved.heightAt, padEnd, bounds.front, 0, 1, gateZ, 1).length
-assert.equal(boxes.blockWalls.length, 3 + lowWallParts, 'three block walls and the low wall\'s parts')
-assert.equal(boxes.wallCaps.length, 3 + lowWallParts, 'every wall part carries a cap')
-boxes.blockWalls.slice(0, 3).forEach((wall, i) => near(wall.size[1], LOT.wall.height, 1e-9, `block wall ${i} is 1.83 high`))
-boxes.blockWalls.slice(3).forEach((wall, i) => {
-  const cap = boxes.wallCaps[3 + i]
-  const top = cap.position[1] + cap.size[1] / 2
-  assert.ok(top - resolved.heightAt(cap.position[2]) <= LOT.frontFence + 1e-9, `low wall part ${i} stays within 1.07 m, cap included`)
-  assert.ok(wall.position[1] + wall.size[1] / 2 <= top, `low wall part ${i} carries its cap`)
-})
-const wallLists = ['blockWalls', 'wallCaps', 'fenceRails'] as const
-for (const list of wallLists) {
-  assert.equal(boxes[list].length, LOT_BOXES[list].length, `${list}: as many as the scene's`)
-  boxes[list].forEach((box, i) => {
-    const was = LOT_BOXES[list][i]
-    for (let axis = 0; axis < 3; axis++) {
-      near(box.position[axis], was.position[axis], LAYOUT_TILE, `${list} ${i} position ${axis}`)
-      near(box.size[axis], was.size[axis], LAYOUT_TILE, `${list} ${i} size ${axis}`)
-    }
-  })
+const fenceBoxes = resolved.fenceBoxes.existing
+assert.deepEqual(resolved.fenceBoxes.proposed, fenceBoxes, 'with nothing proposed, the build layer shows today\'s fences')
+const sameBox = (a: BoxSpec, b: BoxSpec) => a.position.every((v, i) => Math.abs(v - b.position[i]) <= LAYOUT_TILE) && a.size.every((v, i) => Math.abs(v - b.size[i]) <= LAYOUT_TILE)
+function matchAll(list: 'blockWalls' | 'wallCaps', label: string) {
+  assert.equal(fenceBoxes[list].length, LOT_BOXES[list].length, `${label}: as many as the scene's`)
+  for (const [i, was] of LOT_BOXES[list].entries()) {
+    assert.ok(fenceBoxes[list].some(now => sameBox(now, was)), `${label} ${i} has a match within a tile`)
+  }
 }
-const boardsLeftOf = (list: typeof boxes.fenceBoards) => list.filter(b => b.position[0] < -HOUSE.halfLength)
-const boardsRightOf = (list: typeof boxes.fenceBoards) => list.filter(b => b.position[0] > GARAGE.x1)
-const leftBoards = boardsLeftOf(boxes.fenceBoards)
-const rightBoards = boardsRightOf(boxes.fenceBoards)
-assert.equal(leftBoards.length + rightBoards.length, boxes.fenceBoards.length, 'every board belongs to a gate')
-assert.equal(leftBoards.length, boards(bounds.left + T / 2, -HOUSE.halfLength, gateZ, LOT.wall.height).length, 'the left gate fills its own span')
-assert.equal(rightBoards.length, boards(GARAGE.x1, bounds.right - T / 2, gateZ, LOT.wall.height).length, 'the right gate fills its own span')
-assert.ok(Math.abs(leftBoards.length - boardsLeftOf(LOT_BOXES.fenceBoards).length) <= 1, 'the left gate is within a board of the scene\'s')
-assert.ok(Math.abs(rightBoards.length - boardsRightOf(LOT_BOXES.fenceBoards).length) <= 1, 'the right gate is within a board of the scene\'s')
-assert.ok(boxes.fenceBoards.every(b => b.position[2] === gateZ), 'the gate boards stand on the gate row')
-assert.equal(boxes.fenceRails.length, 3, 'two rails on the left gate, one on the right')
+matchAll('blockWalls', 'block walls')
+matchAll('wallCaps', 'wall caps')
+const tallWalls = fenceBoxes.blockWalls.filter(wall => Math.abs(wall.size[1] - LOT.wall.height) <= 1e-9)
+assert.equal(tallWalls.length, 3, 'three walls stand 1.83 high')
+const lowParts = fenceBoxes.blockWalls.filter(wall => wall.size[1] < LOT.frontFence)
+assert.equal(lowParts.length, lowWallParts, 'the low wall builds in its slope parts')
+for (const wall of lowParts) {
+  const cap = fenceBoxes.wallCaps.find(c => Math.abs(c.position[2] - wall.position[2]) <= 1e-6 && Math.abs(c.position[0] - wall.position[0]) <= 1e-6)
+  assert.ok(cap, 'every low wall part carries a cap')
+  const top = cap.position[1] + cap.size[1] / 2
+  assert.ok(top - resolved.heightAt(cap.position[2]) <= LOT.frontFence + 1e-9, `a low wall part stays within 1.07 m, cap included`)
+}
+// The rail list: today's right side-yard fence has one rail by an accident of the constants; every wood fence now gets two.
+assert.equal(fenceBoxes.fenceRails.length, 4, 'two rails on each side-yard fence')
+const sceneRails = LOT_BOXES.fenceRails
+const matchedRails = sceneRails.map(was => fenceBoxes.fenceRails.find(rail => Math.abs(rail.position[0] - was.position[0]) <= LAYOUT_TILE && Math.abs(rail.position[1] - was.position[1]) <= 1e-6 && Math.abs(rail.position[2] - was.position[2]) <= LAYOUT_TILE))
+assert.ok(matchedRails.every(Boolean), 'each of the scene\'s three rails has a match')
+const extraRail = fenceBoxes.fenceRails.find(rail => !matchedRails.includes(rail))
+assert.ok(extraRail && extraRail.position[0] > GARAGE.x1 && Math.abs(extraRail.position[1] - 0.3) <= 1e-6, 'the one new rail is the right side yard\'s lower rail')
+const boardsLeftOf = (list: readonly BoxSpec[]) => list.filter(b => b.position[0] < -HOUSE.halfLength)
+const boardsRightOf = (list: readonly BoxSpec[]) => list.filter(b => b.position[0] > GARAGE.x1)
+const leftBoards = boardsLeftOf(fenceBoxes.fenceBoards)
+const rightBoards = boardsRightOf(fenceBoxes.fenceBoards)
+assert.equal(leftBoards.length + rightBoards.length, fenceBoxes.fenceBoards.length, 'every board belongs to a side-yard fence')
+assert.equal(leftBoards.length, boards(bounds.left + T / 2, -HOUSE.halfLength, gateZ, LOT.wall.height).length, 'the left side-yard fence fills its own length')
+assert.equal(rightBoards.length, boards(GARAGE.x1, bounds.right - T / 2, gateZ, LOT.wall.height).length, 'the right side-yard fence fills its own length')
+assert.ok(Math.abs(leftBoards.length - boardsLeftOf(LOT_BOXES.fenceBoards).length) <= 1, 'the left side-yard fence is within a board of the scene\'s')
+assert.ok(Math.abs(rightBoards.length - boardsRightOf(LOT_BOXES.fenceBoards).length) <= 1, 'the right side-yard fence is within a board of the scene\'s')
+assert.ok(fenceBoxes.fenceBoards.every(b => b.position[2] === gateZ), 'the side-yard boards stand on the side-yard row')
+for (const list of ['vinylParts', 'compositeBoards', 'compositePosts', 'ironwork', 'chainPosts', 'chainMesh'] as const) {
+  assert.equal(fenceBoxes[list].length, 0, `the default lot builds no ${list}`)
+}
 
 assert.equal(boxes.concrete.length, 8, 'six street boxes, the apron and the stoop')
 assert.equal(boxes.asphalt.length, 1, 'one street of asphalt')
@@ -671,57 +676,63 @@ near(aprons[0].size[0], metresOf(runLength, tile) + 1.2, 1e-9, 'the apron is the
 near(aprons[0].position[2] - aprons[0].size[2] / 2, bounds.front, 1e-9, 'the apron starts at the lot front')
 near(aprons[0].position[2] + aprons[0].size[2] / 2, curbZ + GRADE.curb, 1e-9, 'the apron reaches the curb')
 
-function frontTops(kind: 'blockWall' | 'woodFence') {
-  const edges = [...lot.edges.filter(e => e.side !== 'front'), { side: 'front' as const, kind, from: 0, to: lot.cols }]
-  const fenced = resolvePropertyLayout({ ...layout, lot: { ...lot, edges } })
-  const onFront = [...fenced.boxes.blockWalls, ...fenced.boxes.wallCaps, ...fenced.boxes.fenceBoards, ...fenced.boxes.fenceRails]
-    .filter(b => Math.abs(b.position[2] - fenced.bounds.front) <= 0.1)
-  return { onFront, heightAt: fenced.heightAt }
+function withPerimeter(side: 'left' | 'right' | 'front', kind: 'blockWall' | 'woodFence') {
+  const range: LineRange = side === 'front'
+    ? { axis: 'across', line: 0, from: 0, to: lot.cols }
+    : { axis: 'along', line: side === 'left' ? 0 : lot.cols, from: 0, to: lot.rows }
+  const existing = paintFenceCells(lot.fence.existing, lot, range, K[kind], cellMask)
+  return resolvePropertyLayout({ ...layout, lot: { ...lot, fence: { ...lot.fence, existing } } })
 }
 for (const kind of ['blockWall', 'woodFence'] as const) {
-  const { onFront, heightAt } = frontTops(kind)
+  const fenced = withPerimeter('front', kind)
+  const built = fenced.fenceBoxes.existing
+  const onFront = [...built.blockWalls, ...built.wallCaps, ...built.fenceBoards, ...built.fenceRails]
+    .filter(b => Math.abs(b.position[2] - fenced.bounds.front) <= 0.1)
   assert.ok(onFront.length > 0, `a front ${kind} builds something on the front`)
   for (const box of onFront) {
     const top = box.position[1] + box.size[1] / 2
-    assert.ok(top - heightAt(box.position[2]) <= LOT.frontFence + 1e-9, `a front ${kind} stands no taller than 42 in (${top - heightAt(box.position[2])})`)
+    assert.ok(top - fenced.heightAt(box.position[2]) <= LOT.frontFence + 1e-9, `a front ${kind} stands no taller than 42 in (${top - fenced.heightAt(box.position[2])})`)
   }
 }
-
-function withEdges(side: 'left' | 'right' | 'front', kind: 'blockWall' | 'woodFence') {
-  const length = side === 'front' ? lot.cols : lot.rows
-  const edges = [...lot.edges.filter(e => e.side !== side), { side, kind, from: 0, to: length }]
-  return resolvePropertyLayout({ ...layout, lot: { ...lot, edges } })
-}
 {
-  const fenced = withEdges('right', 'woodFence')
-  const sideBoards = fenced.boxes.fenceBoards.filter(b => b.position[0] === fenced.bounds.right && b.position[2] > padEnd)
+  const fenced = withPerimeter('right', 'woodFence')
+  const sideBoards = fenced.fenceBoxes.existing.fenceBoards.filter(b => b.position[0] === fenced.bounds.right && b.position[2] > padEnd)
   assert.ok(sideBoards.length > 0, 'a whole right woodFence has boards in the front yard')
   for (const board of sideBoards) {
     const bottom = board.position[1] - board.size[1] / 2
     assert.ok(Math.abs(bottom - fenced.heightAt(board.position[2])) <= 0.02, `a side board at z ${board.position[2]} stands on the grade (${bottom})`)
   }
-  const sideRails = fenced.boxes.fenceRails.filter(b => b.size[2] > b.size[0] && b.position[2] > padEnd)
+  const sideRails = fenced.fenceBoxes.existing.fenceRails.filter(b => b.size[2] > b.size[0] && b.position[2] > padEnd)
   assert.ok(sideRails.length > 0, 'a whole right woodFence has rails in the front yard')
+  // The front yard's rails ride under its 42 in cap.
   for (const rail of sideRails) {
     const above = rail.position[1] - fenced.heightAt(rail.position[2])
-    assert.ok([0.3, LOT.wall.height - 0.08].some(y => Math.abs(above - y) <= 0.02), `a side rail at z ${rail.position[2]} follows the grade (${above})`)
+    assert.ok([0.3, LOT.frontFence - 0.08].some(y => Math.abs(above - y) <= 0.02), `a side rail at z ${rail.position[2]} follows the grade (${above})`)
   }
 }
 {
-  const walled = withEdges('left', 'blockWall')
-  const onSlope = walled.boxes.blockWalls.filter(b => b.position[2] > padEnd && b.position[2] <= walled.bounds.front)
-  assert.ok(onSlope.length > 0, 'a whole left blockWall has a part in the front yard')
-  for (const wall of onSlope) {
-    near(wall.position[1], walled.heightAt(wall.position[2]) + LOT.wall.height / 2, 0.05, `the left block wall part at z ${wall.position[2]} stands on the grade`)
+  const walled = withPerimeter('left', 'blockWall')
+  const faceZ = walled.bounds.front - metresOf(main.r0, tile)
+  const inFront = walled.fenceBoxes.existing.blockWalls.filter(b => b.position[2] > faceZ && b.position[2] <= walled.bounds.front)
+  assert.ok(inFront.length > 0, 'a whole left blockWall has parts in the front yard')
+  for (const wall of inFront) {
+    const cap = walled.fenceBoxes.existing.wallCaps.find(c => Math.abs(c.position[2] - wall.position[2]) <= 1e-6)
+    assert.ok(cap && cap.position[1] + cap.size[1] / 2 - walled.heightAt(cap.position[2]) <= LOT.frontFence + 1e-9, `the front-yard stretch builds low at z ${wall.position[2]}`)
   }
-  for (const wall of walled.boxes.blockWalls) {
+  const behind = walled.fenceBoxes.existing.blockWalls.filter(b => b.position[2] < faceZ)
+  assert.ok(behind.length > 0 && behind.every(b => Math.abs(b.size[1] - LOT.wall.height) <= 1e-9), 'the stretch behind the face stands 1.83')
+  for (const wall of walled.fenceBoxes.existing.blockWalls) {
     const bottom = wall.position[1] - wall.size[1] / 2
     assert.ok(bottom - walled.heightAt(wall.position[2]) <= 0.05, `no wall part floats over the grade (z ${wall.position[2]}, ${bottom})`)
   }
+  const fenced = withPerimeter('left', 'woodFence')
+  const boardTop = (b: BoxSpec) => b.position[1] + b.size[1] / 2 - fenced.heightAt(b.position[2])
+  assert.ok(fenced.fenceBoxes.existing.fenceBoards.filter(b => b.position[2] > faceZ).every(b => boardTop(b) <= LOT.frontFence + 1e-9), 'front-yard boards stop at 42 in')
+  assert.ok(fenced.fenceBoxes.existing.fenceBoards.filter(b => b.position[2] < faceZ).every(b => Math.abs(boardTop(b) - LOT.wall.height) <= 0.02), 'boards behind the face stand 6 ft')
 }
 {
-  const fenced = withEdges('front', 'woodFence')
-  const frontBoards = fenced.boxes.fenceBoards.filter(b => b.position[2] === fenced.bounds.front)
+  const fenced = withPerimeter('front', 'woodFence')
+  const frontBoards = fenced.fenceBoxes.existing.fenceBoards.filter(b => b.position[2] === fenced.bounds.front)
   assert.ok(frontBoards.length > 0, 'a front woodFence has boards')
   for (const board of frontBoards) {
     near(board.position[1] - board.size[1] / 2, fenced.heightAt(fenced.bounds.front), 0.02, 'a front board stands on the ground at the front')
@@ -786,11 +797,11 @@ const cardMeasures = /import \{([^}]*)\} from '@\/features\/trade-scenes\/lib\/l
 assert.ok(cardMeasures.includes('regionPerimeterM') && cardMeasures.includes('regionAreaM2'), 'the region card imports the perimeter and the area')
 const measurers = filesUnder('src/features/trade-scenes').filter(path => /\bregion(?:PerimeterM|AreaM2)\b/.test(readFileSync(path, 'utf8'))).sort()
 assert.deepEqual(measurers, [`${editorDir}/region-card.tsx`, 'src/features/trade-scenes/lib/lot-regions.ts'].sort(), 'a region\'s perimeter and area are shown, never passed on')
-const edgeFields = readFileSync(`${editorDir}/lot-edges-fields.tsx`, 'utf8')
-const frontKinds = /const FRONT_EDGE_KINDS = \[([^\]]*)\]/.exec(edgeFields)
-assert.ok(frontKinds, 'the lot edge fields list the front\'s kinds')
-assert.deepEqual(frontKinds[1].split(',').map(kind => kind.trim().replace(/'/g, '')).filter(Boolean), ['lowWall', 'woodFence', 'none'], 'the front offers no block wall')
-assert.ok(edgeFields.includes('side === \'front\' ? FRONT_EDGE_KINDS'), 'the front side takes the front\'s kinds')
+assert.deepEqual([...perimeterKindsFor('front')], FENCE_KIND_IDS.filter(id => FENCE_KINDS[id].sets.includes('existing') && !FENCE_KINDS[id].gate && id !== 'blockWall'), 'the front offers every today kind but gates and the block wall')
+assert.deepEqual([...perimeterKindsFor('left')], FENCE_KIND_IDS.filter(id => FENCE_KINDS[id].sets.includes('existing') && !FENCE_KINDS[id].gate), 'a side offers every today kind but gates')
+const perimeterFields = readFileSync(`${editorDir}/lot-perimeter-fields.tsx`, 'utf8')
+assert.ok(perimeterFields.includes('perimeterKindsFor(') && perimeterFields.includes('className="dark"'), 'the perimeter selects take their kinds from the rule and open in the scoped dark')
+assert.ok(!readdirSync(editorDir).some(name => name.includes('edges')), 'the edge fields are gone')
 assert.ok(labView.includes('<LayoutEditorPanel'), 'the lab view mounts the editor panel')
 const editorPanel = readFileSync(`${editorDir}/layout-editor-panel.tsx`, 'utf8')
 assert.ok(!/\bfixed\b/.test(editorPanel) && !/\bfixed\b/.test(labView), 'the panel and the badge are placed in the stage\'s box, never against the window')

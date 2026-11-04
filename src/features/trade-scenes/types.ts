@@ -735,11 +735,6 @@ export type MassRole = 'main' | 'wing' | 'garage'
 export interface TileRect { c0: number, r0: number, cols: number, rows: number }
 export interface Mass extends TileRect { id: string, stories: 1 | 2, ridgeAxis?: 'x' | 'z', role: MassRole }
 export type LotSide = 'left' | 'right' | 'back' | 'front'
-export type LotEdgeKind = 'blockWall' | 'lowWall' | 'woodFence' | 'none'
-// `from`/`to` are tile indices along the side: columns on front/back, rows on left/right; `to` exclusive.
-export interface LotEdge { side: LotSide, kind: LotEdgeKind, from: number, to: number }
-// The fence that closes a side yard, from the house's face to the lot wall, at a row.
-export interface LotGate { side: 'left' | 'right', row: number, kind: 'woodFence' | 'blockWall' }
 export interface LotGrade { padEndRow: number, walkDrop: number, streetDrop: number }
 export type FenceAxis = 'across' | 'along'
 // Each map is a tile grid of its own: across has rows + 1 lines of cols cells (line 0 the front lot line), along has
@@ -748,7 +743,7 @@ export interface FenceMap { across: Uint8Array, along: Uint8Array }
 export interface FenceLayers { existing: FenceMap, proposed: FenceMap }
 // Cells along one grid line, `to` exclusive.
 export interface LineRange { axis: FenceAxis, line: number, from: number, to: number }
-export interface LotLayout { cols: number, rows: number, existing: Uint8Array, proposed: Uint8Array, edges: readonly LotEdge[], gates: readonly LotGate[], fence: FenceLayers, grade: LotGrade }
+export interface LotLayout { cols: number, rows: number, existing: Uint8Array, proposed: Uint8Array, fence: FenceLayers, grade: LotGrade }
 export interface RoomStandIn { massId: string, kind: 'living' | 'kitchen' | 'bed' | 'bath', span: TileRect, story: 1 | 2 }
 export interface HouseLayout { masses: readonly Mass[], roof: RoofShape, foundation: FoundationType, rooms: readonly RoomStandIn[] }
 export interface DraftProvenance { address: string, imageryDate: string | null, sources: readonly string[], confidence: number }
@@ -765,7 +760,20 @@ export interface LotOrigin { originX: number, frontZ: number, tile: number }
 export interface WorldRect { x0: number, x1: number, z0: number, z1: number }
 export interface LotBounds { left: number, right: number, front: number, back: number }
 // The stoop and the driveway apron ride in `concrete`; the driveway, the walk and the beds are regions.
-export type LayoutLotBoxes = Omit<LotBoxes, 'concreteJoints' | 'mulch'>
-export interface ResolvedLayout { layout: PropertyLayout, origin: LotOrigin, bounds: LotBounds, groundRows: readonly (readonly [number, number])[], heightAt: (z: number) => number, mask: Uint8Array, regions: readonly LotRegion[], fenceMask: FenceMap, fences: readonly FenceLine[], main: WorldRect, garage: WorldRect | null, boxes: LayoutLotBoxes }
+export type LayoutLotBoxes = Pick<LotBoxes, 'concrete' | 'asphalt'>
+// One list per look, so each mounts as one merged mesh and a lot without that kind draws nothing for it.
+export interface FenceBoxes {
+  blockWalls: readonly BoxSpec[]
+  wallCaps: readonly BoxSpec[]
+  fenceBoards: readonly BoxSpec[]
+  fenceRails: readonly BoxSpec[]
+  vinylParts: readonly BoxSpec[]
+  compositeBoards: readonly BoxSpec[]
+  compositePosts: readonly BoxSpec[]
+  ironwork: readonly BoxSpec[]
+  chainPosts: readonly BoxSpec[]
+  chainMesh: readonly BoxSpec[]
+}
+export interface ResolvedLayout { layout: PropertyLayout, origin: LotOrigin, bounds: LotBounds, groundRows: readonly (readonly [number, number])[], heightAt: (z: number) => number, mask: Uint8Array, regions: readonly LotRegion[], fenceMask: FenceMap, fences: readonly FenceLine[], main: WorldRect, garage: WorldRect | null, boxes: LayoutLotBoxes, fenceBoxes: Record<GroundLayer, FenceBoxes> }
 // A shown system part as its system's list and its pins name it.
 export type SystemPartRow = ResolvedPart & { id: SystemPartId }

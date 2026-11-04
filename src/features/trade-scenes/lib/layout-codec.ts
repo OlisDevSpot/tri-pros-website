@@ -69,8 +69,6 @@ export function encodePropertyLayout(layout: PropertyLayout): string {
       r: lot.rows,
       existing: encodeRuns(lot.existing),
       proposed: encodeRuns(lot.proposed),
-      edges: lot.edges.map(e => ({ side: e.side, kind: e.kind, from: e.from, to: e.to })),
-      gates: lot.gates.map(g => ({ side: g.side, row: g.row, kind: g.kind })),
       fence: {
         existing: { across: encodeRuns(lot.fence.existing.across), along: encodeRuns(lot.fence.existing.along) },
         proposed: { across: encodeRuns(lot.fence.proposed.across), along: encodeRuns(lot.fence.proposed.along) },
@@ -115,7 +113,7 @@ export function decodePropertyLayout(text: string, tile: number): PropertyLayout
     const layout: PropertyLayout = {
       version: 1,
       tile: parsed.data.t,
-      lot: { cols: lot.c, rows: lot.r, existing, proposed, edges: lot.edges, gates: lot.gates, fence: { existing: existingFence, proposed: proposedFence }, grade: lot.grade },
+      lot: { cols: lot.c, rows: lot.r, existing, proposed, fence: { existing: existingFence, proposed: proposedFence }, grade: lot.grade },
       house,
       source: parsed.data.source,
       ...(parsed.data.draft ? { draft: parsed.data.draft } : {}),

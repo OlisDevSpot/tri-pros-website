@@ -1,4 +1,4 @@
-import type { FenceAxis, FenceMap, LotEdge, LotGate, Mass, PropertyLayout, RoomStandIn, TileRect } from '@/features/trade-scenes/types'
+import type { FenceAxis, FenceMap, Mass, PropertyLayout, RoomStandIn, TileRect } from '@/features/trade-scenes/types'
 import { fenceGridOf } from '@/features/trade-scenes/lib/fence-cells'
 
 function sourceOf(index: number, count: number, scale: number): number {
@@ -37,7 +37,6 @@ export function retilePropertyLayout(layout: PropertyLayout, tile: number): Prop
       rows: Math.max(1, scaled(shape.r0 + shape.rows, rows) - r0),
     }
   }
-  const alongSide = (side: LotEdge['side']) => (side === 'left' || side === 'right' ? rows : cols)
   // Lines scatter forward as a rectangle's boundaries do: sampling them backwards would draw each line on two fine lines.
   // Where a coarser grid folds two lines into one, a drawn cell beats an empty one and the later line the earlier.
   const fenceAxis = (map: Uint8Array, axis: FenceAxis): Uint8Array => {
@@ -66,8 +65,6 @@ export function retilePropertyLayout(layout: PropertyLayout, tile: number): Prop
       rows,
       existing: resample(layout.lot.existing, layout.lot.cols, layout.lot.rows, cols, rows, scale),
       proposed: resample(layout.lot.proposed, layout.lot.cols, layout.lot.rows, cols, rows, scale),
-      edges: layout.lot.edges.map((edge): LotEdge => ({ ...edge, from: scaled(edge.from, alongSide(edge.side)), to: scaled(edge.to, alongSide(edge.side)) })),
-      gates: layout.lot.gates.map((gate): LotGate => ({ ...gate, row: scaled(gate.row, rows - 1) })),
       fence: { existing: fenceMap(layout.lot.fence.existing), proposed: fenceMap(layout.lot.fence.proposed) },
       grade: { ...layout.lot.grade, padEndRow: scaled(layout.lot.grade.padEndRow, rows) },
     },

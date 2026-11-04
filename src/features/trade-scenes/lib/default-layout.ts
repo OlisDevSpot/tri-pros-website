@@ -61,18 +61,6 @@ export function defaultLayout(tile: number): PropertyLayout {
       rows,
       existing,
       proposed: new Uint8Array(cols * rows),
-      edges: [
-        { side: 'left', kind: 'blockWall', from: sideYardRow, to: rows },
-        { side: 'right', kind: 'blockWall', from: sideYardRow, to: rows },
-        { side: 'back', kind: 'blockWall', from: 0, to: cols },
-        { side: 'left', kind: 'lowWall', from: 0, to: sideYardRow },
-        { side: 'right', kind: 'none', from: 0, to: sideYardRow },
-        { side: 'front', kind: 'none', from: 0, to: cols },
-      ],
-      gates: [
-        { side: 'left', row: sideYardRow, kind: 'woodFence' },
-        { side: 'right', row: sideYardRow, kind: 'woodFence' },
-      ],
       fence: { existing: existingFence, proposed: emptyFenceMap(grid) },
       grade: { padEndRow: tilesOf(LOT.front - GRADE.padEnd, tile), walkDrop: -GRADE.walk, streetDrop: -GRADE.street },
     },

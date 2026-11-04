@@ -25,8 +25,6 @@ function lotOf(existing: number[], proposed: number[] = existing.map(() => 0)): 
     rows: ROWS,
     existing: Uint8Array.from(existing),
     proposed: Uint8Array.from(proposed),
-    edges: [],
-    gates: [],
     fence: { existing: emptyFenceMap({ cols: COLS, rows: ROWS }), proposed: emptyFenceMap({ cols: COLS, rows: ROWS }) },
     grade: { padEndRow: 0, walkDrop: 0, streetDrop: 0 },
   }
