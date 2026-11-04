@@ -4,6 +4,7 @@ import type { BenefitKind } from '@/shared/modules/construction/core/constants/b
 import { BENEFITS_COPY, HOME_SYSTEM_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_SYSTEM_IDS } from '@/features/trade-scenes/constants/home-systems'
 import { benefitCount } from '@/features/trade-scenes/lib/benefit-count'
+import { formatAsDollars } from '@/shared/lib/formatters'
 import { BENEFIT_KIND_LABELS, BENEFIT_KINDS } from '@/shared/modules/construction/core/constants/benefit-kinds'
 
 export interface RailGroup {
@@ -31,13 +32,13 @@ export function railGroups(lines: readonly BenefitLine[], selection: BenefitSele
       : [{ id: selection.kind, label: BENEFIT_KIND_LABELS[selection.kind], lines: lines.filter(line => line.system === selection.system && line.kind === selection.kind) }]
   const shown = groups.filter(group => group.lines.length > 0)
   const picked = shown.flatMap(group => group.lines)
-  const figured = picked.filter(line => line.figure !== null)
+  const figured = picked.filter((line): line is BenefitLine & { figure: number } => line.figure !== null)
   // Each system's cuts compound on their own, so a kind's lines added up across systems would overstate the build's saving.
-  const money = selection.type === 'kind' ? savingNow : figured.reduce((total, line) => total + (line.figure ?? 0), 0)
+  const money = selection.type === 'kind' ? savingNow : figured.reduce((total, line) => total + line.figure, 0)
   const title = selection.type === 'dot'
     ? `${HOME_SYSTEM_LABELS[selection.system]}${rail.join}${BENEFIT_KIND_LABELS[selection.kind]}`
     : selection.type === 'system' ? HOME_SYSTEM_LABELS[selection.system] : rail.across(BENEFIT_KIND_LABELS[selection.kind])
   const count = benefitCount(picked)
-  const savings = figured.length > 0 && money > 0 ? rail.savings(money.toLocaleString('en-US')) : null
+  const savings = figured.length > 0 && money > 0 ? rail.savings(formatAsDollars(money)) : null
   return { header: [title, count, ...(savings === null ? [] : [savings])].join(rail.join), title, count, savings, groups: shown }
 }

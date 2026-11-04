@@ -4,7 +4,7 @@ import { toneClasses } from '@/shared/constants/status-tones'
 import { cn } from '@/shared/lib/utils'
 
 interface WhyMathRowProps {
-  // Names the row for the check: without, with or saves.
+  // Which line of the math this is: without, with or saves.
   name: string
   op?: string
   label: string

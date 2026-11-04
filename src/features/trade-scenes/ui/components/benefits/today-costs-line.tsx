@@ -8,6 +8,7 @@ import { useSceneVisibleArea } from '@/features/trade-scenes/contexts/scene-visi
 import { useBenefitsFigures } from '@/features/trade-scenes/hooks/use-benefits-figures'
 import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-context'
 import { toneClasses } from '@/shared/constants/status-tones'
+import { formatAsDollars } from '@/shared/lib/formatters'
 import { cn } from '@/shared/lib/utils'
 import { CLIMATE_LABELS } from '@/shared/modules/construction/core/constants/climate-presets'
 
@@ -26,12 +27,13 @@ export function TodayCostsLine() {
           <span data-costs-area className={cn(climate === null && ['font-bold', toneClasses('attention').text])}>
             {climate === null ? BENEFITS_COPY.areaMissing : CLIMATE_LABELS[climate]}
           </span>
-          {BENEFITS_COPY.head.parts(String(today.electric), String(today.gas), String(today.repairs))}
+          {/* The copy writes the dollar sign; this adds the thousands separator. */}
+          {BENEFITS_COPY.head.parts(today.electric.toLocaleString('en-US'), today.gas.toLocaleString('en-US'), today.repairs.toLocaleString('en-US'))}
         </span>
       )}
       <b data-costs-total className="shrink-0 font-bold tabular-nums">
         {/* The display face goes on the figure, not the <b>, so the suffix keeps the body's. */}
-        <span className="font-sans text-lg font-semibold">{`$${today.total}`}</span>
+        <span className="font-sans text-lg font-semibold">{formatAsDollars(today.total)}</span>
         <small className="text-xs font-bold text-muted-foreground">{SAVINGS_COPY.billSuffix}</small>
       </b>
     </span>

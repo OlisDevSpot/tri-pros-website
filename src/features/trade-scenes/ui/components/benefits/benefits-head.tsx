@@ -43,7 +43,6 @@ export function BenefitsHead() {
           data-edit-costs
           aria-expanded={costsOpen}
           aria-controls={costsOpen ? editorId : undefined}
-          aria-haspopup="dialog"
           onClick={() => setCostsOpen(!costsOpen)}
           className={cn(HEAD_BUTTON, 'aria-expanded:bg-control-selected aria-expanded:hover:bg-control-selected')}
         >

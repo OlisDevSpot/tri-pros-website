@@ -58,7 +58,11 @@ export function BenefitsProvider({ children }: BenefitsProviderProps) {
       ...current,
       selection: selection === null || sameBenefitSelection(current.selection, selection) ? null : selection,
     })),
-    setLookAhead: year => setState(current => ({ ...current, lookAhead: Math.min(LOOK_AHEAD.max, Math.max(LOOK_AHEAD.min, year)) })),
+    // The same year hands back the same state, so React skips the render a drag past either edge would ask for.
+    setLookAhead: year => setState((current) => {
+      const lookAhead = Math.min(LOOK_AHEAD.max, Math.max(LOOK_AHEAD.min, year))
+      return lookAhead === current.lookAhead ? current : { ...current, lookAhead }
+    }),
     setCostsOpen: costsOpen => setState(current => ({ ...current, costsOpen })),
     setWhyOpen: whyOpen => setState(current => ({ ...current, whyOpen })),
     restore: setState,

@@ -322,7 +322,7 @@ export const BENEFITS_COPY = {
     back: 'All benefits',
     join: ' · ',
     across: (kind: string) => `${kind} across the home`,
-    savings: (amount: string) => `$${amount}/mo in savings`,
+    savings: (amount: string) => `${amount}${SAVINGS_COPY.billSuffix} in savings`,
     soon: 'Coming soon',
   },
   empty: {

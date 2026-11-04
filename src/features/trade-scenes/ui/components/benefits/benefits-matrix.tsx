@@ -12,7 +12,6 @@ import { CONTROLS_EASE_CSS } from '@/features/trade-scenes/constants/scene-layou
 import { useBenefits } from '@/features/trade-scenes/hooks/use-benefits'
 import { useBenefitsFigures } from '@/features/trade-scenes/hooks/use-benefits-figures'
 import { benefitCount } from '@/features/trade-scenes/lib/benefit-count'
-import { futureYear } from '@/features/trade-scenes/lib/future-year'
 import { MatrixCell } from '@/features/trade-scenes/ui/components/benefits/matrix-cell'
 import { MatrixKindHead } from '@/features/trade-scenes/ui/components/benefits/matrix-kind-head'
 import { MatrixSystemHead } from '@/features/trade-scenes/ui/components/benefits/matrix-system-head'
@@ -30,10 +29,10 @@ interface BenefitsMatrixProps {
 // the held kinds row. No layout animation: its projection would squash the grid where the reflow already moves it. The
 // scroll pads out by a focus ring's width and gives it back in margin, so the edge heads' and cells' rings clear its clip.
 export function BenefitsMatrix({ portrait }: BenefitsMatrixProps) {
-  const { lines, picks, today, after } = useBenefitsFigures()
+  const { lines, picks, now } = useBenefitsFigures()
   const { selection, select, openers } = useBenefits()
   // The build's one saving figure, never the systems' Savings lines added up: their cuts compound.
-  const savingNow = futureYear(today, after, 1).saves
+  const savingNow = now.saves
   const pick = (next: BenefitSelection) => (event: MouseEvent<HTMLButtonElement>) => {
     openers.selection.current = event.currentTarget
     select(next)

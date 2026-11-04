@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react'
 import type { RepairsRow } from '@/features/trade-scenes/lib/repairs-rows'
-import type { BenefitLine, HomeSystemId, MonthlyCosts, TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { BenefitLine, FutureYear, HomeSystemId, MonthlyCosts, TradeSceneInputs } from '@/features/trade-scenes/types'
 import type { Resolved } from '@/shared/lib/resolve-overridable'
 import type { ScopeId } from '@/shared/modules/construction/core/constants/scope-ids'
 import type { TradeSlug } from '@/shared/modules/construction/core/constants/trade-slugs'
@@ -13,6 +13,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { useSceneTargets } from '@/features/trade-scenes/hooks/use-scene-targets'
 import { buildBenefits } from '@/features/trade-scenes/lib/build-benefits'
 import { currentYear } from '@/features/trade-scenes/lib/current-year'
+import { futureYear } from '@/features/trade-scenes/lib/future-year'
 import { pickedUpgrades } from '@/features/trade-scenes/lib/picked-upgrades'
 import { repairsFigure } from '@/features/trade-scenes/lib/repairs-figure'
 import { repairsRows } from '@/features/trade-scenes/lib/repairs-rows'
@@ -22,6 +23,8 @@ import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-
 export interface BenefitsFigures {
   today: MonthlyCosts
   after: MonthlyCosts
+  // Year 1 as shown, worked out once: the readout, the Savings kind head, the rail and the "?" print the same saving.
+  now: FutureYear
   repairs: RepairsRow[]
   repairsResolved: Partial<Record<TradeSlug, Resolved>>
   lines: BenefitLine[]
@@ -57,9 +60,12 @@ export function BenefitsFiguresProvider({ children }: BenefitsFiguresProviderPro
     // Today's materials as the scene already resolved them, not a second resolve.
     const repairs = repairsRows(property, home)
     const picks = pickedUpgrades(facts, proposedScopeIds, efficiencyUpgrades)
+    const today = todayCosts(savings, repairs, repairsOverrides)
+    const after = afterCosts(savings, repairs, repairsOverrides)
     return {
-      today: todayCosts(savings, repairs, repairsOverrides),
-      after: afterCosts(savings, repairs, repairsOverrides),
+      today,
+      after,
+      now: futureYear(today, after, 1),
       repairs,
       repairsResolved: repairsFigure(repairs, repairsOverrides).byTrade,
       lines: buildBenefits({ facts, picks, savings, repairs, efficiencyUpgrades, installStyles }),

@@ -139,6 +139,7 @@ import { mergeStainBoxes, tintVertices } from '@/features/trade-scenes/ui/lib/ve
 import { wallSkinGeometry } from '@/features/trade-scenes/ui/lib/wall-skin-geometry'
 import { watchSubtree } from '@/features/trade-scenes/ui/lib/watch-subtree'
 import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
+import { formatAsDollars } from '@/shared/lib/formatters'
 import { ASSEMBLIES } from '@/shared/modules/construction/core/constants/assemblies'
 import { ROOF_ATTIC } from '@/shared/modules/construction/core/constants/assemblies/roof-attic'
 import { ASSEMBLY_IDS } from '@/shared/modules/construction/core/constants/assembly-ids'
@@ -2874,15 +2875,24 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   assert.deepEqual(now.without, today, 'year 1 is today')
   assert.equal(now.saves, 140)
   const year5 = futureYear(today, after, 5)
-  near(year5.without.electric, 300 * 1.0757 ** 4, 1e-9, 'electric at its rate')
-  near(year5.without.gas, 120 * 1.091 ** 4, 1e-9, 'gas at its rate')
-  near(year5.without.repairs, 50 * 1.05 ** 4, 1e-9, 'upkeep at the construction rate')
+  assert.equal(year5.without.electric, Math.round(300 * 1.0757 ** 4), 'electric at its rate, in whole dollars')
+  assert.equal(year5.without.gas, Math.round(120 * 1.091 ** 4), 'gas at its rate, in whole dollars')
+  assert.equal(year5.without.repairs, Math.round(50 * 1.05 ** 4), 'upkeep at the construction rate, in whole dollars')
+  // Every year reads as it is shown: whole-dollar parts, totals their sums, the saving the totals' difference.
+  for (let year = 1; year <= 10; year++) {
+    const shown = futureYear(today, after, year)
+    for (const side of [shown.without, shown.with]) {
+      assert.ok([side.electric, side.gas, side.repairs].every(Number.isInteger), `year ${year}: whole-dollar parts`)
+      assert.equal(side.total, side.electric + side.gas + side.repairs, `year ${year}: the total is its parts`)
+    }
+    assert.equal(shown.saves, shown.without.total - shown.with.total, `year ${year}: the saving is the totals' difference`)
+  }
   const form = createRemodelRoiDefaults(roiConfig)
   form.bills.electric = { now: 300, cut: { mode: 'trades', value: null } }
   form.bills.gas = { now: 120, cut: { mode: 'trades', value: null } }
   const calculatorYear5 = projectRemodelRoi(form, roiConfig).years[5]
-  near(calculatorYear5.billsNowByCategory.electric, year5.without.electric, 1e-9, 'year 5 electric matches the calculator\'s')
-  near(calculatorYear5.billsNowByCategory.gas, year5.without.gas, 1e-9, 'year 5 gas matches the calculator\'s')
+  assert.equal(Math.round(calculatorYear5.billsNowByCategory.electric), year5.without.electric, 'year 5 electric matches the calculator\'s')
+  assert.equal(Math.round(calculatorYear5.billsNowByCategory.gas), year5.without.gas, 'year 5 gas matches the calculator\'s')
 
   const roofOnlyWorn = { homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, wear: { 'roof': 'worn', 'windows': 'new', 'exterior-paint': 'new', 'heating-cooling': 'new' } } } as const
   const shingle = profile({ roofType: 'shingle' })
@@ -2930,7 +2940,9 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   const savingsKind = railGroups(lines, { type: 'kind', kind: 'savings' }, savingNow)
   const summed = lines.filter(line => line.kind === 'savings').reduce((total, line) => total + (line.figure ?? 0), 0)
   assert.ok(savingNow > 0 && summed !== savingNow, `the fixture's system lines (${summed}) overstate the build's saving (${savingNow})`)
-  assert.ok(savingsKind.header.endsWith(` · $${savingNow}/mo in savings`), `the Savings header reads the build's saving now: ${savingsKind.header}`)
+  assert.deepEqual(savingsKind.groups.map(group => group.id), ['roof', 'attic'], 'the Savings kind groups by system, in the systems\' order')
+  assert.ok(savingsKind.header.endsWith(` · ${formatAsDollars(savingNow)}/mo in savings`), `the Savings header reads the build's saving now: ${savingsKind.header}`)
+  assert.equal(savingsKind.savings, `${formatAsDollars(savingNow)}/mo in savings`, 'the rail prints its saving as the readout does')
 }
 
 // ── Escape steps back through Benefits' layers ──────────────────────────────────

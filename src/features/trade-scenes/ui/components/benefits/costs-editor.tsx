@@ -25,7 +25,7 @@ interface CostsEditorProps {
 }
 
 const GROUP_HEAD = 'col-span-full pt-1 text-xs font-bold tracking-[.14em] text-muted-foreground uppercase'
-// The mock's caps (px), and the gap kept to the window's bottom edge when the window is the shorter.
+// The editor's height caps (px), and the gap kept to the window's bottom edge when the window is the shorter.
 const EDITOR_CAP = { portrait: 540, wide: 600, clearance: 8 } as const
 
 // Opens over the window, so nothing under it moves. The area is set here only while it is missing; once set it belongs
@@ -53,7 +53,7 @@ export function CostsEditor({ id }: CostsEditorProps) {
     <motion.div
       ref={gridRef}
       id={id}
-      role="dialog"
+      role="group"
       aria-label={BENEFITS_COPY.editor.label}
       data-costs-editor
       initial={reduceMotion ? false : { opacity: 0, y: -6 }}

@@ -6,13 +6,13 @@ import { ChevronLeftIcon } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 
 import { BENEFIT_KIND_ICONS } from '@/features/trade-scenes/constants/benefit-kind-icons'
+import { BENEFITS_RAIL } from '@/features/trade-scenes/constants/benefits-rail'
 import { CONTROLS_CLASSES } from '@/features/trade-scenes/constants/controls-classes'
 import { BENEFITS_COPY, SAVINGS_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { R_VALUE_SCOPES } from '@/features/trade-scenes/constants/r-value-scopes'
 import { CONTROLS_EASE } from '@/features/trade-scenes/constants/scene-layout'
 import { useBenefits } from '@/features/trade-scenes/hooks/use-benefits'
 import { useBenefitsFigures } from '@/features/trade-scenes/hooks/use-benefits-figures'
-import { futureYear } from '@/features/trade-scenes/lib/future-year'
 import { railGroups } from '@/features/trade-scenes/lib/rail-groups'
 import { RailBenefit } from '@/features/trade-scenes/ui/components/benefits/rail-benefit'
 import { Button } from '@/shared/components/ui/button'
@@ -29,10 +29,10 @@ interface BenefitsRailProps {
 // What is picked in plain words, then its benefits under small subheads. Its content keeps its own width, so the text
 // never reflows while the wrapper opens; a new pick fades the old content out before the new one comes in.
 export function BenefitsRail({ selection, portrait }: BenefitsRailProps) {
-  const { lines, picks, today, after } = useBenefitsFigures()
+  const { lines, picks, now } = useBenefitsFigures()
   const { select, openers } = useBenefits()
   const reduceMotion = useReducedMotion()
-  const { header, title, count, savings, groups } = railGroups(lines, selection, futureYear(today, after, 1).saves)
+  const { header, title, count, savings, groups } = railGroups(lines, selection, now.saves)
   // The FTC R-value Rule's line stands in for "Savings vary." once insulation is part of the build.
   const disclosure = Object.values(picks).flat().some(scopeId => R_VALUE_SCOPES.includes(scopeId)) ? SAVINGS_COPY.disclosure.rValue : SAVINGS_COPY.disclosure.vary
   // Every Savings group closes with it: a system's Savings group, or each system's group under the Savings kind.
@@ -46,7 +46,8 @@ export function BenefitsRail({ selection, portrait }: BenefitsRailProps) {
     <aside
       data-benefits-rail
       aria-label={header}
-      className={cn('flex h-full flex-col overflow-hidden rounded-[14px] border border-border bg-band', portrait ? 'w-full shadow-2xl' : 'w-95')}
+      style={portrait ? undefined : { width: BENEFITS_RAIL.width }}
+      className={cn('flex h-full flex-col overflow-hidden rounded-[14px] border border-border bg-band', portrait && 'w-full shadow-2xl')}
     >
       <AnimatePresence mode="wait">
         <motion.div

@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 
+import { BENEFITS_RAIL } from '@/features/trade-scenes/constants/benefits-rail'
 import { CONTROLS_EASE } from '@/features/trade-scenes/constants/scene-layout'
 import { useSceneVisibleArea } from '@/features/trade-scenes/contexts/scene-visible-area-context'
 import { useBenefits } from '@/features/trade-scenes/hooks/use-benefits'
@@ -12,10 +13,6 @@ import { BenefitsRail } from '@/features/trade-scenes/ui/components/benefits/ben
 import { FutureWhyPanel } from '@/features/trade-scenes/ui/components/benefits/future-why-panel'
 import { TwoFuturesBand } from '@/features/trade-scenes/ui/components/benefits/two-futures-band'
 import { cn } from '@/shared/lib/utils'
-
-// The one move that travels far takes the standard curve: expo-out put a third of it into the first frame.
-const RAIL_EASE = [0.4, 0, 0.2, 1] as const
-const RAIL = { width: 380, gap: 10, seconds: 0.28 } as const
 
 // The band keeps one height, so the matrix area under it never moves; the "?" opens over both. No z-index here: the
 // panel must stack above the costs editor, which hangs from the head over this body. Beside the matrix the rail's
@@ -29,8 +26,9 @@ export function BenefitsBody() {
 
   return (
     <div data-benefits-body className={cn('relative flex min-h-0 flex-1 flex-col', portrait ? 'gap-2 p-2.5' : 'gap-2.5 px-5.5 pt-3.5 pb-3.5')}>
-      <TwoFuturesBand />
-      <div data-benefits-matrix-area className="relative flex min-h-0 flex-1">
+      {/* What the "?" covers takes no focus; the head stays live, as its "?" and Edit costs sit beside the panel. */}
+      <TwoFuturesBand inert={whyOpen} />
+      <div data-benefits-matrix-area inert={whyOpen} className="relative flex min-h-0 flex-1">
         <BenefitsMatrix portrait={portrait} />
         <AnimatePresence>
           {selection && (portrait
@@ -52,9 +50,9 @@ export function BenefitsBody() {
                   key="rail"
                   data-benefits-rail-wrap
                   initial={reduceMotion ? false : { width: 0, marginLeft: 0 }}
-                  animate={{ width: RAIL.width, marginLeft: RAIL.gap }}
+                  animate={{ width: BENEFITS_RAIL.width, marginLeft: BENEFITS_RAIL.gap }}
                   exit={{ width: 0, marginLeft: 0 }}
-                  transition={{ duration: reduceMotion ? 0 : RAIL.seconds, ease: RAIL_EASE }}
+                  transition={{ duration: reduceMotion ? 0 : BENEFITS_RAIL.seconds, ease: BENEFITS_RAIL.ease }}
                   className="shrink-0 overflow-hidden"
                 >
                   <BenefitsRail selection={selection} portrait={false} />
