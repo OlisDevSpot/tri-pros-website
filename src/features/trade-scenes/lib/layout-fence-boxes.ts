@@ -278,7 +278,9 @@ function gateOf(family: GateFamily) {
     const [y0, y1] = [GATE.clear, height]
     const f = GATE.frame
     for (const [a, b] of leaves) {
-      const level = (box: BoxSpec) => stand(piece, ground, box, (a + b) / 2)
+      // A leaf hangs level, so on a slope it takes the highest grade under it, or its uphill end would drag in the ground.
+      const levelAt = [a, (a + b) / 2, b].reduce((high, x) => (ground.heightAt(x) > ground.heightAt(high) ? x : high))
+      const level = (box: BoxSpec) => stand(piece, ground, box, levelAt)
       out[parts.frame].push(...[
         member(a, a + f, y0, y1, parts.depth, at),
         member(b - f, b, y0, y1, parts.depth, at),

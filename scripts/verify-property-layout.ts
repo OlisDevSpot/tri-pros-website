@@ -768,6 +768,11 @@ assert.equal(withExisting('across', 0, 2, 10, 'blockWall').boxes.blockWalls.filt
   const stiles = (b: FenceBoxes) => b.fenceRails.filter(box => Math.abs(box.position[2] - (bounds.front - metresOf(backRow, tile))) < 0.2 && box.size[1] > 1 && box.size[0] < 0.1).length
   assert.equal(stiles(single), 2, 'a two-cell gate is one leaf: two stiles')
   assert.equal(stiles(double), 4, 'a five-cell gate is two leaves: four stiles')
+  const { r: sloped, boxes: slopedGate } = withExisting('along', 3, 1, 6, 'ironGate')
+  const leafParts = slopedGate.ironwork.filter(box => box.size[0] < 0.1)
+  assert.ok(leafParts.length > 0, 'a gate down the front yard\'s slope draws its leaves')
+  const clearance = Math.min(...leafParts.flatMap(box => [-1, 0, 1].map(end => box.position[1] - box.size[1] / 2 - sloped.heightAt(box.position[2] + end * box.size[2] / 2))))
+  assert.ok(clearance >= 0.05 - 1e-6, `a gate leaf on the slope keeps its clearance above the grade along its whole length (${clearance})`)
 }
 {
   const from = main.r0 + main.rows + 2
