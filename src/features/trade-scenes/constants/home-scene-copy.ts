@@ -6,6 +6,7 @@ import type { Climate } from '@/shared/modules/construction/core/constants/clima
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
 import type { AcTons, CrawlInsulation, DuctMaterial, ExteriorPaint, FoundationType, GutterOption, HVACComponent, HVACType, InsulationLevel, PaintWearKind, PaintWearLevel, RoofType, Wear, WindowsType } from '@/shared/modules/construction/core/constants/enums'
 import type { HomeMaterialId } from '@/shared/modules/construction/core/constants/home-material-ids'
+import type { InstallStyleId } from '@/shared/modules/construction/core/constants/install-styles'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 import type { Basis, HeatWeather, PartCondition, ShingleColor, Weather } from '@/shared/modules/construction/core/types'
 
@@ -67,7 +68,7 @@ export const HOME_VIEW_LABELS = { 'complete': 'Complete', 'partly-open': 'Partly
 // Placeholder copy until the owner's copy pass.
 export const PANEL_COPY = {
   closeUp: 'Close-up',
-  efficiencyUpgradeHints: { 'cool-roof': 'Preview a shingle or flat roof to add a cool roof.', 'r8-ducts': 'Preview new ducts to step up to R-8.', 'cool-paint': 'Preview a repaint to add Cool Life paint.' },
+  efficiencyUpgradeHints: { 'cool-roof': 'Preview a shingle or flat roof to add a cool roof.', 'r8-ducts': 'Preview new ducts to step up to R-8.', 'cool-paint': 'Preview a repaint to add Cool Life paint.', 'r38-insulation': 'Preview insulation to step up to R-38.' },
   // The home still shows a weather the zoomed kit cannot draw, so the panel says why the close-up has no flow.
   kitWeatherMissing: (weather: string) => `The close-up has no ${weather.toLowerCase()} view yet. The home still shows it.`,
 } as const
@@ -200,7 +201,7 @@ export const PART_LABELS: Record<string, string> = {
 export const SCOPES_AND_ADDONS_COPY = {
   noChange: 'No change',
   verbs: { overlay: 'Overlay', torchDown: 'Torch down', tearOff: 'Tear-off', tileReset: 'Tile reset', redeck: 'Redeck', add: 'Add', topOff: 'Top off', replace: 'Replace', seal: 'Seal', new: 'New', repaint: 'Repaint' },
-  blocked: { 'roof-not-set': 'Set the roof under Home facts', 'nothing-on-roof': 'Nothing offered on a metal roof yet', 'needs-tear-off': 'Needs a tear-off: an overlay keeps the old roof on', 'already-new': 'Already new' },
+  blocked: { 'roof-not-set': 'Set the roof under Home facts', 'nothing-on-roof': 'Nothing offered on a metal roof yet', 'needs-tear-off': 'Needs a tear-off: an overlay keeps the old roof on', 'needs-redeck': 'Needs a redeck: the insulation is under the deck', 'already-new': 'Already new' },
   unitBlocked: { 'wall-mounted': 'Nothing offered for a wall unit yet', 'portable': 'Nothing offered for a portable unit yet' },
   notSet: 'Not set',
 } as const
@@ -211,7 +212,7 @@ export const BUILD_SWITCH_COPY = { compact: { existing: 'Today', proposed: 'Buil
 
 export const SHORTCUT_COPY = { title: 'Shortcut keys', lines: { weather: 'Weather: Normal, Summer, Winter, Rain', homeView: 'Complete or Partly open', thermal: 'Thermal on or off', build: 'Today or the Tri Pros build', modify: 'Modify: search a change', wholeHome: 'Step back: a menu, a Benefits detail, the system, the window, then the close-up', recenter: 'Recenter the camera', sheet: 'These keys' }, keyNames: { escape: 'Esc' } } as const
 
-export const EFFICIENCY_UPGRADE_LABELS = { 'cool-roof': 'Cool roof', 'r8-ducts': 'Step up to R-8', 'cool-paint': 'Cool Life paint' } as const satisfies Partial<Record<EfficiencyUpgradeId, string>>
+export const EFFICIENCY_UPGRADE_LABELS = { 'cool-roof': 'Cool roof', 'r8-ducts': 'Step up to R-8', 'cool-paint': 'Cool Life paint', 'r38-insulation': 'Step up to R-38' } as const satisfies Partial<Record<EfficiencyUpgradeId, string>>
 
 export const WEAR_LABELS = { new: 'New', good: 'Good', fair: 'Fair', worn: 'Worn', failing: 'Failing' } as const satisfies Record<Wear, string>
 export const HOME_MATERIAL_LABELS = { 'roof': 'Roof & gutters', 'attic-insulation': 'Attic insulation', 'windows': 'Windows', 'exterior-paint': 'Exterior paint', 'heating-cooling': 'Heating & cooling', 'ducts': 'Ducts', 'crawl-insulation': 'Crawl space insulation' } as const satisfies Record<HomeMaterialId, string>
@@ -289,7 +290,8 @@ export const CONTROLS_COPY = {
       'deck': { add: 'Redeck', short: () => 'Redeck' },
       'gutter': { add: 'Gutters', short: () => 'New gutters' },
       'radiant-barrier': { add: 'Radiant barrier', short: () => 'Radiant barrier' },
-      'attic-insulation': { add: 'Insulation', short: (verb: string) => verb === SCOPES_AND_ADDONS_COPY.verbs.topOff ? verb : 'R-30 insulation' },
+      // The way, never an R-value: the R-38 chip beside it says which level goes in.
+      'attic-insulation': { add: 'Insulation', short: (verb: string) => verb },
       'air-sealing': { add: 'Air sealing', short: () => 'Air sealing' },
       'attic-fan': { add: 'Attic fan', short: () => 'Attic fan' },
       'glazing': { add: 'New windows', short: () => 'Dual-pane windows' },
@@ -421,4 +423,14 @@ export const BENEFITS_COPY = {
       repairs: 'repairs',
     },
   },
+} as const
+
+// Placeholder copy until the owner's copy pass.
+export const INSTALL_STYLE_LABELS = { batts: 'Batts' } as const satisfies Record<InstallStyleId, string>
+export const INSTALL_STYLE_HINTS = { batts: 'Preview an insulation replace to lay batts.' } as const satisfies Record<InstallStyleId, string>
+
+// Placeholder copy until the owner's copy pass. An upgrade a pick cannot go without, as Modify lists it and the card says why.
+export const REQUIRED_UPGRADE_COPY = {
+  included: 'Included',
+  reason: 'Included: without it the build would not beat or match what the home already has.',
 } as const

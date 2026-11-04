@@ -18,6 +18,8 @@ export function upgradeRowState(row: HomeSystemRow, picks: readonly string[], ef
     holdsCoolRoof: offersEfficiencyUpgrade(row.offer.scopeIds, 'cool-roof'),
     holdsR8: offersEfficiencyUpgrade(row.offer.scopeIds, 'r8-ducts'),
     holdsCoolPaint: offersEfficiencyUpgrade(row.offer.scopeIds, 'cool-paint', row.existing.material),
+    holdsR38: offersEfficiencyUpgrade(row.offer.scopeIds, 'r38-insulation'),
+    holdsBatts: row.offer.scopeIds.some(scopeId => SCOPE_INSTALLS[scopeId]?.installs.some(install => install.styles?.batts !== undefined)),
     coolRoofOffered,
     coolRoofOn,
     coolPaintOn: picked === UPGRADE_SCOPES['cool-paint'].upgraded,

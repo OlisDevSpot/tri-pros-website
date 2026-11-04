@@ -5,7 +5,7 @@ import type { HomeSystemId, SceneChangeSlotId, TradeSceneInputs } from '@/featur
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
 
 import { CONTROLS_CLASSES } from '@/features/trade-scenes/constants/controls-classes'
-import { CONTROLS_COPY, EFFICIENCY_UPGRADE_LABELS, PART_LABELS, SCENE_VIEW_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
+import { CONTROLS_COPY, EFFICIENCY_UPGRADE_LABELS, PART_LABELS, REQUIRED_UPGRADE_COPY, SCENE_VIEW_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { NO_CHANGE_CHOICE } from '@/features/trade-scenes/constants/scene-controls'
 import { CONTROLS_EASE_CSS } from '@/features/trade-scenes/constants/scene-layout'
 import { useApplySceneChange } from '@/features/trade-scenes/hooks/use-apply-scene-change'
@@ -62,7 +62,7 @@ export function SystemCardBody({ system }: SystemCardBodyProps) {
       return [<ProposedChip key={id} id={id} kind="reason" label={label} text={words.add} reason={line.text} included={line.included} />]
     }
     const slot = slotOf(id)!
-    const { holdsCoolRoof, holdsR8, holdsCoolPaint, installsCoolShingle } = upgradeRowState(row, picks, state.efficiencyUpgrades)
+    const { holdsCoolRoof, holdsR8, holdsCoolPaint, holdsR38, holdsBatts, installsCoolShingle } = upgradeRowState(row, picks, state.efficiencyUpgrades)
     const chips: ReactNode[] = [
       row.scopeIds.length === 1
         ? (
@@ -81,14 +81,23 @@ export function SystemCardBody({ system }: SystemCardBodyProps) {
     const upgrade = (upgradeId: EfficiencyUpgradeId, saysWhy: boolean) => {
       const key = `upgrade:${upgradeId}` as const
       const upgradeSlot = slotOf(key)!
+      if (upgradeSlot.required) {
+        return <ProposedChip key={key} id={key} kind="reason" label={EFFICIENCY_UPGRADE_LABELS[upgradeId]} text={EFFICIENCY_UPGRADE_LABELS[upgradeId]} reason={REQUIRED_UPGRADE_COPY.reason} included />
+      }
       if (upgradeSlot.unavailable === null) {
         const on = upgradeSlot.current === 'on'
         return <ProposedChip key={key} id={key} kind="toggle" text={EFFICIENCY_UPGRADE_LABELS[upgradeId]} on={on} onToggle={() => applyChange(upgradeSlot.change(on ? 'off' : 'on'))} />
       }
       return saysWhy && <ProposedChip key={key} id={key} kind="reason" label={EFFICIENCY_UPGRADE_LABELS[upgradeId]} text={EFFICIENCY_UPGRADE_LABELS[upgradeId]} reason={upgradeSlot.unavailable} included={false} />
     }
-    // The R-8 step and Cool Life paint come only with the chip beside them, which already says why.
-    return [...chips, holdsCoolRoof && upgrade('cool-roof', true), holdsR8 && upgrade('r8-ducts', false), holdsCoolPaint && upgrade('cool-paint', false)]
+    // Batts are a look on a picked replace only; before one is picked the menu beside it already offers the replace.
+    const batts = () => {
+      const battsSlot = slotOf('style:batts')!
+      const on = battsSlot.current === 'on'
+      return battsSlot.unavailable === null && <ProposedChip key={battsSlot.id} id={battsSlot.id} kind="toggle" text={battsSlot.name} on={on} onToggle={() => applyChange(battsSlot.change(on ? 'off' : 'on'))} />
+    }
+    // The R-8 and R-38 steps, Cool Life paint and batts come only with the chip beside them, which already says why.
+    return [...chips, holdsCoolRoof && upgrade('cool-roof', true), holdsR8 && upgrade('r8-ducts', false), holdsCoolPaint && upgrade('cool-paint', false), holdsR38 && upgrade('r38-insulation', false), holdsBatts && batts()]
   })
 
   const dimmed = state.view === 'existing' ? 'proposed' : 'existing'

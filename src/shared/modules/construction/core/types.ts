@@ -6,6 +6,7 @@ import type { CutMode } from '@/shared/modules/construction/core/constants/cut-m
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
 import type { AcTons, CrawlInsulation, DuctMaterial, ExteriorPaint, FoundationType, GutterOption, HVACComponent, HVACType, InsulationLevel, PaintWearKind, PaintWearLevel, RoofType, Wear, WindowsType } from '@/shared/modules/construction/core/constants/enums'
 import type { HomeMaterialId } from '@/shared/modules/construction/core/constants/home-material-ids'
+import type { InstallStyleId } from '@/shared/modules/construction/core/constants/install-styles'
 import type { OwensCorningColorId } from '@/shared/modules/construction/core/constants/owens-corning-shingles'
 import type { TradeSlug } from '@/shared/modules/construction/core/constants/trade-slugs'
 
@@ -114,13 +115,23 @@ export interface ResolvedPart {
   detail: string
   thermal: { rValue?: number, reflectance?: number, winterReflectance?: number } | null
   water: { demand?: number, passThrough?: number } | null
+  // What the installed material is laid over, when its install adds to the part instead of replacing it.
+  over?: string
 }
 
 export interface ScopeInstall {
   assembly: AssemblyId
   // The catalog owns a scope's trade; it is copied here because the core cannot read the catalog, and the scope check holds the two equal.
   trade: TradeSlug
-  installs: readonly { part: string, material: string, swapsWith?: Partial<Record<EfficiencyUpgradeId, string>> }[]
+  installs: readonly {
+    part: string
+    material: string
+    swapsWith?: Partial<Record<EfficiencyUpgradeId, string>>
+    // Laid on top of what the part already holds, which stays under it.
+    addsTo?: true
+    // The material after the efficiency swap, mapped to its look in each style.
+    styles?: Partial<Record<InstallStyleId, Readonly<Record<string, string>>>>
+  }[]
 }
 
 export interface UpgradeBenefit {

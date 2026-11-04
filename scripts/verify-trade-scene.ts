@@ -7,6 +7,7 @@ import type { Climate } from '@/shared/modules/construction/core/constants/clima
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
 import type { Wear } from '@/shared/modules/construction/core/constants/enums'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
+import type { ScopeId } from '@/shared/modules/construction/core/constants/scope-ids'
 import type { ExistingConditions, HeatWeather, HomeMaterialFacts, PropertyProfile, ResolvedPart, Season, Weather } from '@/shared/modules/construction/core/types'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
@@ -172,6 +173,8 @@ const REDECK = SCOPE_IDS.roofRedeck
 const GUTTERS = SCOPE_IDS.gutters
 const TILE_RESET = SCOPE_IDS.roofTileReset
 const FULL_BUILD = [TEAR_OFF, ATTIC_REPLACEMENT, RADIANT_BARRIER]
+// The heat figures were tuned on the full build with the replace at R-38.
+const FULL_BUILD_UPGRADES: EfficiencyUpgradeId[] = ['cool-roof', 'r38-insulation']
 const SCOPE_SETS: Record<string, string[]> = {
   'full build': FULL_BUILD,
   'roof only': [TEAR_OFF, GUTTERS],
@@ -420,8 +423,8 @@ assert.equal(comfortFromReadings(readings(68.4), 70), 'comfortable')
 const shingleR11 = profile({ yearBuilt: '1950-1978', roofType: 'shingle', insulationLevel: 'r11' })
 const strained = resolveScene(inputs({ property: shingleR11, weather: 'summer', climate: 'inland', view: 'existing' }), cuts)
 assert.equal(strained.comfort, 'strained', `R-11 inland summer today (ceiling ${strained.heat?.readings.ceiling})`)
-const comfortable = resolveScene(inputs({ property: shingleR11, weather: 'summer', climate: 'inland', view: 'proposed', proposedScopeIds: FULL_BUILD, efficiencyUpgrades: ['cool-roof'] }), cuts)
-assert.equal(comfortable.comfort, 'comfortable', `full build with cool roof inland summer (ceiling ${comfortable.heat?.readings.ceiling})`)
+const comfortable = resolveScene(inputs({ property: shingleR11, weather: 'summer', climate: 'inland', view: 'proposed', proposedScopeIds: FULL_BUILD, efficiencyUpgrades: FULL_BUILD_UPGRADES }), cuts)
+assert.equal(comfortable.comfort, 'comfortable', `full build with cool roof and R-38 inland summer (ceiling ${comfortable.heat?.readings.ceiling})`)
 console.log(`  comfort gaps: today ${(strained.heat!.readings.ceiling - 76).toFixed(2)} °F, full build ${(comfortable.heat!.readings.ceiling - 76).toFixed(2)} °F`)
 
 // Rain: worn layers let water through today; a re-roof stops it.
@@ -629,7 +632,7 @@ function near(actual: number, expected: number, tolerance: number, label: string
 const HEAT_WEATHERS: readonly HeatWeather[] = ['normal', 'summer', 'winter']
 const shellOf = (scene: ReturnType<typeof resolveScene>): HomeShell => ({ parts: Object.values(scene.assemblies).flatMap(assembly => assembly.parts), form: homeRoofForm(roofAttic(scene).form) })
 const todayIn = (climate: Climate, weather: HeatWeather) => homeHeat(climate, weather, shellOf(resolveScene(inputs({ property: shingleR11, weather, climate }), cuts)))
-const buildIn = (climate: Climate, weather: HeatWeather) => homeHeat(climate, weather, shellOf(resolveScene(inputs({ property: shingleR11, weather, climate, view: 'proposed', proposedScopeIds: FULL_BUILD, efficiencyUpgrades: ['cool-roof'] }), cuts)))
+const buildIn = (climate: Climate, weather: HeatWeather) => homeHeat(climate, weather, shellOf(resolveScene(inputs({ property: shingleR11, weather, climate, view: 'proposed', proposedScopeIds: FULL_BUILD, efficiencyUpgrades: FULL_BUILD_UPGRADES }), cuts)))
 
 // The starting home is today's default home: no effect applies to it.
 for (const climate of CLIMATES) {
@@ -2958,7 +2961,8 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   }
   assert.equal(UPGRADE_REGISTRY[SCOPE_IDS.roofTileReset].benefits.some(benefit => benefit.kind === 'warranty'), false, 'the tile reset carries no warranty line')
   assert.notEqual(installedMaterial(SCOPE_IDS.roofTearOff, ['cool-roof']), installedMaterial(SCOPE_IDS.roofTearOff, []), 'the cool roof swaps the covering')
-  assert.equal(fillBenefitText('{material}|{rValue}', installedMaterial(SCOPE_IDS.atticInsulationReplacement, [])), 'R-38 blown-in insulation|R-38')
+  assert.equal(fillBenefitText('{material}|{rValue}', installedMaterial(SCOPE_IDS.atticInsulationReplacement, [])), 'R-30 blown-in insulation|R-30')
+  assert.equal(fillBenefitText('{material}|{rValue}', installedMaterial(SCOPE_IDS.atticInsulationReplacement, ['r38-insulation'])), 'R-38 blown-in insulation|R-38', 'the R-38 step swaps the replace to R-38')
 }
 
 // ── The build's benefit lines ──────────────────────────────────────────────────
@@ -3069,6 +3073,106 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   const noSelection = benefitsStepBack(noCosts!)
   assert.deepEqual(noSelection, { selection: null, lookAhead: 7, costsOpen: false, whyOpen: false })
   assert.equal(benefitsStepBack(noSelection!), null, 'nothing left to close')
+}
+
+// ── Attic insulation offers follow what is there ───────────────────────────────
+{
+  const TOP_OFF = SCOPE_IDS.atticInsulationTopOff
+  const INSULATION_SCOPES: string[] = [ATTIC_REPLACEMENT, TOP_OFF]
+  const atticHome = (insulationLevel: PropertyProfile['insulationLevel'], roofType: PropertyProfile['roofType'] = 'shingle', wear?: Wear) =>
+    inputs({ property: profile({ yearBuilt: '1950-1978', roofType, insulationLevel }), homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, wear: wear ? { 'attic-insulation': wear } : {} } })
+  const factsOf = (state: TradeSceneInputs) => ({ property: state.property, materials: state.homeMaterials, year: YEAR })
+  const insulationRow = (state: TradeSceneInputs) => upgradeRows(factsOf(state), state.proposedScopeIds, state.efficiencyUpgrades).flatMap(system => system.rows).find(row => row.offer.partId === 'attic-insulation')!
+  const pick = (state: TradeSceneInputs, scopeId: ScopeId | null) => applyAll(state, [{ kind: 'scope', offer: insulationRow(state).offer, scopeId }])
+  const r38Of = (state: TradeSceneInputs) => slotsOf(state).find(slot => slot.id === 'upgrade:r38-insulation')!
+  const battsOf = (state: TradeSceneInputs) => slotsOf(state).find(slot => slot.id === 'style:batts')!
+  const insulationIn = (state: TradeSceneInputs) => roofAttic(resolveScene({ ...state, view: 'proposed' }, cuts)).parts.find(part => part.id === 'attic-insulation')!
+
+  // What each level is offered, and whether R-38 comes with the pick.
+  const table: [PropertyProfile['insulationLevel'], string[], Partial<Record<string, boolean>>][] = [
+    ['none', [TOP_OFF], { [TOP_OFF]: false }],
+    ['r11', [ATTIC_REPLACEMENT, TOP_OFF], { [ATTIC_REPLACEMENT]: false, [TOP_OFF]: false }],
+    ['r19', [ATTIC_REPLACEMENT, TOP_OFF], { [ATTIC_REPLACEMENT]: false, [TOP_OFF]: false }],
+    ['r30', [ATTIC_REPLACEMENT, TOP_OFF], { [ATTIC_REPLACEMENT]: false, [TOP_OFF]: true }],
+    ['r38', [ATTIC_REPLACEMENT], { [ATTIC_REPLACEMENT]: true }],
+  ]
+  for (const [level, offered, required] of table) {
+    const home = atticHome(level)
+    assert.deepEqual([...insulationRow(home).scopeIds].sort(), [...offered].sort(), `${level}: offers ${offered.join(', ')}`)
+    assert.equal(insulationRow(home).blocked, null)
+    for (const scopeId of offered) {
+      const picked = pick(home, scopeId as ScopeId)
+      const slot = r38Of(picked)
+      assert.equal(slot.required, required[scopeId], `${level} ${scopeId}: R-38 ${required[scopeId] ? 'comes with it' : 'is optional'}`)
+      assert.equal(picked.efficiencyUpgrades.includes('r38-insulation'), required[scopeId], `${level} ${scopeId}: the required step is on`)
+      assert.deepEqual(slot.options.map(option => option.value), required[scopeId] ? ['on'] : ['on', 'off'], `${level} ${scopeId}: a required step has no switch`)
+      assert.equal(picked.view, 'existing', 'a pick never flips the scene to the build')
+    }
+  }
+  const newR38 = insulationRow(atticHome('r38', 'shingle', 'new'))
+  assert.deepEqual([newR38.scopeIds, newR38.blocked], [[], 'already-new'], 'R-38 at New is offered nothing')
+  assert.equal(r38Of(atticHome('r19')).unavailable, 'Preview insulation to step up to R-38.', 'R-38 stays listed before insulation is picked')
+  assert.ok(searchSceneChanges(slotsOf(pick(atticHome('r19'), TOP_OFF)), 'r-38').some(result => result.slot.id === 'upgrade:r38-insulation'), '"R-38" finds the step')
+  assert.equal(EFFICIENCY_UPGRADE_LABELS['r38-insulation'], 'Step up to R-38')
+  assert.equal(CONTROLS_COPY.systems.buildChips['attic-insulation'].short('Replace'), 'Replace', 'a replace chip names no R-value, which the R-38 step may change')
+
+  // A flat roof's insulation is in its closed joists: offered only with a redeck in the build.
+  const flat = atticHome('r11', 'flat')
+  const deckOffer = upgradeRows(factsOf(flat), [], []).flatMap(system => system.rows).find(row => row.offer.partId === 'deck')!.offer
+  const coverOffer = upgradeRows(factsOf(flat), [], []).flatMap(system => system.rows).find(row => row.offer.partId === 'covering')!.offer
+  assert.deepEqual([insulationRow(flat).scopeIds, insulationRow(flat).blocked], [[], 'needs-redeck'], 'a flat roof with no picks: blocked on a redeck')
+  const torched = applyAll(flat, [{ kind: 'scope', offer: coverOffer, scopeId: TORCH_DOWN }])
+  assert.deepEqual([insulationRow(torched).scopeIds, insulationRow(torched).blocked], [[], 'needs-redeck'], 'torch down alone keeps the deck on, so still blocked')
+  const redecked = applyAll(torched, [{ kind: 'scope', offer: deckOffer, scopeId: REDECK }])
+  assert.deepEqual([[...insulationRow(redecked).scopeIds].sort(), insulationRow(redecked).blocked], [[...INSULATION_SCOPES].sort(), null], 'torch down and a redeck: offered')
+  const flatTopped = pick(redecked, TOP_OFF)
+  assert.ok(flatTopped.proposedScopeIds.includes(TOP_OFF))
+  const undecked = applyAll(flatTopped, [{ kind: 'scope', offer: deckOffer, scopeId: null }])
+  assert.deepEqual(undecked.proposedScopeIds, [TORCH_DOWN], 'the top off goes with the redeck, though torch down stays')
+  assert.deepEqual(upgradeRowBlockedLine(insulationRow(flat), factsOf(flat), []), { included: false, text: 'Needs a redeck: the insulation is under the deck' })
+  const flatAttic = upgradeRows(factsOf(flat), [], []).find(system => system.id === 'attic')!
+  assert.deepEqual(flatAttic.rows.map(row => row.material), ['attic-insulation'], 'the Attic card keeps its existing insulation chip on a flat roof')
+  assert.ok(slotsOf(flat).some(slot => slot.id === 'attic-insulation'))
+
+  // Every control writes through applySceneChange, so the options a pick needs follow it.
+  const r19 = atticHome('r19')
+  const topped = pick(r19, TOP_OFF)
+  assert.ok(!topped.efficiencyUpgrades.includes('r38-insulation'), 'a top off over R-19 starts at R-30')
+  const raised = applyAll(topped, [{ kind: 'option', field: 'insulationLevel', value: 'r30' }])
+  assert.ok(raised.proposedScopeIds.includes(TOP_OFF) && raised.efficiencyUpgrades.includes('r38-insulation'), 'raising the level to R-30 under a top off brings R-38 with it')
+  assert.equal(insulationIn(raised).material, 'blown-r38')
+  assert.deepEqual([insulationIn(raised).over, insulationIn(topped).over], ['batts-r30', 'batts-r19'])
+  assert.ok(applyAll(raised, [{ kind: 'efficiency-upgrade', upgrade: 'r38-insulation', on: false }]).efficiencyUpgrades.includes('r38-insulation'), 'a required R-38 cannot be switched off')
+  const overR38 = applyAll(raised, [{ kind: 'option', field: 'insulationLevel', value: 'r38' }])
+  assert.ok(!overR38.proposedScopeIds.includes(TOP_OFF) && !overR38.efficiencyUpgrades.includes('r38-insulation'), 'raising the level to R-38 drops the top off, and its step')
+  assert.ok(!pick(raised, null).efficiencyUpgrades.includes('r38-insulation'), 'removing the pick removes R-38')
+  const steppedUp = applyAll(topped, [{ kind: 'efficiency-upgrade', upgrade: 'r38-insulation', on: true }])
+  assert.ok(steppedUp.efficiencyUpgrades.includes('r38-insulation') && !pick(steppedUp, null).efficiencyUpgrades.includes('r38-insulation'), 'an optional R-38 goes with its pick too')
+  assert.deepEqual(pick(topped, ATTIC_REPLACEMENT).proposedScopeIds.filter(id => INSULATION_SCOPES.includes(id)), [ATTIC_REPLACEMENT], 'one insulation pick at a time')
+
+  // Batts are a look on the replace only, at the same efficiency.
+  assert.equal(battsOf(r19).unavailable, 'Preview an insulation replace to lay batts.', 'Batts stay listed before a replace is picked')
+  assert.equal(battsOf(topped).unavailable, 'Preview an insulation replace to lay batts.', 'a top off is always blown in')
+  const replaced = pick(r19, ATTIC_REPLACEMENT)
+  assert.deepEqual([battsOf(replaced).unavailable, battsOf(replaced).current], [null, 'off'])
+  const batts = applyAll(replaced, [battsOf(replaced).change('on')])
+  assert.deepEqual(batts.installStyles, ['batts'])
+  assert.equal(insulationIn(batts).material, 'batts-r30')
+  assert.equal(insulationIn(applyAll(batts, [{ kind: 'efficiency-upgrade', upgrade: 'r38-insulation', on: true }])).material, 'batts-r38')
+  assert.deepEqual(pick(batts, TOP_OFF).installStyles, [], 'switching to a top off drops batts')
+  assert.deepEqual(pick(batts, null).installStyles, [], 'and so does removing the replace')
+  assert.equal(battsOf(batts).name, 'Batts')
+  assert.notEqual(sceneBurstKey(batts), sceneBurstKey(replaced), 'batts wake the scene')
+  assert.deepEqual(selectResolveInputs(batts).installStyles, ['batts'], 'batts are a resolver input')
+  assert.equal(HOME_SCENE_DEFAULTS.installStyles.length, 0)
+  assert.deepEqual([INSULATION_DEPTH['blown-r30'], INSULATION_DEPTH['batts-r38']], [INSULATION_DEPTH['batts-r30'], INSULATION_DEPTH['blown-r38']], 'a style never changes the depth')
+  assert.deepEqual([PART_HEAT_EFFECTS['attic-insulation']['blown-r30'], PART_HEAT_EFFECTS['attic-insulation']['batts-r38']], [PART_HEAT_EFFECTS['attic-insulation']['batts-r30'], PART_HEAT_EFFECTS['attic-insulation']['blown-r38']], 'nor the heat')
+
+  // The benefit line names what goes in.
+  const battsFacts = factsOf(batts)
+  const battsScene = resolveScene({ ...batts, view: 'proposed', bills: BILLS }, cuts)
+  const battsLines = buildBenefits({ facts: battsFacts, picks: pickedUpgrades(battsFacts, batts.proposedScopeIds, batts.efficiencyUpgrades), savings: battsScene.savings, repairs: repairsRows(batts.property, battsScene.home), efficiencyUpgrades: batts.efficiencyUpgrades, installStyles: batts.installStyles })
+  assert.ok(battsLines.some(line => line.system === 'attic' && line.from === UPGRADE_REGISTRY[ATTIC_REPLACEMENT].name && /batts/.test(line.detail)), 'a batts replace\'s benefit line names batts')
 }
 
 console.log('verify-trade-scene: ok')

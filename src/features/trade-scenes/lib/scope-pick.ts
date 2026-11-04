@@ -15,6 +15,9 @@ export function scopePick(state: TradeSceneInputs, offer: PartOffer, picked: Sco
     : offer.scopeIds
   const withPick = [...state.proposedScopeIds.filter(id => !offer.scopeIds.includes(id as ScopeId)), ...picked === null ? [] : [picked]]
   const facts = { property: state.property, materials: state.homeMaterials, year: currentYear() }
-  const kept = keepOffered(withUpgradeScopes(withPick, state.efficiencyUpgrades, facts), facts, state.efficiencyUpgrades)
-  return scopePreviewPatch(state, group, kept.filter(id => group.includes(id)))
+  const offered = withUpgradeScopes(withPick, state.efficiencyUpgrades, facts)
+  const kept = keepOffered(offered, facts, state.efficiencyUpgrades)
+  const patch = scopePreviewPatch(state, group, kept.filter(id => group.includes(id)))
+  // A pick outside the group can hang on one in it (a flat roof's insulation on its redeck), so it goes when that one does.
+  return { ...patch, proposedScopeIds: patch.proposedScopeIds.filter(id => !offered.includes(id) || kept.includes(id)) }
 }

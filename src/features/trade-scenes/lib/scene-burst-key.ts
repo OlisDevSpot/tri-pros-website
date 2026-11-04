@@ -9,5 +9,5 @@ import { CLIMATE_FALLBACK } from '@/features/trade-scenes/constants/climate-bill
 // value and re-renders nothing. The climate is the one the scene draws, so setting it to the one it already falls back on
 // wakes nothing.
 export function sceneBurstKey(state: TradeSceneInputs): string {
-  return JSON.stringify([state.view, state.homeView, state.weather, state.climate ?? CLIMATE_FALLBACK, state.proposedScopeIds, state.efficiencyUpgrades, state.homeMaterials, state.household, state.property, state.zoom])
+  return JSON.stringify([state.view, state.homeView, state.weather, state.climate ?? CLIMATE_FALLBACK, state.proposedScopeIds, state.efficiencyUpgrades, state.installStyles, state.homeMaterials, state.household, state.property, state.zoom])
 }

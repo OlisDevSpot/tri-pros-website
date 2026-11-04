@@ -20,6 +20,7 @@ import type { Climate } from '@/shared/modules/construction/core/constants/clima
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
 import type { PaintWearKind, PaintWearLevel, Wear } from '@/shared/modules/construction/core/constants/enums'
 import type { HomeMaterialId } from '@/shared/modules/construction/core/constants/home-material-ids'
+import type { InstallStyleId } from '@/shared/modules/construction/core/constants/install-styles'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 import type { ScopeId } from '@/shared/modules/construction/core/constants/scope-ids'
 import type { TradeSlug } from '@/shared/modules/construction/core/constants/trade-slugs'
@@ -69,6 +70,7 @@ export interface TradeSceneInputs {
   zoom: AssemblyId | null
   proposedScopeIds: string[]
   efficiencyUpgrades: EfficiencyUpgradeId[]
+  installStyles: InstallStyleId[]
   homeMaterials: HomeMaterialFacts
   cameraFocus: HomeSystemId | null
   peel: number
@@ -79,7 +81,7 @@ export interface TradeSceneInputs {
 
 // What resolveScene reads; the drawing-only inputs (peel, emphasis, home view, thermal camera, look) change no target, so a write to
 // them must not re-resolve the scene.
-export type SceneResolveInputs = Pick<TradeSceneInputs, 'property' | 'household' | 'view' | 'weather' | 'climate' | 'zoom' | 'proposedScopeIds' | 'efficiencyUpgrades' | 'bills' | 'repairsOverrides'> & {
+export type SceneResolveInputs = Pick<TradeSceneInputs, 'property' | 'household' | 'view' | 'weather' | 'climate' | 'zoom' | 'proposedScopeIds' | 'efficiencyUpgrades' | 'installStyles' | 'bills' | 'repairsOverrides'> & {
   // The AC size, the shingle colour and the paint wear only draw, so a write to any of them must not re-resolve.
   homeMaterials: Omit<HomeMaterialFacts, 'acTons' | 'shingleColor' | 'paintWear'>
 }
@@ -582,6 +584,7 @@ export type SceneChange
     | { kind: 'fact', patch: Partial<Pick<HomeMaterialFacts, 'gutters' | 'acTons' | 'shingleColor' | 'paintWear'>> }
     | { kind: 'scope', offer: PartOffer, scopeId: ScopeId | null }
     | { kind: 'efficiency-upgrade', upgrade: EfficiencyUpgradeId, on: boolean }
+    | { kind: 'install-style', style: InstallStyleId, on: boolean }
     | { kind: 'household', patch: Partial<TradeSceneInputs['household']> }
     | { kind: 'climate', climate: Climate }
     | { kind: 'bill', category: SavingsCategory, now: number | null }
@@ -607,6 +610,8 @@ export interface SceneChangeSlot {
   bill: SavingsCategory | null
   // Set only on an add-on no pick can take yet: why, said in place of its options, so a search for it still finds it.
   unavailable: string | null
+  // An upgrade a pick cannot go without: listed as included, with no switch.
+  required: boolean
   change: (value: string) => SceneChange
 }
 
@@ -615,6 +620,9 @@ export interface UpgradeRowState {
   holdsCoolRoof: boolean
   holdsR8: boolean
   holdsCoolPaint: boolean
+  holdsR38: boolean
+  // The row's replace can be laid as batts.
+  holdsBatts: boolean
   // A picked covering has a cool version, so the cool roof can be switched on.
   coolRoofOffered: boolean
   coolRoofOn: boolean
@@ -693,7 +701,7 @@ export type SystemPartId = typeof SYSTEM_PART_IDS[number]
 export type SceneChangeSlotId
   = | 'household' | 'age-group' | 'foundation' | 'roof-form' | 'year-built' | 'climate'
     | HomeMaterialId | 'gutters' | 'hvac-components' | 'ac-tons' | `wear:${HomeMaterialId}`
-    | `build:${SystemPartId}` | `upgrade:${EfficiencyUpgradeId}` | `bill:${SavingsCategory}`
+    | `build:${SystemPartId}` | `upgrade:${EfficiencyUpgradeId}` | `style:${InstallStyleId}` | `bill:${SavingsCategory}`
 
 // What the Benefits window has picked: one dot, a whole system row, or a whole kind column.
 export type BenefitSelection

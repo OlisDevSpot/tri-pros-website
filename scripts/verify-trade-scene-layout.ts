@@ -119,8 +119,9 @@ for (const partId of ['radiant-barrier', 'attic-fan', 'air-sealing']) {
 for (const row of HOME_SYSTEMS.flatMap(system => system.rows)) {
   assert.ok(PART_LABELS[row.part], `${row.part}: has a label`)
 }
-assert.deepEqual(offered('attic-insulation', 'flat').scopeIds, [atticInsulationReplacement, atticInsulationTopOff], 'flat: insulation still offered')
-assert.deepEqual(keep([roofTorchDown, radiantBarrier, airSealing, atticInsulationTopOff], 'flat'), [roofTorchDown, atticInsulationTopOff], 'flat drops every attic-only pick')
+assert.deepEqual(offered('attic-insulation', 'flat'), { scopeIds: [], blocked: 'needs-redeck' }, 'flat: insulation waits on a redeck')
+assert.deepEqual(offered('attic-insulation', 'flat', [roofTorchDown, roofRedeck]).scopeIds, [atticInsulationTopOff], 'flat with a redeck: insulation offered, a top off over the unknown')
+assert.deepEqual(keep([roofTorchDown, roofRedeck, radiantBarrier, airSealing, atticInsulationTopOff], 'flat'), [roofTorchDown, roofRedeck, atticInsulationTopOff], 'flat drops every attic-only pick')
 for (const part of ROOF_ATTIC.parts.filter(part => !partOffers(ID).find(offer => offer.partId === part.id)?.dependsOnRoof)) {
   for (const [id, material] of Object.entries(part.materials)) {
     assert.equal((material as { forms?: unknown }).forms, undefined, `${part.id} ${id}: a form limit sits on the part, not the material`)

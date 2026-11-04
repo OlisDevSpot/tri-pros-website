@@ -5,6 +5,7 @@ import type { RoofForm } from '@/shared/modules/construction/core/constants/roof
 import { efficiencyUpgradePatch } from '@/features/trade-scenes/lib/efficiency-upgrade-patch'
 import { eraCodeLine } from '@/features/trade-scenes/lib/era-code-line'
 import { homeMaterialPatch } from '@/features/trade-scenes/lib/home-material-patch'
+import { keepPickOptions } from '@/features/trade-scenes/lib/keep-pick-options'
 import { propertyPatch } from '@/features/trade-scenes/lib/property-patch'
 import { scopePick } from '@/features/trade-scenes/lib/scope-pick'
 import { withUpgradeScopes } from '@/features/trade-scenes/lib/upgrade-scopes'
@@ -34,7 +35,7 @@ function eraCodePatch(state: TradeSceneInputs, year: number): Partial<TradeScene
   return { property: coded.property, homeMaterials: coded.homeMaterials, proposedScopeIds: coded.proposedScopeIds, efficiencyUpgrades: coded.efficiencyUpgrades }
 }
 
-export function applySceneChange(state: TradeSceneInputs, change: SceneChange, year: number): Partial<TradeSceneInputs> {
+function changePatch(state: TradeSceneInputs, change: SceneChange, year: number): Partial<TradeSceneInputs> {
   switch (change.kind) {
     case 'property':
       return propertyPatch(state, change.patch, year)
@@ -55,6 +56,11 @@ export function applySceneChange(state: TradeSceneInputs, change: SceneChange, y
       const facts = { property: state.property, materials: state.homeMaterials, year }
       return { ...patch, proposedScopeIds: withUpgradeScopes(state.proposedScopeIds, patch.efficiencyUpgrades, facts) }
     }
+    case 'install-style':
+    {
+      const others = state.installStyles.filter(style => style !== change.style)
+      return { installStyles: change.on ? [...others, change.style] : others }
+    }
     case 'household':
       return { household: { ...state.household, ...change.patch } }
     case 'climate':
@@ -64,4 +70,10 @@ export function applySceneChange(state: TradeSceneInputs, change: SceneChange, y
     case 'repairs':
       return { repairsOverrides: { ...state.repairsOverrides, [change.trade]: change.perYear } }
   }
+}
+
+// Every control writes through here, so the options the picks need, or can no longer take, follow every change once.
+export function applySceneChange(state: TradeSceneInputs, change: SceneChange, year: number): Partial<TradeSceneInputs> {
+  const patch = changePatch(state, change, year)
+  return { ...patch, ...keepPickOptions({ ...state, ...patch }, year) }
 }

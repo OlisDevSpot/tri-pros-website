@@ -36,6 +36,7 @@ function selectFigureInputs(state: TradeSceneInputs) {
     homeMaterials: state.homeMaterials,
     proposedScopeIds: state.proposedScopeIds,
     efficiencyUpgrades: state.efficiencyUpgrades,
+    installStyles: state.installStyles,
     repairsOverrides: state.repairsOverrides,
   }
 }
@@ -46,7 +47,7 @@ interface BenefitsFiguresProviderProps {
 
 // The head and the body read the same figures, worked out once per store write rather than once per reader.
 export function BenefitsFiguresProvider({ children }: BenefitsFiguresProviderProps) {
-  const { property, homeMaterials, proposedScopeIds, efficiencyUpgrades, repairsOverrides } = useSceneInputs(useShallow(selectFigureInputs))
+  const { property, homeMaterials, proposedScopeIds, efficiencyUpgrades, installStyles, repairsOverrides } = useSceneInputs(useShallow(selectFigureInputs))
   const { home, savings } = useSceneTargets()
 
   const figures = useMemo<BenefitsFigures>(() => {
@@ -59,10 +60,10 @@ export function BenefitsFiguresProvider({ children }: BenefitsFiguresProviderPro
       after: afterCosts(savings, repairs, repairsOverrides),
       repairs,
       repairsResolved: repairsFigure(repairs, repairsOverrides).byTrade,
-      lines: buildBenefits({ facts, picks, savings, repairs, efficiencyUpgrades }),
+      lines: buildBenefits({ facts, picks, savings, repairs, efficiencyUpgrades, installStyles }),
       picks,
     }
-  }, [property, homeMaterials, proposedScopeIds, efficiencyUpgrades, repairsOverrides, home, savings])
+  }, [property, homeMaterials, proposedScopeIds, efficiencyUpgrades, installStyles, repairsOverrides, home, savings])
 
   return <BenefitsFiguresContext value={figures}>{children}</BenefitsFiguresContext>
 }

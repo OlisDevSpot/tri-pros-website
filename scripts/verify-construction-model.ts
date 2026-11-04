@@ -1,5 +1,6 @@
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
+import type { InstallStyleId } from '@/shared/modules/construction/core/constants/install-styles'
 import type { ScopeId } from '@/shared/modules/construction/core/constants/scope-ids'
 import type { Assembly, ExistingConditions, HeatWeather, HomeFacts, HomeMaterialFacts, PartMaterialDefinition, PropertyProfile, ResolvedPart, ScopeInstall, Season, ThermalReadings } from '@/shared/modules/construction/core/types'
 import assert from 'node:assert/strict'
@@ -27,9 +28,11 @@ import { inferExteriorWallExistingConditions } from '@/shared/modules/constructi
 import { inferHvacAtticExistingConditions } from '@/shared/modules/construction/core/lib/assemblies/hvac-attic/infer-existing-conditions'
 import { inferRoofAtticExistingConditions } from '@/shared/modules/construction/core/lib/assemblies/roof-attic/infer-existing-conditions'
 import { inferWindowsExistingConditions } from '@/shared/modules/construction/core/lib/assemblies/windows/infer-existing-conditions'
+import { atticReachable } from '@/shared/modules/construction/core/lib/attic-reachable'
 import { combineCuts } from '@/shared/modules/construction/core/lib/combine-cuts'
 import { homeAge } from '@/shared/modules/construction/core/lib/home-age'
 import { installKind } from '@/shared/modules/construction/core/lib/install-kind'
+import { installedMaterial } from '@/shared/modules/construction/core/lib/installed-material'
 import { redeckAllowed } from '@/shared/modules/construction/core/lib/redeck-allowed'
 import { relativeHeatFlow } from '@/shared/modules/construction/core/lib/relative-heat-flow'
 import { relativeWaterFlow } from '@/shared/modules/construction/core/lib/relative-water-flow'
@@ -708,5 +711,38 @@ const resolvedRoof = resolveAssembly(roofAttic, { existing: inferRoof(profile({}
 assert.ok(resolvedRoof.find(part => part.id === 'covering')?.wear, 'wear rides through the resolver')
 const installedRoof = resolveAssembly(roofAttic, { existing: inferRoof(profile({})), proposedScopeIds: [SCOPE_IDS.roofTearOff], view: 'proposed' })
 assert.equal(installedRoof.find(part => part.id === 'covering')?.wear, undefined, 'an installed part has no wear')
+
+// Attic insulation follows what is there: a top off lays its blanket over the old one, a replace takes the old one's place,
+// and batts change only how a replace looks.
+{
+  const insulationOf = (level: PropertyProfile['insulationLevel'], scopeId: ScopeId, efficiencyUpgrades: EfficiencyUpgradeId[], installStyles: InstallStyleId[]) =>
+    resolveAssembly(roofAttic, { existing: inferRoof(profile({ insulationLevel: level })), proposedScopeIds: [scopeId], view: 'proposed', efficiencyUpgrades, installStyles }).find(part => part.id === 'attic-insulation')!
+  const topOff = insulationOf('r19', SCOPE_IDS.atticInsulationTopOff, [], [])
+  assert.deepEqual([topOff.material, topOff.over], ['blown-r30', 'batts-r19'], 'a top off over R-19 is blown R-30 laid over the old batts')
+  const replace = insulationOf('r19', SCOPE_IDS.atticInsulationReplacement, [], [])
+  assert.deepEqual([replace.material, 'over' in replace], ['blown-r30', false], 'a replace is blown R-30 with nothing under it')
+  assert.equal(insulationOf('r19', SCOPE_IDS.atticInsulationReplacement, [], ['batts']).material, 'batts-r30', 'batts lay the replace as R-30 batts')
+  assert.equal(insulationOf('r19', SCOPE_IDS.atticInsulationReplacement, ['r38-insulation'], ['batts']).material, 'batts-r38', 'batts with the R-38 step are R-38 batts')
+  assert.equal(insulationOf('r19', SCOPE_IDS.atticInsulationReplacement, ['r38-insulation'], []).material, 'blown-r38')
+  const toppedBatts = insulationOf('r19', SCOPE_IDS.atticInsulationTopOff, [], ['batts'])
+  assert.deepEqual([toppedBatts.material, toppedBatts.over], ['blown-r30', 'batts-r19'], 'a top off is always blown in, whatever the style')
+  assert.equal('over' in insulationOf('none', SCOPE_IDS.atticInsulationTopOff, [], []), false, 'a top off over nothing lies over nothing')
+  assert.equal(insulationOf('r19', SCOPE_IDS.atticInsulationTopOff, [], []).condition, 'installed')
+
+  const materials = roofAttic.parts.find(part => part.id === 'attic-insulation')!.materials
+  const insulates = (id: string) => [materials[id].thermal?.rValue, materials[id].energyRank]
+  assert.deepEqual(insulates('blown-r30'), insulates('batts-r30'), 'blown and batts R-30 insulate the same')
+  assert.deepEqual(insulates('batts-r38'), insulates('blown-r38'), 'blown and batts R-38 insulate the same')
+  assert.deepEqual([materials['blown-r30'].copy.label, materials['batts-r38'].copy.label], ['R-30 blown-in insulation', 'R-38 batts'])
+  assert.equal(installedMaterial(SCOPE_IDS.atticInsulationReplacement, [], ['batts']), materials['batts-r30'], 'the installed material reads the style')
+  assert.equal(installedMaterial(SCOPE_IDS.atticInsulationReplacement, ['r38-insulation'], ['batts']), materials['batts-r38'])
+  assert.equal(installedMaterial(SCOPE_IDS.atticInsulationTopOff, ['r38-insulation'], ['batts']), materials['blown-r38'])
+
+  // The insulation under a flat roof is in closed joists, reached only when the deck comes off.
+  assert.equal(atticReachable('pitched', []), true)
+  assert.equal(atticReachable('low-slope', []), false)
+  assert.equal(atticReachable('low-slope', [SCOPE_IDS.roofTorchDown]), false, 'torch down alone keeps the deck on')
+  assert.equal(atticReachable('low-slope', [SCOPE_IDS.roofTorchDown, SCOPE_IDS.roofRedeck]), true)
+}
 
 console.log('✓ construction model')

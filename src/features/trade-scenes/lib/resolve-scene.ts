@@ -48,7 +48,7 @@ function resolveHomeAssembly(id: Exclude<AssemblyId, 'yard-ground'>, kit: Assemb
   const assembly = ASSEMBLIES[id]
   const { weather } = inputs
   const existing = INFER_EXISTING_CONDITIONS[id](facts, home)
-  const parts = resolveAssembly(assembly, { existing, proposedScopeIds: inputs.proposedScopeIds, view: inputs.view, efficiencyUpgrades: inputs.efficiencyUpgrades })
+  const parts = resolveAssembly(assembly, { existing, proposedScopeIds: inputs.proposedScopeIds, view: inputs.view, efficiencyUpgrades: inputs.efficiencyUpgrades, installStyles: inputs.installStyles })
 
   const modelMode = assembly.modes[weather] ?? null
   const water = modelMode === 'water' ? relativeWaterFlow(weather === 'rain' ? partsForRain(parts, id, home) : parts, weather === 'rain' ? 'rain' : 'irrigation') : null

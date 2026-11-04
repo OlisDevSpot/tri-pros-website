@@ -1,6 +1,7 @@
 import type { RepairsRow } from '@/features/trade-scenes/lib/repairs-rows'
 import type { BenefitLine, HomeSystemId, SceneSavings } from '@/features/trade-scenes/types'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
+import type { InstallStyleId } from '@/shared/modules/construction/core/constants/install-styles'
 import type { ScopeId } from '@/shared/modules/construction/core/constants/scope-ids'
 import type { TradeSlug } from '@/shared/modules/construction/core/constants/trade-slugs'
 import type { HomeFacts } from '@/shared/modules/construction/core/types'
@@ -25,6 +26,8 @@ interface BuildBenefitsInput {
   savings: SceneSavings
   repairs: readonly RepairsRow[]
   efficiencyUpgrades: readonly EfficiencyUpgradeId[]
+  // Absent reads as no style, as the installed material does.
+  installStyles?: readonly InstallStyleId[]
 }
 
 type UpkeepMaterial = keyof typeof BENEFITS_COPY.upkeep.materials
@@ -34,14 +37,14 @@ function upkeepMaterial(trade: TradeSlug): UpkeepMaterial {
   return HOME_MATERIAL_IDS.find(id => HOME_MATERIALS[id].repairs && HOME_MATERIALS[id].trade === trade) as UpkeepMaterial
 }
 
-export function buildBenefits({ facts, picks, savings, repairs, efficiencyUpgrades }: BuildBenefitsInput): BenefitLine[] {
+export function buildBenefits({ facts, picks, savings, repairs, efficiencyUpgrades, installStyles = [] }: BuildBenefitsInput): BenefitLine[] {
   const cuts = systemCuts(savings)
   const rows = upgradeRows(facts, Object.values(picks).flat(), efficiencyUpgrades)
 
   return HOME_SYSTEM_IDS.flatMap((system): BenefitLine[] => {
     const lines: BenefitLine[] = picks[system].flatMap((scopeId) => {
       const { name, benefits } = UPGRADE_REGISTRY[scopeId]
-      const material = installedMaterial(scopeId, efficiencyUpgrades)
+      const material = installedMaterial(scopeId, efficiencyUpgrades, installStyles)
       return benefits
         .filter(benefit => (benefit.onlyWith === undefined || efficiencyUpgrades.includes(benefit.onlyWith)) && (benefit.onlyWithout === undefined || !efficiencyUpgrades.includes(benefit.onlyWithout)))
         .map(benefit => ({ system, kind: benefit.kind, title: fillBenefitText(benefit.title, material), detail: fillBenefitText(benefit.detail, material), from: name, figure: null, soon: false }))
