@@ -11,6 +11,7 @@ import { useLotDrawHandlers } from '@/features/trade-scenes/hooks/use-lot-draw-h
 import { LotPlants } from '@/features/trade-scenes/ui/components/home-kit/lot-plants'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
 import { Neighbours } from '@/features/trade-scenes/ui/components/home-kit/neighbours'
+import { LayoutFenceHighlight } from '@/features/trade-scenes/ui/components/layout-kit/layout-fence-highlight'
 import { LayoutGround } from '@/features/trade-scenes/ui/components/layout-kit/layout-ground'
 import { LayoutRegionOutlines } from '@/features/trade-scenes/ui/components/layout-kit/layout-region-outlines'
 import { LayoutRegions } from '@/features/trade-scenes/ui/components/layout-kit/layout-regions'
@@ -71,6 +72,7 @@ export function LayoutLot({ ground }: LayoutLotProps) {
         <>
           <LayoutTileGrid resolved={resolved} />
           <LayoutRegionOutlines resolved={resolved} selected={selected} />
+          <LayoutFenceHighlight resolved={resolved} selected={selected} />
           <LotDrawPreview resolved={resolved} />
         </>
       )}

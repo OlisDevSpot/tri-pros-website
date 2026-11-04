@@ -1,16 +1,18 @@
 'use client'
 
+import type { EditorSelection } from '@/features/trade-scenes/lib/create-layout-editor'
 import type { LotRegion, ResolvedLayout } from '@/features/trade-scenes/types'
 
 import { BufferGeometry, Float32BufferAttribute } from 'three'
 
+import { LAYOUT_EDITOR_LOOK } from '@/features/trade-scenes/constants/layout-editor-look'
 import { metresOf } from '@/features/trade-scenes/lib/tile-units'
 import { useOwnedGeometry } from '@/shared/components/scene/hooks/use-owned-geometry'
 import { ignoreRaycast } from '@/shared/components/scene/lib/ignore-raycast'
 
 interface LayoutRegionOutlinesProps {
   resolved: ResolvedLayout
-  selected: string | null
+  selected: EditorSelection | null
 }
 
 const LIFT = 0.02
@@ -48,14 +50,14 @@ function outlineGeometry(regions: readonly LotRegion[], { origin, heightAt }: Re
 
 export function LayoutRegionOutlines({ resolved, selected }: LayoutRegionOutlinesProps) {
   const all = useOwnedGeometry(() => outlineGeometry(resolved.regions, resolved, LIFT), [resolved])
-  const chosen = useOwnedGeometry(() => outlineGeometry(resolved.regions.filter(region => region.id === selected), resolved, SELECTED_LIFT), [resolved, selected])
+  const chosen = useOwnedGeometry(() => outlineGeometry(resolved.regions.filter(region => selected?.type === 'region' && region.id === selected.id), resolved, SELECTED_LIFT), [resolved, selected])
   return (
     <group>
       <lineSegments geometry={all} raycast={ignoreRaycast}>
-        <lineBasicMaterial color="#ffffff" transparent opacity={0.5} depthWrite={false} />
+        <lineBasicMaterial color={LAYOUT_EDITOR_LOOK.outline} transparent opacity={0.5} depthWrite={false} />
       </lineSegments>
       <lineSegments geometry={chosen} raycast={ignoreRaycast}>
-        <lineBasicMaterial color="#ffd54a" depthWrite={false} />
+        <lineBasicMaterial color={LAYOUT_EDITOR_LOOK.selected} depthWrite={false} />
       </lineSegments>
     </group>
   )

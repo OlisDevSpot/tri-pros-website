@@ -4,30 +4,40 @@ import { BufferGeometry, Float32BufferAttribute } from 'three'
 
 import { metresOf } from '@/features/trade-scenes/lib/tile-units'
 
-// One quad per run of picked tiles along a row, each corner on the grade at its own z, so a strip follows the slope
-// between two rows without a height map. UVs are in metres, so a texture keeps its size whatever the run's length.
+export interface GradeQuadBuffers { positions: number[], normals: number[], uvs: number[] }
+export interface GradeQuadRect { x0: number, x1: number, zBack: number, zFront: number }
+
+// Each corner sits on the grade at its own z, so a quad follows the slope between its back and front without a height
+// map. UVs are in metres, so a texture keeps its size whatever the quad's length.
+export function pushGradeQuad(buffers: GradeQuadBuffers, heightAt: (z: number) => number, { x0, x1, zBack, zFront }: GradeQuadRect, lift: number): void {
+  const yBack = heightAt(zBack) + lift
+  const yFront = heightAt(zFront) + lift
+  const a = [x0, yBack, zBack]
+  const b = [x1, yBack, zBack]
+  const c = [x1, yFront, zFront]
+  const d = [x0, yFront, zFront]
+  // Back to front, counter-clockwise from above, so the face looks up.
+  for (const vertex of [a, c, b, a, d, c]) {
+    buffers.positions.push(...vertex)
+    buffers.normals.push(0, 1, 0)
+    buffers.uvs.push(vertex[0], vertex[2])
+  }
+}
+
+export function gradeQuadsGeometry({ positions, normals, uvs }: GradeQuadBuffers): BufferGeometry {
+  const geometry = new BufferGeometry()
+  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3))
+  geometry.setAttribute('normal', new Float32BufferAttribute(normals, 3))
+  geometry.setAttribute('uv', new Float32BufferAttribute(uvs, 2))
+  return geometry
+}
+
+// One quad per run of picked tiles along a row, so a strip follows the slope between two rows.
 export function regionStripGeometry(lot: LotLayout, origin: LotOrigin, heightAt: (z: number) => number, mask: Uint8Array, picks: (i: number) => boolean, raise: number): BufferGeometry {
   const { originX, frontZ, tile } = origin
-  const positions: number[] = []
-  const normals: number[] = []
-  const uvs: number[] = []
+  const buffers: GradeQuadBuffers = { positions: [], normals: [], uvs: [] }
   const pushQuad = (c0: number, c1: number, r: number) => {
-    const x0 = originX + metresOf(c0, tile)
-    const x1 = originX + metresOf(c1, tile)
-    const zBack = frontZ - metresOf(r + 1, tile)
-    const zFront = frontZ - metresOf(r, tile)
-    const yBack = heightAt(zBack) + raise
-    const yFront = heightAt(zFront) + raise
-    const a = [x0, yBack, zBack]
-    const b = [x1, yBack, zBack]
-    const c = [x1, yFront, zFront]
-    const d = [x0, yFront, zFront]
-    // The ground strip's winding, back row to front: counter-clockwise from above, so the face looks up.
-    for (const vertex of [a, c, b, a, d, c]) {
-      positions.push(...vertex)
-      normals.push(0, 1, 0)
-      uvs.push(vertex[0], vertex[2])
-    }
+    pushGradeQuad(buffers, heightAt, { x0: originX + metresOf(c0, tile), x1: originX + metresOf(c1, tile), zBack: frontZ - metresOf(r + 1, tile), zFront: frontZ - metresOf(r, tile) }, raise)
   }
   for (let r = 0; r < lot.rows; r++) {
     let runStart = -1
@@ -43,9 +53,5 @@ export function regionStripGeometry(lot: LotLayout, origin: LotOrigin, heightAt:
       }
     }
   }
-  const geometry = new BufferGeometry()
-  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3))
-  geometry.setAttribute('normal', new Float32BufferAttribute(normals, 3))
-  geometry.setAttribute('uv', new Float32BufferAttribute(uvs, 2))
-  return geometry
+  return gradeQuadsGeometry(buffers)
 }

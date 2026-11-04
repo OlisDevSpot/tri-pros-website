@@ -2,17 +2,21 @@
 
 import type { ThreeEvent } from '@react-three/fiber'
 import type { Vector3 } from 'three'
+import type { EditorSelection, EditorStroke } from '@/features/trade-scenes/lib/create-layout-editor'
 import type { ResolvedLayout, TradeSceneInputs } from '@/features/trade-scenes/types'
 import type { GroundHandlers } from '@/features/trade-scenes/ui/components/layout-kit/layout-ground'
 
 import { useThree } from '@react-three/fiber'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 
+import { LINE_TAP_SHARE } from '@/features/trade-scenes/constants/layout-grid'
 import { useLayoutEditor, useLayoutEditorApi } from '@/features/trade-scenes/contexts/layout-editor-context'
-import { applyStroke, commitLayout } from '@/features/trade-scenes/lib/create-layout-editor'
+import { applyFenceStroke, applyStroke, commitLayout } from '@/features/trade-scenes/lib/create-layout-editor'
+import { fenceCellNear, lineRangeBetween } from '@/features/trade-scenes/lib/fence-stroke'
+import { fenceLineAt } from '@/features/trade-scenes/lib/lot-fences'
 import { regionAt } from '@/features/trade-scenes/lib/lot-regions'
 import { rectBetween } from '@/features/trade-scenes/lib/paint-tiles'
-import { tileAt } from '@/features/trade-scenes/lib/tile-at'
+import { tileAt, vertexAt } from '@/features/trade-scenes/lib/tile-at'
 import { useSceneCameraApi } from '@/shared/components/scene/contexts/scene-camera-context'
 import { useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inputs-context'
 import { setSceneCameraDrawing } from '@/shared/components/scene/lib/create-scene-camera'
@@ -23,6 +27,8 @@ interface OpenStroke {
   target: Element
   // A captured pointer whose ray misses the ground is handed the press's own hit again, point and all.
   downPoint: Vector3
+  // A fence tap that finds no fence line selects the region under the press, which a vertex cannot name.
+  downTile: readonly [col: number, row: number] | null
   // Keeps the camera drawing past a cancel until every finger is up, then hands it back.
   hold: () => void
   detach: () => void
@@ -30,7 +36,9 @@ interface OpenStroke {
 
 export function useLotDrawHandlers(resolved: ResolvedLayout): GroundHandlers | null {
   const mode = useLayoutEditor(state => state.mode)
+  const tool = useLayoutEditor(state => state.tool)
   const brush = useLayoutEditor(state => state.brush)
+  const fenceBrush = useLayoutEditor(state => state.fenceBrush)
   const editor = useLayoutEditorApi()
   const inputs = useSceneInputsApi<TradeSceneInputs>()
   const camera = useSceneCameraApi()
@@ -85,7 +93,9 @@ export function useLotDrawHandlers(resolved: ResolvedLayout): GroundHandlers | n
       return
     }
     const tile = tileAt(resolved.origin, resolved.layout.lot, event.point.x, event.point.z)
-    if (!tile) {
+    const vertex = vertexAt(resolved.origin, resolved.layout.lot, event.point.x, event.point.z)
+    const stroke: EditorStroke | null = tool === 'fence' ? vertex && { tool, from: vertex, to: vertex } : tile && { tool, from: tile, to: tile }
+    if (!stroke) {
       return
     }
     event.stopPropagation()
@@ -130,15 +140,16 @@ export function useLotDrawHandlers(resolved: ResolvedLayout): GroundHandlers | n
       pointerId,
       target,
       downPoint: event.point,
+      downTile: tile,
       hold: () => {
         held.current = release
       },
       detach,
     }
     setSceneCameraDrawing(camera, true)
-    editor.setState({ stroke: { from: tile, to: tile } })
+    editor.setState({ stroke })
     invalidate()
-  }, [resolved, scene, raycaster, camera, editor, invalidate, closeStroke])
+  }, [resolved, tool, scene, raycaster, camera, editor, invalidate, closeStroke])
 
   const onPointerMove = useCallback((event: ThreeEvent<PointerEvent>) => {
     const active = open.current
@@ -150,11 +161,12 @@ export function useLotDrawHandlers(resolved: ResolvedLayout): GroundHandlers | n
     if (event.point === active.downPoint) {
       return
     }
-    const tile = tileAt(resolved.origin, resolved.layout.lot, event.point.x, event.point.z)
-    if (!tile || (tile[0] === stroke.to[0] && tile[1] === stroke.to[1])) {
+    const at = stroke.tool === 'fence' ? vertexAt : tileAt
+    const to = at(resolved.origin, resolved.layout.lot, event.point.x, event.point.z)
+    if (!to || (to[0] === stroke.to[0] && to[1] === stroke.to[1])) {
       return
     }
-    editor.setState({ stroke: { from: stroke.from, to: tile } })
+    editor.setState({ stroke: { ...stroke, to } })
     invalidate()
   }, [resolved, editor, invalidate])
 
@@ -169,12 +181,30 @@ export function useLotDrawHandlers(resolved: ResolvedLayout): GroundHandlers | n
       return
     }
     const { from, to } = stroke
+    const regionUnder = (tile: readonly [number, number] | null): EditorSelection | null => {
+      const id = tile && regionAt(resolved.regions, resolved.layout.lot, resolved.mask, tile[0], tile[1])?.id
+      return id ? { type: 'region', id } : null
+    }
     if (from[0] === to[0] && from[1] === to[1]) {
-      editor.setState({ selected: regionAt(resolved.regions, resolved.layout.lot, resolved.mask, from[0], from[1])?.id ?? null })
+      if (stroke.tool === 'ground') {
+        editor.setState({ selected: regionUnder(from) })
+        return
+      }
+      const { origin, layout } = resolved
+      const near = fenceCellNear(origin, layout.lot, active.downPoint.x, active.downPoint.z, layout.tile * LINE_TAP_SHARE)
+      const line = near && fenceLineAt(resolved.fences, near.axis, near.line, near.cell)
+      editor.setState({ selected: line ? { type: 'fence', id: line.id } : regionUnder(active.downTile) })
       return
     }
-    commitLayout(inputs, editor, applyStroke(inputs.getState().layout, rectBetween(from, to), brush))
-  }, [resolved, brush, editor, inputs, closeStroke])
+    if (stroke.tool === 'ground') {
+      commitLayout(inputs, editor, applyStroke(inputs.getState().layout, rectBetween(from, to), brush))
+      return
+    }
+    const range = lineRangeBetween(from, to)
+    if (range) {
+      commitLayout(inputs, editor, applyFenceStroke(inputs.getState().layout, range, fenceBrush))
+    }
+  }, [resolved, brush, fenceBrush, editor, inputs, closeStroke])
 
   const onPointerCancel = useCallback((event: ThreeEvent<PointerEvent>) => {
     if (open.current?.pointerId === event.pointerId) {

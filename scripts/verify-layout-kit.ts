@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import { LAYOUT_TILE } from '@/features/trade-scenes/constants/layout-grid'
 import { emptyFenceMap } from '@/features/trade-scenes/lib/fence-cells'
 import { pickLayer } from '@/features/trade-scenes/lib/pick-layer'
+import { fenceBandGeometry } from '@/features/trade-scenes/ui/lib/fence-band-geometry'
 import { regionStripGeometry } from '@/features/trade-scenes/ui/lib/region-strip-geometry'
 
 const COLS = 4
@@ -102,5 +103,15 @@ assert.equal(quadsOf(splitStrip), 2, 'a masked tile breaks the run into two quad
 assert.equal(pickLayer(lotOf([2], [0]), 'existing', 0), 2, 'the existing layer reads the existing value')
 assert.equal(pickLayer(lotOf([2], [0]), 'proposed', 0), 2, 'a kept proposed tile falls back to the existing value')
 assert.equal(pickLayer(lotOf([2], [5]), 'proposed', 0), 5, 'a proposed value wins in the proposed layer')
+
+const band = fenceBandGeometry({ axis: 'along', line: 1, from: 0, to: 3 }, origin, z => -z, 0.12, 0.05)
+assert.equal(quadsOf(band), 3, 'one quad per cell')
+const bandPositions = band.getAttribute('position')
+for (let v = 0; v < bandPositions.count; v++) {
+  assert.ok(Math.abs(bandPositions.getY(v) - (-bandPositions.getZ(v) + 0.05)) < 1e-5, `band vertex ${v} sits on the grade at its own z`)
+  assert.ok(Math.abs(Math.abs(bandPositions.getX(v) - (origin.originX + origin.tile)) - 0.06) < 1e-5, `band vertex ${v} is half a width off the line`)
+}
+const acrossBand = fenceBandGeometry({ axis: 'across', line: 2, from: 1, to: 3 }, origin, flat, 0.12, 0)
+assert.equal(quadsOf(acrossBand), 2)
 
 console.log('verify-layout-kit: ok')

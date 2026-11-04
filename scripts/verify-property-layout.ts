@@ -11,11 +11,12 @@ import { SCENE_VIEW_LABELS } from '@/features/trade-scenes/constants/home-scene-
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
 import { LAYOUT_EDITOR_COPY } from '@/features/trade-scenes/constants/layout-editor-copy'
 import { DEFAULT_LAYOUT } from '@/features/trade-scenes/constants/layout-fixtures'
-import { FEET_PER_METRE, LAYOUT_TILE } from '@/features/trade-scenes/constants/layout-grid'
+import { FEET_PER_METRE, LAYOUT_TILE, LINE_TAP_SHARE } from '@/features/trade-scenes/constants/layout-grid'
 import { LAYOUT_URL_MAX, propertyLayoutParser } from '@/features/trade-scenes/constants/property-layout-query-parsers'
-import { applyStroke, commitLayout, createLayoutEditor, pushUndo } from '@/features/trade-scenes/lib/create-layout-editor'
+import { applyFenceStroke, applyStroke, commitLayout, createLayoutEditor, pushUndo } from '@/features/trade-scenes/lib/create-layout-editor'
 import { fenceCellIndex, fenceCellMask, fenceMapSizes, isFrontYardCell, isPerimeterLine } from '@/features/trade-scenes/lib/fence-cells'
 import { fenceKindAt } from '@/features/trade-scenes/lib/fence-kind-at'
+import { fenceCellNear, lineRangeBetween } from '@/features/trade-scenes/lib/fence-stroke'
 import { formatFeet, formatSquareFeet } from '@/features/trade-scenes/lib/format-feet'
 import { groundMaterialAt } from '@/features/trade-scenes/lib/ground-material-at'
 import { decodePropertyLayout, encodePropertyLayout } from '@/features/trade-scenes/lib/layout-codec'
@@ -30,7 +31,7 @@ import { perimeterKindsFor } from '@/features/trade-scenes/lib/perimeter-kinds'
 import { regionRings } from '@/features/trade-scenes/lib/region-rings'
 import { resolvePropertyLayout } from '@/features/trade-scenes/lib/resolve-property-layout'
 import { retilePropertyLayout } from '@/features/trade-scenes/lib/retile-property-layout'
-import { tileAt, worldRectOf } from '@/features/trade-scenes/lib/tile-at'
+import { tileAt, vertexAt, worldRectOf } from '@/features/trade-scenes/lib/tile-at'
 import { metresOf, tilesOf } from '@/features/trade-scenes/lib/tile-units'
 import { LAYOUT_MAX_TILES_PER_SIDE, LAYOUT_MAX_WIRE_TILE } from '@/features/trade-scenes/schemas/property-layout'
 import { createSceneCamera, setSceneCameraDrawing } from '@/shared/components/scene/lib/create-scene-camera'
@@ -549,7 +550,7 @@ assert.ok(massTiles > 0, 'the mass check covers mass tiles')
 assert.ok(overMass.lot.existing.includes(GROUND_MATERIAL_INDEX.pool), 'the stroke around the house still paints the ring outside it')
 
 const editor = createLayoutEditor()
-assert.deepEqual(editor.getState(), { mode: 'orbit', brush: { existing: null, proposed: null }, selected: null, stroke: null, undo: [] }, 'the editor opens in orbit with an empty brush and no stroke')
+assert.deepEqual(editor.getState(), { mode: 'orbit', tool: 'ground', brush: { existing: null, proposed: null }, fenceBrush: { existing: null, proposed: null }, selected: null, stroke: null, undo: [] }, 'the editor opens in orbit with an empty brush and no stroke')
 assert.notEqual(createLayoutEditor(), editor, 'each editor is its own store')
 const history = Array.from({ length: 11 }, () => ({ ...layout }))
 const undo = history.reduce<readonly typeof layout[]>((stack, each) => pushUndo(stack, each), [])
@@ -574,6 +575,44 @@ assert.deepEqual(editor.getState().undo, [layout], 'a commit pushes the previous
   assert.ok(!clearedLines.some(f => f.axis === 'along' && f.line === lot.cols), 'None clears the whole lot line')
 }
 
+{
+  assert.deepEqual(vertexAt(origin, lot, bounds.left - 0.2, bounds.front + 0.2), [0, 0], 'a press just outside the street-side corner snaps to it')
+  assert.equal(vertexAt(origin, lot, bounds.left - tile, bounds.front), null, 'a press a whole tile outside snaps to nothing')
+  assert.deepEqual(vertexAt(origin, lot, bounds.right + 0.1, bounds.back - 0.1), [lot.cols, lot.rows], 'the far corner is vertex (cols, rows)')
+  assert.deepEqual(lineRangeBetween([3, 5], [9, 6]), { axis: 'across', line: 5, from: 3, to: 9 }, 'a mostly sideways drag is an across length on the press row')
+  assert.deepEqual(lineRangeBetween([3, 5], [4, 12]), { axis: 'along', line: 3, from: 5, to: 12 }, 'a mostly backward drag is an along length on the press column')
+  assert.deepEqual(lineRangeBetween([9, 6], [3, 6]), { axis: 'across', line: 6, from: 3, to: 9 }, 'direction does not matter')
+  assert.equal(lineRangeBetween([3, 5], [3, 5]), null, 'no drag, no length')
+  const backLineZ = bounds.front - metresOf(lot.rows, tile)
+  assert.deepEqual(fenceCellNear(origin, lot, bounds.left + 2.5 * tile, backLineZ + 0.05, tile * LINE_TAP_SHARE), { axis: 'across', line: lot.rows, cell: 2 }, 'a point near the back line finds its cell')
+  assert.equal(fenceCellNear(origin, lot, bounds.left + 2.5 * tile, backLineZ + tile / 2, tile * LINE_TAP_SHARE), null, 'a point mid-tile finds no line')
+  const fenceEditor = createLayoutEditor()
+  assert.equal(fenceEditor.getState().tool, 'ground', 'the brush opens on the ground tool')
+  const traced = applyFenceStroke(layout, { axis: 'across', line: lot.rows - 3, from: 2, to: 10 }, { existing: null, proposed: 'vinylFence' })
+  assert.notEqual(traced, layout)
+  assert.equal(traced.lot.fence.proposed.across[fenceCellIndex(lot, 'across', lot.rows - 3, 5)], K.vinylFence, 'a trace paints the build map')
+  assert.equal(traced.lot.fence.existing, lot.fence.existing, 'No change leaves the today map alone')
+  assert.equal(traced.lot.existing, lot.existing, 'a fence trace never touches the ground')
+  assert.equal(traced.source, 'edited')
+  assert.equal(applyFenceStroke(layout, { axis: 'across', line: main.r0 + 1, from: main.c0, to: main.c0 + main.cols }, { existing: 'woodFence', proposed: null }), layout, 'a trace through the house changes nothing')
+  assert.equal(applyFenceStroke(layout, { axis: 'across', line: 3, from: 2, to: 4 }, { existing: null, proposed: null }), layout, 'No change on both rows paints nothing')
+  const kept = applyFenceStroke(traced, { axis: 'across', line: lot.rows - 3, from: 2, to: 10 }, { existing: null, proposed: PROPOSED_KEEP })
+  assert.deepEqual(Array.from(kept.lot.fence.proposed.across), Array.from(lot.fence.proposed.across), 'Keep erases the build layer')
+  const erased = applyFenceStroke(layout, { axis: 'across', line: lot.rows, from: 0, to: lot.cols }, { existing: FENCE_NONE, proposed: null })
+  assert.ok(Array.from({ length: lot.cols }, (_, c) => erased.lot.fence.existing.across[fenceCellIndex(lot, 'across', lot.rows, c)]).every(v => v === 0), 'None erases the today layer: the back wall is gone')
+  assert.equal(resolvePropertyLayout(erased).fences.length, 5, 'and its line with it')
+  const fenceInputs = createSceneInputs({ ...HOME_SCENE_DEFAULTS, layout })
+  commitLayout(fenceInputs, fenceEditor, traced)
+  const groundAfter = applyStroke(traced, { c0: 2, r0: 2, cols: 2, rows: 2 }, { existing: 'pavers', proposed: null })
+  assert.equal(groundAfter.lot.fence, traced.lot.fence, 'a ground stroke after a fence stroke leaves the fence maps untouched')
+  assert.equal(fenceEditor.getState().undo.at(-1), layout, 'undo holds the layout before the trace, fence maps included')
+  const sameTile = fenceInputs.getState().layout
+  commitLayout(fenceInputs, fenceEditor, applyFenceStroke(sameTile, { axis: 'across', line: main.r0 + 1, from: main.c0, to: main.c0 + main.cols }, { existing: 'woodFence', proposed: null }))
+  assert.equal(fenceEditor.getState().undo.length, 1, 'a trace that paints nothing pushes no undo step')
+  const outlinesFile = readFileSync('src/features/trade-scenes/ui/components/layout-kit/layout-region-outlines.tsx', 'utf8')
+  const highlightFile = readFileSync('src/features/trade-scenes/ui/components/layout-kit/layout-fence-highlight.tsx', 'utf8')
+  assert.ok(!/#[0-9a-f]{6}/i.test(outlinesFile) && !/#[0-9a-f]{6}/i.test(highlightFile) && highlightFile.includes('LAYOUT_EDITOR_LOOK'), 'the editor\'s chrome colours come from LAYOUT_EDITOR_LOOK')
+}
 const camera = createSceneCamera()
 assert.equal(camera.getState().drawing, false, 'the camera opens not drawing')
 setSceneCameraDrawing(camera, true)

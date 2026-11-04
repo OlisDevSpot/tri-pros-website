@@ -743,6 +743,8 @@ export interface FenceMap { across: Uint8Array, along: Uint8Array }
 export interface FenceLayers { existing: FenceMap, proposed: FenceMap }
 // Cells along one grid line, `to` exclusive.
 export interface LineRange { axis: FenceAxis, line: number, from: number, to: number }
+// A corner of the grid, 0..cols by 0..rows inclusive: where fence lines cross, never a tile.
+export type GridVertex = readonly [col: number, row: number]
 export interface LotLayout { cols: number, rows: number, existing: Uint8Array, proposed: Uint8Array, fence: FenceLayers, grade: LotGrade }
 export interface RoomStandIn { massId: string, kind: 'living' | 'kitchen' | 'bed' | 'bath', span: TileRect, story: 1 | 2 }
 export interface HouseLayout { masses: readonly Mass[], roof: RoofShape, foundation: FoundationType, rooms: readonly RoomStandIn[] }

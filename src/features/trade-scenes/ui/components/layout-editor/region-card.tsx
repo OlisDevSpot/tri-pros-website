@@ -1,6 +1,6 @@
 'use client'
 
-import type { LayoutEditorState } from '@/features/trade-scenes/lib/create-layout-editor'
+import type { EditorSelection, GroundBrush } from '@/features/trade-scenes/lib/create-layout-editor'
 import type { GroundLayer, PropertyLayout, TradeSceneInputs } from '@/features/trade-scenes/types'
 
 import { CONTROLS_CLASSES } from '@/features/trade-scenes/constants/controls-classes'
@@ -26,10 +26,11 @@ const PROPOSED_IDS = materialsFor('proposed')
 
 // A region's id is its first tile, so a repaint that merges it with an earlier neighbour renames it; the selection
 // follows the tile.
-function regionIdAt(layout: PropertyLayout, tile: number): string | null {
+function regionSelectionAt(layout: PropertyLayout, tile: number): EditorSelection | null {
   const { lot } = layout
   const mask = massMask(layout)
-  return regionAt(lotRegions(lot, mask), lot, mask, tile % lot.cols, Math.floor(tile / lot.cols))?.id ?? null
+  const id = regionAt(lotRegions(lot, mask), lot, mask, tile % lot.cols, Math.floor(tile / lot.cols))?.id
+  return id ? { type: 'region', id } : null
 }
 
 export function RegionCard() {
@@ -37,7 +38,7 @@ export function RegionCard() {
   const editor = useLayoutEditorApi()
   const resolved = useResolvedLayout()
   const selected = useLayoutEditor(state => state.selected)
-  const region = resolved.regions.find(r => r.id === selected)
+  const region = selected?.type === 'region' ? resolved.regions.find(r => r.id === selected.id) : undefined
   if (!region) {
     return null
   }
@@ -46,11 +47,11 @@ export function RegionCard() {
   const { tile } = resolved.layout
 
   // The brush names only the changed layer, so the other keeps what each tile had.
-  const repaint = (brush: LayoutEditorState['brush']) => {
+  const repaint = (brush: GroundBrush) => {
     const indices = regionTileIndices(resolved.regions, resolved.layout.lot, resolved.mask, region.id)
     const next = applyStroke(resolved.layout, indices, brush)
     commitLayout(inputs, editor, next)
-    editor.setState({ selected: regionIdAt(next, Number(region.id)) })
+    editor.setState({ selected: regionSelectionAt(next, Number(region.id)) })
   }
 
   return (

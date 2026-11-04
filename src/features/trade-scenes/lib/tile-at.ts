@@ -1,4 +1,4 @@
-import type { LotLayout, LotOrigin, TileRect, WorldRect } from '@/features/trade-scenes/types'
+import type { GridVertex, LotLayout, LotOrigin, TileRect, WorldRect } from '@/features/trade-scenes/types'
 import { metresOf } from '@/features/trade-scenes/lib/tile-units'
 
 // Bounds are tested in metres, as the lot's bounds are built, so a point on the far edge never floors into the last tile.
@@ -8,6 +8,17 @@ export function tileAt(origin: LotOrigin, lot: LotLayout, x: number, z: number):
     return null
   }
   return [Math.min(lot.cols - 1, Math.floor((x - originX) / tile)), Math.min(lot.rows - 1, Math.floor((frontZ - z) / tile))]
+}
+
+// A press up to half a tile past the lot still snaps onto its lot line, so a fence can be traced along the very corner.
+export function vertexAt(origin: LotOrigin, lot: Pick<LotLayout, 'cols' | 'rows'>, x: number, z: number): GridVertex | null {
+  const { originX, frontZ, tile } = origin
+  const col = (x - originX) / tile
+  const row = (frontZ - z) / tile
+  if (col < -0.5 || col > lot.cols + 0.5 || row < -0.5 || row > lot.rows + 0.5) {
+    return null
+  }
+  return [Math.min(lot.cols, Math.max(0, Math.round(col))), Math.min(lot.rows, Math.max(0, Math.round(row)))]
 }
 
 export function worldRectOf(origin: LotOrigin, rect: TileRect): WorldRect {

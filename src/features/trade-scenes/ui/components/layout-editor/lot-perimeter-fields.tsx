@@ -3,14 +3,13 @@
 import type { FenceKindId, LineRange, LotLayout, LotSide, TradeSceneInputs } from '@/features/trade-scenes/types'
 
 import { CONTROLS_CLASSES } from '@/features/trade-scenes/constants/controls-classes'
-import { FENCE_KIND_INDEX, FENCE_KINDS, FENCE_NONE } from '@/features/trade-scenes/constants/fence-kinds'
+import { FENCE_KINDS, FENCE_NONE } from '@/features/trade-scenes/constants/fence-kinds'
 import { LAYOUT_EDITOR_COPY } from '@/features/trade-scenes/constants/layout-editor-copy'
 import { useLayoutEditorApi } from '@/features/trade-scenes/contexts/layout-editor-context'
 import { useResolvedLayout } from '@/features/trade-scenes/contexts/resolved-layout-context'
-import { commitLayout } from '@/features/trade-scenes/lib/create-layout-editor'
+import { applyFenceStroke, commitLayout } from '@/features/trade-scenes/lib/create-layout-editor'
 import { fenceKindAt } from '@/features/trade-scenes/lib/fence-kind-at'
 import { fenceLineCells } from '@/features/trade-scenes/lib/lot-fences'
-import { paintFenceCells } from '@/features/trade-scenes/lib/paint-fence'
 import { perimeterKindsFor } from '@/features/trade-scenes/lib/perimeter-kinds'
 import { useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inputs-context'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/components/ui/select'
@@ -26,20 +25,26 @@ function lotLineOf(lot: LotLayout, side: LotSide): LineRange {
   return { axis: 'along', line: side === 'left' ? 0 : lot.cols, from: 0, to: lot.rows }
 }
 
-// '' shows the placeholder: a lot line whose cells differ has no one kind to show.
-function sideValue(lot: LotLayout, range: LineRange): FenceKindId | typeof NONE | '' {
+// '' shows the placeholder: a lot line whose cells differ has no one kind to show, and a kind the side's select does not
+// offer (a front line of full-height block wall) would render a blank trigger.
+function sideValue(lot: LotLayout, side: LotSide): FenceKindId | typeof NONE | '' {
+  const range = lotLineOf(lot, side)
   const values = new Set(fenceLineCells(range, lot).map(i => lot.fence.existing[range.axis][i]))
   if (values.size !== 1) {
     return ''
   }
   const [value] = values
-  return fenceKindAt(value) ?? NONE
+  const kind = fenceKindAt(value)
+  if (!kind) {
+    return NONE
+  }
+  return perimeterKindsFor(side).includes(kind) ? kind : ''
 }
 
 export function LotPerimeterFields() {
   const inputs = useSceneInputsApi<TradeSceneInputs>()
   const editor = useLayoutEditorApi()
-  const { layout, fenceMask } = useResolvedLayout()
+  const { layout } = useResolvedLayout()
   const { lot } = layout
   const copy = LAYOUT_EDITOR_COPY.fences
 
@@ -48,11 +53,7 @@ export function LotPerimeterFields() {
     if (!kind && value !== NONE) {
       return
     }
-    const existing = paintFenceCells(lot.fence.existing, lot, lotLineOf(lot, side), kind ? FENCE_KIND_INDEX[kind] : FENCE_NONE, fenceMask)
-    if (existing === lot.fence.existing) {
-      return
-    }
-    commitLayout(inputs, editor, { ...layout, lot: { ...lot, fence: { ...lot.fence, existing } }, source: 'edited' })
+    commitLayout(inputs, editor, applyFenceStroke(layout, lotLineOf(lot, side), { existing: kind ?? FENCE_NONE, proposed: null }))
   }
 
   return (
@@ -62,7 +63,7 @@ export function LotPerimeterFields() {
         {SIDES.map(side => (
           <div key={side} className="grid gap-1">
             <span className="text-xs font-bold text-muted-foreground">{copy[side]}</span>
-            <Select value={sideValue(lot, lotLineOf(lot, side))} onValueChange={value => setSide(side, value)}>
+            <Select value={sideValue(lot, side)} onValueChange={value => setSide(side, value)}>
               <SelectTrigger size="sm" className="w-full" aria-label={copy[side]} data-lot-side={side}>
                 <SelectValue placeholder={copy.mixed} />
               </SelectTrigger>
