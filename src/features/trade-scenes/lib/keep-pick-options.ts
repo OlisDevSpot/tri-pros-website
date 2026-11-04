@@ -10,7 +10,7 @@ import { SCOPE_INSTALLS } from '@/shared/modules/construction/core/constants/sco
 
 type PickOptions = Pick<TradeSceneInputs, 'efficiencyUpgrades' | 'installStyles'>
 
-// Every upgrade the picks cannot go without, each read against the part the home has today.
+// Every upgrade the picks cannot go without, each read against the existing part.
 export function requiredUpgrades(picks: readonly string[], facts: HomeFacts): EfficiencyUpgradeId[] {
   const required = picks.flatMap((pick) => {
     const entry = SCOPE_INSTALLS[pick]

@@ -72,8 +72,20 @@ function changePatch(state: TradeSceneInputs, change: SceneChange, year: number)
   }
 }
 
+// The state's own array when the write left its contents alone, so a draw-only change (the shingle colour, the paint wear)
+// selects equal resolver inputs and never re-resolves the scene.
+function unchangedAsBefore<T>(before: T[], after: T[]): T[] {
+  return after.length === before.length && after.every((item, i) => item === before[i]) ? before : after
+}
+
 // Every control writes through here, so the options the picks need, or can no longer take, follow every change once.
 export function applySceneChange(state: TradeSceneInputs, change: SceneChange, year: number): Partial<TradeSceneInputs> {
   const patch = changePatch(state, change, year)
-  return { ...patch, ...keepPickOptions({ ...state, ...patch }, year) }
+  const { efficiencyUpgrades, installStyles } = keepPickOptions({ ...state, ...patch }, year)
+  return {
+    ...patch,
+    ...(patch.proposedScopeIds ? { proposedScopeIds: unchangedAsBefore(state.proposedScopeIds, patch.proposedScopeIds) } : {}),
+    efficiencyUpgrades: unchangedAsBefore(state.efficiencyUpgrades, efficiencyUpgrades),
+    installStyles: unchangedAsBefore(state.installStyles, installStyles),
+  }
 }

@@ -15,8 +15,8 @@ function meetsTheBar(install: Install, part: PartDefinition, existing: string | 
   if (install.addsTo) {
     return installKind(part, existing, material) === 'saves-energy'
   }
-  const existingRank = part.materials[existing]?.energyRank
-  const installedRank = part.materials[material]?.energyRank
+  const existingRank = part.materials[existing].energyRank
+  const installedRank = part.materials[material].energyRank
   return existingRank === undefined || (installedRank !== undefined && installedRank >= existingRank)
 }
 
