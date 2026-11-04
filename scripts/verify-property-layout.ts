@@ -20,6 +20,7 @@ import { groundMaterialAt } from '@/features/trade-scenes/lib/ground-material-at
 import { decodePropertyLayout, encodePropertyLayout } from '@/features/trade-scenes/lib/layout-codec'
 import { boards, padToFront } from '@/features/trade-scenes/lib/lot-box-parts'
 import { LOT_BOXES } from '@/features/trade-scenes/lib/lot-boxes'
+import { fenceLengthM, fenceLineAt, fenceLineCells, perimeterSideOf } from '@/features/trade-scenes/lib/lot-fences'
 import { lotRegions, regionAreaM2, regionAt, regionPerimeterM, regionTileIndices } from '@/features/trade-scenes/lib/lot-regions'
 import { massMask } from '@/features/trade-scenes/lib/mass-mask'
 import { paintFenceCells, paintFenceList } from '@/features/trade-scenes/lib/paint-fence'
@@ -464,6 +465,31 @@ assert.equal(fromFine?.lot.cols, lot.cols)
 
 const resolved = resolvePropertyLayout(layout)
 const { bounds, origin, boxes } = resolved
+
+const fences = resolved.fences
+assert.deepEqual(Array.from(resolved.fenceMask.across), Array.from(cellMask.across), 'the resolved fence mask is the cell mask')
+assert.equal(fences.length, 6, 'the default lot has six fence lines: back wall, left low wall, left wall, right wall, two side-yard fences')
+const backWall = fenceLineAt(fences, 'across', lot.rows, 3)
+assert.ok(backWall && backWall.from === 0 && backWall.to === lot.cols && backWall.existing === 'blockWall' && backWall.proposed === null && backWall.perimeter && !backWall.frontYard, 'the back wall is one perimeter line')
+assert.equal(backWall.id, `across-${lot.rows}-0`)
+assert.equal(perimeterSideOf(lot, backWall), 'back')
+const leftLow = fenceLineAt(fences, 'along', 0, 0)
+assert.ok(leftLow && leftLow.existing === 'lowWall' && leftLow.to === sideYardRow && !leftLow.frontYard, 'the left low wall runs to the side-yard row, one row past the face, so it is not wholly in the front yard')
+assert.equal(fenceLineAt(fences, 'along', 0, sideYardRow)?.existing, 'blockWall', 'the left wall starts at the side-yard row')
+assert.equal(fenceLineAt(fences, 'along', lot.cols, 0), null, 'the right front stretch carries nothing')
+const leftSideYard = fenceLineAt(fences, 'across', sideYardRow, 0)
+assert.ok(leftSideYard && leftSideYard.to === main.c0 && leftSideYard.existing === 'woodFence' && !leftSideYard.perimeter, 'the left side-yard fence ends at the house')
+near(fenceLengthM(leftSideYard, tile), -HOUSE.halfLength - LOT.left, LAYOUT_TILE, 'its length is the side yard\'s width')
+assert.deepEqual(fenceLineCells(leftSideYard, lot), Array.from({ length: main.c0 }, (_, c) => fenceCellIndex(lot, 'across', sideYardRow, c)))
+{
+  const withGate = { ...layout, lot: { ...lot, fence: { ...lot.fence, proposed: paintFenceCells(lot.fence.proposed, lot, { axis: 'across', line: lot.rows, from: 4, to: 6 }, K.ironGate, cellMask) } } }
+  const split = resolvePropertyLayout(withGate).fences.filter(f => f.axis === 'across' && f.line === lot.rows)
+  assert.deepEqual(split.map(f => [f.from, f.to, f.existing, f.proposed]), [[0, 4, 'blockWall', null], [4, 6, 'blockWall', 'ironGate'], [6, lot.cols, 'blockWall', null]], 'a gate painted mid-wall splits it into three lines')
+  const newFence = resolvePropertyLayout({ ...layout, lot: { ...lot, fence: { ...lot.fence, proposed: paintFenceCells(lot.fence.proposed, lot, { axis: 'along', line: 10, from: main.r0 + main.rows + 2, to: lot.rows }, K.vinylFence, cellMask) } } }).fences.find(f => f.axis === 'along' && f.line === 10)
+  assert.ok(newFence && newFence.existing === null && newFence.proposed === 'vinylFence' && !newFence.perimeter && !newFence.frontYard, 'a proposed fence where nothing stands is a line of its own')
+  const frontOnly = resolvePropertyLayout({ ...layout, lot: { ...lot, fence: { ...lot.fence, existing: paintFenceCells(lot.fence.existing, lot, { axis: 'along', line: lot.cols, from: 0, to: main.r0 }, K.woodFence, cellMask) } } }).fences.find(f => f.axis === 'along' && f.line === lot.cols && f.from === 0)
+  assert.ok(frontOnly?.frontYard, 'a line that stops at the face row is wholly in the front yard')
+}
 near(bounds.left, LOT.left, LAYOUT_TILE, 'the lot left')
 near(bounds.right, LOT.right, LAYOUT_TILE, 'the lot right')
 near(bounds.front, LOT.front, LAYOUT_TILE, 'the lot front')
