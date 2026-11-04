@@ -1,10 +1,12 @@
 import type { HomeSystemId, StageShape } from '@/features/trade-scenes/types'
 import type { CameraFraming } from '@/shared/components/scene/types'
+import type { HVACType } from '@/shared/modules/construction/core/constants/enums'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 
 import { HOME_ANCHORS, READING_ANCHORS } from '@/features/trade-scenes/constants/home-anchors'
 import { EQUIPMENT, HOME_FRAMINGS } from '@/features/trade-scenes/constants/home-geometry'
 import { liftedFraming } from '@/features/trade-scenes/lib/lifted-framing'
+import { packageUnitPlacement } from '@/features/trade-scenes/lib/package-unit-placement'
 
 // Every system is looked at from the home's own direction, nearer by the zoom, so a glide between two systems slides
 // along the house instead of swinging around it. The zoom brings a system about twice as close as the whole home, as the
@@ -21,13 +23,21 @@ function viewOf(target: readonly [number, number, number], shape: StageShape, li
   return liftedFraming({ position: [x + (homeX - aimX) / zoom, y + (homeY - aimY) / zoom, z + (homeZ - aimZ) / zoom], target: [x, y, z], fov: SYSTEM_VIEW_FOV }, lift)
 }
 
-// Heating & cooling aims at the condenser's pad whatever the system is; a package or wall unit has no pad there yet. The pad
-// stands on the ground, so it takes no lift from the foundation.
-export const SYSTEM_CAMERA_VIEWS: Record<HomeSystemId, (form: RoofForm, shape: StageShape, lift: number) => CameraFraming> = {
+// What heating & cooling needs to find the home's outdoor equipment: the system, and the size it is drawn at.
+interface HomeHvac {
+  type: HVACType | null
+  scale: number
+}
+
+// Heating & cooling aims at a package unit where it stands on the roof, and at the condenser's pad for any other system.
+// The pad stands on the ground, so it takes no lift from the foundation; the unit rises with the house.
+export const SYSTEM_CAMERA_VIEWS: Record<HomeSystemId, (form: RoofForm, shape: StageShape, lift: number, hvac: HomeHvac) => CameraFraming> = {
   'roof': (form, shape, lift) => viewOf(HOME_ANCHORS[form].roof.position, shape, lift),
   'attic': (form, shape, lift) => viewOf(HOME_ANCHORS[form].attic.position, shape, lift),
   'windows': (form, shape, lift) => viewOf(READING_ANCHORS[form].window, shape, lift),
   'walls': (form, shape, lift) => viewOf(READING_ANCHORS[form]['exterior-wall'], shape, lift),
-  'heating-cooling': (_form, shape) => viewOf(EQUIPMENT.condenser.position, shape, 0),
+  'heating-cooling': (form, shape, lift, { type, scale }) => type === 'package-unit'
+    ? viewOf(packageUnitPlacement(form === 'low-slope', scale).position, shape, lift)
+    : viewOf(EQUIPMENT.condenser.position, shape, 0),
   'foundation': (form, shape, lift) => viewOf(HOME_ANCHORS[form]['under-floor'].position, shape, lift),
 }

@@ -7,6 +7,7 @@ import { CatmullRomCurve3, TubeGeometry, Vector3 } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
 import { LOW_SLOPE_DUCTS, REGISTER_BOOT } from '@/features/trade-scenes/constants/home-details'
+import { PACKAGE_UNIT } from '@/features/trade-scenes/constants/home-equipment-sizes'
 import { EQUIPMENT, LOW_SLOPE, REGISTER_BOOT_TOP, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { EQUIPMENT_STRAIN } from '@/features/trade-scenes/constants/home-life'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
@@ -16,6 +17,7 @@ import { ceilingOpenings } from '@/features/trade-scenes/lib/ceiling-openings'
 import { ductRunPoints } from '@/features/trade-scenes/lib/duct-run-points'
 import { ductStrapBoxes } from '@/features/trade-scenes/lib/duct-strap-boxes'
 import { ductsHang, hungDuctMaterial } from '@/features/trade-scenes/lib/ducts-hang'
+import { packageUnitDrop, packageUnitPlacement } from '@/features/trade-scenes/lib/package-unit-placement'
 import { wornShare, wornValue } from '@/features/trade-scenes/lib/part-state'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
 import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
@@ -28,12 +30,14 @@ interface AtticDuctsProps {
   wear: number
   /** Whether a furnace-and-coil sits in the attic; a package unit has none, its air comes down from the roof. */
   airHandler: boolean
+  /** The package unit's size, which sets where its drop comes down. */
+  acScale: number
 }
 
-// A package unit's air comes down a chase from the roof into a bare trunk the runs leave from. It stands on the plenum's
+// A package unit's air comes down a drop from the roof into a bare trunk the runs leave from. It stands on the plenum's
 // footprint, so every run starts on one of its faces, and rises to the top of the runs it feeds, so none steps off its top.
-const { position: [PLENUM_X, PLENUM_Y, PLENUM_Z], size: [PLENUM_WIDTH, , PLENUM_DEPTH] } = EQUIPMENT.plenum
-const TRUNK = { bottom: PLENUM_Y - 0.23, top: PLENUM_Y - 0.01 } as const
+const { position: [PLENUM_X, , PLENUM_Z], size: [PLENUM_WIDTH, , PLENUM_DEPTH] } = EQUIPMENT.plenum
+const { trunk: TRUNK } = PACKAGE_UNIT
 
 // Under a flat roof the air handler sits in a closet below, out of sight.
 const LOW_SLOPE_RADIUS = LOW_SLOPE.joistSpace * LOW_SLOPE_DUCTS.radiusShare
@@ -54,7 +58,7 @@ function ductRuns(points: readonly (readonly Vec3[])[], radius: number): TubeGeo
 }
 
 // On a winter night the furnace's warm air shows as a glow at the plenum and at each register, as strong as the load.
-export function AtticDucts({ lowSlope, heatLoad, material, wear, airHandler }: AtticDuctsProps) {
+export function AtticDucts({ lowSlope, heatLoad, material, wear, airHandler, acScale }: AtticDuctsProps) {
   const bootGlow = useHeatGlow(heatLoad)
   const plenumGlow = useHeatGlow(heatLoad)
   const renewed = hungDuctMaterial(material)
@@ -84,8 +88,11 @@ export function AtticDucts({ lowSlope, heatLoad, material, wear, airHandler }: A
       return [{ size: EQUIPMENT.plenum.size, position: EQUIPMENT.plenum.position }]
     }
     const top = Math.max(TRUNK.top, ...points.map(run => run[0][1] + radius))
-    return [{ size: [PLENUM_WIDTH, top - TRUNK.bottom, PLENUM_DEPTH], position: [PLENUM_X, (TRUNK.bottom + top) / 2, PLENUM_Z] }]
-  }, [lowSlope, airHandler, points, radius])
+    return [
+      { size: [PLENUM_WIDTH, top - TRUNK.bottom, PLENUM_DEPTH], position: [PLENUM_X, (TRUNK.bottom + top) / 2, PLENUM_Z] },
+      packageUnitDrop(packageUnitPlacement(false, acScale)),
+    ]
+  }, [lowSlope, airHandler, points, radius, acScale])
 
   return (
     <group>
