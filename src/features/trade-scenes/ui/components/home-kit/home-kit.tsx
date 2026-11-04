@@ -1,8 +1,7 @@
 'use client'
 
-import type { ReactNode, RefObject } from 'react'
+import type { RefObject } from 'react'
 import type { Group, Object3D } from 'three'
-import type { HomeAnchorId } from '@/features/trade-scenes/constants/home-anchors'
 import type { HomeFade, HomeKitInputs, SceneTargets, SystemLit } from '@/features/trade-scenes/types'
 import type { ResolvedPart } from '@/shared/modules/construction/core/types'
 
@@ -71,20 +70,17 @@ interface HomeKitProps {
   burstKey: string
   // The system up close: its parts stay solid while the rest of the house ghosts.
   lit: SystemLit | null
-  // Partly open, or up close: the Complete house's cut-away parts rise and fade off in front of the homeowner, camera still.
+  // Partly open: the Complete house's cut-away parts rise and fade off in front of the homeowner, camera still.
   open: boolean
   thermal: boolean
-  onAnchorTap: (anchor: HomeAnchorId) => void
-  // Drawn on the house's lift, so it rises with the house, but outside the house group the ghost and the thermal paint touch.
-  children?: ReactNode
 }
 
 const NO_PARTS: readonly ResolvedPart[] = []
 const RAISED_SHARE = { min: HOME_FLOOR_Y.slab, max: HOME_FLOOR_Y.raised } as const
 const HOUSE_TAG = Object.freeze({ ...thermalTag('exterior'), ...HOME_GHOST_TAG })
 
-// The whole home, drawn once from the profile and the resolved roof: every trade's assembly kit sits at one of its anchors.
-export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onAnchorTap, children }: HomeKitProps) {
+// The whole home, drawn once from the profile and the resolved roof; up close is this same house, faded by system.
+export function HomeKit({ targets, inputs, burstKey, lit, open, thermal }: HomeKitProps) {
   const lotSlot = useLotSlot()
   const lift = useRef<Group>(null)
   const house = useRef<Group>(null)
@@ -108,11 +104,15 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onAncho
   const { weather, climate, property, homeMaterials } = inputs
   const floorY = homeFloorY(property.foundationType)
   // The lit system the fades draw. A new one takes over at once; a leaving one holds until the ghost has eased home, or its
-  // parts would drop to the ghost and climb back with everything else.
+  // parts would drop to the ghost and climb back with everything else. It holds whole: an emphasis it left with would keep
+  // the rest of the system dimmed through the ease and snap it back once settled.
   const shownLit = useRef<SystemLit | null>(lit)
   useLayoutEffect(() => {
     if (lit !== null) {
       shownLit.current = lit
+    }
+    else if (shownLit.current !== null) {
+      shownLit.current = { ...shownLit.current, emphasized: null }
     }
   }, [lit])
 
@@ -175,7 +175,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onAncho
     hideUnseen(thermal)
     fadeHome()
   })
-  // A part that mounts under a fade (a model finishing its load, a new covering, a condenser while zoomed) takes it on its
+  // A part that mounts under a fade (a model finishing its load, a new covering, a condenser while up close) takes it on its
   // first frame. One foundation is always faded out, so this runs at rest too.
   const scanHome = (root: Object3D) => {
     if (homeFadeNeeded(ghost.current, levels.current)) {
@@ -244,14 +244,13 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onAncho
           </group>
         )}
       </group>
-      {/* Rain around a zoomed assembly kit would fall through the kit's own sky. Under the thermal camera the streaks keep
-          their own see-through look: painted, they would turn into solid sticks. */}
-      {weather === 'rain' && lit === null && (
+      {/* Under the thermal camera the streaks keep their own see-through look: painted, they would turn into solid sticks. */}
+      {weather === 'rain' && (
         <group userData={thermalTag(OWN_PAINT)}>
           <HomeRain running={burst.running} gutters={partState(parts, 'gutter').material !== null} lowSlope={lowSlope} />
         </group>
       )}
-      {/* Untagged, so the thermal paint reaches only the house group in it, never the kit, the arrows or the anchors. */}
+      {/* Untagged, so the thermal paint reaches only the house group in it, never the arrows or the anchors. */}
       <group ref={lift}>
         {/* Outside air is the thermal camera's reading for any part of the house no group below names otherwise. */}
         <group ref={house} userData={HOUSE_TAG}>
@@ -268,7 +267,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onAncho
           <group ref={rooms}>
             <Rooms roomLight={sky.roomLight} />
           </group>
-          <HouseRoof form={form} parts={parts} tappable={lit === null} onTap={() => onAnchorTap('roof')} attic={attic} shingleColor={homeMaterials.shingleColor} paint={paint} thermal={thermal} atticFanRunning={heat?.atticFanRunning ?? false} burst={burst} ducted={ducted} />
+          <HouseRoof form={form} parts={parts} attic={attic} shingleColor={homeMaterials.shingleColor} paint={paint} thermal={thermal} atticFanRunning={heat?.atticFanRunning ?? false} burst={burst} ducted={ducted} />
           <HomeEquipment
             hvacType={property.hvacType}
             hvacComponents={property.hvacComponents}
@@ -300,21 +299,19 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onAncho
             )}
           </group>
         </group>
-        <HomeAnchorsLayer form={form} />
-        {/* While zoomed the assembly kit pins the readings in its section instead, under the same pin ids. */}
-        {thermal && lit === null && targets.heat !== null && <ReadingLabels form={form} />}
+        <HomeAnchorsLayer form={form} lit={lit} />
+        {thermal && targets.heat !== null && <ReadingLabels form={form} />}
         {/* Unmounted whenever the arrows leave, so a hidden arrow never keeps the canvas drawing. While they show, the
             Complete and the open house's sets both stay mounted and cross-fade as the house opens: a set faded to 0 stops
             asking for frames and stops drawing. The Complete set hides behind the house's own walls and roof, so the back
             windows' arrows show only through the open house. Outside the house group, so neither the ghost nor the thermal
-            paint touches them. */}
+            paint touches them. Up close they would cross the system the rep is showing. */}
         {thermal && lit === null && weather !== 'rain' && heat !== null && (
           <>
             <HeatArrows lanes={completeHeatLanes} size={HEAT_ARROW_LOOK.size.home} fade={completeArrowFade} depthTest />
             <HeatArrows lanes={openHeatLanes} size={HEAT_ARROW_LOOK.size.home} fade={openShare} />
           </>
         )}
-        {children}
       </group>
       {thermal && (
         <HomeThermalPaint

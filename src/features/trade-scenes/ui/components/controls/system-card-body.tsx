@@ -16,6 +16,8 @@ import { systemMaterialIds } from '@/features/trade-scenes/lib/system-material-i
 import { upgradeRowBlockedLine, upgradeRowState } from '@/features/trade-scenes/lib/upgrade-row-state'
 import { upgradeRows } from '@/features/trade-scenes/lib/upgrade-rows'
 import { ExistingChip } from '@/features/trade-scenes/ui/components/controls/existing-chip'
+import { LookInsideBody } from '@/features/trade-scenes/ui/components/controls/look-inside-body'
+import { LookInsideButton } from '@/features/trade-scenes/ui/components/controls/look-inside-button'
 import { MissingChip } from '@/features/trade-scenes/ui/components/controls/missing-chip'
 import { ProposedChip } from '@/features/trade-scenes/ui/components/controls/proposed-chip'
 import { ShingleColors } from '@/features/trade-scenes/ui/components/panel/shingle-colors'
@@ -26,7 +28,8 @@ interface SystemCardBodyProps {
   system: HomeSystemId
 }
 
-// Today and the Tri Pros build, one row each. The side the scene is not showing dims, but its chips still work.
+// Today and the Tri Pros build, one row each, then the way up close. The side the scene is not showing dims, but its chips
+// still work.
 export function SystemCardBody({ system }: SystemCardBodyProps) {
   const state = useSceneInputs((inputs: TradeSceneInputs) => inputs)
   const targets = useSceneTargets()
@@ -131,6 +134,8 @@ export function SystemCardBody({ system }: SystemCardBodyProps) {
     <>
       {sideRow('existing', existing.length === 0 ? note(CONTROLS_COPY.systems.noCrawlSpace) : existing)}
       {sideRow('proposed', rows.length === 0 ? note(CONTROLS_COPY.systems.noneOnSlab) : proposed)}
+      <LookInsideButton system={system} />
+      {state.lookInside && <LookInsideBody system={system} />}
     </>
   )
 }

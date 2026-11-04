@@ -3,7 +3,6 @@ import type { GROUND_MATERIAL_IDS } from '@/features/trade-scenes/constants/grou
 import type { ReadingId } from '@/features/trade-scenes/constants/home-anchors'
 import type { HOME_FADES } from '@/features/trade-scenes/constants/home-fades'
 import type { BUILD_ROW_PART_IDS, HOME_SPOT_IDS, HOME_SYSTEM_IDS } from '@/features/trade-scenes/constants/home-systems'
-import type { HomePaintKey } from '@/features/trade-scenes/constants/home-thermal-zones'
 import type { LookDevView, MaterialTreatment } from '@/features/trade-scenes/constants/look-dev-options'
 import type { PLANT_SPECIES } from '@/features/trade-scenes/constants/lot-plants'
 import type { HOME_VIEWS } from '@/features/trade-scenes/constants/scene-controls'
@@ -13,7 +12,7 @@ import type { SYSTEM_PARTS } from '@/features/trade-scenes/constants/system-part
 import type { OfferBlockedReason, PartOffer } from '@/features/trade-scenes/lib/part-offers'
 import type { RibbonStyle } from '@/shared/components/scene/constants/ribbon-styles'
 import type { ThermalSeason, ThermalStyle } from '@/shared/components/scene/constants/thermal-palettes'
-import type { SceneBurst, SceneRenderer } from '@/shared/components/scene/types'
+import type { SceneRenderer } from '@/shared/components/scene/types'
 import type { CustomerAgeGroup, HouseholdType } from '@/shared/constants/enums/customers'
 import type { Resolved } from '@/shared/lib/resolve-overridable'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
@@ -26,7 +25,7 @@ import type { InstallStyleId } from '@/shared/modules/construction/core/constant
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 import type { ScopeId } from '@/shared/modules/construction/core/constants/scope-ids'
 import type { TradeSlug } from '@/shared/modules/construction/core/constants/trade-slugs'
-import type { Basis, BillCut, BillEntry, EnergyMode, HeatWeather, HomeMaterialFacts, OfferKind, PartCondition, PropertyProfile, ReplaceableField, ResolvedHomeMaterials, ResolvedPart, WaterFlow, Weather } from '@/shared/modules/construction/core/types'
+import type { Basis, BillCut, BillEntry, EnergyMode, HeatWeather, HomeMaterialFacts, OfferKind, PropertyProfile, ReplaceableField, ResolvedHomeMaterials, ResolvedPart, WaterFlow, Weather } from '@/shared/modules/construction/core/types'
 
 export interface LookDevOptions {
   treatment: MaterialTreatment
@@ -69,14 +68,14 @@ export interface TradeSceneInputs {
   climate: Climate | null
   homeView: HomeView
   thermalCamera: boolean
-  zoom: AssemblyId | null
+  lookInside: boolean
   proposedScopeIds: string[]
   efficiencyUpgrades: EfficiencyUpgradeId[]
   installStyles: InstallStyleId[]
   homeMaterials: HomeMaterialFacts
   cameraFocus: HomeSystemId | null
   peel: number
-  emphasizedPart: string | null
+  emphasizedPart: SystemPartId | null
   bills: Record<SavingsCategory, BillEntry>
   repairsOverrides: Partial<Record<TradeSlug, number | null>>
   layout: PropertyLayout
@@ -84,7 +83,7 @@ export interface TradeSceneInputs {
 
 // What resolveScene reads; the drawing-only inputs (peel, emphasis, home view, thermal camera, look) change no target, so a write to
 // them must not re-resolve the scene.
-export type SceneResolveInputs = Pick<TradeSceneInputs, 'property' | 'household' | 'view' | 'weather' | 'climate' | 'zoom' | 'proposedScopeIds' | 'efficiencyUpgrades' | 'installStyles' | 'bills' | 'repairsOverrides'> & {
+export type SceneResolveInputs = Pick<TradeSceneInputs, 'property' | 'household' | 'view' | 'weather' | 'climate' | 'proposedScopeIds' | 'efficiencyUpgrades' | 'installStyles' | 'bills' | 'repairsOverrides'> & {
   // The AC size, the shingle colour and the paint wear only draw, so a write to any of them must not re-resolve.
   homeMaterials: Omit<HomeMaterialFacts, 'acTons' | 'shingleColor' | 'paintWear'>
 }
@@ -178,7 +177,6 @@ export interface SceneTargets {
   home: ResolvedHomeMaterials
   residents: ResidentSpec[]
   savings: SceneSavings
-  heading: { eyebrow: string, title: string, lead: string }
 }
 
 // What the home kit reads from the scene inputs: a narrower slice than the whole inputs, so a peel drag never redraws the house.
@@ -221,31 +219,6 @@ export interface ShakeCourse {
   /** Share of the worn shakes drawn split down the grain, and the crack each opens. */
   splitShare?: number
   splitGap?: number
-}
-
-// What every part renderer of an assembly kit draws from; its fade, peel and emphasis come from the part's motion around it.
-export interface PartRendererProps {
-  material: string
-  condition: PartCondition
-  form: string | null
-}
-
-// The props every registered assembly kit takes, so the host mounts any of them the same way.
-export interface AssemblyKitProps {
-  targets: AssemblyTargets
-  /** 0..1 */
-  peel: number
-  emphasizedPart: string | null
-  onEmphasize: (partId: string) => void
-  weather: Weather
-  climate: Climate
-  thermalCamera: boolean
-  /** The home's heat, so the section pins the same values the home does. */
-  heat: HomeHeat | null
-  // Off as soon as the rep backs out, while the kit is still fading: the home takes its reading pins back at once.
-  pinReadings: boolean
-  // The home's burst: the kit's flows move while the home does, and hold still at rest.
-  burst: SceneBurst
 }
 
 export interface BoxSpec {
@@ -311,9 +284,6 @@ export interface WeatherSky {
   /** The warm lamps in the rooms; zero by day. */
   roomLight: number
 }
-
-// The blocks an assembly's up-close screen stacks, in order. The union grows with the first assembly that carries its own copy.
-export type AssemblyScreenBlock = { kind: 'parts' } | { kind: 'peel' }
 
 export type HomeReadings = Record<ReadingId, number>
 
@@ -383,22 +353,6 @@ export type Vec3 = readonly [number, number, number]
 
 // A point in a slope's own frame: x up the slope from the wall line's top edge, y out along the roof's normal.
 export type SlopePoint = readonly [number, number]
-
-// Mutable, so a flow's path can be built up point by point.
-export type RibbonPoint = [number, number, number]
-
-// Where the line crosses one part: its face toward the rooms and its face toward the sky, in the kit at this peel.
-export interface LineSpan {
-  partId: string
-  inner: RibbonPoint
-  outer: RibbonPoint
-}
-
-// The home's paint zones a kit part's two faces read as: the face toward the rooms, and the face toward the sky.
-export interface PaintFaces {
-  inner: HomePaintKey
-  outer: HomePaintKey
-}
 
 export interface ArrowLane {
   points: readonly Vec3[]
@@ -802,3 +756,5 @@ export interface LotBounds { left: number, right: number, front: number, back: n
 // The stoop and the driveway apron ride in `concrete`; the driveway, the walk and the beds are regions.
 export type LayoutLotBoxes = Omit<LotBoxes, 'concreteJoints' | 'mulch'>
 export interface ResolvedLayout { layout: PropertyLayout, origin: LotOrigin, bounds: LotBounds, groundRows: readonly (readonly [number, number])[], heightAt: (z: number) => number, mask: Uint8Array, regions: readonly LotRegion[], main: WorldRect, garage: WorldRect | null, boxes: LayoutLotBoxes }
+// A shown system part as its system's list and its pins name it.
+export type SystemPartRow = ResolvedPart & { id: SystemPartId }
