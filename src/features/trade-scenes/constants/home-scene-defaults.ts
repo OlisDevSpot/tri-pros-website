@@ -23,6 +23,7 @@ export const HOME_SCENE_DEFAULTS: TradeSceneInputs = {
   zoom: null,
   proposedScopeIds: [],
   efficiencyUpgrades: ['cool-roof', 'cool-paint'],
+  installStyles: [],
   homeMaterials: HOME_MATERIAL_FACTS_UNSET,
   cameraFocus: null,
   peel: 0,

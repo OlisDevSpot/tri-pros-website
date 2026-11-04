@@ -18,6 +18,7 @@ import { peelingMarks } from '@/features/trade-scenes/lib/paint-peeling'
 import { paintedSurfaceStains, roofPeeling, surfaceStainLists } from '@/features/trade-scenes/lib/painted-surface-stains'
 import { wornShare } from '@/features/trade-scenes/lib/part-state'
 import { gableCracks } from '@/features/trade-scenes/lib/roof-cracks'
+import { systemPartTag } from '@/features/trade-scenes/lib/system-part-tag'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { GableVent } from '@/features/trade-scenes/ui/components/home-kit/gable-vent'
 import { GableVentBackings } from '@/features/trade-scenes/ui/components/home-kit/gable-vent-backings'
@@ -129,11 +130,15 @@ export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeV
       <RoofSlope face="front" zFrom={HOUSE.cutX} zTo={ROOF_HALF_LENGTH} layout={NEAR_SLOPE_LAYOUT} trimmedEnds={['to']} covering={covering} deck={deck} underlayment={underlayment} radiantBarrier={radiantBarrier} shingleTone={shingleTone} paint={paint} thermal={thermal} />
 
       <group userData={thermalTag(null, vented ? 'ridge-vent' : 'covering')}>
-        <MergedBoxes boxes={ridge} color={vented ? HOME_PALETTE.ridgeVent : coveringColour} radius={0.025} roughness={0.85} />
+        <group userData={systemPartTag(vented ? 'ridge-vent' : 'covering')}>
+          <MergedBoxes boxes={ridge} color={vented ? HOME_PALETTE.ridgeVent : coveringColour} radius={0.025} roughness={0.85} />
+        </group>
       </group>
       {gutters.length > 0 && (
         <group userData={thermalTag(null, 'gutter')}>
-          <MergedBoxes boxes={gutters} color={gutterColour} radius={0.03} roughness={0.55} castShadow />
+          <group userData={systemPartTag('gutter')}>
+            <MergedBoxes boxes={gutters} color={gutterColour} radius={0.03} roughness={0.55} castShadow />
+          </group>
         </group>
       )}
 
@@ -142,7 +147,9 @@ export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeV
         <RoofSlope face="front" zFrom={-ROOF_HALF_LENGTH} zTo={HOUSE.cutX} layout={NEAR_SLOPE_LAYOUT} trimmedEnds={['from']} covering={covering} deck={deck} underlayment={underlayment} radiantBarrier={radiantBarrier} shingleTone={shingleTone} paint={paint} thermal={thermal} />
         {completeGutter.length > 0 && (
           <group userData={thermalTag(null, 'gutter')}>
-            <MergedBoxes boxes={completeGutter} color={gutterColour} radius={0.03} roughness={0.55} castShadow />
+            <group userData={systemPartTag('gutter')}>
+              <MergedBoxes boxes={completeGutter} color={gutterColour} radius={0.03} roughness={0.55} castShadow />
+            </group>
           </group>
         )}
       </group>

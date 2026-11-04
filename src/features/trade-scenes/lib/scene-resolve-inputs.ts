@@ -13,6 +13,7 @@ export function selectResolveInputs(state: TradeSceneInputs): SceneResolveSelect
     zoom: state.zoom,
     proposedScopeIds: state.proposedScopeIds,
     efficiencyUpgrades: state.efficiencyUpgrades,
+    installStyles: state.installStyles,
     bills: state.bills,
     repairsOverrides: state.repairsOverrides,
     wear,

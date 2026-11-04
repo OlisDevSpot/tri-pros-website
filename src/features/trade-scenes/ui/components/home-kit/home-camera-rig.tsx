@@ -4,6 +4,7 @@ import type { TradeSceneInputs } from '@/features/trade-scenes/types'
 import type { CameraFraming, VisibleArea } from '@/shared/components/scene/types'
 
 import { HOME_ANCHORS } from '@/features/trade-scenes/constants/home-anchors'
+import { AC_SCALE } from '@/features/trade-scenes/constants/home-equipment-sizes'
 import { HOME_ORBIT, HOME_PAN } from '@/features/trade-scenes/constants/home-geometry'
 import { SYSTEM_CAMERA_VIEWS } from '@/features/trade-scenes/constants/system-camera-views'
 import { useSceneVisibleArea } from '@/features/trade-scenes/contexts/scene-visible-area-context'
@@ -54,13 +55,17 @@ export function HomeCameraRig({ zoomFraming, partFocus }: HomeCameraRigProps) {
   // sits and a resolve that keeps the form never re-renders the rig.
   const form = useSceneInputs((state: TradeSceneInputs) => homeRoofForm(roofFormOf(state.property.roofType)))
   const lift = homeLift(foundationType)
+  // Heating & cooling finds a package unit on the roof, where it stands by its size.
+  const hvacType = useSceneInputs((state: TradeSceneInputs) => state.property.hvacType)
+  const acTons = useSceneInputs((state: TradeSceneInputs) => state.homeMaterials.acTons)
+  const hvac = { type: hvacType, scale: acTons === null ? 1 : AC_SCALE[acTons] }
   // Only where the open front shows the crawl does the foundation look into it: a slab home or a closed house has none.
   const looksUnderFloor = cameraFocus === 'foundation' && partlyOpen && foundationType === 'raised'
   const focusFraming = cameraFocus === null
     ? null
     : looksUnderFloor
       ? liftedFraming(HOME_ANCHORS.pitched['under-floor'].framing, lift)
-      : SYSTEM_CAMERA_VIEWS[cameraFocus](form, shape, lift)
+      : SYSTEM_CAMERA_VIEWS[cameraFocus](form, shape, lift, hvac)
   // Up close a tap already leans toward a part, so a double-tap looks at a spot only on the whole home, the crawl view included.
   const pan = { box: homePanBox(lift), doubleTapDistance: zoomFraming === null ? HOME_PAN.doubleTapDistance : null }
   return <CameraRig framing={framing ?? focusFraming ?? homeFramingFor(aspect)} orbit={HOME_ORBIT} visibleArea={visibleArea} pan={pan} />

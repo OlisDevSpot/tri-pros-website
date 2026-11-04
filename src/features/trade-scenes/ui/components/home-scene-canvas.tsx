@@ -1,9 +1,9 @@
 'use client'
 
 import type { HomeAnchorId, ReadingId } from '@/features/trade-scenes/constants/home-anchors'
-import type { HomeKitInputs, TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { HomeKitInputs, SystemLit, TradeSceneInputs } from '@/features/trade-scenes/types'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { AgXToneMapping } from 'three'
 import { useShallow } from 'zustand/react/shallow'
 
@@ -23,6 +23,7 @@ import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { liftedFraming } from '@/features/trade-scenes/lib/lifted-framing'
 import { readingFromPinId } from '@/features/trade-scenes/lib/reading-pin-id'
 import { sceneBurstKey } from '@/features/trade-scenes/lib/scene-burst-key'
+import { systemPartsShown, systemStory } from '@/features/trade-scenes/lib/system-parts-shown'
 import { AnchorPin } from '@/features/trade-scenes/ui/components/anchor-pin'
 import { AssemblyKitHost } from '@/features/trade-scenes/ui/components/assembly-kits/assembly-kit-host'
 import { BlueprintPass } from '@/features/trade-scenes/ui/components/blueprint/blueprint-pass'
@@ -83,6 +84,14 @@ export function HomeSceneCanvas() {
     : null
 
   const open = inputs.homeView === 'partly-open' || zoom !== null
+  // Up close lights the roof, whichever assembly it opens.
+  const lit = useMemo((): SystemLit | null => {
+    if (zoom === null) {
+      return null
+    }
+    const parts = Object.fromEntries(Object.entries(targets.assemblies).map(([id, assembly]) => [id, assembly.parts]))
+    return { system: 'roof', shown: new Set(systemPartsShown('roof', parts, systemStory(targets)).map(part => part.id)), emphasized: null }
+  }, [zoom, targets])
 
   // One reading pin for the home and the zoomed kit alike: the same label, value and disclosure wherever it is taken.
   const renderReading = (reading: ReadingId) => {
@@ -129,7 +138,7 @@ export function HomeSceneCanvas() {
       >
         <HomeCameraRig zoomFraming={zoomFraming} partFocus={partFocus} />
         {/* Up close always opens the house, and leaves the home view as the homeowner picked it. */}
-        <HomeKit targets={targets} inputs={inputs} burstKey={burstKey} ghosted={zoom !== null} open={open} thermal={thermal} onAnchorTap={zoomInto}>
+        <HomeKit targets={targets} inputs={inputs} burstKey={burstKey} lit={lit} open={open} thermal={thermal} onAnchorTap={zoomInto}>
           {/* It rides the house's lift, so it sits on its anchor at either floor height, but outside the ghosted, painted
               house group, so the home's ghost and thermal paint leave it alone. */}
           <AssemblyKitHost zoom={zoom} targets={targets} form={form} burstKey={burstKey} />
