@@ -47,7 +47,7 @@ export function SystemCard({ focus }: SystemCardProps) {
   const besideDock = dock.width + dock.gap + systemCard.dockGap
   const placement: CSSProperties = topStrip
     ? { top: systemCard.portraitTop, left: systemCard.portraitSide, right: portrait ? systemCard.portraitSide : besideDock, maxHeight: Math.round(stage.height * systemCard.topShare) }
-    : { top: systemCard.top, right: besideDock, width: systemCard.width, maxHeight: stage.height - systemCard.top - controls.railBottom.wide - controls.groupHeight - systemCard.visibleGap }
+    : { top: systemCard.top, right: besideDock, width: systemCard.width, maxHeight: stage.height - systemCard.top - controls.railBottom.wide - controls.railHeight - systemCard.visibleGap }
 
   // The x leaves with the card, so its focus goes to the system's rail chip.
   const letGo = () => {

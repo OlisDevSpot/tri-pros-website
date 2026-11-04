@@ -2,7 +2,7 @@ import type { HomeSystemId, SystemPartId, Vec3 } from '@/features/trade-scenes/t
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 
 import { READING_ANCHORS } from '@/features/trade-scenes/constants/home-anchors'
-import { ATTIC_FAN_SPOT, COVERING_BASE, EQUIPMENT, GUTTER_BACK, GUTTER_Y, HOUSE, LOW_SLOPE, LOW_SLOPE_DECK_Y, LOW_SLOPE_ROOF_Y, RAFTER_ORIGIN_Y, RIDGE_Y, SLOPE_LENGTH, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
+import { ATTIC_FAN_SPOT, COVERING_BASE, EQUIPMENT, GUTTER_BACK, GUTTER_Y, HOUSE, HOUSE_WALLS, LOW_SLOPE, LOW_SLOPE_DECK_Y, LOW_SLOPE_ROOF_Y, RAFTER_ORIGIN_Y, RIDGE_Y, SLOPE_LENGTH, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { LEAK } from '@/features/trade-scenes/constants/home-life'
 import { packageUnitPlacement } from '@/features/trade-scenes/lib/package-unit-placement'
 
@@ -17,8 +17,9 @@ function slopePoint(x: number, along: number, depth: number, back = false): Vec3
 
 const MID_SLOPE = SLOPE_LENGTH / 2
 const CEILING_Y = WALL_TOP_Y - HOUSE.ceilingThickness
-// The left wall's window, its centre along the wall and its sill and head above the floor.
-const WINDOW = { x: -HOUSE.halfLength, z: 0.4, halfWidth: 0.6, sill: HOUSE.floorY + 0.95, head: HOUSE.floorY + 2.15 }
+// The left wall's window, the one its system's view looks at.
+const LEFT_WINDOW = HOUSE_WALLS.left.openings[0]
+const WINDOW = { x: -HOUSE.halfLength, z: LEFT_WINDOW.along, halfWidth: LEFT_WINDOW.width / 2, sill: HOUSE.floorY + LEFT_WINDOW.sill, head: HOUSE.floorY + LEFT_WINDOW.head }
 const [ductA, ductB, ductC] = EQUIPMENT.ductRuns
 
 // Where each system part sits on the house at rest, before the foundation lifts it: the roof's layers in section at the
@@ -44,6 +45,9 @@ const SHARED_POINTS: Partial<Record<SystemPartId, Vec3>> = {
   'core': ductB[1],
 }
 
+// The roof's and the attic's, and the package unit's, by roof form: on a gable the layers stand in section at the near
+// slope's cut, a little further down it each, and the attic's parts at the spots its view sees; on a flat roof the layers
+// stack at the same cut. Working numbers, set by eye.
 const ROOF_POINTS: Record<RoofForm, Partial<Record<SystemPartId, Vec3>>> = {
   'pitched': {
     'covering': slopePoint(HOUSE.cutX, MID_SLOPE, COVERING_BASE + 0.03),
@@ -72,7 +76,7 @@ const ROOF_POINTS: Record<RoofForm, Partial<Record<SystemPartId, Vec3>>> = {
 }
 
 // The ceiling is lit for its story in each system, so it is pointed at where that story shows: the roof's leak coming
-// through it, or the attic's gaps around what passes through it.
+// through it, or, for the attic, its cut edge over the bedroom, where the gaps above it show. Working numbers, set by eye.
 const CEILING_POINTS = {
   roof: [LEAK.spot[0], CEILING_Y, LEAK.spot[1]],
   attic: [-4.6, CEILING_Y, HOUSE.atticFrontZ],

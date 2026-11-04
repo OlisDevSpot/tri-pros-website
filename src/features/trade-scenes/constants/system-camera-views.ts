@@ -58,14 +58,34 @@ export const SYSTEM_CAMERA_VIEWS: Record<HomeSystemId, (form: RoofForm, shape: S
   'foundation': (form, shape, lift) => viewOf(HOME_ANCHORS[form]['under-floor'].position, shape, lift),
 }
 
-// Up close keeps the system's own view and comes this share of the way in along it, so Look inside glides straight in and
-// the package unit's view still clears the ridge. A working number.
-const LOOK_INSIDE_DISTANCE = 0.62
+// How each system is looked at up close, from its own view: `distance` is the share of that view's reach kept, `turn` swings
+// the bearing toward the left gable (radians, about the target's vertical) and `elevation` sets the angle above level in
+// place of the view's own. The roof and the windows come straight in. The attic sits under the near slope, so up close goes
+// inside it: in at the left end, nearly level over the insulation, with no shingles between the lens and the floor it looks
+// down the length of. The condenser's pad is between the house and the lot's left wall, so up close swings in front of it
+// and looks down the side yard from inside the wall. Working numbers, set by eye.
+const LOOK_INSIDE_VIEWS = {
+  'roof': { distance: 0.62, turn: 0, elevation: null },
+  'attic': { distance: 0.43, turn: 0.76, elevation: 0.035 },
+  'windows': { distance: 0.62, turn: 0, elevation: null },
+  'walls': { distance: 0.62, turn: 0, elevation: null },
+  'heating-cooling': { distance: 0.62, turn: 0, elevation: null },
+  'condenser-pad': { distance: 0.5, turn: -0.35, elevation: 0.44 },
+  'foundation': { distance: 0.62, turn: 0, elevation: null },
+} as const satisfies Record<HomeSystemId | 'condenser-pad', { distance: number, turn: number, elevation: number | null }>
 
 export function lookInsideView(system: HomeSystemId, form: RoofForm, shape: StageShape, lift: number, hvac: HomeHvac): CameraFraming {
   const { position, target, fov } = SYSTEM_CAMERA_VIEWS[system](form, shape, lift, hvac)
-  const nearer = (axis: 0 | 1 | 2) => target[axis] + (position[axis] - target[axis]) * LOOK_INSIDE_DISTANCE
-  return { position: [nearer(0), nearer(1), nearer(2)], target, fov }
+  const { distance, turn, elevation } = LOOK_INSIDE_VIEWS[system === 'heating-cooling' && hvac.type !== 'package-unit' ? 'condenser-pad' : system]
+  const [dx, dy, dz] = [0, 1, 2].map(axis => position[axis] - target[axis])
+  const reach = Math.hypot(dx, dy, dz) * distance
+  const rise = elevation ?? Math.atan2(dy, Math.hypot(dx, dz))
+  const bearing = Math.atan2(dx, dz) - turn
+  return {
+    position: [target[0] + reach * Math.cos(rise) * Math.sin(bearing), target[1] + reach * Math.sin(rise), target[2] + reach * Math.cos(rise) * Math.cos(bearing)],
+    target,
+    fov,
+  }
 }
 
 // While a system part is emphasised the camera's target moves this share of the way to it, and the camera closes in by

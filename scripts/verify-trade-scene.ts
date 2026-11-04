@@ -27,11 +27,11 @@ import { HOME_ANCHORS, INSIDE_READING_IDS, READING_ANCHORS, READING_CALLOUTS, RE
 import { CEILING_OPENING_LOOK, FOUNDATION, FRONT_STEPS, GABLE_VENT, ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
 import { AC_SCALE, PACKAGE_UNIT } from '@/features/trade-scenes/constants/home-equipment-sizes'
 import { FADE_SHEET_ORDER, HOME_FADE_TAGS, HOME_FADES_SHOWN, HOME_GHOST_TAG } from '@/features/trade-scenes/constants/home-fades'
-import { ATTIC_FAN_SPOT, ATTIC_JOIST_XS, ATTIC_SPANS, BACK_INNER, CEILING_OPENINGS, COVERING_BASE, COVERING_EAVE_X, CRAWL_SKIRT_BOXES, CRAWL_VENT_BOXES, DEEPEST_INSULATION, DOWNSPOUTS, EAVE_RUN, EQUIPMENT, FASCIA_CENTRE, FLOOR_FRAMING, FRONT_CORNERS, FRONT_CRAWL_SKIRT_BOXES, FRONT_CRAWL_VENT_BOXES, FRONT_DOOR, FRONT_OPENINGS, FRONT_WALL, FRONT_WALL_PROUD, GABLE_VENT_Y, GUTTER_BACK, HOME_FLOOR_Y, HOME_FRAMINGS, HOME_GHOST_OPACITY, HOUSE, HOUSE_WALLS, INSULATION_DEPTH, JOIST_DECK_GAP, LOW_SLOPE_DECK_Y, LOW_SLOPE_ROOF_Y, PARAPET_TOP, PIERS, RAFTER_PROFILE, RIDGE_Y, ROOF_HALF_LENGTH, SIDE_SKIN_FROM, SLOPE_LENGTH, WALL_TOP_Y, WINDOW_FRAMES } from '@/features/trade-scenes/constants/home-geometry'
+import { ATTIC_FAN_SPOT, ATTIC_JOIST_XS, ATTIC_SPANS, BACK_INNER, CEILING_OPENINGS, COVERING_BASE, COVERING_EAVE_X, CRAWL_SKIRT_BOXES, CRAWL_VENT_BOXES, DEEPEST_INSULATION, DOWNSPOUTS, EAVE_RUN, EQUIPMENT, FASCIA_CENTRE, FLOOR_FRAMING, FRONT_CORNERS, FRONT_CRAWL_SKIRT_BOXES, FRONT_CRAWL_VENT_BOXES, FRONT_DOOR, FRONT_OPENINGS, FRONT_WALL, FRONT_WALL_PROUD, GABLE_VENT_Y, GUTTER_BACK, HOME_FLOOR_Y, HOME_FRAMINGS, HOME_GHOST_OPACITY, HOME_ORBIT, HOUSE, HOUSE_WALLS, INSULATION_DEPTH, JOIST_DECK_GAP, LOW_SLOPE_DECK_Y, LOW_SLOPE_ROOF_Y, PARAPET_TOP, PIERS, RAFTER_ORIGIN_Y, RAFTER_PROFILE, RIDGE_Y, ROOF_HALF_LENGTH, SIDE_SKIN_FROM, SLOPE_LENGTH, WALL_TOP_Y, WINDOW_FRAMES } from '@/features/trade-scenes/constants/home-geometry'
 import { HEAT_ARROW_SCALE, HEAT_FLOW_STOPPED, METER_LEVEL, PART_HEAT_EFFECTS, STARTING_HOME_HEAT } from '@/features/trade-scenes/constants/home-heat-figures'
 import { ATTIC_FAN_LANE, CEILING_LEAK_LANE, HOME_COMPLETE_ROOF_HEAT_LANES, HOME_COMPLETE_WALL_HEAT_LANES, HOME_COMPLETE_WINDOW_HEAT_LANES, HOME_ROOF_HEAT_LANES, HOME_WALL_HEAT_LANES, HOME_WINDOW_HEAT_LANES, LANE_STANDOFF, OPEN_LANE_REACH } from '@/features/trade-scenes/constants/home-heat-lanes'
 import { LEAK } from '@/features/trade-scenes/constants/home-life'
-import { GARAGE } from '@/features/trade-scenes/constants/home-lot'
+import { GARAGE, LOT } from '@/features/trade-scenes/constants/home-lot'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import * as HOME_SCENE_COPY from '@/features/trade-scenes/constants/home-scene-copy'
 import { CONTROLS_COPY, EFFICIENCY_UPGRADE_LABELS, SYSTEM_PART_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
@@ -68,7 +68,7 @@ import { eraCodeLine } from '@/features/trade-scenes/lib/era-code-line'
 import { escapeStep } from '@/features/trade-scenes/lib/escape-step'
 import { foamCollarsShown } from '@/features/trade-scenes/lib/foam-collars-shown'
 import { FOUNDATION_FRONT_WALL, FOUNDATION_WALLS, RAISED_GROUND_STRETCH } from '@/features/trade-scenes/lib/foundation-walls'
-import { framingTowardPart } from '@/features/trade-scenes/lib/framing-toward-part'
+import { framingTowardPart, partOffset } from '@/features/trade-scenes/lib/framing-toward-part'
 import { FRONT_DOOR_BOXES } from '@/features/trade-scenes/lib/front-door-boxes'
 import { futureYear } from '@/features/trade-scenes/lib/future-year'
 import { gableVentBoxes, homeGableVent } from '@/features/trade-scenes/lib/gable-vent-boxes'
@@ -1653,7 +1653,7 @@ for (const foundation of ['slab', 'raised'] as const) {
             const point = systemPartFocus(system, form, id)
             if (point) {
               leans += 1
-              inPanBox(box, framingTowardPart(framing, [point[0] - framing.target[0], point[1] + lift - framing.target[1], point[2] - framing.target[2]]).target, `${label}: the lean toward ${id}`)
+              inPanBox(box, framingTowardPart(framing, partOffset(framing, point, lift)).target, `${label}: the lean toward ${id}`)
             }
           }
         }
@@ -3315,23 +3315,73 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   assert.deepEqual(LEAVE_LOOK_INSIDE, { lookInside: false, peel: 0, emphasizedPart: null })
   assert.equal(HOME_SCENE_DEFAULTS.lookInside, false, 'the scene opens on the whole home')
 
-  // Up close the camera keeps the system's own bearing and comes nearer, so the glide runs straight in; the package unit's
-  // view still looks over the ridge.
+  // Up close aims where the system's view does and comes nearer. The roof, the windows and the package unit come straight in
+  // along that view's bearing; the attic and the condenser's pad turn to keep what they look at in sight.
+  // The near slope's covered face over a point, and whether a point lies within the slope's reach; a gable roof's only.
+  const nearSlopeY = (z: number) => RAFTER_ORIGIN_Y + (HOUSE.halfDepth - z) * Math.tan(HOUSE.pitch) + COVERING_BASE / Math.cos(HOUSE.pitch)
+  const overNearSlope = (point: readonly number[]) => {
+    const along = (HOUSE.halfDepth - point[2]) / Math.cos(HOUSE.pitch)
+    return Math.abs(point[0]) <= ROOF_HALF_LENGTH && along >= -EAVE_RUN && along <= SLOPE_LENGTH
+  }
+  // Where the sight line first passes through the near slope's covering, in metres from the camera, walked in centimetre steps;
+  // null if it never does before the target.
+  const slopeCrossing = (framing: CameraFraming) => {
+    const length = Math.hypot(...framing.position.map((value, axis) => value - framing.target[axis]))
+    const steps = Math.ceil(length * 100)
+    const at = (step: number) => framing.position.map((value, axis) => value + (framing.target[axis] - value) * step / steps)
+    for (let step = 1; step < steps; step++) {
+      const [was, is] = [at(step - 1), at(step)]
+      if (overNearSlope(is) && overNearSlope(was) && (was[1] - nearSlopeY(was[2])) * (is[1] - nearSlopeY(is[2])) <= 0) {
+        return length * step / steps
+      }
+    }
+    return null
+  }
+  let underRoof = 0
   for (const form of ROOF_FORMS) {
     for (const system of LOOK_INSIDE_SYSTEM_IDS) {
       for (const type of ['central', 'package-unit'] as const) {
-        const hvac = { type, scale: 1 }
-        const view = SYSTEM_CAMERA_VIEWS[system](form, 'landscape', 0.3, hvac)
-        const inside = lookInsideView(system, form, 'landscape', 0.3, hvac)
-        const away = (framing: CameraFraming) => framing.position.map((value, axis) => value - framing.target[axis])
-        const [a, b] = [away(view), away(inside)]
-        const [la, lb] = [Math.hypot(...a), Math.hypot(...b)]
-        assert.deepEqual(inside.target, view.target, `${form} ${system} ${type}: up close aims where the system's view does`)
-        assert.ok(lb < la * 0.8, `${form} ${system} ${type}: up close comes nearer (${lb.toFixed(2)} against ${la.toFixed(2)})`)
-        a.forEach((value, axis) => near(b[axis] / lb, value / la, 1e-9, `${form} ${system} ${type}: along the same bearing, axis ${axis}`))
+        for (const shape of ['landscape', 'narrow', 'portrait'] as const) {
+          for (const lift of [homeLift('slab'), homeLift('raised')]) {
+            const hvac = { type, scale: 1 }
+            const view = SYSTEM_CAMERA_VIEWS[system](form, shape, lift, hvac)
+            const inside = lookInsideView(system, form, shape, lift, hvac)
+            const label = `${form} ${system} ${type} ${shape} lift ${lift.toFixed(2)}`
+            const away = (framing: CameraFraming) => framing.position.map((value, axis) => value - framing.target[axis])
+            const [a, b] = [away(view), away(inside)]
+            const [la, lb] = [Math.hypot(...a), Math.hypot(...b)]
+            assert.deepEqual(inside.target, view.target, `${label}: up close aims where the system's view does`)
+            assert.ok(lb < la * 0.9, `${label}: up close comes nearer (${lb.toFixed(2)} against ${la.toFixed(2)})`)
+            assert.ok(lb >= HOME_ORBIT.minDistance, `${label}: up close stands within the orbit's reach (${lb.toFixed(2)} m)`)
+            const pad = system === 'heating-cooling' && type === 'central'
+            if (system !== 'attic' && !pad) {
+              a.forEach((value, axis) => near(b[axis] / lb, value / la, 1e-9, `${label}: along the same bearing, axis ${axis}`))
+            }
+            // A target under the near slope is seen past the shingles, not through them.
+            const target = inside.target
+            if (form === 'pitched' && overNearSlope(target) && target[1] - lift < nearSlopeY(target[2])) {
+              underRoof += 1
+              const crossing = slopeCrossing({ ...inside, position: [inside.position[0], inside.position[1] - lift, inside.position[2]], target: [target[0], target[1] - lift, target[2]] })
+              assert.equal(crossing, null, `${label}: the sight line crosses the near slope ${crossing?.toFixed(2)} m out, before the target`)
+            }
+            if (form === 'pitched' && system === 'attic') {
+              const [x, y, z] = [inside.position[0], inside.position[1] - lift, inside.position[2]]
+              const underRafters = nearSlopeY(z) - (COVERING_BASE + HOUSE.rafterDepth) / Math.cos(HOUSE.pitch)
+              assert.ok(Math.abs(x) < HOUSE.halfLength - HOUSE.wallThickness && z < HOUSE.halfDepth && y < underRafters && y > WALL_TOP_Y + DEEPEST_INSULATION, `${label}: up close stands inside the attic, over the insulation and under the rafters ([${[x, y, z].map(value => value.toFixed(2)).join(', ')}], rafters at ${underRafters.toFixed(2)})`)
+            }
+            // The pad sits between the house and the lot's left wall: up close stands inside that wall, never behind it.
+            if (pad) {
+              assert.ok(inside.position[0] > LOT.left + LOT.wall.thickness, `${label}: up close stands inside the lot's left wall (x ${inside.position[0].toFixed(2)})`)
+            }
+          }
+        }
       }
     }
   }
+  assert.ok(underRoof >= 12, `the sight-line check reaches every view of a target under the near slope, the attic's among them (${underRoof})`)
+  // The check is not vacuous: the attic seen straight in along its system's bearing, as before, crosses the near slope.
+  const straightIn = SYSTEM_CAMERA_VIEWS.attic('pitched', 'landscape', 0, { type: null, scale: 1 })
+  assert.ok(slopeCrossing({ ...straightIn, position: [0, 1, 2].map(axis => straightIn.target[axis] + (straightIn.position[axis] - straightIn.target[axis]) * 0.62) as [number, number, number] }) !== null, 'the attic straight in looks through the near slope')
 
   // Every system part shown up close has its own spot on the house for its pin and the camera's lean, apart from the others.
   const partsByAssembly = (scene: ReturnType<typeof resolveScene>) => Object.fromEntries(Object.entries(scene.assemblies).map(([id, target]) => [id, target.parts]))
@@ -3372,7 +3422,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     assert.ok(!/\b(?:ASSEMBLY_KITS|LEAVE_CLOSE_UP|CloseUpCard)\b/.test(code), `${file}: names the retired close-up`)
   }
   for (const file of featureFiles) {
-    assert.ok(!/\bzoom(?:ed)?\b/.test(codeOf(file)), `${file}: no zoom left in code`)
+    assert.ok(!/zoom/i.test(codeOf(file)), `${file}: no zoom left in code, in any case or compound`)
   }
   // One covering, drawn by the house: the close-up drew its own, which drifted from the home's colour and wear.
   const coveringSites = featureFiles.filter(file => /<RoofCovering\b/.test(codeOf(file)))

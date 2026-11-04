@@ -172,10 +172,10 @@ for (const form of ['pitched', 'low-slope'] as const) {
     for (const scale of Object.values(AC_SCALE)) {
       viewLines.push({ label: `${form} ${foundation} package unit at scale ${scale}: heating & cooling`, framing: SYSTEM_CAMERA_VIEWS['heating-cooling'](form, 'landscape', homeLift(foundation), { type: 'package-unit', scale }) })
     }
-    // Up close comes nearer along each system's own view. The pad's view is walked for neither the system nor up close: it
-    // stands outside the lot's left wall, so only the package unit's is.
+    // Up close on each system, for either outdoor unit. The pad's own system view stands outside the lot's left wall, so it is
+    // not walked; up close on the pad comes inside the wall, so that one is.
     for (const system of LOOK_INSIDE_SYSTEM_IDS) {
-      for (const type of system === 'heating-cooling' ? ['package-unit'] as const : ['central'] as const) {
+      for (const type of system === 'heating-cooling' ? ['central', 'package-unit'] as const : ['central'] as const) {
         viewLines.push({ label: `${form} ${foundation} ${type}: up close on ${system}`, framing: lookInsideView(system, form, 'landscape', homeLift(foundation), { type, scale: 1 }) })
       }
     }

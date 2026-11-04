@@ -8,7 +8,7 @@ import { AC_SCALE } from '@/features/trade-scenes/constants/home-equipment-sizes
 import { HOME_ORBIT, HOME_PAN } from '@/features/trade-scenes/constants/home-geometry'
 import { lookInsideView, SYSTEM_CAMERA_VIEWS } from '@/features/trade-scenes/constants/system-camera-views'
 import { useSceneVisibleArea } from '@/features/trade-scenes/contexts/scene-visible-area-context'
-import { framingTowardPart } from '@/features/trade-scenes/lib/framing-toward-part'
+import { framingTowardPart, partOffset } from '@/features/trade-scenes/lib/framing-toward-part'
 import { homeFramingFor } from '@/features/trade-scenes/lib/home-framing-for'
 import { homeLift } from '@/features/trade-scenes/lib/home-lift'
 import { homePanBox } from '@/features/trade-scenes/lib/home-pan-box'
@@ -63,7 +63,7 @@ export function HomeCameraRig() {
         : SYSTEM_CAMERA_VIEWS[cameraFocus](form, shape, lift, hvac)
   const point = up && emphasizedPart !== null ? systemPartFocus(cameraFocus, form, emphasizedPart) : null
   const framing = focusFraming && point
-    ? framingTowardPart(focusFraming, [point[0] - focusFraming.target[0], point[1] + lift - focusFraming.target[1], point[2] - focusFraming.target[2]])
+    ? framingTowardPart(focusFraming, partOffset(focusFraming, point, lift))
     : focusFraming
   // Up close a tap already leans toward a part, so a double-tap looks at a spot only outside it, the crawl view included.
   const pan = { box: homePanBox(lift), doubleTapDistance: up ? null : HOME_PAN.doubleTapDistance }
