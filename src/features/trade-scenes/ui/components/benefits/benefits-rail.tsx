@@ -35,8 +35,8 @@ export function BenefitsRail({ selection, portrait }: BenefitsRailProps) {
   const { header, title, count, savings, groups } = railGroups(lines, selection, futureYear(today, after, 1).saves)
   // The FTC R-value Rule's line stands in for "Savings vary." once insulation is part of the build.
   const disclosure = Object.values(picks).flat().some(scopeId => R_VALUE_SCOPES.includes(scopeId)) ? SAVINGS_COPY.disclosure.rValue : SAVINGS_COPY.disclosure.vary
-  // A kind's groups are all Savings, so the line closes the last of them rather than each.
-  const closesWithDisclosure = (index: number, id: string) => selection.type === 'system' ? id === 'savings' : selection.kind === 'savings' && index === groups.length - 1
+  // Every Savings group closes with it: a system's Savings group, or each system's group under the Savings kind.
+  const closesWithDisclosure = (id: string) => selection.type === 'system' ? id === 'savings' : selection.kind === 'savings'
   const close = () => {
     select(null)
     openers.selection.current!.focus()
@@ -73,7 +73,7 @@ export function BenefitsRail({ selection, portrait }: BenefitsRailProps) {
             </p>
           </div>
           <div data-rail-list className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-3">
-            {groups.map((group, index) => {
+            {groups.map((group) => {
               const kind = BENEFIT_KINDS.find(id => id === group.id)
               const Icon = kind && BENEFIT_KIND_ICONS[kind]
               return (
@@ -85,7 +85,7 @@ export function BenefitsRail({ selection, portrait }: BenefitsRailProps) {
                     </h4>
                   )}
                   {group.lines.map(line => <RailBenefit key={`${line.from}:${line.title}`} line={line} />)}
-                  {closesWithDisclosure(index, group.id) && <p data-rail-disclosure className="pt-1 pb-2 text-xs text-muted-foreground">{disclosure}</p>}
+                  {closesWithDisclosure(group.id) && <p data-rail-disclosure className="pt-1 pb-2 text-xs text-muted-foreground">{disclosure}</p>}
                 </section>
               )
             })}

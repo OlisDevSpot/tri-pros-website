@@ -4,7 +4,6 @@ import type { CSSProperties, MouseEvent } from 'react'
 import type { BenefitLine, BenefitSelection } from '@/features/trade-scenes/types'
 import type { BenefitKind } from '@/shared/modules/construction/core/constants/benefit-kinds'
 
-import { motion } from 'motion/react'
 import { Fragment } from 'react'
 
 import { BENEFITS_COPY, SAVINGS_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
@@ -26,8 +25,9 @@ interface BenefitsMatrixProps {
   portrait: boolean
 }
 
-// Systems down, kinds across, a dot per benefit line. Every row has a fixed height, so a narrowing column reflows the
-// grid frame by frame without a row ever changing height; only the systems scroll, under the held kinds row.
+// Systems down, kinds across, a dot per benefit line. Every row has a fixed height, so as the rail's wrapper widens the
+// grid narrows by plain flex reflow, frame by frame, without a row ever changing height; only the systems scroll, under
+// the held kinds row. No layout animation: its projection would squash the grid where the reflow already moves it.
 export function BenefitsMatrix({ portrait }: BenefitsMatrixProps) {
   const { lines, picks, today, after } = useBenefitsFigures()
   const { selection, select, openers } = useBenefits()
@@ -49,8 +49,7 @@ export function BenefitsMatrix({ portrait }: BenefitsMatrixProps) {
   }
 
   return (
-    <motion.div
-      layout
+    <div
       data-matrix-scroll
       style={{ '--matrix-ease': CONTROLS_EASE_CSS } as CSSProperties}
       className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain"
@@ -104,6 +103,6 @@ export function BenefitsMatrix({ portrait }: BenefitsMatrixProps) {
           )
         })}
       </div>
-    </motion.div>
+    </div>
   )
 }
