@@ -19,6 +19,7 @@ import { FRONT_STAIN_WALL, paintedSurfaceStains, STAIN_WALLS, surfaceStainLists 
 import { wornShare, wornValue } from '@/features/trade-scenes/lib/part-state'
 import { sillDirt, splashBand } from '@/features/trade-scenes/lib/stain-boxes'
 import { stuccoCracks } from '@/features/trade-scenes/lib/stucco-cracks'
+import { systemPartTag } from '@/features/trade-scenes/lib/system-part-tag'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { windowBoxes } from '@/features/trade-scenes/lib/window-boxes'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
@@ -152,9 +153,13 @@ export function HouseShell({ windowsType, frameWear, glassWear, paint, roofForm,
       <group userData={HOME_FADE_TAGS.slab}>
         <PaintStains lists={stains.sidesSplash} thermal={thermal} />
       </group>
-      <MergedBoxes boxes={frames} color={trim} radius={0.01} roughness={0.7} />
+      <group userData={systemPartTag('frame')}>
+        <MergedBoxes boxes={frames} color={trim} radius={0.01} roughness={0.7} />
+      </group>
       <group userData={thermalTag('window')}>
-        <MergedBoxes boxes={glass} color={glassColor} roughness={glassRoughness} opacity={glassOpacity} emissive={HOME_PALETTE.glassGlow} emissiveIntensity={windowGlow} />
+        <group userData={systemPartTag('glazing')}>
+          <MergedBoxes boxes={glass} color={glassColor} roughness={glassRoughness} opacity={glassOpacity} emissive={HOME_PALETTE.glassGlow} emissiveIntensity={windowGlow} />
+        </group>
       </group>
       <group userData={HOME_FADE_TAGS.complete}>
         <group userData={thermalTag('sunlit')}>
@@ -171,9 +176,13 @@ export function HouseShell({ windowsType, frameWear, glassWear, paint, roofForm,
         <group userData={HOME_FADE_TAGS.slab}>
           <PaintStains lists={stains.frontSplash} thermal={thermal} />
         </group>
-        <MergedBoxes boxes={front.frames} color={trim} radius={0.01} roughness={0.7} />
+        <group userData={systemPartTag('frame')}>
+          <MergedBoxes boxes={front.frames} color={trim} radius={0.01} roughness={0.7} />
+        </group>
         <group userData={thermalTag('window')}>
-          <MergedBoxes boxes={front.glass} color={glassColor} roughness={glassRoughness} opacity={glassOpacity} emissive={HOME_PALETTE.glassGlow} emissiveIntensity={windowGlow} />
+          <group userData={systemPartTag('glazing')}>
+            <MergedBoxes boxes={front.glass} color={glassColor} roughness={glassRoughness} opacity={glassOpacity} emissive={HOME_PALETTE.glassGlow} emissiveIntensity={windowGlow} />
+          </group>
         </group>
       </group>
     </group>

@@ -19,6 +19,7 @@ import { ductStrapBoxes } from '@/features/trade-scenes/lib/duct-strap-boxes'
 import { ductsHang, hungDuctMaterial } from '@/features/trade-scenes/lib/ducts-hang'
 import { packageUnitDrop, packageUnitPlacement } from '@/features/trade-scenes/lib/package-unit-placement'
 import { wornShare, wornValue } from '@/features/trade-scenes/lib/part-state'
+import { systemPartTag } from '@/features/trade-scenes/lib/system-part-tag'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
 import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
 import { useOwnedGeometry } from '@/shared/components/scene/hooks/use-owned-geometry'
@@ -94,8 +95,9 @@ export function AtticDucts({ lowSlope, heatLoad, material, wear, airHandler, acS
     ]
   }, [lowSlope, airHandler, points, radius, acScale])
 
+  // The straps, the boots and the plenum (with a package unit's drop) are all the duct runs' install.
   return (
-    <group>
+    <group userData={systemPartTag('duct-runs')}>
       <mesh geometry={geometry}>
         {renewed
           ? <meshStandardMaterial color={HOME_PALETTE.ductSilver} roughness={WEAR_LOOKS.newDucts.roughness} metalness={WEAR_LOOKS.newDucts.metalness} />

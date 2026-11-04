@@ -1,7 +1,7 @@
 import type { RemodelRoiFormValues } from '@/features/calculators/remodel-roi-calculator/schemas/form'
 import type { AssemblyKit } from '@/features/trade-scenes/constants/assembly-kits'
 import type { HomePaintKey } from '@/features/trade-scenes/constants/home-thermal-zones'
-import type { ArrowLane, BenefitsState, BoxSpec, CeilingOpening, CompleteWallLane, HomeReadings, HomeShell, HomeSystemId, HouseWall, PeelingBoxes, RoofHeatLane, SceneChange, SceneResolveInputs, StainBox, SurfaceStains, SystemPart, TradeSceneInputs, Vec3, WallHeatLane } from '@/features/trade-scenes/types'
+import type { ArrowLane, BenefitsState, BoxSpec, CeilingOpening, CompleteWallLane, HomeReadings, HomeShell, HomeSystemId, HouseWall, PeelingBoxes, RoofHeatLane, SceneChange, SceneResolveInputs, StainBox, SurfaceStains, SystemLit, SystemPart, TradeSceneInputs, Vec3, WallHeatLane } from '@/features/trade-scenes/types'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
@@ -42,6 +42,7 @@ import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scen
 import { BUILD_ROW_PART_IDS, HOME_SYSTEMS, LOOK_INSIDE_SYSTEM_IDS, SPOT_OF } from '@/features/trade-scenes/constants/home-systems'
 import { CRAWL_AIR } from '@/features/trade-scenes/constants/home-temperatures'
 import { HOME_PAINT_KEYS } from '@/features/trade-scenes/constants/home-thermal-zones'
+import { LOOK_INSIDE } from '@/features/trade-scenes/constants/look-inside'
 import { PAINT_WEAR_SHARE, PAINT_WEAR_START, PEELING_SEEDS, STAIN_SEEDS } from '@/features/trade-scenes/constants/paint-wear'
 import { KIT_FLOW } from '@/features/trade-scenes/constants/roof-attic-flows'
 import { KIT_PEEL } from '@/features/trade-scenes/constants/roof-attic-kit'
@@ -119,6 +120,8 @@ import { stuccoCracks } from '@/features/trade-scenes/lib/stucco-cracks'
 import { systemCuts } from '@/features/trade-scenes/lib/system-cuts'
 import { systemMaterialIds } from '@/features/trade-scenes/lib/system-material-ids'
 import { systemOfPart } from '@/features/trade-scenes/lib/system-of-part'
+import { systemPartOpacity } from '@/features/trade-scenes/lib/system-part-opacity'
+import { systemPartTag } from '@/features/trade-scenes/lib/system-part-tag'
 import { systemPartsShown, systemStory } from '@/features/trade-scenes/lib/system-parts-shown'
 import { canLookInside, systemsAtSpot } from '@/features/trade-scenes/lib/systems-at-spot'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
@@ -3443,6 +3446,95 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   const BUILD_SLOT_IDS = ['build:covering', 'build:deck', 'build:gutter', 'build:radiant-barrier', 'build:attic-insulation', 'build:air-sealing', 'build:attic-fan', 'build:glazing', 'build:paint', 'build:air-handler', 'build:package-unit', 'build:duct-runs', 'build:floor-insulation']
   assert.deepEqual(HOME_SYSTEMS.flatMap(({ rows }) => rows.map(({ part }) => `build:${part}`)), BUILD_SLOT_IDS, 'the build slot ids are unchanged')
   assert.deepEqual(BUILD_ROW_PART_IDS.map(part => `build:${part}`), BUILD_SLOT_IDS)
+}
+
+// ── Up close fades the house by system, keeping that system's parts solid ──────
+{
+  const partsByAssembly = (scene: ReturnType<typeof resolveScene>) => Object.fromEntries(Object.entries(scene.assemblies).map(([id, target]) => [id, target.parts]))
+  const dry = at({ property: profile({ roofType: 'shingle' }), weather: 'normal', view: 'existing' })
+  const roofLit = (emphasized: SystemLit['emphasized'] = null): SystemLit => ({ system: 'roof', shown: new Set(systemPartsShown('roof', partsByAssembly(dry), systemStory(dry)).map(entry => entry.id)), emphasized })
+  const ghost = LOOK_INSIDE.ghostOpacity
+  assert.equal(ghost, HOME_GHOST_OPACITY, 'up close ghosts the house as the old close-up did')
+  assert.ok(roofLit().shown.has('deck') && !roofLit().shown.has('ceiling'), 'the fixture: a dry roof shows its deck, not the ceiling')
+  assert.equal(systemPartOpacity(systemPartTag('covering'), false, roofLit(), ghost), 1, 'a shown roof system part stays solid')
+  assert.equal(systemPartOpacity(systemPartTag('attic-insulation'), false, roofLit(), ghost), ghost, 'an attic part under a lit roof takes the ghost')
+  assert.equal(systemPartOpacity(systemPartTag('covering'), true, roofLit(), ghost), ghost, 'a roof part only the Complete house draws takes the ghost')
+  assert.equal(systemPartOpacity(systemPartTag('ceiling'), false, roofLit(), ghost), ghost, 'a ceiling the roof does not show takes the ghost')
+  assert.equal(systemPartOpacity({}, false, roofLit(), ghost), ghost, 'an untagged mesh takes the ghost')
+  assert.equal(systemPartOpacity(systemPartTag('covering'), false, roofLit('deck'), ghost), LOOK_INSIDE.dimmedOpacity, 'another part\'s emphasis dims the covering')
+  assert.equal(systemPartOpacity(systemPartTag('deck'), false, roofLit('deck'), ghost), 1, 'the emphasized deck stays whole')
+  assert.equal(systemPartTag('deck'), systemPartTag('deck'), 'the tag is cached, so R3F never rewrites a group\'s userData')
+  assert.deepEqual(Object.keys(systemPartTag('deck')), ['scenePart'], 'the one key carries no system name')
+
+  // The house's tree: a thermal tag holding a nested system part tag, another tagged mesh and an untagged one, each kept
+  // and only on the Complete house.
+  const litMesh = () => new Mesh(new BoxGeometry(), new MeshStandardMaterial())
+  const litScene = new Group()
+  const litHouse = new Group()
+  litHouse.userData = { ...thermalTag('exterior'), ...HOME_GHOST_TAG }
+  const tagged = (userData: object, ...children: (Group | Mesh)[]) => {
+    const group = new Group()
+    group.userData = userData
+    group.add(...children)
+    return group
+  }
+  const deckMesh = litMesh()
+  const coveringMesh = litMesh()
+  const bareMesh = litMesh()
+  const completeDeck = litMesh()
+  const completeBare = litMesh()
+  const soakedTwin = litMesh()
+  litHouse.add(
+    tagged(thermalTag(null, 'deck'), tagged(systemPartTag('deck'), deckMesh)),
+    tagged(thermalTag(null, 'deck'), soakedTwin),
+    tagged(systemPartTag('covering'), coveringMesh),
+    bareMesh,
+    tagged(HOME_FADE_TAGS.complete, tagged(thermalTag(null, 'deck'), tagged(systemPartTag('deck'), completeDeck)), completeBare),
+  )
+  litScene.add(litHouse)
+  const litMeshes = [deckMesh, coveringMesh, bareMesh, completeDeck, completeBare, soakedTwin]
+  applyGhost(litHouse, ghost, { ...HOME_FADES_SHOWN, complete: 0.4 }, undefined, roofLit())
+  litMeshes.forEach((mesh, index) => near(mesh.material.opacity, [1, 1, ghost, ghost * 0.4, ghost * 0.4, ghost][index]!, 1e-9, `lit mesh ${index}`))
+  assert.equal(deckMesh.material.transparent, false, 'a solid system part stays opaque')
+  assert.equal(deckMesh.castShadow, deckMesh.userData.ghostCastShadow, 'and keeps its shadow')
+  applyGhost(litHouse, ghost, { ...HOME_FADES_SHOWN, complete: 0.4 }, undefined, roofLit('deck'))
+  near(coveringMesh.material.opacity, LOOK_INSIDE.dimmedOpacity, 1e-9, 'the deck\'s emphasis dims the covering in the house')
+  near(deckMesh.material.opacity, 1, 1e-9, 'and the deck stays whole')
+  applyGhost(deckMesh, ghost, HOME_FADES_SHOWN, undefined, roofLit())
+  near(deckMesh.material.opacity, 1, 1e-9, 'a subtree woken later finds the system part tag above it')
+  applyGhost(completeDeck, ghost, { ...HOME_FADES_SHOWN, complete: 0.4 }, undefined, roofLit())
+  near(completeDeck.material.opacity, ghost * 0.4, 1e-9, 'and the Complete tag above it')
+  applyGhost(litHouse, ghost, { ...HOME_FADES_SHOWN, complete: 0.4 })
+  litMeshes.forEach((mesh, index) => near(mesh.material.opacity, [ghost, ghost, ghost, ghost * 0.4, ghost * 0.4, ghost][index]!, 1e-9, `without a lit system, mesh ${index} is today's ghost`))
+  applyGhost(litHouse, ghost, { ...HOME_FADES_SHOWN, complete: 0.4 }, undefined, roofLit())
+  applyGhost(litHouse, 1, HOME_FADES_SHOWN)
+  for (const mesh of litMeshes) {
+    const base = mesh.material.userData.ghostBase as { opacity: number, transparent: boolean, depthWrite: boolean }
+    assert.deepEqual([mesh.material.opacity, mesh.material.transparent, mesh.material.depthWrite, mesh.visible], [base.opacity, base.transparent, base.depthWrite, true], 'leaving up close puts every material back')
+  }
+  // The thermal paint still reads the part through the nested tag: a soaked deck paints the same as its untagged twin.
+  const litPaint = createThermalPaintSet(Object.fromEntries(HOME_PAINT_KEYS.map(key => [key, 0.5])) as Record<HomePaintKey, number>)
+  paintThermal(litScene, litPaint, new Set(['deck']))
+  assert.equal(deckMesh.material, soakedTwin.material, 'tagOf finds the thermal part above a system part tag')
+  assert.notEqual(deckMesh.material, coveringMesh.material, 'and the soak reaches only the deck')
+  restoreThermalPaint(litPaint)
+
+  // Every whole system part the house draws carries a tag in the home kit.
+  const kitDir = 'src/features/trade-scenes/ui/components/home-kit'
+  const kitTagged = new Set(readdirSync(kitDir).flatMap(file => [...readFileSync(join(kitDir, file), 'utf8').matchAll(/systemPartTag\(([^)]*)\)/g)].flatMap(match => [...match[1]!.matchAll(/'([\w-]+)'/g)].map(id => id[1]!))))
+  const UNTAGGED: Record<string, string> = {
+    // Neither is drawn on the house yet.
+    'ice-and-water': 'drawn with the stepped cutaway',
+    'drip-edge': 'drawn with the stepped cutaway',
+    // The furnace and coil draw as the plenum box the ducts leave from, so they light with the ducts.
+    'air-handler': 'drawn as the plenum, inside the ducts',
+  }
+  // Pieces are drawn on their whole part, and get their own tags with the stepped cutaway.
+  const wholeOnHouse = SYSTEM_PARTS.filter(entry => entry.id === entry.part && entry.systems.some(system => (LOOK_INSIDE_SYSTEM_IDS as readonly HomeSystemId[]).includes(system)))
+  for (const { id } of wholeOnHouse) {
+    assert.equal(kitTagged.has(id), !(id in UNTAGGED), `${id}: ${UNTAGGED[id] ?? 'the house tags it'}`)
+  }
+  assert.ok([...kitTagged].every(id => wholeOnHouse.some(entry => entry.id === id)), `the house tags only whole system parts: ${[...kitTagged].join(', ')}`)
 }
 
 console.log('verify-trade-scene: ok')

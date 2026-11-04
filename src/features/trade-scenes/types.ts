@@ -760,3 +760,10 @@ export type SystemPartId = (typeof SYSTEM_PARTS)[number]['id']
 type PieceIdOf<P> = P extends { id: infer Id, part: infer Part } ? (Id extends Part ? never : Id) : never
 // The system parts that are pieces of a construction part rather than the whole of one.
 export type SystemPieceId = PieceIdOf<(typeof SYSTEM_PARTS)[number]>
+
+// The system up close: the system parts it keeps solid, and the one a tap keeps whole while the rest of it dims.
+export interface SystemLit {
+  system: HomeSystemId
+  shown: ReadonlySet<SystemPartId>
+  emphasized: SystemPartId | null
+}

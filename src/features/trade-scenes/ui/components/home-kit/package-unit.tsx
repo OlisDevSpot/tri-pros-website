@@ -13,6 +13,7 @@ import { EQUIPMENT_STRAIN } from '@/features/trade-scenes/constants/home-life'
 import { WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
 import { useStrainShake } from '@/features/trade-scenes/hooks/use-strain-shake'
 import { packageUnitPlacement } from '@/features/trade-scenes/lib/package-unit-placement'
+import { systemPartTag } from '@/features/trade-scenes/lib/system-part-tag'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
 import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
@@ -70,8 +71,9 @@ export function PackageUnit({ lowSlope, scale, load, burst, wear }: PackageUnitP
   const caseColour = wornColor(colors.case, dust, wear * caseShare)
   const louvreColour = wornColor(colors.louvre, dust, wear * grille)
 
+  // The curb is set with the unit, so it lights with it.
   return (
-    <group>
+    <group userData={systemPartTag('package-unit')}>
       <group userData={thermalTag('exterior')}>
         <mesh geometry={curbShape} castShadow>
           <meshStandardMaterial color={colors.curb} roughness={0.9} />
