@@ -20,6 +20,7 @@ interface FencePiece {
   hi: number
   boardLo: number
   boardHi: number
+  cells: number
 }
 
 interface Ground {
@@ -110,10 +111,197 @@ function woodFence(piece: FencePiece, ground: Ground, out: Built) {
   }
 }
 
+// The kinds below are laid out along their line first: x runs along it, z is the line itself, y rises from the grade.
+function member(x0: number, x1: number, y0: number, y1: number, depth: number, z: number): BoxSpec {
+  return { size: [x1 - x0, y1 - y0, depth], position: [(x0 + x1) / 2, (y0 + y1) / 2, z] }
+}
+
+// An upright stands level on the grade under its own middle, or under `levelAt` when it hangs with others that must stay
+// square to each other (a gate leaf).
+function stand(piece: FencePiece, ground: Ground, box: BoxSpec, levelAt = box.position[0]): BoxSpec {
+  return piece.axis === 'across' ? lifted(box, ground.heightAt(piece.at)) : lifted(alongZ(box), ground.heightAt(levelAt))
+}
+
+// A member laid along an along line follows the slope, as the wood fence's rails do.
+function follow(piece: FencePiece, ground: Ground, box: BoxSpec): BoxSpec[] {
+  if (piece.axis === 'across') {
+    return [lifted(box, ground.heightAt(piece.at))]
+  }
+  const [length, height, depth] = box.size
+  const [x, y, z] = box.position
+  return graded(ground.heightAt, ground.padEnd, z - depth / 2, z + depth / 2, x - length / 2, x + length / 2, height, y - height / 2)
+}
+
+// The end posts stand inside the drawn ends, so a fence meets a house face or a lot wall without passing it; the rest
+// share the length evenly at no more than the kind's post spacing.
+function postCentres(lo: number, hi: number, width: number, spacing: number): number[] {
+  const first = lo + width / 2
+  const last = hi - width / 2
+  const bays = Math.max(1, Math.ceil((last - first) / spacing - 1e-9))
+  return Array.from({ length: bays + 1 }, (_, i) => first + (i * (last - first)) / bays)
+}
+
+function baysBetween(centres: readonly number[], width: number): [number, number][] {
+  return centres.slice(1).map((x, i) => [centres[i] + width / 2, x - width / 2])
+}
+
+const COMPOSITE_BOARD = { height: 0.14, depth: 0.02, gap: 0.012 }
+
+// Courses stack down from the top so the fence's top line is level; whatever is left sits as a small kick under the last.
+function courses(y0: number, y1: number): number[] {
+  const pitch = COMPOSITE_BOARD.height + COMPOSITE_BOARD.gap
+  const count = Math.floor((y1 - y0 + COMPOSITE_BOARD.gap) / pitch)
+  return Array.from({ length: count }, (_, i) => y1 - COMPOSITE_BOARD.height - i * pitch)
+}
+
+const PICKET = { width: 0.02, pitch: 0.1 }
+
+function picketCentres(x0: number, x1: number): number[] {
+  const count = Math.max(1, Math.floor((x1 - x0) / PICKET.pitch))
+  const first = (x0 + x1) / 2 - ((count - 1) * PICKET.pitch) / 2
+  return Array.from({ length: count }, (_, i) => first + i * PICKET.pitch)
+}
+
+// Post spacing follows the stock bays: 8 ft vinyl panels and iron sections, 6 ft composite, 10 ft chain-link line posts.
+const VINYL = { post: 0.12, spacing: 2.44, rise: 0.04, cap: 0.16, capHeight: 0.04, panel: 0.03, clear: 0.05 }
+const COMPOSITE = { post: 0.1, spacing: 1.83, rise: 0.05, clear: 0.01 }
+const IRON = { post: 0.06, spacing: 2.44, rise: 0.05, rail: 0.03, topRailDrop: 0.05, bottomRail: 0.12, clear: 0.05 }
+const CHAIN = { post: 0.05, spacing: 3.05, rise: 0.03, rail: 0.04, mesh: 0.005 }
+
+function vinylFence(piece: FencePiece, ground: Ground, out: Built) {
+  const { at, height } = piece
+  const centres = postCentres(piece.boardLo, piece.boardHi, VINYL.post, VINYL.spacing)
+  for (const x of centres) {
+    out.vinylParts.push(stand(piece, ground, member(x - VINYL.post / 2, x + VINYL.post / 2, 0, height + VINYL.rise, VINYL.post, at)))
+    out.vinylParts.push(stand(piece, ground, member(x - VINYL.cap / 2, x + VINYL.cap / 2, height + VINYL.rise, height + VINYL.rise + VINYL.capHeight, VINYL.cap, at)))
+  }
+  for (const [x0, x1] of baysBetween(centres, VINYL.post)) {
+    out.vinylParts.push(...follow(piece, ground, member(x0, x1, VINYL.clear, height, VINYL.panel, at)))
+  }
+}
+
+function compositeFence(piece: FencePiece, ground: Ground, out: Built) {
+  const { at, height } = piece
+  const centres = postCentres(piece.boardLo, piece.boardHi, COMPOSITE.post, COMPOSITE.spacing)
+  for (const x of centres) {
+    out.compositePosts.push(stand(piece, ground, member(x - COMPOSITE.post / 2, x + COMPOSITE.post / 2, 0, height + COMPOSITE.rise, COMPOSITE.post, at)))
+  }
+  for (const [x0, x1] of baysBetween(centres, COMPOSITE.post)) {
+    for (const y of courses(COMPOSITE.clear, height)) {
+      out.compositeBoards.push(...follow(piece, ground, member(x0, x1, y, y + COMPOSITE_BOARD.height, COMPOSITE_BOARD.depth, at)))
+    }
+  }
+}
+
+function wroughtIron(piece: FencePiece, ground: Ground, out: Built) {
+  const { at, height } = piece
+  const centres = postCentres(piece.boardLo, piece.boardHi, IRON.post, IRON.spacing)
+  for (const x of centres) {
+    out.ironwork.push(stand(piece, ground, member(x - IRON.post / 2, x + IRON.post / 2, 0, height + IRON.rise, IRON.post, at)))
+  }
+  for (const [x0, x1] of baysBetween(centres, IRON.post)) {
+    for (const y of [height - IRON.topRailDrop, IRON.bottomRail]) {
+      out.ironwork.push(...follow(piece, ground, member(x0, x1, y - IRON.rail / 2, y + IRON.rail / 2, IRON.rail, at)))
+    }
+    for (const x of picketCentres(x0, x1)) {
+      out.ironwork.push(stand(piece, ground, member(x - PICKET.width / 2, x + PICKET.width / 2, IRON.clear, height, PICKET.width, at)))
+    }
+  }
+}
+
+// The mesh is one plane the length of the line: drawn see-through, it reads as woven wire without a box per strand.
+function chainLink(piece: FencePiece, ground: Ground, out: Built) {
+  const { at, height, boardLo, boardHi } = piece
+  for (const x of postCentres(boardLo, boardHi, CHAIN.post, CHAIN.spacing)) {
+    out.chainPosts.push(stand(piece, ground, member(x - CHAIN.post / 2, x + CHAIN.post / 2, 0, height + CHAIN.rise, CHAIN.post, at)))
+  }
+  out.chainPosts.push(...follow(piece, ground, member(boardLo, boardHi, height - CHAIN.rail, height, CHAIN.rail, at)))
+  out.chainMesh.push(...follow(piece, ground, member(boardLo, boardHi, 0, height, CHAIN.mesh, at)))
+}
+
+const GATE = { post: 0.1, rise: 0.08, frame: 0.06, hinge: 0.02, clear: 0.05, singleLeafCells: 2 }
+
+type GateFamily = 'wood' | 'vinyl' | 'composite' | 'iron'
+
+interface LeafOpening { x0: number, x1: number, y0: number, y1: number, z: number }
+
+const GATE_PARTS: Record<GateFamily, { posts: keyof Built, frame: keyof Built, infill: keyof Built, depth: number, fill: (opening: LeafOpening) => BoxSpec[] }> = {
+  wood: {
+    posts: 'fenceBoards',
+    frame: 'fenceRails',
+    infill: 'fenceBoards',
+    depth: 0.04,
+    fill: ({ x0, x1, y0, y1, z }) => {
+      const laid = boards(x0, x1, z, y1 - y0)
+      const last = laid.at(-1)
+      // The boards start at the frame's left; half what is left over moves to the left so the leaf reads centred.
+      const slack = last ? (x1 - last.position[0] - last.size[0] / 2) / 2 : 0
+      return laid.map(board => lifted({ ...board, position: [board.position[0] + slack, board.position[1], z] }, y0))
+    },
+  },
+  vinyl: {
+    posts: 'vinylParts',
+    frame: 'vinylParts',
+    infill: 'vinylParts',
+    depth: 0.04,
+    fill: ({ x0, x1, y0, y1, z }) => [member(x0, x1, y0, y1, VINYL.panel, z)],
+  },
+  composite: {
+    posts: 'compositePosts',
+    frame: 'compositePosts',
+    infill: 'compositeBoards',
+    depth: 0.04,
+    fill: ({ x0, x1, y0, y1, z }) => courses(y0, y1).map(y => member(x0, x1, y, y + COMPOSITE_BOARD.height, COMPOSITE_BOARD.depth, z)),
+  },
+  iron: {
+    posts: 'ironwork',
+    frame: 'ironwork',
+    infill: 'ironwork',
+    depth: IRON.rail,
+    fill: ({ x0, x1, y0, y1, z }) => picketCentres(x0, x1).map(x => member(x - PICKET.width / 2, x + PICKET.width / 2, y0, y1, PICKET.width, z)),
+  },
+}
+
+// A gate hangs between two posts of its own, so it draws whether or not a fence stands either side. A short gate is one
+// leaf; a wider one is a pair meeting in the middle, as a drive or side-yard double gate is.
+function gateOf(family: GateFamily) {
+  return (piece: FencePiece, ground: Ground, out: Built) => {
+    const { at, height, boardLo, boardHi, cells } = piece
+    const parts = GATE_PARTS[family]
+    for (const x of [boardLo + GATE.post / 2, boardHi - GATE.post / 2]) {
+      out[parts.posts].push(stand(piece, ground, member(x - GATE.post / 2, x + GATE.post / 2, 0, height + GATE.rise, GATE.post, at)))
+    }
+    const x0 = boardLo + GATE.post + GATE.hinge
+    const x1 = boardHi - GATE.post - GATE.hinge
+    const middle = (x0 + x1) / 2
+    const leaves: [number, number][] = cells <= GATE.singleLeafCells ? [[x0, x1]] : [[x0, middle - GATE.hinge / 2], [middle + GATE.hinge / 2, x1]]
+    const [y0, y1] = [GATE.clear, height]
+    const f = GATE.frame
+    for (const [a, b] of leaves) {
+      const level = (box: BoxSpec) => stand(piece, ground, box, (a + b) / 2)
+      out[parts.frame].push(...[
+        member(a, a + f, y0, y1, parts.depth, at),
+        member(b - f, b, y0, y1, parts.depth, at),
+        member(a + f, b - f, y0, y0 + f, parts.depth, at),
+        member(a + f, b - f, y1 - f, y1, parts.depth, at),
+      ].map(level))
+      out[parts.infill].push(...parts.fill({ x0: a + f, x1: b - f, y0: y0 + f, y1: y1 - f, z: at }).map(level))
+    }
+  }
+}
+
 const KIND_BUILDERS: Partial<Record<FenceKindId, (piece: FencePiece, ground: Ground, out: Built) => void>> = {
   blockWall,
   lowWall,
   woodFence,
+  vinylFence,
+  compositeFence,
+  wroughtIron,
+  chainLink,
+  woodGate: gateOf('wood'),
+  vinylGate: gateOf('vinyl'),
+  compositeGate: gateOf('composite'),
+  ironGate: gateOf('iron'),
 }
 
 export function layoutFenceBoxes(
@@ -219,6 +407,7 @@ export function layoutFenceBoxes(
         hi: high.world,
         boardLo: low.world + low.inset,
         boardHi: high.world - high.inset,
+        cells: stretch.to - stretch.from,
       }, ground, out)
     }
   }

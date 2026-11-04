@@ -1,4 +1,4 @@
-import type { BoxSpec, LineRange } from '@/features/trade-scenes/types'
+import type { BoxSpec, FenceAxis, FenceBoxes, FenceKindId, GroundLayer, LineRange } from '@/features/trade-scenes/types'
 import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
@@ -738,6 +738,62 @@ for (const kind of ['blockWall', 'woodFence'] as const) {
     near(board.position[1] - board.size[1] / 2, fenced.heightAt(fenced.bounds.front), 0.02, 'a front board stands on the ground at the front')
   }
 }
+
+function withExisting(axis: FenceAxis, line: number, from: number, to: number, kind: FenceKindId, layer: GroundLayer = 'existing') {
+  const map = paintFenceCells(lot.fence[layer], lot, { axis, line, from, to }, FENCE_KIND_INDEX[kind], cellMask)
+  const r = resolvePropertyLayout({ ...layout, lot: { ...lot, fence: { ...lot.fence, [layer]: map } } })
+  return { r, boxes: r.fenceBoxes[layer] }
+}
+const backRow = lot.rows - 3
+const listOf: Record<FenceKindId, (keyof FenceBoxes)[]> = { woodFence: ['fenceBoards', 'fenceRails'], vinylFence: ['vinylParts'], compositeFence: ['compositeBoards', 'compositePosts'], wroughtIron: ['ironwork'], chainLink: ['chainPosts', 'chainMesh'], blockWall: ['blockWalls', 'wallCaps'], lowWall: ['blockWalls', 'wallCaps'], woodGate: ['fenceBoards', 'fenceRails'], vinylGate: ['vinylParts'], compositeGate: ['compositeBoards', 'compositePosts'], ironGate: ['ironwork'] }
+const topOf = (boxes: readonly BoxSpec[], heightAt: (z: number) => number) => Math.max(...boxes.map(box => box.position[1] + box.size[1] / 2 - heightAt(box.position[2])))
+for (const kind of FENCE_KIND_IDS) {
+  const { r, boxes: b } = withExisting('across', backRow, 2, 10, kind)
+  const drawn = listOf[kind].flatMap(list => b[list]).filter(box => Math.abs(box.position[2] - (r.bounds.front - metresOf(backRow, tile))) < 0.2)
+  assert.ok(drawn.length > 0, `${kind} across the back yard draws in its own lists`)
+  const expectedHeight = kind === 'lowWall' ? LOT.frontFence : LOT.wall.height
+  const top = topOf(drawn, r.heightAt)
+  assert.ok(top >= expectedHeight - 0.02 && top <= expectedHeight + 0.08 + 1e-9, `${kind} stands at its height in the back yard, posts carrying at most 0.08 (${top})`)
+  const untouched = (Object.keys(b) as (keyof FenceBoxes)[]).filter(list => !listOf[kind].includes(list))
+  assert.ok(untouched.every(list => b[list].length === fenceBoxes[list].length), `${kind} adds boxes to no other list`)
+  const front = withExisting('across', 0, 2, 10, kind)
+  const onFront = listOf[kind].flatMap(list => front.boxes[list]).filter(box => Math.abs(box.position[2] - front.r.bounds.front) < 0.2)
+  assert.ok(onFront.length > 0, `${kind} on the front line draws`)
+  assert.ok(topOf(onFront, front.r.heightAt) <= LOT.frontFence + 0.08 + 1e-9, `${kind} on the front stands no taller than 42 in, posts carrying at most 0.08`)
+}
+assert.equal(withExisting('across', 0, 2, 10, 'blockWall').boxes.blockWalls.filter(b => Math.abs(b.position[2] - bounds.front) < 0.2).every(b => b.size[1] <= LOT.frontFence), true, 'a block wall on the front builds low')
+{
+  const single = withExisting('across', backRow, 4, 6, 'woodGate').boxes
+  const double = withExisting('across', backRow, 4, 9, 'woodGate').boxes
+  const stiles = (b: FenceBoxes) => b.fenceRails.filter(box => Math.abs(box.position[2] - (bounds.front - metresOf(backRow, tile))) < 0.2 && box.size[1] > 1 && box.size[0] < 0.1).length
+  assert.equal(stiles(single), 2, 'a two-cell gate is one leaf: two stiles')
+  assert.equal(stiles(double), 4, 'a five-cell gate is two leaves: four stiles')
+}
+{
+  const from = main.r0 + main.rows + 2
+  const { r, boxes: b } = withExisting('along', 10, from, lot.rows, 'vinylFence')
+  const zNear = r.bounds.front - metresOf(from, tile)
+  const zFar = r.bounds.front - metresOf(lot.rows, tile)
+  const standing = b.vinylParts.filter(box => box.size[1] > 0.5)
+  assert.ok(standing.length > 0, 'posts and panels are the tall vinyl parts')
+  for (const box of standing) {
+    assert.ok(box.position[1] - box.size[1] / 2 - r.heightAt(box.position[2]) <= 0.06, `a vinyl part at z ${box.position[2]} stands on the grade`)
+  }
+  for (const box of b.vinylParts) {
+    assert.ok(box.position[2] - box.size[2] / 2 >= zFar - 0.1 && box.position[2] + box.size[2] / 2 <= zNear + 0.1, `a vinyl part at z ${box.position[2]} stays between the drawn ends`)
+  }
+  const toHouse = withExisting('along', main.c0 + 2, main.r0 + main.rows, lot.rows, 'vinylFence').boxes.vinylParts
+  near(Math.max(...toHouse.map(box => box.position[2] + box.size[2] / 2)), -HOUSE.halfDepth, 0.1, 'a fence traced up to the house\'s back face ends on that face')
+}
+{
+  const { r } = withExisting('along', 10, main.r0 + main.rows + 2, lot.rows, 'compositeFence', 'proposed')
+  assert.deepEqual(r.fenceBoxes.existing, fenceBoxes, 'a proposed fence leaves the today view\'s boxes unchanged')
+  assert.ok(r.fenceBoxes.proposed.compositeBoards.length > 0, 'and shows in the build view')
+  assert.equal(r.fenceBoxes.proposed.blockWalls.length, fenceBoxes.blockWalls.length, 'the build view keeps today\'s walls where nothing is proposed')
+}
+assert.ok(withExisting('across', backRow, 2, 10, 'chainLink').boxes.chainMesh.length === 1, 'chain link is one mesh plane per line')
+const lotFile = readFileSync('src/features/trade-scenes/ui/components/layout-kit/layout-lot.tsx', 'utf8')
+assert.ok(lotFile.includes('FENCE_BOX_LOOKS') && !/color="#/.test(lotFile), 'the fence groups mount from one look table with palette colours')
 
 assert.deepEqual(tileAt(origin, lot, -8.3, 9.9), [0, 0], 'the lot\'s street-side left corner is tile (0, 0)')
 assert.equal(tileAt(origin, lot, bounds.left - 0.01, 0), null, 'left of the lot is outside')

@@ -1,6 +1,6 @@
 'use client'
 
-import type { TradeSceneInputs, WeatherSky } from '@/features/trade-scenes/types'
+import type { FenceBoxes, TradeSceneInputs, WeatherSky } from '@/features/trade-scenes/types'
 
 import { LOT_PALETTE } from '@/features/trade-scenes/constants/home-lot'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
@@ -21,6 +21,33 @@ import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-
 interface LayoutLotProps {
   ground: WeatherSky['ground']
 }
+
+interface FenceBoxLook {
+  color: string
+  roughness: number
+  metalness?: number
+  opacity?: number
+  radius?: number
+  castShadow: boolean
+  receiveShadow?: boolean
+  ignoreTaps?: true
+}
+
+// The chain mesh casts no shadow: a see-through plane would throw a solid one.
+const FENCE_BOX_LOOKS: Record<keyof FenceBoxes, FenceBoxLook> = {
+  blockWalls: { color: HOME_PALETTE.blockWall, radius: 0.01, roughness: 0.95, castShadow: true, receiveShadow: true },
+  wallCaps: { color: LOT_PALETTE.wallCap, roughness: 0.9, castShadow: true, receiveShadow: true },
+  fenceBoards: { color: LOT_PALETTE.fenceBoard, roughness: 0.85, castShadow: true, receiveShadow: true },
+  fenceRails: { color: LOT_PALETTE.fenceRail, roughness: 0.9, castShadow: true, ignoreTaps: true },
+  vinylParts: { color: LOT_PALETTE.vinyl, roughness: 0.35, castShadow: true, receiveShadow: true },
+  compositeBoards: { color: LOT_PALETTE.compositeBoard, roughness: 0.8, castShadow: true, receiveShadow: true },
+  compositePosts: { color: LOT_PALETTE.compositePost, roughness: 0.7, castShadow: true, receiveShadow: true },
+  ironwork: { color: LOT_PALETTE.iron, roughness: 0.5, metalness: 0.6, castShadow: true },
+  chainPosts: { color: LOT_PALETTE.galvanised, roughness: 0.4, metalness: 0.7, castShadow: true },
+  chainMesh: { color: LOT_PALETTE.chainMesh, roughness: 0.6, opacity: 0.45, castShadow: false, ignoreTaps: true },
+}
+
+const FENCE_BOX_LISTS = Object.keys(FENCE_BOX_LOOKS) as (keyof FenceBoxes)[]
 
 // A double-tap looks at the spot it lands on: the ground, the paving and the walls take it, and the thin pieces lying on
 // them pass it through to what is underneath.
@@ -49,10 +76,7 @@ export function LayoutLot({ ground }: LayoutLotProps) {
       )}
       <MergedBoxes boxes={boxes.asphalt} color={LOT_PALETTE.asphalt} roughness={0.95} receiveShadow />
       <MergedBoxes boxes={boxes.concrete} color={HOME_PALETTE.path} roughness={0.9} castShadow receiveShadow />
-      {fence.blockWalls.length > 0 && <MergedBoxes boxes={fence.blockWalls} color={HOME_PALETTE.blockWall} radius={0.01} roughness={0.95} castShadow receiveShadow />}
-      {fence.wallCaps.length > 0 && <MergedBoxes boxes={fence.wallCaps} color={LOT_PALETTE.wallCap} roughness={0.9} castShadow receiveShadow />}
-      {fence.fenceBoards.length > 0 && <MergedBoxes boxes={fence.fenceBoards} color={LOT_PALETTE.fenceBoard} roughness={0.85} castShadow receiveShadow />}
-      {fence.fenceRails.length > 0 && <MergedBoxes boxes={fence.fenceRails} color={LOT_PALETTE.fenceRail} roughness={0.9} castShadow ignoreTaps />}
+      {FENCE_BOX_LISTS.map(list => fence[list].length > 0 && <MergedBoxes key={list} boxes={fence[list]} {...FENCE_BOX_LOOKS[list]} />)}
     </group>
   )
 }
