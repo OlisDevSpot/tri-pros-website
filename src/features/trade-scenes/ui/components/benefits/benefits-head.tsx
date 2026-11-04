@@ -33,7 +33,7 @@ export function BenefitsHead() {
       <DialogTitle className="whitespace-nowrap">{CONTROLS_COPY.sections.benefits}</DialogTitle>
       <span data-benefits-tag className={cn(CONTROLS_CLASSES.tag, CONTROLS_CLASSES.tagProposed)}>{BENEFITS_COPY.tag}</span>
       {/* Raised over the body, so the editor it anchors paints above what follows the head. */}
-      <div data-today-costs className={cn('relative z-10 flex min-w-0 items-center gap-2.5', portrait ? 'order-last basis-full' : 'flex-1 justify-end')}>
+      <div data-today-costs className={cn('relative z-10 flex min-w-0 items-center', portrait ? 'order-last basis-full gap-1.5' : 'flex-1 justify-end gap-2.5')}>
         <TodayCostsLine />
         <Button
           ref={openers.costs}

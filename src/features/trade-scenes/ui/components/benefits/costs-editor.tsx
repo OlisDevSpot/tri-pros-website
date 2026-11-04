@@ -3,7 +3,7 @@
 import type { TradeSceneInputs } from '@/features/trade-scenes/types'
 
 import { motion, useReducedMotion } from 'motion/react'
-import { useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 
 import { BENEFITS_COPY, CONTROLS_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-categories'
@@ -25,6 +25,8 @@ interface CostsEditorProps {
 }
 
 const GROUP_HEAD = 'col-span-full pt-1 text-xs font-bold tracking-[.14em] text-muted-foreground uppercase'
+// The mock's caps (px), and the gap kept to the window's bottom edge when the window is the shorter.
+const EDITOR_CAP = { portrait: 540, wide: 600, clearance: 8 } as const
 
 // Opens over the window, so nothing under it moves. The area is set here only while it is missing; once set it belongs
 // to Home facts, and the row says so.
@@ -32,11 +34,20 @@ export function CostsEditor({ id }: CostsEditorProps) {
   const { repairs, repairsResolved } = useBenefitsFigures()
   const climate = useSceneInputs((state: TradeSceneInputs) => state.climate)
   const applyChange = useApplySceneChange()
-  const { shape } = useSceneVisibleArea()
+  const { shape, stage } = useSceneVisibleArea()
   const reduceMotion = useReducedMotion()
   const gridRef = useRef<HTMLDivElement>(null)
   const portrait = shape === 'portrait'
   const wide = portrait ? 'col-span-full' : 'col-span-2'
+
+  // A short phone's window ends above the editor's own cap: it stops short of the window's edge and scrolls. Read from
+  // offsets, which the editor's entrance does not move.
+  useLayoutEffect(() => {
+    const editor = gridRef.current!
+    const anchor = (editor.offsetParent as HTMLElement).getBoundingClientRect()
+    const frame = editor.parentElement!.closest('[role="dialog"]')!.getBoundingClientRect()
+    editor.style.maxHeight = `${Math.min(portrait ? EDITOR_CAP.portrait : EDITOR_CAP.wide, frame.bottom - anchor.top - editor.offsetTop - EDITOR_CAP.clearance)}px`
+  }, [portrait, stage.height, stage.width])
 
   return (
     <motion.div
@@ -52,8 +63,8 @@ export function CostsEditor({ id }: CostsEditorProps) {
       className={cn(
         'absolute grid items-center overflow-y-auto overscroll-contain rounded-[14px] border border-border-strong bg-popover px-4.5 pt-4 pb-3.5 text-popover-foreground shadow-2xl',
         portrait
-          ? '-inset-x-1.75 top-[calc(100%+14px)] max-h-135 grid-cols-[minmax(0,1fr)_112px] gap-x-2.5 gap-y-1.5'
-          : 'top-[calc(100%+18px)] right-0 max-h-150 w-140 grid-cols-[minmax(0,1fr)_132px_118px] gap-x-3.5 gap-y-2',
+          ? '-inset-x-1.75 top-[calc(100%+14px)] grid-cols-[minmax(0,1fr)_112px] gap-x-2.5 gap-y-1.5'
+          : 'top-[calc(100%+18px)] right-0 w-140 grid-cols-[minmax(0,1fr)_132px_118px] gap-x-3.5 gap-y-2',
       )}
     >
       <span className={GROUP_HEAD}>{BENEFITS_COPY.editor.bills}</span>

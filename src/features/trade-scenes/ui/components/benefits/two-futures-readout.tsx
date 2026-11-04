@@ -70,7 +70,8 @@ export function TwoFuturesReadout({ portrait }: TwoFuturesReadoutProps) {
 
   const figure = (key: keyof Figures, ref: RefObject<HTMLSpanElement | null>, value: number, className?: string) => (
     <b data-futures-figure={key} className={cn('font-bold whitespace-nowrap tabular-nums', portrait ? 'min-w-[4.4ch] text-lg leading-tight' : 'min-w-[5.6ch] text-2xl leading-tight', className)}>
-      <span aria-hidden ref={ref} data-futures-count />
+      {/* The display face goes on the count, not the <b>, so the suffix keeps the body's. */}
+      <span aria-hidden ref={ref} data-futures-count className="font-sans font-semibold" />
       <small aria-hidden className={cn('ml-0.5 text-xs font-bold text-muted-foreground', portrait && 'hidden')}>{SAVINGS_COPY.billSuffix}</small>
       <span data-futures-value className="sr-only">{`${formatAsDollars(value)}${SAVINGS_COPY.billSuffix}`}</span>
     </b>

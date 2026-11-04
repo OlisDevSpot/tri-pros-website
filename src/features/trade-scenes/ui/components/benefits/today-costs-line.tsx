@@ -18,8 +18,9 @@ export function TodayCostsLine() {
   const { shape } = useSceneVisibleArea()
 
   return (
-    <span className={cn('inline-flex min-w-0 items-baseline gap-2 whitespace-nowrap', shape === 'portrait' && 'flex-1')}>
-      <span data-costs-label className={CONTROLS_CLASSES.capsLabel}>{BENEFITS_COPY.head.todayCosts}</span>
+    <span className={cn('inline-flex min-w-0 items-baseline whitespace-nowrap', shape === 'portrait' ? 'flex-1 gap-1.5' : 'gap-2')}>
+      {/* On a 375 px phone the row is too narrow for the whole label: it gives way, never the total. */}
+      <span data-costs-label className={cn(CONTROLS_CLASSES.capsLabel, 'tracking-widest', shape === 'portrait' && 'min-w-0 truncate')}>{BENEFITS_COPY.head.todayCosts}</span>
       {shape !== 'portrait' && (
         <span data-costs-parts className="min-w-0 truncate text-xs text-muted-foreground">
           <span data-costs-area className={cn(climate === null && ['font-bold', toneClasses('attention').text])}>
@@ -28,8 +29,9 @@ export function TodayCostsLine() {
           {BENEFITS_COPY.head.parts(String(today.electric), String(today.gas), String(today.repairs))}
         </span>
       )}
-      <b data-costs-total className="text-lg font-semibold tabular-nums">
-        {`$${today.total}`}
+      <b data-costs-total className="shrink-0 font-bold tabular-nums">
+        {/* The display face goes on the figure, not the <b>, so the suffix keeps the body's. */}
+        <span className="font-sans text-lg font-semibold">{`$${today.total}`}</span>
         <small className="text-xs font-bold text-muted-foreground">{SAVINGS_COPY.billSuffix}</small>
       </b>
     </span>
