@@ -21,14 +21,15 @@ interface MatrixKindHeadProps {
   onPick: (event: MouseEvent<HTMLButtonElement>) => void
 }
 
-// Held at the top while the systems scroll under it, on the window's own fill. A one-line name sits on the same line as
-// the last line of a two-line one, so the summaries share a baseline.
+// Held at the top while the systems scroll under it, on the window's own fill. It reaches up over the scroll's top
+// padding, so no row shows above it and it never moves to stick. A one-line name sits on the same line as the last line
+// of a two-line one, so the summaries share a baseline.
 export function MatrixKindHead({ kind, summary, count, pressed, disabled, portrait, onPick }: MatrixKindHeadProps) {
   const Icon = BENEFIT_KIND_ICONS[kind]
   const label = BENEFIT_KIND_LABELS[kind]
 
   return (
-    <div className="sticky top-0 z-1 min-w-0 bg-(--card)">
+    <div className="sticky -top-0.75 z-1 -mt-0.75 min-w-0 bg-(--card) pt-0.75">
       <button
         type="button"
         data-matrix-kind={kind}

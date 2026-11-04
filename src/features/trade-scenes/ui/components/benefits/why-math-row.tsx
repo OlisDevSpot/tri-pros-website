@@ -21,7 +21,8 @@ export function WhyMathRow({ name, op, label, note, value, strong = false }: Why
       <span className="text-center text-muted-foreground">{op}</span>
       <span>
         {label}
-        {note && <small className="block text-xs font-normal text-muted-foreground">{note}</small>}
+        {/* The note takes the row's weight: the result's reads bold, as the saving it explains does. */}
+        {note && <small className="block text-xs text-muted-foreground">{note}</small>}
       </span>
       <b data-why-value className={cn('text-right whitespace-nowrap tabular-nums', strong && toneClasses('success').text)}>{value}</b>
     </div>

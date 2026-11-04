@@ -133,13 +133,15 @@ export function FutureWhyPanel({ portrait }: FutureWhyPanelProps) {
           portrait ? 'inset-x-0 bottom-0 max-h-[92%] rounded-t-[18px] border-t' : 'inset-y-0 right-0 w-117.5 border-l',
         )}
       >
-        <div className="flex shrink-0 items-start gap-2.5 pt-4 pr-3.5 pb-2 pl-5">
+        <div className="flex shrink-0 items-start gap-2.5 pt-4 pr-3.5 pl-5">
           <h3 id={titleId} className="flex-1 text-xl leading-tight font-bold">{BENEFITS_COPY.head.why}</h3>
           <button ref={closeRef} type="button" aria-label={CONTROLS_COPY.close} onClick={close} className={CONTROLS_CLASSES.closeButton}>
             <XIcon aria-hidden />
           </button>
         </div>
-        <div data-why-scroll className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5.5">
+        {/* The head's gap moves into the scroll's own padding, so its fades sit over padding at rest and the text slips
+            under the title rather than being cut at it. */}
+        <div data-why-scroll className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-2 pb-5.5 [mask-image:linear-gradient(to_bottom,transparent,black_0.5rem,black_calc(100%_-_1rem),transparent)]">
           <p data-why-section="answer" className="text-base leading-snug font-bold">
             {lookAhead === 1
               ? (
