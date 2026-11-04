@@ -8,19 +8,19 @@ import { EQUIPMENT, HOME_FRAMINGS } from '@/features/trade-scenes/constants/home
 import { liftedFraming } from '@/features/trade-scenes/lib/lifted-framing'
 import { packageUnitPlacement } from '@/features/trade-scenes/lib/package-unit-placement'
 
-// Every system is looked at from the home's own direction, nearer by the zoom, so a glide between two systems slides
-// along the house instead of swinging around it. The zoom brings a system about twice as close as the whole home, as the
+// Every system is looked at from the home's own direction, nearer by this factor, so a glide between two systems slides
+// along the house instead of swinging around it. It brings a system about twice as close as the whole home, as the
 // rep sees it: on a wide stage the card beside the system narrows the view and the lens widens to fit it, so the camera
 // comes nearer there to make up for it. Working numbers, tuned by eye.
-const SYSTEM_VIEW_ZOOM = { landscape: 3.3, narrow: 3.3, portrait: 2.4 } as const satisfies Record<StageShape, number>
+const SYSTEM_VIEW_NEARER = { landscape: 3.3, narrow: 3.3, portrait: 2.4 } as const satisfies Record<StageShape, number>
 const SYSTEM_VIEW_FOV = 34
 const [homeX, homeY, homeZ] = HOME_FRAMINGS.wide.position
 const [aimX, aimY, aimZ] = HOME_FRAMINGS.wide.target
 
 function viewOf(target: readonly [number, number, number], shape: StageShape, lift: number): CameraFraming {
   const [x, y, z] = target
-  const zoom = SYSTEM_VIEW_ZOOM[shape]
-  return liftedFraming({ position: [x + (homeX - aimX) / zoom, y + (homeY - aimY) / zoom, z + (homeZ - aimZ) / zoom], target: [x, y, z], fov: SYSTEM_VIEW_FOV }, lift)
+  const nearer = SYSTEM_VIEW_NEARER[shape]
+  return liftedFraming({ position: [x + (homeX - aimX) / nearer, y + (homeY - aimY) / nearer, z + (homeZ - aimZ) / nearer], target: [x, y, z], fov: SYSTEM_VIEW_FOV }, lift)
 }
 
 // A package unit stands behind the ridge on the far slope, so its view keeps the home's bearing and distance but rises
@@ -30,8 +30,8 @@ const OVER_THE_RIDGE = 0.6
 
 function overTheRidgeViewOf(target: readonly [number, number, number], shape: StageShape, lift: number): CameraFraming {
   const [x, y, z] = target
-  const zoom = SYSTEM_VIEW_ZOOM[shape]
-  const [dx, dy, dz] = [(homeX - aimX) / zoom, (homeY - aimY) / zoom, (homeZ - aimZ) / zoom]
+  const nearer = SYSTEM_VIEW_NEARER[shape]
+  const [dx, dy, dz] = [(homeX - aimX) / nearer, (homeY - aimY) / nearer, (homeZ - aimZ) / nearer]
   const distance = Math.hypot(dx, dy, dz)
   const ground = Math.hypot(dx, dz)
   const across = distance * Math.cos(OVER_THE_RIDGE) / ground
@@ -57,3 +57,17 @@ export const SYSTEM_CAMERA_VIEWS: Record<HomeSystemId, (form: RoofForm, shape: S
     : viewOf(EQUIPMENT.condenser.position, shape, 0),
   'foundation': (form, shape, lift) => viewOf(HOME_ANCHORS[form]['under-floor'].position, shape, lift),
 }
+
+// Up close keeps the system's own view and comes this share of the way in along it, so Look inside glides straight in and
+// the package unit's view still clears the ridge. A working number.
+const LOOK_INSIDE_DISTANCE = 0.62
+
+export function lookInsideView(system: HomeSystemId, form: RoofForm, shape: StageShape, lift: number, hvac: HomeHvac): CameraFraming {
+  const { position, target, fov } = SYSTEM_CAMERA_VIEWS[system](form, shape, lift, hvac)
+  const nearer = (axis: 0 | 1 | 2) => target[axis] + (position[axis] - target[axis]) * LOOK_INSIDE_DISTANCE
+  return { position: [nearer(0), nearer(1), nearer(2)], target, fov }
+}
+
+// While a system part is emphasised the camera's target moves this share of the way to it, and the camera closes in by
+// this factor. Working numbers.
+export const PART_EMPHASIS_FRAMING = { share: 0.8, dolly: 0.78 } as const

@@ -25,7 +25,6 @@ import { SceneControls } from '@/features/trade-scenes/ui/components/controls/sc
 import { SystemsSection } from '@/features/trade-scenes/ui/components/controls/systems-section'
 import { SceneDock } from '@/features/trade-scenes/ui/components/dock/scene-dock'
 import { HomeSceneBoundary } from '@/features/trade-scenes/ui/components/home-scene-boundary'
-import { CloseUpCard } from '@/features/trade-scenes/ui/components/panel/close-up-card'
 import { SceneKeysButton } from '@/features/trade-scenes/ui/components/scene-keys-button'
 import { SceneStage } from '@/features/trade-scenes/ui/components/scene-stage'
 import { SceneCameraProvider } from '@/shared/components/scene/contexts/scene-camera-context'
@@ -69,7 +68,7 @@ export function TradeSceneView() {
                   {/* `inert` takes the stage out of the accessibility tree, so the status sits beside it. */}
                   {loading && <p role="status" className="sr-only">{SCENE_COPY.loading}</p>}
                   <SceneStage>
-                    {({ shape, stage, zoomed, canvasOverhang, area }) => (
+                    {({ shape, stage, canvasOverhang, area }) => (
                       <>
                         {loading && (
                           <BlueprintFade durationMs={paperFadeMs}>
@@ -77,7 +76,7 @@ export function TradeSceneView() {
                           </BlueprintFade>
                         )}
                         {/* Full size whatever the cards over it do, and reaching under the dashboard sidebar to the window's
-                        left edge, so neither a close-up nor the sidebar's slide resizes it: a resized canvas redraws
+                        left edge, so neither a card nor the sidebar's slide resizes it: a resized canvas redraws
                         stretched and then reframes. The stage clips the strip under the sidebar. Its own stacking context
                         keeps the pins under the cards. */}
                         <div
@@ -103,17 +102,15 @@ export function TradeSceneView() {
                         has its size. */}
                         {stage.width > 0 && (
                           <>
-                            {/* The dock is centred on the stage's right edge, above the band the bottom group stands in, or
-                            above a portrait close-up card. The region passes taps through to the canvas everywhere but on
-                            the dock. */}
+                            {/* The dock is centred on the stage's right edge, above the band the bottom group stands in. The
+                            region passes taps through to the canvas everywhere but on the dock. */}
                             <div
                               data-dock-region
                               className="pointer-events-none absolute right-0 z-10 w-24 *:pointer-events-auto"
-                              style={dockRegionFor(shape, stage, zoomed)}
+                              style={dockRegionFor(shape, stage)}
                             >
                               <SceneDock />
                             </div>
-                            <CloseUpCard />
                             <SceneKeysButton />
                             <SceneControls windowId={windowId} railId={railId} />
                             <SystemsSection railId={railId} />

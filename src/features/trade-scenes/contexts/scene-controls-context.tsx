@@ -5,7 +5,7 @@ import type { ControlsSection, FactsTab, SystemsFocus, TradeSceneInputs } from '
 
 import { createContext, use, useMemo, useState } from 'react'
 
-import { LEAVE_CLOSE_UP } from '@/features/trade-scenes/constants/scene-controls'
+import { LEAVE_LOOK_INSIDE } from '@/features/trade-scenes/constants/scene-controls'
 import { flipView, pressFocus, pressSection } from '@/features/trade-scenes/lib/controls-press'
 import { useSceneInputs, useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inputs-context'
 
@@ -50,10 +50,11 @@ export function SceneControlsProvider({ children }: SceneControlsProviderProps) 
     const apply = (next: ReturnType<typeof pressSection>) => {
       setOpen(next.open)
       setYearBuilt(next.focus === 'year-built')
-      // One write, so the camera's glide and the side shown start on the same frame. Systems frames the whole home's
-      // systems, so it takes the scene out of a close-up, as a zoom puts Systems away.
-      const leave = next.open === 'systems' && store.getState().zoom !== null
-      store.setState({ view: next.view, cameraFocus: next.focus === 'year-built' ? null : next.focus, ...(leave ? LEAVE_CLOSE_UP : {}) })
+      // One write, so the camera's glide and the side shown start on the same frame. Up close is a step into the system in
+      // focus, so letting that system go, for another or for none, comes back out of it.
+      const { lookInside, cameraFocus: held } = store.getState()
+      const cameraFocus = next.focus === 'year-built' ? null : next.focus
+      store.setState({ view: next.view, cameraFocus, ...(lookInside && cameraFocus !== held ? LEAVE_LOOK_INSIDE : {}) })
       if (next.toast) {
         setToast(count => count + 1)
       }

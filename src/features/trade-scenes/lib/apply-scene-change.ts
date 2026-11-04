@@ -5,6 +5,7 @@ import type { RoofForm } from '@/shared/modules/construction/core/constants/roof
 import { efficiencyUpgradePatch } from '@/features/trade-scenes/lib/efficiency-upgrade-patch'
 import { eraCodeLine } from '@/features/trade-scenes/lib/era-code-line'
 import { homeMaterialPatch } from '@/features/trade-scenes/lib/home-material-patch'
+import { keepLookInside } from '@/features/trade-scenes/lib/keep-look-inside'
 import { keepPickOptions } from '@/features/trade-scenes/lib/keep-pick-options'
 import { propertyPatch } from '@/features/trade-scenes/lib/property-patch'
 import { scopePick } from '@/features/trade-scenes/lib/scope-pick'
@@ -78,12 +79,15 @@ function unchangedAsBefore<T>(before: T[], after: T[]): T[] {
   return after.length === before.length && after.every((item, i) => item === before[i]) ? before : after
 }
 
-// Every control writes through here, so the options the picks need, or can no longer take, follow every change once.
+// Every control writes through here, so the options the picks need, or can no longer take, follow every change once, and
+// a change that leaves nothing to look inside steps back to the system in the same write.
 export function applySceneChange(state: TradeSceneInputs, change: SceneChange, year: number): Partial<TradeSceneInputs> {
   const patch = changePatch(state, change, year)
-  const { efficiencyUpgrades, installStyles } = keepPickOptions({ ...state, ...patch }, year)
+  const next = { ...state, ...patch }
+  const { efficiencyUpgrades, installStyles } = keepPickOptions(next, year)
   return {
     ...patch,
+    ...keepLookInside(next),
     ...(patch.proposedScopeIds ? { proposedScopeIds: unchangedAsBefore(state.proposedScopeIds, patch.proposedScopeIds) } : {}),
     efficiencyUpgrades: unchangedAsBefore(state.efficiencyUpgrades, efficiencyUpgrades),
     installStyles: unchangedAsBefore(state.installStyles, installStyles),

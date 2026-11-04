@@ -1,16 +1,15 @@
 import type { RemodelRoiFormValues } from '@/features/calculators/remodel-roi-calculator/schemas/form'
-import type { AssemblyKit } from '@/features/trade-scenes/constants/assembly-kits'
 import type { HomePaintKey } from '@/features/trade-scenes/constants/home-thermal-zones'
 import type { ArrowLane, BenefitsState, BoxSpec, CeilingOpening, CompleteWallLane, HomeReadings, HomeShell, HomeSystemId, HouseWall, PeelingBoxes, RoofHeatLane, SceneChange, SceneResolveInputs, StainBox, SurfaceStains, SystemLit, SystemPart, TradeSceneInputs, Vec3, WallHeatLane } from '@/features/trade-scenes/types'
-import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
+import type { CameraFraming } from '@/shared/components/scene/types'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
 import type { Wear } from '@/shared/modules/construction/core/constants/enums'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 import type { ScopeId } from '@/shared/modules/construction/core/constants/scope-ids'
-import type { ExistingConditions, HeatWeather, HomeMaterialFacts, PropertyProfile, ResolvedPart, Season, Weather } from '@/shared/modules/construction/core/types'
+import type { ExistingConditions, HeatWeather, HomeMaterialFacts, PropertyProfile, ResolvedPart, Weather } from '@/shared/modules/construction/core/types'
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { BoxGeometry, Color, Euler, Group, Mesh, MeshStandardMaterial, Vector3 } from 'three'
@@ -19,8 +18,6 @@ import { REMODEL_ROI_CONFIG_DEFAULTS } from '@/features/calculators/remodel-roi-
 import { createRemodelRoiDefaults, createTradePicks } from '@/features/calculators/remodel-roi-calculator/constants/form-defaults'
 import { projectRemodelRoi } from '@/features/calculators/remodel-roi-calculator/lib/project-remodel-roi'
 import { resolveRemodelRoiConfig } from '@/features/calculators/remodel-roi-calculator/lib/resolve-config'
-import { ASSEMBLY_KITS } from '@/features/trade-scenes/constants/assembly-kits'
-import { ASSEMBLY_SCREENS } from '@/features/trade-scenes/constants/assembly-screens'
 import { ATTIC_FAN_LOOK } from '@/features/trade-scenes/constants/attic-fan-look'
 import { ADD_ON_SYSTEM, TRADE_SYSTEM } from '@/features/trade-scenes/constants/benefit-systems'
 import { CLIMATE_DEFAULT_BILLS, CLIMATE_FALLBACK } from '@/features/trade-scenes/constants/climate-bills'
@@ -37,19 +34,17 @@ import { LEAK } from '@/features/trade-scenes/constants/home-life'
 import { GARAGE } from '@/features/trade-scenes/constants/home-lot'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import * as HOME_SCENE_COPY from '@/features/trade-scenes/constants/home-scene-copy'
-import { ANCHOR_PIN_LABELS, ASSEMBLY_HEADINGS, ASSEMBLY_LABELS, CONTROLS_COPY, EFFICIENCY_UPGRADE_LABELS, SYSTEM_PART_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
+import { CONTROLS_COPY, EFFICIENCY_UPGRADE_LABELS, SYSTEM_PART_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
 import { BUILD_ROW_PART_IDS, HOME_SYSTEMS, LOOK_INSIDE_SYSTEM_IDS, SPOT_OF } from '@/features/trade-scenes/constants/home-systems'
 import { CRAWL_AIR } from '@/features/trade-scenes/constants/home-temperatures'
 import { HOME_PAINT_KEYS } from '@/features/trade-scenes/constants/home-thermal-zones'
 import { LOOK_INSIDE } from '@/features/trade-scenes/constants/look-inside'
 import { PAINT_WEAR_SHARE, PAINT_WEAR_START, PEELING_SEEDS, STAIN_SEEDS } from '@/features/trade-scenes/constants/paint-wear'
-import { KIT_FLOW } from '@/features/trade-scenes/constants/roof-attic-flows'
-import { KIT_PEEL } from '@/features/trade-scenes/constants/roof-attic-kit'
 import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-categories'
-import { HOME_VIEWS, SCENE_WEATHERS } from '@/features/trade-scenes/constants/scene-controls'
+import { HOME_VIEWS, LEAVE_LOOK_INSIDE, SCENE_WEATHERS } from '@/features/trade-scenes/constants/scene-controls'
 import { SCOPE_VERBS } from '@/features/trade-scenes/constants/scope-verbs'
-import { SYSTEM_CAMERA_VIEWS } from '@/features/trade-scenes/constants/system-camera-views'
+import { lookInsideView, SYSTEM_CAMERA_VIEWS } from '@/features/trade-scenes/constants/system-camera-views'
 import { SYSTEM_PARTS } from '@/features/trade-scenes/constants/system-parts'
 import { WEAR_AMOUNT, WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
 import { applySceneChange } from '@/features/trade-scenes/lib/apply-scene-change'
@@ -70,6 +65,7 @@ import { ductStrapBoxes } from '@/features/trade-scenes/lib/duct-strap-boxes'
 import { ductsHang } from '@/features/trade-scenes/lib/ducts-hang'
 import { efficiencyUpgradePatch } from '@/features/trade-scenes/lib/efficiency-upgrade-patch'
 import { eraCodeLine } from '@/features/trade-scenes/lib/era-code-line'
+import { escapeStep } from '@/features/trade-scenes/lib/escape-step'
 import { foamCollarsShown } from '@/features/trade-scenes/lib/foam-collars-shown'
 import { FOUNDATION_FRONT_WALL, FOUNDATION_WALLS, RAISED_GROUND_STRETCH } from '@/features/trade-scenes/lib/foundation-walls'
 import { framingTowardPart } from '@/features/trade-scenes/lib/framing-toward-part'
@@ -90,8 +86,7 @@ import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { SHINGLE, TILE } from '@/features/trade-scenes/lib/home-roof-layout'
 import { insideHouse } from '@/features/trade-scenes/lib/inside-house'
 import { keepEfficiencyUpgrades } from '@/features/trade-scenes/lib/keep-efficiency-upgrades'
-import { kitBarrierBounceEnd, kitHeatLanes, kitHeatSpans } from '@/features/trade-scenes/lib/kit-heat-lanes'
-import { offsetBy, roofAxes } from '@/features/trade-scenes/lib/kit-line-spans'
+import { keepLookInside } from '@/features/trade-scenes/lib/keep-look-inside'
 import { liftedFraming } from '@/features/trade-scenes/lib/lifted-framing'
 import { lowSlopeRoofBoxes } from '@/features/trade-scenes/lib/low-slope-roof-boxes'
 import { existingDuctChoices, hasAcUnit, roofTypeChoices, showsEquipment } from '@/features/trade-scenes/lib/material-option-choices'
@@ -105,7 +100,6 @@ import { piecesInSpan } from '@/features/trade-scenes/lib/pieces-in-span'
 import { railGroups } from '@/features/trade-scenes/lib/rail-groups'
 import { repairsRows } from '@/features/trade-scenes/lib/repairs-rows'
 import { resolveScene } from '@/features/trade-scenes/lib/resolve-scene'
-import { rainRibbonPath } from '@/features/trade-scenes/lib/ribbon-paths'
 import { gableCracks, LEFT_PARAPET_CUT, parapetCracks } from '@/features/trade-scenes/lib/roof-cracks'
 import { roofUndersideY } from '@/features/trade-scenes/lib/roof-underside'
 import { sceneBurstKey } from '@/features/trade-scenes/lib/scene-burst-key'
@@ -120,9 +114,10 @@ import { stuccoCracks } from '@/features/trade-scenes/lib/stucco-cracks'
 import { systemCuts } from '@/features/trade-scenes/lib/system-cuts'
 import { systemMaterialIds } from '@/features/trade-scenes/lib/system-material-ids'
 import { systemOfPart } from '@/features/trade-scenes/lib/system-of-part'
+import { systemPartFocus } from '@/features/trade-scenes/lib/system-part-focus'
 import { systemPartOpacity } from '@/features/trade-scenes/lib/system-part-opacity'
 import { systemPartTag } from '@/features/trade-scenes/lib/system-part-tag'
-import { systemPartsShown, systemStory } from '@/features/trade-scenes/lib/system-parts-shown'
+import { systemPartRows, systemPartsShown, systemStory } from '@/features/trade-scenes/lib/system-parts-shown'
 import { canLookInside, systemsAtSpot } from '@/features/trade-scenes/lib/systems-at-spot'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { layoutTiles } from '@/features/trade-scenes/lib/tile-layout'
@@ -133,7 +128,6 @@ import { upgradeScope, withUpgradeScopes } from '@/features/trade-scenes/lib/upg
 import { ventPipeStubCylinders } from '@/features/trade-scenes/lib/vent-pipe-stub-cylinders'
 import { sillLedgeBox, windowBoxes } from '@/features/trade-scenes/lib/window-boxes'
 import { yearLabel } from '@/features/trade-scenes/lib/year-label'
-import { createKitPartPaint, paintKitPart, restoreKitPart } from '@/features/trade-scenes/ui/components/assembly-kits/lib/kit-part-paint'
 import { applyGhost } from '@/features/trade-scenes/ui/lib/apply-ghost'
 import { applyHomeFloor } from '@/features/trade-scenes/ui/lib/apply-home-floor'
 import { STAIN_CELL_U } from '@/features/trade-scenes/ui/lib/create-stain-atlas'
@@ -145,7 +139,6 @@ import { mergeStainBoxes, tintVertices } from '@/features/trade-scenes/ui/lib/ve
 import { wallSkinGeometry } from '@/features/trade-scenes/ui/lib/wall-skin-geometry'
 import { watchSubtree } from '@/features/trade-scenes/ui/lib/watch-subtree'
 import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
-import { yearBuiltRanges } from '@/shared/constants/enums/customers'
 import { ASSEMBLIES } from '@/shared/modules/construction/core/constants/assemblies'
 import { ROOF_ATTIC } from '@/shared/modules/construction/core/constants/assemblies/roof-attic'
 import { ASSEMBLY_IDS } from '@/shared/modules/construction/core/constants/assembly-ids'
@@ -174,7 +167,6 @@ import { relativeWaterFlow } from '@/shared/modules/construction/core/lib/relati
 import { resolveAssembly } from '@/shared/modules/construction/core/lib/resolve-assembly'
 import { resolveHomeMaterials } from '@/shared/modules/construction/core/lib/resolve-home-materials'
 import { resolveTradeBillCuts } from '@/shared/modules/construction/core/lib/resolve-trade-bill-cuts'
-import { seasonOf } from '@/shared/modules/construction/core/lib/season-of'
 
 const VIEWS = ['existing', 'proposed'] as const
 const EFFICIENCY_UPGRADE_PICKS: readonly EfficiencyUpgradeId[][] = [[], ['cool-roof']]
@@ -214,8 +206,6 @@ function roofAttic(scene: ReturnType<typeof resolveScene>) {
 // The defaults: an all-unknown profile and household still resolve, with typical wording and a neutral couple.
 const unknown = resolveScene(HOME_SCENE_DEFAULTS, cuts)
 assert.equal(roofAttic(unknown).basis, 'typical')
-assert.equal(unknown.heading.title, 'What is above a typical ceiling')
-assert.equal(unknown.heading.eyebrow, 'Roof & attic, x-rayed')
 assert.equal(unknown.residents.length, 2, 'an all-null input casts two residents')
 assert.ok(unknown.residents.every(resident => resident.role === 'adult' && resident.age === 'middle'), 'a neutral couple')
 assert.equal(unknown.savings.cuts.electric.bill, 200, 'no bill typed: the inland default')
@@ -403,29 +393,6 @@ for (const { name, category, weather, scopeIds, efficiencyUpgrades, picks } of r
   }
 }
 
-// Criterion 2: "your" only over a recorded basis, across every roof type × era × insulation; the copy never mentions solar.
-for (const roofType of [...roofTypes, null]) {
-  for (const yearBuilt of [...yearBuiltRanges, null]) {
-    for (const insulationLevel of [...insulationLevels, null]) {
-      for (const view of VIEWS) {
-        for (const weather of SCENE_WEATHERS) {
-          const scene = resolveScene(inputs({ property: profile({ roofType, yearBuilt, insulationLevel }), view, weather }), cuts)
-          const { basis } = roofAttic(scene)
-          const { eyebrow, title, lead } = scene.heading
-          const label = `${roofType} · ${yearBuilt} · ${insulationLevel} · ${view} · ${weather}`
-          assert.equal(/\byour\b/i.test(title), basis === 'recorded', `${label}: "your" in the title only when recorded (${basis}: ${title})`)
-          assert.ok(!/\byour\b/i.test(eyebrow) && !/\byour\b/i.test(lead), `${label}: no "your" outside the title`)
-          assert.ok(![eyebrow, title, lead].some(line => /solar/i.test(line)), `${label}: never solar`)
-          assert.ok(title.length > 0 && lead.length > 0, `${label}: heading filled`)
-          if (basis === 'era-typical') {
-            assert.ok(title.startsWith('What homes built ') && title.endsWith(' usually hide'), `${label}: era wording (${title})`)
-          }
-        }
-      }
-    }
-  }
-}
-
 // Comfort: the gap between the ceiling surface and the setpoint, either way.
 const readings = (ceiling: number): HomeReadings => ({ 'roof': 0, 'attic': 0, ceiling, 'exterior-wall': 0, 'window': 0 })
 assert.equal(comfortFromReadings(readings(80.2), 76), 'strained', '4.2 °F over is strained')
@@ -462,15 +429,6 @@ assert.ok(normalToday.heat !== null && roofAttic(normalToday).mode === 'thermal'
 assert.ok(normalToday.equipmentLoad < sceneIn('summer').equipmentLoad, 'normal equipment load is below summer\'s')
 const ceilingGap = (weather: Weather) => sceneIn(weather).heat!.readings.ceiling - sceneIn(weather, { view: 'proposed', proposedScopeIds: FULL_BUILD, efficiencyUpgrades: ['cool-roof'] }).heat!.readings.ceiling
 assert.ok(ceilingGap('normal') < ceilingGap('summer'), 'today vs build ceiling gap: normal < summer')
-const noNormalKit: Partial<Record<AssemblyId, AssemblyKit>> = { 'roof-attic': { anchor: 'roof', weathers: ['summer', 'winter', 'rain'] } }
-const noNormal = resolveScene(inputs({ property: shingleR11, weather: 'normal' }), cuts, noNormalKit)
-assert.equal(roofAttic(noNormal).mode, null, 'a kit without Normal has no close-up mode')
-assert.ok(noNormal.heat !== null, 'the home still reads Normal')
-for (const view of VIEWS) {
-  for (const weather of SCENE_WEATHERS) {
-    assert.ok(sceneIn(weather, { view }).heading.lead.length > 0, `${view} · ${weather}: heading lead`)
-  }
-}
 
 // Cool roof off: the covering stays standard and the roof cuts nothing.
 const coolOff = resolveScene(inputs({ property: shingleR11, weather: 'summer', view: 'proposed', proposedScopeIds: [TEAR_OFF], efficiencyUpgrades: [], bills: BILLS }), cuts)
@@ -478,7 +436,7 @@ assert.ok(!coolOff.savings.cuts.electric.parts.some(part => part.source === 'roo
 assert.equal(roofAttic(coolOff).parts.find(part => part.id === 'covering')?.material, 'shingle')
 
 const YEAR = 2026
-const at = (patch: Partial<TradeSceneInputs>) => resolveScene(inputs(patch), cuts, ASSEMBLY_KITS, YEAR)
+const at = (patch: Partial<TradeSceneInputs>) => resolveScene(inputs(patch), cuts, YEAR)
 const allHome = at({ property: profile({ foundationType: 'raised', hvacType: 'central' }) })
 assert.deepEqual(Object.keys(allHome.assemblies).sort(), ['crawl-space', 'exterior-wall', 'hvac-attic', 'roof-attic', 'windows'], 'every assembly that applies, never the yard')
 assert.equal(at({ property: profile({ hvacType: 'wall-mounted', foundationType: 'slab' }) }).assemblies['hvac-attic'], undefined)
@@ -487,7 +445,7 @@ assert.equal(recentRain.leak.reachesInside, 0, 'a Post-2014 roof no longer leaks
 assert.ok(at({ property: profile({ yearBuilt: '1950-1978' }), weather: 'rain' }).leak.reachesInside > 0, 'an era-worn roof still does')
 const fairRoof: Partial<TradeSceneInputs> = { property: profile({ yearBuilt: '1950-1978' }), homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, wear: { roof: 'fair' } }, weather: 'rain' }
 assert.equal(at(fairRoof).leak.reachesInside, 0, 'a Fair roof keeps the rain out')
-assert.equal(at({ ...fairRoof, zoom: 'roof-attic' }).assemblies['roof-attic']?.water?.reachesInside ?? 0, 0, 'up close, a Fair roof keeps the rain out too')
+assert.equal(at({ ...fairRoof, cameraFocus: 'roof', lookInside: true }).assemblies['roof-attic']?.water?.reachesInside ?? 0, 0, 'up close, a Fair roof keeps the rain out too')
 // A bill moves only for a part that beats what the home has; upkeep follows each material's wear.
 const sixtiesSingle = profile({ yearBuilt: '1950-1978', windowsType: 'single', roofType: 'shingle' })
 const doubleOverSingle = at({ property: sixtiesSingle, view: 'proposed', proposedScopeIds: [SCOPE_IDS.windowReplacement], bills: BILLS })
@@ -605,39 +563,11 @@ assert.deepEqual(figures(cast('Single man', null)), ['man'])
 assert.deepEqual(figures(cast(null, null)), ['man', 'woman'], 'the neutral couple is one of each')
 assert.deepEqual(figures(cast('Family', null)), ['man', 'woman', 'man', 'woman'])
 
-// A weather the kit does not draw: the assembly still resolves, with no mode and no flow.
-const noRainKit: Partial<Record<AssemblyId, AssemblyKit>> = { 'roof-attic': { anchor: 'roof', weathers: ['summer', 'winter'] } }
-const unsupported = roofAttic(resolveScene(inputs({ property: shingleR11, weather: 'rain' }), cuts, noRainKit))
-assert.equal(unsupported.mode, null, 'a kit without rain has no mode in rain')
-assert.equal(unsupported.water, null)
-const noSummerKit: Partial<Record<AssemblyId, AssemblyKit>> = { 'roof-attic': { anchor: 'roof', weathers: ['winter', 'rain'] } }
-const noSummer = resolveScene(inputs({ property: shingleR11, weather: 'summer' }), cuts, noSummerKit)
-assert.equal(roofAttic(noSummer).mode, null, 'a kit without summer has no close-up mode in summer')
-assert.equal(noSummer.comfort, 'strained', 'the home still reads the weather')
-assert.ok(noSummer.heat !== null)
-assert.equal(roofAttic(resolveScene(inputs({ property: shingleR11, weather: 'rain' }), cuts)).mode, 'water', 'the registered kit draws rain')
-
-// The assembly kit's flows: the ribbons the rep points at must tell the same story as the model.
-const flatR11 = profile({ yearBuilt: '1950-1978', roofType: 'flat', insulationLevel: 'r11' })
-for (const [label, property, roofScope] of [['gable', shingleR11, TEAR_OFF], ['flat', flatR11, TORCH_DOWN]] as const) {
-  const kitFlows = (weather: Weather, view: 'existing' | 'proposed', scopeIds: string[], efficiencyUpgrades: EfficiencyUpgradeId[], peel = 1) => {
-    const target = roofAttic(resolveScene(inputs({ property, weather, view, proposedScopeIds: scopeIds, efficiencyUpgrades }), cuts))
-    return { target, form: homeRoofForm(target.form), peel }
-  }
-  const rain = (view: 'existing' | 'proposed', scopeIds: string[]) => {
-    const { target, form, peel } = kitFlows('rain', view, scopeIds, [])
-    assert.ok(target.water, `${label} rain: water`)
-    const path = rainRibbonPath(form, target.parts, target.water, peel)
-    assert.ok(path, `${label} rain: path`)
-    return path
-  }
-  const leak = rain('existing', [])
-  assert.ok(leak.drip, `${label}: today's rain reaches the ceiling and drips`)
-  assert.ok((leak.path.points.at(-1)?.[1] ?? 1) < 0, `${label}: today's rain ends under the ceiling`)
-  const shed = rain('proposed', [roofScope])
-  assert.equal(shed.drip, null, `${label}: a new roof does not drip`)
-  assert.equal(shed.path.points.at(-1)?.[2], KIT_FLOW.gutterZ, `${label}: a new roof's rain ends in the gutter`)
-}
+// The house draws every weather, so the roof's mode and water are the model's: no kit decides them.
+const rainRoof = roofAttic(resolveScene(inputs({ property: shingleR11, weather: 'rain' }), cuts))
+assert.equal(rainRoof.mode, 'water', 'the roof draws rain')
+assert.notEqual(rainRoof.water, null, 'and its water resolves')
+assert.equal(roofAttic(resolveScene(inputs({ property: shingleR11, weather: 'summer' }), cuts)).mode, 'thermal', 'and its heat in summer')
 
 // The heat figures: one hand-tuned table, composed from what the home has.
 function near(actual: number, expected: number, tolerance: number, label: string) {
@@ -881,11 +811,10 @@ for (const [climate, weather, readings, load] of [
   near(heat.load, load, 1e-9, `${climate} ${weather}: double pane and Cool Life load`)
 }
 
-// Every string the screen can show, from every copy object, says "your" only in the recorded-basis title and never mentions solar.
+// Every string the screen can show, from every copy object, never says "your" and never mentions solar.
 const SAMPLE_ARGS: readonly unknown[][] = [
   ...['electric', 'gas'].map(category => [category]),
   ...SCENE_WEATHERS.map(weather => [weather]),
-  ...Object.values(HOME_SCENE_COPY.ERA_PHRASE).map(phrase => [phrase]),
   ...CLIMATES.flatMap(climate => (['normal', 'summer', 'winter'] as const).map(weather => [climate, weather])),
   ['Good', '5', '10'],
 ]
@@ -912,30 +841,14 @@ function copyStrings(value: unknown, path: string): [string, string][] {
   }
   return []
 }
-// The recorded title is the one line allowed "your"; the heading loop above proves it shows only over a recorded basis.
-const RECORDED_TITLE = /^ASSEMBLY_HEADINGS\.[\w-]+\.title\.recorded\(/
 const screenCopy = [
   ...Object.entries(HOME_SCENE_COPY).flatMap(([name, value]) => copyStrings(value, name)),
   ...copyStrings(UPGRADE_REGISTRY, 'UPGRADE_REGISTRY'),
 ]
 assert.ok(screenCopy.some(([path]) => path.startsWith('SAVINGS_COPY.')) && screenCopy.some(([path]) => path.startsWith('PANEL_COPY.')), 'the copy walk reaches the savings and panel copy')
 for (const [path, line] of screenCopy) {
-  assert.ok(RECORDED_TITLE.test(path) || !/\byour\b/i.test(line), `${path}: no "your" (${line})`)
+  assert.ok(!/\byour\b/i.test(line), `${path}: no "your" (${line})`)
   assert.ok(!/solar/i.test(line), `${path}: never solar (${line})`)
-}
-
-// A registered kit needs its existing conditions, its heading copy, its upgrades label, its anchor's pin label and its lazy
-// drawing, or the home throws, shows a pin that opens nothing, or lists work under no name. The drawing's map loads
-// three.js, so its keys are read from the source text.
-const kitComponentKeys = new Set([...readFileSync(join('src/features/trade-scenes/constants/assembly-kit-components.ts'), 'utf8').matchAll(/^\s+'([\w-]+)': dynamic\(/gm)].map(match => match[1]))
-for (const [id, kit] of Object.entries(ASSEMBLY_KITS) as [AssemblyId, AssemblyKit | undefined][]) {
-  assert.ok(kit, `${id}: registered`)
-  assert.ok(id in INFER_EXISTING_CONDITIONS, `${id}: existing conditions are inferred`)
-  assert.ok(ASSEMBLY_HEADINGS[id], `${id}: has heading copy`)
-  assert.ok(ASSEMBLY_LABELS[id], `${id}: has a label over its upgrades`)
-  assert.ok(ANCHOR_PIN_LABELS[kit.anchor], `${id}: its anchor ${kit.anchor} has a pin label`)
-  assert.ok(kitComponentKeys.has(id), `${id}: has a drawing in ASSEMBLY_KIT_COMPONENTS`)
-  assert.ok((ASSEMBLY_SCREENS[id]?.length ?? 0) > 0, `${id}: has an assembly screen with at least one block`)
 }
 
 // The resolver tier stays free of three.js, so the resolver and these scripts never pull a renderer in.
@@ -1338,152 +1251,6 @@ for (const [label, leaks] of [['leaks with ducts', ceilingOpenings(true)], ['lea
   }
 }
 
-// Up close, the arrows cross the section layer by layer, counted from the same table as the whole home: the covering and the
-// barrier turn some back, the insulation lets few through to the room, and the lanes ride the parts as they peel.
-const KIT_MIN_ARROW_SPACING = 0.5 * HEAT_ARROW_LOOK.size.kit
-const samePoint = (a: Vec3 | undefined, b: Vec3 | undefined) => a !== undefined && b !== undefined && Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 1e-9
-const KIT_HOMES = { gable: { property: shingleR11, roof: TEAR_OFF }, flat: { property: flatR11, roof: TORCH_DOWN } } as const
-const kitTightest = new Map<string, number>()
-const kitCounts: string[] = []
-for (const [label, home] of Object.entries(KIT_HOMES)) {
-  const kitScene = (weather: HeatWeather, build: boolean, climate: Climate = 'inland') => {
-    const scene = resolveScene(inputs({ property: home.property, weather, climate, ...(build ? { view: 'proposed', proposedScopeIds: [home.roof, ATTIC_REPLACEMENT, RADIANT_BARRIER], efficiencyUpgrades: ['cool-roof'] } : {}) }), cuts)
-    const target = roofAttic(scene)
-    const heat = scene.heat
-    const season: Season | null = seasonOf(weather)
-    assert.ok(heat !== null && season !== null, `${label} ${weather}: the home has heat`)
-    const form = homeRoofForm(target.form)
-    const points = (peel: number) => {
-      const spans = kitHeatSpans(form, target.parts, peel)
-      const span = (id: string) => spans.find(candidate => candidate.partId === id)
-      const covering = span('covering')
-      const ceiling = span('ceiling')
-      assert.ok(covering && ceiling, `${label}: the line crosses the covering and the ceiling`)
-      const barrier = span('radiant-barrier')
-      const deck = span('deck')
-      assert.ok(deck, `${label}: the line crosses the deck`)
-      return {
-        sky: offsetBy(covering.outer, KIT_FLOW.sky[form]),
-        covering: covering.outer,
-        atticTop: (span('attic-insulation') ?? ceiling).outer,
-        room: [ceiling.inner[0], ceiling.inner[1] - KIT_FLOW.room, ceiling.inner[2]] as Vec3,
-        reflectedTo: offsetBy(covering.outer, KIT_FLOW.reflected[form]),
-        barrier: barrier?.inner,
-        barrierOuter: barrier?.outer,
-        barrierTo: barrier && kitBarrierBounceEnd(form, barrier),
-        deckUnderside: deck.inner,
-      }
-    }
-    return { form, season, heat, points, lanes: (peel: number) => kitHeatLanes(form, target.parts, heat, season, peel) }
-  }
-  const roomLane = (lanes: readonly ArrowLane[], room: Vec3) => lanes.find(lane => samePoint(lane.points.at(-1), room) || samePoint(lane.points[0], room))
-
-  const existingKit = kitScene('summer', false)
-  const todayAt = existingKit.points(0)
-  const todayLanes = existingKit.lanes(0)
-  assert.ok(todayLanes.length > 0, `${label}: summer draws arrows up close`)
-  assert.ok(samePoint(todayLanes[0].points[0], todayAt.sky), `${label}: summer's first lane starts in the sky`)
-  assert.ok(samePoint(todayLanes[0].points.at(-1), todayAt.covering), `${label}: summer's first lane ends on the covering`)
-  const isBounce = (lane: ArrowLane, at: typeof todayAt) => samePoint(lane.points.at(-1), at.reflectedTo) || samePoint(lane.points.at(-1), at.barrierTo)
-  assert.ok(samePoint(todayLanes.filter(lane => !isBounce(lane, todayAt)).at(-1)?.points.at(-1), todayAt.room), `${label}: summer's last main lane ends in the room`)
-  assert.deepEqual(kitHeatLanes(existingKit.form, [], existingKit.heat, existingKit.season, 0), [], `${label}: a section with no parts on the line draws no arrows`)
-  assert.deepEqual(kitHeatSpans(existingKit.form, [], 0), [], `${label}: no parts, no spans`)
-  assert.ok(todayLanes.every(lane => lane.count > 0), `${label}: a lane with no arrows is dropped`)
-
-  const built = kitScene('summer', true)
-  const builtAt = built.points(0)
-  const builtLanes = built.lanes(0)
-  assert.ok(builtLanes.some(lane => samePoint(lane.points[0], builtAt.covering) && samePoint(lane.points.at(-1), builtAt.reflectedTo)), `${label}: the cool covering turns arrows back`)
-  if (label === 'gable') {
-    assert.ok(builtLanes.some(lane => samePoint(lane.points[0], builtAt.barrier) && samePoint(lane.points.at(-1), builtAt.barrierTo)), `${label}: the barrier turns arrows back`)
-    const toBarrier = builtLanes.find(lane => samePoint(lane.points[0], builtAt.covering) && samePoint(lane.points.at(-1), builtAt.barrierOuter))
-    const pastBarrier = builtLanes.find(lane => samePoint(lane.points[0], builtAt.barrier) && !samePoint(lane.points.at(-1), builtAt.barrierTo))
-    assert.ok(toBarrier && pastBarrier, `${label}: the build's lane through the roof stops at the barrier and starts again under it`)
-    assert.ok(toBarrier.count > pastBarrier.count, `gable: the barrier visibly thins the arrows (${toBarrier.count} onto it, ${pastBarrier.count} past it)`)
-  }
-  else {
-    // A radiant barrier is worked from inside an attic, so a flat roof's build never gets one.
-    assert.equal(builtAt.barrier, undefined, `${label}: no radiant barrier goes in under a flat roof`)
-  }
-  const todayRoom = roomLane(todayLanes, todayAt.room)?.count ?? 0
-  const builtRoom = roomLane(builtLanes, builtAt.room)?.count ?? 0
-  assert.ok(builtRoom < todayRoom, `${label}: the build lets fewer arrows into the room up close (${builtRoom} vs ${todayRoom})`)
-
-  const winter = kitScene('winter', false)
-  const winterAt = winter.points(0)
-  const winterLanes = winter.lanes(0)
-  assert.ok(samePoint(winterLanes[0]?.points[0], winterAt.room), `${label}: winter's first lane starts in the room`)
-  assert.ok(winterLanes.some(lane => samePoint(lane.points.at(-1), winterAt.sky)), `${label}: winter's heat leaves through the covering to the sky`)
-  const winterBuilt = kitScene('winter', true)
-  const winterBuiltAt = winterBuilt.points(0)
-  assert.ok(!winterBuilt.lanes(0).some(lane => samePoint(lane.points.at(-1), winterBuiltAt.reflectedTo) || samePoint(lane.points.at(-1), winterBuiltAt.barrierTo)), `${label}: winter bounces nothing`)
-
-  const coveringPeel = KIT_PEEL[existingKit.form].covering
-  const peeled = existingKit.lanes(1)[0].points
-  todayLanes[0].points.forEach((point, index) => {
-    point.forEach((value, axis) => near(peeled[index][axis] - value, coveringPeel[axis], 1e-9, `${label}: the covering's lane rides the covering's peel`))
-  })
-  // An inner layer moves by its own peel, not the covering's, so the arrows ride each layer apart.
-  const builtPeeledAt = built.points(1)
-  const peeledParts = [['radiant-barrier', builtAt.barrier, builtPeeledAt.barrier], ['deck', builtAt.deckUnderside, builtPeeledAt.deckUnderside]] as const
-  for (const [partId, rest, lifted] of peeledParts.filter(([partId]) => label === 'gable' || partId !== 'radiant-barrier')) {
-    assert.ok(rest && lifted, `${label}: the build's line crosses the ${partId}`)
-    const partPeel = KIT_PEEL[built.form][partId]
-    assert.ok(partPeel && partPeel.some((value, axis) => Math.abs(value - coveringPeel[axis]) > 1e-6), `${label}: the ${partId} peels apart from the covering`)
-    rest.forEach((value, axis) => near(lifted[axis] - value, partPeel[axis], 1e-9, `${label}: the ${partId}'s point rides the ${partId}'s peel`))
-  }
-  if (label === 'gable') {
-    const pastBarrierPeeled = built.lanes(1).find(lane => samePoint(lane.points[0], builtPeeledAt.barrier) && !samePoint(lane.points.at(-1), builtPeeledAt.barrierTo))
-    assert.ok(pastBarrierPeeled, `${label}: peeled, the lane past the barrier starts on the barrier where it has peeled to`)
-  }
-
-  for (const climate of CLIMATES) {
-    for (const weather of HEAT_WEATHERS) {
-      const [todayCount, builtCount] = [false, true].map((build) => {
-        const kit = kitScene(weather, build, climate)
-        const ends = (lane: ArrowLane, point: Vec3 | undefined) => samePoint(lane.points[0], point) || samePoint(lane.points.at(-1), point)
-        for (const peel of [0, 1]) {
-          const at = kit.points(peel)
-          const role = (lane: ArrowLane) => ends(lane, at.reflectedTo)
-            ? 'covering bounce'
-            : ends(lane, at.barrierTo) ? 'barrier bounce' : ends(lane, at.sky) ? 'sky' : ends(lane, at.room) ? 'room' : ends(lane, at.barrierOuter) ? 'onto the barrier' : ends(lane, at.barrier) ? 'past the barrier' : 'through the roof'
-          if (at.barrierTo) {
-            // The barrier turns heat back toward the deck, never out through the roof over it.
-            const { up } = roofAxes(kit.form)
-            const overDeck = (at.barrierTo[0] - at.deckUnderside[0]) * up[0] + (at.barrierTo[1] - at.deckUnderside[1]) * up[1]
-            assert.ok(overDeck < 0, `${label} ${climate} ${weather} build peel ${peel}: the barrier's bounce ends ${overDeck.toFixed(3)} m off the deck's underside`)
-          }
-          for (const lane of kit.lanes(peel)) {
-            const spacing = laneLength(lane) / lane.count
-            assert.ok(spacing >= KIT_MIN_ARROW_SPACING, `${label} ${climate} ${weather} ${build ? 'build' : 'today'} peel ${peel}: the ${role(lane)} lane of ${laneLength(lane).toFixed(2)} m holds ${lane.count} arrows, ${spacing.toFixed(2)} m apart`)
-            const key = `${label} ${role(lane)} peel ${peel}`
-            kitTightest.set(key, Math.min(kitTightest.get(key) ?? Infinity, spacing))
-          }
-        }
-        const lanes = kit.lanes(0)
-        const at = kit.points(0)
-        if (climate === 'inland' && weather !== 'normal') {
-          kitCounts.push(`${label} ${weather} ${build ? 'build' : 'today'} [${lanes.map(lane => lane.count).join(', ')}]`)
-        }
-        // The section and the whole home agree where the roof's flow is held: into the attic, and through the ceiling.
-        const intoAttic = lanes.find(lane => ends(lane, at.atticTop) && !ends(lane, at.room))?.count ?? 0
-        const throughCeiling = lanes.find(lane => ends(lane, at.atticTop) && ends(lane, at.room))?.count ?? 0
-        const homeLanes = homeHeatLanes(kit.form, kit.heat, kit.season, 'partly-open', null, [])
-        const homeLeg = (outer: (roof: RoofHeatLane) => Vec3, inner: (roof: RoofHeatLane) => Vec3) =>
-          HOME_ROOF_HEAT_LANES[kit.form].map(roof => lanesFrom(homeLanes, ...(kit.season === 'summer' ? [outer(roof), inner(roof)] as const : [inner(roof), outer(roof)] as const))[0]?.count ?? 0)
-        const what = `${label} ${climate} ${weather} ${build ? 'build' : 'today'}`
-        assert.deepEqual(homeLeg(roof => roof.covering, roof => roof.atticFloor), [intoAttic, intoAttic, intoAttic], `${what}: up close ${intoAttic} arrows cross into the attic, as on every roof lane of the whole home`)
-        assert.deepEqual(homeLeg(roof => roof.atticFloor, roof => roof.room), [throughCeiling, throughCeiling, throughCeiling], `${what}: up close ${throughCeiling} arrows cross the ceiling, as on every roof lane of the whole home`)
-        return roomLane(lanes, at.room)?.count ?? 0
-      })
-      const strict = label === 'gable' && weather === 'summer'
-      assert.ok(strict ? builtCount < todayCount : builtCount <= todayCount, `${label} ${climate} ${weather}: up close the build lets ${builtCount} arrows into the room against today's ${todayCount}`)
-    }
-  }
-}
-console.log(`  kit arrows (inland, lanes in order): ${kitCounts.join('; ')}`)
-console.log(`  kit tightest spacing: ${[...kitTightest].map(([key, spacing]) => `${key} → ${spacing.toFixed(2)} m`).join(', ')}`)
-
 // The thermal paint and the ghost pass only rescan when the tree changes, so the watcher must see a change at any depth,
 // including inside a branch that joined after it started, and a pass over an unchanged tree must change nothing.
 const watchedRoot = new Group()
@@ -1591,7 +1358,7 @@ assert.equal(homeFloorY('raised'), 0.75, 'a raised floor sits up over its crawl 
 assert.ok(HOME_FLOOR_Y.raised - HOUSE.floorThickness - FOUNDATION.joistDepth >= 0.4572, 'at least 18 in under the joists')
 assert.ok(HOME_FLOOR_Y.raised / FRONT_STEPS.risers <= 0.196, 'no riser taller than 7 3/4 in')
 const lifted = liftedFraming({ position: [1, 2, 3], target: [4, 5, 6], fov: 35 }, 0.3)
-assert.deepEqual(lifted, { position: [1, 2.3, 3], target: [4, 5.3, 6], fov: 35 }, 'the zoom rises with the house')
+assert.deepEqual(lifted, { position: [1, 2.3, 3], target: [4, 5.3, 6], fov: 35 }, 'a framing rises with the house')
 const lift = new Group()
 const liftedHouse = new Group()
 const ground = new Group()
@@ -1788,21 +1555,6 @@ for (const material of Object.keys(INSULATION_DEPTH)) {
   }
 }
 
-const kitPart = new Group()
-const kitMesh = new Mesh(new BoxGeometry(), new MeshStandardMaterial())
-const kitOwn = kitMesh.material
-kitPart.add(kitMesh)
-const kitPaint = createKitPartPaint(0.2, 0.8)
-assert.equal(paintKitPart(kitPart, kitPaint), true, 'the first pass paints the part')
-assert.equal(paintKitPart(kitPart, kitPaint), false, 'a pass over an unchanged part changes nothing')
-kitPart.add(new Mesh(new BoxGeometry(), new MeshStandardMaterial()))
-assert.equal(paintKitPart(kitPart, kitPaint), true, 'a mesh that joins the part is painted')
-kitPart.remove(kitPart.children[1])
-paintKitPart(kitPart, kitPaint)
-assert.equal(kitPaint.meshes.size, 1, 'a mesh gone from the part is let go')
-restoreKitPart(kitPaint)
-assert.equal(kitMesh.material, kitOwn, 'the part gets back what it wore')
-
 // Every part draws its wear as an amount: the build's new parts at 0, a kept part by its set wear, an unset one as Worn.
 const wearPart = (condition: ResolvedPart['condition'], wear?: Wear): ResolvedPart[] => [{ id: 'covering', group: 'roof', role: 'surface', material: 'shingle', condition, label: '', detail: '', thermal: null, water: null, ...(wear ? { wear } : {}) }]
 assert.equal(partState(wearPart('installed', 'failing'), 'covering').wear, 0, 'the build always draws new')
@@ -1870,8 +1622,8 @@ for (const [path, line] of coreCopy) {
   assert.ok(!/solar/i.test(line), `${path}: never solar (${line})`)
 }
 
-// Every framing the app can glide to keeps its target inside the pan box, so a glide never fights the clamp. The yard and
-// under-floor anchors have no kit, and the slab crawl framing is never used, so neither is checked.
+// Every framing the app can glide to keeps its target inside the pan box, so a glide never fights the clamp: the home's,
+// the crawl's, and up close each system's view and its lean toward every system part. The slab crawl framing is never used.
 assert.equal(homeLift('slab'), HOME_FLOOR_Y.slab - HOUSE.floorY, 'the slab lift is the floor height above the drawn floor')
 assert.equal(homeLift('raised'), HOME_FLOOR_Y.raised - HOUSE.floorY, 'the raised lift is the floor height above the drawn floor')
 assert.equal(homeLift(null), HOME_FLOOR_Y.slab - HOUSE.floorY, 'an unknown foundation lifts as a slab')
@@ -1879,10 +1631,6 @@ function inPanBox(box: { min: readonly number[], max: readonly number[] }, point
   const outside = [0, 1, 2].filter(axis => point[axis] < box.min[axis] - 1e-9 || point[axis] > box.max[axis] + 1e-9)
   assert.deepEqual(outside, [], `${label}: [${point.map(value => value.toFixed(2)).join(', ')}] lies inside the pan box [${box.min.map(value => value.toFixed(2)).join(', ')}] .. [${box.max.map(value => value.toFixed(2)).join(', ')}]`)
 }
-const roofAtticParts = ASSEMBLIES['roof-attic'].parts.flatMap(part => part.id === 'attic-insulation'
-  ? [null, ...Object.keys(part.materials)].map(material => ({ id: part.id, material }))
-  : [{ id: part.id, material: Object.keys(part.materials)[0] ?? null }])
-assert.ok(roofAtticParts.filter(part => part.id === 'attic-insulation').length > 2, 'the pan check walks every insulation material')
 for (const foundation of ['slab', 'raised'] as const) {
   const lift = homeLift(foundation)
   const box = homePanBox(lift)
@@ -1893,26 +1641,26 @@ for (const foundation of ['slab', 'raised'] as const) {
   if (foundation === 'raised') {
     inPanBox(box, liftedFraming(HOME_ANCHORS.pitched['under-floor'].framing, lift).target, `${foundation}: the crawl framing`)
   }
+  let leans = 0
   for (const form of ROOF_FORMS) {
-    for (const kit of Object.values(ASSEMBLY_KITS)) {
-      const framing = liftedFraming(HOME_ANCHORS[form][kit.anchor].framing, lift)
-      inPanBox(box, framing.target, `${foundation} ${form}: the ${kit.anchor} framing`)
-      if (!kit.partFocus) {
-        continue
-      }
-      let leans = 0
-      for (const part of roofAtticParts) {
-        for (const peel of [0, 0.5, 1]) {
-          const offset = kit.partFocus(form, part, peel)
-          if (offset) {
-            leans += 1
-            inPanBox(box, framingTowardPart(framing, offset).target, `${foundation} ${form}: the lean toward ${part.id} (${part.material}) at peel ${peel}`)
+    for (const system of LOOK_INSIDE_SYSTEM_IDS) {
+      for (const shape of ['landscape', 'narrow', 'portrait'] as const) {
+        for (const type of ['central', 'package-unit'] as const) {
+          const framing = lookInsideView(system, form, shape, lift, { type, scale: 1 })
+          const label = `${foundation} ${form} ${system} ${shape} ${type}`
+          inPanBox(box, framing.target, `${label}: up close`)
+          for (const { id } of SYSTEM_PARTS.filter(entry => (entry.systems as readonly HomeSystemId[]).includes(system))) {
+            const point = systemPartFocus(system, form, id)
+            if (point) {
+              leans += 1
+              inPanBox(box, framingTowardPart(framing, [point[0] - framing.target[0], point[1] + lift - framing.target[1], point[2] - framing.target[2]]).target, `${label}: the lean toward ${id}`)
+            }
           }
         }
       }
-      assert.ok(leans > 20, `${foundation} ${form}: the pan check reaches the part leans (${leans})`)
     }
   }
+  assert.ok(leans > 300, `${foundation}: the pan check reaches the part leans (${leans})`)
 }
 assert.ok(homePanBox(0).max[2] > HOME_ANCHORS.pitched.yard.position[2], 'the box reaches past the yard anchor in front')
 
@@ -2879,7 +2627,7 @@ for (const form of ROOF_FORMS) {
 // One write vocabulary: the search, the missing facts and the era line all read what the slots and applySceneChange say.
 const applyAll = (state: TradeSceneInputs, changes: readonly SceneChange[]) => changes.reduce((next, change) => ({ ...next, ...applySceneChange(next, change, YEAR) }), state)
 const base = { ...HOME_SCENE_DEFAULTS }
-const targetsOf = (state: TradeSceneInputs) => resolveScene(state, cuts, ASSEMBLY_KITS, YEAR)
+const targetsOf = (state: TradeSceneInputs) => resolveScene(state, cuts, YEAR)
 const slotsOf = (state: TradeSceneInputs) => sceneChangeSlots(state, targetsOf(state), YEAR)
 const top = (state: TradeSceneInputs, q: string) => searchSceneChanges(slotsOf(state), q)[0]
 assert.equal(top(base, 'tile')?.slot.id, 'roof')
@@ -3533,6 +3281,103 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     assert.equal(kitTagged.has(id), !(id in UNTAGGED), `${id}: ${UNTAGGED[id] ?? 'the house tags it'}`)
   }
   assert.ok([...kitTagged].every(id => wholeOnHouse.some(entry => entry.id === id)), `the house tags only whole system parts: ${[...kitTagged].join(', ')}`)
+}
+
+// Look inside: up close is a step into the system in focus, on the one house and the one card.
+{
+  // Escape steps back one layer a press, the innermost first; a window owns its own.
+  const bare = { menu: false, lookInside: false, focus: null, open: null, pins: false } as const
+  assert.equal(escapeStep({ ...bare, menu: true, lookInside: true, open: 'systems', focus: 'roof' }), 'menu', 'an open menu goes first')
+  assert.equal(escapeStep({ ...bare, lookInside: true, open: 'systems', focus: 'roof' }), 'look-inside', 'up close goes before the system')
+  assert.equal(escapeStep({ ...bare, open: 'systems', focus: 'roof' }), 'focus')
+  assert.equal(escapeStep({ ...bare, open: 'systems' }), 'systems', 'Systems with no system in focus')
+  assert.equal(escapeStep({ ...bare, open: 'systems', pins: true }), 'systems', 'pins count only with nothing open')
+  assert.equal(escapeStep({ ...bare, pins: true }), 'pins', 'the pins at a spot, over the bare scene')
+  assert.equal(escapeStep({ ...bare, open: 'modify', pins: true }), null, 'a window owns its Escape')
+  assert.equal(escapeStep(bare), null, 'nothing to step back')
+
+  // A change that leaves nothing to look inside steps back to the system in the same write; the system keeps the camera.
+  const stepsBack = (label: string, state: TradeSceneInputs, change: SceneChange) => {
+    assert.deepEqual(keepLookInside(state), {}, `${label}: up close holds before the change`)
+    const next = { ...state, ...applySceneChange(state, change, YEAR) }
+    assert.deepEqual([next.lookInside, next.peel, next.emphasizedPart, next.cameraFocus], [false, 0, null, state.cameraFocus], `${label}: back to the system, still in focus`)
+  }
+  const flatHome = profile({ yearBuilt: '1950-1978', roofType: 'flat', insulationLevel: 'r11', hvacType: 'central' })
+  const flatRows = upgradeRows({ property: flatHome, materials: HOME_MATERIAL_FACTS_UNSET, year: YEAR }, [TORCH_DOWN, REDECK], []).flatMap(system => system.rows)
+  const deckOffer = flatRows.find(row => row.offer.partId === 'deck')!.offer
+  const upClose = { lookInside: true, peel: 0.6 } as const
+  stepsBack('a flat attic losing its redeck', inputs({ property: flatHome, view: 'proposed', proposedScopeIds: [TORCH_DOWN, REDECK], cameraFocus: 'attic', ...upClose, emphasizedPart: 'attic-insulation' }), { kind: 'scope', offer: deckOffer, scopeId: null })
+  stepsBack('heating & cooling turning to a wall unit', inputs({ property: profile({ hvacType: 'central' }), cameraFocus: 'heating-cooling', ...upClose, emphasizedPart: 'duct-runs' }), { kind: 'property', patch: { hvacType: 'wall-mounted' } })
+  stepsBack('a pitched attic turning flat', inputs({ property: profile({ roofType: 'shingle' }), cameraFocus: 'attic', ...upClose, emphasizedPart: null }), { kind: 'roof-form', form: 'low-slope' })
+  const roofUpClose = inputs({ property: profile({ roofType: 'shingle' }), cameraFocus: 'roof', ...upClose, emphasizedPart: 'covering' })
+  assert.deepEqual(applySceneChange(roofUpClose, { kind: 'roof-form', form: 'low-slope' }, YEAR).lookInside, undefined, 'a flat roof still opens its roof, so the change leaves up close alone')
+  assert.deepEqual(keepLookInside({ ...roofUpClose, lookInside: false, property: profile({ hvacType: 'wall-mounted' }), cameraFocus: 'heating-cooling' }), {}, 'off up close nothing is asked')
+  assert.deepEqual(LEAVE_LOOK_INSIDE, { lookInside: false, peel: 0, emphasizedPart: null })
+  assert.equal(HOME_SCENE_DEFAULTS.lookInside, false, 'the scene opens on the whole home')
+
+  // Up close the camera keeps the system's own bearing and comes nearer, so the glide runs straight in; the package unit's
+  // view still looks over the ridge.
+  for (const form of ROOF_FORMS) {
+    for (const system of LOOK_INSIDE_SYSTEM_IDS) {
+      for (const type of ['central', 'package-unit'] as const) {
+        const hvac = { type, scale: 1 }
+        const view = SYSTEM_CAMERA_VIEWS[system](form, 'landscape', 0.3, hvac)
+        const inside = lookInsideView(system, form, 'landscape', 0.3, hvac)
+        const away = (framing: CameraFraming) => framing.position.map((value, axis) => value - framing.target[axis])
+        const [a, b] = [away(view), away(inside)]
+        const [la, lb] = [Math.hypot(...a), Math.hypot(...b)]
+        assert.deepEqual(inside.target, view.target, `${form} ${system} ${type}: up close aims where the system's view does`)
+        assert.ok(lb < la * 0.8, `${form} ${system} ${type}: up close comes nearer (${lb.toFixed(2)} against ${la.toFixed(2)})`)
+        a.forEach((value, axis) => near(b[axis] / lb, value / la, 1e-9, `${form} ${system} ${type}: along the same bearing, axis ${axis}`))
+      }
+    }
+  }
+
+  // Every system part shown up close has its own spot on the house for its pin and the camera's lean, apart from the others.
+  const partsByAssembly = (scene: ReturnType<typeof resolveScene>) => Object.fromEntries(Object.entries(scene.assemblies).map(([id, target]) => [id, target.parts]))
+  const roofHomes = [profile({ roofType: 'shingle', hvacType: 'central' }), profile({ roofType: 'flat', hvacType: 'package-unit' }), profile({ roofType: 'shingle', hvacType: 'package-unit', windowsType: 'double' })]
+  for (const property of roofHomes) {
+    for (const view of VIEWS) {
+      for (const weather of ['normal', 'rain'] as const) {
+        const scene = at({ property, view, weather, proposedScopeIds: view === 'proposed' ? FULL_BUILD : [], efficiencyUpgrades: view === 'proposed' ? FULL_BUILD_UPGRADES : [] })
+        const form = homeRoofForm(roofAttic(scene).form)
+        for (const system of LOOK_INSIDE_SYSTEM_IDS) {
+          const rows = systemPartRows(system, scene)
+          const label = `${property.roofType} ${property.hvacType} ${view} ${weather} ${system}`
+          assert.deepEqual(rows.map(row => row.id), systemPartsShown(system, partsByAssembly(scene), systemStory(scene)).map(entry => entry.id), `${label}: the card lists what the house lights, in step order`)
+          assert.ok(rows.every(row => row.label.length > 0 && row.condition !== 'absent'), `${label}: every row is named and there`)
+          const points = rows.flatMap(row => row.id === 'drip-edge' || row.id === 'ice-and-water' ? [] : [systemPartFocus(system, form, row.id)])
+          assert.ok(points.every(point => point !== null), `${label}: every drawn part has a spot`)
+          const keys = points.map(point => point!.map(value => value.toFixed(3)).join(','))
+          const shared = rows.filter(row => row.id === 'argon' || row.id === 'air-gap').length
+          assert.equal(new Set(keys).size, keys.length - Math.max(0, shared - 1), `${label}: no two pins share a spot`)
+        }
+      }
+    }
+  }
+  const glass = systemPartRows('windows', at({ property: profile({ windowsType: 'double' }), view: 'proposed', proposedScopeIds: [SCOPE_IDS.windowReplacement] }))
+  assert.deepEqual(glass.find(row => row.id === 'argon')?.label, SYSTEM_PART_LABELS.argon, 'a piece reads its own label')
+  assert.equal(glass.find(row => row.id === 'argon')?.condition, 'installed', 'on the condition of the part it is drawn on')
+  assert.ok(systemPartFocus('roof', 'pitched', 'ceiling') !== systemPartFocus('attic', 'pitched', 'ceiling'), 'the ceiling is pointed at for its story in each system')
+
+  // Nothing reads the retired close-up: no import of a deleted path, no zoom left in the feature's code, none of its names.
+  const featureFiles = readdirSync('src/features/trade-scenes', { recursive: true, encoding: 'utf8' }).filter(file => /\.tsx?$/.test(file)).map(file => join('src/features/trade-scenes', file))
+  const codeOf = (file: string) => readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')
+  const RETIRED_PATHS = /trade-scenes\/(?:ui\/components\/assembly-kits\/|constants\/(?:assembly-kits|assembly-kit-components|roof-attic-kit|roof-attic-flows|assembly-screens)'|contexts\/assembly-kit-fade-context'|lib\/(?:kit-framing|kit-heat-lanes|kit-line-spans|kit-paint-temperatures|roof-attic-kit-points|ribbon-paths|assembly-at-anchor)'|ui\/components\/panel\/(?:close-up-card|assembly-screen|assembly-screen-block|panel-header|parts-block)'|ui\/lib\/leave-close-up')/
+  // This file names them to look for them.
+  const scriptFiles = readdirSync('scripts').filter(file => /^verify-.*\.ts$/.test(file) && file !== 'verify-trade-scene.ts').map(file => join('scripts', file))
+  for (const file of [...featureFiles, ...scriptFiles]) {
+    const code = codeOf(file)
+    assert.ok(!RETIRED_PATHS.test(code), `${file}: imports a retired close-up path`)
+    assert.ok(!/\b(?:ASSEMBLY_KITS|LEAVE_CLOSE_UP|CloseUpCard)\b/.test(code), `${file}: names the retired close-up`)
+  }
+  for (const file of featureFiles) {
+    assert.ok(!/\bzoom(?:ed)?\b/.test(codeOf(file)), `${file}: no zoom left in code`)
+  }
+  // One covering, drawn by the house: the close-up drew its own, which drifted from the home's colour and wear.
+  const coveringSites = featureFiles.filter(file => /<RoofCovering\b/.test(codeOf(file)))
+  assert.deepEqual(coveringSites, ['src/features/trade-scenes/ui/components/home-kit/roof-slope.tsx'], 'the roof covering is mounted in one place, on the house\'s slope')
+  assert.ok(existsSync('src/features/trade-scenes/ui/components/home-kit/roof-covering.tsx'), 'and drawn by one component')
 }
 
 console.log('verify-trade-scene: ok')

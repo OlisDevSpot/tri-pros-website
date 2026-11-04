@@ -1,63 +1,15 @@
-import type { HomeAnchorId, ReadingId } from '@/features/trade-scenes/constants/home-anchors'
+import type { ReadingId } from '@/features/trade-scenes/constants/home-anchors'
 import type { BuildRowPartId, FactsTab, HomeSystemId, HomeView, SavingsCategory, SlotGroup, SystemPieceId, TradeSceneInputs } from '@/features/trade-scenes/types'
 import type { CustomerAgeGroup, HouseholdType, YearBuiltRange } from '@/shared/constants/enums/customers'
-import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
 import type { AcTons, CrawlInsulation, DuctMaterial, ExteriorPaint, FoundationType, GutterOption, HVACComponent, HVACType, InsulationLevel, PaintWearKind, PaintWearLevel, RoofType, Wear, WindowsType } from '@/shared/modules/construction/core/constants/enums'
 import type { HomeMaterialId } from '@/shared/modules/construction/core/constants/home-material-ids'
 import type { InstallStyleId } from '@/shared/modules/construction/core/constants/install-styles'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
-import type { Basis, HeatWeather, PartCondition, ShingleColor, Weather } from '@/shared/modules/construction/core/types'
+import type { HeatWeather, PartCondition, ShingleColor, Weather } from '@/shared/modules/construction/core/types'
 
 import { BILL_CATEGORY_LABELS } from '@/shared/modules/construction/core/constants/bill-categories'
-
-export const ERA_PHRASE = {
-  'Pre-1950': 'before 1950',
-  '1950-1978': 'between 1950 and 1978',
-  '1978-1998': 'between 1978 and 1998',
-  '1998-2014': 'between 1998 and 2014',
-  'Post-2014': 'after 2014',
-} as const satisfies Record<YearBuiltRange, string>
-
-export interface HeadingCopy {
-  eyebrow: string
-  // "your" only over a recorded basis: anything else is a guess about the home, never a claim about it.
-  title: Record<Basis, (eraPhrase: string) => string>
-  lead: Record<TradeSceneInputs['view'], Record<Weather, string>>
-}
-
-// Placeholder copy until the owner's copy pass. The proposed lines promise no result, because the previewed scopes may change little.
-export const ASSEMBLY_HEADINGS: Partial<Record<AssemblyId, HeadingCopy>> = {
-  'roof-attic': {
-    eyebrow: 'Roof & attic, x-rayed',
-    title: {
-      'recorded': () => 'What is above your ceiling',
-      'era-typical': eraPhrase => `What homes built ${eraPhrase} usually hide`,
-      'typical': () => 'What is above a typical ceiling',
-    },
-    lead: {
-      existing: {
-        normal: 'A mild afternoon. A little of the sun\'s heat still works its way down to the ceiling.',
-        summer: 'A summer afternoon. The sun bakes the roof, and the heat works its way down to the ceiling.',
-        winter: 'A cold night. The warmth in the rooms below rises through the ceiling and out through the roof.',
-        rain: 'A steady rain tests every layer, from the roof down to the ceiling.',
-      },
-      proposed: {
-        normal: 'The same mild afternoon, with the new layers in place.',
-        summer: 'The same afternoon sun, with the new layers in place.',
-        winter: 'The same cold night, with the new layers in place.',
-        rain: 'The same steady rain, with the new layers in place.',
-      },
-    },
-  },
-}
-
-// Placeholder copy until the owner's copy pass. Names an assembly's group of upgrades; the heading's eyebrow says "x-rayed",
-// which reads wrong over a list of work.
-export const ASSEMBLY_LABELS: Partial<Record<AssemblyId, string>> = {
-  'roof-attic': 'Roof & attic',
-}
 
 export const SCENE_VIEW_LABELS = { existing: 'Today', proposed: 'Tri Pros build' } as const satisfies Record<TradeSceneInputs['view'], string>
 
@@ -67,10 +19,7 @@ export const HOME_VIEW_LABELS = { 'complete': 'Complete', 'partly-open': 'Partly
 
 // Placeholder copy until the owner's copy pass.
 export const PANEL_COPY = {
-  closeUp: 'Close-up',
   efficiencyUpgradeHints: { 'cool-roof': 'Preview a shingle or flat roof to add a cool roof.', 'r8-ducts': 'Preview new ducts to step up to R-8.', 'cool-paint': 'Preview a repaint to add Cool Life paint.', 'r38-insulation': 'Preview insulation to step up to R-38.' },
-  // The home still shows a weather the zoomed kit cannot draw, so the panel says why the close-up has no flow.
-  kitWeatherMissing: (weather: string) => `The close-up has no ${weather.toLowerCase()} view yet. The home still shows it.`,
 } as const
 
 export const DOCK_COPY = {
@@ -104,11 +53,10 @@ export const SCENE_COPY = {
   fallback: 'The 3D home cannot start on this device. The controls below still work.',
   stillAlt: (weather: Weather) => `A still of the home in ${WEATHER_LABELS[weather].toLowerCase()} weather`,
   loading: 'Loading the home…',
-  backToHome: 'Whole home',
   recenter: 'Recenter',
 } as const
 
-// Placeholder copy until the owner's copy pass. What the zoomed close-up says about its parts.
+// Placeholder copy until the owner's copy pass. What a system card says about the parts up close.
 export const PART_COPY = {
   listLabel: 'What is up there',
   peel: 'Peel it apart',
@@ -117,11 +65,6 @@ export const PART_COPY = {
   // Shown beside each part: what the work does to it, in the homeowner's terms.
   condition: { retained: 'Kept', worn: 'Original', installed: 'New', absent: 'Missing' } satisfies Record<PartCondition, string>,
 } as const
-
-// What tapping each anchor opens; an anchor with no kit has no pin, so no label.
-export const ANCHOR_PIN_LABELS: Partial<Record<HomeAnchorId, string>> = {
-  roof: 'Inside the roof',
-}
 
 // Placeholder copy until the owner's copy pass and the disclosure sign-off. The figures are claims made to a homeowner, so
 // each carries an asterisk, and no line says "your": the bill is typed in the room, not read from a record.
@@ -210,7 +153,7 @@ export const ROOF_FORM_LABELS = { 'pitched': 'Pitched', 'low-slope': 'Flat' } as
 
 export const BUILD_SWITCH_COPY = { compact: { existing: 'Today', proposed: 'Build' } } as const
 
-export const SHORTCUT_COPY = { title: 'Shortcut keys', lines: { weather: 'Weather: Normal, Summer, Winter, Rain', homeView: 'Complete or Partly open', thermal: 'Thermal on or off', build: 'Today or the Tri Pros build', modify: 'Modify: search a change', wholeHome: 'Step back: a menu, a Benefits detail, the system, the window, then the close-up', recenter: 'Recenter the camera', sheet: 'These keys' }, keyNames: { escape: 'Esc' } } as const
+export const SHORTCUT_COPY = { title: 'Shortcut keys', lines: { weather: 'Weather: Normal, Summer, Winter, Rain', homeView: 'Complete or Partly open', thermal: 'Thermal on or off', build: 'Today or the Tri Pros build', modify: 'Modify: search a change', wholeHome: 'Step back: a menu, a Benefits detail, Look inside, the system, then the window', recenter: 'Recenter the camera', sheet: 'These keys' }, keyNames: { escape: 'Esc' } } as const
 
 export const EFFICIENCY_UPGRADE_LABELS = { 'cool-roof': 'Cool roof', 'r8-ducts': 'Step up to R-8', 'cool-paint': 'Cool Life paint', 'r38-insulation': 'Step up to R-38' } as const satisfies Partial<Record<EfficiencyUpgradeId, string>>
 
@@ -468,3 +411,6 @@ export const SYSTEM_PART_LABELS = {
   'blanket': 'Insulation blanket',
   'core': 'Inner core on its wire coil',
 } as const satisfies Record<SystemPieceId, string>
+
+// Placeholder copy until the owner's copy pass.
+export const LOOK_INSIDE_COPY = { open: 'Look inside', close: 'Back to the system' } as const

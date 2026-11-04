@@ -10,7 +10,6 @@ export function selectResolveInputs(state: TradeSceneInputs): SceneResolveSelect
     view: state.view,
     weather: state.weather,
     climate: state.climate,
-    zoom: state.zoom,
     proposedScopeIds: state.proposedScopeIds,
     efficiencyUpgrades: state.efficiencyUpgrades,
     installStyles: state.installStyles,
