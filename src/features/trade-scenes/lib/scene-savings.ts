@@ -51,10 +51,21 @@ function landed({ resolved, home, proposedScopeIds }: SceneSavingsInput, install
       if (!scope || !definition) {
         continue
       }
-      if (installKind(definition, existing.parts[part.id]?.material ?? null, part.material) === 'saves-energy') {
-        const addOn = definition.materials[part.material]?.cut
-        if (addOn) {
-          addOns.add(addOn)
+      const saves = (material: string) => installKind(definition, existing.parts[part.id]?.material ?? null, material) === 'saves-energy'
+      const { cut, stepUp } = definition.materials[part.material]
+      // A step up earns the base only over a home below where it steps up from, so topping off R-30 to R-38 earns the step alone.
+      if (stepUp) {
+        if (saves(stepUp.from)) {
+          baseTrades.add(scope.trade)
+        }
+        if (saves(part.material)) {
+          addOns.add(stepUp.cut)
+          addOnTrades.add(scope.trade)
+        }
+      }
+      else if (saves(part.material)) {
+        if (cut) {
+          addOns.add(cut)
           addOnTrades.add(scope.trade)
         }
         else {

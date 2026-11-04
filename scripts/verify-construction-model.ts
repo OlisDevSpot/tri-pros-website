@@ -2,6 +2,7 @@ import type { Climate } from '@/shared/modules/construction/core/constants/clima
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
 import type { InstallStyleId } from '@/shared/modules/construction/core/constants/install-styles'
 import type { ScopeId } from '@/shared/modules/construction/core/constants/scope-ids'
+import type { TradeBillCuts } from '@/shared/modules/construction/core/schemas/bill-cuts'
 import type { Assembly, ExistingConditions, HeatWeather, HomeFacts, HomeMaterialFacts, PartMaterialDefinition, PropertyProfile, ResolvedPart, ScopeInstall, Season, ThermalReadings } from '@/shared/modules/construction/core/types'
 import assert from 'node:assert/strict'
 
@@ -10,6 +11,7 @@ import { readFileSync } from 'node:fs'
 import { yearBuiltRanges } from '@/shared/constants/enums/customers'
 import { ASSEMBLIES } from '@/shared/modules/construction/core/constants/assemblies'
 import { ASSEMBLY_IDS } from '@/shared/modules/construction/core/constants/assembly-ids'
+import { BILL_CUT_ADD_ON_LABELS } from '@/shared/modules/construction/core/constants/bill-cut-add-ons'
 import { CLIMATE_PRESETS, CLIMATES, HEAT_WEATHER_PROFILES, THERMAL_SCALE_F } from '@/shared/modules/construction/core/constants/climate-presets'
 import { INSULATION_LEVEL_LABELS, insulationLevels, roofTypes, wears } from '@/shared/modules/construction/core/constants/enums'
 import { INSULATION_BY_ERA } from '@/shared/modules/construction/core/constants/era-defaults'
@@ -657,6 +659,25 @@ const ductsOnly = combineCuts({ trades: [], addOns: ['ducts'], addOnTrades: ['hv
 assert.deepEqual(ductsOnly.parts, [{ source: 'ducts', percent: 5 }], 'ducts alone earn only their +5')
 assert.deepEqual(combineCuts({ trades: ['hvac'], addOns: ['ducts'] }, 'gas', TRADE_BILL_CUTS).parts.map(part => part.percent), [20, 5], 'the calculator\'s call is unchanged')
 assert.deepEqual(TRADE_BILL_CUTS['foundation-and-crawl-space'], { base: { electric: 2, gas: 5 } })
+// R-38 steps up past R-30: 2 points more on both bills, kept apart from the efficiency upgrade that picks it.
+const billCuts: TradeBillCuts = TRADE_BILL_CUTS
+assert.deepEqual(billCuts['attic-and-basement']?.addOns?.['insulation-step-up'], { electric: 2, gas: 2 }, 'R-38 cuts 2 points more than R-30 on both bills')
+assert.equal(BILL_CUT_ADD_ON_LABELS['insulation-step-up'], 'R-38 insulation')
+assert.deepEqual(insulation.materials['blown-r38'].stepUp, { from: 'blown-r30', cut: 'insulation-step-up' }, 'blown R-38 steps up from blown R-30')
+assert.deepEqual(insulation.materials['batts-r38'].stepUp, { from: 'batts-r30', cut: 'insulation-step-up' }, 'batts R-38 steps up from R-30 batts')
+for (const assembly of Object.values(ASSEMBLIES)) {
+  for (const part of assembly.parts) {
+    for (const [id, material] of Object.entries(part.materials)) {
+      if (material.stepUp) {
+        const from = part.materials[material.stepUp.from]
+        assert.ok(from && from.energyRank !== undefined && material.energyRank !== undefined && from.energyRank < material.energyRank, `${part.id} ${id}: steps up from a lower-ranked material`)
+      }
+    }
+  }
+}
+// @ts-expect-error a material earns an add-on in place of the base, or steps up past a material, never both
+const cutAndStepUp: PartMaterialDefinition = { copy: { label: 'x', detail: 'x' }, cut: 'attic-fan', stepUp: { from: 'blown-r30', cut: 'insulation-step-up' } }
+assert.ok(cutAndStepUp)
 assert.equal(OWENS_CORNING_SHINGLES.length, 17)
 assert.ok(OWENS_CORNING_SHINGLES.every(color => color.agedSri >= 16), 'every colour meets Title 24')
 assert.deepEqual(OWENS_CORNING_SHINGLES.filter(color => color.line === 'cool' && color.agedSri >= 20).map(color => color.name).sort(), ['Amber', 'Oyster Shell', 'Shasta White', 'Sierra Gray'])

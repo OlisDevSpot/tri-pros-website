@@ -21,4 +21,5 @@ export const ADD_ON_SYSTEM: Record<BillCutAddOnId, HomeSystemId> = {
   'ducts': 'heating-cooling',
   'radiant-barrier': 'attic',
   'attic-fan': 'attic',
+  'insulation-step-up': 'attic',
 }

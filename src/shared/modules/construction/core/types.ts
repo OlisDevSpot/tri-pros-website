@@ -54,7 +54,7 @@ export interface PartCopy {
   detail: string
 }
 
-export interface PartMaterialDefinition {
+interface PartMaterialFields {
   copy: PartCopy
   conditionCopy?: Partial<Record<PartCondition, PartCopy>>
   // Forms this material can be built on; absent means any.
@@ -63,11 +63,16 @@ export interface PartMaterialDefinition {
   water?: { demand?: number, passThrough?: number }
   // Higher saves more energy; a material without one never saves.
   energyRank?: number
-  // A saving install of this material earns this add-on of its scope's trade instead of the trade's base cut.
-  cut?: BillCutAddOnId
   // Installing this material also installs `with` on `part` when that part currently holds one of `replaces`.
   needsBase?: { part: string, replaces: readonly string[], with: string, copy: PartCopy }
 }
+
+// A saving install earns its trade's base cut, or `cut`, an add-on of its scope's trade, in its place. A step up earns both, each
+// on its own: the base when `from` would save over what the home has, and the add-on when the material itself does.
+export type PartMaterialDefinition = PartMaterialFields & (
+  | { cut?: BillCutAddOnId, stepUp?: never }
+  | { cut?: never, stepUp?: { from: string, cut: BillCutAddOnId } }
+)
 
 export interface PartDefinition {
   id: string

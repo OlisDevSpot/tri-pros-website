@@ -3183,4 +3183,60 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   assert.ok(battsLines.some(line => line.system === 'attic' && line.from === UPGRADE_REGISTRY[ATTIC_REPLACEMENT].name && /batts/.test(line.detail)), 'a batts replace\'s benefit line names batts')
 }
 
+// ── R-38 cuts 2 points more than R-30 ──────────────────────────────────────────
+{
+  const TOP_OFF = SCOPE_IDS.atticInsulationTopOff
+  const R38: EfficiencyUpgradeId[] = ['r38-insulation']
+  const atticProfile = (insulationLevel: PropertyProfile['insulationLevel']) => profile({ yearBuilt: '1950-1978', roofType: 'shingle', insulationLevel })
+  const atticBuild = (insulationLevel: PropertyProfile['insulationLevel'], proposedScopeIds: string[], efficiencyUpgrades: EfficiencyUpgradeId[], installStyles: TradeSceneInputs['installStyles'] = []) =>
+    resolveScene(inputs({ property: atticProfile(insulationLevel), view: 'proposed', proposedScopeIds, efficiencyUpgrades, installStyles, bills: BILLS }), cuts)
+  // By hand from the table: the attic's base is 10 electric and 15 gas, and R-38's step up is 2 on each.
+  const r30Cut = { electric: 0.10, gas: 0.15 }
+  const r38Cut = { electric: 1 - 0.90 * 0.98, gas: 1 - 0.85 * 0.98 }
+  const stepOnly = { electric: 0.02, gas: 0.02 }
+  const none = { electric: 0, gas: 0 }
+  const table: [string, PropertyProfile['insulationLevel'], string[], EfficiencyUpgradeId[], TradeSceneInputs['installStyles'], string, { electric: number, gas: number }][] = [
+    ['R-19, top off to R-30', 'r19', [TOP_OFF], [], [], 'blown-r30', r30Cut],
+    ['R-19, replace with R-30', 'r19', [ATTIC_REPLACEMENT], [], [], 'blown-r30', r30Cut],
+    ['R-19, top off to R-38', 'r19', [TOP_OFF], R38, [], 'blown-r38', r38Cut],
+    ['R-19, replace with R-38 batts', 'r19', [ATTIC_REPLACEMENT], R38, ['batts'], 'batts-r38', r38Cut],
+    ['R-30, top off to R-38', 'r30', [TOP_OFF], R38, [], 'blown-r38', stepOnly],
+    ['R-30, replace with R-30', 'r30', [ATTIC_REPLACEMENT], [], [], 'blown-r30', none],
+    ['R-38, replace with R-38', 'r38', [ATTIC_REPLACEMENT], R38, [], 'blown-r38', none],
+    ['none, top off to R-38', 'none', [TOP_OFF], R38, [], 'blown-r38', r38Cut],
+  ]
+  for (const [label, level, scopeIds, upgrades, styles, material, expected] of table) {
+    const scene = atticBuild(level, scopeIds, upgrades, styles)
+    assert.equal(roofAttic(scene).parts.find(part => part.id === 'attic-insulation')!.material, material, `${label}: installs ${material}`)
+    for (const category of ['electric', 'gas'] as const) {
+      near(scene.savings.cuts[category].combined, expected[category], 1e-12, `${label}: ${category} cut`)
+    }
+  }
+  assert.deepEqual(atticBuild('r19', [TOP_OFF], R38).savings.cuts.electric.parts, [{ source: 'attic-and-basement', percent: 10 }, { source: 'insulation-step-up', percent: 2 }], 'below R-30: the base, then the step up')
+  assert.deepEqual(atticBuild('r30', [TOP_OFF], R38).savings.cuts.gas.parts, [{ source: 'insulation-step-up', percent: 2 }], 'at R-30: the step up alone')
+
+  // The radiant barrier and the attic fan still earn their add-on alone, and beside the step up.
+  assert.deepEqual(atticBuild('r19', [RADIANT_BARRIER], []).savings.cuts.electric.parts, [{ source: 'radiant-barrier', percent: 5 }])
+  assert.deepEqual(atticBuild('r19', [RADIANT_BARRIER], []).savings.cuts.gas.parts, [{ source: 'radiant-barrier', percent: 2 }])
+  assert.deepEqual(atticBuild('r19', [SCOPE_IDS.atticFan], []).savings.cuts.electric.parts, [{ source: 'attic-fan', percent: 4 }])
+  assert.deepEqual(atticBuild('r19', [SCOPE_IDS.atticFan], []).savings.cuts.gas.parts, [])
+  const stepAndBarrier = atticBuild('r30', [TOP_OFF, RADIANT_BARRIER], R38).savings.cuts.electric
+  assert.deepEqual(stepAndBarrier.parts.map(part => part.source).sort(), ['insulation-step-up', 'radiant-barrier'], 'R-30 topped off to R-38 beside a radiant barrier: two add-ons, no base')
+  near(stepAndBarrier.combined, 1 - 0.98 * 0.95, 1e-12, 'they compound')
+
+  // The step up's cut is the attic's, and the two futures read it.
+  assert.equal(ADD_ON_SYSTEM['insulation-step-up'], 'attic')
+  const r38Build = atticBuild('r19', [TOP_OFF], R38)
+  near(systemCuts(r38Build.savings).attic!.electric!.percent, r38Cut.electric * 100, 1e-9, 'the attic\'s own cut carries the step up')
+  const r38Repairs = repairsRows(atticProfile('r19'), r38Build.home)
+  const today = todayCosts(r38Build.savings, r38Repairs, {})
+  const after = afterCosts(r38Build.savings, r38Repairs, {})
+  assert.deepEqual([today.electric, today.gas], [300, 120])
+  assert.deepEqual([after.electric, after.gas], [Math.round(300 * (1 - r38Cut.electric)), Math.round(120 * (1 - r38Cut.gas))], 'an R-19 → R-38 build: the Tri Pros build side takes the step up')
+  const r30Build = atticBuild('r19', [TOP_OFF], [])
+  const r30Repairs = repairsRows(atticProfile('r19'), r30Build.home)
+  const r30After = afterCosts(r30Build.savings, r30Repairs, {})
+  assert.ok(futureYear(today, after, 10).saves > futureYear(todayCosts(r30Build.savings, r30Repairs, {}), r30After, 10).saves, 'R-38 saves more than R-30 in the two futures')
+}
+
 console.log('verify-trade-scene: ok')
