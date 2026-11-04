@@ -741,7 +741,14 @@ export interface LotEdge { side: LotSide, kind: LotEdgeKind, from: number, to: n
 // The fence that closes a side yard, from the house's face to the lot wall, at a row.
 export interface LotGate { side: 'left' | 'right', row: number, kind: 'woodFence' | 'blockWall' }
 export interface LotGrade { padEndRow: number, walkDrop: number, streetDrop: number }
-export interface LotLayout { cols: number, rows: number, existing: Uint8Array, proposed: Uint8Array, edges: readonly LotEdge[], gates: readonly LotGate[], grade: LotGrade }
+export type FenceAxis = 'across' | 'along'
+// Each map is a tile grid of its own: across has rows + 1 lines of cols cells (line 0 the front lot line), along has
+// cols + 1 lines of rows cells (line 0 the left lot line); a cell's index is line * cellsPerLine + cell on both.
+export interface FenceMap { across: Uint8Array, along: Uint8Array }
+export interface FenceLayers { existing: FenceMap, proposed: FenceMap }
+// Cells along one grid line, `to` exclusive.
+export interface LineRange { axis: FenceAxis, line: number, from: number, to: number }
+export interface LotLayout { cols: number, rows: number, existing: Uint8Array, proposed: Uint8Array, edges: readonly LotEdge[], gates: readonly LotGate[], fence: FenceLayers, grade: LotGrade }
 export interface RoomStandIn { massId: string, kind: 'living' | 'kitchen' | 'bed' | 'bath', span: TileRect, story: 1 | 2 }
 export interface HouseLayout { masses: readonly Mass[], roof: RoofShape, foundation: FoundationType, rooms: readonly RoomStandIn[] }
 export interface DraftProvenance { address: string, imageryDate: string | null, sources: readonly string[], confidence: number }

@@ -11,8 +11,9 @@ import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scen
 import { LAYOUT_EDITOR_COPY } from '@/features/trade-scenes/constants/layout-editor-copy'
 import { DEFAULT_LAYOUT } from '@/features/trade-scenes/constants/layout-fixtures'
 import { FEET_PER_METRE, LAYOUT_TILE } from '@/features/trade-scenes/constants/layout-grid'
-import { propertyLayoutParser } from '@/features/trade-scenes/constants/property-layout-query-parsers'
+import { LAYOUT_URL_MAX, propertyLayoutParser } from '@/features/trade-scenes/constants/property-layout-query-parsers'
 import { applyStroke, commitLayout, createLayoutEditor, pushUndo } from '@/features/trade-scenes/lib/create-layout-editor'
+import { fenceCellIndex, fenceCellMask, fenceMapSizes, isFrontYardCell, isPerimeterLine } from '@/features/trade-scenes/lib/fence-cells'
 import { fenceKindAt } from '@/features/trade-scenes/lib/fence-kind-at'
 import { formatFeet, formatSquareFeet } from '@/features/trade-scenes/lib/format-feet'
 import { groundMaterialAt } from '@/features/trade-scenes/lib/ground-material-at'
@@ -21,6 +22,7 @@ import { boards, padToFront } from '@/features/trade-scenes/lib/lot-box-parts'
 import { LOT_BOXES } from '@/features/trade-scenes/lib/lot-boxes'
 import { lotRegions, regionAreaM2, regionAt, regionPerimeterM, regionTileIndices } from '@/features/trade-scenes/lib/lot-regions'
 import { massMask } from '@/features/trade-scenes/lib/mass-mask'
+import { paintFenceCells, paintFenceList } from '@/features/trade-scenes/lib/paint-fence'
 import { paintTiles, rectBetween } from '@/features/trade-scenes/lib/paint-tiles'
 import { regionRings } from '@/features/trade-scenes/lib/region-rings'
 import { resolvePropertyLayout } from '@/features/trade-scenes/lib/resolve-property-layout'
@@ -169,13 +171,54 @@ for (const [i, bed] of MULCH_BEDS.entries()) {
 }
 
 assert.equal(lot.edges.filter(e => e.kind === 'lowWall').length, 1, 'one low wall')
-const gateRow = lot.gates[0].row
+const sideYardRow = lot.gates[0].row
 for (const side of ['left', 'right'] as const) {
-  assert.ok(lot.edges.some(e => e.side === side && e.kind === 'blockWall' && e.from === gateRow && e.to === lot.rows), `the ${side} block wall runs from the gate row to the back`)
+  assert.ok(lot.edges.some(e => e.side === side && e.kind === 'blockWall' && e.from === sideYardRow && e.to === lot.rows), `the ${side} block wall runs from the gate row to the back`)
 }
-assert.ok(lot.edges.some(e => e.side === 'left' && e.kind === 'lowWall' && e.from === 0 && e.to === gateRow), 'the low wall runs from the street to the gate row')
+assert.ok(lot.edges.some(e => e.side === 'left' && e.kind === 'lowWall' && e.from === 0 && e.to === sideYardRow), 'the low wall runs from the street to the gate row')
 assert.equal(lot.edges.filter(e => e.kind === 'blockWall').length, 3, 'three block walls')
 assert.equal(lot.gates.length, 2, 'two side gates')
+const sizes = fenceMapSizes(lot)
+assert.equal(lot.fence.existing.across.length, sizes.across, 'one across cell per column on every line')
+assert.equal(lot.fence.existing.along.length, sizes.along, 'one along cell per row on every line')
+assert.ok(lot.fence.proposed.across.every(v => v === 0) && lot.fence.proposed.along.every(v => v === 0), 'the default proposes no fence')
+const K = FENCE_KIND_INDEX
+const across = (line: number, cell: number) => lot.fence.existing.across[fenceCellIndex(lot, 'across', line, cell)]
+const along = (line: number, cell: number) => lot.fence.existing.along[fenceCellIndex(lot, 'along', line, cell)]
+assert.equal(fenceCellIndex(lot, 'along', 1, 0), lot.rows, 'the along map is line-major: line 1 starts after one line of rows cells')
+for (let c = 0; c < lot.cols; c++) {
+  assert.equal(across(lot.rows, c), K.blockWall, `the back line is block wall at ${c}`)
+  assert.equal(across(0, c), 0, `the front line is open at ${c}`)
+}
+for (let r = 0; r < lot.rows; r++) {
+  assert.equal(along(0, r), r < sideYardRow ? K.lowWall : K.blockWall, `the left line at row ${r}`)
+  assert.equal(along(lot.cols, r), r < sideYardRow ? 0 : K.blockWall, `the right line at row ${r}`)
+}
+const sideYardCells = Array.from({ length: lot.cols }, (_, c) => across(sideYardRow, c))
+assert.ok(sideYardCells.slice(0, main.c0).every(v => v === K.woodFence), 'the left side yard is fenced at the side-yard row')
+assert.ok(sideYardCells.slice(garage.c0 + garage.cols).every(v => v === K.woodFence), 'the right side yard is fenced at the side-yard row')
+assert.ok(sideYardCells.slice(main.c0, garage.c0 + garage.cols).every(v => v === 0), 'nothing is drawn under the house')
+const mask = massMask(layout)
+const cellMask = fenceCellMask(lot, mask)
+assert.equal(cellMask.across[fenceCellIndex(lot, 'across', main.r0 + 1, main.c0 + 1)], 1, 'a line through the house is unpaintable')
+assert.equal(cellMask.across[fenceCellIndex(lot, 'across', main.r0, main.c0 + 1)], 0, 'the house\'s front face is paintable')
+assert.equal(cellMask.along[fenceCellIndex(lot, 'along', main.c0, main.r0 + 1)], 0, 'the house\'s left face is paintable')
+assert.equal(cellMask.along[fenceCellIndex(lot, 'along', main.c0 + 1, main.r0 + 1)], 1, 'a line one tile inside the house is not')
+assert.ok(isPerimeterLine(lot, 'across', 0) && isPerimeterLine(lot, 'along', lot.cols) && !isPerimeterLine(lot, 'across', sideYardRow), 'the lot lines are the perimeter')
+assert.ok(isFrontYardCell(main, 'across', 0, 3) && isFrontYardCell(main, 'along', 0, 0) && isFrontYardCell(main, 'across', main.r0, 0), 'the front lot line, the first row and the face line are in the front yard')
+assert.ok(!isFrontYardCell(main, 'across', sideYardRow, 0) && !isFrontYardCell(main, 'along', 0, main.r0) && !isFrontYardCell(main, 'along', 0, lot.rows - 1), 'the side-yard row, the face row\'s along cell and the back are not')
+{
+  const painted = paintFenceCells(lot.fence.proposed, lot, { axis: 'across', line: lot.rows - 2, from: 2, to: 6 }, K.vinylFence, cellMask)
+  assert.notEqual(painted, lot.fence.proposed, 'a paint that changes a cell returns a new map')
+  assert.equal(painted.across[fenceCellIndex(lot, 'across', lot.rows - 2, 4)], K.vinylFence)
+  assert.equal(painted.across[fenceCellIndex(lot, 'across', lot.rows - 2, 6)], 0, 'the cell past `to` is untouched')
+  assert.equal(painted.along, lot.fence.proposed.along, 'the other axis is shared, untouched')
+  assert.equal(paintFenceCells(painted, lot, { axis: 'across', line: lot.rows - 2, from: 2, to: 6 }, K.vinylFence, cellMask), painted, 'a no-op paint returns the same map')
+  assert.equal(paintFenceCells(lot.fence.proposed, lot, { axis: 'across', line: main.r0 + 1, from: main.c0, to: main.c0 + main.cols }, K.vinylFence, cellMask), lot.fence.proposed, 'a paint through the house changes nothing')
+  assert.equal(paintFenceCells(lot.fence.proposed, lot, { axis: 'along', line: 3, from: lot.rows - 2, to: lot.rows + 5 }, K.vinylFence, cellMask).along.filter(v => v === K.vinylFence).length, 2, 'cells past the line\'s end are skipped')
+  const listed = paintFenceList(lot.fence.proposed, 'along', [fenceCellIndex(lot, 'along', 3, 3), -1, 10 ** 6], K.ironGate, cellMask)
+  assert.equal(listed.along[fenceCellIndex(lot, 'along', 3, 3)], K.ironGate, 'a list paints its cells and skips indices off the map')
+}
 assert.equal(layout.source, 'default')
 assert.equal(layout.tile, LAYOUT_TILE)
 
@@ -260,7 +303,6 @@ const blockRegion = { id: '0', existing: 'sod' as const, proposed: null, tiles: 
 near(regionPerimeterM(blockRegion, LAYOUT_TILE), 10 * LAYOUT_TILE, 1e-9, 'a 2 x 3 block has a ten-tile perimeter')
 near(regionAreaM2(blockRegion, LAYOUT_TILE), 6 * LAYOUT_TILE * LAYOUT_TILE, 1e-9, 'a 2 x 3 block has six tiles of area')
 
-const mask = massMask(layout)
 assert.equal(mask.filter(v => v === 1).length, main.cols * main.rows + garage.cols * garage.rows, 'the mass mask covers both masses')
 const regions = lotRegions(lot, mask)
 const sodRegions = regions.filter(r => r.existing === 'sod').sort((a, b) => b.tiles - a.tiles)
@@ -281,10 +323,16 @@ const encoded = encodePropertyLayout(layout)
 assert.ok(encoded.length < 2000, `the default layout encodes to ${encoded.length} characters`)
 assert.equal(encodePropertyLayout(layout), encoded, 'encoding is deterministic')
 const decoded = decodePropertyLayout(encoded, LAYOUT_TILE)
+function fenceArrays(fence: typeof lot.fence) {
+  return {
+    existing: { across: Array.from(fence.existing.across), along: Array.from(fence.existing.along) },
+    proposed: { across: Array.from(fence.proposed.across), along: Array.from(fence.proposed.along) },
+  }
+}
 assert.ok(decoded, 'the default layout decodes')
 assert.deepEqual(
-  { ...decoded, lot: { ...decoded.lot, existing: Array.from(decoded.lot.existing), proposed: Array.from(decoded.lot.proposed) } },
-  { ...layout, lot: { ...lot, existing: Array.from(lot.existing), proposed: Array.from(lot.proposed) } },
+  { ...decoded, lot: { ...decoded.lot, existing: Array.from(decoded.lot.existing), proposed: Array.from(decoded.lot.proposed), fence: fenceArrays(decoded.lot.fence) } },
+  { ...layout, lot: { ...lot, existing: Array.from(lot.existing), proposed: Array.from(lot.proposed), fence: fenceArrays(lot.fence) } },
   'the default layout survives a round trip',
 )
 const wire = JSON.parse(encoded)
@@ -327,8 +375,8 @@ reject('a huge lot is rejected before anything is allocated', (w) => {
 reject('an unknown roof is rejected', (w) => {
   w.house.roof = 'dome'
 })
-reject('a wrong version is rejected', (w) => {
-  w._v = 2
+reject('a wire version 1 is rejected', (w) => {
+  w._v = 1
 })
 reject('an edge that ends where it starts is rejected', (w) => {
   w.lot.edges[0].to = w.lot.edges[0].from
@@ -355,6 +403,18 @@ assert.ok(Math.round(wire.lot.c * LAYOUT_MAX_WIRE_TILE / LAYOUT_TILE) > LAYOUT_M
 reject('a wire tile that re-tiles past the cap is rejected before the re-tile', (w) => {
   w.t = LAYOUT_MAX_WIRE_TILE
 })
+reject('a fence map one cell short is rejected', (w) => {
+  w.lot.fence.existing.across = w.lot.fence.existing.across.replace(/\*(\d+)$/, (_m: string, n: string) => `*${Number(n) - 1}`)
+})
+reject('a fence kind of 12 is rejected', (w) => {
+  w.lot.fence.proposed.along = `12*${fenceMapSizes({ cols: wire.lot.c, rows: wire.lot.r }).along}`
+})
+reject('a payload without fences is rejected', (w) => {
+  delete w.lot.fence
+})
+assert.equal(wire._v, 2, 'the wire is version 2')
+console.log(`  default layout URL length: ${encoded.length} of ${LAYOUT_URL_MAX}`)
+assert.ok(encoded.length < 2000, 'the default lot\'s link stays short (1,292 before fences; the along map is line-major so a lot line is one run)')
 const fromCoarse = decodePropertyLayout(JSON.stringify({ ...wire, t: LAYOUT_TILE * 2 }), LAYOUT_TILE)
 assert.equal(fromCoarse?.tile, LAYOUT_TILE, 'a layout at twice the tile decodes at the asked tile')
 assert.equal(fromCoarse?.lot.cols, 2 * wire.lot.c, 'twice the tile re-tiles to twice the columns')
@@ -381,6 +441,23 @@ const [leftMass, rightMass] = retilePropertyLayout(abutting, LAYOUT_TILE / 1.5).
 assert.equal(leftMass.c0 + leftMass.cols, rightMass.c0, 'abutting masses still abut at a non-integer scale')
 const third = retilePropertyLayout(layout, LAYOUT_TILE / 1.5)
 near(third.lot.existing.filter(v => v === GROUND_MATERIAL_INDEX.concrete).length, 2.25 * concreteTiles, 0.05 * 2.25 * concreteTiles, 'concrete area survives a 1.5 re-tile')
+{
+  const gated = { ...layout, lot: { ...lot, fence: { ...lot.fence, existing: paintFenceCells(lot.fence.existing, lot, { axis: 'across', line: lot.rows, from: 5, to: 6 }, K.woodGate, cellMask) } } }
+  const fine = retilePropertyLayout(gated, LAYOUT_TILE / 2)
+  const fineAcross = (line: number) => Array.from({ length: fine.lot.cols }, (_, c) => fine.lot.fence.existing.across[fenceCellIndex(fine.lot, 'across', line, c)])
+  const fineAlong = (line: number) => Array.from({ length: fine.lot.rows }, (_, r) => fine.lot.fence.existing.along[fenceCellIndex(fine.lot, 'along', line, r)])
+  assert.equal(fineAcross(fine.lot.rows).filter(v => v === K.woodGate).length, 2, 'a one-cell gate is two cells at 1 ft')
+  assert.ok(fineAcross(fine.lot.rows - 1).every(v => v === 0) && fineAcross(2 * sideYardRow - 1).every(v => v === 0), 'no across line doubles at 1 ft')
+  assert.ok(fineAlong(1).every(v => v === 0) && fineAlong(fine.lot.cols - 1).every(v => v === 0), 'no along line doubles at 1 ft')
+  const acrossLinesUsed = Array.from({ length: fine.lot.rows + 1 }, (_, l) => l).filter(l => fineAcross(l).some(v => v !== 0))
+  assert.deepEqual(acrossLinesUsed, [2 * sideYardRow, fine.lot.rows], 'the side-yard row and the back line are the only across lines at 1 ft')
+  for (let r = 0; r < fine.lot.rows; r++) {
+    assert.equal(fineAlong(fine.lot.cols)[r], r < sideYardRow * 2 ? 0 : K.blockWall, `the right lot line keeps its wall at 1 ft, row ${r}`)
+  }
+  const back = retilePropertyLayout(fine, LAYOUT_TILE)
+  assert.deepEqual(Array.from(back.lot.fence.existing.across), Array.from(gated.lot.fence.existing.across), 'and one cell again at 2 ft')
+  assert.deepEqual(Array.from(back.lot.fence.existing.along), Array.from(gated.lot.fence.existing.along), 'the along map survives the round trip')
+}
 const fromFine = decodePropertyLayout(encodePropertyLayout(fine), LAYOUT_TILE)
 assert.equal(fromFine?.tile, LAYOUT_TILE, 'a layout encoded at another tile decodes at the asked tile')
 assert.equal(fromFine?.lot.cols, lot.cols)
@@ -500,7 +577,7 @@ assert.equal(resolved.groundRows.length, GROUND_ROWS.length, 'the same ground ro
 
 const T = LOT.wall.thickness
 const padEnd = bounds.front - metresOf(lot.grade.padEndRow, tile)
-const gateZ = bounds.front - metresOf(gateRow, tile)
+const gateZ = bounds.front - metresOf(sideYardRow, tile)
 near(gateZ, LOT.gateZ, LAYOUT_TILE, 'the gate row lands at the scene\'s gate')
 const lowWallParts = padToFront(resolved.heightAt, padEnd, bounds.front, 0, 1, gateZ, 1).length
 assert.equal(boxes.blockWalls.length, 3 + lowWallParts, 'three block walls and the low wall\'s parts')

@@ -3,7 +3,7 @@ import type { GroundMaterialId, PropertyLayout, TileRect, TradeSceneInputs } fro
 
 import { GROUND_MATERIAL_INDEX, PROPOSED_KEEP } from '@/features/trade-scenes/constants/ground-materials'
 import { massMask } from '@/features/trade-scenes/lib/mass-mask'
-import { paintTiles } from '@/features/trade-scenes/lib/paint-tiles'
+import { paintList, paintTiles } from '@/features/trade-scenes/lib/paint-tiles'
 import { createSceneInputs } from '@/shared/components/scene/lib/create-scene-inputs'
 
 export interface LayoutEditorState {
@@ -19,18 +19,6 @@ const UNDO_DEPTH = 10
 
 export function createLayoutEditor(): StoreApi<LayoutEditorState> {
   return createSceneInputs<LayoutEditorState>({ mode: 'orbit', brush: { existing: null, proposed: null }, selected: null, stroke: null, undo: [] })
-}
-
-function paintList(map: Uint8Array, indices: readonly number[], value: number, mask: Uint8Array): Uint8Array {
-  let next: Uint8Array | null = null
-  for (const i of indices) {
-    if (i < 0 || i >= map.length || mask[i] === 1 || map[i] === value) {
-      continue
-    }
-    next ??= map.slice()
-    next[i] = value
-  }
-  return next ?? map
 }
 
 // The same layout back when nothing changes, so a stroke that paints nothing leaves no undo step and no URL write.

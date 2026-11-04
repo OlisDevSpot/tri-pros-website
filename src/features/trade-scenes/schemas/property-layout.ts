@@ -83,6 +83,8 @@ function lotSpansFit({ c, r, edges, gates }: WireLotSpans): boolean {
   && gates.every(gate => gate.row < r)
 }
 
+const fenceMapSchema = z.object({ across: z.string(), along: z.string() })
+
 const draftSchema = z.object({
   address: z.string(),
   imageryDate: z.string().nullable(),
@@ -91,7 +93,7 @@ const draftSchema = z.object({
 })
 
 export const propertyLayoutWireSchema = z.object({
-  _v: z.literal(1),
+  _v: z.literal(2),
   t: z.number().min(LAYOUT_MIN_WIRE_TILE).max(LAYOUT_MAX_WIRE_TILE),
   lot: z.object({
     c: count.max(LAYOUT_MAX_TILES_PER_SIDE),
@@ -100,6 +102,7 @@ export const propertyLayoutWireSchema = z.object({
     proposed: z.string(),
     edges: z.array(edgeSchema),
     gates: z.array(gateSchema),
+    fence: z.object({ existing: fenceMapSchema, proposed: fenceMapSchema }),
     grade: z.object({ padEndRow: index, walkDrop: z.number(), streetDrop: z.number() }),
   }).refine(lotSpansFit, { message: 'a lot edge or gate lies off its side or over another' }),
   house: z.object({

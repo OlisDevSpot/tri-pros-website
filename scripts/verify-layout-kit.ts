@@ -3,6 +3,7 @@ import type { LotLayout, LotOrigin } from '@/features/trade-scenes/types'
 import assert from 'node:assert/strict'
 
 import { LAYOUT_TILE } from '@/features/trade-scenes/constants/layout-grid'
+import { emptyFenceMap } from '@/features/trade-scenes/lib/fence-cells'
 import { pickLayer } from '@/features/trade-scenes/lib/pick-layer'
 import { regionStripGeometry } from '@/features/trade-scenes/ui/lib/region-strip-geometry'
 
@@ -26,6 +27,7 @@ function lotOf(existing: number[], proposed: number[] = existing.map(() => 0)): 
     proposed: Uint8Array.from(proposed),
     edges: [],
     gates: [],
+    fence: { existing: emptyFenceMap({ cols: COLS, rows: ROWS }), proposed: emptyFenceMap({ cols: COLS, rows: ROWS }) },
     grade: { padEndRow: 0, walkDrop: 0, streetDrop: 0 },
   }
 }

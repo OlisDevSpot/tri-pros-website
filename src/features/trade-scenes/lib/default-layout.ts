@@ -1,7 +1,10 @@
-import type { PropertyLayout, RoomStandIn, TileRect } from '@/features/trade-scenes/types'
+import type { LineRange, PropertyLayout, RoomStandIn, TileRect } from '@/features/trade-scenes/types'
+import { FENCE_KIND_INDEX } from '@/features/trade-scenes/constants/fence-kinds'
 import { GROUND_MATERIAL_INDEX } from '@/features/trade-scenes/constants/ground-materials'
 import { HOUSE, PARTITIONS_X } from '@/features/trade-scenes/constants/home-geometry'
 import { GARAGE, GRADE, LOT, MULCH_BEDS, WALK } from '@/features/trade-scenes/constants/home-lot'
+import { emptyFenceMap, fenceCellMask } from '@/features/trade-scenes/lib/fence-cells'
+import { paintFenceCells } from '@/features/trade-scenes/lib/paint-fence'
 import { paintTiles } from '@/features/trade-scenes/lib/paint-tiles'
 import { tilesOf } from '@/features/trade-scenes/lib/tile-units'
 
@@ -33,7 +36,22 @@ export function defaultLayout(tile: number): PropertyLayout {
     existing = paintTiles(existing, cols, rows, rect(bed.x0, bed.x1, bed.z1, bed.z0), index.mulch)
   }
 
-  const gateRow = tilesOf(LOT.front - LOT.gateZ, tile)
+  const sideYardRow = tilesOf(LOT.front - LOT.gateZ, tile)
+
+  const grid = { cols, rows }
+  // No layout exists yet for massMask to read.
+  const houseMask = [main, garage].reduce<Uint8Array>((mask, mass) => paintTiles(mask, cols, rows, mass, 1), new Uint8Array(cols * rows))
+  const fenceKind = FENCE_KIND_INDEX
+  const drawn: readonly (readonly [LineRange, number])[] = [
+    [{ axis: 'across', line: rows, from: 0, to: cols }, fenceKind.blockWall],
+    [{ axis: 'along', line: 0, from: sideYardRow, to: rows }, fenceKind.blockWall],
+    [{ axis: 'along', line: cols, from: sideYardRow, to: rows }, fenceKind.blockWall],
+    [{ axis: 'along', line: 0, from: 0, to: sideYardRow }, fenceKind.lowWall],
+    [{ axis: 'across', line: sideYardRow, from: 0, to: main.c0 }, fenceKind.woodFence],
+    [{ axis: 'across', line: sideYardRow, from: garage.c0 + garage.cols, to: cols }, fenceKind.woodFence],
+  ]
+  const cellMask = fenceCellMask(grid, houseMask)
+  const existingFence = drawn.reduce((map, [range, kind]) => paintFenceCells(map, grid, range, kind, cellMask), emptyFenceMap(grid))
 
   return {
     version: 1,
@@ -44,17 +62,18 @@ export function defaultLayout(tile: number): PropertyLayout {
       existing,
       proposed: new Uint8Array(cols * rows),
       edges: [
-        { side: 'left', kind: 'blockWall', from: gateRow, to: rows },
-        { side: 'right', kind: 'blockWall', from: gateRow, to: rows },
+        { side: 'left', kind: 'blockWall', from: sideYardRow, to: rows },
+        { side: 'right', kind: 'blockWall', from: sideYardRow, to: rows },
         { side: 'back', kind: 'blockWall', from: 0, to: cols },
-        { side: 'left', kind: 'lowWall', from: 0, to: gateRow },
-        { side: 'right', kind: 'none', from: 0, to: gateRow },
+        { side: 'left', kind: 'lowWall', from: 0, to: sideYardRow },
+        { side: 'right', kind: 'none', from: 0, to: sideYardRow },
         { side: 'front', kind: 'none', from: 0, to: cols },
       ],
       gates: [
-        { side: 'left', row: gateRow, kind: 'woodFence' },
-        { side: 'right', row: gateRow, kind: 'woodFence' },
+        { side: 'left', row: sideYardRow, kind: 'woodFence' },
+        { side: 'right', row: sideYardRow, kind: 'woodFence' },
       ],
+      fence: { existing: existingFence, proposed: emptyFenceMap(grid) },
       grade: { padEndRow: tilesOf(LOT.front - GRADE.padEnd, tile), walkDrop: -GRADE.walk, streetDrop: -GRADE.street },
     },
     house: {

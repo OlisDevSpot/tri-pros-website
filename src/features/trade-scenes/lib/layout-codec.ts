@@ -1,6 +1,8 @@
 import type { PropertyLayoutWire } from '@/features/trade-scenes/schemas/property-layout'
-import type { PropertyLayout, TileRect } from '@/features/trade-scenes/types'
+import type { FenceMap, PropertyLayout, TileRect } from '@/features/trade-scenes/types'
+import { FENCE_KIND_IDS } from '@/features/trade-scenes/constants/fence-kinds'
 import { GROUND_MATERIAL_IDS } from '@/features/trade-scenes/constants/ground-materials'
+import { fenceMapSizes } from '@/features/trade-scenes/lib/fence-cells'
 import { retilePropertyLayout } from '@/features/trade-scenes/lib/retile-property-layout'
 import { LAYOUT_MAX_TILES_PER_SIDE, propertyLayoutWireSchema } from '@/features/trade-scenes/schemas/property-layout'
 
@@ -35,6 +37,16 @@ function decodeRuns(text: string, total: number): Uint8Array | null {
   return at === total ? out : null
 }
 
+function decodeFenceMap(wire: { across: string, along: string }, sizes: { across: number, along: number }): FenceMap | null {
+  const across = decodeRuns(wire.across, sizes.across)
+  const along = decodeRuns(wire.along, sizes.along)
+  const limit = FENCE_KIND_IDS.length + 1
+  if (!across || !along || across.some(v => v >= limit) || along.some(v => v >= limit)) {
+    return null
+  }
+  return { across, along }
+}
+
 function overlaps(a: TileRect, b: TileRect) {
   return a.c0 < b.c0 + b.cols && b.c0 < a.c0 + a.cols && a.r0 < b.r0 + b.rows && b.r0 < a.r0 + a.rows
 }
@@ -50,7 +62,7 @@ function massesAreValid(layout: PropertyLayout): boolean {
 export function encodePropertyLayout(layout: PropertyLayout): string {
   const { lot, house } = layout
   const wire: PropertyLayoutWire = {
-    _v: 1,
+    _v: 2,
     t: layout.tile,
     lot: {
       c: lot.cols,
@@ -59,6 +71,10 @@ export function encodePropertyLayout(layout: PropertyLayout): string {
       proposed: encodeRuns(lot.proposed),
       edges: lot.edges.map(e => ({ side: e.side, kind: e.kind, from: e.from, to: e.to })),
       gates: lot.gates.map(g => ({ side: g.side, row: g.row, kind: g.kind })),
+      fence: {
+        existing: { across: encodeRuns(lot.fence.existing.across), along: encodeRuns(lot.fence.existing.along) },
+        proposed: { across: encodeRuns(lot.fence.proposed.across), along: encodeRuns(lot.fence.proposed.along) },
+      },
       grade: { padEndRow: lot.grade.padEndRow, walkDrop: lot.grade.walkDrop, streetDrop: lot.grade.streetDrop },
     },
     house: {
@@ -90,10 +106,16 @@ export function decodePropertyLayout(text: string, tile: number): PropertyLayout
     if (existing.some(v => v >= limit) || proposed.some(v => v >= limit)) {
       return null
     }
+    const fenceSizes = fenceMapSizes({ cols: lot.c, rows: lot.r })
+    const existingFence = decodeFenceMap(lot.fence.existing, fenceSizes)
+    const proposedFence = decodeFenceMap(lot.fence.proposed, fenceSizes)
+    if (!existingFence || !proposedFence) {
+      return null
+    }
     const layout: PropertyLayout = {
       version: 1,
       tile: parsed.data.t,
-      lot: { cols: lot.c, rows: lot.r, existing, proposed, edges: lot.edges, gates: lot.gates, grade: lot.grade },
+      lot: { cols: lot.c, rows: lot.r, existing, proposed, edges: lot.edges, gates: lot.gates, fence: { existing: existingFence, proposed: proposedFence }, grade: lot.grade },
       house,
       source: parsed.data.source,
       ...(parsed.data.draft ? { draft: parsed.data.draft } : {}),

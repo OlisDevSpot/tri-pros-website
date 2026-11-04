@@ -18,6 +18,18 @@ export function paintTiles(map: Uint8Array, cols: number, rows: number, rect: Ti
   return next ?? map
 }
 
+export function paintList(map: Uint8Array, indices: readonly number[], value: number, mask?: Uint8Array): Uint8Array {
+  let next: Uint8Array | null = null
+  for (const i of indices) {
+    if (i < 0 || i >= map.length || mask?.[i] === 1 || map[i] === value) {
+      continue
+    }
+    next ??= map.slice()
+    next[i] = value
+  }
+  return next ?? map
+}
+
 export function rectBetween(a: readonly [number, number], b: readonly [number, number]): TileRect {
   const c0 = Math.min(a[0], b[0])
   const r0 = Math.min(a[1], b[1])
