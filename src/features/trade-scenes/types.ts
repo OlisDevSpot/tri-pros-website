@@ -1,4 +1,5 @@
 import type { FACTS_TABS } from '@/features/trade-scenes/constants/facts-tabs'
+import type { FENCE_KIND_IDS } from '@/features/trade-scenes/constants/fence-kinds'
 import type { GROUND_MATERIAL_IDS } from '@/features/trade-scenes/constants/ground-materials'
 import type { ReadingId } from '@/features/trade-scenes/constants/home-anchors'
 import type { HOME_FADES } from '@/features/trade-scenes/constants/home-fades'
@@ -747,6 +748,7 @@ export interface DraftProvenance { address: string, imageryDate: string | null, 
 export type LayoutSource = 'default' | 'drafted' | 'edited'
 export interface PropertyLayout { version: 1, tile: number, lot: LotLayout, house: HouseLayout, source: LayoutSource, draft?: DraftProvenance }
 export type GroundMaterialId = typeof GROUND_MATERIAL_IDS[number]
+export type FenceKindId = typeof FENCE_KIND_IDS[number]
 export type GroundLayer = TradeSceneInputs['view']
 export interface LotRegion { id: string, existing: GroundMaterialId | null, proposed: GroundMaterialId | null, tiles: number, rings: readonly (readonly [number, number])[][], bbox: TileRect }
 // Not "frame": that word is the presentation's. Tile (0, 0) is the street-side left corner; rows run away from the street.

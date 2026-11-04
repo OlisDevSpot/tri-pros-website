@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
+import { FENCE_KIND_IDS, FENCE_KIND_INDEX, FENCE_KINDS, FENCE_NONE } from '@/features/trade-scenes/constants/fence-kinds'
 import { GROUND_MATERIAL_IDS, GROUND_MATERIAL_INDEX, GROUND_MATERIALS, PROPOSED_KEEP } from '@/features/trade-scenes/constants/ground-materials'
 import { HOUSE } from '@/features/trade-scenes/constants/home-geometry'
-import { GARAGE, GRADE, GROUND_ROWS, LOT, MULCH_BEDS, STREET_BAND, WALK } from '@/features/trade-scenes/constants/home-lot'
+import { GARAGE, GRADE, GROUND_ROWS, LOT, LOT_PALETTE, MULCH_BEDS, STREET_BAND, WALK } from '@/features/trade-scenes/constants/home-lot'
+import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import { SCENE_VIEW_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
 import { LAYOUT_EDITOR_COPY } from '@/features/trade-scenes/constants/layout-editor-copy'
@@ -11,6 +13,7 @@ import { DEFAULT_LAYOUT } from '@/features/trade-scenes/constants/layout-fixture
 import { FEET_PER_METRE, LAYOUT_TILE } from '@/features/trade-scenes/constants/layout-grid'
 import { propertyLayoutParser } from '@/features/trade-scenes/constants/property-layout-query-parsers'
 import { applyStroke, commitLayout, createLayoutEditor, pushUndo } from '@/features/trade-scenes/lib/create-layout-editor'
+import { fenceKindAt } from '@/features/trade-scenes/lib/fence-kind-at'
 import { formatFeet, formatSquareFeet } from '@/features/trade-scenes/lib/format-feet'
 import { groundMaterialAt } from '@/features/trade-scenes/lib/ground-material-at'
 import { decodePropertyLayout, encodePropertyLayout } from '@/features/trade-scenes/lib/layout-codec'
@@ -27,6 +30,8 @@ import { metresOf, tilesOf } from '@/features/trade-scenes/lib/tile-units'
 import { LAYOUT_MAX_TILES_PER_SIDE, LAYOUT_MAX_WIRE_TILE } from '@/features/trade-scenes/schemas/property-layout'
 import { createSceneCamera, setSceneCameraDrawing } from '@/shared/components/scene/lib/create-scene-camera'
 import { createSceneInputs } from '@/shared/components/scene/lib/create-scene-inputs'
+import { materialBenefitsData } from '@/shared/db/seeds/data/x-material-benefits'
+import { xScopeMaterialsData } from '@/shared/db/seeds/data/x-scope-materials'
 
 function near(actual: number, expected: number, tolerance: number, label: string) {
   assert.ok(Math.abs(actual - expected) <= tolerance, `${label}: ${actual} is not within ${tolerance} of ${expected}`)
@@ -60,6 +65,33 @@ assert.ok(GROUND_MATERIALS.pool.look.raise > 0, 'the pool strip stands above the
 assert.equal(GROUND_MATERIAL_INDEX.sod, 1, 'sod is the first material')
 assert.equal(groundMaterialAt(0), null, 'zero is unset')
 assert.equal(groundMaterialAt(GROUND_MATERIAL_INDEX.pool), 'pool', 'a tile value maps back to its material')
+assert.equal(FENCE_KIND_IDS.length, 11, 'eleven fence kinds')
+assert.equal(FENCE_NONE, 0, 'no fence is the map\'s zero')
+const paletteColours: readonly string[] = [...Object.values(LOT_PALETTE), ...Object.values(HOME_PALETTE)]
+let kindsChecked = 0
+for (const id of FENCE_KIND_IDS) {
+  const kind = FENCE_KINDS[id]
+  kindsChecked++
+  assert.equal(fenceKindAt(FENCE_KIND_INDEX[id]), id, `${id}: its map value maps back to it`)
+  assert.ok(kind.label.length > 0 && kind.sets.length > 0, `${id} has a label and a layer`)
+  assert.equal(id.endsWith('Gate'), kind.gate, `${id}: a gate is a gate`)
+  assert.ok(paletteColours.includes(kind.look.color), `${id}: its preview colour is a palette colour`)
+  if (kind.sets.includes('proposed')) {
+    assert.ok(kind.catalog, `${id} is on the Build row, so it links to the catalog`)
+  }
+  if (kind.catalog) {
+    const { scopeAccessor, materialAccessor } = kind.catalog
+    assert.ok(xScopeMaterialsData.some(link => link.scopeAccessor === scopeAccessor && link.materialAccessor === materialAccessor), `${id}: ${materialAccessor} is linked to ${scopeAccessor}`)
+    assert.ok((materialBenefitsData[materialAccessor as keyof typeof materialBenefitsData]?.length ?? 0) > 0, `${id}: ${materialAccessor} lists benefits`)
+  }
+}
+assert.equal(kindsChecked, 11, 'the kind loop covers all eleven')
+assert.equal(fenceKindAt(FENCE_NONE), null, 'zero is no kind')
+assert.deepEqual(FENCE_KINDS.chainLink.sets, ['existing'], 'chain link is today-only')
+assert.equal(FENCE_KIND_INDEX.woodFence, 1, 'wood fence is the first kind')
+assert.equal(FENCE_KINDS.vinylFence.catalog?.materialAccessor, 'vinylFencing')
+assert.equal(FENCE_KINDS.lowWall.catalog?.scopeAccessor, 'installBlockWall')
+assert.ok(xScopeMaterialsData.some(link => link.materialAccessor === 'vinylFencing' && link.isMostPopular), 'vinyl is the most popular fencing')
 
 const literal = String(LAYOUT_TILE)
 const holders: string[] = []

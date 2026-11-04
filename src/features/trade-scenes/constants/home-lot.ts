@@ -85,4 +85,10 @@ export const LOT_PALETTE = {
   wallCap: '#c4b597',
   fenceBoard: '#a9693e',
   fenceRail: '#8f5832',
+  vinyl: '#f2f1ec',
+  compositeBoard: '#6e6257',
+  compositePost: '#2f2b28',
+  iron: '#2a2a2c',
+  galvanised: '#9ea3a6',
+  chainMesh: '#b7bcbf',
 } as const
