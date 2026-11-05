@@ -47,6 +47,7 @@ import { SCOPE_VERBS } from '@/features/trade-scenes/constants/scope-verbs'
 import { lookInsideView, SYSTEM_CAMERA_VIEWS } from '@/features/trade-scenes/constants/system-camera-views'
 import { SYSTEM_PARTS } from '@/features/trade-scenes/constants/system-parts'
 import { WEAR_AMOUNT, WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
+import { createTapClaim } from '@/features/trade-scenes/contexts/scene-tap-claim-context'
 import { applySceneChange } from '@/features/trade-scenes/lib/apply-scene-change'
 import { arrowStations } from '@/features/trade-scenes/lib/arrow-stations'
 import { atticFanRuns } from '@/features/trade-scenes/lib/attic-fan-runs'
@@ -3336,6 +3337,19 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     const [ux, uy, uz] = systemPartFocus('heating-cooling', form, 'package-unit')!
     const [unitX, unitY, unitZ] = spotPinPoint('heating-cooling', form, 'package-unit')
     assert.ok(unitX === ux && unitZ === uz && unitY > uy, `${form}: and over the package unit on a package home`)
+  }
+  // A house tap that answers itself claims the gesture, and the claim lasts until the next press.
+  const claim = createTapClaim()
+  assert.equal(claim.claimed(), false, 'a press starts unclaimed')
+  claim.claimTap()
+  assert.equal(claim.claimed(), true, 'a claim holds for the click that ends the tap')
+  claim.release()
+  assert.equal(claim.claimed(), false, 'the next press lets it go')
+  // A pin over the canvas is a pick, like a rail chip: its tap is a tap on the scene too, so each claims it before it picks,
+  // or the tap-away would close Systems (and leave Look inside) on the same click.
+  for (const [file, pick] of [['src/features/trade-scenes/ui/components/panel/part-pins.tsx', 'emphasize(partId)'], ['src/features/trade-scenes/ui/components/spot-pin.tsx', 'pickFromPin(system)']] as const) {
+    const code = readFileSync(file, 'utf8')
+    assert.match(code, new RegExp(String.raw`claimTap\(\)\s*\n\s*${pick.replace(/[()]/g, String.raw`\$&`)}`), `${file}: the pin claims its tap before it picks`)
   }
 
   // A change that leaves nothing to look inside steps back to the system in the same write; the system keeps the camera.

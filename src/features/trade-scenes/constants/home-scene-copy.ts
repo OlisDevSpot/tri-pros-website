@@ -416,7 +416,6 @@ export const SYSTEM_PART_LABELS = {
 // Placeholder copy until the owner's copy pass.
 export const LOOK_INSIDE_COPY = { open: 'Look inside', close: 'Back to the system' } as const
 
-// A pin on the house, one for each system at the spot tapped.
 export const SYSTEM_PIN_LABELS = {
   'roof': 'Look inside the roof',
   'attic': 'Look inside the attic',

@@ -16,7 +16,7 @@ interface SceneTapClaimProviderProps {
   children: ReactNode
 }
 
-function createTapClaim(): SceneTapClaim & { release: () => void } {
+export function createTapClaim(): SceneTapClaim & { release: () => void } {
   let held = false
   return {
     claimTap: () => {
