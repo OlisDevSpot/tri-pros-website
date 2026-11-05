@@ -4,6 +4,8 @@ export const HOME_PALETTE = {
   // Cool Life reads a touch brighter and cleaner than ordinary stucco paint, still warm.
   paintCool: '#f0e2c6',
   trim: '#f3ece0',
+  // Mill-finish aluminum, the frame of an old single-pane window.
+  aluminum: '#aeb3b5',
   door: '#5d6b73',
   concrete: '#bdb4a5',
   crawlGround: '#5b4b3c',

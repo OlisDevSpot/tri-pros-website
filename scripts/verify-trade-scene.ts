@@ -40,12 +40,13 @@ import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scen
 import { BUILD_ROW_PART_IDS, HOME_SYSTEMS, LOOK_INSIDE_SYSTEM_IDS, SPOT_OF } from '@/features/trade-scenes/constants/home-systems'
 import { CRAWL_AIR } from '@/features/trade-scenes/constants/home-temperatures'
 import { HOME_PAINT_KEYS } from '@/features/trade-scenes/constants/home-thermal-zones'
-import { CUTAWAY_FLOW, LOOK_INSIDE, STEP_DEPTHS } from '@/features/trade-scenes/constants/look-inside'
+import { CUTAWAY_FLOW, LOOK_INSIDE, LOOK_INSIDE_DUCT_RUN, LOOK_INSIDE_WINDOW, PART_PIECES, STEP_DEPTHS } from '@/features/trade-scenes/constants/look-inside'
 import { PAINT_WEAR_SHARE, PAINT_WEAR_START, PEELING_SEEDS, STAIN_SEEDS } from '@/features/trade-scenes/constants/paint-wear'
 import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-categories'
 import { HOME_VIEWS, LEAVE_LOOK_INSIDE, SCENE_WEATHERS } from '@/features/trade-scenes/constants/scene-controls'
 import { SCOPE_VERBS } from '@/features/trade-scenes/constants/scope-verbs'
 import { lookInsideView, SYSTEM_CAMERA_VIEWS } from '@/features/trade-scenes/constants/system-camera-views'
+import { DUCT_WRAP_LOOKS, ORIGINAL_FRAME_LOOK, PANE_LOOKS } from '@/features/trade-scenes/constants/system-part-looks'
 import { SYSTEM_PARTS } from '@/features/trade-scenes/constants/system-parts'
 import { WEAR_AMOUNT, WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
 import { createTapClaim } from '@/features/trade-scenes/contexts/scene-tap-claim-context'
@@ -3305,12 +3306,19 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
       ...[...code.matchAll(/<AtticSteps part="([\w-]+)"/g)].map(match => match[1]!),
     ]
   }))
-  // Pieces are drawn on their whole part, and get their own tags with the stepped cutaway.
-  const wholeOnHouse = SYSTEM_PARTS.filter(entry => entry.id === entry.part && entry.systems.some(system => (LOOK_INSIDE_SYSTEM_IDS as readonly HomeSystemId[]).includes(system)))
+  // Pieces are drawn on their whole part, and tag themselves where they step open: the window's by id, the duct's by name.
+  const upClose = SYSTEM_PARTS.filter(entry => entry.systems.some(system => (LOOK_INSIDE_SYSTEM_IDS as readonly HomeSystemId[]).includes(system)))
+  const wholeOnHouse = upClose.filter(entry => entry.id === entry.part)
   for (const { id } of wholeOnHouse) {
     assert.ok(kitTagged.has(id), `${id}: the house tags it`)
   }
-  assert.ok([...kitTagged].every(id => wholeOnHouse.some(entry => entry.id === id)), `the house tags only whole system parts: ${[...kitTagged].join(', ')}`)
+  for (const id of PART_PIECES['duct-runs']) {
+    assert.ok(kitTagged.has(id), `${id}: the opened duct tags it`)
+  }
+  for (const file of ['window-panes.tsx', 'window-seals.tsx']) {
+    assert.match(readFileSync(join(kitDir, file), 'utf8'), /userData=\{systemPartTag\(id\)\}/, `${file}: each piece tags itself`)
+  }
+  assert.ok([...kitTagged].every(id => upClose.some(entry => entry.id === id)), `the house tags only system parts shown up close: ${[...kitTagged].join(', ')}`)
 }
 
 // Look inside: up close is a step into the system in focus, on the one house and the one card.
@@ -3486,6 +3494,75 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   assert.deepEqual(glass.find(row => row.id === 'argon')?.label, SYSTEM_PART_LABELS.argon, 'a piece reads its own label')
   assert.equal(glass.find(row => row.id === 'argon')?.condition, 'installed', 'on the condition of the part it is drawn on')
   assert.ok(systemPartFocus('roof', 'pitched', 'ceiling', 0, []) !== systemPartFocus('attic', 'pitched', 'ceiling', 0, []), 'the ceiling is pointed at for its story in each system')
+
+  // A window and a duct open into their system parts up close. The duct's make-up adds up to the run the house draws, the
+  // rating in its blanket; the original frame draws by its glass; the argon sits clear of the Low-E film.
+  const ductLooks = DUCT_WRAP_LOOKS
+  assert.ok(ductLooks['r8-flex'].blanket > ductLooks['r6-silver-flex'].blanket && ductLooks['r6-silver-flex'].blanket > ductLooks['original-flex'].blanket, 'R-8\'s blanket is the thickest, the original\'s the thinnest')
+  assert.ok(ductLooks['original-flex'].crush > 0 && ductLooks['r6-silver-flex'].crush === 0 && ductLooks['r8-flex'].crush === 0, 'only the original run is crushed')
+  for (const [material, look] of Object.entries(ductLooks)) {
+    assert.ok(Math.abs(look.core + look.blanket + look.jacket - 1) < 1e-9, `${material}: the jacket stands where the house draws the run`)
+  }
+  assert.equal(ORIGINAL_FRAME_LOOK['single-pane'], 'aluminum', 'the original frame round single-pane glass is aluminum')
+  assert.equal(ORIGINAL_FRAME_LOOK['double-pane'], 'vinyl', 'and vinyl round double-pane')
+  assert.deepEqual(PART_PIECES, { 'glazing': ['pane', 'outer-pane', 'low-e', 'argon', 'air-gap', 'inner-pane'], 'frame': ['seals', 'flashing'], 'duct-runs': ['jacket', 'blanket', 'core'] }, 'each part\'s pieces, top first')
+  {
+    const [inner, outer] = windowBoxes(LOOK_INSIDE_WINDOW.wall, LOOK_INSIDE_WINDOW.opening, WINDOW_FRAMES.double, HOUSE.floorY, HOUSE.wallThickness).glass.map(box => box.position[0])
+    const halfGap = (Math.abs(inner - outer) - PANE_LOOKS['outer-pane'].thickness) / 2
+    assert.ok(PANE_LOOKS.argon.thickness / 2 < halfGap - PANE_LOOKS['low-e'].thickness && PANE_LOOKS['air-gap'].thickness / 2 < halfGap, 'the gas fills the gap clear of the panes and the film')
+  }
+  const newWindow = at({ property: sixtiesSingle, view: 'proposed', proposedScopeIds: [SCOPE_IDS.windowReplacement], bills: BILLS, weather: 'summer' })
+  const r8Ducts = at({ property: profile({ yearBuilt: '1950-1978', hvacType: 'central' }), view: 'proposed', proposedScopeIds: [SCOPE_IDS.airDuctsReplacement], efficiencyUpgrades: ['r8-ducts'], bills: BILLS, weather: 'summer' })
+  const windowCases = [
+    { label: 'single-pane existing', scene: at({ property: sixtiesSingle }), pieces: ['pane'], frame: WINDOW_FRAMES.single },
+    { label: 'double-pane existing', scene: at({ property: { ...sixtiesSingle, windowsType: 'double' } }), pieces: ['outer-pane', 'air-gap', 'inner-pane'], frame: WINDOW_FRAMES.double },
+    { label: 'the build\'s window', scene: newWindow, pieces: ['outer-pane', 'low-e', 'argon', 'inner-pane'], frame: WINDOW_FRAMES.double },
+  ]
+  const glassEnd = (frame: typeof WINDOW_FRAMES.single | typeof WINDOW_FRAMES.double) => LOOK_INSIDE_WINDOW.opening.along + LOOK_INSIDE_WINDOW.opening.width / 2 - frame.bar
+  for (const form of ROOF_FORMS) {
+    for (const { label, scene, pieces, frame } of windowCases) {
+      const shown = systemPartRows('windows', scene).map(row => row.id)
+      assert.deepEqual(PART_PIECES.glazing.filter(id => shown.includes(id)), pieces, `${form} ${label}: the glazing's pieces`)
+      // Each pane piece is pointed at its own strip: past where it is cut back, short of where the piece over it ends.
+      pieces.forEach((id, index) => {
+        const [, , z] = systemPartFocus('windows', form, id as SystemPartId, 1, shown)!
+        const end = glassEnd(frame) - stepCutBack(index, pieces.length, 1, STEP_DEPTHS.windows)
+        assert.ok(z < end && z > end - STEP_DEPTHS.windows, `${form} ${label}: ${id} is pointed at its strip (${z.toFixed(3)})`)
+      })
+      const [, , sealZ] = systemPartFocus('windows', form, 'seals', 1, shown)!
+      const sealEnd = LOOK_INSIDE_WINDOW.opening.along + LOOK_INSIDE_WINDOW.opening.width / 2 - STEP_DEPTHS.windows
+      assert.ok(sealZ < sealEnd && sealZ > sealEnd - STEP_DEPTHS.windows, `${form} ${label}: the seals are pointed at their strip`)
+    }
+    assert.ok(systemPartFocus('windows', form, 'low-e', 1, systemPartRows('windows', newWindow).map(row => row.id)) !== null, `${form}: the Low-E coating has a spot`)
+    const ductShown = systemPartRows('heating-cooling', r8Ducts).map(row => row.id)
+    assert.ok(systemPartFocus('heating-cooling', form, 'jacket', 1, ductShown) !== null, `${form}: the duct's jacket has a spot`)
+    // Down the run from its plenum end, the core's strip comes first, then the blanket's, then the jacket's.
+    const [startX, , startZ] = EQUIPMENT.ductRuns[LOOK_INSIDE_DUCT_RUN][0]
+    const along = (id: SystemPartId) => {
+      const [x, , z] = systemPartFocus('heating-cooling', form, id, 1, ductShown)!
+      return Math.hypot(x - startX, z - startZ)
+    }
+    assert.ok(along('core') < along('blanket') && along('blanket') < along('jacket'), `${form}: the duct's steps run out from the plenum`)
+    assert.ok(Math.abs(along('core') - STEP_DEPTHS['heating-cooling'] / 2) < 1e-3, `${form}: the core is pointed at the middle of its strip`)
+  }
+
+  // The window and duct pieces are drawn on their construction parts and move no figure: the savings and the readings for a
+  // window replacement and an R-8 ducts pick stand where they stood before the pieces came, up close or not.
+  const PINNED_FIGURES = {
+    window: {
+      savings: { cuts: { electric: { bill: 300, parts: [{ source: 'windows-and-doors', percent: 10 }], combined: 0.09999999999999998, after: 270, typed: false }, gas: { bill: 120, parts: [{ source: 'windows-and-doors', percent: 8 }], combined: 0.07999999999999996, after: 110.4, typed: false } }, repairsMonthly: 25, repairsByTrade: { 'windows-and-doors': { value: 300, source: 'working' } } },
+      readings: { 'roof': 166.1, 'attic': 140.2, 'ceiling': 86, 'exterior-wall': 124, 'window': 82 },
+    },
+    ducts: {
+      savings: { cuts: { electric: { bill: 300, parts: [{ source: 'ducts', percent: 5 }], combined: 0.050000000000000044, after: 285, typed: false }, gas: { bill: 120, parts: [{ source: 'ducts', percent: 5 }], combined: 0.050000000000000044, after: 114, typed: false } }, repairsMonthly: 0, repairsByTrade: {} },
+      readings: { 'roof': 166.1, 'attic': 140.2, 'ceiling': 86, 'exterior-wall': 124, 'window': 92 },
+    },
+  }
+  const figures = (scene: ReturnType<typeof resolveScene>) => JSON.parse(JSON.stringify({ savings: scene.savings, readings: scene.heat?.readings }))
+  assert.deepEqual(figures(newWindow), PINNED_FIGURES.window, 'a window replacement keeps its savings and readings')
+  assert.deepEqual(figures(r8Ducts), PINNED_FIGURES.ducts, 'an R-8 ducts pick keeps its savings and readings')
+  assert.deepEqual(figures(at({ property: sixtiesSingle, view: 'proposed', proposedScopeIds: [SCOPE_IDS.windowReplacement], bills: BILLS, weather: 'summer', cameraFocus: 'windows', lookInside: true, peel: 1 })), PINNED_FIGURES.window, 'looking inside the window moves none of them')
+  assert.deepEqual(figures(at({ property: profile({ yearBuilt: '1950-1978', hvacType: 'central' }), view: 'proposed', proposedScopeIds: [SCOPE_IDS.airDuctsReplacement], efficiencyUpgrades: ['r8-ducts'], bills: BILLS, weather: 'summer', cameraFocus: 'heating-cooling', lookInside: true, peel: 1 })), PINNED_FIGURES.ducts, 'nor looking inside the ducts')
 
   // The roof and the attic step open on the house: the top system part cut back furthest from the cut, the bottom never.
   assert.equal(stepCutBack(0, 5, 1, 0.45), 1.8, 'the top of five moves four steps')

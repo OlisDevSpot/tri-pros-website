@@ -1,6 +1,7 @@
 'use client'
 
-import type { BoxSpec, Vec3 } from '@/features/trade-scenes/types'
+import type { BoxSpec, SystemLit, Vec3 } from '@/features/trade-scenes/types'
+import type { DuctMaterial } from '@/shared/modules/construction/core/constants/enums'
 
 import { useMemo } from 'react'
 import { CatmullRomCurve3, TubeGeometry, Vector3 } from 'three'
@@ -11,6 +12,7 @@ import { PACKAGE_UNIT } from '@/features/trade-scenes/constants/home-equipment-s
 import { EQUIPMENT, LOW_SLOPE, REGISTER_BOOT_TOP, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { EQUIPMENT_STRAIN } from '@/features/trade-scenes/constants/home-life'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
+import { LOOK_INSIDE_DUCT_RUN } from '@/features/trade-scenes/constants/look-inside'
 import { WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
 import { useHeatGlow } from '@/features/trade-scenes/hooks/use-heat-glow'
 import { ceilingOpenings } from '@/features/trade-scenes/lib/ceiling-openings'
@@ -20,6 +22,7 @@ import { ductsHang, hungDuctMaterial } from '@/features/trade-scenes/lib/ducts-h
 import { packageUnitDrop, packageUnitPlacement } from '@/features/trade-scenes/lib/package-unit-placement'
 import { wornShare, wornValue } from '@/features/trade-scenes/lib/part-state'
 import { systemPartTag } from '@/features/trade-scenes/lib/system-part-tag'
+import { DuctWraps } from '@/features/trade-scenes/ui/components/home-kit/duct-wraps'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
 import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
 import { useOwnedGeometry } from '@/shared/components/scene/hooks/use-owned-geometry'
@@ -33,6 +36,8 @@ interface AtticDuctsProps {
   airHandler: boolean
   /** The package unit's size, which sets where its drop comes down. */
   acScale: number
+  // The system up close; heating & cooling opens one run into its system parts.
+  lit: SystemLit | null
 }
 
 // A package unit's air comes down a drop from the roof into a bare trunk the runs leave from. It stands on the plenum's
@@ -59,7 +64,7 @@ function ductRuns(points: readonly (readonly Vec3[])[], radius: number): TubeGeo
 }
 
 // On a winter night the furnace's warm air shows as a glow at the plenum and at each register, as strong as the load.
-export function AtticDucts({ lowSlope, heatLoad, material, wear, airHandler, acScale }: AtticDuctsProps) {
+export function AtticDucts({ lowSlope, heatLoad, material, wear, airHandler, acScale, lit }: AtticDuctsProps) {
   const bootGlow = useHeatGlow(heatLoad)
   const plenumGlow = useHeatGlow(heatLoad)
   const renewed = hungDuctMaterial(material)
@@ -68,12 +73,17 @@ export function AtticDucts({ lowSlope, heatLoad, material, wear, airHandler, acS
   const radius = (lowSlope ? LOW_SLOPE_RADIUS : EQUIPMENT.ductRadius) * girth
   const sag = renewed ? 0 : WEAR_LOOKS.ducts.sag * wornShare(wear)
   const points = useMemo(() => ductRunPoints(lowSlope ? 'low-slope' : hung ? 'hung' : 'floor', radius, sag), [lowSlope, hung, radius, sag])
+  // The duct pieces show with the run they are drawn on, so the run they open is drawn as them instead.
+  const opened = lit !== null && lit.system === 'heating-cooling' && lit.shown.has('core') ? lit : null
   const geometry = useOwnedGeometry(() => {
-    const runs = ductRuns(points, radius)
+    const runs = ductRuns(opened === null ? points : points.filter((_, index) => index !== LOOK_INSIDE_DUCT_RUN), radius)
     const merged = mergeGeometries(runs)
     runs.forEach(run => run.dispose())
     return merged
-  }, [points, radius])
+  }, [points, radius, opened !== null])
+  const jacket = renewed
+    ? { color: HOME_PALETTE.ductSilver, roughness: WEAR_LOOKS.newDucts.roughness, metalness: WEAR_LOOKS.newDucts.metalness }
+    : { color: wornColor(HOME_PALETTE.duct, WEAR_LOOKS.ducts.dull, wear), roughness: wornValue(0.6, WEAR_LOOKS.ducts.roughness, wear), metalness: 0.2 }
   const straps = useMemo(() => (hung ? ductStrapBoxes(points, radius) : []), [hung, points, radius])
 
   // Each run ends at a register boot over its room.
@@ -100,10 +110,10 @@ export function AtticDucts({ lowSlope, heatLoad, material, wear, airHandler, acS
   return (
     <group userData={systemPartTag('duct-runs')}>
       <mesh geometry={geometry}>
-        {renewed
-          ? <meshStandardMaterial color={HOME_PALETTE.ductSilver} roughness={WEAR_LOOKS.newDucts.roughness} metalness={WEAR_LOOKS.newDucts.metalness} />
-          : <meshStandardMaterial color={wornColor(HOME_PALETTE.duct, WEAR_LOOKS.ducts.dull, wear)} roughness={wornValue(0.6, WEAR_LOOKS.ducts.roughness, wear)} metalness={0.2} />}
+        <meshStandardMaterial {...jacket} />
       </mesh>
+      {/* Shown, the run has a material: the duct pieces show only on a duct that is there. */}
+      {opened !== null && <DuctWraps material={material as DuctMaterial} wear={wear} run={points[LOOK_INSIDE_DUCT_RUN]} radius={radius} jacket={jacket} lit={opened} />}
       {straps.length > 0 && <MergedBoxes boxes={straps} color={HOME_PALETTE.ductBoot} roughness={0.5} metalness={0.4} />}
       <MergedBoxes boxes={boots} color={HOME_PALETTE.ductBoot} radius={0.02} emissive={EQUIPMENT_STRAIN.heat.color} materialRef={bootGlow} />
       {plenum.length > 0 && (

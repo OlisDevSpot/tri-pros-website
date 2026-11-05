@@ -2,7 +2,8 @@ import type { LOOK_INSIDE_SYSTEM_IDS } from '@/features/trade-scenes/constants/h
 import type { PartPaintFaces, SystemPartId, Vec3 } from '@/features/trade-scenes/types'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 
-import { HOME_GHOST_OPACITY } from '@/features/trade-scenes/constants/home-geometry'
+import { HOME_GHOST_OPACITY, HOUSE_WALLS } from '@/features/trade-scenes/constants/home-geometry'
+import { SYSTEM_PARTS } from '@/features/trade-scenes/constants/system-parts'
 
 export const LOOK_INSIDE = {
   ghostOpacity: HOME_GHOST_OPACITY,
@@ -25,6 +26,27 @@ export const STEP_DEPTHS = {
 // gable end, the radiant barrier on the rafters, a plane apart from the attic floor's steps, so it never hides them. They
 // stay whole where they stand.
 export const UNSTEPPED_SYSTEM_PARTS = ['ridge-vent', 'attic-fan', 'radiant-barrier'] as const satisfies readonly SystemPartId[]
+
+// The window the windows view frames, which opens through its face into its system parts up close: each piece cut back from
+// the end toward the camera, a step further than the one behind it.
+export const LOOK_INSIDE_WINDOW = { wall: HOUSE_WALLS.left, opening: HOUSE_WALLS.left.openings[0] } as const
+
+// The duct run heating & cooling opens into its system parts, stepped from its plenum end: the run toward the left gable, on
+// the condenser's side of the attic. A working number.
+export const LOOK_INSIDE_DUCT_RUN = 0
+
+const piecesOn = (part: string): SystemPartId[] => SYSTEM_PARTS.filter(entry => entry.part === part && entry.id !== part).map(entry => entry.id)
+
+// The pieces drawn on one construction part, top first, in the order they step open; a stepped run takes the ones that show.
+export const PART_PIECES = {
+  'glazing': piecesOn('glazing'),
+  'frame': piecesOn('frame'),
+  'duct-runs': piecesOn('duct-runs'),
+} as const
+
+// A duct piece's pin stands this far over the run's line, the outer the higher, so the three stand apart while the steps are
+// closed. Working numbers.
+export const DUCT_PIN_RISE = { jacket: 0.14, blanket: 0.09, core: 0.04 } as const satisfies Partial<Record<SystemPartId, number>>
 
 // The flows drawn through the stepped roof and attic, in the house's metres. Working numbers, set by eye.
 export const CUTAWAY_FLOW = {

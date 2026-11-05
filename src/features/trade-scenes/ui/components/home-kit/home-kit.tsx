@@ -253,7 +253,6 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
   const ducted = targets.assemblies['hvac-attic'] !== undefined
   const hvacParts = targets.assemblies['hvac-attic']?.parts ?? NO_PARTS
   const floorInsulation = partState(targets.assemblies['crawl-space']?.parts ?? NO_PARTS, 'floor-insulation')
-  const glazing = partState(windowParts, 'glazing').material
   const acScale = homeMaterials.acTons === null ? 1 : AC_SCALE[homeMaterials.acTons]
   const airSealed = partState(parts, 'air-sealing').material !== null
   const leaks = useMemo(() => airSealed ? [] : ceilingOpenings(ducted), [airSealed, ducted])
@@ -317,13 +316,13 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
         <group ref={house} userData={HOUSE_TAG}>
           <Foundation ground={ground} floorInsulation={floorInsulation} paint={paint} thermal={thermal} />
           <HouseShell
-            windowsType={glazing === 'double-pane' ? 'double' : 'single'}
-            frameWear={partState(windowParts, 'frame').wear}
-            glassWear={partState(windowParts, 'glazing').wear}
+            glazing={partState(windowParts, 'glazing')}
+            frame={partState(windowParts, 'frame')}
             paint={paint}
             roofForm={roofForm}
             windowGlow={sky.windowGlow}
             thermal={thermal}
+            lit={stepLit}
             onWindowTap={spotTap('window')}
           />
           <group ref={rooms}>
@@ -345,6 +344,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
               packageUnit={partState(hvacParts, 'package-unit')}
               acScale={acScale}
               ducted={ducted}
+              lit={stepLit}
             />
           </group>
           <group ref={roomLife}>

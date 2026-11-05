@@ -2,10 +2,13 @@ import type { HomeSystemId, SystemPartId, Vec3 } from '@/features/trade-scenes/t
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 
 import { READING_ANCHORS } from '@/features/trade-scenes/constants/home-anchors'
-import { ATTIC_FAN_SPOT, COVERING_BASE, EQUIPMENT, GUTTER_BACK, GUTTER_Y, HOUSE, HOUSE_WALLS, LOW_SLOPE, LOW_SLOPE_DECK_Y, LOW_SLOPE_ROOF_Y, RAFTER_ORIGIN_Y, RIDGE_Y, SLOPE_LENGTH, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
+import { LOW_SLOPE_DUCTS } from '@/features/trade-scenes/constants/home-details'
+import { ATTIC_FAN_SPOT, COVERING_BASE, EQUIPMENT, GUTTER_BACK, GUTTER_Y, HOUSE, LOW_SLOPE, LOW_SLOPE_DECK_Y, LOW_SLOPE_ROOF_Y, RAFTER_ORIGIN_Y, RIDGE_Y, SLOPE_LENGTH, WALL_TOP_Y, WINDOW_FRAMES } from '@/features/trade-scenes/constants/home-geometry'
 import { LEAK } from '@/features/trade-scenes/constants/home-life'
+import { DUCT_PIN_RISE, LOOK_INSIDE_DUCT_RUN, LOOK_INSIDE_WINDOW, PART_PIECES, STEP_DEPTHS } from '@/features/trade-scenes/constants/look-inside'
+import { WINDOW_SEAL_LOOKS } from '@/features/trade-scenes/constants/system-part-looks'
 import { packageUnitPlacement } from '@/features/trade-scenes/lib/package-unit-placement'
-import { stepBottom, stepCentre, stepStarts } from '@/features/trade-scenes/lib/step-cut-back'
+import { stepBottom, stepCentre, stepCutBack, stepStarts } from '@/features/trade-scenes/lib/step-cut-back'
 
 const { pitch } = HOUSE
 
@@ -19,16 +22,16 @@ function slopePoint(x: number, along: number, depth: number, back = false): Vec3
 const MID_SLOPE = SLOPE_LENGTH / 2
 const CEILING_Y = WALL_TOP_Y - HOUSE.ceilingThickness
 // The left wall's window, the one its system's view looks at.
-const LEFT_WINDOW = HOUSE_WALLS.left.openings[0]
+const LEFT_WINDOW = LOOK_INSIDE_WINDOW.opening
 const WINDOW = { x: -HOUSE.halfLength, z: LEFT_WINDOW.along, halfWidth: LEFT_WINDOW.width / 2, sill: HOUSE.floorY + LEFT_WINDOW.sill, head: HOUSE.floorY + LEFT_WINDOW.head }
-const [ductA, ductB, ductC] = EQUIPMENT.ductRuns
+const ductC = EQUIPMENT.ductRuns[2]
 
 // Where each system part sits on the house at rest, before the foundation lifts it: the roof's layers in section at the
-// near slope's cut, where they show one above the other; the window's pieces down its glass, so their pins stand apart.
-// Working numbers, set by eye.
+// near slope's cut, where they show one above the other; the window's pieces down its glass, so their pins stand apart, and
+// its seals on the bead along the sill. Working numbers, set by eye.
 const SHARED_POINTS: Partial<Record<SystemPartId, Vec3>> = {
   'frame': [WINDOW.x, WINDOW.sill + 0.05, WINDOW.z + WINDOW.halfWidth - 0.05],
-  'seals': [WINDOW.x, WINDOW.sill + 0.45, WINDOW.z + WINDOW.halfWidth - 0.03],
+  'seals': [WINDOW.x, WINDOW.sill + WINDOW_SEAL_LOOKS.seals.width / 2, WINDOW.z],
   'flashing': [WINDOW.x - 0.02, WINDOW.head + 0.04, WINDOW.z],
   'glazing': [WINDOW.x, WINDOW.sill + 0.75, WINDOW.z + 0.25],
   'pane': [WINDOW.x, WINDOW.sill + 0.35, WINDOW.z - 0.2],
@@ -41,9 +44,6 @@ const SHARED_POINTS: Partial<Record<SystemPartId, Vec3>> = {
   'refrigerant-lines': [-HOUSE.halfLength - 0.15, 0.4, EQUIPMENT.condenser.position[2] + 0.5],
   'air-handler': EQUIPMENT.plenum.position,
   'duct-runs': ductC[1],
-  'jacket': ductA[1],
-  'blanket': ductA[2],
-  'core': ductB[1],
 }
 
 // The roof's and the attic's, and the package unit's, by roof form: on a gable the layers stand in section at the near
@@ -84,6 +84,53 @@ const CEILING_POINTS = {
   attic: [-4.6, CEILING_Y, HOUSE.atticFrontZ],
 } as const satisfies Partial<Record<HomeSystemId, Vec3>>
 
+// The point `along` metres down a run's line from its plenum end.
+function pointAlong(run: readonly Vec3[], along: number): Vec3 {
+  const lengths = run.slice(1).map((to, index) => Math.hypot(to[0] - run[index][0], to[1] - run[index][1], to[2] - run[index][2]))
+  let index = 0
+  let left = along
+  while (index < lengths.length - 1 && left > lengths[index]) {
+    left -= lengths[index]
+    index += 1
+  }
+  const [from, to] = [run[index], run[index + 1]]
+  const share = left / lengths[index]
+  return [from[0] + (to[0] - from[0]) * share, from[1] + (to[1] - from[1]) * share, from[2] + (to[2] - from[2]) * share]
+}
+
+type SteppedPart = keyof typeof PART_PIECES
+
+const PIECE_PART = new Map((Object.entries(PART_PIECES) as [SteppedPart, readonly SystemPartId[]][]).flatMap(([part, ids]) => ids.map(id => [id, part] as const)))
+const PIECE_SYSTEM = { 'glazing': 'windows', 'frame': 'windows', 'duct-runs': 'heating-cooling' } as const satisfies Record<SteppedPart, keyof typeof STEP_DEPTHS>
+
+// A piece of the window or of the duct run, pointed at the middle of the strip its step shows: from where it is cut back to
+// where the piece over it starts. Null for anything else, or a piece that is not showing. The flashing lies round the
+// opening outside the seals, never under them, so it is pointed at where it stands.
+function pieceFocus(form: RoofForm, id: SystemPartId, peel: number, shown: ReadonlySet<SystemPartId>): Vec3 | null {
+  const part = PIECE_PART.get(id)
+  if (part === undefined || id === 'flashing') {
+    return null
+  }
+  const order = PART_PIECES[part].filter(piece => shown.has(piece))
+  const index = order.indexOf(id)
+  if (index < 0) {
+    return null
+  }
+  const step = STEP_DEPTHS[PIECE_SYSTEM[part]]
+  const cut = stepCutBack(index, order.length, peel, step)
+  const strip = step * Math.min(Math.max(peel, 0), 1)
+  if (part === 'duct-runs') {
+    const raw = EQUIPMENT.ductRuns[LOOK_INSIDE_DUCT_RUN]
+    const run = form === 'low-slope' ? raw.map(([x, y, z]): Vec3 => [x, y - LOW_SLOPE_DUCTS.drop, z]) : raw
+    const [x, y, z] = pointAlong(run, cut + strip / 2)
+    return [x, y + DUCT_PIN_RISE[id as keyof typeof DUCT_PIN_RISE], z]
+  }
+  // The panes stand inside the frame's bars; the seals run out to the opening's edge.
+  const end = LEFT_WINDOW.along + LEFT_WINDOW.width / 2 - (part === 'glazing' ? WINDOW_FRAMES[shown.has('pane') ? 'single' : 'double'].bar : 0)
+  const [x, y] = SHARED_POINTS[id]!
+  return [x, y, end - cut - strip / 2]
+}
+
 function restingPoint(system: HomeSystemId, form: RoofForm, id: SystemPartId): Vec3 | null {
   if (id === 'ceiling') {
     return system === 'roof' ? CEILING_POINTS.roof : CEILING_POINTS.attic
@@ -93,8 +140,14 @@ function restingPoint(system: HomeSystemId, form: RoofForm, id: SystemPartId): V
 
 // Null for a part with no place on this roof. A part the roof or the attic steps open is pointed at the middle of the strip
 // its step shows, which moves with the peel and with the other parts `shown` above and below it; the bottom step, whole
-// on both sides of the cut, keeps its resting point.
+// on both sides of the cut, keeps its resting point. A piece of the window or of the duct run is pointed at its own step.
 export function systemPartFocus(system: HomeSystemId, form: RoofForm, id: SystemPartId, peel: number, shown: Iterable<SystemPartId>): Vec3 | null {
+  if (system === 'windows' || system === 'heating-cooling') {
+    const piece = pieceFocus(form, id, peel, new Set(shown))
+    if (piece !== null) {
+      return piece
+    }
+  }
   const point = restingPoint(system, form, id)
   if (point === null || (system !== 'roof' && system !== 'attic')) {
     return point
