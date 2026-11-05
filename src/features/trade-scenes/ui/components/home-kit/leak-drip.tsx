@@ -47,7 +47,7 @@ export function LeakDrip({ burst, scale = 1, overlay = false }: LeakDripProps) {
   return (
     <mesh ref={drop} position={[x, top, z]} renderOrder={overlay ? OVERLAY_ORDER : 0}>
       <sphereGeometry args={[radius, 12, 8]} />
-      <meshStandardMaterial color={drip.color} roughness={0.1} depthTest={!overlay} />
+      <meshStandardMaterial color={drip.color} roughness={0.1} depthTest={!overlay} depthWrite={!overlay} />
     </mesh>
   )
 }

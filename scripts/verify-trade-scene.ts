@@ -3683,6 +3683,11 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
           assert.ok(depthOf(built.at.barrierTo!) > RADIANT_BARRIER_FACES[1], `${what}: the bounce rises off the foil into the rafter bay`)
           const pin = systemPartFocus('attic', 'pitched', 'radiant-barrier', peel, built.steps.shown)!
           assert.ok(depthOf(pin) <= RADIANT_BARRIER_FACES[0] && depthOf(pin) > RADIANT_BARRIER_FACES[0] - 0.015, `${what}: the barrier's pin hangs just under the foil (${depthOf(pin).toFixed(3)})`)
+          // The whole home's roof lanes come down the back slope, and turn back from the same foil underside.
+          for (const lane of HOME_ROOF_HEAT_LANES.pitched) {
+            const backDepth = (lane.barrier[1] - RAFTER_ORIGIN_Y) * Math.cos(pitch) + (Math.abs(lane.barrier[2]) - HOUSE.halfDepth) * Math.sin(pitch)
+            near(backDepth, RADIANT_BARRIER_FACES[0], 1e-9, `${what}: the whole home's barrier bounce leaves the foil's underside too`)
+          }
           const toBarrier = built.lanes.find(lane => same(lane.points[0], built.at.covering) && same(lane.points.at(-1), built.at.barrierOuter))
           const pastBarrier = built.lanes.find(lane => same(lane.points[0], built.at.barrier) && !same(lane.points.at(-1), built.at.barrierTo))
           assert.ok(toBarrier && pastBarrier && toBarrier.count > pastBarrier.count, `${what}: the barrier visibly thins the arrows`)

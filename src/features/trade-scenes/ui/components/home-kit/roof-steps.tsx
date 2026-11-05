@@ -23,7 +23,7 @@ interface RoofStepsProps {
   layout: readonly [number, number]
   paint: PaintLook
   thermal: boolean
-  // The system up close; the roof steps its system parts open here, the attic its radiant barrier.
+  // The system up close; the roof steps its system parts open here. The attic's radiant barrier stays whole on the rafters.
   lit: SystemLit | null
 }
 
