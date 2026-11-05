@@ -1,7 +1,7 @@
 'use client'
 
 import type { PartState } from '@/features/trade-scenes/lib/part-state'
-import type { PaintLook } from '@/features/trade-scenes/types'
+import type { PaintLook, SystemLit } from '@/features/trade-scenes/types'
 
 import { useMemo } from 'react'
 import { ExtrudeGeometry, Shape } from 'three'
@@ -26,6 +26,7 @@ import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merg
 import { PaintMarks } from '@/features/trade-scenes/ui/components/home-kit/paint-marks'
 import { PaintStains } from '@/features/trade-scenes/ui/components/home-kit/paint-stains'
 import { RoofSlope } from '@/features/trade-scenes/ui/components/home-kit/roof-slope'
+import { RoofSteps } from '@/features/trade-scenes/ui/components/home-kit/roof-steps'
 import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
 import { useOwnedGeometry } from '@/shared/components/scene/hooks/use-owned-geometry'
 
@@ -36,9 +37,12 @@ interface GableRoofProps {
   radiantBarrier: PartState
   ridgeVent: PartState
   gutter: PartState
+  dripEdge: PartState
+  iceAndWater: PartState
   shingleTone: string | null
   paint: PaintLook
   thermal: boolean
+  lit: SystemLit | null
 }
 
 const { halfLength: L, halfDepth: D, wallThickness: T, pitch } = HOUSE
@@ -64,7 +68,7 @@ function gableGeometry(): ExtrudeGeometry {
   return geometry
 }
 
-export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeVent, gutter, shingleTone, paint, thermal }: GableRoofProps) {
+export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeVent, gutter, dripEdge, iceAndWater, shingleTone, paint, thermal, lit }: GableRoofProps) {
   const crackShare = PAINT_WEAR_SHARE[paint.paintWear.cracks]
   const stainShare = PAINT_WEAR_SHARE[paint.paintWear.stains]
   const fadeShare = wornShare(paint.wear)
@@ -127,7 +131,7 @@ export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeV
       <GableVentBackings />
 
       <RoofSlope face="back" zFrom={-ROOF_HALF_LENGTH} zTo={ROOF_HALF_LENGTH} trimmedEnds={['from', 'to']} covering={covering} deck={deck} underlayment={underlayment} radiantBarrier={radiantBarrier} shingleTone={shingleTone} paint={paint} thermal={thermal} />
-      <RoofSlope face="front" zFrom={HOUSE.cutX} zTo={ROOF_HALF_LENGTH} layout={NEAR_SLOPE_LAYOUT} trimmedEnds={['to']} covering={covering} deck={deck} underlayment={underlayment} radiantBarrier={radiantBarrier} shingleTone={shingleTone} paint={paint} thermal={thermal} />
+      <RoofSteps covering={covering} deck={deck} underlayment={underlayment} radiantBarrier={radiantBarrier} dripEdge={dripEdge} iceAndWater={iceAndWater} shingleTone={shingleTone} layout={NEAR_SLOPE_LAYOUT} paint={paint} thermal={thermal} lit={lit} />
 
       <group userData={thermalTag(null, vented ? 'ridge-vent' : 'covering')}>
         <group userData={systemPartTag(vented ? 'ridge-vent' : 'covering')}>

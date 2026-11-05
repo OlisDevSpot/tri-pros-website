@@ -10,6 +10,8 @@ import { systemPartFocus } from '@/features/trade-scenes/lib/system-part-focus'
 // base on the curb. Working numbers, set by eye.
 const OVER_THE_CONDENSER = 0.75
 const OVER_THE_PACKAGE_UNIT = PACKAGE_UNIT.size[1] + 0.35
+// A spot's pins show only outside Look inside, where nothing is peeled and nothing steps.
+const AT_REST = [0, []] as const
 
 // Where a system's pin stands when its spot is tapped, before the foundation lifts it: where its camera view looks, so the
 // pin and the pick that follows it land on the same thing. Only the systems a spot opens have one.
@@ -19,13 +21,13 @@ export function spotPinPoint(system: HomeSystemId, form: RoofForm, hvacType: HVA
     case 'attic':
       return HOME_ANCHORS[form][system].position
     case 'windows':
-      return systemPartFocus(system, form, 'glazing')!
+      return systemPartFocus(system, form, 'glazing', ...AT_REST)!
     case 'heating-cooling': {
       if (hvacType === 'package-unit') {
-        const [x, y, z] = systemPartFocus(system, form, 'package-unit')!
+        const [x, y, z] = systemPartFocus(system, form, 'package-unit', ...AT_REST)!
         return [x, y + OVER_THE_PACKAGE_UNIT, z]
       }
-      const [x, y, z] = systemPartFocus(system, form, 'condenser')!
+      const [x, y, z] = systemPartFocus(system, form, 'condenser', ...AT_REST)!
       return [x, y + OVER_THE_CONDENSER, z]
     }
     case 'walls':

@@ -1,7 +1,8 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import type { PartState } from '@/features/trade-scenes/lib/part-state'
-import type { PaintLook } from '@/features/trade-scenes/types'
+import type { PaintLook, SystemPartId } from '@/features/trade-scenes/types'
 import type { PieceLayout } from '@/shared/components/scene/types'
 
 import { useMemo } from 'react'
@@ -40,7 +41,13 @@ interface RoofSlopeProps {
   /** The fascia is painted with the walls, so it peels with their paint. */
   paint: PaintLook
   thermal: boolean
+  /** Where each stepped system part starts instead of `zFrom`, while the near slope's kept run steps open. */
+  steps?: ReadonlyMap<SystemPartId, number>
+  /** More of the slope's parts, drawn in its own frame. */
+  children?: ReactNode
 }
+
+const NO_STEPS: ReadonlyMap<SystemPartId, number> = new Map()
 
 const { deckThickness: DECK, rafterWidth, underlaymentThickness, pitch } = HOUSE
 const DECK_END = SLOPE_LENGTH + DECK * Math.tan(pitch)
@@ -64,34 +71,40 @@ function extrudedRafter(): ExtrudeGeometry {
 
 // One side of the gable in the slope's own frame: x runs eave to ridge, y is the roof normal, z runs along the ridge.
 // The front slope's z points along +x in the world and the back slope's along −x, so both share one drawing.
-export function RoofSlope({ face, zFrom, zTo, layout, covering, deck, underlayment, radiantBarrier, shingleTone, trimmedEnds, paint, thermal }: RoofSlopeProps) {
+export function RoofSlope({ face, zFrom, zTo, layout, covering, deck, underlayment, radiantBarrier, shingleTone, trimmedEnds, paint, thermal, steps = NO_STEPS, children }: RoofSlopeProps) {
   const run = zTo - zFrom
   const layoutFrom = layout?.[0] ?? zFrom
   const layoutTo = layout?.[1] ?? zTo
   const coveringLayout = useMemo(() => [layoutFrom, layoutTo] as const, [layoutFrom, layoutTo])
   const zMid = (zFrom + zTo) / 2
+  const from = (id: SystemPartId) => steps.get(id) ?? zFrom
+  const rafterFrom = from('rafters')
+  const deckFrom = from('deck')
+  const deckRun = zTo - deckFrom
+  const deckMid = (deckFrom + zTo) / 2
+  const underlaymentFrom = from('underlayment')
 
   const rafterGeometry = useOwnedGeometry(extrudedRafter, [])
   const boardGeometry = useOwnedGeometry(() => new BoxGeometry(BOARD.width, BOARD.thickness, 1), [])
 
   const rafters = useMemo((): PieceLayout[] => framingGrid(-HOUSE.halfLength + rafterWidth, HOUSE.halfLength - rafterWidth, HOUSE.framingSpacing)
     // Half open, so a rafter on the line where two parts of one slope meet is drawn by one of them.
-    .filter(z => z >= zFrom && z < zTo)
-    .map(z => ({ x: 0, y: 0, z, tilt: 0, width: rafterWidth, shade: 1 })), [zFrom, zTo])
+    .filter(z => z >= rafterFrom && z < zTo)
+    .map(z => ({ x: 0, y: 0, z, tilt: 0, width: rafterWidth, shade: 1 })), [rafterFrom, zTo])
 
   const boards = useMemo((): PieceLayout[] => {
     const pieces: PieceLayout[] = []
     for (let x = -EAVE_RUN + BOARD.width / 2; x < DECK_END; x += BOARD.width + BOARD.gap) {
-      pieces.push({ x, y: BOARD.thickness / 2, z: zMid, tilt: 0, width: run, shade: 0.9 + ((pieces.length * 37) % 10) / 50 })
+      pieces.push({ x, y: BOARD.thickness / 2, z: deckMid, tilt: 0, width: deckRun, shade: 0.9 + ((pieces.length * 37) % 10) / 50 })
     }
     return pieces
-  }, [zMid, run])
+  }, [deckMid, deckRun])
 
   const spaced = deck.material === 'spaced-boards'
   const deckColour = wornColor(HOME_PALETTE.plywood, HOME_PALETTE.plywoodWorn, deck.wear)
   const underlaymentColour = underlayment.material === 'synthetic' ? HOME_PALETTE.synthetic : HOME_PALETTE.felt
   // The foil hangs between the rafters inside the walls; the overhang is outside the attic.
-  const foilFrom = Math.max(zFrom, -HOUSE.halfLength + HOUSE.wallThickness)
+  const foilFrom = Math.max(from('radiant-barrier'), -HOUSE.halfLength + HOUSE.wallThickness)
   const foilTo = Math.min(zTo, HOUSE.halfLength - HOUSE.wallThickness)
   const peelingShare = PAINT_WEAR_SHARE[paint.paintWear.peeling]
   // Each part of a slope peels its own run, so the near slope's Complete part takes its patches with it.
@@ -112,8 +125,8 @@ export function RoofSlope({ face, zFrom, zTo, layout, covering, deck, underlayme
             {spaced
               ? <InstancedPieces geometry={boardGeometry} pieces={boards} color={HOME_PALETTE.boardsWorn} stretchToWidth />
               : (
-                  <mesh position={[DECK_CENTRE, DECK / 2, zMid]} castShadow>
-                    <boxGeometry args={[DECK_LENGTH, DECK, run]} />
+                  <mesh position={[DECK_CENTRE, DECK / 2, deckMid]} castShadow>
+                    <boxGeometry args={[DECK_LENGTH, DECK, deckRun]} />
                     <meshStandardMaterial color={deckColour} roughness={0.9} />
                   </mesh>
                 )}
@@ -131,14 +144,14 @@ export function RoofSlope({ face, zFrom, zTo, layout, covering, deck, underlayme
         {underlayment.material !== null && (
           <group userData={thermalTag(null, 'underlayment')}>
             <group userData={systemPartTag('underlayment')}>
-              <Slab size={[DECK_LENGTH, underlaymentThickness, run]} position={[DECK_CENTRE, DECK + underlaymentThickness / 2, zMid]} color={underlaymentColour} roughness={1} />
+              <Slab size={[DECK_LENGTH, underlaymentThickness, zTo - underlaymentFrom]} position={[DECK_CENTRE, DECK + underlaymentThickness / 2, (underlaymentFrom + zTo) / 2]} color={underlaymentColour} roughness={1} />
             </group>
           </group>
         )}
 
         <group userData={thermalTag(null, 'covering')}>
           <group userData={systemPartTag('covering')}>
-            <RoofCovering material={covering.material} wear={covering.wear} zFrom={zFrom} zTo={zTo} layout={coveringLayout} seed={face === 'front' ? 7 : 19} newTone={shingleTone} />
+            <RoofCovering material={covering.material} wear={covering.wear} zFrom={from('covering')} zTo={zTo} layout={coveringLayout} seed={face === 'front' ? 7 : 19} newTone={shingleTone} />
           </group>
         </group>
 
@@ -147,6 +160,7 @@ export function RoofSlope({ face, zFrom, zTo, layout, covering, deck, underlayme
         <group position={[FASCIA_CENTRE[0], FASCIA_CENTRE[1], 0]} rotation={[0, 0, -pitch]}>
           <PaintMarks lists={fasciaMarks} thermal={thermal} />
         </group>
+        {children}
         {trimmedEnds.map(end => (
           <Slab key={end} size={[DECK_LENGTH, RAKE.height, RAKE.thickness]} position={[DECK_CENTRE, DECK - RAKE.height / 2 + 0.03, end === 'from' ? zFrom - RAKE.thickness / 2 : zTo + RAKE.thickness / 2]} color={HOME_PALETTE.trim} roughness={0.7} />
         ))}

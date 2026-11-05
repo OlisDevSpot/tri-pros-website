@@ -19,8 +19,8 @@ export const SYSTEM_PARTS = [
 
   { id: 'radiant-barrier', assembly: 'roof-attic', part: 'radiant-barrier', systems: ['attic'] },
   { id: 'attic-fan', assembly: 'roof-attic', part: 'attic-fan', systems: ['attic'] },
-  { id: 'air-sealing', assembly: 'roof-attic', part: 'air-sealing', systems: ['attic'] },
   { id: 'attic-insulation', assembly: 'roof-attic', part: 'attic-insulation', systems: ['attic'] },
+  { id: 'air-sealing', assembly: 'roof-attic', part: 'air-sealing', systems: ['attic'] },
 
   // The roof lights it where a leak comes through; the attic where its gaps let air through.
   { id: 'ceiling', assembly: 'roof-attic', part: 'ceiling', systems: ['roof', 'attic'], story: { roof: 'leak', attic: 'air-gaps' } },

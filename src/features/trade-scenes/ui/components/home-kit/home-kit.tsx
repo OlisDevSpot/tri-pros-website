@@ -309,9 +309,9 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
             onWindowTap={spotTap('window')}
           />
           <group ref={rooms}>
-            <Rooms roomLight={sky.roomLight} />
+            <Rooms roomLight={sky.roomLight} lit={lit} />
           </group>
-          <HouseRoof form={form} parts={parts} onTap={spotTap('roof')} attic={attic} shingleColor={homeMaterials.shingleColor} paint={paint} thermal={thermal} atticFanRunning={heat?.atticFanRunning ?? false} burst={burst} ducted={ducted} />
+          <HouseRoof form={form} parts={parts} onTap={spotTap('roof')} attic={attic} shingleColor={homeMaterials.shingleColor} paint={paint} thermal={thermal} atticFanRunning={heat?.atticFanRunning ?? false} burst={burst} ducted={ducted} lit={lit} />
           <group onClick={packageUnitTap}>
             <HomeEquipment
               hvacType={property.hvacType}

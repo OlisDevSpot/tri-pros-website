@@ -39,7 +39,7 @@ import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scen
 import { BUILD_ROW_PART_IDS, HOME_SYSTEMS, LOOK_INSIDE_SYSTEM_IDS, SPOT_OF } from '@/features/trade-scenes/constants/home-systems'
 import { CRAWL_AIR } from '@/features/trade-scenes/constants/home-temperatures'
 import { HOME_PAINT_KEYS } from '@/features/trade-scenes/constants/home-thermal-zones'
-import { LOOK_INSIDE } from '@/features/trade-scenes/constants/look-inside'
+import { LOOK_INSIDE, STEP_DEPTHS } from '@/features/trade-scenes/constants/look-inside'
 import { PAINT_WEAR_SHARE, PAINT_WEAR_START, PEELING_SEEDS, STAIN_SEEDS } from '@/features/trade-scenes/constants/paint-wear'
 import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-categories'
 import { HOME_VIEWS, LEAVE_LOOK_INSIDE, SCENE_WEATHERS } from '@/features/trade-scenes/constants/scene-controls'
@@ -116,6 +116,7 @@ import { layoutShingles } from '@/features/trade-scenes/lib/shingle-layout'
 import { spotFromPinId, spotPinId } from '@/features/trade-scenes/lib/spot-pin-id'
 import { spotPinPoint } from '@/features/trade-scenes/lib/spot-pin-point'
 import { fadeBlotches, runoffStreaks, sillDirt, splashBand } from '@/features/trade-scenes/lib/stain-boxes'
+import { clipBoxes, stepCutBack, stepOrder, stepStarts } from '@/features/trade-scenes/lib/step-cut-back'
 import { stuccoCracks } from '@/features/trade-scenes/lib/stucco-cracks'
 import { systemCuts } from '@/features/trade-scenes/lib/system-cuts'
 import { systemMaterialIds } from '@/features/trade-scenes/lib/system-material-ids'
@@ -1656,11 +1657,14 @@ for (const foundation of ['slab', 'raised'] as const) {
           const framing = lookInsideView(system, form, shape, lift, { type, scale: 1 })
           const label = `${foundation} ${form} ${system} ${shape} ${type}`
           inPanBox(box, framing.target, `${label}: up close`)
-          for (const { id } of SYSTEM_PARTS.filter(entry => (entry.systems as readonly HomeSystemId[]).includes(system))) {
-            const point = systemPartFocus(system, form, id)
-            if (point) {
-              leans += 1
-              inPanBox(box, framingTowardPart(framing, partOffset(framing, point, lift)).target, `${label}: the lean toward ${id}`)
+          const ids = SYSTEM_PARTS.filter(entry => (entry.systems as readonly HomeSystemId[]).includes(system)).map(entry => entry.id)
+          for (const id of ids) {
+            for (const peel of [0, 1]) {
+              const point = systemPartFocus(system, form, id, peel, ids)
+              if (point) {
+                leans += 1
+                inPanBox(box, framingTowardPart(framing, partOffset(framing, point, lift)).target, `${label}: the lean toward ${id} at peel ${peel}`)
+              }
             }
           }
         }
@@ -3288,15 +3292,10 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   // Every whole system part the house draws carries a tag in the home kit.
   const kitDir = 'src/features/trade-scenes/ui/components/home-kit'
   const kitTagged = new Set(readdirSync(kitDir).flatMap(file => [...readFileSync(join(kitDir, file), 'utf8').matchAll(/systemPartTag\(([^)]*)\)/g)].flatMap(match => [...match[1]!.matchAll(/'([\w-]+)'/g)].map(id => id[1]!))))
-  const UNTAGGED: Record<string, string> = {
-    // Neither is drawn on the house yet.
-    'ice-and-water': 'drawn with the stepped cutaway',
-    'drip-edge': 'drawn with the stepped cutaway',
-  }
   // Pieces are drawn on their whole part, and get their own tags with the stepped cutaway.
   const wholeOnHouse = SYSTEM_PARTS.filter(entry => entry.id === entry.part && entry.systems.some(system => (LOOK_INSIDE_SYSTEM_IDS as readonly HomeSystemId[]).includes(system)))
   for (const { id } of wholeOnHouse) {
-    assert.equal(kitTagged.has(id), !(id in UNTAGGED), `${id}: ${UNTAGGED[id] ?? 'the house tags it'}`)
+    assert.ok(kitTagged.has(id), `${id}: the house tags it`)
   }
   assert.ok([...kitTagged].every(id => wholeOnHouse.some(entry => entry.id === id)), `the house tags only whole system parts: ${[...kitTagged].join(', ')}`)
 }
@@ -3330,11 +3329,11 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   for (const form of ['pitched', 'low-slope'] as const) {
     assert.deepEqual(spotPinPoint('roof', form, null), HOME_ANCHORS[form].roof.position, `${form}: the roof's pin stands where its view looks`)
     assert.deepEqual(spotPinPoint('attic', form, null), HOME_ANCHORS[form].attic.position, `${form}: so does the attic's`)
-    assert.deepEqual(spotPinPoint('windows', form, null), systemPartFocus('windows', form, 'glazing'), `${form}: the window's on the glass its view frames`)
-    const [cx, cy, cz] = systemPartFocus('heating-cooling', form, 'condenser')!
+    assert.deepEqual(spotPinPoint('windows', form, null), systemPartFocus('windows', form, 'glazing', 0, []), `${form}: the window's on the glass its view frames`)
+    const [cx, cy, cz] = systemPartFocus('heating-cooling', form, 'condenser', 0, [])!
     const [condenserX, condenserY, condenserZ] = spotPinPoint('heating-cooling', form, 'central')
     assert.ok(condenserX === cx && condenserZ === cz && condenserY > cy, `${form}: heating & cooling's stands over the condenser`)
-    const [ux, uy, uz] = systemPartFocus('heating-cooling', form, 'package-unit')!
+    const [ux, uy, uz] = systemPartFocus('heating-cooling', form, 'package-unit', 0, [])!
     const [unitX, unitY, unitZ] = spotPinPoint('heating-cooling', form, 'package-unit')
     assert.ok(unitX === ux && unitZ === uz && unitY > uy, `${form}: and over the package unit on a package home`)
   }
@@ -3452,11 +3451,14 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
           const label = `${property.roofType} ${property.hvacType} ${view} ${weather} ${system}`
           assert.deepEqual(rows.map(row => row.id), systemPartsShown(system, partsByAssembly(scene), systemStory(scene)).map(entry => entry.id), `${label}: the card lists what the house lights, in step order`)
           assert.ok(rows.every(row => row.label.length > 0 && row.condition !== 'absent'), `${label}: every row is named and there`)
-          const points = rows.flatMap(row => row.id === 'drip-edge' || row.id === 'ice-and-water' ? [] : [systemPartFocus(system, form, row.id)])
-          assert.ok(points.every(point => point !== null), `${label}: every drawn part has a spot`)
-          const keys = points.map(point => point!.map(value => value.toFixed(3)).join(','))
-          const shared = rows.filter(row => row.id === 'argon' || row.id === 'air-gap').length
-          assert.equal(new Set(keys).size, keys.length - Math.max(0, shared - 1), `${label}: no two pins share a spot`)
+          const ids = rows.map(row => row.id)
+          for (const peel of [0, 0.5, 1]) {
+            const points = rows.flatMap(row => row.id === 'drip-edge' || row.id === 'ice-and-water' ? [] : [systemPartFocus(system, form, row.id, peel, ids)])
+            assert.ok(points.every(point => point !== null), `${label}: every drawn part has a spot`)
+            const keys = points.map(point => point!.map(value => value.toFixed(3)).join(','))
+            const shared = rows.filter(row => row.id === 'argon' || row.id === 'air-gap').length
+            assert.equal(new Set(keys).size, keys.length - Math.max(0, shared - 1), `${label} at peel ${peel}: no two pins share a spot`)
+          }
         }
       }
     }
@@ -3464,7 +3466,60 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   const glass = systemPartRows('windows', at({ property: profile({ windowsType: 'double' }), view: 'proposed', proposedScopeIds: [SCOPE_IDS.windowReplacement] }))
   assert.deepEqual(glass.find(row => row.id === 'argon')?.label, SYSTEM_PART_LABELS.argon, 'a piece reads its own label')
   assert.equal(glass.find(row => row.id === 'argon')?.condition, 'installed', 'on the condition of the part it is drawn on')
-  assert.ok(systemPartFocus('roof', 'pitched', 'ceiling') !== systemPartFocus('attic', 'pitched', 'ceiling'), 'the ceiling is pointed at for its story in each system')
+  assert.ok(systemPartFocus('roof', 'pitched', 'ceiling', 0, []) !== systemPartFocus('attic', 'pitched', 'ceiling', 0, []), 'the ceiling is pointed at for its story in each system')
+
+  // The roof and the attic step open on the house: the top system part cut back furthest from the cut, the bottom never.
+  assert.equal(stepCutBack(0, 5, 1, 0.45), 1.8, 'the top of five moves four steps')
+  assert.equal(stepCutBack(4, 5, 1, 0.45), 0, 'the bottom never moves')
+  assert.equal(stepCutBack(0, 5, 0, 0.45), 0, 'closed, nothing moves')
+  assert.equal(stepCutBack(0, 5, 1.4, 0.45), 1.8, 'the peel is held to fully open')
+  const NEVER_STEPS = ['drip-edge', 'gutter', 'ridge-vent', 'attic-fan']
+  const stepHomes = [
+    { property: profile({ roofType: 'shingle', hvacType: 'central' }), build: [...FULL_BUILD, SCOPE_IDS.airSealing, SCOPE_IDS.atticFan, GUTTERS] },
+    { property: profile({ roofType: 'flat', hvacType: 'package-unit' }), build: [TORCH_DOWN, REDECK, ATTIC_REPLACEMENT] },
+  ]
+  const stepped = { ceiling: { roof: 0, attic: 0 }, steps: 0 }
+  for (const { property, build } of stepHomes) {
+    for (const view of VIEWS) {
+      for (const weather of ['normal', 'rain'] as const) {
+        const scene = at({ property, view, weather, proposedScopeIds: view === 'proposed' ? build : [], bills: BILLS })
+        const form = homeRoofForm(roofAttic(scene).form)
+        for (const system of ['roof', 'attic'] as const) {
+          const label = `${property.roofType} ${view} ${weather} ${system}`
+          const shown = systemPartsShown(system, partsByAssembly(scene), systemStory(scene)).map(entry => entry.id)
+          const starts = stepStarts(system, shown, 1)
+          const order = stepOrder(shown)
+          assert.deepEqual([...starts.keys()], order, `${label}: the steps run in the order the card lists them`)
+          for (const id of shown) {
+            assert.equal(starts.has(id), !NEVER_STEPS.includes(id), `${label}: ${id} ${NEVER_STEPS.includes(id) ? 'stays whole' : 'has a step'}`)
+          }
+          for (const [id, start] of starts) {
+            assert.ok(shown.includes(id), `${label}: ${id} steps only while it shows`)
+            assert.ok(start >= HOUSE.cutX, `${label}: ${id} steps on the kept side of the cut`)
+            const point = systemPartFocus(system, form, id, 1, shown)
+            assert.ok(point !== null && point[0] >= HOUSE.cutX, `${label}: ${id} is pointed at on its step`)
+          }
+          if (order.length > 0) {
+            assert.equal(starts.get(order[order.length - 1]), HOUSE.cutX, `${label}: the bottom step stays at the cut`)
+            assert.equal(starts.get(order[0]), HOUSE.cutX + (order.length - 1) * STEP_DEPTHS[system], `${label}: the top step is cut back furthest`)
+          }
+          assert.equal(starts.has('ceiling'), shown.includes('ceiling'), `${label}: the ceiling steps only while its story holds`)
+          if (starts.has('ceiling')) {
+            stepped.ceiling[system] += 1
+          }
+          if (shown.includes('attic-insulation') && shown.includes('air-sealing')) {
+            assert.ok(order.indexOf('attic-insulation') < order.indexOf('air-sealing'), `${label}: the blanket is cut back past the foam under it`)
+          }
+          stepped.steps += starts.size
+        }
+      }
+    }
+  }
+  assert.ok(stepped.ceiling.roof > 0 && stepped.ceiling.attic > 0 && stepped.steps > 30, `the sweep reaches the ceiling in both systems (${JSON.stringify(stepped)})`)
+  assert.deepEqual(stepStarts('windows', ['frame', 'glazing'], 1).size, 0, 'only the roof and the attic step open on the house')
+  // A top off lays its new blanket from the old one's top up.
+  assert.deepEqual(clipBoxes([{ size: [2, 1, 1], position: [0, 0.5, 0] }], 1, 0.4, Infinity), [{ size: [2, 0.6, 1], position: [0, 0.7, 0] }])
+  assert.deepEqual(clipBoxes([{ size: [2, 1, 1], position: [0, 0.5, 0] }], 0, 1, Infinity), [], 'a box wholly past the cut is dropped')
 
   // Nothing reads the retired close-up: no import of a deleted path, no zoom left in the feature's code, none of its names.
   const featureFiles = readdirSync('src/features/trade-scenes', { recursive: true, encoding: 'utf8' }).filter(file => /\.tsx?$/.test(file)).map(file => join('src/features/trade-scenes', file))

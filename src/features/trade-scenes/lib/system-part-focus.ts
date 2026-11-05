@@ -5,6 +5,7 @@ import { READING_ANCHORS } from '@/features/trade-scenes/constants/home-anchors'
 import { ATTIC_FAN_SPOT, COVERING_BASE, EQUIPMENT, GUTTER_BACK, GUTTER_Y, HOUSE, HOUSE_WALLS, LOW_SLOPE, LOW_SLOPE_DECK_Y, LOW_SLOPE_ROOF_Y, RAFTER_ORIGIN_Y, RIDGE_Y, SLOPE_LENGTH, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { LEAK } from '@/features/trade-scenes/constants/home-life'
 import { packageUnitPlacement } from '@/features/trade-scenes/lib/package-unit-placement'
+import { stepCentre, stepStarts } from '@/features/trade-scenes/lib/step-cut-back'
 
 const { pitch } = HOUSE
 
@@ -58,7 +59,8 @@ const ROOF_POINTS: Record<RoofForm, Partial<Record<SystemPartId, Vec3>>> = {
     'drip-edge': slopePoint(HOUSE.cutX, -HOUSE.eaveOverhang / Math.cos(pitch), COVERING_BASE),
     'ridge-vent': [HOUSE.cutX, RIDGE_Y + COVERING_BASE / Math.cos(pitch) + 0.05, 0],
     'gutter': [HOUSE.cutX, GUTTER_Y, HOUSE.halfDepth + GUTTER_BACK],
-    'radiant-barrier': slopePoint(-0.6, MID_SLOPE * 1.2, -HOUSE.rafterDepth - 0.01, true),
+    // On the near slope's kept run, where its step opens.
+    'radiant-barrier': slopePoint(HOUSE.cutX, MID_SLOPE * 1.2, -HOUSE.rafterDepth - 0.01),
     'attic-insulation': [-2.4, WALL_TOP_Y + 0.12, -1],
     'air-sealing': [1.2, WALL_TOP_Y + 0.02, -2.3],
     'attic-fan': ATTIC_FAN_SPOT.position,
@@ -82,10 +84,20 @@ const CEILING_POINTS = {
   attic: [-4.6, CEILING_Y, HOUSE.atticFrontZ],
 } as const satisfies Partial<Record<HomeSystemId, Vec3>>
 
-// Null for a part with no place on this roof.
-export function systemPartFocus(system: HomeSystemId, form: RoofForm, id: SystemPartId): Vec3 | null {
+function restingPoint(system: HomeSystemId, form: RoofForm, id: SystemPartId): Vec3 | null {
   if (id === 'ceiling') {
     return system === 'roof' ? CEILING_POINTS.roof : CEILING_POINTS.attic
   }
   return ROOF_POINTS[form][id] ?? SHARED_POINTS[id] ?? null
+}
+
+// Null for a part with no place on this roof. A part the roof or the attic steps open is pointed at the middle of the strip
+// its step shows, which moves with the peel and with the other parts `shown` above and below it.
+export function systemPartFocus(system: HomeSystemId, form: RoofForm, id: SystemPartId, peel: number, shown: Iterable<SystemPartId>): Vec3 | null {
+  const point = restingPoint(system, form, id)
+  if (point === null || (system !== 'roof' && system !== 'attic')) {
+    return point
+  }
+  const start = stepStarts(system, shown, peel).get(id)
+  return start === undefined ? point : [stepCentre(system, start, peel), point[1], point[2]]
 }

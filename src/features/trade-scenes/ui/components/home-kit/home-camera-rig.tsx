@@ -3,11 +3,14 @@
 import type { TradeSceneInputs } from '@/features/trade-scenes/types'
 import type { VisibleArea } from '@/shared/components/scene/types'
 
+import { useMemo } from 'react'
+
 import { HOME_ANCHORS } from '@/features/trade-scenes/constants/home-anchors'
 import { AC_SCALE } from '@/features/trade-scenes/constants/home-equipment-sizes'
 import { HOME_ORBIT, HOME_PAN } from '@/features/trade-scenes/constants/home-geometry'
 import { lookInsideView, SYSTEM_CAMERA_VIEWS } from '@/features/trade-scenes/constants/system-camera-views'
 import { useSceneVisibleArea } from '@/features/trade-scenes/contexts/scene-visible-area-context'
+import { useSceneTargets } from '@/features/trade-scenes/hooks/use-scene-targets'
 import { framingTowardPart, partOffset } from '@/features/trade-scenes/lib/framing-toward-part'
 import { homeFramingFor } from '@/features/trade-scenes/lib/home-framing-for'
 import { homeLift } from '@/features/trade-scenes/lib/home-lift'
@@ -15,6 +18,7 @@ import { homePanBox } from '@/features/trade-scenes/lib/home-pan-box'
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { liftedFraming } from '@/features/trade-scenes/lib/lifted-framing'
 import { systemPartFocus } from '@/features/trade-scenes/lib/system-part-focus'
+import { systemPartRows } from '@/features/trade-scenes/lib/system-parts-shown'
 import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-context'
 import { CameraRig } from '@/shared/components/scene/ui/camera-rig'
 import { roofFormOf } from '@/shared/modules/construction/core/lib/roof-form-of'
@@ -61,7 +65,12 @@ export function HomeCameraRig() {
       : looksUnderFloor
         ? liftedFraming(HOME_ANCHORS.pitched['under-floor'].framing, lift)
         : SYSTEM_CAMERA_VIEWS[cameraFocus](form, shape, lift, hvac)
-  const point = up && emphasizedPart !== null ? systemPartFocus(cameraFocus, form, emphasizedPart) : null
+  // An emphasised part that steps open is framed where its step shows, so the lean follows the peel and the parts above it.
+  const leaning = up && emphasizedPart !== null
+  const peel = useSceneInputs((state: TradeSceneInputs) => leaning ? state.peel : 0)
+  const targets = useSceneTargets()
+  const shown = useMemo(() => leaning ? systemPartRows(cameraFocus, targets).map(row => row.id) : [], [leaning, cameraFocus, targets])
+  const point = leaning ? systemPartFocus(cameraFocus, form, emphasizedPart, peel, shown) : null
   const framing = focusFraming && point
     ? framingTowardPart(focusFraming, partOffset(focusFraming, point, lift))
     : focusFraming
