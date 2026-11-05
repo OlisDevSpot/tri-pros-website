@@ -731,3 +731,51 @@ export interface SystemLit {
 
 // A shown system part as its system's list and its pins name it.
 export type SystemPartRow = ResolvedPart & { id: SystemPartId }
+
+// The systems a stepped cutaway opens on the house itself.
+export type CutawaySystemId = 'roof' | 'attic'
+
+// How the cutaway stands: the system it opens, the parts it shows, and how far its steps are open.
+export interface CutawaySteps {
+  system: CutawaySystemId
+  shown: ReadonlySet<SystemPartId>
+  peel: number
+}
+
+// Where a flow crosses one system part up close, at the part's step: its outer face and its inner face, plus its outer face
+// in the middle of the strip the step shows, where a flow from outside lands on it.
+export interface CutawayCrossing {
+  partId: string
+  outer: Vec3
+  inner: Vec3
+  tread: Vec3
+}
+
+// The rain's line through the cutaway and its share (0..1) at each point; `drip` when it gets past the ceiling.
+export interface CutawayRainPath {
+  points: [number, number, number][]
+  widths: number[]
+  drip: boolean
+}
+
+// A rot patch on a soaked wood part's step: its turn about the house's x (the slope's pitch on a gable), and how thick it
+// is drawn, right through a thin part so it shows from the attic too.
+export interface CutawayRotSpot {
+  partId: string
+  position: Vec3
+  tilt: number
+  thickness: number
+  soaked: number
+}
+
+// A part's temperatures on the fixed thermal scale, 0..1: its face toward the rooms and its face toward the sky.
+export interface PartPaint {
+  inner: number
+  outer: number
+}
+
+// The home's readings a part's two faces take: the one toward the rooms and the one toward the sky.
+export interface PartPaintFaces {
+  inner: 'roof' | 'attic' | 'ceiling'
+  outer: 'roof' | 'attic' | 'ceiling'
+}

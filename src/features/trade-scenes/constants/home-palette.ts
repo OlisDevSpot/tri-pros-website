@@ -71,3 +71,9 @@ export const FURNISHING_COLORS = {
   duvet: '#8ea2b4',
   lampShade: '#f3e4c6',
 } as const
+
+// What runs through the stepped roof up close: the rain, and the rot it leaves in the wood it soaks.
+export const CUTAWAY_FLOW_COLORS = {
+  rain: '#4fb3ff',
+  rot: '#2c2118',
+} as const

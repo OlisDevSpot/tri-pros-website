@@ -18,6 +18,7 @@ import { useSceneTapAway } from '@/features/trade-scenes/hooks/use-scene-tap-awa
 import { useSceneTapClaim } from '@/features/trade-scenes/hooks/use-scene-tap-claim'
 import { useSceneTargets } from '@/features/trade-scenes/hooks/use-scene-targets'
 import { advanceSceneLoad } from '@/features/trade-scenes/lib/create-scene-load'
+import { isCutawaySystem } from '@/features/trade-scenes/lib/cutaway-rain-path'
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { readingFromPinId } from '@/features/trade-scenes/lib/reading-pin-id'
 import { sceneBurstKey } from '@/features/trade-scenes/lib/scene-burst-key'
@@ -90,20 +91,21 @@ export function HomeSceneCanvas() {
     }
   }
 
-  // One reading pin wherever it is taken: the same label, value and disclosure, held just off the house.
+  // One reading pin wherever it is taken: the same label, value and disclosure.
   const renderReading = (reading: ReadingId) => {
     const value = targets.heat?.readings[reading]
     // Readings exist only in a heat weather, the cases the disclosure covers.
     if (value === undefined || inputs.weather === 'rain') {
       return null
     }
+    const pin = <ReadingPin label={READING_COPY.labels[form][reading]} value={value} disclosure={READING_COPY.disclosure(inputs.climate, inputs.weather)} />
+    // Up close on the roof or the attic the readings sit on the steps; only the whole home stands them off the house.
+    if (lit !== null && isCutawaySystem(lit.system)) {
+      return pin
+    }
     const callout = READING_CALLOUTS[reading]
     const hollow = !open && (INSIDE_READING_IDS as readonly string[]).includes(reading)
-    return (
-      <CalloutPin offset={callout.offset} narrowOffset={callout.narrowOffset} hollow={hollow}>
-        <ReadingPin label={READING_COPY.labels[form][reading]} value={value} disclosure={READING_COPY.disclosure(inputs.climate, inputs.weather)} />
-      </CalloutPin>
-    )
+    return <CalloutPin offset={callout.offset} narrowOffset={callout.narrowOffset} hollow={hollow}>{pin}</CalloutPin>
   }
 
   return (

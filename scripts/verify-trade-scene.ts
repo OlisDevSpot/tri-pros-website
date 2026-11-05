@@ -1,6 +1,7 @@
+import type { ShaderMaterial } from 'three'
 import type { RemodelRoiFormValues } from '@/features/calculators/remodel-roi-calculator/schemas/form'
 import type { HomePaintKey } from '@/features/trade-scenes/constants/home-thermal-zones'
-import type { ArrowLane, BenefitsState, BoxSpec, CeilingOpening, CompleteWallLane, HomeReadings, HomeShell, HomeSystemId, HouseWall, PeelingBoxes, RoofHeatLane, SceneChange, SceneResolveInputs, StainBox, SurfaceStains, SystemLit, SystemPart, TradeSceneInputs, Vec3, WallHeatLane } from '@/features/trade-scenes/types'
+import type { ArrowLane, BenefitsState, BoxSpec, CeilingOpening, CompleteWallLane, CutawaySteps, CutawaySystemId, HomeReadings, HomeShell, HomeSystemId, HouseWall, PeelingBoxes, RoofHeatLane, SceneChange, SceneResolveInputs, StainBox, SurfaceStains, SystemLit, SystemPart, TradeSceneInputs, Vec3, WallHeatLane } from '@/features/trade-scenes/types'
 import type { CameraFraming } from '@/shared/components/scene/types'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
@@ -27,7 +28,7 @@ import { HOME_ANCHORS, INSIDE_READING_IDS, READING_ANCHORS, READING_CALLOUTS, RE
 import { CEILING_OPENING_LOOK, FOUNDATION, FRONT_STEPS, GABLE_VENT, ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
 import { AC_SCALE, PACKAGE_UNIT } from '@/features/trade-scenes/constants/home-equipment-sizes'
 import { FADE_SHEET_ORDER, HOME_FADE_TAGS, HOME_FADES_SHOWN, HOME_GHOST_TAG } from '@/features/trade-scenes/constants/home-fades'
-import { ATTIC_FAN_SPOT, ATTIC_JOIST_XS, ATTIC_SPANS, BACK_INNER, CEILING_OPENINGS, COVERING_BASE, COVERING_EAVE_X, CRAWL_SKIRT_BOXES, CRAWL_VENT_BOXES, DEEPEST_INSULATION, DOWNSPOUTS, EAVE_RUN, EQUIPMENT, FASCIA_CENTRE, FLOOR_FRAMING, FRONT_CORNERS, FRONT_CRAWL_SKIRT_BOXES, FRONT_CRAWL_VENT_BOXES, FRONT_DOOR, FRONT_OPENINGS, FRONT_WALL, FRONT_WALL_PROUD, GABLE_VENT_Y, GUTTER_BACK, HOME_FLOOR_Y, HOME_FRAMINGS, HOME_GHOST_OPACITY, HOME_ORBIT, HOUSE, HOUSE_WALLS, INSULATION_DEPTH, JOIST_DECK_GAP, LOW_SLOPE_DECK_Y, LOW_SLOPE_ROOF_Y, PARAPET_TOP, PIERS, RAFTER_ORIGIN_Y, RAFTER_PROFILE, RIDGE_Y, ROOF_HALF_LENGTH, SIDE_SKIN_FROM, SLOPE_LENGTH, WALL_TOP_Y, WINDOW_FRAMES } from '@/features/trade-scenes/constants/home-geometry'
+import { ATTIC_FAN_SPOT, ATTIC_JOIST_XS, ATTIC_SPANS, BACK_INNER, CEILING_OPENINGS, COVERING_BASE, COVERING_EAVE_X, CRAWL_SKIRT_BOXES, CRAWL_VENT_BOXES, DEEPEST_INSULATION, DOWNSPOUTS, EAVE_RUN, EQUIPMENT, FASCIA_CENTRE, FLOOR_FRAMING, FRONT_CORNERS, FRONT_CRAWL_SKIRT_BOXES, FRONT_CRAWL_VENT_BOXES, FRONT_DOOR, FRONT_OPENINGS, FRONT_WALL, FRONT_WALL_PROUD, GABLE_VENT_Y, GUTTER_BACK, GUTTER_Y, HOME_FLOOR_Y, HOME_FRAMINGS, HOME_GHOST_OPACITY, HOME_ORBIT, HOUSE, HOUSE_WALLS, INSULATION_DEPTH, JOIST_DECK_GAP, LOW_SLOPE_DECK_Y, LOW_SLOPE_ROOF_Y, PARAPET_TOP, PIERS, RAFTER_ORIGIN_Y, RAFTER_PROFILE, RIDGE_Y, ROOF_HALF_LENGTH, SIDE_SKIN_FROM, SLOPE_LENGTH, WALL_TOP_Y, WINDOW_FRAMES } from '@/features/trade-scenes/constants/home-geometry'
 import { HEAT_ARROW_SCALE, HEAT_FLOW_STOPPED, METER_LEVEL, PART_HEAT_EFFECTS, STARTING_HOME_HEAT } from '@/features/trade-scenes/constants/home-heat-figures'
 import { ATTIC_FAN_LANE, CEILING_LEAK_LANE, HOME_COMPLETE_ROOF_HEAT_LANES, HOME_COMPLETE_WALL_HEAT_LANES, HOME_COMPLETE_WINDOW_HEAT_LANES, HOME_ROOF_HEAT_LANES, HOME_WALL_HEAT_LANES, HOME_WINDOW_HEAT_LANES, LANE_STANDOFF, OPEN_LANE_REACH } from '@/features/trade-scenes/constants/home-heat-lanes'
 import { LEAK } from '@/features/trade-scenes/constants/home-life'
@@ -39,7 +40,7 @@ import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scen
 import { BUILD_ROW_PART_IDS, HOME_SYSTEMS, LOOK_INSIDE_SYSTEM_IDS, SPOT_OF } from '@/features/trade-scenes/constants/home-systems'
 import { CRAWL_AIR } from '@/features/trade-scenes/constants/home-temperatures'
 import { HOME_PAINT_KEYS } from '@/features/trade-scenes/constants/home-thermal-zones'
-import { LOOK_INSIDE, STEP_DEPTHS } from '@/features/trade-scenes/constants/look-inside'
+import { CUTAWAY_FLOW, LOOK_INSIDE, STEP_DEPTHS } from '@/features/trade-scenes/constants/look-inside'
 import { PAINT_WEAR_SHARE, PAINT_WEAR_START, PEELING_SEEDS, STAIN_SEEDS } from '@/features/trade-scenes/constants/paint-wear'
 import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-categories'
 import { HOME_VIEWS, LEAVE_LOOK_INSIDE, SCENE_WEATHERS } from '@/features/trade-scenes/constants/scene-controls'
@@ -61,6 +62,8 @@ import { comfortFromReadings } from '@/features/trade-scenes/lib/comfort-from-re
 import { pressHomeView } from '@/features/trade-scenes/lib/controls-press'
 import { coveringBaseY } from '@/features/trade-scenes/lib/covering-base-y'
 import { currentYear } from '@/features/trade-scenes/lib/current-year'
+import { cutawayBarrierBounceEnd, cutawayHeatLanes, cutawayReadingSpots } from '@/features/trade-scenes/lib/cutaway-heat-lanes'
+import { cutawayCrossings, cutawayRainPath, cutawayRibbonWidths, cutawayRotSpots } from '@/features/trade-scenes/lib/cutaway-rain-path'
 import { downspoutBoxes } from '@/features/trade-scenes/lib/downspout-boxes'
 import { ductRunPoints } from '@/features/trade-scenes/lib/duct-run-points'
 import { ductStrapBoxes } from '@/features/trade-scenes/lib/duct-strap-boxes'
@@ -96,6 +99,7 @@ import { missingFacts } from '@/features/trade-scenes/lib/missing-facts'
 import { packageUnitDrop, packageUnitPlacement } from '@/features/trade-scenes/lib/package-unit-placement'
 import { doorFramePeeling, fasciaPeeling, wallPeeling } from '@/features/trade-scenes/lib/paint-peeling'
 import { FRONT_STAIN_WALL, gableVentOpening, paintedSurfaceStains, paintTopEdge, roofPeeling, splitAlong, splitAtSeam, STAIN_WALLS } from '@/features/trade-scenes/lib/painted-surface-stains'
+import { partPaintTemperatures } from '@/features/trade-scenes/lib/part-paint-temperatures'
 import { partPinId } from '@/features/trade-scenes/lib/part-pin-id'
 import { partState } from '@/features/trade-scenes/lib/part-state'
 import { pickedUpgrades } from '@/features/trade-scenes/lib/picked-upgrades'
@@ -141,11 +145,12 @@ import { STAIN_CELL_U } from '@/features/trade-scenes/ui/lib/create-stain-atlas'
 import { createFadeSheets, markFadeSheet, settleFadeSheets } from '@/features/trade-scenes/ui/lib/fade-sheets'
 import { paintLook } from '@/features/trade-scenes/ui/lib/paint-look'
 import { riseFadeGroup } from '@/features/trade-scenes/ui/lib/rise-fade-group'
-import { createThermalPaintSet, paintThermal, restoreThermalPaint } from '@/features/trade-scenes/ui/lib/thermal-paint-set'
+import { createThermalPaintSet, paintThermal, restoreThermalPaint, tintThermalPaint } from '@/features/trade-scenes/ui/lib/thermal-paint-set'
 import { mergeStainBoxes, tintVertices } from '@/features/trade-scenes/ui/lib/vertex-tinted-geometry'
 import { wallSkinGeometry } from '@/features/trade-scenes/ui/lib/wall-skin-geometry'
 import { watchSubtree } from '@/features/trade-scenes/ui/lib/watch-subtree'
 import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
+import { normalizeOnScale } from '@/shared/components/scene/lib/normalize-on-scale'
 import { formatAsDollars } from '@/shared/lib/formatters'
 import { ASSEMBLIES } from '@/shared/modules/construction/core/constants/assemblies'
 import { ROOF_ATTIC } from '@/shared/modules/construction/core/constants/assemblies/roof-attic'
@@ -153,7 +158,7 @@ import { ASSEMBLY_IDS } from '@/shared/modules/construction/core/constants/assem
 import { BENEFIT_KINDS } from '@/shared/modules/construction/core/constants/benefit-kinds'
 import { BILL_CUT_ADD_ON_IDS } from '@/shared/modules/construction/core/constants/bill-cut-add-ons'
 import { BILL_GROWTH_RATES_PERCENT } from '@/shared/modules/construction/core/constants/bill-growth-rates'
-import { CLIMATE_PRESETS, CLIMATES } from '@/shared/modules/construction/core/constants/climate-presets'
+import { CLIMATE_PRESETS, CLIMATES, THERMAL_SCALE_F } from '@/shared/modules/construction/core/constants/climate-presets'
 import { CONSTRUCTION_GROWTH_RATE_PERCENT } from '@/shared/modules/construction/core/constants/construction-growth-rate'
 import { EFFICIENCY_UPGRADE_IDS } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
 import { INSULATION_LEVEL_LABELS, insulationLevels, roofTypes, wears } from '@/shared/modules/construction/core/constants/enums'
@@ -175,6 +180,7 @@ import { relativeWaterFlow } from '@/shared/modules/construction/core/lib/relati
 import { resolveAssembly } from '@/shared/modules/construction/core/lib/resolve-assembly'
 import { resolveHomeMaterials } from '@/shared/modules/construction/core/lib/resolve-home-materials'
 import { resolveTradeBillCuts } from '@/shared/modules/construction/core/lib/resolve-trade-bill-cuts'
+import { seasonOf } from '@/shared/modules/construction/core/lib/season-of'
 
 const VIEWS = ['existing', 'proposed'] as const
 const EFFICIENCY_UPGRADE_PICKS: readonly EfficiencyUpgradeId[][] = [[], ['cool-roof']]
@@ -3563,6 +3569,263 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   const coveringSites = featureFiles.filter(file => /<RoofCovering\b/.test(codeOf(file)))
   assert.deepEqual(coveringSites, ['src/features/trade-scenes/ui/components/home-kit/roof-slope.tsx'], 'the roof covering is mounted in one place, on the house\'s slope')
   assert.ok(existsSync('src/features/trade-scenes/ui/components/home-kit/roof-covering.tsx'), 'and drawn by one component')
+}
+
+// Up close the roof and the attic step open, and the rain, the heat and the thermal paint run through the steps, told from
+// the same model as the whole home.
+{
+  const byAssembly = (scene: ReturnType<typeof resolveScene>) => Object.fromEntries(Object.entries(scene.assemblies).map(([id, target]) => [id, target.parts]))
+  const stepsOf = (system: CutawaySystemId, scene: ReturnType<typeof resolveScene>, peel: number): CutawaySteps =>
+    ({ system, shown: new Set(systemPartsShown(system, byAssembly(scene), systemStory(scene)).map(entry => entry.id)), peel })
+  const flatHome = profile({ yearBuilt: '1950-1978', roofType: 'flat', insulationLevel: 'r11' })
+  const CUT_HOMES = { gable: { property: shingleR11, roof: TEAR_OFF }, flat: { property: flatHome, roof: TORCH_DOWN } } as const
+  const CUTAWAY_SPACING = 0.5 * HEAT_ARROW_LOOK.size.cutaway
+  const same = (a: Vec3 | undefined, b: Vec3 | undefined) => a !== undefined && b !== undefined && Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 1e-9
+  const ends = (lane: ArrowLane, point: Vec3 | undefined) => same(lane.points[0], point) || same(lane.points.at(-1), point)
+  const counts: string[] = []
+  let fanRuns = 0
+
+  for (const [label, home] of Object.entries(CUT_HOMES)) {
+    const cutScene = (weather: Weather, build: boolean, climate: Climate = 'inland', extra: string[] = []) => resolveScene(inputs({
+      property: home.property,
+      weather,
+      climate,
+      ...(build ? { view: 'proposed', proposedScopeIds: [home.roof, ATTIC_REPLACEMENT, RADIANT_BARRIER, ...extra], efficiencyUpgrades: ['cool-roof'] } : {}),
+    }), cuts)
+    const heatCase = (weather: HeatWeather, build: boolean, system: CutawaySystemId, peel: number, climate: Climate = 'inland', extra: string[] = []) => {
+      const scene = cutScene(weather, build, climate, extra)
+      const target = roofAttic(scene)
+      const heat = scene.heat
+      const season = seasonOf(weather)
+      assert.ok(heat !== null && season !== null, `${label} ${weather}: the home has heat`)
+      const form = homeRoofForm(target.form)
+      const steps = stepsOf(system, scene, peel)
+      const spans = cutawayCrossings(form, target.parts, steps, 'heat')
+      const span = (id: string) => spans.find(candidate => candidate.partId === id)
+      const covering = span('covering')!
+      const ceiling = span('ceiling')!
+      const barrier = span('radiant-barrier')
+      const at = {
+        sky: [covering.tread[0] + CUTAWAY_FLOW.sky[form][0], covering.tread[1] + CUTAWAY_FLOW.sky[form][1], covering.tread[2] + CUTAWAY_FLOW.sky[form][2]] as Vec3,
+        covering: covering.tread,
+        atticTop: (span('attic-insulation') ?? ceiling).outer,
+        room: [ceiling.inner[0], ceiling.inner[1] - CUTAWAY_FLOW.room, ceiling.inner[2]] as Vec3,
+        reflectedTo: [covering.tread[0] + CUTAWAY_FLOW.reflected[form][0], covering.tread[1] + CUTAWAY_FLOW.reflected[form][1], covering.tread[2] + CUTAWAY_FLOW.reflected[form][2]] as Vec3,
+        barrier: barrier?.inner,
+        barrierOuter: barrier?.outer,
+        barrierTo: barrier && cutawayBarrierBounceEnd(form, barrier),
+        deckUnderside: span('deck')!.inner,
+      }
+      return { scene, target, heat, season, form, steps, spans, at, lanes: cutawayHeatLanes(form, target.parts, heat, season, steps) }
+    }
+    const roomLane = (lanes: readonly ArrowLane[], room: Vec3) => lanes.find(lane => ends(lane, room))
+
+    for (const system of ['roof', 'attic'] as const) {
+      for (const peel of [0, 1]) {
+        const what = `${label} ${system} peel ${peel}`
+        const today = heatCase('summer', false, system, peel)
+        assert.ok(today.lanes.length > 0, `${what}: summer draws arrows through the steps`)
+        assert.ok(same(today.lanes[0].points[0], today.at.sky) && same(today.lanes[0].points.at(-1), today.at.covering), `${what}: summer's first lane runs from the sky onto the covering's step`)
+        assert.ok(today.at.sky[1] > today.at.covering[1], `${what}: the sun comes from above the covering`)
+        const insulation = today.spans.find(candidate => candidate.partId === 'attic-insulation')!
+        const isBounce = (lane: ArrowLane) => ends(lane, today.at.reflectedTo) || ends(lane, today.at.barrierTo)
+        const last = today.lanes.filter(lane => !isBounce(lane)).at(-1)!
+        assert.ok(same(last.points.at(-1), today.at.room) && today.at.room[1] < insulation.inner[1], `${what}: summer's last main lane ends in the room, below the insulation's step`)
+        assert.ok(today.lanes.every(lane => lane.count > 0), `${what}: a lane with no arrows is dropped`)
+        for (const span of today.spans) {
+          const start = stepStarts(system, today.steps.shown, peel).get(span.partId as never)
+          if (start !== undefined && span.partId !== stepBottom(today.steps.shown)) {
+            assert.ok(Math.abs(span.outer[0] - (Math.min(start, HOUSE.halfLength - HOUSE.wallThickness - 0.15) - CUTAWAY_FLOW.front)) < 1e-9, `${what}: the line crosses the ${span.partId} at its step`)
+          }
+        }
+
+        const built = heatCase('summer', true, system, peel)
+        assert.ok(built.lanes.some(lane => same(lane.points[0], built.at.covering) && same(lane.points.at(-1), built.at.reflectedTo)), `${what}: the cool covering turns arrows back`)
+        if (label === 'gable') {
+          assert.ok(built.at.barrier !== undefined, `${what}: the build's line crosses the radiant barrier`)
+          const bounce = built.lanes.find(lane => same(lane.points[0], built.at.barrier) && same(lane.points.at(-1), built.at.barrierTo))
+          assert.ok(bounce, `${what}: the barrier turns arrows back up at its own height`)
+          const { pitch } = HOUSE
+          const off = (point: Vec3) => (point[1] - built.at.deckUnderside[1]) * Math.cos(pitch) + (point[2] - built.at.deckUnderside[2]) * Math.sin(pitch)
+          assert.ok(off(built.at.barrierTo!) < 0, `${what}: the barrier's bounce stays under the deck`)
+          const toBarrier = built.lanes.find(lane => same(lane.points[0], built.at.covering) && same(lane.points.at(-1), built.at.barrierOuter))
+          const pastBarrier = built.lanes.find(lane => same(lane.points[0], built.at.barrier) && !same(lane.points.at(-1), built.at.barrierTo))
+          assert.ok(toBarrier && pastBarrier && toBarrier.count > pastBarrier.count, `${what}: the barrier visibly thins the arrows`)
+        }
+        else {
+          assert.equal(built.at.barrier, undefined, `${what}: no radiant barrier goes in under a flat roof`)
+        }
+        const todayRoom = roomLane(today.lanes, today.at.room)?.count ?? 0
+        const builtRoom = roomLane(built.lanes, built.at.room)?.count ?? 0
+        assert.ok(builtRoom < todayRoom, `${what}: the build lets fewer arrows into the room (${builtRoom} vs ${todayRoom})`)
+
+        const winter = heatCase('winter', false, system, peel)
+        assert.ok(same(winter.lanes[0].points[0], winter.at.room), `${what}: winter's first lane starts in the room`)
+        assert.ok(winter.lanes.some(lane => same(lane.points.at(-1), winter.at.sky)), `${what}: winter's heat leaves through the covering to the sky`)
+        const winterBuilt = heatCase('winter', true, system, peel)
+        assert.ok(!winterBuilt.lanes.some(lane => ends(lane, winterBuilt.at.reflectedTo) || ends(lane, winterBuilt.at.barrierTo)), `${what}: winter bounces nothing`)
+      }
+    }
+
+    // The steps and the whole home agree where the roof's flow is held: into the attic, and through the ceiling; every lane
+    // holds its arrows apart, closed or open, in either system.
+    for (const climate of CLIMATES) {
+      for (const weather of HEAT_WEATHERS) {
+        for (const build of [false, true]) {
+          for (const system of ['roof', 'attic'] as const) {
+            for (const peel of [0, 0.5, 1]) {
+              const kit = heatCase(weather, build, system, peel, climate)
+              const what = `${label} ${climate} ${weather} ${build ? 'build' : 'today'} ${system} peel ${peel}`
+              for (const lane of kit.lanes) {
+                const length = laneLength(lane)
+                assert.ok(length / lane.count >= CUTAWAY_SPACING, `${what}: a lane of ${length.toFixed(2)} m holds ${lane.count} arrows`)
+              }
+              const intoAttic = kit.lanes.find(lane => ends(lane, kit.at.atticTop) && !ends(lane, kit.at.room))?.count ?? 0
+              const throughCeiling = kit.lanes.find(lane => ends(lane, kit.at.atticTop) && ends(lane, kit.at.room))?.count ?? 0
+              const homeLanes = homeHeatLanes(kit.form, kit.heat, kit.season, 'partly-open', null, [])
+              const homeLeg = (outer: (roof: RoofHeatLane) => Vec3, inner: (roof: RoofHeatLane) => Vec3) =>
+                HOME_ROOF_HEAT_LANES[kit.form].map(roof => lanesFrom(homeLanes, ...(kit.season === 'summer' ? [outer(roof), inner(roof)] as const : [inner(roof), outer(roof)] as const))[0]?.count ?? 0)
+              assert.deepEqual(homeLeg(roof => roof.covering, roof => roof.atticFloor), [intoAttic, intoAttic, intoAttic], `${what}: ${intoAttic} arrows cross into the attic, as on every roof lane of the whole home`)
+              assert.deepEqual(homeLeg(roof => roof.atticFloor, roof => roof.room), [throughCeiling, throughCeiling, throughCeiling], `${what}: ${throughCeiling} arrows cross the ceiling, as on every roof lane of the whole home`)
+              if (climate === 'inland' && weather === 'summer' && peel === 1) {
+                counts.push(`${label} ${system} ${build ? 'build' : 'today'} [${kit.lanes.map(lane => lane.count).join(', ')}]`)
+              }
+            }
+          }
+        }
+      }
+    }
+
+    if (label === 'gable') {
+      for (const climate of CLIMATES) {
+        const fan = heatCase('summer', true, 'attic', 1, climate, [SCOPE_IDS.atticFan])
+        const out = fan.lanes.filter(lane => same(lane.points.at(-1), ATTIC_FAN_LANE.outside))
+        assert.equal(out.length, fan.heat.atticFanRunning ? 1 : 0, `${climate}: the attic fan's lane leaves through the gable vent only while it runs`)
+        fanRuns += fan.heat.atticFanRunning ? 1 : 0
+      }
+    }
+
+    // The rain: through a worn roof's steps to a drip on the ceiling, or off a new roof into the gutter.
+    for (const peel of [0, 1]) {
+      const rain = (build: boolean, system: CutawaySystemId = 'roof') => {
+        const scene = cutScene('rain', build)
+        const target = roofAttic(scene)
+        assert.ok(target.water, `${label} rain: water`)
+        const form = homeRoofForm(target.form)
+        const steps = stepsOf(system, scene, peel)
+        const path = cutawayRainPath(form, target.parts, target.water, steps)
+        assert.ok(path, `${label} rain: a path`)
+        return { scene, target, form, steps, path, water: target.water }
+      }
+      const leak = rain(false)
+      const deck = cutawayCrossings(leak.form, leak.target.parts, leak.steps, 'rain').find(span => span.partId === 'deck')!
+      assert.ok(leak.path.drip && leak.water.reachesInside > 0, `${label} peel ${peel}: the worn roof's rain reaches the ceiling and drips`)
+      assert.ok(leak.path.points.at(-1)![1] < deck.inner[1] && leak.path.points.at(-1)![1] < WALL_TOP_Y - HOUSE.ceilingThickness, `${label} peel ${peel}: it runs below the deck and ends under the ceiling`)
+      assert.ok(Math.abs(leak.path.points.at(-1)![0] - LEAK.spot[0]) < 1e-9 && Math.abs(leak.path.points.at(-1)![2] - LEAK.spot[1]) < 1e-9, `${label} peel ${peel}: the drip is the ceiling's leak, where its story is told`)
+      assert.ok(leak.steps.shown.has('ceiling'), `${label}: the ceiling is lit for the leak`)
+      const rot = cutawayRotSpots(leak.form, leak.target.parts, leak.water, leak.steps)
+      for (const spot of rot) {
+        assert.ok(spot.partId === 'deck' && spot.position[0] >= HOUSE.cutX && spot.soaked > 0, `${label} peel ${peel}: rot sits on the soaked deck's step`)
+      }
+      assert.equal(rot.length, (leak.water.soaked.deck ?? 0) > 0 ? 1 : 0, `${label} peel ${peel}: one rot patch on the deck when it soaks`)
+      const shed = rain(true)
+      assert.equal(shed.path.drip, false, `${label} peel ${peel}: a new roof does not drip`)
+      const end = shed.path.points.at(-1)!
+      const gutters = shed.target.parts.some(part => part.id === 'gutter' && part.material !== null)
+      assert.ok(gutters, `${label}: the build keeps the home's gutters`)
+      if (label === 'gable') {
+        assert.ok(end[1] === GUTTER_Y && end[2] > HOUSE.halfDepth + GUTTER_BACK, `${label} peel ${peel}: a new roof's rain ends in the gutter`)
+      }
+      else {
+        assert.ok(DOWNSPOUTS.lowSlope.at.some(([x, z]) => end[0] === x && end[2] === z) && end[1] < LOW_SLOPE_DECK_Y, `${label} peel ${peel}: a new flat roof's rain leaves by its scupper`)
+      }
+      assert.ok(shed.path.points.every(point => point[1] > WALL_TOP_Y || point[2] > HOUSE.halfDepth || point[2] < -HOUSE.halfDepth), `${label} peel ${peel}: a new roof keeps the rain out of the attic`)
+      const widths = cutawayRibbonWidths(leak.path, 49)
+      assert.ok(widths.every(width => width === 0 || width >= CUTAWAY_FLOW.minWidth), `${label}: a flow never draws thinner than a thread`)
+      assert.ok(rain(false, 'attic').path.points.length > 0, `${label}: the rain runs through the attic's steps too`)
+    }
+
+    // Each lit part is painted from its inner face to its outer face, from the home's own readings.
+    for (const system of ['roof', 'attic'] as const) {
+      const kit = heatCase('summer', true, system, 1)
+      const painted = partPaintTemperatures(kit.steps.shown, kit.heat)
+      assert.ok(Object.keys(painted).length > 0 && Object.keys(painted).every(id => kit.steps.shown.has(id as never)), `${label} ${system}: every painted part is a lit system part`)
+      const onScale = (fahrenheit: number) => normalizeOnScale(fahrenheit, THERMAL_SCALE_F)
+      if (painted['attic-insulation']) {
+        assert.deepEqual(painted['attic-insulation'], { inner: onScale(kit.heat.readings.ceiling), outer: onScale(kit.heat.readings.attic) }, `${label}: the blanket runs from the ceiling's reading to the attic's`)
+      }
+      if (painted.covering) {
+        assert.deepEqual(painted.covering, { inner: onScale(kit.heat.readings.attic), outer: onScale(kit.heat.readings.roof) }, `${label}: the covering runs from the attic's reading to the roof's`)
+      }
+      const spots = cutawayReadingSpots(kit.form, kit.target.parts, kit.steps)
+      assert.ok(spots.roof[1] > spots.attic[1] && spots.attic[1] > spots.ceiling[1], `${label} ${system}: the readings stand roof over attic over ceiling`)
+    }
+  }
+  assert.ok(fanRuns > 0, 'the fan check reaches a running fan')
+  console.log(`  cutaway arrows (inland summer, peel 1): ${counts.join('; ')}`)
+
+  // One set owns the thermal paint, zones and ramps alike, so Thermal and Look inside, toggled in either order, hand every
+  // mesh back what it wore and never a material the camera has let go.
+  const paintKeys = () => Object.fromEntries(HOME_PAINT_KEYS.map(key => [key, 0.5])) as Record<HomePaintKey, number>
+  const toggleHome = () => {
+    const root = new Group()
+    root.userData = { thermalZone: 'roof' }
+    const partGroup = new Group()
+    partGroup.userData = { scenePart: 'covering' }
+    const lit: Mesh = new Mesh(new BoxGeometry(), new MeshStandardMaterial())
+    const other: Mesh = new Mesh(new BoxGeometry(), new MeshStandardMaterial())
+    partGroup.add(lit)
+    root.add(partGroup, other)
+    const originals = new Map([[lit, lit.material], [other, other.material]])
+    const disposed = new Set<unknown>()
+    return { root, lit, other, originals, disposed, watch: (mesh: Mesh) => {
+      const material = mesh.material as ShaderMaterial
+      material.addEventListener('dispose', () => disposed.add(material))
+    } }
+  }
+  const PAINT = { covering: { inner: 0.2, outer: 0.9 } }
+  // Thermal on, then Look inside, then out of it, then Thermal off.
+  {
+    const home = toggleHome()
+    const set = createThermalPaintSet(paintKeys())
+    paintThermal(home.root, set, new Set())
+    const zone = home.lit.material
+    assert.ok(zone !== home.originals.get(home.lit), 'Thermal on paints the part by its zone')
+    tintThermalPaint(set, paintKeys(), PAINT)
+    assert.equal(paintThermal(home.root, set, new Set()), true, 'looking inside swaps the lit part onto its ramp')
+    const ramp = home.lit.material as ShaderMaterial
+    home.watch(home.lit)
+    assert.ok(ramp !== zone && ramp.uniforms.uInner.value === 0.2 && ramp.uniforms.uOuter.value === 0.9, 'the ramp runs from the inner face to the outer')
+    assert.equal(home.other.material, set.surfaces.values().next().value!.material, 'the rest keeps its zone')
+    tintThermalPaint(set, paintKeys(), {})
+    paintThermal(home.root, set, new Set())
+    assert.equal(home.lit.material, zone, 'leaving puts the part back on its zone')
+    assert.ok(home.disposed.has(ramp) && set.ramps.size === 0, 'and lets its ramp go')
+    restoreThermalPaint(set)
+    assert.ok(home.lit.material === home.originals.get(home.lit) && home.other.material === home.originals.get(home.other), 'Thermal off hands back every original')
+  }
+  // Look inside, then Thermal on, then Thermal off while still inside; and again, leaving before Thermal goes off.
+  for (const leaveFirst of [false, true]) {
+    const home = toggleHome()
+    const set = createThermalPaintSet(paintKeys(), PAINT)
+    paintThermal(home.root, set, new Set())
+    home.watch(home.lit)
+    const ramp = home.lit.material as ShaderMaterial
+    assert.ok(set.ramps.has(home.lit), 'Thermal on while looking inside paints the lit part on its ramp')
+    if (leaveFirst) {
+      tintThermalPaint(set, paintKeys(), {})
+      paintThermal(home.root, set, new Set())
+    }
+    restoreThermalPaint(set)
+    assert.ok(home.lit.material === home.originals.get(home.lit) && home.other.material === home.originals.get(home.other), `${leaveFirst ? 'leaving, then Thermal off' : 'Thermal off while inside'}: every mesh gets its original back`)
+    assert.ok(home.disposed.has(ramp) && !home.disposed.has(home.lit.material), 'the ramp is let go, never what the mesh wears')
+  }
+
+  // The whole home's lanes would cross the system up close, so they mount only outside it; the steps' flows take the system
+  // held while it leaves, as the steps do.
+  const homeKitCode = readFileSync('src/features/trade-scenes/ui/components/home-kit/home-kit.tsx', 'utf8')
+  assert.ok(/\{thermal && lit === null && weather !== 'rain' && heat !== null && \(\s*<>\s*<HeatArrows lanes=\{completeHeatLanes\}/.test(homeKitCode), 'the whole home\'s lanes mount only while nothing is looked inside')
+  assert.ok(/cutawaySystem = stepLit !== null && isCutawaySystem\(stepLit\.system\)/.test(homeKitCode) && /<CutawayFlows[\s\S]*?lit=\{stepLit\}/.test(homeKitCode), 'the steps\' flows mount off the held system, as the steps do')
 }
 
 console.log('verify-trade-scene: ok')

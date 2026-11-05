@@ -1,5 +1,6 @@
 import type { LOOK_INSIDE_SYSTEM_IDS } from '@/features/trade-scenes/constants/home-systems'
-import type { SystemPartId } from '@/features/trade-scenes/types'
+import type { PartPaintFaces, SystemPartId, Vec3 } from '@/features/trade-scenes/types'
+import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 
 import { HOME_GHOST_OPACITY } from '@/features/trade-scenes/constants/home-geometry'
 
@@ -23,3 +24,85 @@ export const STEP_DEPTHS = {
 // Beside the edge parts, these sit off the run a stepped cutaway opens: the ridge vent along the ridge, the attic fan on its
 // gable end. They stay whole where they stand.
 export const UNSTEPPED_SYSTEM_PARTS = ['ridge-vent', 'attic-fan'] as const satisfies readonly SystemPartId[]
+
+// The flows drawn through the stepped roof and attic, in the house's metres. Working numbers, set by eye.
+export const CUTAWAY_FLOW = {
+  // A full flow (share 1) draws this wide; a share is drawn to scale, so the narrowing is the story.
+  width: 0.2,
+  // A share above zero never draws thinner than this, so a small flow still reads as a thread.
+  minWidth: 0.035,
+  // The flows cross each part just in front of its step's cut end, where the part shows its section, so it never hides them.
+  front: 0.03,
+  // How far up the near slope, from the rafters' line at the wall, the line crosses the gable's parts: above their pins.
+  pitchedAlong: 2.75,
+  // Where the line crosses a flat roof, between its pins and the front wall.
+  lowSlopeZ: 1,
+  // From where a flow lands on the top step to where the sun or the rain comes from, and where winter heat escapes to.
+  sky: { 'pitched': [0, 1.1, 0.15], 'low-slope': [0, 1, 0.3] } as const satisfies Record<RoofForm, Vec3>,
+  // The sun the covering turns back, off its slope toward the yard.
+  reflected: { 'pitched': [0, 0.45, 0.6], 'low-slope': [0, 0.75, 0.3] } as const satisfies Record<RoofForm, Vec3>,
+  // On the gable the heat meets the barrier this far further down the slope than it crossed the deck, so the arrows from the
+  // covering to the barrier have room to read apart.
+  barrierAlong: 0.4,
+  // The heat the barrier turns back, as [toward the eave, out from the deck's underside] from the barrier: it stays under
+  // the deck, so it never reads as leaving through the roof. A flat roof's eave is taken as its front.
+  barrierBounce: { 'pitched': [0.5, -0.1], 'low-slope': [0.3, -0.04] } as const satisfies Record<RoofForm, readonly [number, number]>,
+  // A flat roof's layers sit a hand's width over its ceiling, too close for the arrows into the joist space to read apart
+  // on a plumb line, so the heat crosses them this much further toward the yard, the higher the further, and slants back.
+  lowSlopeHeat: { out: 0.6, slant: 0.3 },
+  // Below the ceiling, into the room under it.
+  room: 0.42,
+  // Water rides this high over the surface it sheds along.
+  sheetOver: 0.025,
+  // Water leaves the drip edge just out from its lip.
+  offEdge: [0, -0.06, 0.03] as const satisfies Vec3,
+  // Where nothing catches it, water off the edge falls this far.
+  spill: [0, -0.9, 0.08] as const satisfies Vec3,
+  // A part thinner than this along the line gets one station at its middle instead of one per face.
+  faceStationMin: 0.02,
+  // Below this the flow has stopped.
+  stopped: 1e-3,
+  // Kept low enough that the core keeps its hue under the additive glow instead of burning white.
+  intensity: 1.3,
+  // Scroll speed while a burst runs.
+  speed: 0.6,
+} as const
+
+// How far each covering stands off its underlayment, where a flow meets its outer face. Working numbers.
+export const CUTAWAY_COVERING_RISE: Readonly<Record<string, number>> = {
+  'default': 0.03,
+  'tile': 0.13,
+  'wood-shake': 0.04,
+}
+
+// The wood the rain rots where it crosses it on the line.
+export const ROTTING_SYSTEM_PARTS = ['deck'] as const satisfies readonly SystemPartId[]
+
+// A rot patch is this wide at a full soak; a part up to `throughMax` thick is stained right through. It sits `aside` toward
+// the yard from where the rain crosses, so the ribbon never covers it. Working numbers.
+export const CUTAWAY_ROT = { radius: 0.55, lift: 0.004, throughMax: 0.05, segments: 28, aside: 0.45 } as const
+
+// Where the three readings pin on the steps: the roof's on the covering, along its step from the flows, the attic's
+// in the air beside them, the ceiling's under the ceiling near the front wall, so the labels stand clear of the arrows.
+// Working numbers, set by eye.
+export const CUTAWAY_READINGS = {
+  // Along the covering's step from the line, clear of the sun's arrows.
+  onCovering: 0.9,
+  pitched: { roofAlong: 0.3, over: 0.06, atticRise: 0.65, atticBack: 1.1 },
+  lowSlope: { roofBack: 0.7, atticShare: 0.75, atticFront: 0.7 },
+  ceilingBelow: 0.05,
+  ceilingFromFront: 0.5,
+} as const
+
+// The readings a lit part's two faces take, so the painted steps and the zones round them wear one colour. Any part not
+// listed faces the attic inside and the roof's reading outside.
+export const PART_PAINT_FACES: Partial<Record<SystemPartId, PartPaintFaces>> = {
+  'ceiling': { inner: 'ceiling', outer: 'attic' },
+  'air-sealing': { inner: 'ceiling', outer: 'attic' },
+  'attic-insulation': { inner: 'ceiling', outer: 'attic' },
+  'rafters': { inner: 'attic', outer: 'attic' },
+  'radiant-barrier': { inner: 'attic', outer: 'attic' },
+  'attic-fan': { inner: 'attic', outer: 'attic' },
+}
+
+export const DEFAULT_PART_PAINT_FACES: PartPaintFaces = { inner: 'attic', outer: 'roof' }
