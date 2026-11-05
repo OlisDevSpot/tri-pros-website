@@ -37,7 +37,7 @@ export function retilePropertyLayout(layout: PropertyLayout, tile: number): Prop
       rows: Math.max(1, scaled(shape.r0 + shape.rows, rows) - r0),
     }
   }
-  // Lines scatter forward as a rectangle's boundaries do: sampling them backwards would draw each line on two fine lines.
+  // Lines scatter forward as a rectangle's ends do: sampling them backwards would draw each line on two fine lines.
   // Where a coarser grid folds two lines into one, a drawn cell beats an empty one and the later line the earlier.
   const fenceAxis = (map: Uint8Array, axis: FenceAxis): Uint8Array => {
     const from = fenceGridOf(layout.lot, axis)

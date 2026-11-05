@@ -8,8 +8,7 @@ import { useCallback, useMemo } from 'react'
 
 import { FENCE_MESH_TAP_SHARE } from '@/features/trade-scenes/constants/layout-grid'
 import { useLayoutEditor, useLayoutEditorApi } from '@/features/trade-scenes/contexts/layout-editor-context'
-import { fenceCellNear } from '@/features/trade-scenes/lib/fence-stroke'
-import { fenceLineAt } from '@/features/trade-scenes/lib/lot-fences'
+import { fenceLineNear } from '@/features/trade-scenes/lib/fence-stroke'
 import { isNearestSolidHit } from '@/features/trade-scenes/ui/lib/nearest-solid-hit'
 import { SCENE_GESTURES } from '@/shared/components/scene/constants/scene-gestures'
 
@@ -30,8 +29,7 @@ export function useFenceTapHandlers(resolved: ResolvedLayout): Pick<ThreeElement
     }
     const { origin, layout } = resolved
     // The hit lands on a board's face or a wall's top, up to half a tile off the grid line the fence stands on.
-    const near = fenceCellNear(origin, layout.lot, event.point.x, event.point.z, layout.tile * FENCE_MESH_TAP_SHARE)
-    const line = near && fenceLineAt(resolved.fences, near.axis, near.line, near.cell)
+    const line = fenceLineNear(origin, layout.lot, resolved.fences, event.point.x, event.point.z, layout.tile * FENCE_MESH_TAP_SHARE)
     if (!line) {
       return
     }

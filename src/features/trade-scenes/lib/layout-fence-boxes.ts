@@ -1,4 +1,4 @@
-import type { BoxSpec, FenceAxis, FenceBoxes, FenceKindId, FenceLine, FenceMap, GroundLayer, LotBounds, LotOrigin, Mass, PropertyLayout } from '@/features/trade-scenes/types'
+import type { BoxSpec, FenceAxis, FenceBoxes, FenceKindId, FenceLine, FenceMap, GroundLayer, LotOrigin, Mass, PropertyLayout } from '@/features/trade-scenes/types'
 import { HOUSE } from '@/features/trade-scenes/constants/home-geometry'
 import { GARAGE, LOT } from '@/features/trade-scenes/constants/home-lot'
 import { fenceCellIndex, fenceCellTiles, fenceGridOf } from '@/features/trade-scenes/lib/fence-cells'
@@ -12,7 +12,6 @@ type Built = { [List in keyof FenceBoxes]: BoxSpec[] }
 // one); the board ends sit inside them where the line meets a lot line, and the rails stand off toward the lot's middle.
 interface FencePiece {
   axis: FenceAxis
-  kind: FenceKindId
   height: number
   at: number
   railAt: number
@@ -145,12 +144,12 @@ function baysBetween(centres: readonly number[], width: number): [number, number
   return centres.slice(1).map((x, i) => [centres[i] + width / 2, x - width / 2])
 }
 
-const COMPOSITE_BOARD = { height: 0.14, depth: 0.02, gap: 0.012 }
+const COMPOSITE_BOARD = { height: 0.14, depth: 0.02, spacing: 0.012 }
 
 // Courses stack down from the top so the fence's top line is level; whatever is left sits as a small kick under the last.
 function courses(y0: number, y1: number): number[] {
-  const pitch = COMPOSITE_BOARD.height + COMPOSITE_BOARD.gap
-  const count = Math.floor((y1 - y0 + COMPOSITE_BOARD.gap) / pitch)
+  const pitch = COMPOSITE_BOARD.height + COMPOSITE_BOARD.spacing
+  const count = Math.floor((y1 - y0 + COMPOSITE_BOARD.spacing) / pitch)
   return Array.from({ length: count }, (_, i) => y1 - COMPOSITE_BOARD.height - i * pitch)
 }
 
@@ -223,9 +222,9 @@ const GATE = { post: 0.1, rise: 0.08, frame: 0.06, hinge: 0.02, clear: 0.05, sin
 
 type GateFamily = 'wood' | 'vinyl' | 'composite' | 'iron'
 
-interface LeafOpening { x0: number, x1: number, y0: number, y1: number, z: number }
+interface LeafInfill { x0: number, x1: number, y0: number, y1: number, z: number }
 
-const GATE_PARTS: Record<GateFamily, { posts: keyof Built, frame: keyof Built, infill: keyof Built, depth: number, fill: (opening: LeafOpening) => BoxSpec[] }> = {
+const GATE_PARTS: Record<GateFamily, { posts: keyof Built, frame: keyof Built, infill: keyof Built, depth: number, fill: (infill: LeafInfill) => BoxSpec[] }> = {
   wood: {
     posts: 'fenceBoards',
     frame: 'fenceRails',
@@ -279,7 +278,8 @@ function gateOf(family: GateFamily) {
     const f = GATE.frame
     for (const [a, b] of leaves) {
       // A leaf hangs level, so on a slope it takes the highest grade under it, or its uphill end would drag in the ground.
-      const levelAt = [a, (a + b) / 2, b].reduce((high, x) => (ground.heightAt(x) > ground.heightAt(high) ? x : high))
+      // An across line stands at one grade, so only a leaf on an along line looks for its high side.
+      const levelAt = piece.axis === 'along' ? [a, (a + b) / 2, b].reduce((high, x) => (ground.heightAt(x) > ground.heightAt(high) ? x : high)) : undefined
       const level = (box: BoxSpec) => stand(piece, ground, box, levelAt)
       out[parts.frame].push(...[
         member(a, a + f, y0, y1, parts.depth, at),
@@ -292,7 +292,7 @@ function gateOf(family: GateFamily) {
   }
 }
 
-const KIND_BUILDERS: Partial<Record<FenceKindId, (piece: FencePiece, ground: Ground, out: Built) => void>> = {
+const KIND_BUILDERS: Record<FenceKindId, (piece: FencePiece, ground: Ground, out: Built) => void> = {
   blockWall,
   lowWall,
   woodFence,
@@ -309,7 +309,6 @@ const KIND_BUILDERS: Partial<Record<FenceKindId, (piece: FencePiece, ground: Gro
 export function layoutFenceBoxes(
   layout: PropertyLayout,
   origin: LotOrigin,
-  bounds: LotBounds,
   heightAt: (z: number) => number,
   lines: readonly FenceLine[],
   fenceMask: FenceMap,
@@ -387,9 +386,6 @@ export function layoutFenceBoxes(
     const inward = axis === 'across' ? (line < lot.rows / 2 ? -1 : 1) : (line <= lot.cols / 2 ? 1 : -1)
     for (const stretch of heightStretches(axis, line, from, to, kind, faceRow)) {
       const build = KIND_BUILDERS[stretch.kind]
-      if (!build) {
-        continue
-      }
       // Only the line's own ends meet a mass or a lot line; where the height changes the stretches simply abut.
       const endOf = (vertex: number, outward: 1 | -1) => {
         const lineEnd = outward > 0 ? vertex === to : vertex === from
@@ -401,7 +397,6 @@ export function layoutFenceBoxes(
       const [low, high] = start.world <= end.world ? [start, end] : [end, start]
       build({
         axis,
-        kind: stretch.kind,
         height: stretch.height,
         at,
         railAt: at + inward * RAIL_OFFSET,

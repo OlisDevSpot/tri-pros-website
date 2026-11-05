@@ -1,6 +1,6 @@
 import type { PropertyLayoutWire } from '@/features/trade-scenes/schemas/property-layout'
-import type { FenceMap, PropertyLayout, TileRect } from '@/features/trade-scenes/types'
-import { FENCE_KIND_IDS } from '@/features/trade-scenes/constants/fence-kinds'
+import type { FenceMap, GroundLayer, PropertyLayout, TileRect } from '@/features/trade-scenes/types'
+import { FENCE_KIND_INDEX, FENCE_KINDS_BY_LAYER } from '@/features/trade-scenes/constants/fence-kinds'
 import { GROUND_MATERIAL_IDS } from '@/features/trade-scenes/constants/ground-materials'
 import { fenceMapSizes } from '@/features/trade-scenes/lib/fence-cells'
 import { retilePropertyLayout } from '@/features/trade-scenes/lib/retile-property-layout'
@@ -37,11 +37,12 @@ function decodeRuns(text: string, total: number): Uint8Array | null {
   return at === total ? out : null
 }
 
-function decodeFenceMap(wire: { across: string, along: string }, sizes: { across: number, along: number }): FenceMap | null {
+// A kind a layer does not offer (chain link on the build map) would draw a fence no select can name.
+function decodeFenceMap(wire: { across: string, along: string }, sizes: { across: number, along: number }, layer: GroundLayer): FenceMap | null {
   const across = decodeRuns(wire.across, sizes.across)
   const along = decodeRuns(wire.along, sizes.along)
-  const limit = FENCE_KIND_IDS.length + 1
-  if (!across || !along || across.some(v => v >= limit) || along.some(v => v >= limit)) {
+  const allowed = new Set([0, ...FENCE_KINDS_BY_LAYER[layer].map(id => FENCE_KIND_INDEX[id])])
+  if (!across || !along || across.some(v => !allowed.has(v)) || along.some(v => !allowed.has(v))) {
     return null
   }
   return { across, along }
@@ -105,8 +106,8 @@ export function decodePropertyLayout(text: string, tile: number): PropertyLayout
       return null
     }
     const fenceSizes = fenceMapSizes({ cols: lot.c, rows: lot.r })
-    const existingFence = decodeFenceMap(lot.fence.existing, fenceSizes)
-    const proposedFence = decodeFenceMap(lot.fence.proposed, fenceSizes)
+    const existingFence = decodeFenceMap(lot.fence.existing, fenceSizes, 'existing')
+    const proposedFence = decodeFenceMap(lot.fence.proposed, fenceSizes, 'proposed')
     if (!existingFence || !proposedFence) {
       return null
     }

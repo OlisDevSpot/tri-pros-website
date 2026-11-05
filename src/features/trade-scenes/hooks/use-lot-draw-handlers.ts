@@ -12,8 +12,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { LINE_TAP_SHARE } from '@/features/trade-scenes/constants/layout-grid'
 import { useLayoutEditor, useLayoutEditorApi } from '@/features/trade-scenes/contexts/layout-editor-context'
 import { applyFenceStroke, applyStroke, commitLayout } from '@/features/trade-scenes/lib/create-layout-editor'
-import { fenceCellNear, lineRangeBetween } from '@/features/trade-scenes/lib/fence-stroke'
-import { fenceLineAt } from '@/features/trade-scenes/lib/lot-fences'
+import { fenceLineNear, lineRangeBetween } from '@/features/trade-scenes/lib/fence-stroke'
 import { regionAt } from '@/features/trade-scenes/lib/lot-regions'
 import { rectBetween } from '@/features/trade-scenes/lib/paint-tiles'
 import { tileAt, vertexAt } from '@/features/trade-scenes/lib/tile-at'
@@ -188,8 +187,7 @@ export function useLotDrawHandlers(resolved: ResolvedLayout): GroundHandlers | n
         return
       }
       const { origin, layout } = resolved
-      const near = fenceCellNear(origin, layout.lot, active.downPoint.x, active.downPoint.z, layout.tile * LINE_TAP_SHARE)
-      const line = near && fenceLineAt(resolved.fences, near.axis, near.line, near.cell)
+      const line = fenceLineNear(origin, layout.lot, resolved.fences, active.downPoint.x, active.downPoint.z, layout.tile * LINE_TAP_SHARE)
       editor.setState({ selected: line ? { type: 'fence', id: line.id } : regionUnder(active.downTile) })
       return
     }

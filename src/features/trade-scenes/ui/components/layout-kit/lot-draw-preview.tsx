@@ -72,6 +72,7 @@ export function LotDrawPreview({ resolved }: LotDrawPreviewProps) {
   const editor = useLayoutEditorApi()
   const open = useLayoutEditor(state => state.stroke !== null)
   const color = useLayoutEditor(strokeColor)
+  const fenceTrace = useLayoutEditor(state => state.stroke?.tool === 'fence')
   const invalidate = useThree(state => state.invalidate)
   const mesh = useRef<Mesh>(null)
   const built = useRef<{ stroke: LayoutEditorState['stroke'], resolved: ResolvedLayout, geometry: BufferGeometry } | null>(null)
@@ -111,9 +112,12 @@ export function LotDrawPreview({ resolved }: LotDrawPreviewProps) {
   if (!open) {
     return null
   }
+  // Only the fence's band draws over the scene; the ground's rectangle stays under the house, as the regions do.
   return (
-    <mesh ref={mesh} visible={false} raycast={ignoreRaycast}>
-      <meshBasicMaterial color={color} transparent opacity={LAYOUT_EDITOR_LOOK.previewOpacity} depthWrite={false} />
+    <mesh ref={mesh} visible={false} raycast={ignoreRaycast} renderOrder={fenceTrace ? LAYOUT_EDITOR_LOOK.fenceOverlayOrder : 0}>
+      {fenceTrace
+        ? <meshBasicMaterial key="fence" color={color} transparent opacity={LAYOUT_EDITOR_LOOK.previewOpacity} depthWrite={false} depthTest={false} />
+        : <meshBasicMaterial key="ground" color={color} transparent opacity={LAYOUT_EDITOR_LOOK.previewOpacity} depthWrite={false} />}
     </mesh>
   )
 }

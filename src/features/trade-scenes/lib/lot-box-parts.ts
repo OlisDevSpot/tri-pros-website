@@ -59,7 +59,7 @@ export function graded(heightAt: (z: number) => number, padEnd: number, x0: numb
     : [onGrade(heightAt, x0, x1, zFar, zNear, thickness, raise)]
 }
 
-// Vertical cedar boards with a hairline gap: the side-yard fences and their gates.
+// Vertical cedar boards a hairline apart: the side-yard fences and their gates.
 export function boards(x0: number, x1: number, z: number, height: number): BoxSpec[] {
   const width = 0.14
   const count = Math.floor((x1 - x0) / (width + 0.012))
@@ -77,7 +77,7 @@ export function capsOf(walls: readonly BoxSpec[], cap: { height: number, width: 
   }))
 }
 
-// Both sides of the street, from the lot's front edge out: sidewalk, parkway, curb and gutter, the asphalt, and the same back.
+// Both sides of the street, from the lot's front line out: sidewalk, parkway, curb and gutter, the asphalt, and the same back.
 export function streetBand(front: number, grade: { walk: number, street: number, curb: number }): { concrete: BoxSpec[], asphalt: BoxSpec[] } {
   const { sidewalk, parkway, street } = STREET_BAND
   const curb = front + sidewalk + parkway

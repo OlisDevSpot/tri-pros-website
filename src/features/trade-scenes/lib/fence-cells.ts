@@ -43,10 +43,6 @@ export function fenceCellMask(lot: Grid, mask: Uint8Array): FenceMap {
   return { across: axisMask('across'), along: axisMask('along') }
 }
 
-export function isPerimeterLine(lot: Grid, axis: FenceAxis, line: number): boolean {
-  return line === 0 || line === fenceGridOf(lot, axis).lines - 1
-}
-
 // Anything here builds no taller than the front yard cap. An across line on the face stands before the house; an along cell is a row, and the face row already runs beside the house.
 export function isFrontYardCell(main: Mass, axis: FenceAxis, line: number, cell: number): boolean {
   return axis === 'across' ? line <= main.r0 : cell < main.r0

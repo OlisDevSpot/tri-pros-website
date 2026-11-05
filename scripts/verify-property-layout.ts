@@ -11,16 +11,16 @@ import { SCENE_VIEW_LABELS } from '@/features/trade-scenes/constants/home-scene-
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
 import { LAYOUT_EDITOR_COPY } from '@/features/trade-scenes/constants/layout-editor-copy'
 import { DEFAULT_LAYOUT } from '@/features/trade-scenes/constants/layout-fixtures'
-import { FEET_PER_METRE, LAYOUT_TILE, LINE_TAP_SHARE } from '@/features/trade-scenes/constants/layout-grid'
+import { FEET_PER_METRE, FENCE_MESH_TAP_SHARE, LAYOUT_TILE, LINE_TAP_SHARE } from '@/features/trade-scenes/constants/layout-grid'
 import { LAYOUT_URL_MAX, propertyLayoutParser } from '@/features/trade-scenes/constants/property-layout-query-parsers'
 import { applyFenceStroke, applyStroke, commitLayout, createLayoutEditor, pushUndo } from '@/features/trade-scenes/lib/create-layout-editor'
-import { fenceCellIndex, fenceCellMask, fenceMapSizes, isFrontYardCell, isPerimeterLine } from '@/features/trade-scenes/lib/fence-cells'
+import { fenceCellIndex, fenceCellMask, fenceMapSizes, isFrontYardCell } from '@/features/trade-scenes/lib/fence-cells'
 import { fenceKindAt } from '@/features/trade-scenes/lib/fence-kind-at'
-import { fenceCellNear, lineRangeBetween } from '@/features/trade-scenes/lib/fence-stroke'
+import { fenceLineNear, lineRangeBetween } from '@/features/trade-scenes/lib/fence-stroke'
 import { formatFeet, formatSquareFeet } from '@/features/trade-scenes/lib/format-feet'
 import { groundMaterialAt } from '@/features/trade-scenes/lib/ground-material-at'
 import { decodePropertyLayout, encodePropertyLayout } from '@/features/trade-scenes/lib/layout-codec'
-import { boards, padToFront } from '@/features/trade-scenes/lib/lot-box-parts'
+import { boards, padToFront, WALL_CAP, WALL_T } from '@/features/trade-scenes/lib/lot-box-parts'
 import { LOT_BOXES } from '@/features/trade-scenes/lib/lot-boxes'
 import { fenceLengthM, fenceLineAt, fenceLineCells, perimeterSideOf } from '@/features/trade-scenes/lib/lot-fences'
 import { lotRegions, regionAreaM2, regionAt, regionPerimeterM, regionTileIndices } from '@/features/trade-scenes/lib/lot-regions'
@@ -201,7 +201,8 @@ assert.equal(cellMask.across[fenceCellIndex(lot, 'across', main.r0 + 1, main.c0 
 assert.equal(cellMask.across[fenceCellIndex(lot, 'across', main.r0, main.c0 + 1)], 0, 'the house\'s front face is paintable')
 assert.equal(cellMask.along[fenceCellIndex(lot, 'along', main.c0, main.r0 + 1)], 0, 'the house\'s left face is paintable')
 assert.equal(cellMask.along[fenceCellIndex(lot, 'along', main.c0 + 1, main.r0 + 1)], 1, 'a line one tile inside the house is not')
-assert.ok(isPerimeterLine(lot, 'across', 0) && isPerimeterLine(lot, 'along', lot.cols) && !isPerimeterLine(lot, 'across', sideYardRow), 'the lot lines are the perimeter')
+const onPerimeter = (axis: FenceAxis, line: number) => perimeterSideOf(lot, { axis, line, from: 0, to: 1 }) !== null
+assert.ok(onPerimeter('across', 0) && onPerimeter('along', lot.cols) && !onPerimeter('across', sideYardRow), 'the lot lines are the perimeter')
 assert.ok(isFrontYardCell(main, 'across', 0, 3) && isFrontYardCell(main, 'along', 0, 0) && isFrontYardCell(main, 'across', main.r0, 0), 'the front lot line, the first row and the face line are in the front yard')
 assert.ok(!isFrontYardCell(main, 'across', sideYardRow, 0) && !isFrontYardCell(main, 'along', 0, main.r0) && !isFrontYardCell(main, 'along', 0, lot.rows - 1), 'the side-yard row, the face row\'s along cell and the back are not')
 {
@@ -394,11 +395,14 @@ reject('a fence map one cell short is rejected', (w) => {
 reject('a fence kind of 12 is rejected', (w) => {
   w.lot.fence.proposed.along = `12*${fenceMapSizes({ cols: wire.lot.c, rows: wire.lot.r }).along}`
 })
+reject('chain link on the build map is rejected: the build row does not offer it', (w) => {
+  w.lot.fence.proposed.across = `${FENCE_KIND_INDEX.chainLink}*${fenceMapSizes({ cols: wire.lot.c, rows: wire.lot.r }).across}`
+})
 reject('a payload without fences is rejected', (w) => {
   delete w.lot.fence
 })
 assert.equal(wire._v, 2, 'the wire is version 2')
-assert.ok(!('edges' in wire.lot) && !('gates' in wire.lot), 'the wire carries no spans')
+assert.ok(!('edges' in wire.lot) && !('gates' in wire.lot), 'the wire carries neither of version 1\'s fence lists')
 console.log(`  default layout URL length: ${encoded.length} of ${LAYOUT_URL_MAX}`)
 assert.ok(encoded.length < 2000, 'the default lot\'s link stays short (1,292 before fences; the along map is line-major so a lot line is one run)')
 const fromCoarse = decodePropertyLayout(JSON.stringify({ ...wire, t: LAYOUT_TILE * 2 }), LAYOUT_TILE)
@@ -444,6 +448,7 @@ near(third.lot.existing.filter(v => v === GROUND_MATERIAL_INDEX.concrete).length
   assert.deepEqual(Array.from(back.lot.fence.existing.across), Array.from(gated.lot.fence.existing.across), 'and one cell again at 2 ft')
   assert.deepEqual(Array.from(back.lot.fence.existing.along), Array.from(gated.lot.fence.existing.along), 'the along map survives the round trip')
 }
+assert.equal(resolvePropertyLayout(fine).fences.length, 6, 'the default lot re-tiled to 1 ft still has six fence lines')
 const fromFine = decodePropertyLayout(encodePropertyLayout(fine), LAYOUT_TILE)
 assert.equal(fromFine?.tile, LAYOUT_TILE, 'a layout encoded at another tile decodes at the asked tile')
 assert.equal(fromFine?.lot.cols, lot.cols)
@@ -584,8 +589,47 @@ assert.deepEqual(editor.getState().undo, [layout], 'a commit pushes the previous
   assert.deepEqual(lineRangeBetween([9, 6], [3, 6]), { axis: 'across', line: 6, from: 3, to: 9 }, 'direction does not matter')
   assert.equal(lineRangeBetween([3, 5], [3, 5]), null, 'no drag, no length')
   const backLineZ = bounds.front - metresOf(lot.rows, tile)
-  assert.deepEqual(fenceCellNear(origin, lot, bounds.left + 2.5 * tile, backLineZ + 0.05, tile * LINE_TAP_SHARE), { axis: 'across', line: lot.rows, cell: 2 }, 'a point near the back line finds its cell')
-  assert.equal(fenceCellNear(origin, lot, bounds.left + 2.5 * tile, backLineZ + tile / 2, tile * LINE_TAP_SHARE), null, 'a point mid-tile finds no line')
+  const backWallLine = fenceLineAt(fences, 'across', lot.rows, 2)
+  assert.ok(backWallLine, 'the back wall is a fence line')
+  assert.equal(fenceLineNear(origin, lot, fences, bounds.left + 2.5 * tile, backLineZ + 0.05, tile * LINE_TAP_SHARE), backWallLine, 'a point near the back line finds the line through its cell')
+  assert.equal(fenceLineNear(origin, lot, fences, bounds.left + 2.5 * tile, backLineZ + tile / 2, tile * LINE_TAP_SHARE), null, 'a point mid-tile finds no line')
+  assert.equal(fenceLineNear(origin, lot, fences, bounds.left + 2.5 * tile, bounds.front - metresOf(lot.rows - 4, tile) + 0.05, tile * LINE_TAP_SHARE), null, 'a point near a line that carries no fence finds none')
+  const meshReach = tile * FENCE_MESH_TAP_SHARE
+  // A hit on a wall lands on either face or on the cap, off the wall's own line by half its thickness or half the cap's width.
+  const wallOffsets = [WALL_T / 2, WALL_CAP.width / 2].flatMap(off => [off, -off])
+  // Steps through each tile with most points within a quarter tile of the crossing grid line at either end of it.
+  const tileSteps = [0, 0.03, 0.08, 0.12, 0.2, 0.25, 0.5, 0.75, 0.8, 0.88, 0.92, 0.97]
+  const stepsAlong = (fromCell: number, toCell: number) => Array.from({ length: toCell - fromCell }, (_, n) => tileSteps.map(step => fromCell + n + step)).flat()
+  let nearCrossing = 0
+  const missed: string[] = []
+  // The end tiles are left out: there the other wall's own line is nearer.
+  for (const at of stepsAlong(1, lot.cols - 1)) {
+    nearCrossing += Math.abs(at - Math.round(at)) <= 0.25 ? 1 : 0
+    for (const off of wallOffsets) {
+      if (fenceLineNear(origin, lot, fences, origin.originX + metresOf(at, tile), backLineZ + off, meshReach) !== backWallLine) {
+        missed.push(`back wall at column ${at.toFixed(2)}, ${off} m off`)
+      }
+    }
+  }
+  // Clear of the side-yard fence that meets the left wall, and of the back wall.
+  for (const at of [...stepsAlong(0, sideYardRow - 1), ...stepsAlong(sideYardRow + 1, lot.rows - 1)]) {
+    nearCrossing += Math.abs(at - Math.round(at)) <= 0.25 ? 1 : 0
+    const leftLine = fenceLineAt(fences, 'along', 0, Math.floor(at))
+    assert.ok(leftLine, `the left wall carries a line at row ${Math.floor(at)}`)
+    for (const off of wallOffsets) {
+      if (fenceLineNear(origin, lot, fences, origin.originX + off, bounds.front - metresOf(at, tile), meshReach) !== leftLine) {
+        missed.push(`left wall at row ${at.toFixed(2)}, ${off} m off`)
+      }
+    }
+  }
+  assert.ok(nearCrossing > 100, `the wall samples sit within a quarter tile of a crossing grid line ${nearCrossing} times`)
+  assert.deepEqual(missed, [], `a tap on a wall's face or cap finds that wall's line (${missed.length} missed)`)
+  const groundReach = tile * LINE_TAP_SHARE
+  assert.equal(fenceLineNear(origin, lot, fences, origin.originX + metresOf(6, tile) + 0.05, backLineZ + 0.12, groundReach), backWallLine, 'a ground tap 0.12 m off the back wall beside a grid vertex finds the wall')
+  assert.equal(fenceLineNear(origin, lot, fences, origin.originX + 0.12, bounds.front - metresOf(lot.rows - 6, tile) - 0.05, groundReach), fenceLineAt(fences, 'along', 0, lot.rows - 7), 'a ground tap 0.12 m off the left wall beside a grid vertex finds the wall')
+  const leftWallBack = fenceLineAt(fences, 'along', 0, lot.rows - 1)
+  assert.equal(fenceLineNear(origin, lot, fences, origin.originX + 0.05, backLineZ + 0.1, groundReach), leftWallBack, 'in the back corner the nearer wall wins: the left')
+  assert.equal(fenceLineNear(origin, lot, fences, origin.originX + 0.1, backLineZ + 0.05, groundReach), backWallLine, 'in the back corner the nearer wall wins: the back')
   const fenceEditor = createLayoutEditor()
   assert.equal(fenceEditor.getState().tool, 'ground', 'the brush opens on the ground tool')
   const traced = applyFenceStroke(layout, { axis: 'across', line: lot.rows - 3, from: 2, to: 10 }, { existing: null, proposed: 'vinylFence' })
@@ -612,6 +656,11 @@ assert.deepEqual(editor.getState().undo, [layout], 'a commit pushes the previous
   const outlinesFile = readFileSync('src/features/trade-scenes/ui/components/layout-kit/layout-region-outlines.tsx', 'utf8')
   const highlightFile = readFileSync('src/features/trade-scenes/ui/components/layout-kit/layout-fence-highlight.tsx', 'utf8')
   assert.ok(!/#[0-9a-f]{6}/i.test(outlinesFile) && !/#[0-9a-f]{6}/i.test(highlightFile) && highlightFile.includes('LAYOUT_EDITOR_LOOK'), 'the editor\'s chrome colours come from LAYOUT_EDITOR_LOOK')
+  const previewFile = readFileSync('src/features/trade-scenes/ui/components/layout-kit/lot-draw-preview.tsx', 'utf8')
+  for (const [name, file] of [['the selected fence\'s highlight', highlightFile], ['the fence trace\'s band', previewFile]] as const) {
+    assert.ok(file.includes('depthTest={false}') && /renderOrder=\{[^}]*LAYOUT_EDITOR_LOOK\.fenceOverlayOrder/.test(file), `${name} draws over the fence it lies inside, in the editor look's order`)
+  }
+  assert.ok(!outlinesFile.includes('depthTest={false}'), 'the region outlines stay depth-tested')
 }
 const camera = createSceneCamera()
 assert.equal(camera.getState().drawing, false, 'the camera opens not drawing')
@@ -641,9 +690,9 @@ assert.equal(resolved.groundRows.length, GROUND_ROWS.length, 'the same ground ro
 
 const T = LOT.wall.thickness
 const padEnd = bounds.front - metresOf(lot.grade.padEndRow, tile)
-const gateZ = bounds.front - metresOf(sideYardRow, tile)
-near(gateZ, LOT.gateZ, LAYOUT_TILE, 'the gate row lands at the scene\'s gate')
-const lowWallParts = padToFront(resolved.heightAt, padEnd, bounds.front, 0, 1, gateZ, 1).length
+const sideYardZ = bounds.front - metresOf(sideYardRow, tile)
+near(sideYardZ, LOT.gateZ, LAYOUT_TILE, 'the side-yard row lands where the scene\'s side-yard fences stand')
+const lowWallParts = padToFront(resolved.heightAt, padEnd, bounds.front, 0, 1, sideYardZ, 1).length
 const fenceBoxes = resolved.fenceBoxes.existing
 assert.deepEqual(resolved.fenceBoxes.proposed, fenceBoxes, 'with nothing proposed, the build layer shows today\'s fences')
 const sameBox = (a: BoxSpec, b: BoxSpec) => a.position.every((v, i) => Math.abs(v - b.position[i]) <= LAYOUT_TILE) && a.size.every((v, i) => Math.abs(v - b.size[i]) <= LAYOUT_TILE)
@@ -677,11 +726,11 @@ const boardsRightOf = (list: readonly BoxSpec[]) => list.filter(b => b.position[
 const leftBoards = boardsLeftOf(fenceBoxes.fenceBoards)
 const rightBoards = boardsRightOf(fenceBoxes.fenceBoards)
 assert.equal(leftBoards.length + rightBoards.length, fenceBoxes.fenceBoards.length, 'every board belongs to a side-yard fence')
-assert.equal(leftBoards.length, boards(bounds.left + T / 2, -HOUSE.halfLength, gateZ, LOT.wall.height).length, 'the left side-yard fence fills its own length')
-assert.equal(rightBoards.length, boards(GARAGE.x1, bounds.right - T / 2, gateZ, LOT.wall.height).length, 'the right side-yard fence fills its own length')
+assert.equal(leftBoards.length, boards(bounds.left + T / 2, -HOUSE.halfLength, sideYardZ, LOT.wall.height).length, 'the left side-yard fence fills its own length')
+assert.equal(rightBoards.length, boards(GARAGE.x1, bounds.right - T / 2, sideYardZ, LOT.wall.height).length, 'the right side-yard fence fills its own length')
 assert.ok(Math.abs(leftBoards.length - boardsLeftOf(LOT_BOXES.fenceBoards).length) <= 1, 'the left side-yard fence is within a board of the scene\'s')
 assert.ok(Math.abs(rightBoards.length - boardsRightOf(LOT_BOXES.fenceBoards).length) <= 1, 'the right side-yard fence is within a board of the scene\'s')
-assert.ok(fenceBoxes.fenceBoards.every(b => b.position[2] === gateZ), 'the side-yard boards stand on the side-yard row')
+assert.ok(fenceBoxes.fenceBoards.every(b => b.position[2] === sideYardZ), 'the side-yard boards stand on the side-yard row')
 for (const list of ['vinylParts', 'compositeBoards', 'compositePosts', 'ironwork', 'chainPosts', 'chainMesh'] as const) {
   assert.equal(fenceBoxes[list].length, 0, `the default lot builds no ${list}`)
 }
@@ -839,6 +888,21 @@ assert.equal(withExisting('across', 0, 2, 10, 'blockWall').boxes.blockWalls.filt
   assert.ok(r.fenceBoxes.proposed.compositeBoards.length > 0, 'and shows in the build view')
   assert.equal(r.fenceBoxes.proposed.blockWalls.length, fenceBoxes.blockWalls.length, 'the build view keeps today\'s walls where nothing is proposed')
 }
+{
+  const [from, to] = [4, 10]
+  const { r } = withExisting('across', lot.rows, from, to, 'vinylFence', 'proposed')
+  assert.deepEqual(r.fenceBoxes.existing, fenceBoxes, 'a kind proposed over today\'s wall leaves the today view\'s boxes unchanged')
+  const backZ = r.bounds.front - metresOf(lot.rows, tile)
+  const [x0, x1] = [r.origin.originX + metresOf(from, tile), r.origin.originX + metresOf(to, tile)]
+  const onBack = (box: BoxSpec) => Math.abs(box.position[2] - backZ) < 0.2 && box.size[0] > box.size[2]
+  const xSpan = (box: BoxSpec) => [box.position[0] - box.size[0] / 2, box.position[0] + box.size[0] / 2]
+  const vinyl = r.fenceBoxes.proposed.vinylParts.filter(box => Math.abs(box.position[2] - backZ) < 0.2)
+  // A post's cap is wider than the post, so it may overhang the drawn end by a couple of centimetres.
+  assert.ok(vinyl.length > 0 && vinyl.every(box => xSpan(box)[0] >= x0 - 0.03 && xSpan(box)[1] <= x1 + 0.03), 'the build view shows the proposed vinyl on the cells it was painted on')
+  const backWalls = r.fenceBoxes.proposed.blockWalls.filter(onBack)
+  assert.ok(backWalls.every(box => xSpan(box)[1] <= x0 + 1e-6 || xSpan(box)[0] >= x1 - 1e-6), 'the build view shows no wall where the vinyl replaces it')
+  assert.ok(backWalls.some(box => xSpan(box)[1] <= x0 + 1e-6) && backWalls.some(box => xSpan(box)[0] >= x1 - 1e-6), 'and today\'s wall either side of it on the same line')
+}
 assert.ok(withExisting('across', backRow, 2, 10, 'chainLink').boxes.chainMesh.length === 1, 'chain link is one mesh plane per line')
 const lotFile = readFileSync('src/features/trade-scenes/ui/components/layout-kit/layout-lot.tsx', 'utf8')
 assert.ok(lotFile.includes('FENCE_BOX_LOOKS') && !/color="#/.test(lotFile), 'the fence groups mount from one look table with palette colours')
@@ -903,7 +967,7 @@ assert.deepEqual([...perimeterKindsFor('front')], FENCE_KIND_IDS.filter(id => FE
 assert.deepEqual([...perimeterKindsFor('left')], FENCE_KIND_IDS.filter(id => FENCE_KINDS[id].sets.includes('existing') && !FENCE_KINDS[id].gate), 'a side offers every today kind but gates')
 const perimeterFields = readFileSync(`${editorDir}/lot-perimeter-fields.tsx`, 'utf8')
 assert.ok(perimeterFields.includes('perimeterKindsFor(') && perimeterFields.includes('className="dark"'), 'the perimeter selects take their kinds from the rule and open in the scoped dark')
-assert.ok(!readdirSync(editorDir).some(name => name.includes('edges')), 'the edge fields are gone')
+assert.ok(!readdirSync(editorDir).some(name => name.includes('edges')), 'the old per-side fence fields are gone')
 assert.ok(labView.includes('<LayoutEditorPanel'), 'the lab view mounts the editor panel')
 const editorPanel = readFileSync(`${editorDir}/layout-editor-panel.tsx`, 'utf8')
 assert.ok(!/\bfixed\b/.test(editorPanel) && !/\bfixed\b/.test(labView), 'the panel and the badge are placed in the stage\'s box, never against the window')
@@ -927,6 +991,7 @@ assert.deepEqual(fenceMeasurers, [`${editorDir}/fence-card.tsx`, 'src/features/t
 const fenceTaps = readFileSync('src/features/trade-scenes/hooks/use-fence-tap-handlers.ts', 'utf8')
 assert.ok(fenceTaps.includes('onClick') && fenceTaps.includes('event.delta') && !fenceTaps.includes('onPointerDown'), 'a fence mesh selects on a tap, never on a press that became an orbit')
 assert.ok(lotFile.includes('useFenceTapHandlers'), 'the lot\'s fence meshes take taps in draw mode')
+assert.ok([fenceTaps, drawHandlers].every(file => file.includes('fenceLineNear(') && !file.includes('fenceLineAt(')), 'a mesh tap and a ground tap find their fence line through the one shared rule')
 assert.ok(editorPanel.includes('<FenceCard') && editorPanel.includes('<LotPerimeterFields'), 'the panel mounts the fence card and the perimeter fields')
 
 console.log('verify-property-layout: ok')

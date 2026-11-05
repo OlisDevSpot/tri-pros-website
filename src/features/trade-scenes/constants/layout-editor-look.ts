@@ -8,4 +8,7 @@ export const LAYOUT_EDITOR_LOOK = {
   bandLift: 0.05,
   highlightWidth: 0.16,
   highlightLift: 0.04,
+  // A fence stands on its own line, so a band on the grade lies inside it, under a wall's cap: the fence's trace and
+  // highlight draw over the scene instead, after every part of it (the fade sheets and the heat arrows included).
+  fenceOverlayOrder: 20,
 } as const

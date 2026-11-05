@@ -26,8 +26,8 @@ export function LayoutFenceHighlight({ resolved, selected }: LayoutFenceHighligh
     return null
   }
   return (
-    <mesh geometry={geometry} raycast={ignoreRaycast}>
-      <meshBasicMaterial color={LAYOUT_EDITOR_LOOK.selected} depthWrite={false} />
+    <mesh geometry={geometry} raycast={ignoreRaycast} renderOrder={LAYOUT_EDITOR_LOOK.fenceOverlayOrder}>
+      <meshBasicMaterial color={LAYOUT_EDITOR_LOOK.selected} depthWrite={false} depthTest={false} />
     </mesh>
   )
 }

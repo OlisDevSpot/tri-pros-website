@@ -53,8 +53,8 @@ export function resolvePropertyLayout(layout: PropertyLayout): ResolvedLayout {
     garage: garage ? worldRectOf(origin, garage) : null,
     boxes: layoutLotBoxes(layout, origin, bounds),
     fenceBoxes: {
-      existing: layoutFenceBoxes(layout, origin, bounds, heightAt, fences, fenceMask, 'existing'),
-      proposed: layoutFenceBoxes(layout, origin, bounds, heightAt, fences, fenceMask, 'proposed'),
+      existing: layoutFenceBoxes(layout, origin, heightAt, fences, fenceMask, 'existing'),
+      proposed: layoutFenceBoxes(layout, origin, heightAt, fences, fenceMask, 'proposed'),
     },
   }
 }
