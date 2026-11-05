@@ -1,10 +1,10 @@
 'use client'
 
 import type { EditorSelection, FenceBrush } from '@/features/trade-scenes/lib/create-layout-editor'
-import type { FenceAxis, GroundLayer, PropertyLayout, TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { FenceAxis, PropertyLayout, TradeSceneInputs } from '@/features/trade-scenes/types'
 
 import { CONTROLS_CLASSES } from '@/features/trade-scenes/constants/controls-classes'
-import { FENCE_KIND_IDS, FENCE_KINDS, FENCE_NONE } from '@/features/trade-scenes/constants/fence-kinds'
+import { FENCE_KINDS, FENCE_KINDS_BY_LAYER, FENCE_NONE } from '@/features/trade-scenes/constants/fence-kinds'
 import { PROPOSED_KEEP } from '@/features/trade-scenes/constants/ground-materials'
 import { SCENE_VIEW_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { LAYOUT_EDITOR_COPY } from '@/features/trade-scenes/constants/layout-editor-copy'
@@ -15,17 +15,14 @@ import { fenceCellMask } from '@/features/trade-scenes/lib/fence-cells'
 import { formatFeet } from '@/features/trade-scenes/lib/format-feet'
 import { fenceLengthM, fenceLineAt, fenceLineCells, lotFenceLines, perimeterSideOf } from '@/features/trade-scenes/lib/lot-fences'
 import { massMask } from '@/features/trade-scenes/lib/mass-mask'
+import { BRUSH_ROW_VALUES } from '@/features/trade-scenes/ui/lib/brush-row-values'
 import { useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inputs-context'
 import { Button } from '@/shared/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/components/ui/select'
 
-// Radix Select reserves '' for no value.
-const NONE = 'none'
-const KEEP = 'keep'
-
-const kindsFor = (layer: GroundLayer) => FENCE_KIND_IDS.filter(id => FENCE_KINDS[id].sets.includes(layer))
-const EXISTING_IDS = kindsFor('existing')
-const PROPOSED_IDS = kindsFor('proposed')
+const { none: NONE, keep: KEEP } = BRUSH_ROW_VALUES
+const EXISTING_IDS = FENCE_KINDS_BY_LAYER.existing
+const PROPOSED_IDS = FENCE_KINDS_BY_LAYER.proposed
 
 // A fence line's id is its first cell, so a repaint that joins it to an earlier neighbour renames it; the selection
 // follows the cell. A line repainted to nothing on both layers is gone, and so is the selection.

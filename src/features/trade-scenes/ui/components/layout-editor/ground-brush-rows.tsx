@@ -1,36 +1,20 @@
 'use client'
 
-import type { GroundBrush } from '@/features/trade-scenes/lib/create-layout-editor'
-import type { GroundLayer, GroundMaterialId } from '@/features/trade-scenes/types'
+import type { GroundLayer } from '@/features/trade-scenes/types'
 
-import { GROUND_MATERIAL_IDS, GROUND_MATERIALS, PROPOSED_KEEP } from '@/features/trade-scenes/constants/ground-materials'
+import { GROUND_MATERIAL_IDS, GROUND_MATERIALS } from '@/features/trade-scenes/constants/ground-materials'
 import { LAYOUT_EDITOR_COPY } from '@/features/trade-scenes/constants/layout-editor-copy'
 import { useLayoutEditor, useLayoutEditorApi } from '@/features/trade-scenes/contexts/layout-editor-context'
 import { BrushRows } from '@/features/trade-scenes/ui/components/layout-editor/brush-rows'
+import { BRUSH_ROW_VALUES, proposedFromRow, proposedRowValue } from '@/features/trade-scenes/ui/lib/brush-row-values'
 
 const materialsFor = (layer: GroundLayer) => GROUND_MATERIAL_IDS.filter(id => GROUND_MATERIALS[id].sets.includes(layer))
 const EXISTING_IDS = materialsFor('existing')
 const PROPOSED_IDS = materialsFor('proposed')
 
 const copy = LAYOUT_EDITOR_COPY.brush
-const EXISTING_EXTRAS = [{ value: 'no-change', label: copy.noChange }] as const
-const PROPOSED_EXTRAS = [{ value: 'keep', label: copy.keep }, { value: 'no-change', label: copy.noChange }] as const
-
-type ProposedValue = GroundMaterialId | 'keep' | 'no-change'
-
-function proposedValue(proposed: GroundBrush['proposed']): ProposedValue {
-  if (proposed === null) {
-    return 'no-change'
-  }
-  return proposed === PROPOSED_KEEP ? 'keep' : proposed
-}
-
-function proposedFrom(value: ProposedValue): GroundBrush['proposed'] {
-  if (value === 'no-change') {
-    return null
-  }
-  return value === 'keep' ? PROPOSED_KEEP : value
-}
+const EXISTING_EXTRAS = [{ value: BRUSH_ROW_VALUES.noChange, label: copy.noChange }] as const
+const PROPOSED_EXTRAS = [{ value: BRUSH_ROW_VALUES.keep, label: copy.keep }, { value: BRUSH_ROW_VALUES.noChange, label: copy.noChange }] as const
 
 interface GroundBrushRowsProps {
   narrow: boolean
@@ -46,14 +30,14 @@ export function GroundBrushRows({ narrow }: GroundBrushRowsProps) {
       labelOf={id => GROUND_MATERIALS[id].label}
       existing={{
         ids: EXISTING_IDS,
-        value: brush.existing ?? 'no-change',
-        onChange: value => editor.setState(state => ({ brush: { ...state.brush, existing: value === 'no-change' ? null : value } })),
+        value: brush.existing ?? BRUSH_ROW_VALUES.noChange,
+        onChange: value => editor.setState(state => ({ brush: { ...state.brush, existing: value === BRUSH_ROW_VALUES.noChange ? null : value } })),
         extras: EXISTING_EXTRAS,
       }}
       proposed={{
         ids: PROPOSED_IDS,
-        value: proposedValue(brush.proposed),
-        onChange: value => editor.setState(state => ({ brush: { ...state.brush, proposed: proposedFrom(value) } })),
+        value: proposedRowValue(brush.proposed),
+        onChange: value => editor.setState(state => ({ brush: { ...state.brush, proposed: proposedFromRow(value) } })),
         extras: PROPOSED_EXTRAS,
       }}
     />

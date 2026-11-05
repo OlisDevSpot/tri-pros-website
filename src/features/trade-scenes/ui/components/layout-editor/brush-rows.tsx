@@ -1,12 +1,10 @@
 'use client'
 
+import type { BrushRowExtraValue } from '@/features/trade-scenes/ui/lib/brush-row-values'
+
 import { SCENE_VIEW_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { ToggleGroup, ToggleGroupItem } from '@/shared/components/ui/toggle-group'
 import { cn } from '@/shared/lib/utils'
-
-// Radix values are strings, and a toggle group reads '' as nothing chosen, so the choices that are no kind of their own
-// go by these words.
-export type BrushRowExtraValue = 'no-change' | 'keep' | 'none'
 
 interface BrushRow<Id extends string, Extra extends BrushRowExtraValue> {
   ids: readonly Id[]

@@ -33,6 +33,11 @@ export const FENCE_KINDS: Record<FenceKindId, FenceKind> = {
   ironGate: { label: 'Iron gate', sets: BOTH, family: 'iron', gate: true, look: { color: LOT_PALETTE.iron }, catalog: { scopeAccessor: 'installFencingGates', materialAccessor: 'wroughtIronFencing' } },
 }
 
+export const FENCE_KINDS_BY_LAYER = {
+  existing: FENCE_KIND_IDS.filter(id => FENCE_KINDS[id].sets.includes('existing')),
+  proposed: FENCE_KIND_IDS.filter(id => FENCE_KINDS[id].sets.includes('proposed')),
+} as const satisfies Record<GroundLayer, readonly FenceKindId[]>
+
 export const FENCE_KIND_INDEX = Object.fromEntries(
   FENCE_KIND_IDS.map((id, i) => [id, i + 1]),
 ) as Record<FenceKindId, number>
