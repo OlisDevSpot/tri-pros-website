@@ -15,6 +15,7 @@ import { useResolvedLayout } from '@/features/trade-scenes/contexts/resolved-lay
 import { commitLayout } from '@/features/trade-scenes/lib/create-layout-editor'
 import { encodePropertyLayout } from '@/features/trade-scenes/lib/layout-codec'
 import { BrushPicker } from '@/features/trade-scenes/ui/components/layout-editor/brush-picker'
+import { FenceCard } from '@/features/trade-scenes/ui/components/layout-editor/fence-card'
 import { LayoutModeToggle } from '@/features/trade-scenes/ui/components/layout-editor/layout-mode-toggle'
 import { LotPerimeterFields } from '@/features/trade-scenes/ui/components/layout-editor/lot-perimeter-fields'
 import { RegionCard } from '@/features/trade-scenes/ui/components/layout-editor/region-card'
@@ -72,6 +73,7 @@ export function LayoutEditorPanel({ narrow }: LayoutEditorPanelProps) {
       <Separator />
       <BrushPicker narrow={narrow} />
       <RegionCard />
+      <FenceCard />
       <Separator />
       <LotPerimeterFields />
       <Separator />

@@ -876,7 +876,7 @@ assert.deepEqual(misnamed, [], 'the lab goes by the glossary name')
 
 assert.equal(formatFeet(3.6576), '12 ft', 'twelve feet, rounded')
 assert.equal(formatSquareFeet(115.2), '1,240 sq ft', 'square feet, grouped')
-assert.deepEqual(Object.keys(LAYOUT_EDITOR_COPY).sort(), ['brush', 'fences', 'layout', 'mode', 'region'], 'the panel\'s copy has its five sections')
+assert.deepEqual(Object.keys(LAYOUT_EDITOR_COPY).sort(), ['brush', 'fenceLine', 'fences', 'layout', 'mode', 'region', 'tool'], 'the panel\'s copy has its seven sections')
 const viewLabels: readonly string[] = Object.values(SCENE_VIEW_LABELS)
 let copyChecked = 0
 for (const [section, lines] of Object.entries(LAYOUT_EDITOR_COPY)) {
@@ -890,8 +890,6 @@ assert.ok(copyChecked >= 5, 'the copy loop covers every line')
 const copySource = readFileSync('src/features/trade-scenes/constants/layout-editor-copy.ts', 'utf8')
 assert.ok(!copySource.includes(`'${SCENE_VIEW_LABELS.existing}'`) && !copySource.includes(`'${SCENE_VIEW_LABELS.proposed}'`), 'the panel\'s copy holds no view label of its own')
 const editorDir = 'src/features/trade-scenes/ui/components/layout-editor'
-const brushPicker = readFileSync(`${editorDir}/brush-picker.tsx`, 'utf8')
-assert.ok(brushPicker.includes('SCENE_VIEW_LABELS.existing') && brushPicker.includes('SCENE_VIEW_LABELS.proposed'), 'the brush rows read the view labels')
 const regionCard = readFileSync(`${editorDir}/region-card.tsx`, 'utf8')
 const cardMeasures = /import \{([^}]*)\} from '@\/features\/trade-scenes\/lib\/lot-regions'/.exec(regionCard)?.[1].split(',').map(name => name.trim()) ?? []
 assert.ok(cardMeasures.includes('regionPerimeterM') && cardMeasures.includes('regionAreaM2'), 'the region card imports the perimeter and the area')
@@ -908,5 +906,23 @@ assert.ok(!/\bfixed\b/.test(editorPanel) && !/\bfixed\b/.test(labView), 'the pan
 assert.ok(editorPanel.includes('\'dark absolute'), 'the panel carries the stage\'s scoped dark')
 assert.ok(!editorPanel.includes('useMediaQuery'), 'the panel\'s shape comes from the stage\'s width, not the viewport')
 assert.ok(labView.includes('useStageSize(frame)') && labView.includes('className="relative h-full"'), 'the lab view measures the box the panel and the stage share')
+for (const file of ['brush-rows.tsx', 'ground-brush-rows.tsx', 'fence-brush-rows.tsx', 'fence-card.tsx']) {
+  assert.ok(existsSync(`${editorDir}/${file}`), `${file} exists`)
+}
+const brushRows = readFileSync(`${editorDir}/brush-rows.tsx`, 'utf8')
+assert.ok(brushRows.includes('SCENE_VIEW_LABELS.existing') && brushRows.includes('SCENE_VIEW_LABELS.proposed'), 'the shared rows read the view labels')
+const fenceRows = readFileSync(`${editorDir}/fence-brush-rows.tsx`, 'utf8')
+assert.ok(fenceRows.includes('<BrushRows') && fenceRows.includes('FENCE_KINDS[') && fenceRows.includes('FENCE_NONE') && !/'(?:Wood|Vinyl|Composite|Wrought|Chain|Block|Low) /.test(fenceRows), 'the fence rows render the shared rows with the kinds\' labels and None, never their own copy')
+assert.ok(readFileSync(`${editorDir}/ground-brush-rows.tsx`, 'utf8').includes('<BrushRows'), 'the ground rows render the shared rows')
+const brushPickerNow = readFileSync(`${editorDir}/brush-picker.tsx`, 'utf8')
+assert.ok(brushPickerNow.includes('GroundBrushRows') && brushPickerNow.includes('FenceBrushRows') && brushPickerNow.includes('LAYOUT_EDITOR_COPY.tool'), 'the brush picker switches the rows by tool')
+const fenceCard = readFileSync(`${editorDir}/fence-card.tsx`, 'utf8')
+assert.ok(fenceCard.includes('fenceLengthM') && fenceCard.includes('perimeterSideOf') && fenceCard.includes('data-fence-length') && fenceCard.includes('FENCE_NONE') && fenceCard.includes('className="dark"'), 'the fence card shows the length and the side, offers None, and opens its selects in the scoped dark')
+const fenceMeasurers = filesUnder('src/features/trade-scenes').filter(path => /\bfenceLengthM\b/.test(readFileSync(path, 'utf8'))).sort()
+assert.deepEqual(fenceMeasurers, [`${editorDir}/fence-card.tsx`, 'src/features/trade-scenes/lib/lot-fences.ts'].sort(), 'a fence line\'s length is shown, never passed on')
+const fenceTaps = readFileSync('src/features/trade-scenes/hooks/use-fence-tap-handlers.ts', 'utf8')
+assert.ok(fenceTaps.includes('onClick') && fenceTaps.includes('event.delta') && !fenceTaps.includes('onPointerDown'), 'a fence mesh selects on a tap, never on a press that became an orbit')
+assert.ok(lotFile.includes('useFenceTapHandlers'), 'the lot\'s fence meshes take taps in draw mode')
+assert.ok(editorPanel.includes('<FenceCard') && editorPanel.includes('<LotPerimeterFields'), 'the panel mounts the fence card and the perimeter fields')
 
 console.log('verify-property-layout: ok')

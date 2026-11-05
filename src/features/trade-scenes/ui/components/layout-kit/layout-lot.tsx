@@ -7,6 +7,7 @@ import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import { BLUEPRINT_OMIT_TAG } from '@/features/trade-scenes/constants/scene-load'
 import { useLayoutEditor } from '@/features/trade-scenes/contexts/layout-editor-context'
 import { useResolvedLayout } from '@/features/trade-scenes/contexts/resolved-layout-context'
+import { useFenceTapHandlers } from '@/features/trade-scenes/hooks/use-fence-tap-handlers'
 import { useLotDrawHandlers } from '@/features/trade-scenes/hooks/use-lot-draw-handlers'
 import { LotPlants } from '@/features/trade-scenes/ui/components/home-kit/lot-plants'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
@@ -56,6 +57,7 @@ export function LayoutLot({ ground }: LayoutLotProps) {
   const resolved = useResolvedLayout()
   const layer = useSceneInputs((state: TradeSceneInputs) => state.view)
   const handlers = useLotDrawHandlers(resolved)
+  const fenceTaps = useFenceTapHandlers(resolved)
   const mode = useLayoutEditor(state => state.mode)
   const selected = useLayoutEditor(state => state.selected)
   const { boxes } = resolved
@@ -78,7 +80,11 @@ export function LayoutLot({ ground }: LayoutLotProps) {
       )}
       <MergedBoxes boxes={boxes.asphalt} color={LOT_PALETTE.asphalt} roughness={0.95} receiveShadow />
       <MergedBoxes boxes={boxes.concrete} color={HOME_PALETTE.path} roughness={0.9} castShadow receiveShadow />
-      {FENCE_BOX_LISTS.map(list => fence[list].length > 0 && <MergedBoxes key={list} boxes={fence[list]} {...FENCE_BOX_LOOKS[list]} />)}
+      {/* R3F raycasts a handler group's descendants, so the walls and boards take a draw-mode tap and the pieces that
+          ignore taps pass it on to what stands behind them. */}
+      <group {...fenceTaps}>
+        {FENCE_BOX_LISTS.map(list => fence[list].length > 0 && <MergedBoxes key={list} boxes={fence[list]} {...FENCE_BOX_LOOKS[list]} />)}
+      </group>
     </group>
   )
 }

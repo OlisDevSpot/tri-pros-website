@@ -6,6 +6,12 @@ export const LAYOUT_EDITOR_COPY = {
     draw: 'Draw',
     hint: 'Press D to switch',
   },
+  tool: {
+    title: 'Tool',
+    ground: 'Ground',
+    fence: 'Fence',
+    hint: 'One drag draws one straight length; a corner is two drags.',
+  },
   brush: {
     title: 'Brush',
     hint: 'A stroke paints both rows at once; No change leaves that layer alone.',
@@ -17,6 +23,14 @@ export const LAYOUT_EDITOR_COPY = {
     perimeter: 'Perimeter',
     area: 'Area',
     clear: 'Clear',
+  },
+  fenceLine: {
+    title: 'Fence',
+    length: 'Length',
+    side: 'Side',
+    interior: 'Inside the lot',
+    clear: 'Clear',
+    none: 'None',
   },
   fences: {
     title: 'Fences',
