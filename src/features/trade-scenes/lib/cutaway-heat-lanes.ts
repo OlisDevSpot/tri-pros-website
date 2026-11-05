@@ -21,13 +21,10 @@ const FAN_DRAW = 1
 
 const add = (point: Vec3, by: Vec3): Vec3 => [point[0] + by[0], point[1] + by[1], point[2] + by[2]]
 
-// Where the barrier sends the heat it turns back: from its underside toward the eave, staying under the deck.
-export function cutawayBarrierBounceEnd(form: RoofForm, barrier: CutawayCrossing): Vec3 {
-  const [along, out] = CUTAWAY_FLOW.barrierBounce[form]
-  if (form === 'low-slope') {
-    return add(barrier.inner, [0, out, along])
-  }
-  return add(barrier.inner, [0, TOWARD_EAVE[1] * along + OUT_OF_SLOPE[1] * out, TOWARD_EAVE[2] * along + OUT_OF_SLOPE[2] * out])
+// Where the foil sends the heat it turns back: from its underside toward the eave and up into the rafter bay, under the deck.
+export function cutawayBarrierBounceEnd(barrier: CutawayCrossing): Vec3 {
+  const [along, up] = CUTAWAY_FLOW.barrierBounce
+  return add(barrier.inner, [0, TOWARD_EAVE[1] * along + OUT_OF_SLOPE[1] * up, TOWARD_EAVE[2] * along + OUT_OF_SLOPE[2] * up])
 }
 
 // Two stations at one spot leave the arrow there with no direction to face.
@@ -42,11 +39,8 @@ function withoutRepeats(points: readonly Vec3[]): Vec3[] {
 // with no sun nothing bounces. A running attic fan sends its share out through the gable vent.
 export function cutawayHeatLanes(form: RoofForm, parts: readonly ResolvedPart[], heat: HomeHeat, season: Season, steps: CutawaySteps): ArrowLane[] {
   const spans = cutawayCrossings(form, parts, steps, 'heat')
-  const covering = spans.find(span => span.partId === 'covering') ?? spans[0]
-  const ceiling = spans.find(span => span.partId === 'ceiling') ?? spans.at(-1)
-  if (!covering || !ceiling) {
-    return []
-  }
+  const covering = spans.find(span => span.partId === 'covering')!
+  const ceiling = spans.find(span => span.partId === 'ceiling')!
   const insulation = spans.find(span => span.partId === 'attic-insulation')
   const barrier = spans.find(span => span.partId === BARRIER)
   const atticTop = (insulation ?? ceiling).outer
@@ -73,7 +67,7 @@ export function cutawayHeatLanes(form: RoofForm, parts: readonly ResolvedPart[],
 
   if (summer) {
     const coveringBounce = bounceArrowLane([covering.tread, add(covering.tread, CUTAWAY_FLOW.reflected[form])], flows.coveringBounce)
-    const barrierBounce = barrier ? bounceArrowLane([barrier.inner, cutawayBarrierBounceEnd(form, barrier)], flows.barrierBounce) : null
+    const barrierBounce = barrier ? bounceArrowLane([barrier.inner, cutawayBarrierBounceEnd(barrier)], flows.barrierBounce) : null
     for (const lane of [coveringBounce, barrierBounce]) {
       if (lane !== null) {
         lanes.push(lane)
@@ -92,8 +86,8 @@ export function cutawayHeatLanes(form: RoofForm, parts: readonly ResolvedPart[],
 // on the ceiling. They follow the line the heat crosses, so they ride the steps as they open.
 export function cutawayReadingSpots(form: RoofForm, parts: readonly ResolvedPart[], steps: CutawaySteps): Record<SectionReadingId, Vec3> {
   const spans = cutawayCrossings(form, parts, steps, 'heat')
-  const covering = spans.find(span => span.partId === 'covering') ?? spans[0]
-  const ceiling = spans.find(span => span.partId === 'ceiling') ?? spans.at(-1)!
+  const covering = spans.find(span => span.partId === 'covering')!
+  const ceiling = spans.find(span => span.partId === 'ceiling')!
   const { onCovering, pitched, lowSlope, ceilingBelow, ceilingFromFront } = CUTAWAY_READINGS
   const ceilingSpot: Vec3 = [ceiling.inner[0], ceiling.inner[1] - ceilingBelow, HOUSE.halfDepth - ceilingFromFront]
   if (form === 'low-slope') {

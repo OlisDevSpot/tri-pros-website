@@ -745,7 +745,7 @@ export interface CutawaySteps {
 // Where a flow crosses one system part up close, at the part's step: its outer face and its inner face, plus its outer face
 // in the middle of the strip the step shows, where a flow from outside lands on it.
 export interface CutawayCrossing {
-  partId: string
+  partId: SystemPartId
   outer: Vec3
   inner: Vec3
   tread: Vec3
@@ -761,7 +761,7 @@ export interface CutawayRainPath {
 // A rot patch on a soaked wood part's step: its turn about the house's x (the slope's pitch on a gable), and how thick it
 // is drawn, right through a thin part so it shows from the attic too.
 export interface CutawayRotSpot {
-  partId: string
+  partId: SystemPartId
   position: Vec3
   tilt: number
   thickness: number

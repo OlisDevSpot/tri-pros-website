@@ -53,6 +53,9 @@ export const RIDGE_Y = RAFTER_ORIGIN_Y + RIDGE_RISE
 export const SLOPE_LENGTH = HOUSE.halfDepth / Math.cos(HOUSE.pitch)
 export const EAVE_RUN = HOUSE.eaveOverhang / Math.cos(HOUSE.pitch)
 export const COVERING_BASE = HOUSE.deckThickness + HOUSE.underlaymentThickness
+// Tri Pros retrofits the radiant barrier from inside the attic: foil stapled across the rafters' undersides, with the
+// rafter bay's air between it and the deck. Its [inner, outer] faces off the rafters' top; the foil's gauge is a working number.
+export const RADIANT_BARRIER_FACES = [-HOUSE.rafterDepth - 0.004, -HOUSE.rafterDepth] as const
 export const GUTTER_Y = RAFTER_ORIGIN_Y - HOUSE.eaveOverhang * Math.tan(HOUSE.pitch) - ROOF_TRIM.gutter.drop
 export const ROOF_HALF_LENGTH = HOUSE.halfLength + HOUSE.rakeOverhang
 // In a slope's own frame, as the roof draws it.

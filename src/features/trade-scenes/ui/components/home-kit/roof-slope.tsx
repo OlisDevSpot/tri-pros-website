@@ -9,7 +9,7 @@ import { useMemo } from 'react'
 import { BoxGeometry, ExtrudeGeometry, Shape } from 'three'
 
 import { ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
-import { EAVE_RUN, FASCIA_CENTRE, HOUSE, RAFTER_ORIGIN_Y, RAFTER_PROFILE, SLOPE_LENGTH } from '@/features/trade-scenes/constants/home-geometry'
+import { EAVE_RUN, FASCIA_CENTRE, HOUSE, RADIANT_BARRIER_FACES, RAFTER_ORIGIN_Y, RAFTER_PROFILE, SLOPE_LENGTH } from '@/features/trade-scenes/constants/home-geometry'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import { PAINT_WEAR_SHARE, PEELING_SEEDS } from '@/features/trade-scenes/constants/paint-wear'
 import { WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
@@ -54,6 +54,11 @@ const DECK_END = SLOPE_LENGTH + DECK * Math.tan(pitch)
 const DECK_LENGTH = DECK_END + EAVE_RUN
 const DECK_CENTRE = (DECK_END - EAVE_RUN) / 2
 const { board: BOARD, fascia: FASCIA, rake: RAKE } = ROOF_TRIM
+// The foil runs along the rafters' undersides from where they clear the wall plate (a working number) to where the two
+// slopes' undersides meet under the ridge.
+const FOIL_FROM = 0.13
+const FOIL_TO = SLOPE_LENGTH - HOUSE.rafterDepth * Math.tan(pitch)
+const FOIL_THICKNESS = RADIANT_BARRIER_FACES[1] - RADIANT_BARRIER_FACES[0]
 
 // One unit deep about z = 0, so each rafter stretches to its width the way a box would.
 function extrudedRafter(): ExtrudeGeometry {
@@ -103,7 +108,7 @@ export function RoofSlope({ face, zFrom, zTo, layout, covering, deck, underlayme
   const spaced = deck.material === 'spaced-boards'
   const deckColour = wornColor(HOME_PALETTE.plywood, HOME_PALETTE.plywoodWorn, deck.wear)
   const underlaymentColour = underlayment.material === 'synthetic' ? HOME_PALETTE.synthetic : HOME_PALETTE.felt
-  // The foil hangs between the rafters inside the walls; the overhang is outside the attic.
+  // The foil hangs under the rafters inside the walls; the overhang is outside the attic.
   const foilFrom = Math.max(from('radiant-barrier'), -HOUSE.halfLength + HOUSE.wallThickness)
   const foilTo = Math.min(zTo, HOUSE.halfLength - HOUSE.wallThickness)
   const peelingShare = PAINT_WEAR_SHARE[paint.paintWear.peeling]
@@ -138,7 +143,7 @@ export function RoofSlope({ face, zFrom, zTo, layout, covering, deck, underlayme
           <group userData={thermalTag('attic', 'radiant-barrier')}>
             <group userData={systemPartTag('radiant-barrier')}>
               <group position={[0, 0, (foilFrom + foilTo) / 2]} scale={[1, 1, foilTo - foilFrom]}>
-                <Slab size={[SLOPE_LENGTH, 0.004, 1]} position={[SLOPE_LENGTH / 2, -0.004, 0]} color={HOME_PALETTE.foil} roughness={0.35} metalness={0.7} />
+                <Slab size={[FOIL_TO - FOIL_FROM, FOIL_THICKNESS, 1]} position={[(FOIL_FROM + FOIL_TO) / 2, RADIANT_BARRIER_FACES[0] + FOIL_THICKNESS / 2, 0]} color={HOME_PALETTE.foil} roughness={0.35} metalness={0.7} />
               </group>
             </group>
           </group>

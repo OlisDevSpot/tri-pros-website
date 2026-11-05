@@ -1,9 +1,9 @@
-import type { CutawayCrossing, CutawayRainPath, CutawayRotSpot, CutawaySteps, CutawaySystemId, HomeSystemId, SystemPartId, Vec3 } from '@/features/trade-scenes/types'
+import type { CutawayCrossing, CutawayRainPath, CutawayRotSpot, CutawaySteps, SystemPartId, Vec3 } from '@/features/trade-scenes/types'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 import type { ResolvedPart, WaterFlow } from '@/shared/modules/construction/core/types'
 
 import { ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
-import { COVERING_BASE, DOWNSPOUTS, EAVE_RUN, GUTTER_BACK, GUTTER_Y, HOUSE, LOW_SLOPE_DECK_Y, LOW_SLOPE_ROOF_Y, RAFTER_ORIGIN_Y, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
+import { COVERING_BASE, DOWNSPOUTS, EAVE_RUN, GUTTER_BACK, GUTTER_Y, HOUSE, LOW_SLOPE_DECK_Y, LOW_SLOPE_ROOF_Y, RADIANT_BARRIER_FACES, RAFTER_ORIGIN_Y, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { LEAK } from '@/features/trade-scenes/constants/home-life'
 import { CUTAWAY_COVERING_RISE, CUTAWAY_FLOW, CUTAWAY_ROT, ROTTING_SYSTEM_PARTS } from '@/features/trade-scenes/constants/look-inside'
 import { atticInsulationTop } from '@/features/trade-scenes/lib/attic-insulation-boxes'
@@ -18,17 +18,16 @@ type LinePart = typeof LINE_PARTS[number]
 const FLOOR_PARTS: ReadonlySet<string> = new Set(['attic-insulation', 'ceiling'])
 const CEILING_Y = WALL_TOP_Y - HOUSE.ceilingThickness
 const MEMBRANE_Y = LOW_SLOPE_DECK_Y + DECK
-// The foil hangs just under the deck, between the rafters.
-const FOIL: readonly [number, number] = [-0.006, -0.002]
-// A step cut back past the gable wall would carry the flows out of the house, so they cross no further out than this.
-const LAST_X = HOUSE.halfLength - T - 0.15
 const GUTTER_OUT = D + GUTTER_BACK + ROOF_TRIM.gutter.size / 2
+// Working numbers, set by eye. A flat roof's water gathers this far in from its back parapet, and leaves by its scupper
+// this far over the membrane and inside the parapet's face, falling this far down the downspout before it leaves sight.
+// On a gable it runs down to this far short of the eave's edge before it goes over. It shows this far under the ceiling
+// where it gets through.
 const ROOF_BACK = -D + T + 0.1
+const SCUPPER = { over: 0.05, inside: 0.04, fall: 0.4 } as const
+const EAVE_SHORT = 0.02
+const UNDER_CEILING = 0.03
 const NORMAL: Vec3 = [0, Math.cos(pitch), Math.sin(pitch)]
-
-export function isCutawaySystem(system: HomeSystemId): system is CutawaySystemId {
-  return system === 'roof' || system === 'attic'
-}
 
 // A point on the near slope: `along` up it from the rafters' line at the wall, `depth` out from the rafters' top.
 function slopePoint(x: number, along: number, depth: number): Vec3 {
@@ -43,13 +42,13 @@ function coveringRise(form: RoofForm, material: string | null): number {
 }
 
 // [inner, outer] of each line part: off the rafters' top across a gable's slope, or heights in the house for anything laid
-// flat (a flat roof's parts, and the attic floor under either roof).
+// flat (a flat roof's parts, and the attic floor under either roof). Only a gable has a radiant barrier.
 function faces(form: RoofForm, part: ResolvedPart & { id: LinePart }, z: number): readonly [number, number] {
   const lowSlope = form === 'low-slope'
   switch (part.id) {
     case 'ceiling': return [CEILING_Y, WALL_TOP_Y]
     case 'attic-insulation': return [WALL_TOP_Y, atticInsulationTop(part.material, lowSlope, z)]
-    case 'radiant-barrier': return lowSlope ? [LOW_SLOPE_DECK_Y + FOIL[0], LOW_SLOPE_DECK_Y + FOIL[1]] : FOIL
+    case 'radiant-barrier': return RADIANT_BARRIER_FACES
     case 'deck': return lowSlope ? [LOW_SLOPE_DECK_Y, MEMBRANE_Y] : [0, DECK]
     case 'underlayment': return lowSlope ? [MEMBRANE_Y, MEMBRANE_Y + UNDERLAYMENT / 2] : [DECK, DECK + UNDERLAYMENT]
     case 'covering': return lowSlope ? [MEMBRANE_Y + UNDERLAYMENT / 2, LOW_SLOPE_ROOF_Y] : [COVERING_BASE, COVERING_BASE + coveringRise(form, part.material)]
@@ -80,8 +79,8 @@ export function cutawayCrossings(form: RoofForm, parts: readonly ResolvedPart[],
   let dropZ: number = lowSlope ? CUTAWAY_FLOW.lowSlopeZ : D
   line.forEach((part, index) => {
     const start = own[index]
-    const edge = Math.min(xs[index], LAST_X) - CUTAWAY_FLOW.front
-    const treadX = start === undefined ? edge : Math.min(stepCentre(steps.system, start, steps.peel), LAST_X)
+    const edge = xs[index] - CUTAWAY_FLOW.front
+    const treadX = start === undefined ? edge : stepCentre(steps.system, start, steps.peel)
     if (FLOOR_PARTS.has(part.id)) {
       const [x, z] = flow === 'rain' ? [LEAK.spot[0], LEAK.spot[1]] : [edge, dropZ]
       const [inner, outer] = faces(form, part, z)
@@ -91,7 +90,7 @@ export function cutawayCrossings(form: RoofForm, parts: readonly ResolvedPart[],
     }
     const [inner, outer] = faces(form, part, dropZ)
     if (lowSlope) {
-      const above = part.id === 'radiant-barrier' ? 0 : Math.min(Math.max((outer - LOW_SLOPE_DECK_Y) / (LOW_SLOPE_ROOF_Y - LOW_SLOPE_DECK_Y), 0), 1)
+      const above = Math.min(Math.max((outer - LOW_SLOPE_DECK_Y) / (LOW_SLOPE_ROOF_Y - LOW_SLOPE_DECK_Y), 0), 1)
       const z = CUTAWAY_FLOW.lowSlopeZ + (flow === 'heat' ? CUTAWAY_FLOW.lowSlopeHeat.out + CUTAWAY_FLOW.lowSlopeHeat.slant * above : 0)
       crossings.push({ partId: part.id, outer: [edge, outer, z], inner: [edge, inner, z], tread: [treadX, outer, z] })
       return
@@ -133,14 +132,14 @@ const SHEDS: ReadonlySet<string> = new Set(['surface', 'shed-water'])
 const has = (parts: readonly ResolvedPart[], id: string) => parts.some(part => part.id === id && part.material !== null)
 
 // Down the shedding part's step to the eave, over the drip edge (when there is one) and into the gutter, or off the roof
-// without one. A flat roof sheds to its back parapet and out through the scupper nearest the line.
-function shedRun(path: CutawayRainPath, form: RoofForm, parts: readonly ResolvedPart[], landing: Vec3, shed: number): void {
+// without one. A flat roof sheds to its back parapet and out through the scupper nearest the line. `outer` is the shedding
+// part's outer face: off the rafters' top on a gable, its height on a flat roof.
+function shedRun(path: CutawayRainPath, form: RoofForm, parts: readonly ResolvedPart[], landing: Vec3, outer: number, shed: number): void {
   if (form === 'pitched') {
     const over = scaled(NORMAL, CUTAWAY_FLOW.sheetOver)
-    const depth = COVERING_BASE + coveringRise(form, parts.find(part => part.id === 'covering')?.material ?? null)
-    const eaveAlong = -EAVE_RUN + 0.02
-    push(path, add(slopePoint(landing[0], (CUTAWAY_FLOW.pitchedAlong + eaveAlong) / 2, depth), over), shed)
-    push(path, add(slopePoint(landing[0], eaveAlong, depth), over), shed)
+    const eaveAlong = -EAVE_RUN + EAVE_SHORT
+    push(path, add(slopePoint(landing[0], (CUTAWAY_FLOW.pitchedAlong + eaveAlong) / 2, outer), over), shed)
+    push(path, add(slopePoint(landing[0], eaveAlong, outer), over), shed)
     if (has(parts, 'drip-edge')) {
       push(path, add(slopePoint(landing[0], -EAVE_RUN, COVERING_BASE), CUTAWAY_FLOW.offEdge), shed)
     }
@@ -150,13 +149,13 @@ function shedRun(path: CutawayRainPath, form: RoofForm, parts: readonly Resolved
     }
   }
   else {
-    const y = LOW_SLOPE_ROOF_Y + CUTAWAY_FLOW.sheetOver
+    const y = outer + CUTAWAY_FLOW.sheetOver
     push(path, [landing[0], y, ROOF_BACK], shed)
     if (has(parts, 'gutter')) {
       const [x, z] = DOWNSPOUTS.lowSlope.at.reduce((best, at) => Math.abs(at[0] - landing[0]) < Math.abs(best[0] - landing[0]) ? at : best)
       push(path, [x, y, ROOF_BACK], shed)
-      push(path, [x, MEMBRANE_Y + 0.05, -D + T / 2 - 0.04], shed)
-      push(path, [x, MEMBRANE_Y - 0.4, z], shed)
+      push(path, [x, MEMBRANE_Y + SCUPPER.over, -D + T / 2 - SCUPPER.inside], shed)
+      push(path, [x, MEMBRANE_Y - SCUPPER.fall, z], shed)
       return
     }
   }
@@ -166,23 +165,20 @@ function shedRun(path: CutawayRainPath, form: RoofForm, parts: readonly Resolved
 // The rain walks down from the sky onto the top step and through each part, thinning where a worn part soaks it up. A sound
 // shedding part stops it: from its step it runs down to the gutter. What gets past the roof drops through the attic to
 // the leak's spot and, when any reaches inside, on through the ceiling, where the drip forms.
-export function cutawayRainPath(form: RoofForm, parts: readonly ResolvedPart[], water: WaterFlow, steps: CutawaySteps): CutawayRainPath | null {
+export function cutawayRainPath(form: RoofForm, parts: readonly ResolvedPart[], water: WaterFlow, steps: CutawaySteps): CutawayRainPath {
   const crossings = cutawayCrossings(form, parts, steps, 'rain')
-  if (crossings.length === 0) {
-    return null
-  }
   const path: CutawayRainPath = { points: [], widths: [], drip: false }
-  push(path, add(crossings[0].tread, CUTAWAY_FLOW.sky[form]), water.boundaries[0] ?? 1)
+  push(path, add(crossings[0].tread, CUTAWAY_FLOW.sky[form]), water.boundaries[0])
 
   for (const [index, crossing] of crossings.entries()) {
-    const part = parts.find(candidate => candidate.id === crossing.partId)!
+    const part = parts.filter(isLinePart).find(candidate => candidate.id === crossing.partId)!
     const level = water.parts[crossing.partId]
     if (!level) {
       continue
     }
     if (SHEDS.has(part.role) && level.outer > CUTAWAY_FLOW.stopped && level.inner <= CUTAWAY_FLOW.stopped) {
       push(path, crossing.tread, level.outer)
-      shedRun(path, form, parts, crossing.tread, water.shed)
+      shedRun(path, form, parts, crossing.tread, faces(form, part, crossing.tread[2])[1], water.shed)
       return path
     }
     if (index === 0) {
@@ -195,7 +191,7 @@ export function cutawayRainPath(form: RoofForm, parts: readonly ResolvedPart[], 
   }
 
   const ceiling = crossings.at(-1)!
-  push(path, [ceiling.inner[0], ceiling.inner[1] - 0.03, ceiling.inner[2]], water.reachesInside)
+  push(path, [ceiling.inner[0], ceiling.inner[1] - UNDER_CEILING, ceiling.inner[2]], water.reachesInside)
   path.drip = water.reachesInside > CUTAWAY_FLOW.stopped
   return path
 }
@@ -245,6 +241,6 @@ export function cutawayRibbonWidths(path: CutawayRainPath, samples: number): num
     const span = lengths[index] - from
     const t = span > 0 ? (at - from) / span : 0
     const share = path.widths[index - 1] + (path.widths[index] - path.widths[index - 1]) * Math.min(Math.max(t, 0), 1)
-    return metres(Number.isFinite(share) ? share : 0)
+    return metres(share)
   })
 }

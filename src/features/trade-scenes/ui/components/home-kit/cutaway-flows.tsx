@@ -64,8 +64,9 @@ export function CutawayFlows({ form, parts, water, heat, weather, system, lit, t
           fade={fade}
         />
       )}
-      {/* The house's own drip, drawn again outside its ghost, so it shows solid where the rain gets through the ceiling. */}
-      {rain?.drip && <LeakDrip burst={burst} />}
+      {/* The house's own drip, drawn again outside its ghost, larger and over the scene, so it reads under the lit ceiling
+          from above it, where the rain gets through. */}
+      {rain?.drip && <LeakDrip burst={burst} scale={CUTAWAY_FLOW.dripScale} overlay />}
       {rot.map(spot => <CutawayRotPatch key={spot.partId} spot={spot} />)}
       {lanes.length > 0 && <HeatArrows lanes={lanes} size={HEAT_ARROW_LOOK.size.cutaway} fade={fade} daylight={!thermal} />}
       {readings && SECTION_READING_IDS.map(reading => <SceneAnchor key={reading} id={readingPinId(reading)} position={[...readings[reading]]} />)}

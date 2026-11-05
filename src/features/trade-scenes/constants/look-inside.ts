@@ -22,8 +22,9 @@ export const STEP_DEPTHS = {
 } as const satisfies Record<(typeof LOOK_INSIDE_SYSTEM_IDS)[number], number>
 
 // Beside the edge parts, these sit off the run a stepped cutaway opens: the ridge vent along the ridge, the attic fan on its
-// gable end. They stay whole where they stand.
-export const UNSTEPPED_SYSTEM_PARTS = ['ridge-vent', 'attic-fan'] as const satisfies readonly SystemPartId[]
+// gable end, the radiant barrier on the rafters, a plane apart from the attic floor's steps, so it never hides them. They
+// stay whole where they stand.
+export const UNSTEPPED_SYSTEM_PARTS = ['ridge-vent', 'attic-fan', 'radiant-barrier'] as const satisfies readonly SystemPartId[]
 
 // The flows drawn through the stepped roof and attic, in the house's metres. Working numbers, set by eye.
 export const CUTAWAY_FLOW = {
@@ -44,10 +45,10 @@ export const CUTAWAY_FLOW = {
   // On the gable the heat meets the barrier this far further down the slope than it crossed the deck, so the arrows from the
   // covering to the barrier have room to read apart.
   barrierAlong: 0.4,
-  // The heat the barrier turns back, as [toward the eave, out from the deck's underside] from the barrier: it stays under
-  // the deck, so it never reads as leaving through the roof. A flat roof's eave is taken as its front.
-  barrierBounce: { 'pitched': [0.5, -0.1], 'low-slope': [0.3, -0.04] } as const satisfies Record<RoofForm, readonly [number, number]>,
-  // A flat roof's layers sit a hand's width over its ceiling, too close for the arrows into the joist space to read apart
+  // The heat the barrier turns back, as [toward the eave, up toward the deck] from the foil's underside: back into the
+  // rafter bay, ending under the deck, so it never reads as leaving through the roof. Only a gable has a barrier.
+  barrierBounce: [0.5, 0.1] as const,
+  // A flat roof's parts sit a hand's width over its ceiling, too close for the arrows into the joist space to read apart
   // on a plumb line, so the heat crosses them this much further toward the yard, the higher the further, and slants back.
   lowSlopeHeat: { out: 0.6, slant: 0.3 },
   // Below the ceiling, into the room under it.
@@ -66,6 +67,8 @@ export const CUTAWAY_FLOW = {
   intensity: 1.3,
   // Scroll speed while a burst runs.
   speed: 0.6,
+  // The house's drip, drawn this much larger up close so a drop reads on the lit ceiling.
+  dripScale: 1.8,
 } as const
 
 // How far each covering stands off its underlayment, where a flow meets its outer face. Working numbers.
