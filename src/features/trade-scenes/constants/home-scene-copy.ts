@@ -417,8 +417,8 @@ export const SYSTEM_PART_LABELS = {
 export const LOOK_INSIDE_COPY = { open: 'Look inside', close: 'Back to the system' } as const
 
 export const SYSTEM_PIN_LABELS = {
-  'roof': 'Look inside the roof',
-  'attic': 'Look inside the attic',
-  'windows': 'Look inside the window',
-  'heating-cooling': 'Look inside heating & cooling',
+  'roof': `${HOME_SYSTEM_LABELS.roof} system`,
+  'attic': `${HOME_SYSTEM_LABELS.attic} system`,
+  'windows': `${HOME_SYSTEM_LABELS.windows} system`,
+  'heating-cooling': `${HOME_SYSTEM_LABELS['heating-cooling']} system`,
 } as const satisfies Record<(typeof LOOK_INSIDE_SYSTEM_IDS)[number], string>
