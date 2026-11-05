@@ -75,9 +75,12 @@ interface LookInsideView {
 const LOOK_INSIDE_VIEWS: Record<HomeSystemId | 'condenser-pad', LookInsideView> = {
   'roof': { distance: 0.62, turn: 0, elevation: null },
   'attic': { distance: 0.45, turn: 1.2, elevation: 0.15, target: [HOUSE.cutX + 0.9, WALL_TOP_Y + 0.2, 0.5] },
-  'windows': { distance: 0.62, turn: 0, elevation: null },
+  // The window is seen side-on along the home's bearing, so it comes about as near as the orbit allows (on a wide stage
+  // inside the side yard's gate), for the panes, the seals and their pins to read. A working number.
+  'windows': { distance: 0.35, turn: 0, elevation: null },
   'walls': { distance: 0.62, turn: 0, elevation: null },
-  'heating-cooling': { distance: 0.62, turn: 0, elevation: null },
+  // Near enough that the duct run's opened steps by the plenum read beside the package unit. A working number.
+  'heating-cooling': { distance: 0.48, turn: 0, elevation: null },
   'condenser-pad': { distance: 0.5, turn: -0.35, elevation: 0.44 },
   'foundation': { distance: 0.62, turn: 0, elevation: null },
 }
