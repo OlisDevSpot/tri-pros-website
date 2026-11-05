@@ -32,7 +32,7 @@ interface LowSlopeRoofProps {
   gutter: PartState
   paint: PaintLook
   thermal: boolean
-  // The system up close; the roof steps its layers open from the cut over the kitchen.
+  // The system up close; the roof steps its system parts open from the cut over the kitchen.
   lit: SystemLit | null
 }
 

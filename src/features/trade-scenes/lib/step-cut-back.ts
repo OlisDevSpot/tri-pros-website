@@ -25,6 +25,12 @@ export function stepOrder(shown: Iterable<SystemPartId>): SystemPartId[] {
   return [...shown].filter(steps)
 }
 
+// The bottom step never moves, so nothing above it is cut back to show it: it stays whole on both sides of the cut, where
+// the story it is lit for (a leak through the ceiling, the gaps round the openings) lies.
+export function stepBottom(shown: Iterable<SystemPartId>): SystemPartId | undefined {
+  return stepOrder(shown).at(-1)
+}
+
 // Where each stepped part starts along the house, from the near slope's cut toward its kept end. Only the roof and the attic
 // step open on the house itself.
 export function stepStarts(system: HomeSystemId, shown: Iterable<SystemPartId>, peel: number): ReadonlyMap<SystemPartId, number> {

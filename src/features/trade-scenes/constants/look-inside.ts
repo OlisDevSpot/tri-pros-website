@@ -11,10 +11,11 @@ export const LOOK_INSIDE = {
   pinsFromPeel: 0.2,
 } as const
 
-// How far each system part is cut back past the one under it, fully peeled, in metres. Working numbers.
+// How far each system part is cut back past the one under it, fully peeled, in metres. Working numbers. The attic's is
+// wide enough that the strip its air sealing shows holds a ceiling opening and its foam.
 export const STEP_DEPTHS = {
   'roof': 0.45,
-  'attic': 0.4,
+  'attic': 1.2,
   'windows': 0.06,
   'heating-cooling': 0.25,
 } as const satisfies Record<(typeof LOOK_INSIDE_SYSTEM_IDS)[number], number>

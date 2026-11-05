@@ -133,6 +133,14 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
       shownLit.current = { ...shownLit.current, emphasized: null }
     }
   }, [lit])
+  // The steps leave with the same hold, so they ease shut while the ghost eases home instead of closing in one frame.
+  const [leavingLit, setLeavingLit] = useState<SystemLit | null>(null)
+  const [heldFrom, setHeldFrom] = useState(lit)
+  if (heldFrom !== lit) {
+    setHeldFrom(lit)
+    setLeavingLit(lit === null ? heldFrom : null)
+  }
+  const stepLit = lit ?? leavingLit
 
   const fadeHome = useCallback(() => {
     if (house.current) {
@@ -169,6 +177,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
     ghost.current = opacity
     if (lit === null && opacity === 1) {
       shownLit.current = null
+      setLeavingLit(null)
     }
     if (lift.current && ground.current) {
       applyHomeFloor(lift.current, ground.current, easedFloorY)
@@ -309,9 +318,9 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
             onWindowTap={spotTap('window')}
           />
           <group ref={rooms}>
-            <Rooms roomLight={sky.roomLight} lit={lit} />
+            <Rooms roomLight={sky.roomLight} lit={stepLit} />
           </group>
-          <HouseRoof form={form} parts={parts} onTap={spotTap('roof')} attic={attic} shingleColor={homeMaterials.shingleColor} paint={paint} thermal={thermal} atticFanRunning={heat?.atticFanRunning ?? false} burst={burst} ducted={ducted} lit={lit} />
+          <HouseRoof form={form} parts={parts} onTap={spotTap('roof')} attic={attic} shingleColor={homeMaterials.shingleColor} paint={paint} thermal={thermal} atticFanRunning={heat?.atticFanRunning ?? false} burst={burst} ducted={ducted} lit={stepLit} />
           <group onClick={packageUnitTap}>
             <HomeEquipment
               hvacType={property.hvacType}

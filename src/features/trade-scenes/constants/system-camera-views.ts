@@ -4,7 +4,7 @@ import type { HVACType } from '@/shared/modules/construction/core/constants/enum
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 
 import { HOME_ANCHORS, READING_ANCHORS } from '@/features/trade-scenes/constants/home-anchors'
-import { EQUIPMENT, HOME_FRAMINGS } from '@/features/trade-scenes/constants/home-geometry'
+import { EQUIPMENT, HOME_FRAMINGS, HOUSE, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { liftedFraming } from '@/features/trade-scenes/lib/lifted-framing'
 import { packageUnitPlacement } from '@/features/trade-scenes/lib/package-unit-placement'
 
@@ -60,30 +60,40 @@ export const SYSTEM_CAMERA_VIEWS: Record<HomeSystemId, (form: RoofForm, shape: S
 
 // How each system is looked at up close, from its own view: `distance` is the share of that view's reach kept, `turn` swings
 // the bearing toward the left gable (radians, about the target's vertical) and `elevation` sets the angle above level in
-// place of the view's own. The roof and the windows come straight in. The attic sits under the near slope, so up close goes
-// inside it: in at the left end, nearly level over the insulation, with no shingles between the lens and the floor it looks
-// down the length of. The condenser's pad is between the house and the lot's left wall, so up close swings in front of it
+// place of the view's own; `target`, where given, is looked at in place of the view's. The roof and the windows come
+// straight in. The attic opens in steps from the near slope's cut, across its whole depth, so up close it looks at them
+// from inside, over the left of the attic floor and under the rafters, down on the risers that face the cut, with no
+// shingles between. The condenser's pad is between the house and the lot's left wall, so up close swings in front of it
 // and looks down the side yard from inside the wall. Working numbers, set by eye.
-const LOOK_INSIDE_VIEWS = {
+interface LookInsideView {
+  distance: number
+  turn: number
+  elevation: number | null
+  target?: readonly [number, number, number]
+}
+
+const LOOK_INSIDE_VIEWS: Record<HomeSystemId | 'condenser-pad', LookInsideView> = {
   'roof': { distance: 0.62, turn: 0, elevation: null },
-  'attic': { distance: 0.43, turn: 0.76, elevation: 0.035 },
+  'attic': { distance: 0.45, turn: 1.2, elevation: 0.15, target: [HOUSE.cutX + 0.9, WALL_TOP_Y + 0.2, 0.5] },
   'windows': { distance: 0.62, turn: 0, elevation: null },
   'walls': { distance: 0.62, turn: 0, elevation: null },
   'heating-cooling': { distance: 0.62, turn: 0, elevation: null },
   'condenser-pad': { distance: 0.5, turn: -0.35, elevation: 0.44 },
   'foundation': { distance: 0.62, turn: 0, elevation: null },
-} as const satisfies Record<HomeSystemId | 'condenser-pad', { distance: number, turn: number, elevation: number | null }>
+}
 
 export function lookInsideView(system: HomeSystemId, form: RoofForm, shape: StageShape, lift: number, hvac: HomeHvac): CameraFraming {
   const { position, target, fov } = SYSTEM_CAMERA_VIEWS[system](form, shape, lift, hvac)
-  const { distance, turn, elevation } = LOOK_INSIDE_VIEWS[system === 'heating-cooling' && hvac.type !== 'package-unit' ? 'condenser-pad' : system]
+  const { distance, turn, elevation, target: own } = LOOK_INSIDE_VIEWS[system === 'heating-cooling' && hvac.type !== 'package-unit' ? 'condenser-pad' : system]
   const [dx, dy, dz] = [0, 1, 2].map(axis => position[axis] - target[axis])
+  // Its own target is drawn on the house at rest, so it rises with the house as the view's does.
+  const aim: CameraFraming['target'] = own === undefined ? target : [own[0], own[1] + lift, own[2]]
   const reach = Math.hypot(dx, dy, dz) * distance
   const rise = elevation ?? Math.atan2(dy, Math.hypot(dx, dz))
   const bearing = Math.atan2(dx, dz) - turn
   return {
-    position: [target[0] + reach * Math.cos(rise) * Math.sin(bearing), target[1] + reach * Math.sin(rise), target[2] + reach * Math.cos(rise) * Math.cos(bearing)],
-    target,
+    position: [aim[0] + reach * Math.cos(rise) * Math.sin(bearing), aim[1] + reach * Math.sin(rise), aim[2] + reach * Math.cos(rise) * Math.cos(bearing)],
+    target: aim,
     fov,
   }
 }

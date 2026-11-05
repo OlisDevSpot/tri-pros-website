@@ -5,7 +5,6 @@ import type { BoxSpec, HouseWall, RoomSpan, SystemLit } from '@/features/trade-s
 import { HOME_FADE_TAGS } from '@/features/trade-scenes/constants/home-fades'
 import { HOUSE, HOUSE_WALLS, PARTITION_DOOR, PARTITIONS_X, ROOMS, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
-import { systemPartTag } from '@/features/trade-scenes/lib/system-part-tag'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { wallBoxes } from '@/features/trade-scenes/lib/wall-boxes'
 import { AtticSteps } from '@/features/trade-scenes/ui/components/home-kit/attic-steps'
@@ -14,7 +13,7 @@ import { RoomFurnishings } from '@/features/trade-scenes/ui/components/home-kit/
 
 interface RoomsProps {
   roomLight: number
-  // The system up close; the drywall steps open with the joists over it while the ceiling is one of its steps.
+  // The system up close; the drywall steps with the joists over it while the ceiling is one of its steps.
   lit: SystemLit | null
 }
 
@@ -73,12 +72,8 @@ export function Rooms({ roomLight, lit }: RoomsProps) {
       <MergedBoxes boxes={PAINT.living} color={ROOMS.living.paint} radius={0.008} />
       <MergedBoxes boxes={PAINT.kitchen} color={ROOMS.kitchen.paint} radius={0.008} />
       <AtticSteps part="ceiling" lit={lit} thermal={CEILING_TAG} boxes={CEILING} color={HOME_PALETTE.ceiling} />
-      <group userData={CEILING_TAG}>
-        <group userData={HOME_FADE_TAGS.complete}>
-          <group userData={systemPartTag('ceiling')}>
-            <MergedBoxes boxes={COMPLETE_CEILING} color={HOME_PALETTE.ceiling} />
-          </group>
-        </group>
+      <group userData={HOME_FADE_TAGS.complete}>
+        <AtticSteps part="ceiling" lit={lit} thermal={CEILING_TAG} boxes={COMPLETE_CEILING} color={HOME_PALETTE.ceiling} />
       </group>
       <RoomFurnishings roomLight={roomLight} />
     </group>

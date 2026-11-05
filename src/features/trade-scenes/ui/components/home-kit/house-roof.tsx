@@ -35,7 +35,8 @@ interface HouseRoofProps {
   burst: SceneBurst
   // Whether the home has ducts in the attic, and so register boots through its ceiling.
   ducted: boolean
-  // The system up close, whose layers step open on the roof and the attic floor.
+  // The system up close, whose system parts step open on the roof and the attic floor; held while it leaves, so the steps
+  // ease shut with its ghost.
   lit: SystemLit | null
 }
 

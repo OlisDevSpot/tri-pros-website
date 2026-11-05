@@ -125,8 +125,9 @@ export function RoofSlope({ face, zFrom, zTo, layout, covering, deck, underlayme
             {spaced
               ? <InstancedPieces geometry={boardGeometry} pieces={boards} color={HOME_PALETTE.boardsWorn} stretchToWidth />
               : (
-                  <mesh position={[DECK_CENTRE, DECK / 2, deckMid]} castShadow>
-                    <boxGeometry args={[DECK_LENGTH, DECK, deckRun]} />
+                  // One unit long along the ridge and stretched to its run, so a step that moves its start rebuilds nothing.
+                  <mesh position={[DECK_CENTRE, DECK / 2, deckMid]} scale={[1, 1, deckRun]} castShadow>
+                    <boxGeometry args={[DECK_LENGTH, DECK, 1]} />
                     <meshStandardMaterial color={deckColour} roughness={0.9} />
                   </mesh>
                 )}
@@ -136,7 +137,9 @@ export function RoofSlope({ face, zFrom, zTo, layout, covering, deck, underlayme
         {radiantBarrier.material !== null && foilTo > foilFrom && (
           <group userData={thermalTag('attic', 'radiant-barrier')}>
             <group userData={systemPartTag('radiant-barrier')}>
-              <Slab size={[SLOPE_LENGTH, 0.004, foilTo - foilFrom]} position={[SLOPE_LENGTH / 2, -0.004, (foilFrom + foilTo) / 2]} color={HOME_PALETTE.foil} roughness={0.35} metalness={0.7} />
+              <group position={[0, 0, (foilFrom + foilTo) / 2]} scale={[1, 1, foilTo - foilFrom]}>
+                <Slab size={[SLOPE_LENGTH, 0.004, 1]} position={[SLOPE_LENGTH / 2, -0.004, 0]} color={HOME_PALETTE.foil} roughness={0.35} metalness={0.7} />
+              </group>
             </group>
           </group>
         )}
@@ -144,7 +147,9 @@ export function RoofSlope({ face, zFrom, zTo, layout, covering, deck, underlayme
         {underlayment.material !== null && (
           <group userData={thermalTag(null, 'underlayment')}>
             <group userData={systemPartTag('underlayment')}>
-              <Slab size={[DECK_LENGTH, underlaymentThickness, zTo - underlaymentFrom]} position={[DECK_CENTRE, DECK + underlaymentThickness / 2, (underlaymentFrom + zTo) / 2]} color={underlaymentColour} roughness={1} />
+              <group position={[0, 0, (underlaymentFrom + zTo) / 2]} scale={[1, 1, zTo - underlaymentFrom]}>
+                <Slab size={[DECK_LENGTH, underlaymentThickness, 1]} position={[DECK_CENTRE, DECK + underlaymentThickness / 2, 0]} color={underlaymentColour} roughness={1} />
+              </group>
             </group>
           </group>
         )}

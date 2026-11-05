@@ -23,13 +23,16 @@ const THICKNESS = underlaymentThickness * 0.6
 
 // In a slope's own frame, on the deck along the eave and under the underlayment.
 export function EaveMembrane({ zFrom, zTo, iceAndWater }: EaveMembraneProps) {
-  if (iceAndWater.material === null || zTo <= zFrom) {
+  if (iceAndWater.material === null) {
     return null
   }
+  // One unit long along the eave and stretched to its run, so a step that moves its start rebuilds no geometry.
   return (
     <group userData={thermalTag(null, 'ice-and-water')}>
       <group userData={systemPartTag('ice-and-water')}>
-        <Slab size={[BAND_TOP + EAVE_RUN, THICKNESS, zTo - zFrom]} position={[(BAND_TOP - EAVE_RUN) / 2, DECK + THICKNESS / 2, (zFrom + zTo) / 2]} color={HOME_PALETTE.felt} roughness={0.95} />
+        <group position={[0, 0, (zFrom + zTo) / 2]} scale={[1, 1, zTo - zFrom]}>
+          <Slab size={[BAND_TOP + EAVE_RUN, THICKNESS, 1]} position={[(BAND_TOP - EAVE_RUN) / 2, DECK + THICKNESS / 2, 0]} color={HOME_PALETTE.felt} roughness={0.95} />
+        </group>
       </group>
     </group>
   )

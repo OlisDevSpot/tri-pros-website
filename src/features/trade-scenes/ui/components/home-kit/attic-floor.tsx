@@ -12,10 +12,8 @@ import { atticInsulationBoxes } from '@/features/trade-scenes/lib/attic-insulati
 import { atticJoistBoxes } from '@/features/trade-scenes/lib/attic-joist-boxes'
 import { laidInsulationDepth } from '@/features/trade-scenes/lib/laid-insulation-depth'
 import { clipBoxes } from '@/features/trade-scenes/lib/step-cut-back'
-import { systemPartTag } from '@/features/trade-scenes/lib/system-part-tag'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { AtticSteps } from '@/features/trade-scenes/ui/components/home-kit/attic-steps'
-import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
 import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
 
 interface AtticFloorProps {
@@ -61,24 +59,11 @@ export function AtticFloor({ lowSlope, insulation, over, lit }: AtticFloorProps)
       <AtticSteps part={joists} lit={lit} thermal={JOIST_TAG} boxes={framing} color={HOME_PALETTE.lumber} />
       {open.old.length > 0 && <AtticSteps part="attic-insulation" lit={lit} thermal={INSULATION_TAG} boxes={open.old} color={HOME_PALETTE.insulationWorn} radius={0.03} roughness={1} />}
       {open.laid.length > 0 && <AtticSteps part="attic-insulation" lit={lit} thermal={INSULATION_TAG} boxes={open.laid} color={insulationColour} radius={0.03} roughness={1} />}
+      {/* The front span steps too, so the cutaway runs the attic's whole depth; Partly open still lifts it away. */}
       <group userData={HOME_FADE_TAGS.complete}>
-        <group userData={systemPartTag(joists)}>
-          <MergedBoxes boxes={completeFraming} color={HOME_PALETTE.lumber} />
-        </group>
-        {complete.old.length > 0 && (
-          <group userData={INSULATION_TAG}>
-            <group userData={systemPartTag('attic-insulation')}>
-              <MergedBoxes boxes={complete.old} color={HOME_PALETTE.insulationWorn} radius={0.03} roughness={1} />
-            </group>
-          </group>
-        )}
-        {complete.laid.length > 0 && (
-          <group userData={INSULATION_TAG}>
-            <group userData={systemPartTag('attic-insulation')}>
-              <MergedBoxes boxes={complete.laid} color={insulationColour} radius={0.03} roughness={1} />
-            </group>
-          </group>
-        )}
+        <AtticSteps part={joists} lit={lit} thermal={JOIST_TAG} boxes={completeFraming} color={HOME_PALETTE.lumber} />
+        {complete.old.length > 0 && <AtticSteps part="attic-insulation" lit={lit} thermal={INSULATION_TAG} boxes={complete.old} color={HOME_PALETTE.insulationWorn} radius={0.03} roughness={1} />}
+        {complete.laid.length > 0 && <AtticSteps part="attic-insulation" lit={lit} thermal={INSULATION_TAG} boxes={complete.laid} color={insulationColour} radius={0.03} roughness={1} />}
       </group>
     </group>
   )

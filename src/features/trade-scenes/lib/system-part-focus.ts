@@ -5,7 +5,7 @@ import { READING_ANCHORS } from '@/features/trade-scenes/constants/home-anchors'
 import { ATTIC_FAN_SPOT, COVERING_BASE, EQUIPMENT, GUTTER_BACK, GUTTER_Y, HOUSE, HOUSE_WALLS, LOW_SLOPE, LOW_SLOPE_DECK_Y, LOW_SLOPE_ROOF_Y, RAFTER_ORIGIN_Y, RIDGE_Y, SLOPE_LENGTH, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { LEAK } from '@/features/trade-scenes/constants/home-life'
 import { packageUnitPlacement } from '@/features/trade-scenes/lib/package-unit-placement'
-import { stepCentre, stepStarts } from '@/features/trade-scenes/lib/step-cut-back'
+import { stepBottom, stepCentre, stepStarts } from '@/features/trade-scenes/lib/step-cut-back'
 
 const { pitch } = HOUSE
 
@@ -92,12 +92,13 @@ function restingPoint(system: HomeSystemId, form: RoofForm, id: SystemPartId): V
 }
 
 // Null for a part with no place on this roof. A part the roof or the attic steps open is pointed at the middle of the strip
-// its step shows, which moves with the peel and with the other parts `shown` above and below it.
+// its step shows, which moves with the peel and with the other parts `shown` above and below it; the bottom step, whole
+// on both sides of the cut, keeps its resting point.
 export function systemPartFocus(system: HomeSystemId, form: RoofForm, id: SystemPartId, peel: number, shown: Iterable<SystemPartId>): Vec3 | null {
   const point = restingPoint(system, form, id)
   if (point === null || (system !== 'roof' && system !== 'attic')) {
     return point
   }
   const start = stepStarts(system, shown, peel).get(id)
-  return start === undefined ? point : [stepCentre(system, start, peel), point[1], point[2]]
+  return start === undefined || stepBottom(shown) === id ? point : [stepCentre(system, start, peel), point[1], point[2]]
 }
