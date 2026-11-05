@@ -625,7 +625,11 @@ assert.ok(rig.includes('useCameraWheel({ enabled: enabled && !drawing'), 'the ri
 assert.ok(rig.includes('enabled={!drawing}'), 'the orbit controls stop while drawing')
 assert.ok(!rig.includes('useSceneCamera('), 'the rig reads the flag without the hook that throws outside a provider')
 const drawHandlers = readFileSync('src/features/trade-scenes/hooks/use-lot-draw-handlers.ts', 'utf8')
-assert.ok(drawHandlers.includes('intersectObjects('), 'a press opens a stroke only where the ground is the nearest solid hit')
+const nearestSolidHit = readFileSync('src/features/trade-scenes/ui/lib/nearest-solid-hit.ts', 'utf8')
+const fenceTapHandlers = readFileSync('src/features/trade-scenes/hooks/use-fence-tap-handlers.ts', 'utf8')
+assert.ok(nearestSolidHit.includes('intersectObjects('), 'the nearest solid hit is decided in one place')
+assert.ok(drawHandlers.includes('isNearestSolidHit(') && !drawHandlers.includes('intersectObjects('), 'a press opens a stroke only where the ground is the nearest solid hit')
+assert.ok(fenceTapHandlers.includes('isNearestSolidHit(') && !fenceTapHandlers.includes('intersectObjects('), 'a tap selects a fence only where it is the nearest solid hit')
 const labKeys = readFileSync('src/features/trade-scenes/ui/views/property-layout-lab-view.tsx', 'utf8')
 assert.ok(labKeys.includes('event.repeat') && labKeys.includes('event.shiftKey'), 'the D toggle ignores key repeat and Shift')
 

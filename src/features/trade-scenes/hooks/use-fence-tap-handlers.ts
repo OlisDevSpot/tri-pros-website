@@ -10,8 +10,8 @@ import { FENCE_MESH_TAP_SHARE } from '@/features/trade-scenes/constants/layout-g
 import { useLayoutEditor, useLayoutEditorApi } from '@/features/trade-scenes/contexts/layout-editor-context'
 import { fenceCellNear } from '@/features/trade-scenes/lib/fence-stroke'
 import { fenceLineAt } from '@/features/trade-scenes/lib/lot-fences'
+import { isNearestSolidHit } from '@/features/trade-scenes/ui/lib/nearest-solid-hit'
 import { SCENE_GESTURES } from '@/shared/components/scene/constants/scene-gestures'
-import { isDoubleTapStop } from '@/shared/components/scene/lib/is-double-tap-stop'
 
 // A click, not a press: the press is the camera's to orbit with, and a click whose press travelled was that orbit.
 export function useFenceTapHandlers(resolved: ResolvedLayout): Pick<ThreeElements['group'], 'onClick'> | null {
@@ -24,10 +24,8 @@ export function useFenceTapHandlers(resolved: ResolvedLayout): Pick<ThreeElement
     if (event.delta > SCENE_GESTURES.pressTravelPx.touch) {
       return
     }
-    // R3F raycasts only meshes with handlers, so a fence behind the house would take a tap on the roof.
-    raycaster.setFromCamera(event.pointer, event.camera)
-    const nearest = raycaster.intersectObjects(scene.children, true).find(hit => isDoubleTapStop(hit.object, hit.face?.materialIndex) === 'stop')
-    if (nearest?.object !== event.object) {
+    // A fence behind the house would otherwise take a tap on the roof.
+    if (!isNearestSolidHit(event, raycaster, scene)) {
       return
     }
     const { origin, layout } = resolved

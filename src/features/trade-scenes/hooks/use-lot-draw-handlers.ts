@@ -17,10 +17,10 @@ import { fenceLineAt } from '@/features/trade-scenes/lib/lot-fences'
 import { regionAt } from '@/features/trade-scenes/lib/lot-regions'
 import { rectBetween } from '@/features/trade-scenes/lib/paint-tiles'
 import { tileAt, vertexAt } from '@/features/trade-scenes/lib/tile-at'
+import { isNearestSolidHit } from '@/features/trade-scenes/ui/lib/nearest-solid-hit'
 import { useSceneCameraApi } from '@/shared/components/scene/contexts/scene-camera-context'
 import { useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inputs-context'
 import { setSceneCameraDrawing } from '@/shared/components/scene/lib/create-scene-camera'
-import { isDoubleTapStop } from '@/shared/components/scene/lib/is-double-tap-stop'
 
 interface OpenStroke {
   pointerId: number
@@ -85,11 +85,8 @@ export function useLotDrawHandlers(resolved: ResolvedLayout): GroundHandlers | n
     if (!event.isPrimary || event.button !== 0 || open.current || held.current) {
       return
     }
-    // R3F raycasts only meshes with handlers, so the house never stands between the finger and the ground: a press on a
-    // wall or the roof would paint ground the user cannot see. It orbits instead, as it does outside draw mode.
-    raycaster.setFromCamera(event.pointer, event.camera)
-    const nearest = raycaster.intersectObjects(scene.children, true).find(hit => isDoubleTapStop(hit.object, hit.face?.materialIndex) === 'stop')
-    if (nearest?.object !== event.object) {
+    // A press on a wall or the roof would paint ground the user cannot see. It orbits instead, as it does outside draw mode.
+    if (!isNearestSolidHit(event, raycaster, scene)) {
       return
     }
     const tile = tileAt(resolved.origin, resolved.layout.lot, event.point.x, event.point.z)
