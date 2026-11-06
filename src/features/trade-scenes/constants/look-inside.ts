@@ -92,6 +92,12 @@ export const CUTAWAY_FLOW = {
   dripScale: 1.8,
 } as const
 
+// The attic holds the house open, which lifts away the near slope over the rooms and the attic floor's front span, so its
+// heat comes down through the back slope onto the span the open house keeps: `x` along the house, crossing the deck `along`
+// up the slope from the back wall and meeting the foil `barrierAlong` further down it, so the arrows into the foil read apart;
+// under a flat roof, at `lowSlopeZ`. The roof's own line stays on the near slope. Working numbers, set by a dark shot.
+export const ATTIC_HEAT_LINE = { x: 1.5, along: 3.2, barrierAlong: 0.7, lowSlopeZ: -1.2 } as const
+
 // How far each covering stands off its underlayment, where a flow meets its outer face. Working numbers.
 export const CUTAWAY_COVERING_RISE: Readonly<Record<string, number>> = {
   'default': 0.03,
@@ -116,6 +122,9 @@ export const CUTAWAY_READINGS = {
   lowSlope: { roofBack: 0.7, atticShare: 0.75, atticFront: 0.7 },
   ceilingBelow: 0.05,
   ceilingFromFront: 0.5,
+  // Up close on the attic the roof's and the attic's readings stand this far left of its line, the attic's in the air over
+  // the blanket, and the ceiling's this far behind the kept ceiling's cut edge, where the open house shows it.
+  attic: { aside: 0.6, ceilingBack: 0.35 },
 } as const
 
 // The readings a lit part's two faces take, so the painted steps and the zones round them wear one colour. Any part not

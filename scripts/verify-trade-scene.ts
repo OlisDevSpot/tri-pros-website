@@ -3457,7 +3457,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
             const [a, b] = [away(view), away(inside)]
             const [la, lb] = [Math.hypot(...a), Math.hypot(...b)]
             if (system === 'attic') {
-              assert.ok(inside.target[0] > HOUSE.cutX && Math.abs(inside.target[2]) < HOUSE.halfDepth, `${label}: up close aims at the attic's steps, across its depth`)
+              assert.ok(inside.target[2] < HOUSE.atticFrontZ && inside.target[2] > -HOUSE.halfDepth && Math.abs(inside.target[0]) < HOUSE.halfLength, `${label}: up close aims at the attic's parts, on the span the house it holds open keeps`)
             }
             else {
               assert.deepEqual(inside.target, view.target, `${label}: up close aims where the system's view does`)
@@ -3477,8 +3477,10 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
             }
             if (form === 'pitched' && system === 'attic') {
               const [x, y, z] = [inside.position[0], inside.position[1] - lift, inside.position[2]]
-              const underRafters = nearSlopeY(z) - (COVERING_BASE + HOUSE.rafterDepth) / Math.cos(HOUSE.pitch)
-              assert.ok(Math.abs(x) < HOUSE.halfLength - HOUSE.wallThickness && z < HOUSE.halfDepth && y < underRafters && y > WALL_TOP_Y + DEEPEST_INSULATION, `${label}: up close stands inside the attic, over the insulation and under the rafters ([${[x, y, z].map(value => value.toFixed(2)).join(', ')}], rafters at ${underRafters.toFixed(2)})`)
+              // The house the attic holds open lifts the near slope off over the rooms, so up close stands in that opening, over
+              // the insulation and under the back slope's rafters carried on over it, where the foil under them faces the camera.
+              const underRafters = nearSlopeY(-z) - (COVERING_BASE + HOUSE.rafterDepth) / Math.cos(HOUSE.pitch)
+              assert.ok(x > -(HOUSE.halfLength - HOUSE.wallThickness) && x < HOUSE.cutX && z < HOUSE.halfDepth && y < underRafters && y > WALL_TOP_Y + DEEPEST_INSULATION, `${label}: up close stands where the open house lifts the near slope, over the insulation and under the back slope's rafters ([${[x, y, z].map(value => value.toFixed(2)).join(', ')}], rafters at ${underRafters.toFixed(2)})`)
             }
             // The pad sits between the house and the lot's left wall: up close stands inside that wall, never behind it.
             if (pad) {
@@ -3669,7 +3671,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   }
   assert.ok(stepped.ceiling > 0 && stepped.steps > 15, `the sweep reaches the roof's ceiling (${JSON.stringify(stepped)})`)
   assert.deepEqual(stepStarts('windows', ['frame', 'glazing'], 1).size, 0, 'only the roof steps open on the house')
-  for (const [label, scopes] of [['existing', []], ['top off and air sealing', [SCOPE_IDS.atticInsulationTopOff, SCOPE_IDS.airSealing]], ['air sealing only', [SCOPE_IDS.airSealing]]] as const) {
+  for (const [label, scopes] of [['existing', []], ['top off and air sealing', [SCOPE_IDS.atticInsulationTopOff, SCOPE_IDS.airSealing]], ['air sealing only', [SCOPE_IDS.airSealing]], ['radiant barrier', [RADIANT_BARRIER]]] as const) {
     const scene = at({ property: profile({ roofType: 'shingle', hvacType: 'central' }), view: scopes.length > 0 ? 'proposed' : 'existing', proposedScopeIds: [...scopes], bills: BILLS })
     const shown = systemPartsShown('attic', partsByAssembly(scene), systemStory(scene)).map(entry => entry.id)
     for (const id of shown) {
@@ -3776,7 +3778,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
         barrierTo: barrier && cutawayBarrierBounceEnd(barrier),
         deckUnderside: span('deck')!.inner,
       }
-      return { scene, target, heat, season, form, steps, spans, at, lanes: cutawayHeatLanes(form, target.parts, heat, season, steps) }
+      return { scene, target, heat, season, form, steps, spans, at, lanes: cutawayHeatLanes(form, target.parts, heat, season, steps, []) }
     }
     const roomLane = (lanes: readonly ArrowLane[], room: Vec3) => lanes.find(lane => ends(lane, room))
 
@@ -3785,7 +3787,13 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
         const what = `${label} ${system} peel ${peel}`
         const existing = heatCase('summer', false, system, peel)
         assert.ok(existing.lanes.length > 0, `${what}: summer draws arrows through the steps`)
-        assert.ok(same(existing.lanes[0].points[0], existing.at.sky) && same(existing.lanes[0].points.at(-1), existing.at.covering), `${what}: summer's first lane runs from the sky onto the covering's step`)
+        // The covering's steps are the roof's; the attic's heat starts where the roof's ends, under the deck.
+        if (system === 'roof') {
+          assert.ok(same(existing.lanes[0].points[0], existing.at.sky) && same(existing.lanes[0].points.at(-1), existing.at.covering), `${what}: summer's first lane runs from the sky onto the covering's step`)
+        }
+        else {
+          assert.ok(same(existing.lanes[0].points[0], existing.at.deckUnderside), `${what}: summer's first lane starts under the deck`)
+        }
         assert.ok(existing.at.sky[1] > existing.at.covering[1], `${what}: the sun comes from above the covering`)
         const insulation = existing.spans.find(candidate => candidate.partId === 'attic-insulation')!
         const isBounce = (lane: ArrowLane) => ends(lane, existing.at.reflectedTo) || ends(lane, existing.at.barrierTo)
@@ -3800,16 +3808,37 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
         }
 
         const built = heatCase('summer', true, system, peel)
-        assert.ok(built.lanes.some(lane => same(lane.points[0], built.at.covering) && same(lane.points.at(-1), built.at.reflectedTo)), `${what}: the cool covering turns arrows back`)
+        assert.equal(built.lanes.some(lane => same(lane.points[0], built.at.covering) && same(lane.points.at(-1), built.at.reflectedTo)), system === 'roof', `${what}: the cool covering turns arrows back on the roof's steps only`)
+        if (label === 'gable' && system === 'attic') {
+          const { at, steps } = built
+          const parts = built.target.parts
+          const quiet = { ...built.heat, atticFanRunning: false }
+          const attic = cutawayHeatLanes('pitched', parts, quiet, 'summer', steps, [])
+          const flows = heatLaneFlows(quiet)
+          assert.ok(attic.every(lane => lane.points.every(([, y]) => y <= at.deckUnderside[1] + 1e-6)), `${what}: the attic's lanes start under the deck, never through the covering`)
+          assert.ok(attic.every(lane => lane.points.every(([, y, z]) => y >= at.deckUnderside[1] - 1e-6 || z < HOUSE.atticFrontZ)), `${what}: below the deck, the attic's lanes sit on the span the open house keeps`)
+          const bounce = attic.find(lane => same(lane.points[0], at.barrier) && same(lane.points.at(-1), at.barrierTo))
+          assert.ok(bounce, `${what}: in summer the foil turns some back`)
+          const intoFoil = attic.find(lane => ends(lane, at.barrierOuter!))
+          near(intoFoil!.flow, Math.min(flows.pastCovering, 1), 1e-9, `${what}: the heat reaching the foil is what the roof says got past the covering`)
+          assert.ok(!cutawayHeatLanes('pitched', withMaterials(parts, { 'radiant-barrier': null }), quiet, 'summer', steps, []).some(lane => same(lane.points[0], at.barrier)), `${what}: no barrier, nothing turns back`)
+          assert.equal(cutawayHeatLanes('pitched', parts, quiet, 'winter', steps, []).length, attic.length - 1, `${what}: winter runs the same legs out, with no bounce`)
+          assert.equal(cutawayHeatLanes('pitched', parts, quiet, 'summer', steps, ceilingOpenings(true)).length - attic.length, ceilingOpenings(true).length, `${what}: each unsealed opening leaks a lane`)
+          for (const spot of Object.values(cutawayReadingSpots('pitched', parts, steps))) {
+            assert.ok(spot[2] < HOUSE.atticFrontZ, `${what}: the attic's readings sit on the kept span`)
+          }
+        }
         if (label === 'gable') {
           assert.ok(built.at.barrier !== undefined, `${what}: the build's line crosses the radiant barrier`)
           const bounce = built.lanes.find(lane => same(lane.points[0], built.at.barrier) && same(lane.points.at(-1), built.at.barrierTo))
           assert.ok(bounce, `${what}: the barrier turns arrows back up at its own height`)
           const { pitch } = HOUSE
-          const off = (point: Vec3) => (point[1] - built.at.deckUnderside[1]) * Math.cos(pitch) + (point[2] - built.at.deckUnderside[2]) * Math.sin(pitch)
+          // Off the deck's underside, out of whichever slope the line crosses: the roof's the near one, the attic's the back.
+          const side = Math.sign(built.at.deckUnderside[2])
+          const off = (point: Vec3) => (point[1] - built.at.deckUnderside[1]) * Math.cos(pitch) + (point[2] - built.at.deckUnderside[2]) * side * Math.sin(pitch)
           assert.ok(off(built.at.barrierTo!) < 0, `${what}: the barrier's bounce stays under the deck`)
           // The foil hangs across the rafters' undersides, where the slope draws it and its pin points; the lanes meet it there.
-          const depthOf = (point: Vec3) => (point[1] - RAFTER_ORIGIN_Y) * Math.cos(pitch) + (point[2] - HOUSE.halfDepth) * Math.sin(pitch)
+          const depthOf = (point: Vec3) => (point[1] - RAFTER_ORIGIN_Y) * Math.cos(pitch) + (Math.abs(point[2]) - HOUSE.halfDepth) * Math.sin(pitch)
           near(depthOf(built.at.barrier!), RADIANT_BARRIER_FACES[0], 1e-9, `${what}: the lanes leave the foil at its underside`)
           near(depthOf(built.at.barrierOuter!), RADIANT_BARRIER_FACES[1], 1e-9, `${what}: and meet it at its top face`)
           assert.ok(depthOf(built.at.barrierTo!) > RADIANT_BARRIER_FACES[1], `${what}: the bounce rises off the foil into the rafter bay`)
@@ -3820,7 +3849,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
             const backDepth = (lane.barrier[1] - RAFTER_ORIGIN_Y) * Math.cos(pitch) + (Math.abs(lane.barrier[2]) - HOUSE.halfDepth) * Math.sin(pitch)
             near(backDepth, RADIANT_BARRIER_FACES[0], 1e-9, `${what}: the whole home's barrier bounce leaves the foil's underside too`)
           }
-          const toBarrier = built.lanes.find(lane => same(lane.points[0], built.at.covering) && same(lane.points.at(-1), built.at.barrierOuter))
+          const toBarrier = built.lanes.find(lane => same(lane.points[0], system === 'roof' ? built.at.covering : built.at.deckUnderside) && same(lane.points.at(-1), built.at.barrierOuter))
           const pastBarrier = built.lanes.find(lane => same(lane.points[0], built.at.barrier) && !same(lane.points.at(-1), built.at.barrierTo))
           assert.ok(toBarrier && pastBarrier && toBarrier.count > pastBarrier.count, `${what}: the barrier visibly thins the arrows`)
         }
@@ -3833,7 +3862,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
 
         const winter = heatCase('winter', false, system, peel)
         assert.ok(same(winter.lanes[0].points[0], winter.at.room), `${what}: winter's first lane starts in the room`)
-        assert.ok(winter.lanes.some(lane => same(lane.points.at(-1), winter.at.sky)), `${what}: winter's heat leaves through the covering to the sky`)
+        assert.ok(winter.lanes.some(lane => same(lane.points.at(-1), system === 'roof' ? winter.at.sky : winter.at.deckUnderside)), `${what}: winter's heat leaves ${system === 'roof' ? 'through the covering to the sky' : 'the attic under the deck'}`)
         const winterBuilt = heatCase('winter', true, system, peel)
         assert.ok(!winterBuilt.lanes.some(lane => ends(lane, winterBuilt.at.reflectedTo) || ends(lane, winterBuilt.at.barrierTo)), `${what}: winter bounces nothing`)
       }

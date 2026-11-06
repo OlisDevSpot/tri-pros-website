@@ -3,7 +3,7 @@
 import type { ThreeEvent } from '@react-three/fiber'
 import type { RefObject } from 'react'
 import type { Group, Object3D } from 'three'
-import type { HomeFade, HomeKitInputs, HomeSpotId, PartPaint, SceneTargets, SystemLit, SystemPartId, SystemPartTagData } from '@/features/trade-scenes/types'
+import type { CeilingOpening, HomeFade, HomeKitInputs, HomeSpotId, PartPaint, SceneTargets, SystemLit, SystemPartId, SystemPartTagData } from '@/features/trade-scenes/types'
 import type { ResolvedPart } from '@/shared/modules/construction/core/types'
 
 import { useThree } from '@react-three/fiber'
@@ -87,6 +87,7 @@ interface HomeKitProps {
 }
 
 const NO_PARTS: readonly ResolvedPart[] = []
+const NO_OPENINGS: readonly CeilingOpening[] = []
 const NO_PART_PAINT: Readonly<Partial<Record<SystemPartId, PartPaint>>> = {}
 const RAISED_SHARE = { min: HOME_FLOOR_Y.slab, max: HOME_FLOOR_Y.raised } as const
 const HOUSE_TAG = Object.freeze({ ...thermalTag('exterior'), ...HOME_GHOST_TAG })
@@ -371,6 +372,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
             heat={heat}
             weather={weather}
             system={cutawaySystem}
+            leaks={cutawaySystem === 'attic' ? leaks : NO_OPENINGS}
             lit={held}
             looking={lit !== null}
             thermal={thermal}

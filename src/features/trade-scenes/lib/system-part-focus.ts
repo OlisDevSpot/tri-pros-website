@@ -2,9 +2,10 @@ import type { HomeSystemId, PeeledSystemId, SystemPartId, Vec3 } from '@/feature
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 
 import { READING_ANCHORS } from '@/features/trade-scenes/constants/home-anchors'
-import { ATTIC_FAN_SPOT, COVERING_BASE, EQUIPMENT, GUTTER_BACK, GUTTER_Y, HOUSE, LOW_SLOPE, LOW_SLOPE_DECK_Y, LOW_SLOPE_ROOF_Y, RAFTER_ORIGIN_Y, RIDGE_Y, SLOPE_LENGTH, WALL_TOP_Y, WINDOW_FRAMES } from '@/features/trade-scenes/constants/home-geometry'
+import { CEILING_OPENING_LOOK } from '@/features/trade-scenes/constants/home-details'
+import { ATTIC_FAN_SPOT, CEILING_OPENINGS, COVERING_BASE, EQUIPMENT, GUTTER_BACK, GUTTER_Y, HOUSE, LOW_SLOPE, LOW_SLOPE_DECK_Y, LOW_SLOPE_ROOF_Y, RAFTER_ORIGIN_Y, RIDGE_Y, SLOPE_LENGTH, WALL_TOP_Y, WINDOW_FRAMES } from '@/features/trade-scenes/constants/home-geometry'
 import { LEAK } from '@/features/trade-scenes/constants/home-life'
-import { DUCT_PIN_RISE, LOOK_INSIDE_WINDOW, PART_PIECES, STEP_DEPTHS } from '@/features/trade-scenes/constants/look-inside'
+import { ATTIC_HEAT_LINE, DUCT_PIN_RISE, LOOK_INSIDE_WINDOW, PART_PIECES, STEP_DEPTHS } from '@/features/trade-scenes/constants/look-inside'
 import { WINDOW_SEAL_LOOKS } from '@/features/trade-scenes/constants/system-part-looks'
 import { packageUnitPlacement } from '@/features/trade-scenes/lib/package-unit-placement'
 import { stepBottom, stepCentre, stepCutBack, stepStarts } from '@/features/trade-scenes/lib/step-cut-back'
@@ -24,6 +25,13 @@ const CEILING_Y = WALL_TOP_Y - HOUSE.ceilingThickness
 const LEFT_WINDOW = LOOK_INSIDE_WINDOW.opening
 const WINDOW = { x: -HOUSE.halfLength, z: LEFT_WINDOW.along, halfWidth: LEFT_WINDOW.width / 2, sill: HOUSE.floorY + LEFT_WINDOW.sill, head: HOUSE.floorY + LEFT_WINDOW.head }
 const ductC = EQUIPMENT.ductRuns[2]
+// Up close the attic is looked at round its heat line, behind the ridge. Air sealing is pointed at the foam round the light
+// can nearest that line, which every home has, ducts or none.
+const SEALED_CAN = CEILING_OPENINGS.filter(opening => opening.kind === 'can').reduce((best, opening) => Math.abs(opening.at[0] - ATTIC_HEAT_LINE.x) < Math.abs(best.at[0] - ATTIC_HEAT_LINE.x) ? opening : best)
+// The blanket's pin stands this far left of the line, this far over the joists' tops and this far behind the kept cut
+// edge, the ceiling's that far behind it just left of the line, clear of the ceiling's reading, and the foil's this far right
+// of the line, on the back slope where the line meets it. Working numbers, set by a dark shot.
+const ATTIC_PIN = { blanketAside: 0.7, blanketRise: 0.12, blanketBack: 0.5, ceilingBack: 0.3, ceilingAside: -0.6, foilAside: 0.6 } as const
 
 // Where each system part sits on the house at rest, before the foundation lifts it: the roof's layers in section at the
 // near slope's cut, where they show one above the other; the window's pieces down its glass, so their pins stand apart, and
@@ -58,10 +66,9 @@ const ROOF_POINTS: Record<RoofForm, Partial<Record<SystemPartId, Vec3>>> = {
     'drip-edge': slopePoint(HOUSE.cutX, -HOUSE.eaveOverhang / Math.cos(pitch), COVERING_BASE),
     'ridge-vent': [HOUSE.cutX, RIDGE_Y + COVERING_BASE / Math.cos(pitch) + 0.05, 0],
     'gutter': [HOUSE.cutX, GUTTER_Y, HOUSE.halfDepth + GUTTER_BACK],
-    // On the near slope's kept run, where its step opens.
-    'radiant-barrier': slopePoint(HOUSE.cutX, MID_SLOPE * 1.2, -HOUSE.rafterDepth - 0.01),
-    'attic-insulation': [3, WALL_TOP_Y + 0.12, -0.7],
-    'air-sealing': [4.17, WALL_TOP_Y + 0.02, -0.6],
+    'radiant-barrier': slopePoint(ATTIC_HEAT_LINE.x + ATTIC_PIN.foilAside, ATTIC_HEAT_LINE.along - ATTIC_HEAT_LINE.barrierAlong, -HOUSE.rafterDepth - 0.01, true),
+    'attic-insulation': [ATTIC_HEAT_LINE.x - ATTIC_PIN.blanketAside, WALL_TOP_Y + ATTIC_PIN.blanketRise, HOUSE.atticFrontZ - ATTIC_PIN.blanketBack],
+    'air-sealing': [SEALED_CAN.at[0], WALL_TOP_Y + CEILING_OPENING_LOOK.collar.height, SEALED_CAN.at[1]],
     'attic-fan': ATTIC_FAN_SPOT.position,
     'package-unit': packageUnitPlacement(false, 1).position,
   },
@@ -77,10 +84,10 @@ const ROOF_POINTS: Record<RoofForm, Partial<Record<SystemPartId, Vec3>>> = {
 }
 
 // The ceiling is lit for its story in each system, so it is pointed at where that story shows: the roof's leak coming
-// through it, or, for the attic, its cut edge over the bedroom, where the gaps above it show, a little inside the span the open house keeps. Working numbers, set by eye.
+// through it, or, for the attic, its kept cut edge at the attic's heat line, where the gaps above it show.
 const CEILING_POINTS = {
   roof: [LEAK.spot[0], CEILING_Y, LEAK.spot[1]],
-  attic: [3.9, CEILING_Y, HOUSE.atticFrontZ - 0.3],
+  attic: [ATTIC_HEAT_LINE.x + ATTIC_PIN.ceilingAside, CEILING_Y, HOUSE.atticFrontZ - ATTIC_PIN.ceilingBack],
 } as const satisfies Partial<Record<HomeSystemId, Vec3>>
 
 // The point `along` metres down a run's line from its plenum end.

@@ -5,7 +5,7 @@ import type { ResolvedPart, WaterFlow } from '@/shared/modules/construction/core
 import { ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
 import { COVERING_BASE, DOWNSPOUTS, EAVE_RUN, GUTTER_BACK, GUTTER_Y, HOUSE, LOW_SLOPE_DECK_Y, LOW_SLOPE_ROOF_Y, RADIANT_BARRIER_FACES, RAFTER_ORIGIN_Y, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { LEAK } from '@/features/trade-scenes/constants/home-life'
-import { CUTAWAY_COVERING_RISE, CUTAWAY_FLOW, CUTAWAY_ROT, ROTTING_SYSTEM_PARTS } from '@/features/trade-scenes/constants/look-inside'
+import { ATTIC_HEAT_LINE, CUTAWAY_COVERING_RISE, CUTAWAY_FLOW, CUTAWAY_ROT, ROTTING_SYSTEM_PARTS } from '@/features/trade-scenes/constants/look-inside'
 import { atticInsulationTop } from '@/features/trade-scenes/lib/attic-insulation-boxes'
 import { stepBottom, stepCentre, stepStarts } from '@/features/trade-scenes/lib/step-cut-back'
 
@@ -29,9 +29,11 @@ const EAVE_SHORT = 0.02
 const UNDER_CEILING = 0.03
 const NORMAL: Vec3 = [0, Math.cos(pitch), Math.sin(pitch)]
 
-// A point on the near slope: `along` up it from the rafters' line at the wall, `depth` out from the rafters' top.
-function slopePoint(x: number, along: number, depth: number): Vec3 {
-  return [x, RAFTER_ORIGIN_Y + along * Math.sin(pitch) + depth * Math.cos(pitch), D - along * Math.cos(pitch) + depth * Math.sin(pitch)]
+// A point on a gable slope: `along` up it from the rafters' line at the wall, `depth` out from the rafters' top, `back` for
+// the far slope.
+function slopePoint(x: number, along: number, depth: number, back = false): Vec3 {
+  const z = D - along * Math.cos(pitch) + depth * Math.sin(pitch)
+  return [x, RAFTER_ORIGIN_Y + along * Math.sin(pitch) + depth * Math.cos(pitch), back ? -z : z]
 }
 
 const add = (point: Vec3, by: Vec3): Vec3 => [point[0] + by[0], point[1] + by[1], point[2] + by[2]]
@@ -63,9 +65,11 @@ function isLinePart(part: ResolvedPart): part is ResolvedPart & { id: LinePart }
 // its step's cut end, where it shows its section; a part that stays whole (unstepped, or the bottom step) is crossed below
 // the part over it. On a gable the line runs across the near slope's parts and then down through the attic: plumb for
 // heat, and for rain over to the leak's spot, where the ceiling tells its story. On a flat roof the heat crosses the roof's
-// parts further toward the yard, the higher the further, so its arrows have room.
+// parts further toward the yard, the higher the further, so its arrows have room. The attic's heat runs on its own line,
+// behind the ridge, where the house it holds open still draws the roof and the attic floor.
 export function cutawayCrossings(form: RoofForm, parts: readonly ResolvedPart[], steps: CutawaySteps, flow: 'rain' | 'heat'): CutawayCrossing[] {
   const lowSlope = form === 'low-slope'
+  const attic = flow === 'heat' && steps.system === 'attic'
   const starts = stepStarts(steps.system, steps.shown, steps.peel)
   const bottom = stepBottom(steps.shown)
   const line = LINE_PARTS.flatMap(id => parts.filter(isLinePart).filter(part => part.id === id))
@@ -76,10 +80,11 @@ export function cutawayCrossings(form: RoofForm, parts: readonly ResolvedPart[],
   own.forEach((x, index) => xs.push(x ?? (index === 0 ? first : xs[index - 1])))
 
   const crossings: CutawayCrossing[] = []
-  let dropZ: number = lowSlope ? CUTAWAY_FLOW.lowSlopeZ : D
+  const lowSlopeZ = attic ? ATTIC_HEAT_LINE.lowSlopeZ : CUTAWAY_FLOW.lowSlopeZ
+  let dropZ: number = lowSlope ? lowSlopeZ : D
   line.forEach((part, index) => {
     const start = own[index]
-    const edge = xs[index] - CUTAWAY_FLOW.front
+    const edge = attic ? ATTIC_HEAT_LINE.x : xs[index] - CUTAWAY_FLOW.front
     const treadX = start === undefined || steps.system !== 'roof' ? edge : stepCentre(steps.system, start, steps.peel)
     if (FLOOR_PARTS.has(part.id)) {
       const [x, z] = flow === 'rain' ? [LEAK.spot[0], LEAK.spot[1]] : [edge, dropZ]
@@ -91,12 +96,13 @@ export function cutawayCrossings(form: RoofForm, parts: readonly ResolvedPart[],
     const [inner, outer] = faces(form, part, dropZ)
     if (lowSlope) {
       const above = Math.min(Math.max((outer - LOW_SLOPE_DECK_Y) / (LOW_SLOPE_ROOF_Y - LOW_SLOPE_DECK_Y), 0), 1)
-      const z = CUTAWAY_FLOW.lowSlopeZ + (flow === 'heat' ? CUTAWAY_FLOW.lowSlopeHeat.out + CUTAWAY_FLOW.lowSlopeHeat.slant * above : 0)
+      const z = lowSlopeZ + (flow === 'heat' ? CUTAWAY_FLOW.lowSlopeHeat.out + CUTAWAY_FLOW.lowSlopeHeat.slant * above : 0)
       crossings.push({ partId: part.id, outer: [edge, outer, z], inner: [edge, inner, z], tread: [treadX, outer, z] })
       return
     }
-    const along = CUTAWAY_FLOW.pitchedAlong - (flow === 'heat' && part.id === 'radiant-barrier' ? CUTAWAY_FLOW.barrierAlong : 0)
-    const crossing = { partId: part.id, outer: slopePoint(edge, along, outer), inner: slopePoint(edge, along, inner), tread: slopePoint(treadX, along, outer) }
+    const toFoil = flow === 'heat' && part.id === 'radiant-barrier' ? (attic ? ATTIC_HEAT_LINE.barrierAlong : CUTAWAY_FLOW.barrierAlong) : 0
+    const along = (attic ? ATTIC_HEAT_LINE.along : CUTAWAY_FLOW.pitchedAlong) - toFoil
+    const crossing = { partId: part.id, outer: slopePoint(edge, along, outer, attic), inner: slopePoint(edge, along, inner, attic), tread: slopePoint(treadX, along, outer, attic) }
     dropZ = crossing.inner[2]
     crossings.push(crossing)
   })
