@@ -15,6 +15,7 @@ import { CUTAWAY_FLOW } from '@/features/trade-scenes/constants/look-inside'
 import { useStepPeel } from '@/features/trade-scenes/hooks/use-step-peel'
 import { cutawayHeatLanes, cutawayReadingSpots } from '@/features/trade-scenes/lib/cutaway-heat-lanes'
 import { cutawayRainPath, cutawayRibbonWidths, cutawayRotSpots } from '@/features/trade-scenes/lib/cutaway-rain-path'
+import { deckRotSpots } from '@/features/trade-scenes/lib/deck-rot-spots'
 import { readingPinId } from '@/features/trade-scenes/lib/reading-pin-id'
 import { HeatArrows } from '@/features/trade-scenes/ui/components/heat-arrows'
 import { CutawayRotPatch } from '@/features/trade-scenes/ui/components/home-kit/cutaway-rot-patch'
@@ -52,6 +53,7 @@ export function CutawayFlows({ form, parts, water, heat, weather, system, leaks,
   const season = seasonOf(weather)
   const rain = useMemo(() => weather === 'rain' && water !== null ? cutawayRainPath(form, parts, water, steps) : null, [weather, water, form, parts, steps])
   const rot = useMemo(() => weather === 'rain' && water !== null ? cutawayRotSpots(form, parts, water, steps) : [], [weather, water, form, parts, steps])
+  const deckRot = useMemo(() => system === 'roof' ? deckRotSpots(form, parts, steps) : [], [system, form, parts, steps])
   const lanes = useMemo(() => weather !== 'rain' && heat !== null && season !== null ? cutawayHeatLanes(form, parts, heat, season, steps, leaks) : [], [weather, heat, season, form, parts, steps, leaks])
   const readings = useMemo(() => looking && thermal && heat !== null ? cutawayReadingSpots(form, parts, steps) : null, [looking, thermal, heat, form, parts, steps])
 
@@ -72,6 +74,7 @@ export function CutawayFlows({ form, parts, water, heat, weather, system, leaks,
           from above it, where the rain gets through. */}
       {rain?.drip && <LeakDrip burst={burst} scale={CUTAWAY_FLOW.dripScale} overlay />}
       {rot.map(spot => <CutawayRotPatch key={spot.partId} spot={spot} />)}
+      {deckRot.map(spot => <CutawayRotPatch key={spot.position.join()} spot={spot} />)}
       {lanes.length > 0 && <HeatArrows lanes={lanes} size={HEAT_ARROW_LOOK.size.cutaway} fade={fade} daylight={!thermal} />}
       {readings && SECTION_READING_IDS.map(reading => <SceneAnchor key={reading} id={readingPinId(reading)} position={[...readings[reading]]} />)}
     </>

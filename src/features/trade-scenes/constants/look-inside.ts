@@ -110,7 +110,21 @@ export const ROTTING_SYSTEM_PARTS = ['deck'] as const satisfies readonly SystemP
 
 // A rot patch is this wide at a full soak; a part up to `throughMax` thick is stained right through. It sits `aside` toward
 // the yard from where the rain crosses, so the ribbon never covers it. Working numbers.
-export const CUTAWAY_ROT = { radius: 0.55, lift: 0.004, throughMax: 0.05, segments: 28, aside: 0.45 } as const
+export const CUTAWAY_ROT = {
+  radius: 0.55,
+  lift: 0.004,
+  throughMax: 0.05,
+  segments: 28,
+  aside: 0.45,
+  // The old deck's own rot, on its step whatever the weather: each spot is [along the strip, up the slope], both as fractions of the
+  // strip the step shows and of the run it spans; `size` is a spot's [width along the strip, length up the slope] as the same fractions,
+  // and the spots together stay within `share` of the strip. Working numbers, set by screenshot.
+  deck: {
+    spots: [[0.3, 0.3], [0.68, 0.42], [0.42, 0.75], [0.7, 0.88], [0.3, 0.95]],
+    size: [0.42, 0.05],
+    share: 0.15,
+  },
+} as const
 
 // Where the three readings pin on the steps: the roof's on the covering, along its step from the flows, the attic's
 // in the air beside them, the ceiling's under the ceiling near the front wall, so the labels stand clear of the arrows.

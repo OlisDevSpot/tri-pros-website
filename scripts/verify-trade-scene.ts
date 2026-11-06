@@ -40,7 +40,7 @@ import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scen
 import { BUILD_ROW_PART_IDS, HOME_SYSTEMS, LOOK_INSIDE_SYSTEM_IDS, SPOT_OF } from '@/features/trade-scenes/constants/home-systems'
 import { CRAWL_AIR } from '@/features/trade-scenes/constants/home-temperatures'
 import { HOME_PAINT_KEYS } from '@/features/trade-scenes/constants/home-thermal-zones'
-import { CUTAWAY_FLOW, DUCT_PIN_RISE, LOOK_INSIDE, LOOK_INSIDE_DUCT_RUN, LOOK_INSIDE_WINDOW, PART_PIECES, STEP_DEPTHS } from '@/features/trade-scenes/constants/look-inside'
+import { CUTAWAY_FLOW, CUTAWAY_ROT, DUCT_PIN_RISE, LOOK_INSIDE, LOOK_INSIDE_DUCT_RUN, LOOK_INSIDE_WINDOW, PART_PIECES, STEP_DEPTHS } from '@/features/trade-scenes/constants/look-inside'
 import { PAINT_WEAR_SHARE, PAINT_WEAR_START, PEELING_SEEDS, STAIN_SEEDS } from '@/features/trade-scenes/constants/paint-wear'
 import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-categories'
 import { HOME_VIEWS, LEAVE_LOOK_INSIDE, SCENE_WEATHERS } from '@/features/trade-scenes/constants/scene-controls'
@@ -65,6 +65,7 @@ import { coveringBaseY } from '@/features/trade-scenes/lib/covering-base-y'
 import { currentYear } from '@/features/trade-scenes/lib/current-year'
 import { cutawayBarrierBounceEnd, cutawayHeatLanes, cutawayReadingSpots } from '@/features/trade-scenes/lib/cutaway-heat-lanes'
 import { cutawayCrossings, cutawayRainPath, cutawayRibbonWidths, cutawayRotSpots } from '@/features/trade-scenes/lib/cutaway-rain-path'
+import { deckRotSpots } from '@/features/trade-scenes/lib/deck-rot-spots'
 import { downspoutBoxes } from '@/features/trade-scenes/lib/downspout-boxes'
 import { ductRunPoints, openedDuctRun } from '@/features/trade-scenes/lib/duct-run-points'
 import { ductStrapBoxes } from '@/features/trade-scenes/lib/duct-strap-boxes'
@@ -869,6 +870,7 @@ assert.ok(screenCopy.some(([path]) => path.startsWith('SAVINGS_COPY.')) && scree
 for (const [path, line] of screenCopy) {
   assert.ok(!/\byour\b/i.test(line), `${path}: no "your" (${line})`)
   assert.ok(!/solar/i.test(line), `${path}: never solar (${line})`)
+  assert.ok(!(path.startsWith('roof-attic.') && /under the deck/i.test(line)), `${path}: the radiant barrier sits on the rafters, never under the deck (${line})`)
 }
 
 // The resolver tier stays free of three.js, so the resolver and these scripts never pull a renderer in.
@@ -1635,6 +1637,7 @@ for (const assembly of Object.values(ASSEMBLIES)) {
       const path = `${partPath}.${materialId}`
       takeCopy(`${path}.copy`, material.copy)
       takeCopy(`${path}.needsBase.copy`, material.needsBase?.copy)
+      takeCopy(`${path}.woodReplacementCopy`, material.woodReplacementCopy)
       for (const [condition, copy] of Object.entries(material.conditionCopy ?? {})) {
         takeCopy(`${path}.conditionCopy.${condition}`, copy)
       }
@@ -3929,6 +3932,31 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
       }
       assert.equal(rot.length, (leak.water.soaked.deck ?? 0) > 0 ? 1 : 0, `${label} peel ${peel}: one rot patch on the deck when it soaks`)
       const shed = rain(true)
+      const oldDeck = deckRotSpots(leak.form, leak.target.parts, leak.steps)
+      const keptDeck = deckRotSpots(shed.form, shed.target.parts, shed.steps)
+      const newDeckScene = cutScene('rain', true, 'inland', [REDECK])
+      const newDeckTarget = roofAttic(newDeckScene)
+      const newDeck = deckRotSpots(shed.form, newDeckTarget.parts, stepsOf('roof', newDeckScene, peel))
+      assert.equal(oldDeck.length > 0, peel > 0, `${label} peel ${peel}: the old deck shows its rot once the steps open, and none with peel 0`)
+      // The strip's own start moves with the parts each view shows, so the spots are compared on the strip.
+      const onStrip = (spots: typeof oldDeck, steps: CutawaySteps) => spots.map(spot => [(spot.position[0] - stepStarts('roof', steps.shown, steps.peel).get('deck')!).toFixed(6), spot.position[1].toFixed(6), spot.position[2].toFixed(6)])
+      assert.deepEqual(onStrip(keptDeck, shed.steps), onStrip(oldDeck, leak.steps), `${label} peel ${peel}: the same spots in the existing and the proposed view`)
+      assert.ok(oldDeck.every(spot => spot.woodReplaced === undefined && spot.partId === 'deck'), `${label} peel ${peel}: Today's spots are rot`)
+      assert.ok(keptDeck.every(spot => spot.woodReplaced === true), `${label} peel ${peel}: under a roof-off build the spots are wood replaced`)
+      assert.deepEqual(newDeck, [], `${label} peel ${peel}: an installed deck has no spots`)
+      const strip = STEP_DEPTHS.roof * peel * (label === 'gable' ? SLOPE_LENGTH + EAVE_RUN : 2 * HOUSE.halfDepth - HOUSE.wallThickness)
+      const spotArea = oldDeck.reduce((sum, spot) => sum + Math.PI * spot.radii![0] * spot.radii![1], 0)
+      assert.ok(spotArea <= CUTAWAY_ROT.deck.share * strip + 1e-9, `${label} peel ${peel}: the spots stay within the deck's share of the strip`)
+      if (peel === 1 && label === 'gable') {
+        const tearOff = resolveScene(inputs({ property: profile({ yearBuilt: '1950-1978', windowsType: 'single', roofType: 'shingle', insulationLevel: 'r11' }), view: 'proposed', proposedScopeIds: [TEAR_OFF], bills: BILLS }), cuts).savings.cuts
+        assert.deepEqual(tearOff.electric.parts, [{ source: 'roof-and-gutters', percent: 8 }], 'the wood replacement moves no saving: a tear-off still cuts the electric bill 8%')
+        assert.equal(tearOff.electric.after, 276, 'a tear-off still takes the 300 electric bill to 276')
+        assert.equal(tearOff.gas.after, 120, 'and leaves the gas bill alone')
+      }
+      if (peel > 0) {
+        const start = stepStarts('roof', leak.steps.shown, peel).get('deck')!
+        assert.ok(oldDeck.every(spot => spot.position[0] > start && spot.position[0] < start + STEP_DEPTHS.roof * peel), `${label} peel ${peel}: the spots sit on the deck's strip`)
+      }
       assert.equal(shed.path.drip, false, `${label} peel ${peel}: a new roof does not drip`)
       const end = shed.path.points.at(-1)!
       const gutters = shed.target.parts.some(part => part.id === 'gutter' && part.material !== null)

@@ -16,6 +16,8 @@ export const HOME_PALETTE = {
   lumber: '#c9a273',
   plywood: '#d4b27f',
   plywoodWorn: '#a98b63',
+  // Fresh plywood where the old deck's rotted sections were cut out; lighter than new decking so the patches read against the old wood. A working colour, set by eye.
+  woodReplaced: '#e8cfa0',
   boardsWorn: '#94764f',
   felt: '#34302c',
   synthetic: '#8ea3b5',

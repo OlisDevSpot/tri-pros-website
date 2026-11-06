@@ -65,6 +65,8 @@ interface PartMaterialFields {
   energyRank?: number
   // Installing this material also installs `with` on `part` when that part currently holds one of `replaces`.
   needsBase?: { part: string, replaces: readonly string[], with: string, copy: PartCopy }
+  // What the part says once a scope takes the old roof off to it and the build keeps it, with its bad sections replaced.
+  woodReplacementCopy?: PartCopy
 }
 
 // A saving install earns its trade's base cut, or `cut`, an add-on of its scope's trade, in its place. A step up earns both, each
@@ -113,6 +115,8 @@ export interface ResolvedPart {
   group: string
   role: PartRole
   edge?: true
+  // The build keeps this part and replaces its rotted sections; the part's condition, wear and figures stay as they were.
+  woodReplaced?: true
   material: string | null
   condition: PartCondition
   wear?: Wear
@@ -128,6 +132,8 @@ export interface ScopeInstall {
   assembly: AssemblyId
   // The catalog owns a scope's trade; it is copied here because the core cannot read the catalog, and the scope check holds the two equal.
   trade: TradeSlug
+  // Parts the scope bares and keeps, replacing their rotted wood on the way.
+  replacesWood?: readonly string[]
   installs: readonly {
     part: string
     material: string

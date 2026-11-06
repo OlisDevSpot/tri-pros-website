@@ -767,6 +767,9 @@ export interface CutawayRotSpot {
   tilt: number
   thickness: number
   soaked: number
+  // The patch is the old deck's, in the wood the build replaced; a spot with radii is an ellipse of those two half-widths (along the house, up the slope) instead of a circle sized by the soak.
+  woodReplaced?: true
+  radii?: readonly [number, number]
 }
 
 // A part's temperatures on the fixed thermal scale, 0..1: its face toward the rooms and its face toward the sky.
