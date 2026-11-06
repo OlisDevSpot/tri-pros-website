@@ -137,10 +137,9 @@ function pieceFocus(id: SystemPartId, peel: number, shown: ReadonlySet<SystemPar
   return [x, y, end - cut - strip / 2]
 }
 
-// A wall part's pin stands this far under the patch's head, each one `drop` lower than the part outside it, so they stand apart
-// while the steps are shut. Working numbers.
-const WALL_PIN = { top: 0.12, drop: 0.1 } as const
-const WALL_PIN_ORDER = Object.keys(WALL_PART_LOOKS)
+// The wall parts' pins stand down the patch's height from this far under its head to this far over its sill, each lower than the
+// part outside it, so they stand apart while the steps are shut. A working number.
+const WALL_PIN_MARGIN = 0.1
 
 // A wall part, pointed at the middle of the strip its step shows, on its own face. Null for anything that is not a shown wall part.
 function wallPartFocus(id: SystemPartId, peel: number, shown: Iterable<SystemPartId>): Vec3 | null {
@@ -153,7 +152,8 @@ function wallPartFocus(id: SystemPartId, peel: number, shown: Iterable<SystemPar
   const { offset, depth } = wallBand(form, WALL_PART_LOOKS[order[index]].band)
   const along = WALL_PATCH_END - stepCutBack(index, order.length, peel, STEP_DEPTHS.walls) - STEP_DEPTHS.walls * Math.min(Math.max(peel, 0), 1) / 2
   const across = wall.line + wall.outward * (offset + depth / 2)
-  const y = WALL_PATCH_HEIGHT[1] - WALL_PIN.top - WALL_PIN_ORDER.indexOf(id) * WALL_PIN.drop
+  const [bottom, top] = WALL_PATCH_HEIGHT
+  const y = top - WALL_PIN_MARGIN - index * (top - bottom - WALL_PIN_MARGIN * 2) / Math.max(order.length - 1, 1)
   return wall.run === 'z' ? [across, y, along] : [along, y, across]
 }
 

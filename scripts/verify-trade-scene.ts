@@ -3474,13 +3474,29 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
             if (system === 'attic') {
               assert.ok(inside.target[2] < HOUSE.atticFrontZ && inside.target[2] > -HOUSE.halfDepth && Math.abs(inside.target[0]) < HOUSE.halfLength, `${label}: up close aims at the attic's parts, on the span the house it holds open keeps`)
             }
+            else if (system === 'walls') {
+              // The wall's patch stands in the side yard, so up close turns from the wall's view to look at it from outside the wall,
+              // near enough to face-on, and every sight line to it clears the gate and the lot's wall, which stand on the ground.
+              const { wall, opening } = LOOK_INSIDE_WALL
+              near(inside.target[2], opening.along, 1e-9, `${label}: up close aims at the middle of the wall's patch`)
+              near(inside.target[1] - lift, HOUSE.floorY + (opening.sill + opening.head) / 2, 1e-9, `${label}: at its middle height`)
+              const facing = (inside.position[0] - inside.target[0]) * wall.outward / lb
+              assert.ok(facing > Math.cos(Math.PI / 4), `${label}: up close faces the patch within 45 degrees of square (${(Math.acos(facing) * 180 / Math.PI).toFixed(1)})`)
+              const steps = Math.ceil(lb * 100)
+              for (let step = 0; step <= steps; step++) {
+                const [x, y, z] = inside.position.map((value, axis) => value + (inside.target[axis] - value) * step / steps)
+                const onGate = Math.abs(z - LOT.gateZ) < 0.05 && x >= LOT.left && x <= -HOUSE.halfLength
+                const onLotWall = Math.abs(x - LOT.left) < LOT.wall.thickness && z <= LOT.gateZ
+                assert.ok(!(onGate || onLotWall) || y > LOT.wall.height, `${label}: the sight line clears the side yard's gate and the lot's wall ([${[x, y, z].map(value => value.toFixed(2)).join(', ')}])`)
+              }
+            }
             else {
               assert.deepEqual(inside.target, view.target, `${label}: up close aims where the system's view does`)
             }
             assert.ok(lb < la * 0.9, `${label}: up close comes nearer (${lb.toFixed(2)} against ${la.toFixed(2)})`)
             assert.ok(lb >= HOME_ORBIT.minDistance, `${label}: up close stands within the orbit's reach (${lb.toFixed(2)} m)`)
             const pad = system === 'heating-cooling' && type === 'central'
-            if (system !== 'attic' && !pad) {
+            if (system !== 'attic' && system !== 'walls' && !pad) {
               a.forEach((value, axis) => near(b[axis] / lb, value / la, 1e-9, `${label}: along the same bearing, axis ${axis}`))
             }
             // A target under the near slope is seen past the shingles, not through them.
@@ -3652,12 +3668,12 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     const [start, end] = [opening.along - opening.width / 2, opening.along + opening.width / 2]
     const [bottom, top] = [HOUSE.floorY + opening.sill, HOUSE.floorY + opening.head]
     // The patch sits on the left wall's stucco, clear of its window, of the front wall's end behind it and of the electric meter,
-    // and in front of the side yard's gate, which would hide it from the street.
+    // and off the side yard's gate, whose boards meet the wall.
     const window = wall.openings[0]
     const [meterX, meterY, meterZ] = EQUIPMENT.meter.position
     assert.ok(start >= wall.from && end <= HOUSE.halfDepth - HOUSE.wallThickness && bottom >= HOUSE.floorY && top <= WALL_TOP_Y, 'the wall\'s patch fits inside the left wall')
     assert.ok(start > window.along + window.width / 2 || end < window.along - window.width / 2, 'and stays clear of its window')
-    assert.ok(start > LOT.gateZ, 'and in front of the side yard\'s gate')
+    assert.ok(start > LOT.gateZ + 0.05 || end < LOT.gateZ - 0.05, 'and off the side yard\'s gate')
     assert.ok(meterX < wall.line && (start > meterZ + METER_BOX.base[2] / 2 || end < meterZ - METER_BOX.base[2] / 2 || bottom > meterY + METER_BOX.base[1] / 2 || top < meterY - METER_BOX.base[1] / 2), 'and of the electric meter')
 
     const outer = wall.line + wall.outward * HOUSE.wallThickness / 2
@@ -3703,8 +3719,12 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     const crack = (share: number) => stuccoCracks({ wall, face: HOUSE.wallThickness / 2, floorY: HOUSE.floorY, top: WALL_TOP_Y, perWall: WEAR_LOOKS.paint.crackCount, seed: 12, share, openings: wall.openings })
     const lists = [{ boxes: crack(PAINT_WEAR_SHARE.heavy), color: WEAR_LOOKS.paint.crackColor }]
     const { outside, inside } = marksInOpening(lists, wall, opening)
-    const centreIn = (box: { position: readonly number[] }) => box.position[2] > start && box.position[2] < end && box.position[1] > bottom && box.position[1] < top
-    assert.ok(inside[0]!.boxes.length > 0 && inside[0]!.boxes.every(centreIn) && !outside[0]!.boxes.some(centreIn), 'a failing wall\'s cracks over the patch move to the patch\'s paint')
+    // A crack is a turned box, so it may reach as far as its diagonal; one that reaches into the hole goes with the patch's paint.
+    const reachesIn = (box: BoxSpec) => {
+      const reach = Math.hypot(box.size[1], box.size[2]) / 2
+      return box.position[2] + reach > start && box.position[2] - reach < end && box.position[1] + reach > bottom && box.position[1] - reach < top
+    }
+    assert.ok(inside[0]!.boxes.length > 0 && inside[0]!.boxes.every(reachesIn) && !outside[0]!.boxes.some(reachesIn), 'a failing wall\'s cracks over the patch move to the patch\'s paint, none left reaching over the hole')
     assert.equal(outside[0]!.boxes.length + inside[0]!.boxes.length, lists[0]!.boxes.length, 'and every other crack stays where it was')
   }
 

@@ -5,7 +5,7 @@ import type { RoofForm } from '@/shared/modules/construction/core/constants/roof
 
 import { HOME_ANCHORS, READING_ANCHORS } from '@/features/trade-scenes/constants/home-anchors'
 import { EQUIPMENT, HOME_FRAMINGS, HOUSE, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
-import { ATTIC_HEAT_LINE } from '@/features/trade-scenes/constants/look-inside'
+import { ATTIC_HEAT_LINE, LOOK_INSIDE_WALL } from '@/features/trade-scenes/constants/look-inside'
 import { liftedFraming } from '@/features/trade-scenes/lib/lifted-framing'
 import { packageUnitPlacement } from '@/features/trade-scenes/lib/package-unit-placement'
 
@@ -59,7 +59,8 @@ export const SYSTEM_CAMERA_VIEWS: Record<HomeSystemId, (form: RoofForm, shape: S
   'foundation': (form, shape, lift) => viewOf(HOME_ANCHORS[form]['under-floor'].position, shape, lift),
 }
 
-// How each system is looked at up close, from its own view: `distance` is the share of that view's reach kept, `turn` swings
+// How each system is looked at up close, from its own view: `distance` is the share of that view's reach kept (by stage shape
+// where a tall stage's further view would leave its parts too small), `turn` swings
 // the bearing toward the left gable (radians, about the target's vertical) and `elevation` sets the angle above level in
 // place of the view's own; `target`, where given, is looked at in place of the view's. The roof and the windows come
 // straight in. The attic holds the house open, so up close it comes in low through the lifted near slope, under the back
@@ -67,7 +68,7 @@ export const SYSTEM_CAMERA_VIEWS: Record<HomeSystemId, (form: RoofForm, shape: S
 // the house and the lot's left wall, so up close swings in front of it and looks down the side yard from inside the wall.
 // Working numbers, set by eye.
 interface LookInsideView {
-  distance: number
+  distance: number | Readonly<Record<StageShape, number>>
   turn: number
   elevation: number | null
   target?: readonly [number, number, number]
@@ -79,7 +80,9 @@ const LOOK_INSIDE_VIEWS: Record<HomeSystemId | 'condenser-pad', LookInsideView> 
   // The window is seen side-on along the home's bearing, so it comes about as near as the orbit allows (on a wide stage
   // inside the side yard's gate), for the panes, the seals and their pins to read. A working number.
   'windows': { distance: 0.35, turn: 0, elevation: null },
-  'walls': { distance: 0.62, turn: 0, elevation: null },
+  // The wall's patch stands in the side yard, so up close swings round to its face from inside the gate, a little above it, and
+  // looks at the middle of the patch; a tall stage keeps less of its further view, so its pins stand apart too. Working numbers.
+  'walls': { distance: { landscape: 0.35, narrow: 0.35, portrait: 0.25 }, turn: 0.665, elevation: 0.5, target: [LOOK_INSIDE_WALL.wall.line + LOOK_INSIDE_WALL.wall.outward * HOUSE.wallThickness / 2, HOUSE.floorY + (LOOK_INSIDE_WALL.opening.sill + LOOK_INSIDE_WALL.opening.head) / 2, LOOK_INSIDE_WALL.opening.along] },
   // Near enough that the duct run's opened steps by the plenum read beside the package unit. A working number.
   'heating-cooling': { distance: 0.48, turn: 0, elevation: null },
   'condenser-pad': { distance: 0.5, turn: -0.35, elevation: 0.44 },
@@ -92,7 +95,7 @@ export function lookInsideView(system: HomeSystemId, form: RoofForm, shape: Stag
   const [dx, dy, dz] = [0, 1, 2].map(axis => position[axis] - target[axis])
   // Its own target is drawn on the house at rest, so it rises with the house as the view's does.
   const aim: CameraFraming['target'] = own === undefined ? target : [own[0], own[1] + lift, own[2]]
-  const reach = Math.hypot(dx, dy, dz) * distance
+  const reach = Math.hypot(dx, dy, dz) * (typeof distance === 'number' ? distance : distance[shape])
   const rise = elevation ?? Math.atan2(dy, Math.hypot(dx, dz))
   const bearing = Math.atan2(dx, dz) - turn
   return {

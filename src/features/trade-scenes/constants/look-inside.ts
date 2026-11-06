@@ -18,7 +18,7 @@ export const LOOK_INSIDE = {
 export const STEP_DEPTHS = {
   'roof': 0.45,
   'windows': 0.06,
-  'walls': 0.04,
+  'walls': 0.1,
   'heating-cooling': 0.25,
 } as const satisfies Record<Exclude<(typeof LOOK_INSIDE_SYSTEM_IDS)[number], 'attic'>, number>
 
@@ -31,10 +31,11 @@ export const UNSTEPPED_SYSTEM_PARTS = ['ridge-vent', 'attic-fan', 'radiant-barri
 // the end toward the camera, a step further than the one behind it.
 export const LOOK_INSIDE_WINDOW = { wall: HOUSE_WALLS.left, opening: HOUSE_WALLS.left.openings[0] } as const
 
-// The patch of the left wall the walls view frames, which opens through its face into its system parts up close: on the stucco
-// beside the exterior-wall reading, between the side yard's gate, which would hide the patch from the street, and the front
-// wall's end behind the corner. Working numbers, set by screenshot.
-const WALL_PATCH: WallOpening = { along: 3.635, width: 0.4, sill: 0.5, head: 1.7 }
+// The patch of the left wall that opens through its face into its system parts up close: in the side yard, on the stucco between
+// the framed window and the electric meter, where the walls' up-close view looks at it from inside the gate. Working numbers,
+// set by screenshot.
+// It stops over the reach of the rain's splash at the wall's foot, which stays on the wall.
+const WALL_PATCH: WallOpening = { along: 1.85, width: 1.1, sill: 0.55, head: 2.1 }
 export const LOOK_INSIDE_WALL = { wall: HOUSE_WALLS.left, opening: WALL_PATCH } as const
 
 // The duct run heating & cooling opens into its system parts, stepped from its plenum end: the run toward the left gable, on

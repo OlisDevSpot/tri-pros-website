@@ -76,11 +76,11 @@ export const FRAME_LOOKS = {
 } as const satisfies Record<FrameLookId, { color: string, roughness: number, metalness: number }>
 
 // The wall's system parts up close, each on its band through the wall's depth. The paint takes the house's own paint, so it has
-// no colour here; the finish coat is the stucco's colour under it, and the rest are what each part is made of. Working numbers,
-// set by screenshot.
+// no colour here; the finish coat is the stucco under it, a sandier tone than fresh paint so the two steps read apart, and the rest
+// are what each part is made of. Working numbers, set by screenshot.
 export const WALL_PART_LOOKS = {
   'paint': { band: 'paint' },
-  'finish': { band: 'finish', color: HOME_PALETTE.stucco },
+  'finish': { band: 'finish', color: '#cdb48b' },
   'siding': { band: 'finish', color: '#c9b596' },
   'brown-coat': { band: 'brown-coat', color: '#a1937e' },
   'scratch-coat': { band: 'scratch-coat', color: '#8c8a83' },
