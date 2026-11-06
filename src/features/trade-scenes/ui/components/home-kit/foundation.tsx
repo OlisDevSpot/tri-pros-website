@@ -22,8 +22,8 @@ import { stuccoCracks } from '@/features/trade-scenes/lib/stucco-cracks'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { CrawlInsulation } from '@/features/trade-scenes/ui/components/home-kit/crawl-insulation'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
-import { PaintMarks } from '@/features/trade-scenes/ui/components/home-kit/paint-marks'
 import { PaintStains } from '@/features/trade-scenes/ui/components/home-kit/paint-stains'
+import { TintedMarks } from '@/features/trade-scenes/ui/components/home-kit/tinted-marks'
 
 interface FoundationProps {
   // Spans grade to the floor's underside; the kit sets its height and stretch to the foundation's floor.
@@ -107,7 +107,7 @@ export function Foundation({ ground, floorInsulation, paint, thermal }: Foundati
         </group>
         <group userData={HOME_FADE_TAGS.raised}>
           <MergedBoxes boxes={CRAWL_SKIRT_BOXES} color={paint.color} radius={0.02} castShadow receiveShadow />
-          <PaintMarks lists={marks.kept} thermal={thermal} />
+          <TintedMarks lists={marks.kept} thermal={thermal} />
           <PaintStains lists={stains.kept} thermal={thermal} />
           <group userData={thermalTag('crawl')}>
             <MergedBoxes boxes={CRAWL_GROUND} color={HOME_PALETTE.crawlGround} roughness={1} />
@@ -115,7 +115,7 @@ export function Foundation({ ground, floorInsulation, paint, thermal }: Foundati
           <MergedBoxes boxes={STEPS} color={HOME_PALETTE.concrete} radius={0.015} castShadow receiveShadow />
           <group userData={HOME_FADE_TAGS.complete}>
             <MergedBoxes boxes={FRONT_CRAWL_SKIRT_BOXES} color={paint.color} radius={0.02} castShadow receiveShadow />
-            <PaintMarks lists={marks.front} thermal={thermal} />
+            <TintedMarks lists={marks.front} thermal={thermal} />
             <PaintStains lists={stains.front} thermal={thermal} />
           </group>
         </group>

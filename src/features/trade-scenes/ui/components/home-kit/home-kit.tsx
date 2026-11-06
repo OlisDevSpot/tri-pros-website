@@ -1,12 +1,13 @@
 'use client'
 
+import type { ThreeEvent } from '@react-three/fiber'
 import type { RefObject } from 'react'
 import type { Group, Object3D } from 'three'
-import type { HomeFade, HomeKitInputs, SceneTargets, SystemLit } from '@/features/trade-scenes/types'
+import type { CeilingOpening, HomeFade, HomeKitInputs, HomeSpotId, PartPaint, SceneTargets, SystemLit, SystemPartId, SystemPartTagData } from '@/features/trade-scenes/types'
 import type { ResolvedPart } from '@/shared/modules/construction/core/types'
 
 import { useThree } from '@react-three/fiber'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-look'
 import { AC_SCALE } from '@/features/trade-scenes/constants/home-equipment-sizes'
@@ -19,9 +20,13 @@ import { LOOK_INSIDE } from '@/features/trade-scenes/constants/look-inside'
 import { HOME_PRIMARY_ASSEMBLY } from '@/features/trade-scenes/constants/scene-controls'
 import { WEATHER_SKIES } from '@/features/trade-scenes/constants/weather-skies'
 import { useLotSlot } from '@/features/trade-scenes/contexts/lot-slot-context'
+import { LookInsideFadeContext } from '@/features/trade-scenes/contexts/look-inside-fade-context'
+import { useEmphasizePart } from '@/features/trade-scenes/hooks/use-emphasize-part'
 import { useSceneScan } from '@/features/trade-scenes/hooks/use-scene-scan'
+import { useSceneTapClaim } from '@/features/trade-scenes/hooks/use-scene-tap-claim'
 import { atticInsulationTop } from '@/features/trade-scenes/lib/attic-insulation-boxes'
 import { ceilingOpenings } from '@/features/trade-scenes/lib/ceiling-openings'
+import { openedDuctRun } from '@/features/trade-scenes/lib/duct-run-points'
 import { hasOutdoorUnit } from '@/features/trade-scenes/lib/has-outdoor-unit'
 import { homeFadeNeeded } from '@/features/trade-scenes/lib/home-fade-needed'
 import { homeFloorY } from '@/features/trade-scenes/lib/home-floor-y'
@@ -30,7 +35,10 @@ import { homePaintTemperatures } from '@/features/trade-scenes/lib/home-paint-te
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { indoorSide } from '@/features/trade-scenes/lib/indoor-side'
 import { installedShingleTone } from '@/features/trade-scenes/lib/installed-shingle-tone'
+import { isCutawayFaceSystem, isCutawaySystem } from '@/features/trade-scenes/lib/is-cutaway-system'
+import { paintHexes } from '@/features/trade-scenes/lib/paint-hexes'
 import { paintWearInForce } from '@/features/trade-scenes/lib/paint-wear-in-force'
+import { partPaintTemperatures } from '@/features/trade-scenes/lib/part-paint-temperatures'
 import { partState } from '@/features/trade-scenes/lib/part-state'
 import { residentAct } from '@/features/trade-scenes/lib/resident-act'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
@@ -38,25 +46,30 @@ import { HeatArrows } from '@/features/trade-scenes/ui/components/heat-arrows'
 import { CeilingLeak } from '@/features/trade-scenes/ui/components/home-kit/ceiling-leak'
 import { ComfortProps } from '@/features/trade-scenes/ui/components/home-kit/comfort-props'
 import { CondenserUnit } from '@/features/trade-scenes/ui/components/home-kit/condenser-unit'
+import { CutawayFaceFlows } from '@/features/trade-scenes/ui/components/home-kit/cutaway-face-flows'
+import { CutawayFlows } from '@/features/trade-scenes/ui/components/home-kit/cutaway-flows'
 import { Foundation } from '@/features/trade-scenes/ui/components/home-kit/foundation'
 import { Garage } from '@/features/trade-scenes/ui/components/home-kit/garage'
-import { HomeAnchorsLayer } from '@/features/trade-scenes/ui/components/home-kit/home-anchors-layer'
 import { HomeEquipment } from '@/features/trade-scenes/ui/components/home-kit/home-equipment'
 import { HomeRain } from '@/features/trade-scenes/ui/components/home-kit/home-rain'
 import { HomeThermalPaint } from '@/features/trade-scenes/ui/components/home-kit/home-thermal-paint'
 import { HouseRoof } from '@/features/trade-scenes/ui/components/home-kit/house-roof'
 import { HouseShell } from '@/features/trade-scenes/ui/components/home-kit/house-shell'
 import { Lot } from '@/features/trade-scenes/ui/components/home-kit/lot'
+import { PartAnchorsLayer } from '@/features/trade-scenes/ui/components/home-kit/part-anchors-layer'
 import { ReadingLabels } from '@/features/trade-scenes/ui/components/home-kit/reading-labels'
 import { Residents } from '@/features/trade-scenes/ui/components/home-kit/residents'
 import { Rooms } from '@/features/trade-scenes/ui/components/home-kit/rooms'
+import { SpotPinsLayer } from '@/features/trade-scenes/ui/components/home-kit/spot-pins-layer'
 import { WeatherSky } from '@/features/trade-scenes/ui/components/home-kit/weather-sky'
 import { applyGhost } from '@/features/trade-scenes/ui/lib/apply-ghost'
 import { applyHomeFloor } from '@/features/trade-scenes/ui/lib/apply-home-floor'
 import { coveringTone } from '@/features/trade-scenes/ui/lib/covering-tone'
 import { createFadeSheets, settleFadeSheets } from '@/features/trade-scenes/ui/lib/fade-sheets'
+import { glassLook } from '@/features/trade-scenes/ui/lib/glass-look'
 import { paintLook } from '@/features/trade-scenes/ui/lib/paint-look'
 import { riseFadeGroup } from '@/features/trade-scenes/ui/lib/rise-fade-group'
+import { SCENE_MOTION } from '@/shared/components/scene/constants/scene-motion'
 import { useEased } from '@/shared/components/scene/hooks/use-eased'
 import { useSceneBurst } from '@/shared/components/scene/hooks/use-scene-burst'
 import { normalizeOnScale } from '@/shared/components/scene/lib/normalize-on-scale'
@@ -73,14 +86,29 @@ interface HomeKitProps {
   // Partly open: the Complete house's cut-away parts rise and fade off in front of the homeowner, camera still.
   open: boolean
   thermal: boolean
+  // A tap on the roof, a window or the outdoor unit; up close the house's taps go to its parts instead.
+  onSpotTap: (spot: HomeSpotId) => void
 }
 
 const NO_PARTS: readonly ResolvedPart[] = []
+const NO_OPENINGS: readonly CeilingOpening[] = []
+const NO_PART_PAINT: Readonly<Partial<Record<SystemPartId, PartPaint>>> = {}
 const RAISED_SHARE = { min: HOME_FLOOR_Y.slab, max: HOME_FLOOR_Y.raised } as const
 const HOUSE_TAG = Object.freeze({ ...thermalTag('exterior'), ...HOME_GHOST_TAG })
 
+// The system part a mesh draws, from the nearest group tagged with one.
+function scenePartOf(object: Object3D): SystemPartId | null {
+  for (let node: Object3D | null = object; node !== null; node = node.parent) {
+    const part = (node.userData as SystemPartTagData).scenePart
+    if (part !== undefined) {
+      return part
+    }
+  }
+  return null
+}
+
 // The whole home, drawn once from the profile and the resolved roof; up close is this same house, faded by system.
-export function HomeKit({ targets, inputs, burstKey, lit, open, thermal }: HomeKitProps) {
+export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotTap }: HomeKitProps) {
   const lotSlot = useLotSlot()
   const lift = useRef<Group>(null)
   const house = useRef<Group>(null)
@@ -99,32 +127,38 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal }: HomeK
   // How far the house has opened, 0..1, for each house's arrows to follow.
   const openShare: RefObject<number> = useRef(open ? 1 : 0)
   const completeArrowFade: RefObject<number> = useRef(open ? 0 : 1)
+  // How far up close shows, 0..1: in as the ghost comes in, out as it eases home.
+  const lookInsideFade: RefObject<number> = useRef(lit !== null ? 1 : 0)
   const burst = useSceneBurst(burstKey)
   const invalidate = useThree(state => state.invalidate)
+  const emphasize = useEmphasizePart()
+  const { claimTap } = useSceneTapClaim()
   const { weather, climate, property, homeMaterials } = inputs
   const floorY = homeFloorY(property.foundationType)
-  // The lit system the fades draw. A new one takes over at once; a leaving one holds until the ghost has eased home, or its
-  // parts would drop to the ghost and climb back with everything else. It holds whole: an emphasis it left with would keep
-  // the rest of the system dimmed through the ease and snap it back once settled.
-  const shownLit = useRef<SystemLit | null>(lit)
-  useLayoutEffect(() => {
-    if (lit !== null) {
-      shownLit.current = lit
-    }
-    else if (shownLit.current !== null) {
-      shownLit.current = { ...shownLit.current, emphasized: null }
-    }
-  }, [lit])
+  // Up close lets go in one ease, the ghost's. Whatever draws it (the ghost, the steps, the flows through them, the part
+  // paint) keeps the leaving system, `held`, until the ghost is home, and the steps close on that ease too; whatever up close
+  // stands in for (the whole home's heat lanes and readings) waits for the same moment. Otherwise the parts drop to the
+  // ghost and climb back, the steps snap shut, the paint turns before the steps close, and both sets of lanes draw at once.
+  // Pins let go at once, since a pin on a system that is closing answers nothing. A new system takes over at once. The hold
+  // lets the emphasis go, or the rest of the system would stay dimmed through the ease and snap back once settled.
+  const [held, setHeld] = useState(lit)
+  const [heldFrom, setHeldFrom] = useState(lit)
+  if (heldFrom !== lit) {
+    setHeldFrom(lit)
+    setHeld(lit ?? (held === null ? null : { ...held, emphasized: null }))
+  }
+  const cutawaySystem = held !== null && isCutawaySystem(held.system) ? held.system : null
+  const faceSystem = held !== null && isCutawayFaceSystem(held.system) ? held.system : null
 
   const fadeHome = useCallback(() => {
     if (house.current) {
-      applyGhost(house.current, ghost.current, levels.current, sheets, shownLit.current)
+      applyGhost(house.current, ghost.current, levels.current, sheets, held)
     }
     if (groundLevel.current) {
-      applyGhost(groundLevel.current, ghost.current, levels.current, sheets, shownLit.current)
+      applyGhost(groundLevel.current, ghost.current, levels.current, sheets, held)
     }
     settleFadeSheets(sheets)
-  }, [sheets])
+  }, [sheets, held])
 
   // A settled Complete house draws nothing it cannot show: no window looks into the attic, and under the thermal camera the
   // paint turns the glass solid, so the rooms and everyone in them go out of sight too. Group flags, so they never fight
@@ -132,7 +166,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal }: HomeK
   // Up close on the attic or on heating & cooling, their parts show even through a sealed house.
   const hideUnseen = useCallback((thermalOn: boolean) => {
     const roomsShown = !(sealed.current && thermalOn)
-    const system = shownLit.current?.system
+    const system = held?.system
     if (attic.current) {
       attic.current.visible = !sealed.current || system === 'attic'
     }
@@ -145,12 +179,13 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal }: HomeK
     if (roomLife.current) {
       roomLife.current.visible = roomsShown
     }
-  }, [])
+  }, [held])
 
   useEased([lit !== null ? LOOK_INSIDE.ghostOpacity : 1, floorY, open ? 1 : 0], ([opacity, easedFloorY, opened]) => {
     ghost.current = opacity
+    lookInsideFade.current = (1 - opacity) / (1 - LOOK_INSIDE.ghostOpacity)
     if (lit === null && opacity === 1) {
-      shownLit.current = null
+      setHeld(null)
     }
     if (lift.current && ground.current) {
       applyHomeFloor(lift.current, ground.current, easedFloorY)
@@ -179,7 +214,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal }: HomeK
   // first frame. One foundation is always faded out, so this runs at rest too.
   const scanHome = (root: Object3D) => {
     if (homeFadeNeeded(ghost.current, levels.current)) {
-      applyGhost(root, ghost.current, levels.current, sheets, shownLit.current)
+      applyGhost(root, ghost.current, levels.current, sheets, held)
     }
     return false
   }
@@ -195,7 +230,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal }: HomeK
     hideUnseen(thermal)
     fadeHome()
     invalidate()
-  }, [thermal, lit, hideUnseen, fadeHome, invalidate])
+  }, [thermal, hideUnseen, fadeHome, invalidate])
 
   const roof = targets.assemblies[HOME_PRIMARY_ASSEMBLY]
   const parts = roof?.parts ?? NO_PARTS
@@ -212,13 +247,12 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal }: HomeK
   const covering = coveringPart.material
   const windowParts = targets.assemblies.windows?.parts ?? NO_PARTS
   const wallParts = targets.assemblies['exterior-wall']?.parts ?? NO_PARTS
-  const paint = paintLook(partState(wallParts, 'paint'), paintWearInForce(targets.home['exterior-paint'], homeMaterials.paintWear), wallParts.find(part => part.id === 'paint')?.condition === 'installed')
+  const paint = paintLook(partState(wallParts, 'paint'), paintWearInForce(targets.home['exterior-paint'], homeMaterials.paintWear), paintHexes(homeMaterials, wallParts.find(part => part.id === 'paint')?.condition === 'installed'))
   const garageRoofTone = coveringTone(covering, roofForm === 'low-slope' ? 'membrane' : 'shingle', coveringPart.wear, installedShingleTone(parts, homeMaterials.shingleColor))
   // The resolver leaves the attic's ducts out for a home whose system has none.
   const ducted = targets.assemblies['hvac-attic'] !== undefined
   const hvacParts = targets.assemblies['hvac-attic']?.parts ?? NO_PARTS
   const floorInsulation = partState(targets.assemblies['crawl-space']?.parts ?? NO_PARTS, 'floor-insulation')
-  const glazing = partState(windowParts, 'glazing').material
   const acScale = homeMaterials.acTons === null ? 1 : AC_SCALE[homeMaterials.acTons]
   const airSealed = partState(parts, 'air-sealing').material !== null
   const leaks = useMemo(() => airSealed ? [] : ceilingOpenings(ducted), [airSealed, ducted])
@@ -227,20 +261,48 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal }: HomeK
   const side = indoorSide(weather, property.hvacType, property.hvacComponents)
   // The condenser cools; on a winter night the furnace or the unit's heater carries the load instead.
   const coolingLoad = side === 'cooling' ? targets.equipmentLoad : 0
+  const partPaint = useMemo(() => held !== null && heat !== null ? partPaintTemperatures(held.shown, heat) : NO_PART_PAINT, [held, heat])
+  const ductRuns = useMemo(() => partState(hvacParts, 'duct-runs'), [hvacParts])
+  const ductRun = useMemo(() => openedDuctRun(ductRuns, roofForm), [ductRuns, roofForm])
+
+  const spotTap = (spot: HomeSpotId) => (event: ThreeEvent<MouseEvent>) => {
+    if (lit !== null || event.delta > SCENE_MOTION.tapSlopPx) {
+      return
+    }
+    event.stopPropagation()
+    onSpotTap(spot)
+  }
+  // The package unit is drawn among the ducts and the rest of the equipment, and only the unit is a spot.
+  const packageUnitTap = (event: ThreeEvent<MouseEvent>) => {
+    if (scenePartOf(event.object) === 'package-unit') {
+      spotTap('equipment')(event)
+    }
+  }
+  // Up close a tap on a shown system part emphasises it, as its pin and its row in the card do. R3F hands the tap to every
+  // mesh under the pointer, nearest first, so a ghosted part in front lets it through to the lit one behind.
+  const partTap = (event: ThreeEvent<MouseEvent>) => {
+    const part = scenePartOf(event.object)
+    if (lit === null || event.delta > SCENE_MOTION.tapSlopPx || part === null || !lit.shown.has(part)) {
+      return
+    }
+    event.stopPropagation()
+    claimTap()
+    emphasize(part)
+  }
 
   return (
-    <>
+    <LookInsideFadeContext value={lookInsideFade}>
       <WeatherSky weather={weather} thermal={thermal} />
       <primitive object={sheets.layer} />
       <group userData={thermalTag('exterior')}>
         {lotSlot ? lotSlot(sky.ground) : <Lot ground={sky.ground} />}
-        <Garage form={roofForm} wallColor={paint.color} roofTone={garageRoofTone} />
+        <Garage form={roofForm} wallColor={paint.color} trimColor={paint.trim} roofTone={garageRoofTone} />
       </group>
       {/* On the ground whatever the foundation, ghosted with the house. */}
-      <group ref={groundLevel} userData={HOME_GHOST_TAG}>
+      <group ref={groundLevel} onClick={partTap} userData={HOME_GHOST_TAG}>
         {hasOutdoorUnit(property.hvacType, property.hvacComponents) && (
           <group userData={thermalTag(side ?? 'interior')}>
-            <CondenserUnit load={coolingLoad} burst={burst} wear={partState(hvacParts, 'condenser').wear} scale={acScale} />
+            <CondenserUnit load={coolingLoad} burst={burst} wear={partState(hvacParts, 'condenser').wear} scale={acScale} onTap={spotTap('equipment')} />
           </group>
         )}
       </group>
@@ -251,38 +313,45 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal }: HomeK
         </group>
       )}
       {/* Untagged, so the thermal paint reaches only the house group in it, never the arrows or the anchors. */}
-      <group ref={lift}>
+      <group ref={lift} onClick={partTap}>
         {/* Outside air is the thermal camera's reading for any part of the house no group below names otherwise. */}
         <group ref={house} userData={HOUSE_TAG}>
           <Foundation ground={ground} floorInsulation={floorInsulation} paint={paint} thermal={thermal} />
           <HouseShell
-            windowsType={glazing === 'double-pane' ? 'double' : 'single'}
-            frameWear={partState(windowParts, 'frame').wear}
-            glassWear={partState(windowParts, 'glazing').wear}
+            glazing={partState(windowParts, 'glazing')}
+            glass={glassLook(windowParts.find(part => part.id === 'glazing'))}
+            frame={partState(windowParts, 'frame')}
+            windowFrameColor={homeMaterials.windowFrameColor}
             paint={paint}
             roofForm={roofForm}
             windowGlow={sky.windowGlow}
             thermal={thermal}
+            lit={held}
+            onWindowTap={spotTap('window')}
+            onWallTap={spotTap('wall')}
           />
           <group ref={rooms}>
-            <Rooms roomLight={sky.roomLight} />
+            <Rooms roomLight={sky.roomLight} lit={held} />
           </group>
-          <HouseRoof form={form} parts={parts} attic={attic} shingleColor={homeMaterials.shingleColor} paint={paint} thermal={thermal} atticFanRunning={heat?.atticFanRunning ?? false} burst={burst} ducted={ducted} />
-          <HomeEquipment
-            hvacType={property.hvacType}
-            hvacComponents={property.hvacComponents}
-            lowSlope={lowSlope}
-            weather={weather}
-            load={targets.equipmentLoad}
-            meterSpeed={targets.meterSpeed}
-            setpoint={setpoint}
-            burst={burst}
-            ducts={ducts}
-            ductRuns={partState(hvacParts, 'duct-runs')}
-            packageUnit={partState(hvacParts, 'package-unit')}
-            acScale={acScale}
-            ducted={ducted}
-          />
+          <HouseRoof form={form} parts={parts} onTap={spotTap('roof')} attic={attic} shingleColor={homeMaterials.shingleColor} paint={paint} thermal={thermal} atticFanRunning={heat?.atticFanRunning ?? false} burst={burst} ducted={ducted} lit={held} />
+          <group onClick={packageUnitTap}>
+            <HomeEquipment
+              hvacType={property.hvacType}
+              hvacComponents={property.hvacComponents}
+              lowSlope={lowSlope}
+              weather={weather}
+              load={targets.equipmentLoad}
+              meterSpeed={targets.meterSpeed}
+              setpoint={setpoint}
+              burst={burst}
+              ducts={ducts}
+              ductRuns={ductRuns}
+              packageUnit={partState(hvacParts, 'package-unit')}
+              acScale={acScale}
+              ducted={ducted}
+              lit={held}
+            />
+          </group>
           <group ref={roomLife}>
             <Residents residents={targets.residents} act={act} burst={burst} thermal={thermal} />
             <group userData={thermalTag('interior')}>
@@ -299,14 +368,44 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal }: HomeK
             )}
           </group>
         </group>
-        <HomeAnchorsLayer form={form} lit={lit} />
-        {thermal && targets.heat !== null && <ReadingLabels form={form} />}
+        <PartAnchorsLayer form={form} lit={lit} ductRun={ductRun} />
+        <SpotPinsLayer form={form} hvacType={property.hvacType} />
+        {/* Up close on the roof or the attic the readings pin on the steps instead, with the flows. */}
+        {thermal && targets.heat !== null && cutawaySystem === null && <ReadingLabels form={form} />}
+        {/* Outside the house group, so neither the ghost nor the thermal paint touches them. */}
+        {cutawaySystem !== null && held !== null && (
+          <CutawayFlows
+            form={roofForm}
+            parts={parts}
+            water={roof?.water ?? null}
+            heat={heat}
+            weather={weather}
+            system={cutawaySystem}
+            leaks={cutawaySystem === 'attic' ? leaks : NO_OPENINGS}
+            lit={held}
+            looking={lit !== null}
+            thermal={thermal}
+            burst={burst}
+            fade={lookInsideFade}
+          />
+        )}
+        {faceSystem !== null && held !== null && (
+          <CutawayFaceFlows
+            system={faceSystem}
+            windowParts={windowParts}
+            heat={heat}
+            weather={weather}
+            lit={held}
+            thermal={thermal}
+            fade={lookInsideFade}
+          />
+        )}
         {/* Unmounted whenever the arrows leave, so a hidden arrow never keeps the canvas drawing. While they show, the
             Complete and the open house's sets both stay mounted and cross-fade as the house opens: a set faded to 0 stops
             asking for frames and stops drawing. The Complete set hides behind the house's own walls and roof, so the back
             windows' arrows show only through the open house. Outside the house group, so neither the ghost nor the thermal
             paint touches them. Up close they would cross the system the rep is showing. */}
-        {thermal && lit === null && weather !== 'rain' && heat !== null && (
+        {thermal && held === null && weather !== 'rain' && heat !== null && (
           <>
             <HeatArrows lanes={completeHeatLanes} size={HEAT_ARROW_LOOK.size.home} fade={completeArrowFade} depthTest />
             <HeatArrows lanes={openHeatLanes} size={HEAT_ARROW_LOOK.size.home} fade={openShare} />
@@ -317,9 +416,10 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal }: HomeK
         <HomeThermalPaint
           temperatures={homePaintTemperatures({ readings: targets.heat?.readings ?? null, equipmentLoad: targets.equipmentLoad, weather, climate, crawlInsulated: floorInsulation.material !== null })}
           soakedPartIds={targets.leak.soakedPartIds}
+          parts={partPaint}
           onRepaint={wakeGhost}
         />
       )}
-    </>
+    </LookInsideFadeContext>
   )
 }

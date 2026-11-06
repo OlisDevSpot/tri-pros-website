@@ -3,11 +3,11 @@ import type { MonthlyCosts, SceneSavings, TradeSceneInputs } from '@/features/tr
 
 import { repairsFigure } from '@/features/trade-scenes/lib/repairs-figure'
 
-// Each bill is rounded on its own, as the ROI calculator shows them, so the sides never differ by a dollar.
 function costs(electric: number, gas: number, repairs: number): MonthlyCosts {
   return { electric, gas, repairs, total: electric + gas + repairs }
 }
 
+// Each bill is rounded on its own, as the ROI calculator shows them, so the sides never differ by a dollar.
 export function todayCosts(savings: SceneSavings, repairs: readonly RepairsRow[], overrides: TradeSceneInputs['repairsOverrides']): MonthlyCosts {
   const { electric, gas } = savings.cuts
   return costs(Math.round(electric.bill), Math.round(gas.bill), repairsFigure(repairs, overrides).monthly)

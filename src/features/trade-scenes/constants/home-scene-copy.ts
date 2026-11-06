@@ -1,4 +1,5 @@
 import type { ReadingId } from '@/features/trade-scenes/constants/home-anchors'
+import type { LOOK_INSIDE_SYSTEM_IDS } from '@/features/trade-scenes/constants/home-systems'
 import type { BuildRowPartId, FactsTab, HomeSystemId, HomeView, SavingsCategory, SlotGroup, SystemPieceId, TradeSceneInputs } from '@/features/trade-scenes/types'
 import type { CustomerAgeGroup, HouseholdType, YearBuiltRange } from '@/shared/constants/enums/customers'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
@@ -179,6 +180,7 @@ export const SHINGLE_LINE_LABELS = { 'cool': 'Duration COOL', 'cool-plus': 'Dura
 
 export const SHINGLE_COPY = {
   label: 'Shingle line',
+  colorLabel: 'Shingle colour',
   notPicked: 'Colour not picked',
   sriMeetsLa: (sri: string) => `Aged SRI ${sri}: meets Title 24 and the City of LA's 20`,
   sriMeetsTitle24: (sri: string) => `Aged SRI ${sri}: meets Title 24`,
@@ -322,7 +324,7 @@ export const BENEFITS_COPY = {
     back: 'All benefits',
     join: ' · ',
     across: (kind: string) => `${kind} across the home`,
-    savings: (amount: string) => `$${amount}/mo in savings`,
+    savings: (amount: string) => `${amount}${SAVINGS_COPY.billSuffix} in savings`,
     soon: 'Coming soon',
   },
   empty: {
@@ -399,7 +401,8 @@ export const REQUIRED_UPGRADE_COPY = {
 
 // The pieces a construction part opens into up close; a whole system part reads its resolved part's label.
 export const SYSTEM_PART_LABELS = {
-  'pane': 'Glass',
+  'pane': 'Single-pane glass',
+  'screen': 'Screen',
   'outer-pane': 'Outer pane',
   'low-e': 'Low-E coating',
   'argon': 'Argon gas',
@@ -410,7 +413,22 @@ export const SYSTEM_PART_LABELS = {
   'jacket': 'Silver mylar jacket',
   'blanket': 'Insulation blanket',
   'core': 'Inner core on its wire coil',
+  'siding': 'Siding',
 } as const satisfies Record<SystemPieceId, string>
+
+// A piece's own line under its name once picked; a piece with none shows no line.
+export const SYSTEM_PART_DETAILS = {
+  'low-e': 'The coating that gives the gas-filled glass its darker, more opaque look: harder to see inside, so more privacy.',
+  'screen': 'Comes with every new window.',
+} as const satisfies Partial<Record<SystemPieceId, string>>
 
 // Placeholder copy until the owner's copy pass.
 export const LOOK_INSIDE_COPY = { open: 'Look inside', close: 'Back to the system' } as const
+
+export const SYSTEM_PIN_LABELS = {
+  'roof': `${HOME_SYSTEM_LABELS.roof} system`,
+  'attic': `${HOME_SYSTEM_LABELS.attic} system`,
+  'windows': `${HOME_SYSTEM_LABELS.windows} system`,
+  'walls': `${HOME_SYSTEM_LABELS.walls} system`,
+  'heating-cooling': `${HOME_SYSTEM_LABELS['heating-cooling']} system`,
+} as const satisfies Record<(typeof LOOK_INSIDE_SYSTEM_IDS)[number], string>

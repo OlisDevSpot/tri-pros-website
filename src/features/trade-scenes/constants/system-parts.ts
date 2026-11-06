@@ -2,7 +2,7 @@ import type { SystemPart } from '@/features/trade-scenes/types'
 import type { ResolvedPart } from '@/shared/modules/construction/core/types'
 
 const doublePane = (part: ResolvedPart) => part.material === 'double-pane'
-const newDoublePane = (part: ResolvedPart) => doublePane(part) && part.condition === 'installed'
+export const newDoublePane = (part: ResolvedPart) => doublePane(part) && part.condition === 'installed'
 // Argon and the Low-E coating come with the new window; the home's own double-pane is drawn with a plain air gap.
 const oldDoublePane = (part: ResolvedPart) => doublePane(part) && (part.condition === 'retained' || part.condition === 'worn')
 
@@ -19,14 +19,15 @@ export const SYSTEM_PARTS = [
 
   { id: 'radiant-barrier', assembly: 'roof-attic', part: 'radiant-barrier', systems: ['attic'] },
   { id: 'attic-fan', assembly: 'roof-attic', part: 'attic-fan', systems: ['attic'] },
-  { id: 'air-sealing', assembly: 'roof-attic', part: 'air-sealing', systems: ['attic'] },
   { id: 'attic-insulation', assembly: 'roof-attic', part: 'attic-insulation', systems: ['attic'] },
+  { id: 'air-sealing', assembly: 'roof-attic', part: 'air-sealing', systems: ['attic'] },
 
   // The roof lights it where a leak comes through; the attic where its gaps let air through.
   { id: 'ceiling', assembly: 'roof-attic', part: 'ceiling', systems: ['roof', 'attic'], story: { roof: 'leak', attic: 'air-gaps' } },
 
   { id: 'frame', assembly: 'windows', part: 'frame', systems: ['windows'] },
-  { id: 'glazing', assembly: 'windows', part: 'glazing', systems: ['windows'] },
+  { id: 'glazing', assembly: 'windows', part: 'glazing', systems: ['windows'], listed: false },
+  { id: 'screen', assembly: 'windows', part: 'glazing', systems: ['windows'], drawnFor: newDoublePane },
   { id: 'pane', assembly: 'windows', part: 'glazing', systems: ['windows'], drawnFor: part => part.material === 'single-pane' },
   { id: 'outer-pane', assembly: 'windows', part: 'glazing', systems: ['windows'], drawnFor: doublePane },
   { id: 'low-e', assembly: 'windows', part: 'glazing', systems: ['windows'], drawnFor: newDoublePane },
@@ -45,16 +46,18 @@ export const SYSTEM_PARTS = [
   { id: 'blanket', assembly: 'hvac-attic', part: 'duct-runs', systems: ['heating-cooling'] },
   { id: 'core', assembly: 'hvac-attic', part: 'duct-runs', systems: ['heating-cooling'] },
 
-  { id: 'drywall', assembly: 'exterior-wall', part: 'drywall', systems: ['walls'] },
-  { id: 'studs', assembly: 'exterior-wall', part: 'studs', systems: ['walls'] },
-  { id: 'cavity-insulation', assembly: 'exterior-wall', part: 'cavity-insulation', systems: ['walls'] },
-  { id: 'sheathing', assembly: 'exterior-wall', part: 'sheathing', systems: ['walls'] },
-  { id: 'weather-barrier', assembly: 'exterior-wall', part: 'weather-barrier', systems: ['walls'] },
-  { id: 'lath', assembly: 'exterior-wall', part: 'lath', systems: ['walls'] },
-  { id: 'scratch-coat', assembly: 'exterior-wall', part: 'scratch-coat', systems: ['walls'] },
-  { id: 'brown-coat', assembly: 'exterior-wall', part: 'brown-coat', systems: ['walls'] },
-  { id: 'finish', assembly: 'exterior-wall', part: 'finish', systems: ['walls'] },
   { id: 'paint', assembly: 'exterior-wall', part: 'paint', systems: ['walls'] },
+  // The wall's finish is its stucco finish coat, or the siding a siding home wears in its place.
+  { id: 'finish', assembly: 'exterior-wall', part: 'finish', systems: ['walls'], drawnFor: part => part.material === 'stucco-finish' },
+  { id: 'siding', assembly: 'exterior-wall', part: 'finish', systems: ['walls'], drawnFor: part => part.material === 'siding' },
+  { id: 'brown-coat', assembly: 'exterior-wall', part: 'brown-coat', systems: ['walls'] },
+  { id: 'scratch-coat', assembly: 'exterior-wall', part: 'scratch-coat', systems: ['walls'] },
+  { id: 'lath', assembly: 'exterior-wall', part: 'lath', systems: ['walls'] },
+  { id: 'weather-barrier', assembly: 'exterior-wall', part: 'weather-barrier', systems: ['walls'] },
+  { id: 'sheathing', assembly: 'exterior-wall', part: 'sheathing', systems: ['walls'] },
+  { id: 'cavity-insulation', assembly: 'exterior-wall', part: 'cavity-insulation', systems: ['walls'] },
+  { id: 'studs', assembly: 'exterior-wall', part: 'studs', systems: ['walls'] },
+  { id: 'drywall', assembly: 'exterior-wall', part: 'drywall', systems: ['walls'] },
 
   { id: 'subfloor', assembly: 'crawl-space', part: 'subfloor', systems: ['foundation'] },
   { id: 'floor-insulation', assembly: 'crawl-space', part: 'floor-insulation', systems: ['foundation'] },

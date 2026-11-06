@@ -1,7 +1,7 @@
 'use client'
 
 import type { PartState } from '@/features/trade-scenes/lib/part-state'
-import type { BoxSpec, PaintLook } from '@/features/trade-scenes/types'
+import type { BoxSpec, PaintLook, SystemLit } from '@/features/trade-scenes/types'
 
 import { useMemo } from 'react'
 
@@ -19,17 +19,21 @@ import { wornShare, wornValue } from '@/features/trade-scenes/lib/part-state'
 import { parapetCracks } from '@/features/trade-scenes/lib/roof-cracks'
 import { systemPartTag } from '@/features/trade-scenes/lib/system-part-tag'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
+import { AtticSteps } from '@/features/trade-scenes/ui/components/home-kit/attic-steps'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
-import { PaintMarks } from '@/features/trade-scenes/ui/components/home-kit/paint-marks'
 import { PaintStains } from '@/features/trade-scenes/ui/components/home-kit/paint-stains'
+import { TintedMarks } from '@/features/trade-scenes/ui/components/home-kit/tinted-marks'
 import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
 
 interface LowSlopeRoofProps {
   covering: PartState
   deck: PartState
+  underlayment: PartState
   gutter: PartState
   paint: PaintLook
   thermal: boolean
+  // The system up close; the roof steps its system parts open from the cut over the kitchen.
+  lit: SystemLit | null
 }
 
 const { halfLength: L, halfDepth: D, wallThickness: T, deckThickness: DECK, cutX } = HOUSE
@@ -65,11 +69,20 @@ const seam = (from: number, to: number, z: number): BoxSpec => ({ size: [to - fr
 const SEAMS: BoxSpec[] = SEAM_ZS.map(z => seam(z < 0 ? -L + T : cutX, L - T, z))
 const COMPLETE_SEAMS: BoxSpec[] = SEAM_ZS.filter(z => z >= 0).map(z => seam(-L + T, cutX, z))
 
+// Inside the membrane's bottom, so the membrane hides it until a step opens it. A working number.
+const UNDERLAYMENT_THICKNESS = 0.006
+const sheetUnder = (boxes: readonly BoxSpec[]): BoxSpec[] => boxes.map(({ size, position }) => ({ size: [size[0], UNDERLAYMENT_THICKNESS, size[2]], position: [position[0], MEMBRANE_Y + UNDERLAYMENT_THICKNESS / 2, position[2]] }))
+const UNDERLAYMENT = sheetUnder(MEMBRANE_BOXES)
+const COMPLETE_UNDERLAYMENT = sheetUnder(COMPLETE_MEMBRANE)
+const DECK_TAG = thermalTag(null, 'deck')
+const COVERING_TAG = thermalTag(null, 'covering')
+const UNDERLAYMENT_TAG = thermalTag(null, 'underlayment')
+
 const PATCHES: BoxSpec[] = FLAT_ROOF_PATCHES.map(([x, z, size]) => ({ size: [size, 0.006, size * 0.7], position: [x, MEMBRANE_Y + LOW_SLOPE.membraneThickness + 0.003, z] }))
 
 const DRAINS = downspoutBoxes('low-slope')
 
-export function LowSlopeRoof({ covering, deck, gutter, paint, thermal }: LowSlopeRoofProps) {
+export function LowSlopeRoof({ covering, deck, underlayment, gutter, paint, thermal, lit }: LowSlopeRoofProps) {
   const crackShare = PAINT_WEAR_SHARE[paint.paintWear.cracks]
   const stainShare = PAINT_WEAR_SHARE[paint.paintWear.stains]
   const fadeShare = wornShare(paint.wear)
@@ -94,39 +107,40 @@ export function LowSlopeRoof({ covering, deck, gutter, paint, thermal }: LowSlop
   const deckColour = wornColor(HOME_PALETTE.plywood, HOME_PALETTE.plywoodWorn, deck.wear)
   const gutterColour = wornColor(HOME_PALETTE.gutter, HOME_PALETTE.gutterWorn, gutter.wear)
   const patches = useMemo(() => (covering.wear >= WEAR_AMOUNT.worn ? PATCHES : []), [covering.wear])
+  const underlaymentColour = underlayment.material === 'synthetic' ? HOME_PALETTE.synthetic : HOME_PALETTE.felt
 
   return (
     <group>
-      <group userData={thermalTag(null, 'deck')}>
-        <group userData={systemPartTag('deck')}>
-          <MergedBoxes boxes={DECK_BOXES} color={deckColour} castShadow />
-        </group>
-      </group>
-      <group userData={thermalTag(null, 'covering')}>
-        <group userData={systemPartTag('covering')}>
-          <MergedBoxes boxes={MEMBRANE_BOXES} color={membrane} roughness={membraneRoughness} />
-          <MergedBoxes boxes={SEAMS} color={membrane} roughness={1} />
-          {patches.length > 0 && <MergedBoxes boxes={patches} color={HOME_PALETTE.felt} radius={0.002} roughness={1} />}
-        </group>
-      </group>
+      <AtticSteps part="deck" lit={lit} thermal={DECK_TAG} boxes={DECK_BOXES} color={deckColour} castShadow />
+      {underlayment.material !== null && <AtticSteps part="underlayment" lit={lit} thermal={UNDERLAYMENT_TAG} boxes={UNDERLAYMENT} color={underlaymentColour} roughness={1} />}
+      <AtticSteps part="covering" lit={lit} thermal={COVERING_TAG} boxes={MEMBRANE_BOXES} color={membrane} roughness={membraneRoughness} />
+      <AtticSteps part="covering" lit={lit} thermal={COVERING_TAG} boxes={SEAMS} color={membrane} roughness={1} />
+      {patches.length > 0 && <AtticSteps part="covering" lit={lit} thermal={COVERING_TAG} boxes={patches} color={HOME_PALETTE.felt} radius={0.002} roughness={1} />}
       {/* The parapets are the walls carried up, so they read as the walls do. */}
       <group userData={thermalTag('exterior')}>
         {/* Square: a rounded edge on a square wall top leaves a groove all round. */}
         <MergedBoxes boxes={PARAPETS} color={paint.color} castShadow receiveShadow />
-        <PaintMarks lists={marks.kept} thermal={thermal} />
+        <TintedMarks lists={marks.kept} thermal={thermal} />
         <PaintStains lists={stains.kept} thermal={thermal} />
-        <MergedBoxes boxes={COPING} color={HOME_PALETTE.trim} radius={0.015} roughness={0.7} />
+        <MergedBoxes boxes={COPING} color={paint.trim} radius={0.015} roughness={0.7} />
       </group>
       <group userData={thermalTag('exterior')}>
-        <MergedBoxes boxes={FRONT_FASCIA} color={HOME_PALETTE.trim} radius={0.015} roughness={0.7} />
+        <MergedBoxes boxes={FRONT_FASCIA} color={paint.trim} radius={0.015} roughness={0.7} />
       </group>
       <group userData={HOME_FADE_TAGS.complete}>
-        <group userData={thermalTag(null, 'deck')}>
+        <group userData={DECK_TAG}>
           <group userData={systemPartTag('deck')}>
             <MergedBoxes boxes={COMPLETE_DECK} color={deckColour} castShadow />
           </group>
         </group>
-        <group userData={thermalTag(null, 'covering')}>
+        {underlayment.material !== null && (
+          <group userData={UNDERLAYMENT_TAG}>
+            <group userData={systemPartTag('underlayment')}>
+              <MergedBoxes boxes={COMPLETE_UNDERLAYMENT} color={underlaymentColour} roughness={1} />
+            </group>
+          </group>
+        )}
+        <group userData={COVERING_TAG}>
           <group userData={systemPartTag('covering')}>
             <MergedBoxes boxes={COMPLETE_MEMBRANE} color={membrane} roughness={membraneRoughness} />
             <MergedBoxes boxes={COMPLETE_SEAMS} color={membrane} roughness={1} />
@@ -135,9 +149,9 @@ export function LowSlopeRoof({ covering, deck, gutter, paint, thermal }: LowSlop
         <group userData={thermalTag('exterior')}>
           <MergedBoxes boxes={COMPLETE_PARAPETS} color={paint.color} castShadow receiveShadow />
           <MergedBoxes boxes={PARAPET_CORNERS} color={paint.color} castShadow receiveShadow />
-          <PaintMarks lists={marks.complete} thermal={thermal} />
+          <TintedMarks lists={marks.complete} thermal={thermal} />
           <PaintStains lists={stains.complete} thermal={thermal} />
-          <MergedBoxes boxes={COMPLETE_COPING} color={HOME_PALETTE.trim} radius={0.015} roughness={0.7} />
+          <MergedBoxes boxes={COMPLETE_COPING} color={paint.trim} radius={0.015} roughness={0.7} />
         </group>
       </group>
       {gutter.material !== null && (

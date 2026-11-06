@@ -15,7 +15,6 @@ import { useBenefits } from '@/features/trade-scenes/hooks/use-benefits'
 import { useBenefitsFigures } from '@/features/trade-scenes/hooks/use-benefits-figures'
 import { useSceneTargets } from '@/features/trade-scenes/hooks/use-scene-targets'
 import { futureYear } from '@/features/trade-scenes/lib/future-year'
-import { roundedCosts } from '@/features/trade-scenes/lib/rounded-costs'
 import { yearLabel } from '@/features/trade-scenes/lib/year-label'
 import { WhyMathRow } from '@/features/trade-scenes/ui/components/benefits/why-math-row'
 import { WhyUsesRow } from '@/features/trade-scenes/ui/components/benefits/why-uses-row'
@@ -43,7 +42,7 @@ const EYEBROW_INK = { color: 'var(--muted-foreground)' }
 // The calculator's info sheet, inside the window over the band and the matrix: the question, its answer for the picked
 // year, what it uses, how it is worked out, and the math for today and that year.
 export function FutureWhyPanel({ portrait }: FutureWhyPanelProps) {
-  const { today, after, repairs, repairsResolved, picks } = useBenefitsFigures()
+  const { today, after, now: first, repairs, repairsResolved, picks } = useBenefitsFigures()
   const { lookAhead, setWhyOpen, openers } = useBenefits()
   const { savings } = useSceneTargets()
   const bills = useSceneInputs((state: TradeSceneInputs) => state.bills)
@@ -51,15 +50,7 @@ export function FutureWhyPanel({ portrait }: FutureWhyPanelProps) {
   const titleId = useId()
   const closeRef = useRef<HTMLButtonElement>(null)
   const when = yearLabel(lookAhead)
-  const now = futureYear(today, after, 1)
-  const picked = futureYear(today, after, lookAhead)
-  const shown = (year: FutureYear) => {
-    const without = roundedCosts(year.without)
-    const withBuild = roundedCosts(year.with)
-    return { without, with: withBuild, saves: without.total - withBuild.total }
-  }
-  const first = shown(now)
-  const then = shown(picked)
+  const then = futureYear(today, after, lookAhead)
   // The copy writes the dollar sign; this adds the thousands separator.
   const money = (amount: number) => amount.toLocaleString('en-US')
   const monthly = (amount: number) => `${formatAsDollars(amount)}${SAVINGS_COPY.billSuffix}`
@@ -98,7 +89,7 @@ export function FutureWhyPanel({ portrait }: FutureWhyPanelProps) {
     </>
   )
   const parts = (costs: MonthlyCosts) => why.rows.parts(money(costs.electric), money(costs.gas), money(costs.repairs))
-  const block = (year: number, figures: ReturnType<typeof shown>) => (
+  const block = (year: number, figures: FutureYear) => (
     <div data-why-block={year}>
       <BlockEyebrow className={cn(EYEBROW, 'pt-3 pb-0.5')} style={EYEBROW_INK}>{year === 1 ? why.blocks.today : why.blocks.year(when, String(year))}</BlockEyebrow>
       <WhyMathRow name="without" label={why.rows.without} note={parts(figures.without)} value={monthly(figures.without.total)} />
@@ -133,13 +124,15 @@ export function FutureWhyPanel({ portrait }: FutureWhyPanelProps) {
           portrait ? 'inset-x-0 bottom-0 max-h-[92%] rounded-t-[18px] border-t' : 'inset-y-0 right-0 w-117.5 border-l',
         )}
       >
-        <div className="flex shrink-0 items-start gap-2.5 pt-4 pr-3.5 pb-2 pl-5">
+        <div className="flex shrink-0 items-start gap-2.5 pt-4 pr-3.5 pl-5">
           <h3 id={titleId} className="flex-1 text-xl leading-tight font-bold">{BENEFITS_COPY.head.why}</h3>
           <button ref={closeRef} type="button" aria-label={CONTROLS_COPY.close} onClick={close} className={CONTROLS_CLASSES.closeButton}>
             <XIcon aria-hidden />
           </button>
         </div>
-        <div data-why-scroll className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5.5">
+        {/* The head's gap moves into the scroll's own padding, so its fades sit over padding at rest and the text slips
+            under the title rather than being cut at it. */}
+        <div data-why-scroll className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-2 pb-5.5 [mask-image:linear-gradient(to_bottom,transparent,black_0.5rem,black_calc(100%_-_1rem),transparent)]">
           <p data-why-section="answer" className="text-base leading-snug font-bold">
             {lookAhead === 1
               ? (

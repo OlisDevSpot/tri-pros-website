@@ -1,11 +1,11 @@
 'use client'
 
+import type { ThreeEvent } from '@react-three/fiber'
 import type { Ref } from 'react'
 import type { Group } from 'three'
-import type { PaintLook } from '@/features/trade-scenes/types'
+import type { PaintLook, SystemLit } from '@/features/trade-scenes/types'
 import type { SceneBurst } from '@/shared/components/scene/types'
-import type { OwensCorningColorId } from '@/shared/modules/construction/core/constants/owens-corning-shingles'
-import type { ResolvedPart } from '@/shared/modules/construction/core/types'
+import type { ResolvedPart, ShingleColorId } from '@/shared/modules/construction/core/types'
 
 import { ATTIC_FAN_SPOT } from '@/features/trade-scenes/constants/home-geometry'
 import { foamCollarsShown } from '@/features/trade-scenes/lib/foam-collars-shown'
@@ -23,33 +23,40 @@ import { VentPipeStubs } from '@/features/trade-scenes/ui/components/home-kit/ve
 interface HouseRoofProps {
   form: string | null
   parts: readonly ResolvedPart[]
+  // A tap on the roof asks which systems are there.
+  onTap: (event: ThreeEvent<MouseEvent>) => void
   // Holds the attic floor, which the home hides whenever nothing can see into the attic.
   attic: Ref<Group>
-  shingleColor: OwensCorningColorId | null
+  shingleColor: ShingleColorId | null
   paint: PaintLook
   thermal: boolean
   atticFanRunning: boolean
   burst: SceneBurst
   // Whether the home has ducts in the attic, and so register boots through its ceiling.
   ducted: boolean
+  // The system up close, whose system parts step open on the roof and the attic floor; held while it leaves, so the steps
+  // ease shut with its ghost.
+  lit: SystemLit | null
 }
 
 // The form and every part come from the resolved roof, never the profile: metal arrives here already drawn as its nearest covering.
-export function HouseRoof({ form, parts, attic, shingleColor, paint, thermal, atticFanRunning, burst, ducted }: HouseRoofProps) {
+export function HouseRoof({ form, parts, onTap, attic, shingleColor, paint, thermal, atticFanRunning, burst, ducted, lit }: HouseRoofProps) {
   const lowSlope = form === 'low-slope'
   const covering = partState(parts, 'covering')
   const deck = partState(parts, 'deck')
   const gutter = partState(parts, 'gutter')
   const fanned = !lowSlope && partState(parts, 'attic-fan').material !== null
   const insulation = partState(parts, 'attic-insulation')
+  const over = parts.find(part => part.id === 'attic-insulation')?.over ?? null
+  const underlayment = partState(parts, 'underlayment')
   const collars = foamCollarsShown(homeRoofForm(form), partState(parts, 'air-sealing').material, insulation.material)
 
   return (
-    <group userData={thermalTag('roof')}>
+    <group onClick={onTap} userData={thermalTag('roof')}>
       <group ref={attic}>
-        <AtticFloor lowSlope={lowSlope} insulation={insulation} />
+        <AtticFloor lowSlope={lowSlope} insulation={insulation} over={over} lit={lit} />
         <group userData={thermalTag('attic')}>
-          <AtticOpenings lowSlope={lowSlope} ducted={ducted} collars={collars} />
+          <AtticOpenings lowSlope={lowSlope} ducted={ducted} collars={collars} lit={lit} />
         </group>
         {/* Its own tag: the roof's would paint it roof-hot. */}
         {fanned && (
@@ -60,18 +67,21 @@ export function HouseRoof({ form, parts, attic, shingleColor, paint, thermal, at
       </group>
       <VentPipeStubs lowSlope={lowSlope} covering={covering.material} />
       {lowSlope
-        ? <LowSlopeRoof covering={covering} deck={deck} gutter={gutter} paint={paint} thermal={thermal} />
+        ? <LowSlopeRoof covering={covering} deck={deck} underlayment={underlayment} gutter={gutter} paint={paint} thermal={thermal} lit={lit} />
         : (
             <GableRoof
               covering={covering}
               deck={deck}
-              underlayment={partState(parts, 'underlayment')}
+              underlayment={underlayment}
               radiantBarrier={partState(parts, 'radiant-barrier')}
               ridgeVent={partState(parts, 'ridge-vent')}
               gutter={gutter}
+              dripEdge={partState(parts, 'drip-edge')}
+              iceAndWater={partState(parts, 'ice-and-water')}
               shingleTone={installedShingleTone(parts, shingleColor)}
               paint={paint}
               thermal={thermal}
+              lit={lit}
             />
           )}
     </group>

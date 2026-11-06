@@ -10,7 +10,6 @@ import { CONTROLS_EASE } from '@/features/trade-scenes/constants/scene-layout'
 import { useBenefits } from '@/features/trade-scenes/hooks/use-benefits'
 import { useBenefitsFigures } from '@/features/trade-scenes/hooks/use-benefits-figures'
 import { futureYear } from '@/features/trade-scenes/lib/future-year'
-import { roundedCosts } from '@/features/trade-scenes/lib/rounded-costs'
 import { yearLabel } from '@/features/trade-scenes/lib/year-label'
 import { toneClasses } from '@/shared/constants/status-tones'
 import { formatAsDollars } from '@/shared/lib/formatters'
@@ -29,14 +28,13 @@ const SWATCH = 'inline-block h-0.75 w-3.5 rounded-xs'
 // re-renders nothing; each keeps a reserved width, so a count never nudges its neighbours. The live region reads the
 // settled figures, never the steps between.
 export function TwoFuturesReadout({ portrait }: TwoFuturesReadoutProps) {
-  const { today, after } = useBenefitsFigures()
+  const { today, after, now } = useBenefitsFigures()
   const { lookAhead } = useBenefits()
   const reduceMotion = useReducedMotion()
   const picked = futureYear(today, after, lookAhead)
-  const now = futureYear(today, after, 1)
-  const without = roundedCosts(picked.without).total
-  const withBuild = roundedCosts(picked.with).total
-  const saves = without - withBuild
+  const without = picked.without.total
+  const withBuild = picked.with.total
+  const saves = picked.saves
   const withoutRef = useRef<HTMLSpanElement>(null)
   const withRef = useRef<HTMLSpanElement>(null)
   const savesRef = useRef<HTMLSpanElement>(null)

@@ -11,23 +11,26 @@ import { TwoFuturesChartLoader } from '@/features/trade-scenes/ui/components/ben
 import { TwoFuturesReadout } from '@/features/trade-scenes/ui/components/benefits/two-futures-readout'
 import { cn } from '@/shared/lib/utils'
 
+interface TwoFuturesBandProps {
+  // Behind the open "?", so keys and focus never reach a year the panel covers.
+  inert: boolean
+}
+
 // The plot and the year axis share ten equal columns, so a press or a drag anywhere along them lands on the year under it,
 // the phone's unlabelled ticks included.
-export function TwoFuturesBand() {
-  const { lookAhead, setLookAhead } = useBenefits()
+export function TwoFuturesBand({ inert }: TwoFuturesBandProps) {
+  const { setLookAhead } = useBenefits()
   const { shape } = useSceneVisibleArea()
   const portrait = shape === 'portrait'
   const pickAt = (event: PointerEvent<HTMLDivElement>) => {
     const box = event.currentTarget.getBoundingClientRect()
-    const year = Math.floor(((event.clientX - box.left) / box.width) * LOOK_AHEAD.max) + 1
-    if (year !== lookAhead) {
-      setLookAhead(year)
-    }
+    setLookAhead(LOOK_AHEAD.min + Math.floor(((event.clientX - box.left) / box.width) * (LOOK_AHEAD.max - LOOK_AHEAD.min + 1)))
   }
 
   return (
     <section
       data-futures-band
+      inert={inert}
       style={{ '--futures-ease': CONTROLS_EASE_CSS } as CSSProperties}
       className={cn('grid shrink-0 gap-2 rounded-[14px] border border-border bg-band', portrait ? 'px-2.5 pt-2 pb-0.5' : 'px-4 pt-3 pb-1')}
     >

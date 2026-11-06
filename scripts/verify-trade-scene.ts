@@ -1,6 +1,7 @@
+import type { ShaderMaterial } from 'three'
 import type { RemodelRoiFormValues } from '@/features/calculators/remodel-roi-calculator/schemas/form'
 import type { HomePaintKey } from '@/features/trade-scenes/constants/home-thermal-zones'
-import type { ArrowLane, BenefitsState, BoxSpec, CeilingOpening, CompleteWallLane, HomeReadings, HomeShell, HomeSystemId, HouseWall, PeelingBoxes, RoofHeatLane, SceneChange, SceneResolveInputs, StainBox, SurfaceStains, SystemLit, SystemPart, TradeSceneInputs, Vec3, WallHeatLane } from '@/features/trade-scenes/types'
+import type { ArrowLane, BenefitsState, BoxSpec, CeilingOpening, CompleteWallLane, CutawaySteps, CutawaySystemId, HomeReadings, HomeShell, HomeSystemId, HouseWall, PeelingBoxes, RoofHeatLane, SceneChange, SceneResolveInputs, StainBox, SurfaceStains, SystemLit, SystemPart, SystemPartId, TradeSceneInputs, Vec3, WallHeatLane } from '@/features/trade-scenes/types'
 import type { CameraFraming } from '@/shared/components/scene/types'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
@@ -23,31 +24,33 @@ import { ADD_ON_SYSTEM, TRADE_SYSTEM } from '@/features/trade-scenes/constants/b
 import { CLIMATE_DEFAULT_BILLS, CLIMATE_FALLBACK } from '@/features/trade-scenes/constants/climate-bills'
 import { INFER_EXISTING_CONDITIONS } from '@/features/trade-scenes/constants/existing-conditions'
 import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-look'
-import { HOME_ANCHORS, INSIDE_READING_IDS, READING_ANCHORS, READING_CALLOUTS, READING_IDS } from '@/features/trade-scenes/constants/home-anchors'
-import { CEILING_OPENING_LOOK, FOUNDATION, FRONT_STEPS, GABLE_VENT, ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
+import { CRAWL_FRAMING, HOME_ANCHORS, INSIDE_READING_IDS, READING_ANCHORS, READING_CALLOUTS, READING_IDS } from '@/features/trade-scenes/constants/home-anchors'
+import { CEILING_OPENING_LOOK, FOUNDATION, FRONT_STEPS, GABLE_VENT, METER_BOX, ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
 import { AC_SCALE, PACKAGE_UNIT } from '@/features/trade-scenes/constants/home-equipment-sizes'
 import { FADE_SHEET_ORDER, HOME_FADE_TAGS, HOME_FADES_SHOWN, HOME_GHOST_TAG } from '@/features/trade-scenes/constants/home-fades'
-import { ATTIC_FAN_SPOT, ATTIC_JOIST_XS, ATTIC_SPANS, BACK_INNER, CEILING_OPENINGS, COVERING_BASE, COVERING_EAVE_X, CRAWL_SKIRT_BOXES, CRAWL_VENT_BOXES, DEEPEST_INSULATION, DOWNSPOUTS, EAVE_RUN, EQUIPMENT, FASCIA_CENTRE, FLOOR_FRAMING, FRONT_CORNERS, FRONT_CRAWL_SKIRT_BOXES, FRONT_CRAWL_VENT_BOXES, FRONT_DOOR, FRONT_OPENINGS, FRONT_WALL, FRONT_WALL_PROUD, GABLE_VENT_Y, GUTTER_BACK, HOME_FLOOR_Y, HOME_FRAMINGS, HOME_GHOST_OPACITY, HOME_ORBIT, HOUSE, HOUSE_WALLS, INSULATION_DEPTH, JOIST_DECK_GAP, LOW_SLOPE_DECK_Y, LOW_SLOPE_ROOF_Y, PARAPET_TOP, PIERS, RAFTER_ORIGIN_Y, RAFTER_PROFILE, RIDGE_Y, ROOF_HALF_LENGTH, SIDE_SKIN_FROM, SLOPE_LENGTH, WALL_TOP_Y, WINDOW_FRAMES } from '@/features/trade-scenes/constants/home-geometry'
+import { ATTIC_FAN_SPOT, ATTIC_JOIST_XS, ATTIC_SPANS, BACK_INNER, CEILING_OPENINGS, COVERING_BASE, COVERING_EAVE_X, CRAWL_SKIRT_BOXES, CRAWL_VENT_BOXES, DEEPEST_INSULATION, DOWNSPOUTS, EAVE_RUN, EQUIPMENT, FASCIA_CENTRE, FLOOR_FRAMING, FRONT_CORNERS, FRONT_CRAWL_SKIRT_BOXES, FRONT_CRAWL_VENT_BOXES, FRONT_DOOR, FRONT_OPENINGS, FRONT_WALL, FRONT_WALL_PROUD, GABLE_VENT_Y, GUTTER_BACK, GUTTER_Y, HOME_FLOOR_Y, HOME_FRAMINGS, HOME_GHOST_OPACITY, HOME_ORBIT, HOUSE, HOUSE_WALLS, INSULATION_DEPTH, JOIST_DECK_GAP, LOW_SLOPE_DECK_Y, LOW_SLOPE_ROOF_Y, PARAPET_TOP, PIERS, RADIANT_BARRIER_FACES, RAFTER_ORIGIN_Y, RAFTER_PROFILE, REGISTER_BOOT_TOP, RIDGE_Y, ROOF_HALF_LENGTH, SIDE_SKIN_FROM, SLOPE_LENGTH, WALL_TOP_Y, WINDOW_FRAMES } from '@/features/trade-scenes/constants/home-geometry'
 import { HEAT_ARROW_SCALE, HEAT_FLOW_STOPPED, METER_LEVEL, PART_HEAT_EFFECTS, STARTING_HOME_HEAT } from '@/features/trade-scenes/constants/home-heat-figures'
-import { ATTIC_FAN_LANE, CEILING_LEAK_LANE, HOME_COMPLETE_ROOF_HEAT_LANES, HOME_COMPLETE_WALL_HEAT_LANES, HOME_COMPLETE_WINDOW_HEAT_LANES, HOME_ROOF_HEAT_LANES, HOME_WALL_HEAT_LANES, HOME_WINDOW_HEAT_LANES, LANE_STANDOFF, OPEN_LANE_REACH } from '@/features/trade-scenes/constants/home-heat-lanes'
+import { ATTIC_FAN_LANE, CEILING_LEAK_LANE, CUTAWAY_FACE_FLOW_KEY, faceBounceTo, HOME_COMPLETE_ROOF_HEAT_LANES, HOME_COMPLETE_WALL_HEAT_LANES, HOME_COMPLETE_WINDOW_HEAT_LANES, HOME_ROOF_HEAT_LANES, HOME_WALL_HEAT_LANES, HOME_WINDOW_HEAT_LANES, LANE_STANDOFF, OPEN_LANE_REACH, wallPoint } from '@/features/trade-scenes/constants/home-heat-lanes'
 import { LEAK } from '@/features/trade-scenes/constants/home-life'
 import { GARAGE, LOT } from '@/features/trade-scenes/constants/home-lot'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import * as HOME_SCENE_COPY from '@/features/trade-scenes/constants/home-scene-copy'
-import { CONTROLS_COPY, EFFICIENCY_UPGRADE_LABELS, SYSTEM_PART_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
+import { CONTROLS_COPY, EFFICIENCY_UPGRADE_LABELS, SYSTEM_PART_DETAILS, SYSTEM_PART_LABELS, SYSTEM_PIN_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
 import { BUILD_ROW_PART_IDS, HOME_SYSTEMS, LOOK_INSIDE_SYSTEM_IDS, SPOT_OF } from '@/features/trade-scenes/constants/home-systems'
 import { CRAWL_AIR } from '@/features/trade-scenes/constants/home-temperatures'
 import { HOME_PAINT_KEYS } from '@/features/trade-scenes/constants/home-thermal-zones'
 import { DEFAULT_LAYOUT } from '@/features/trade-scenes/constants/layout-fixtures'
-import { LOOK_INSIDE } from '@/features/trade-scenes/constants/look-inside'
+import { CUTAWAY_FLOW, CUTAWAY_ROT, DUCT_PIN_RISE, LOOK_INSIDE, LOOK_INSIDE_DUCT_RUN, LOOK_INSIDE_WALL, LOOK_INSIDE_WINDOW, PART_PIECES, STEP_DEPTHS } from '@/features/trade-scenes/constants/look-inside'
 import { PAINT_WEAR_SHARE, PAINT_WEAR_START, PEELING_SEEDS, STAIN_SEEDS } from '@/features/trade-scenes/constants/paint-wear'
 import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-categories'
 import { HOME_VIEWS, LEAVE_LOOK_INSIDE, SCENE_WEATHERS } from '@/features/trade-scenes/constants/scene-controls'
 import { SCOPE_VERBS } from '@/features/trade-scenes/constants/scope-verbs'
-import { lookInsideView, SYSTEM_CAMERA_VIEWS } from '@/features/trade-scenes/constants/system-camera-views'
+import { lookInsideView, partLookInsideView, SYSTEM_CAMERA_VIEWS } from '@/features/trade-scenes/constants/system-camera-views'
+import { DUCT_WRAP_LOOKS, FRAME_LOOKS, ORIGINAL_FRAME_LOOK, PANE_LOOKS, SCREEN_STANDOFF } from '@/features/trade-scenes/constants/system-part-looks'
 import { SYSTEM_PARTS } from '@/features/trade-scenes/constants/system-parts'
 import { WEAR_AMOUNT, WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
+import { createTapClaim } from '@/features/trade-scenes/contexts/scene-tap-claim-context'
 import { applySceneChange } from '@/features/trade-scenes/lib/apply-scene-change'
 import { arrowStations } from '@/features/trade-scenes/lib/arrow-stations'
 import { atticFanRuns } from '@/features/trade-scenes/lib/attic-fan-runs'
@@ -56,12 +59,19 @@ import { atticJoistBoxes } from '@/features/trade-scenes/lib/attic-joist-boxes'
 import { benefitsStepBack } from '@/features/trade-scenes/lib/benefits-step-back'
 import { buildBenefits } from '@/features/trade-scenes/lib/build-benefits'
 import { castResidents } from '@/features/trade-scenes/lib/cast-residents'
+import { ceilingOpeningPart } from '@/features/trade-scenes/lib/ceiling-opening-part'
 import { ceilingOpenings } from '@/features/trade-scenes/lib/ceiling-openings'
 import { comfortFromReadings } from '@/features/trade-scenes/lib/comfort-from-readings'
+import { pressHomeView } from '@/features/trade-scenes/lib/controls-press'
 import { coveringBaseY } from '@/features/trade-scenes/lib/covering-base-y'
 import { currentYear } from '@/features/trade-scenes/lib/current-year'
+import { cutawayFaceHeatLanes } from '@/features/trade-scenes/lib/cutaway-face-heat-lanes'
+import { cutawayBarrierBounceEnd, cutawayHeatLanes, cutawayReadingSpots } from '@/features/trade-scenes/lib/cutaway-heat-lanes'
+import { cutawayCrossings, cutawayRainPath, cutawayRibbonWidths, cutawayRotSpots } from '@/features/trade-scenes/lib/cutaway-rain-path'
+import { deckRotSpots } from '@/features/trade-scenes/lib/deck-rot-spots'
 import { downspoutBoxes } from '@/features/trade-scenes/lib/downspout-boxes'
-import { ductRunPoints } from '@/features/trade-scenes/lib/duct-run-points'
+import { drawsItsParts } from '@/features/trade-scenes/lib/draws-its-parts'
+import { ductRunPoints, openedDuctRun } from '@/features/trade-scenes/lib/duct-run-points'
 import { ductStrapBoxes } from '@/features/trade-scenes/lib/duct-strap-boxes'
 import { ductsHang } from '@/features/trade-scenes/lib/ducts-hang'
 import { efficiencyUpgradePatch } from '@/features/trade-scenes/lib/efficiency-upgrade-patch'
@@ -84,25 +94,36 @@ import { homeLift } from '@/features/trade-scenes/lib/home-lift'
 import { homePaintTemperatures } from '@/features/trade-scenes/lib/home-paint-temperatures'
 import { homePanBox } from '@/features/trade-scenes/lib/home-pan-box'
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
-import { SHINGLE, TILE } from '@/features/trade-scenes/lib/home-roof-layout'
+import { framingGrid, SHINGLE, TILE } from '@/features/trade-scenes/lib/home-roof-layout'
+import { houseOpen } from '@/features/trade-scenes/lib/house-open'
 import { insideHouse } from '@/features/trade-scenes/lib/inside-house'
+import { installedShingleTone } from '@/features/trade-scenes/lib/installed-shingle-tone'
 import { keepEfficiencyUpgrades } from '@/features/trade-scenes/lib/keep-efficiency-upgrades'
 import { keepLookInside } from '@/features/trade-scenes/lib/keep-look-inside'
 import { liftedFraming } from '@/features/trade-scenes/lib/lifted-framing'
+import { listedRows } from '@/features/trade-scenes/lib/listed-rows'
 import { lowSlopeRoofBoxes } from '@/features/trade-scenes/lib/low-slope-roof-boxes'
 import { existingDuctChoices, hasAcUnit, roofTypeChoices, showsEquipment } from '@/features/trade-scenes/lib/material-option-choices'
 import { missingFacts } from '@/features/trade-scenes/lib/missing-facts'
+import { openPeel } from '@/features/trade-scenes/lib/open-peel'
 import { packageUnitDrop, packageUnitPlacement } from '@/features/trade-scenes/lib/package-unit-placement'
+import { paintHexes } from '@/features/trade-scenes/lib/paint-hexes'
 import { doorFramePeeling, fasciaPeeling, wallPeeling } from '@/features/trade-scenes/lib/paint-peeling'
 import { FRONT_STAIN_WALL, gableVentOpening, paintedSurfaceStains, paintTopEdge, roofPeeling, splitAlong, splitAtSeam, STAIN_WALLS } from '@/features/trade-scenes/lib/painted-surface-stains'
+import { partOffers } from '@/features/trade-scenes/lib/part-offers'
+import { partPaintTemperatures } from '@/features/trade-scenes/lib/part-paint-temperatures'
+import { partPinId } from '@/features/trade-scenes/lib/part-pin-id'
 import { partState } from '@/features/trade-scenes/lib/part-state'
+import { peels } from '@/features/trade-scenes/lib/peels'
 import { pickedUpgrades } from '@/features/trade-scenes/lib/picked-upgrades'
 import { piecesInSpan } from '@/features/trade-scenes/lib/pieces-in-span'
 import { railGroups } from '@/features/trade-scenes/lib/rail-groups'
+import { readingPinId } from '@/features/trade-scenes/lib/reading-pin-id'
 import { repairsRows } from '@/features/trade-scenes/lib/repairs-rows'
 import { resolveScene } from '@/features/trade-scenes/lib/resolve-scene'
 import { gableCracks, LEFT_PARAPET_CUT, parapetCracks } from '@/features/trade-scenes/lib/roof-cracks'
 import { roofUndersideY } from '@/features/trade-scenes/lib/roof-underside'
+import { rotStainBoxes } from '@/features/trade-scenes/lib/rot-stain-boxes'
 import { sceneBurstKey } from '@/features/trade-scenes/lib/scene-burst-key'
 import { sceneChangeSlots } from '@/features/trade-scenes/lib/scene-change-slots'
 import { selectResolveInputs } from '@/features/trade-scenes/lib/scene-resolve-inputs'
@@ -110,9 +131,13 @@ import { offersEfficiencyUpgrade } from '@/features/trade-scenes/lib/scope-chip-
 import { scopePreviewPatch } from '@/features/trade-scenes/lib/scope-preview-patch'
 import { searchSceneChanges } from '@/features/trade-scenes/lib/search-scene-changes'
 import { layoutShingles } from '@/features/trade-scenes/lib/shingle-layout'
+import { spotFromPinId, spotPinId } from '@/features/trade-scenes/lib/spot-pin-id'
+import { spotPinPoint } from '@/features/trade-scenes/lib/spot-pin-point'
 import { fadeBlotches, runoffStreaks, sillDirt, splashBand } from '@/features/trade-scenes/lib/stain-boxes'
+import { clipBoxes, stepBottom, stepCutBack, stepOrder, stepStarts } from '@/features/trade-scenes/lib/step-cut-back'
 import { stuccoCracks } from '@/features/trade-scenes/lib/stucco-cracks'
 import { systemCuts } from '@/features/trade-scenes/lib/system-cuts'
+import { systemLit } from '@/features/trade-scenes/lib/system-lit'
 import { systemMaterialIds } from '@/features/trade-scenes/lib/system-material-ids'
 import { systemOfPart } from '@/features/trade-scenes/lib/system-of-part'
 import { systemPartFocus } from '@/features/trade-scenes/lib/system-part-focus'
@@ -128,26 +153,33 @@ import { upgradeRows } from '@/features/trade-scenes/lib/upgrade-rows'
 import { upgradeScope, withUpgradeScopes } from '@/features/trade-scenes/lib/upgrade-scopes'
 import { ventPipeStubCylinders } from '@/features/trade-scenes/lib/vent-pipe-stub-cylinders'
 import { sillLedgeBox, windowBoxes } from '@/features/trade-scenes/lib/window-boxes'
+import { windowPieceBoxes } from '@/features/trade-scenes/lib/window-piece-boxes'
+import { woodReplacedBoxes } from '@/features/trade-scenes/lib/wood-replaced-boxes'
 import { yearLabel } from '@/features/trade-scenes/lib/year-label'
 import { applyGhost } from '@/features/trade-scenes/ui/lib/apply-ghost'
 import { applyHomeFloor } from '@/features/trade-scenes/ui/lib/apply-home-floor'
 import { STAIN_CELL_U } from '@/features/trade-scenes/ui/lib/create-stain-atlas'
 import { createFadeSheets, markFadeSheet, settleFadeSheets } from '@/features/trade-scenes/ui/lib/fade-sheets'
+import { glassLook } from '@/features/trade-scenes/ui/lib/glass-look'
 import { paintLook } from '@/features/trade-scenes/ui/lib/paint-look'
 import { riseFadeGroup } from '@/features/trade-scenes/ui/lib/rise-fade-group'
-import { createThermalPaintSet, paintThermal, restoreThermalPaint } from '@/features/trade-scenes/ui/lib/thermal-paint-set'
+import { createThermalPaintSet, paintThermal, restoreThermalPaint, tintThermalPaint } from '@/features/trade-scenes/ui/lib/thermal-paint-set'
 import { mergeStainBoxes, tintVertices } from '@/features/trade-scenes/ui/lib/vertex-tinted-geometry'
 import { wallSkinGeometry } from '@/features/trade-scenes/ui/lib/wall-skin-geometry'
 import { watchSubtree } from '@/features/trade-scenes/ui/lib/watch-subtree'
+import { windowFrameLook } from '@/features/trade-scenes/ui/lib/window-frame-look'
 import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
+import { normalizeOnScale } from '@/shared/components/scene/lib/normalize-on-scale'
+import { formatAsDollars } from '@/shared/lib/formatters'
 import { ASSEMBLIES } from '@/shared/modules/construction/core/constants/assemblies'
 import { ROOF_ATTIC } from '@/shared/modules/construction/core/constants/assemblies/roof-attic'
 import { ASSEMBLY_IDS } from '@/shared/modules/construction/core/constants/assembly-ids'
 import { BENEFIT_KINDS } from '@/shared/modules/construction/core/constants/benefit-kinds'
 import { BILL_CUT_ADD_ON_IDS } from '@/shared/modules/construction/core/constants/bill-cut-add-ons'
 import { BILL_GROWTH_RATES_PERCENT } from '@/shared/modules/construction/core/constants/bill-growth-rates'
-import { CLIMATE_PRESETS, CLIMATES } from '@/shared/modules/construction/core/constants/climate-presets'
+import { CLIMATE_PRESETS, CLIMATES, THERMAL_SCALE_F } from '@/shared/modules/construction/core/constants/climate-presets'
 import { CONSTRUCTION_GROWTH_RATE_PERCENT } from '@/shared/modules/construction/core/constants/construction-growth-rate'
+import { COOL_LIFE_COLORS, COOL_LIFE_FAMILIES, COOL_LIFE_FAN_DECK_URL, COOL_LIFE_QUICK_COLOR_IDS, PAINT_COMBOS } from '@/shared/modules/construction/core/constants/cool-life-colors'
 import { EFFICIENCY_UPGRADE_IDS } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
 import { INSULATION_LEVEL_LABELS, insulationLevels, roofTypes, wears } from '@/shared/modules/construction/core/constants/enums'
 import { HOME_MATERIAL_IDS } from '@/shared/modules/construction/core/constants/home-material-ids'
@@ -157,8 +189,10 @@ import { ROOF_FORMS } from '@/shared/modules/construction/core/constants/roof-fo
 import { SCOPE_IDS } from '@/shared/modules/construction/core/constants/scope-ids'
 import { SCOPE_INSTALLS } from '@/shared/modules/construction/core/constants/scope-installs'
 import { NOT_DRAWN } from '@/shared/modules/construction/core/constants/scope-not-drawn'
+import { STANDARD_SHINGLES } from '@/shared/modules/construction/core/constants/standard-shingles'
 import { TRADE_BILL_CUTS } from '@/shared/modules/construction/core/constants/trade-bill-cuts'
 import { UPGRADE_REGISTRY } from '@/shared/modules/construction/core/constants/upgrade-registry'
+import { WINDOW_FRAME_COLORS } from '@/shared/modules/construction/core/constants/window-frame-colors'
 import { combineCuts } from '@/shared/modules/construction/core/lib/combine-cuts'
 import { cutFor } from '@/shared/modules/construction/core/lib/cut-for'
 import { fillBenefitText } from '@/shared/modules/construction/core/lib/fill-benefit-text'
@@ -168,6 +202,8 @@ import { relativeWaterFlow } from '@/shared/modules/construction/core/lib/relati
 import { resolveAssembly } from '@/shared/modules/construction/core/lib/resolve-assembly'
 import { resolveHomeMaterials } from '@/shared/modules/construction/core/lib/resolve-home-materials'
 import { resolveTradeBillCuts } from '@/shared/modules/construction/core/lib/resolve-trade-bill-cuts'
+import { seasonOf } from '@/shared/modules/construction/core/lib/season-of'
+import { shingleColorFor } from '@/shared/modules/construction/core/lib/shingle-color-for'
 
 const VIEWS = ['existing', 'proposed'] as const
 const EFFICIENCY_UPGRADE_PICKS: readonly EfficiencyUpgradeId[][] = [[], ['cool-roof']]
@@ -438,6 +474,8 @@ assert.equal(roofAttic(coolOff).parts.find(part => part.id === 'covering')?.mate
 
 const YEAR = 2026
 const at = (patch: Partial<TradeSceneInputs>) => resolveScene(inputs(patch), cuts, YEAR)
+// The pins of a system with no duct piece showing never read the opened run.
+const NO_RUN: Vec3[] = []
 const allHome = at({ property: profile({ foundationType: 'raised', hvacType: 'central' }) })
 assert.deepEqual(Object.keys(allHome.assemblies).sort(), ['crawl-space', 'exterior-wall', 'hvac-attic', 'roof-attic', 'windows'], 'every assembly that applies, never the yard')
 assert.equal(at({ property: profile({ hvacType: 'wall-mounted', foundationType: 'slab' }) }).assemblies['hvac-attic'], undefined)
@@ -505,11 +543,11 @@ assert.equal(rows.find(row => row.material === 'roof')?.note, 'Shingle · Worn')
 assert.equal(rows.find(row => row.material === 'exterior-paint')?.note?.startsWith('Water-based paint · '), true, 'paint has a note now')
 const shallowEqual = (a: object, b: object) => Object.keys(a).length === Object.keys(b).length && Object.entries(a).every(([key, value]) => Object.is(value, (b as Record<string, unknown>)[key]))
 const select = (patch: Partial<HomeMaterialFacts>) => selectResolveInputs({ ...HOME_SCENE_DEFAULTS, homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, ...patch } })
-assert.ok(shallowEqual(select({ acTons: '3' }), select({ acTons: '5', shingleColor: 'oyster-shell', paintWear: { stains: 'heavy' } })), 'the AC size, the shingle colour and the paint wear never re-resolve')
+assert.ok(shallowEqual(select({ acTons: '3' }), select({ acTons: '5', shingleColor: 'dark-brown', paintWear: { stains: 'heavy' }, existingPaintColors: { body: 'cotton-ball', trim: null }, proposedPaintColors: { body: 'deep-space', trim: 'sugar-dust', combo: 'dark-light' }, windowFrameColor: 'black' })), 'no colour pick re-resolves the scene')
 assert.ok(!shallowEqual(select({ wear: { roof: 'good' } }), select({ wear: { roof: 'worn' } })), 'a wear change does')
-type DrawingOnlyKey = 'acTons' | 'shingleColor' | 'paintWear'
+type DrawingOnlyKey = 'acTons' | 'shingleColor' | 'paintWear' | 'existingPaintColors' | 'proposedPaintColors' | 'windowFrameColor'
 // One property per key, each `never` when the resolver's inputs carry it, so a key left in fails the assignment.
-const drawingOnly: { [K in DrawingOnlyKey]: K extends keyof SceneResolveInputs['homeMaterials'] ? never : true } = { acTons: true, shingleColor: true, paintWear: true }
+const drawingOnly: { [K in DrawingOnlyKey]: K extends keyof SceneResolveInputs['homeMaterials'] ? never : true } = { acTons: true, shingleColor: true, paintWear: true, existingPaintColors: true, proposedPaintColors: true, windowFrameColor: true }
 assert.ok(Object.values(drawingOnly).every(Boolean))
 const cameraFocusIsDrawingOnly: 'cameraFocus' extends keyof SceneResolveInputs ? never : true = true
 assert.ok(cameraFocusIsDrawingOnly)
@@ -850,6 +888,7 @@ assert.ok(screenCopy.some(([path]) => path.startsWith('SAVINGS_COPY.')) && scree
 for (const [path, line] of screenCopy) {
   assert.ok(!/\byour\b/i.test(line), `${path}: no "your" (${line})`)
   assert.ok(!/solar/i.test(line), `${path}: never solar (${line})`)
+  assert.ok(!(path.startsWith('roof-attic.') && /under the deck/i.test(line)), `${path}: the radiant barrier sits on the rafters, never under the deck (${line})`)
 }
 
 // The resolver tier stays free of three.js, so the resolver and these scripts never pull a renderer in.
@@ -881,6 +920,14 @@ const homeViewIsDrawingOnly: 'homeView' extends keyof SceneResolveInputs ? never
 assert.ok(homeViewIsDrawingOnly)
 const partlyOpen: TradeSceneInputs = { ...HOME_SCENE_DEFAULTS, homeView: 'partly-open' }
 assert.notEqual(sceneBurstKey(partlyOpen), sceneBurstKey(HOME_SCENE_DEFAULTS), 'opening the house wakes the home')
+assert.equal(houseOpen({ homeView: 'complete', cameraFocus: 'attic' }), true, 'the attic in focus opens a Complete house')
+assert.equal(houseOpen({ homeView: 'complete', cameraFocus: 'heating-cooling' }), true, 'heating & cooling in focus opens it too')
+assert.equal(houseOpen({ homeView: 'complete', cameraFocus: 'roof' }), false, 'the roof keeps the rep\'s Complete')
+assert.equal(houseOpen({ homeView: 'complete', cameraFocus: null }), false, 'leaving the system puts Complete back')
+assert.equal(houseOpen({ homeView: 'partly-open', cameraFocus: null }), true, 'the rep\'s own Partly open stays')
+assert.ok(!/homeView === 'partly-open'/.test(readFileSync('src/features/trade-scenes/ui/components/home-scene-canvas.tsx', 'utf8')) && !/homeView === 'partly-open'/.test(readFileSync('src/features/trade-scenes/ui/components/home-kit/home-camera-rig.tsx', 'utf8')), 'the canvas and the camera ask houseOpen, never the pick alone')
+assert.notEqual(sceneBurstKey({ ...HOME_SCENE_DEFAULTS, homeView: 'complete', cameraFocus: null }), sceneBurstKey({ ...HOME_SCENE_DEFAULTS, homeView: 'complete', cameraFocus: 'attic' }), 'focus that opens the house wakes the home')
+assert.equal(sceneBurstKey({ ...HOME_SCENE_DEFAULTS, homeView: 'complete', cameraFocus: 'attic' }), sceneBurstKey({ ...HOME_SCENE_DEFAULTS, homeView: 'complete', cameraFocus: 'heating-cooling' }), 'no frame closes between the attic and heating & cooling')
 
 for (const form of ['pitched', 'low-slope'] as const) {
   for (const id of READING_IDS) {
@@ -917,7 +964,7 @@ for (const climate of ['inland', 'coastal'] as const) {
   assert.ok(homePaintTemperatures({ readings: STARTING_HOME_HEAT[climate].winter.readings, equipmentLoad: 0, weather: 'winter', climate })['crawl-floor'] > winter.crawl, `${climate}: in winter a bare floor reads warmer than the crawl`)
 }
 // The orbit's polar clamp keeps the camera above ground only while the target is above it.
-assert.ok(HOME_ANCHORS.pitched['under-floor'].framing.target[1] > 0, 'the crawl framing never looks from below ground')
+assert.ok(CRAWL_FRAMING.target[1] > 0, 'the crawl framing never looks from below ground')
 
 // Arrows on a lane: how many and how fast come from the flow alone; where each sits comes from the clock.
 const ARROW_LANE_POINTS = [[0, 0, 0], [2, 0, 0]] as const
@@ -1614,6 +1661,7 @@ for (const assembly of Object.values(ASSEMBLIES)) {
       const path = `${partPath}.${materialId}`
       takeCopy(`${path}.copy`, material.copy)
       takeCopy(`${path}.needsBase.copy`, material.needsBase?.copy)
+      takeCopy(`${path}.woodReplacementCopy`, material.woodReplacementCopy)
       for (const [condition, copy] of Object.entries(material.conditionCopy ?? {})) {
         takeCopy(`${path}.conditionCopy.${condition}`, copy)
       }
@@ -1623,6 +1671,30 @@ for (const assembly of Object.values(ASSEMBLIES)) {
 for (const shingle of OWENS_CORNING_SHINGLES) {
   coreCopy.push([`OWENS_CORNING_SHINGLES.${shingle.id}`, shingle.name])
 }
+for (const shingle of STANDARD_SHINGLES) {
+  coreCopy.push([`STANDARD_SHINGLES.${shingle.id}`, shingle.name])
+}
+for (const color of COOL_LIFE_COLORS) {
+  coreCopy.push([`COOL_LIFE_COLORS.${color.id}`, color.name])
+}
+for (const family of COOL_LIFE_FAMILIES) {
+  coreCopy.push([`COOL_LIFE_FAMILIES.${family.id}`, family.name])
+}
+for (const combo of PAINT_COMBOS) {
+  coreCopy.push([`PAINT_COMBOS.${combo.id}`, combo.name])
+}
+for (const [id, frame] of Object.entries(WINDOW_FRAME_COLORS)) {
+  coreCopy.push([`WINDOW_FRAME_COLORS.${id}`, frame.name])
+}
+assert.equal(new Set(COOL_LIFE_COLORS.map(color => color.id)).size, COOL_LIFE_COLORS.length, 'Cool Life ids are unique')
+assert.ok(COOL_LIFE_COLORS.length >= 38 && COOL_LIFE_COLORS.length <= 45, 'about 40 colours in the fuller list')
+assert.equal(COOL_LIFE_QUICK_COLOR_IDS.length, 10, 'ten quick colours')
+assert.ok(PAINT_COMBOS.every(combo => (COOL_LIFE_QUICK_COLOR_IDS as readonly string[]).includes(combo.body) && (COOL_LIFE_QUICK_COLOR_IDS as readonly string[]).includes(combo.trim)), 'every combo colour is a quick colour')
+assert.ok(COOL_LIFE_FAMILIES.every(family => COOL_LIFE_COLORS.some(color => color.family === family.id)), 'every family has a colour')
+// The distributor's bundle is its own product, so its hex is its own fact; only the twin must exist.
+assert.ok(STANDARD_SHINGLES.every(color => OWENS_CORNING_SHINGLES.some(cool => cool.id === color.coolTwin)), 'each standard shingle has an Owens Corning twin')
+assert.ok(STANDARD_SHINGLES.every(color => !/owens|corning|duration/i.test(color.name)), 'standard shingles carry no brand')
+assert.equal(COOL_LIFE_FAN_DECK_URL, 'https://coollifepalette.lifetimepluscoatings.com/#/colors')
 assert.ok(coreCopy.length > 50, 'the core copy walk reaches the parts and shingles')
 for (const [path, line] of coreCopy) {
   assert.ok(!/\byour\b/i.test(line), `${path}: no "your" (${line})`)
@@ -1642,11 +1714,10 @@ for (const foundation of ['slab', 'raised'] as const) {
   const lift = homeLift(foundation)
   const box = homePanBox(lift)
   assert.equal(box.min[1], 0, `${foundation}: the pan box stands on the ground`)
-  inPanBox(box, HOME_ANCHORS.pitched.yard.position, `${foundation}: the yard anchor`)
   inPanBox(box, HOME_FRAMINGS.wide.target, `${foundation}: the wide home framing`)
   inPanBox(box, HOME_FRAMINGS.tall.target, `${foundation}: the tall home framing`)
   if (foundation === 'raised') {
-    inPanBox(box, liftedFraming(HOME_ANCHORS.pitched['under-floor'].framing, lift).target, `${foundation}: the crawl framing`)
+    inPanBox(box, liftedFraming(CRAWL_FRAMING, lift).target, `${foundation}: the crawl framing`)
   }
   let leans = 0
   for (const form of ROOF_FORMS) {
@@ -1656,11 +1727,15 @@ for (const foundation of ['slab', 'raised'] as const) {
           const framing = lookInsideView(system, form, shape, lift, { type, scale: 1 })
           const label = `${foundation} ${form} ${system} ${shape} ${type}`
           inPanBox(box, framing.target, `${label}: up close`)
-          for (const { id } of SYSTEM_PARTS.filter(entry => (entry.systems as readonly HomeSystemId[]).includes(system))) {
-            const point = systemPartFocus(system, form, id)
-            if (point) {
-              leans += 1
-              inPanBox(box, framingTowardPart(framing, partOffset(framing, point, lift)).target, `${label}: the lean toward ${id}`)
+          const ids = SYSTEM_PARTS.filter(entry => (entry.systems as readonly HomeSystemId[]).includes(system)).map(entry => entry.id)
+          const laidRun = openedDuctRun({ material: 'original-flex', wear: WEAR_AMOUNT.failing }, form)
+          for (const id of ids) {
+            for (const peel of [0, 1]) {
+              const point = systemPartFocus(system, form, id, peel, ids, laidRun)
+              if (point) {
+                leans += 1
+                inPanBox(box, framingTowardPart(framing, partOffset(framing, point, lift)).target, `${label}: the lean toward ${id} at peel ${peel}`)
+              }
             }
           }
         }
@@ -1669,7 +1744,6 @@ for (const foundation of ['slab', 'raised'] as const) {
   }
   assert.ok(leans > 300, `${foundation}: the pan check reaches the part leans (${leans})`)
 }
-assert.ok(homePanBox(0).max[2] > HOME_ANCHORS.pitched.yard.position[2], 'the box reaches past the yard anchor in front')
 
 // One paint look: the cracks keep their seeds, stay in their band and under the rake, and leave with their parapet.
 {
@@ -1703,13 +1777,22 @@ assert.ok(homePanBox(0).max[2] > HOME_ANCHORS.pitched.yard.position[2], 'the box
     }
   }
   assert.equal(parapetCracks(0).kept.length + parapetCracks(0).complete.length, 0, 'Cracks at None leave the parapets clean')
-  assert.equal(paintLook({ material: 'standard', wear: 0 }, PAINT_WEAR_START.worn, true).color, HOME_PALETTE.paintCool, 'a water-based repaint takes the build colour')
-  assert.equal(paintLook({ material: 'cool', wear: 0 }, PAINT_WEAR_START.worn, true).color, HOME_PALETTE.paintCool, 'so does Cool Life: the switch never changes the colour')
-  assert.equal(paintLook({ material: 'cool', wear: 0.75 }, PAINT_WEAR_START.worn, false).color, wornColor(HOME_PALETTE.paintCool, WEAR_LOOKS.paint.chalk, 0.75), 'today\'s Cool Life keeps its colour')
-  assert.equal(paintLook({ material: 'standard', wear: 0 }, PAINT_WEAR_START.worn, false).color, HOME_PALETTE.stucco, 'today\'s new regular paint keeps the stucco colour')
-  assert.equal(paintLook({ material: 'standard', wear: 0.75 }, PAINT_WEAR_START.worn, false).wear, 0.75)
-  assert.deepEqual(paintLook({ material: 'standard', wear: 0 }, { cracks: 'heavy', stains: 'heavy', peeling: 'heavy' }, false).paintWear, { cracks: 'none', stains: 'none', peeling: 'none' }, 'new or installed paint shows no paint wear, whatever was recorded')
-  assert.deepEqual(paintLook({ material: 'standard', wear: 0.75 }, PAINT_WEAR_START.worn, false).paintWear, PAINT_WEAR_START.worn, 'worn paint shows the levels it is given')
+  const unsetPaint = { existingPaintColors: { body: null, trim: null }, proposedPaintColors: { body: null, trim: null, combo: null } }
+  const setPaint = { existingPaintColors: { body: 'tailored-tan', trim: 'brown-suede' }, proposedPaintColors: { body: 'cotton-ball', trim: null, combo: 'light-dark' } } as const
+  assert.deepEqual(paintHexes(unsetPaint, false), { body: HOME_PALETTE.stucco, trim: HOME_PALETTE.trim }, 'a home with no colours set keeps the neutral house')
+  assert.deepEqual(paintHexes(setPaint, false), { body: '#bea182', trim: '#62584c' }, 'the existing view shows the home\'s own colours, never the pick')
+  assert.deepEqual(paintHexes(setPaint, true), { body: '#f4eedf', trim: '#62584c' }, 'a repaint takes its picks, and a colour not picked keeps the home\'s colour')
+  assert.deepEqual(paintHexes(unsetPaint, true), { body: HOME_PALETTE.stucco, trim: HOME_PALETTE.trim }, 'a repaint with nothing picked is the home, freshly painted')
+  assert.equal(paintLook({ material: 'standard', wear: 0.75 }, PAINT_WEAR_START.worn, { body: '#bea182', trim: '#62584c' }).trim, wornColor('#62584c', WEAR_LOOKS.paint.chalk, 0.75), 'the existing trim chalks with the paint')
+  assert.equal(paintLook({ material: 'cool', wear: 0 }, PAINT_WEAR_START.worn, { body: '#f4eedf', trim: '#474848' }).color, '#f4eedf', 'a fresh coat shows its colour as picked, Cool Life or not')
+  const hexes = { body: HOME_PALETTE.stucco, trim: HOME_PALETTE.trim }
+  assert.equal(paintLook({ material: 'standard', wear: 0.75 }, PAINT_WEAR_START.worn, hexes).wear, 0.75)
+  assert.deepEqual(paintLook({ material: 'standard', wear: 0 }, { cracks: 'heavy', stains: 'heavy', peeling: 'heavy' }, hexes).paintWear, { cracks: 'none', stains: 'none', peeling: 'none' }, 'new or installed paint shows no paint wear, whatever was recorded')
+  assert.deepEqual(paintLook({ material: 'standard', wear: 0.75 }, PAINT_WEAR_START.worn, hexes).paintWear, PAINT_WEAR_START.worn, 'worn paint shows the levels it is given')
+  for (const file of ['roof-slope.tsx', 'low-slope-roof.tsx', 'garage.tsx', 'house-shell.tsx']) {
+    assert.ok(!readFileSync(join('src/features/trade-scenes/ui/components/home-kit', file), 'utf8').includes('HOME_PALETTE.trim'), `${file} reads the painted trim from the paint look`)
+  }
+  assert.ok(!('paintCool' in HOME_PALETTE), 'the palette has no Cool Life paint colour of its own')
 }
 
 // The front cracks keep off the door. Seed 5, the house's own, never reaches it, so this seed's last crack runs onto the door
@@ -2760,8 +2843,8 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   const gableGroups = groupsOf(gableSource, 'userData={thermalTag(LEFT_GABLE_ZONE)}').concat(groupsOf(gableSource, 'userData={thermalTag(RIGHT_GABLE_ZONE)}'))
   assert.equal(gableGroups.length, 2)
   assert.ok(gableGroups.every(group => group.includes('<PaintStains')), 'each gable draws its stains in its own group')
-  const keptGroup = lowSlopeSource.slice(lowSlopeSource.indexOf('<PaintMarks lists={marks.kept}'), lowSlopeSource.indexOf('</group>', lowSlopeSource.indexOf('<PaintMarks lists={marks.kept}')))
-  const completeGroup = lowSlopeSource.slice(lowSlopeSource.indexOf('<PaintMarks lists={marks.complete}'), lowSlopeSource.indexOf('</group>', lowSlopeSource.indexOf('<PaintMarks lists={marks.complete}')))
+  const keptGroup = lowSlopeSource.slice(lowSlopeSource.indexOf('<TintedMarks lists={marks.kept}'), lowSlopeSource.indexOf('</group>', lowSlopeSource.indexOf('<TintedMarks lists={marks.kept}')))
+  const completeGroup = lowSlopeSource.slice(lowSlopeSource.indexOf('<TintedMarks lists={marks.complete}'), lowSlopeSource.indexOf('</group>', lowSlopeSource.indexOf('<TintedMarks lists={marks.complete}')))
   assert.ok(keptGroup.includes('<PaintStains') && completeGroup.includes('<PaintStains'), 'the kept and the complete parapets each draw their stains')
   assert.ok(shellSource.includes('surfaceStainLists') && !shellSource.includes('onWalls'), 'the house shell builds its stain lists from the shared layout')
   for (const [name, source] of [['house-shell', shellSource], ['gable-roof', gableSource], ['low-slope-roof', lowSlopeSource]] as const) {
@@ -2881,15 +2964,24 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   assert.deepEqual(now.without, today, 'year 1 is today')
   assert.equal(now.saves, 140)
   const year5 = futureYear(today, after, 5)
-  near(year5.without.electric, 300 * 1.0757 ** 4, 1e-9, 'electric at its rate')
-  near(year5.without.gas, 120 * 1.091 ** 4, 1e-9, 'gas at its rate')
-  near(year5.without.repairs, 50 * 1.05 ** 4, 1e-9, 'upkeep at the construction rate')
+  assert.equal(year5.without.electric, Math.round(300 * 1.0757 ** 4), 'electric at its rate, in whole dollars')
+  assert.equal(year5.without.gas, Math.round(120 * 1.091 ** 4), 'gas at its rate, in whole dollars')
+  assert.equal(year5.without.repairs, Math.round(50 * 1.05 ** 4), 'upkeep at the construction rate, in whole dollars')
+  // Every year reads as it is shown: whole-dollar parts, totals their sums, the saving the totals' difference.
+  for (let year = 1; year <= 10; year++) {
+    const shown = futureYear(today, after, year)
+    for (const side of [shown.without, shown.with]) {
+      assert.ok([side.electric, side.gas, side.repairs].every(Number.isInteger), `year ${year}: whole-dollar parts`)
+      assert.equal(side.total, side.electric + side.gas + side.repairs, `year ${year}: the total is its parts`)
+    }
+    assert.equal(shown.saves, shown.without.total - shown.with.total, `year ${year}: the saving is the totals' difference`)
+  }
   const form = createRemodelRoiDefaults(roiConfig)
   form.bills.electric = { now: 300, cut: { mode: 'trades', value: null } }
   form.bills.gas = { now: 120, cut: { mode: 'trades', value: null } }
   const calculatorYear5 = projectRemodelRoi(form, roiConfig).years[5]
-  near(calculatorYear5.billsNowByCategory.electric, year5.without.electric, 1e-9, 'year 5 electric matches the calculator\'s')
-  near(calculatorYear5.billsNowByCategory.gas, year5.without.gas, 1e-9, 'year 5 gas matches the calculator\'s')
+  assert.equal(Math.round(calculatorYear5.billsNowByCategory.electric), year5.without.electric, 'year 5 electric matches the calculator\'s')
+  assert.equal(Math.round(calculatorYear5.billsNowByCategory.gas), year5.without.gas, 'year 5 gas matches the calculator\'s')
 
   const roofOnlyWorn = { homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, wear: { 'roof': 'worn', 'windows': 'new', 'exterior-paint': 'new', 'heating-cooling': 'new' } } } as const
   const shingle = profile({ roofType: 'shingle' })
@@ -2937,7 +3029,9 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   const savingsKind = railGroups(lines, { type: 'kind', kind: 'savings' }, savingNow)
   const summed = lines.filter(line => line.kind === 'savings').reduce((total, line) => total + (line.figure ?? 0), 0)
   assert.ok(savingNow > 0 && summed !== savingNow, `the fixture's system lines (${summed}) overstate the build's saving (${savingNow})`)
-  assert.ok(savingsKind.header.endsWith(` · $${savingNow}/mo in savings`), `the Savings header reads the build's saving now: ${savingsKind.header}`)
+  assert.deepEqual(savingsKind.groups.map(group => group.id), ['roof', 'attic'], 'the Savings kind groups by system, in the systems\' order')
+  assert.ok(savingsKind.header.endsWith(` · ${formatAsDollars(savingNow)}/mo in savings`), `the Savings header reads the build's saving now: ${savingsKind.header}`)
+  assert.equal(savingsKind.savings, `${formatAsDollars(savingNow)}/mo in savings`, 'the rail prints its saving as the readout does')
 }
 
 // ── Escape steps back through Benefits' layers ──────────────────────────────────
@@ -3025,7 +3119,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   assert.ok(!pick(raised, null).efficiencyUpgrades.includes('r38-insulation'), 'removing the pick removes R-38')
   // A draw-only write keeps every array the resolver selects, so it never re-resolves the scene.
   const drawn = { ...topped, installStyles: [] }
-  for (const change of [{ kind: 'fact', patch: { shingleColor: 'oyster-shell' } }, { kind: 'fact', patch: { paintWear: { stains: 'heavy' } } }] as const satisfies readonly SceneChange[]) {
+  for (const change of [{ kind: 'fact', patch: { shingleColor: 'oyster-shell' } }, { kind: 'fact', patch: { paintWear: { stains: 'heavy' } } }, { kind: 'fact', patch: { existingPaintColors: { body: 'cotton-ball', trim: null } } }, { kind: 'fact', patch: { proposedPaintColors: { body: 'deep-space', trim: 'sugar-dust', combo: 'dark-light' } } }, { kind: 'fact', patch: { windowFrameColor: 'black' } }] as const satisfies readonly SceneChange[]) {
     const patch = applySceneChange(drawn, change, YEAR)
     assert.ok(patch.proposedScopeIds === drawn.proposedScopeIds && patch.efficiencyUpgrades === drawn.efficiencyUpgrades && patch.installStyles === drawn.installStyles, `${Object.keys(change.patch)[0]}: the picks and their options keep their identity`)
     assert.ok(shallowEqual(selectResolveInputs(drawn), selectResolveInputs({ ...drawn, ...patch })), `${Object.keys(change.patch)[0]}: the resolver's inputs select equal`)
@@ -3163,10 +3257,15 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   assert.deepEqual(systemsAtSpot('equipment', { form: 'pitched', picks: [], hvacType: 'portable' }), [], 'a portable unit has no equipment spot')
   assert.equal(canLookInside('heating-cooling', { form: 'pitched', picks: [], hvacType: 'wall-mounted' }), false, 'a wall unit has nothing to look inside')
   assert.equal(canLookInside('heating-cooling', { form: 'pitched', picks: [], hvacType: null }), true)
-  assert.equal(canLookInside('walls', { form: 'pitched', picks: [], hvacType: null }), false, 'walls wait for a later round')
+  assert.deepEqual(systemsAtSpot('wall', { form: 'pitched', picks: [], hvacType: null }), ['walls'])
+  assert.ok(canLookInside('walls', { form: 'pitched', picks: [], hvacType: null }))
+  assert.ok(canLookInside('walls', { form: 'low-slope', picks: [], hvacType: 'portable' }), 'walls open on every home')
+  assert.equal(SYSTEM_PIN_LABELS.walls, 'Walls system')
+  const houseShellCode = readFileSync('src/features/trade-scenes/ui/components/home-kit/house-shell.tsx', 'utf8')
+  assert.ok(/onClick=\{onWindowTap\}/.test(houseShellCode) && /onClick=\{onWallTap\}/.test(houseShellCode), 'the glass and frame take their own tap, the wall its own')
   assert.equal(canLookInside('attic', { ...lowSlope, picks: [TORCH_DOWN] }), false, 'a flat roof\'s attic opens only with a redeck')
   assert.equal(canLookInside('attic', { ...lowSlope, picks: [TORCH_DOWN, REDECK] }), true)
-  assert.deepEqual(LOOK_INSIDE_SYSTEM_IDS.map(id => SPOT_OF[id]), ['roof', 'roof', 'window', 'equipment'])
+  assert.deepEqual(LOOK_INSIDE_SYSTEM_IDS.map(id => SPOT_OF[id]), ['roof', 'roof', 'window', 'wall', 'equipment'])
 
   // A part two systems share shows in each only for the story it tells there.
   const shownIds = (system: HomeSystemId, scene: ReturnType<typeof resolveScene>) => systemPartsShown(system, partsByAssembly(scene), systemStory(scene)).map(entry => entry.id)
@@ -3276,18 +3375,29 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
 
   // Every whole system part the house draws carries a tag in the home kit.
   const kitDir = 'src/features/trade-scenes/ui/components/home-kit'
-  const kitTagged = new Set(readdirSync(kitDir).flatMap(file => [...readFileSync(join(kitDir, file), 'utf8').matchAll(/systemPartTag\(([^)]*)\)/g)].flatMap(match => [...match[1]!.matchAll(/'([\w-]+)'/g)].map(id => id[1]!))))
-  const UNTAGGED: Record<string, string> = {
-    // Neither is drawn on the house yet.
-    'ice-and-water': 'drawn with the stepped cutaway',
-    'drip-edge': 'drawn with the stepped cutaway',
+  // A stepped system part is tagged by the AtticSteps it is drawn through, named by its `part`.
+  const kitTagged = new Set(readdirSync(kitDir).flatMap((file) => {
+    const code = readFileSync(join(kitDir, file), 'utf8')
+    return [
+      ...[...code.matchAll(/systemPartTag\(([^)]*)\)/g)].flatMap(match => [...match[1]!.matchAll(/'([\w-]+)'/g)].map(id => id[1]!)),
+      ...[...code.matchAll(/<AtticSteps part="([\w-]+)"/g)].map(match => match[1]!),
+    ]
+  }))
+  // Pieces are drawn on their whole part, and tag themselves where they step open: the window's by id, the duct's by name.
+  const upClose = SYSTEM_PARTS.filter(entry => entry.systems.some(system => (LOOK_INSIDE_SYSTEM_IDS as readonly HomeSystemId[]).includes(system)))
+  // The wall is looked inside whole: the house tags its paint, the skin it draws, and none of the parts within it.
+  const inTheWall = (entry: (typeof upClose)[number]) => (entry.systems as readonly HomeSystemId[]).includes('walls') && entry.id !== 'paint'
+  for (const { id } of upClose.filter(entry => entry.id === entry.part && !inTheWall(entry))) {
+    assert.ok(kitTagged.has(id), `${id}: the house tags it`)
   }
-  // Pieces are drawn on their whole part, and get their own tags with the stepped cutaway.
-  const wholeOnHouse = SYSTEM_PARTS.filter(entry => entry.id === entry.part && entry.systems.some(system => (LOOK_INSIDE_SYSTEM_IDS as readonly HomeSystemId[]).includes(system)))
-  for (const { id } of wholeOnHouse) {
-    assert.equal(kitTagged.has(id), !(id in UNTAGGED), `${id}: ${UNTAGGED[id] ?? 'the house tags it'}`)
+  assert.ok(kitTagged.has('paint') && !upClose.some(entry => inTheWall(entry) && kitTagged.has(entry.id)), 'the wall is tagged by its paint alone')
+  for (const id of PART_PIECES['duct-runs']) {
+    assert.ok(kitTagged.has(id), `${id}: the opened duct tags it`)
   }
-  assert.ok([...kitTagged].every(id => wholeOnHouse.some(entry => entry.id === id)), `the house tags only whole system parts: ${[...kitTagged].join(', ')}`)
+  for (const file of ['window-panes.tsx', 'window-seals.tsx']) {
+    assert.match(readFileSync(join(kitDir, file), 'utf8'), /userData=\{systemPartTag\(id\)\}/, `${file}: each piece tags itself`)
+  }
+  assert.ok([...kitTagged].every(id => upClose.some(entry => entry.id === id)), `the house tags only system parts shown up close: ${[...kitTagged].join(', ')}`)
 }
 
 // Look inside: up close is a step into the system in focus, on the one house and the one card.
@@ -3302,6 +3412,44 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   assert.equal(escapeStep({ ...bare, pins: true }), 'pins', 'the pins at a spot, over the bare scene')
   assert.equal(escapeStep({ ...bare, open: 'modify', pins: true }), null, 'a window owns its Escape')
   assert.equal(escapeStep(bare), null, 'nothing to step back')
+
+  // A tap on the house pins its systems where it was tapped, under ids no part or reading pin takes.
+  for (const system of LOOK_INSIDE_SYSTEM_IDS) {
+    assert.equal(spotFromPinId(spotPinId(system)), system, `${system}: its spot pin's id reads back`)
+    assert.equal(spotFromPinId(partPinId(system)), null, `${system}: a part pin is no spot pin`)
+  }
+  assert.equal(spotFromPinId(readingPinId('roof')), null, 'a reading is no spot pin')
+  assert.equal(spotFromPinId(spotPinId('foundation')), null, 'no spot opens the foundation')
+  assert.ok(!spotPinId('roof').startsWith('part:') && !spotPinId('roof').startsWith('reading:'), 'the spot prefix is its own')
+  for (const homeView of ['complete', 'partly-open'] as const) {
+    const patch = pressHomeView(homeView)
+    assert.notEqual(patch.homeView, homeView, `${homeView}: the home view turns`)
+    assert.equal(patch.tappedSpot, null, `${homeView}: turning the home view lets the pins at a spot go`)
+  }
+  for (const form of ['pitched', 'low-slope'] as const) {
+    assert.deepEqual(spotPinPoint('roof', form, null), HOME_ANCHORS[form].roof.position, `${form}: the roof's pin stands where its view looks`)
+    assert.deepEqual(spotPinPoint('attic', form, null), HOME_ANCHORS[form].attic.position, `${form}: so does the attic's`)
+    assert.deepEqual(spotPinPoint('windows', form, null), systemPartFocus('windows', form, 'glazing', 0, [], NO_RUN), `${form}: the window's on the glass its view frames`)
+    const [cx, cy, cz] = systemPartFocus('heating-cooling', form, 'condenser', 0, [], NO_RUN)!
+    const [condenserX, condenserY, condenserZ] = spotPinPoint('heating-cooling', form, 'central')
+    assert.ok(condenserX === cx && condenserZ === cz && condenserY > cy, `${form}: heating & cooling's stands over the condenser`)
+    const [ux, uy, uz] = systemPartFocus('heating-cooling', form, 'package-unit', 0, [], NO_RUN)!
+    const [unitX, unitY, unitZ] = spotPinPoint('heating-cooling', form, 'package-unit')
+    assert.ok(unitX === ux && unitZ === uz && unitY > uy, `${form}: and over the package unit on a package home`)
+  }
+  // A house tap that answers itself claims the gesture, and the claim lasts until the next press.
+  const claim = createTapClaim()
+  assert.equal(claim.claimed(), false, 'a press starts unclaimed')
+  claim.claimTap()
+  assert.equal(claim.claimed(), true, 'a claim holds for the click that ends the tap')
+  claim.release()
+  assert.equal(claim.claimed(), false, 'the next press lets it go')
+  // A pin over the canvas is a pick, like a rail chip: its tap is a tap on the scene too, so each claims it before it picks,
+  // or the tap-away would close Systems (and leave Look inside) on the same click.
+  for (const [file, pick] of [['src/features/trade-scenes/ui/components/panel/part-pins.tsx', 'emphasize(partId)'], ['src/features/trade-scenes/ui/components/spot-pin.tsx', 'pickFromPin(system)']] as const) {
+    const code = readFileSync(file, 'utf8')
+    assert.match(code, new RegExp(String.raw`claimTap\(\)\s*\n\s*${pick.replace(/[()]/g, String.raw`\$&`)}`), `${file}: the pin claims its tap before it picks`)
+  }
 
   // A change that leaves nothing to look inside steps back to the system in the same write; the system keeps the camera.
   const stepsBack = (label: string, state: TradeSceneInputs, change: SceneChange) => {
@@ -3320,6 +3468,24 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   assert.deepEqual(applySceneChange(roofUpClose, { kind: 'roof-form', form: 'low-slope' }, YEAR).lookInside, undefined, 'a flat roof still opens its roof, so the change leaves up close alone')
   assert.deepEqual(keepLookInside({ ...roofUpClose, lookInside: false, property: profile({ hvacType: 'wall-mounted' }), cameraFocus: 'heating-cooling' }), {}, 'off up close nothing is asked')
   assert.deepEqual(LEAVE_LOOK_INSIDE, { lookInside: false, peel: 0, emphasizedPart: null })
+
+  // An emphasis holds only while its part is shown: once Today, a weather or a pick takes the part away, the system is whole
+  // again, and the part comes back emphasised with what draws it.
+  const litIn = (system: HomeSystemId, state: TradeSceneInputs) => systemLit(system, systemPartRows(system, targetsOf(state)), state.emphasizedPart)
+  const barrierProperty = profile({ roofType: 'shingle' })
+  const barrierBuild = inputs({ property: barrierProperty, view: 'proposed', proposedScopeIds: [ATTIC_REPLACEMENT, RADIANT_BARRIER], bills: BILLS, cameraFocus: 'attic', ...upClose, emphasizedPart: 'radiant-barrier' })
+  assert.equal(litIn('attic', barrierBuild).emphasized, 'radiant-barrier', 'the build\'s radiant barrier is emphasised')
+  const barrierToday = { ...barrierBuild, view: 'existing' as const }
+  assert.ok(!litIn('attic', barrierToday).shown.has('radiant-barrier'), 'the fixture has no barrier today')
+  assert.equal(litIn('attic', barrierToday).emphasized, null, 'flipped to Today, the barrier it no longer draws lets the attic go whole')
+  assert.equal(keepLookInside(barrierToday).lookInside, undefined, 'and up close holds')
+  assert.equal(litIn('attic', { ...barrierToday, view: 'proposed' }).emphasized, 'radiant-barrier', 'back in the build, the barrier is emphasised as the rep left it')
+  const barrierOffer = upgradeRows({ property: barrierProperty, materials: HOME_MATERIAL_FACTS_UNSET, year: YEAR }, [ATTIC_REPLACEMENT, RADIANT_BARRIER], []).flatMap(system => system.rows).find(row => row.offer.partId === 'radiant-barrier')!.offer
+  const barrierDropped = { ...barrierBuild, ...applySceneChange(barrierBuild, { kind: 'scope', offer: barrierOffer, scopeId: null }, YEAR) }
+  assert.deepEqual([barrierDropped.lookInside, litIn('attic', barrierDropped).emphasized], [true, null], 'a pick that drops the barrier keeps up close and lets its emphasis go')
+  const rainCeiling = inputs({ property: profile({ roofType: 'shingle' }), weather: 'rain', view: 'existing', cameraFocus: 'roof', ...upClose, emphasizedPart: 'ceiling' })
+  assert.equal(litIn('roof', rainCeiling).emphasized, 'ceiling', 'the leak story emphasises the roof\'s ceiling in the rain')
+  assert.equal(litIn('roof', { ...rainCeiling, weather: 'normal' }).emphasized, null, 'out of the rain the roof draws no ceiling, so it lets the emphasis go')
   assert.equal(HOME_SCENE_DEFAULTS.lookInside, false, 'the scene opens on the whole home')
 
   // Up close aims where the system's view does and comes nearer. The roof, the windows and the package unit come straight in
@@ -3357,11 +3523,33 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
             const away = (framing: CameraFraming) => framing.position.map((value, axis) => value - framing.target[axis])
             const [a, b] = [away(view), away(inside)]
             const [la, lb] = [Math.hypot(...a), Math.hypot(...b)]
-            assert.deepEqual(inside.target, view.target, `${label}: up close aims where the system's view does`)
+            if (system === 'attic') {
+              assert.ok(inside.target[2] < HOUSE.atticFrontZ && inside.target[2] > -HOUSE.halfDepth && Math.abs(inside.target[0]) < HOUSE.halfLength, `${label}: up close aims at the attic's parts, on the span the house it holds open keeps`)
+            }
+            else if (system === 'walls') {
+              // The wall is looked at in the side yard, so up close turns from the wall's view to look at it from outside the wall,
+              // near enough to face-on, and every sight line to it clears the gate and the lot's wall, which stand on the ground.
+              const { wall, along, height } = LOOK_INSIDE_WALL
+              near(inside.target[0], wall.line + wall.outward * HOUSE.wallThickness / 2, 1e-9, `${label}: up close aims at the wall's outer face`)
+              near(inside.target[2], along, 1e-9, `${label}: where its lanes cross it`)
+              near(inside.target[1] - lift, HOUSE.floorY + height, 1e-9, `${label}: at the height they cross at`)
+              const facing = (inside.position[0] - inside.target[0]) * wall.outward / lb
+              assert.ok(facing > Math.cos(Math.PI / 4), `${label}: up close faces the wall within 45 degrees of square (${(Math.acos(facing) * 180 / Math.PI).toFixed(1)})`)
+              const steps = Math.ceil(lb * 100)
+              for (let step = 0; step <= steps; step++) {
+                const [x, y, z] = inside.position.map((value, axis) => value + (inside.target[axis] - value) * step / steps)
+                const onGate = Math.abs(z - LOT.gateZ) < 0.05 && x >= LOT.left && x <= -HOUSE.halfLength
+                const onLotWall = Math.abs(x - LOT.left) < LOT.wall.thickness && z <= LOT.gateZ
+                assert.ok(!(onGate || onLotWall) || y > LOT.wall.height, `${label}: the sight line clears the side yard's gate and the lot's wall ([${[x, y, z].map(value => value.toFixed(2)).join(', ')}])`)
+              }
+            }
+            else {
+              assert.deepEqual(inside.target, view.target, `${label}: up close aims where the system's view does`)
+            }
             assert.ok(lb < la * 0.9, `${label}: up close comes nearer (${lb.toFixed(2)} against ${la.toFixed(2)})`)
             assert.ok(lb >= HOME_ORBIT.minDistance, `${label}: up close stands within the orbit's reach (${lb.toFixed(2)} m)`)
             const pad = system === 'heating-cooling' && type === 'central'
-            if (system !== 'attic' && !pad) {
+            if (system !== 'attic' && system !== 'walls' && !pad) {
               a.forEach((value, axis) => near(b[axis] / lb, value / la, 1e-9, `${label}: along the same bearing, axis ${axis}`))
             }
             // A target under the near slope is seen past the shingles, not through them.
@@ -3373,8 +3561,15 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
             }
             if (form === 'pitched' && system === 'attic') {
               const [x, y, z] = [inside.position[0], inside.position[1] - lift, inside.position[2]]
-              const underRafters = nearSlopeY(z) - (COVERING_BASE + HOUSE.rafterDepth) / Math.cos(HOUSE.pitch)
-              assert.ok(Math.abs(x) < HOUSE.halfLength - HOUSE.wallThickness && z < HOUSE.halfDepth && y < underRafters && y > WALL_TOP_Y + DEEPEST_INSULATION, `${label}: up close stands inside the attic, over the insulation and under the rafters ([${[x, y, z].map(value => value.toFixed(2)).join(', ')}], rafters at ${underRafters.toFixed(2)})`)
+              // The house the attic holds open lifts the near slope off over the rooms, so up close stands in that opening, over
+              // the insulation, and its sight line to the target stays under the back slope's rafters, where the foil faces the camera.
+              const underRafters = (atZ: number) => nearSlopeY(-atZ) - (COVERING_BASE + HOUSE.rafterDepth) / Math.cos(HOUSE.pitch)
+              assert.ok(x > -(HOUSE.halfLength - HOUSE.wallThickness) && x < HOUSE.cutX && z < HOUSE.halfDepth && y > WALL_TOP_Y + DEEPEST_INSULATION, `${label}: up close stands where the open house lifts the near slope, over the insulation ([${[x, y, z].map(value => value.toFixed(2)).join(', ')}])`)
+              for (let step = 0; step <= 20; step += 1) {
+                const t = step / 20
+                const [py, pz] = [y + (inside.target[1] - lift - y) * t, z + (inside.target[2] - z) * t]
+                assert.ok(pz >= 0 || py < underRafters(pz), `${label}: the sight line clears the back slope's rafters at z ${pz.toFixed(2)} (y ${py.toFixed(2)} against ${underRafters(pz).toFixed(2)})`)
+              }
             }
             // The pad sits between the house and the lot's left wall: up close stands inside that wall, never behind it.
             if (pad) {
@@ -3403,11 +3598,20 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
           const label = `${property.roofType} ${property.hvacType} ${view} ${weather} ${system}`
           assert.deepEqual(rows.map(row => row.id), systemPartsShown(system, partsByAssembly(scene), systemStory(scene)).map(entry => entry.id), `${label}: the card lists what the house lights, in step order`)
           assert.ok(rows.every(row => row.label.length > 0 && row.condition !== 'absent'), `${label}: every row is named and there`)
-          const points = rows.flatMap(row => row.id === 'drip-edge' || row.id === 'ice-and-water' ? [] : [systemPartFocus(system, form, row.id)])
-          assert.ok(points.every(point => point !== null), `${label}: every drawn part has a spot`)
-          const keys = points.map(point => point!.map(value => value.toFixed(3)).join(','))
-          const shared = rows.filter(row => row.id === 'argon' || row.id === 'air-gap').length
-          assert.equal(new Set(keys).size, keys.length - Math.max(0, shared - 1), `${label}: no two pins share a spot`)
+          const ids = rows.map(row => row.id)
+          // The wall is looked inside whole, so none of its parts has a pin.
+          if (system === 'walls') {
+            assert.ok(ids.every(id => systemPartFocus(system, form, id, 1, ids, NO_RUN) === null), `${label}: no wall part has a pin`)
+            continue
+          }
+          for (const peel of [0, 0.5, 1]) {
+            // The drip edge and the eave membrane are drawn on a gable's eave only.
+            const points: (Vec3 | null)[] = rows.flatMap(row => form === 'low-slope' && (row.id === 'drip-edge' || row.id === 'ice-and-water') ? [] : [systemPartFocus(system, form, row.id, peel, ids, openedDuctRun(partState(scene.assemblies['hvac-attic']?.parts ?? [], 'duct-runs'), form))])
+            assert.ok(points.every(point => point !== null), `${label}: every drawn part has a spot`)
+            const keys = points.map(point => point!.map(value => value.toFixed(3)).join(','))
+            const shared = rows.filter(row => row.id === 'argon' || row.id === 'air-gap').length
+            assert.equal(new Set(keys).size, keys.length - Math.max(0, shared - 1), `${label} at peel ${peel}: no two pins share a spot`)
+          }
         }
       }
     }
@@ -3415,7 +3619,544 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   const glass = systemPartRows('windows', at({ property: profile({ windowsType: 'double' }), view: 'proposed', proposedScopeIds: [SCOPE_IDS.windowReplacement] }))
   assert.deepEqual(glass.find(row => row.id === 'argon')?.label, SYSTEM_PART_LABELS.argon, 'a piece reads its own label')
   assert.equal(glass.find(row => row.id === 'argon')?.condition, 'installed', 'on the condition of the part it is drawn on')
-  assert.ok(systemPartFocus('roof', 'pitched', 'ceiling') !== systemPartFocus('attic', 'pitched', 'ceiling'), 'the ceiling is pointed at for its story in each system')
+  assert.ok(systemPartFocus('roof', 'pitched', 'ceiling', 0, [], NO_RUN) !== systemPartFocus('attic', 'pitched', 'ceiling', 0, [], NO_RUN), 'the ceiling is pointed at for its story in each system')
+
+  // A window and a duct open into their system parts up close. The duct's make-up adds up to the run the house draws, the
+  // rating in its blanket; the original frame draws by its glass; the argon sits clear of the Low-E film.
+  const ductLooks = DUCT_WRAP_LOOKS
+  assert.ok(ductLooks['r8-flex'].blanket > ductLooks['r6-silver-flex'].blanket && ductLooks['r6-silver-flex'].blanket > ductLooks['original-flex'].blanket, 'R-8\'s blanket is the thickest, the original\'s the thinnest')
+  assert.ok(ductLooks['original-flex'].crush > 0 && ductLooks['r6-silver-flex'].crush === 0 && ductLooks['r8-flex'].crush === 0, 'only the original run is crushed')
+  for (const [material, look] of Object.entries(ductLooks)) {
+    assert.ok(Math.abs(look.core + look.blanket + look.jacket - 1) < 1e-9, `${material}: the jacket stands where the house draws the run`)
+  }
+  assert.equal(ORIGINAL_FRAME_LOOK['single-pane'], 'aluminum', 'the original frame round single-pane glass is aluminum')
+  assert.equal(ORIGINAL_FRAME_LOOK['double-pane'], 'vinyl', 'and vinyl round double-pane')
+  {
+    const { wall, opening } = LOOK_INSIDE_WINDOW
+    const split = windowBoxes(wall, opening, WINDOW_FRAMES.double, HOUSE.floorY, HOUSE.wallThickness)
+    const run = wall.run as 'x' | 'z'
+    const depthAxis = run === 'x' ? 2 : 0
+    assert.equal(split.outside.length, split.inside.length + 1, 'the outside holds the sill ledge too')
+    assert.ok(split.outside.slice(0, 4).every((box, i) => (box.position[depthAxis] - wall.line) * wall.outward > 0 && (split.inside[i].position[depthAxis] - wall.line) * wall.outward < 0), 'the outer half faces out, the inner half in')
+    const newFrame = { material: 'vinyl-frame', wear: 0 }
+    assert.deepEqual(windowFrameLook(newFrame, true, 'black-white'), { outside: '#2b2b2c', inside: '#f3ece0', roughness: FRAME_LOOKS.vinyl.roughness, metalness: 0 }, 'the build\'s frame takes the pick, white inside')
+    assert.equal(windowFrameLook({ material: 'original-frame', wear: 0 }, true, 'black').outside, WINDOW_FRAME_COLORS.white.outside, 'an existing double-pane frame stays white whatever is picked')
+    assert.equal(windowFrameLook({ material: 'original-frame', wear: 0.75 }, false, 'black').outside, wornColor(HOME_PALETTE.aluminum, WEAR_LOOKS.window.frame, 0.75), 'the old aluminum frame keeps its look')
+  }
+  assert.deepEqual(PART_PIECES, { 'glazing': ['screen', 'pane', 'outer-pane', 'low-e', 'argon', 'air-gap', 'inner-pane'], 'frame': ['seals', 'flashing'], 'duct-runs': ['jacket', 'blanket', 'core'] }, 'each part\'s pieces, top first')
+  {
+    const [inner, outer] = windowBoxes(LOOK_INSIDE_WINDOW.wall, LOOK_INSIDE_WINDOW.opening, WINDOW_FRAMES.double, HOUSE.floorY, HOUSE.wallThickness).glass.map(box => box.position[0])
+    const halfGap = (Math.abs(inner - outer) - PANE_LOOKS['outer-pane'].thickness) / 2
+    assert.ok(PANE_LOOKS.argon.thickness / 2 < halfGap - PANE_LOOKS['low-e'].thickness && PANE_LOOKS['air-gap'].thickness / 2 < halfGap, 'the gas fills the gap clear of the panes and the film')
+  }
+  const newWindow = at({ property: sixtiesSingle, view: 'proposed', proposedScopeIds: [SCOPE_IDS.windowReplacement], bills: BILLS, weather: 'summer' })
+  {
+    const glazingOfScene = (scene: ReturnType<typeof resolveScene>) => scene.assemblies.windows!.parts.find(part => part.id === 'glazing')
+    const newRows = systemPartRows('windows', newWindow)
+    assert.ok(!listedRows(newRows).some(row => row.id === 'glazing'), 'no "Double-pane glass" row: the panes say it')
+    assert.ok(systemLit('windows', newRows, null).shown.has('glazing'), 'every other window stays lit')
+    assert.equal(systemLit('windows', newRows, 'glazing').emphasized, null, 'the unlisted glazing is never emphasised')
+    assert.equal(systemLit('windows', newRows, 'low-e').emphasized, 'low-e', 'a listed piece is kept')
+    const glassIds = ['screen', 'outer-pane', 'low-e', 'argon', 'inner-pane']
+    assert.deepEqual(listedRows(newRows).filter(row => glassIds.includes(row.id)).map(row => row.id), glassIds, 'the new window lists its screen first, then its glass')
+    assert.equal(newRows.find(row => row.id === 'low-e')!.detail, SYSTEM_PART_DETAILS['low-e'])
+    assert.equal(newRows.find(row => row.id === 'screen')!.detail, SYSTEM_PART_DETAILS.screen)
+    const oldDouble = at({ property: { ...sixtiesSingle, windowsType: 'double' } })
+    assert.ok(!systemPartRows('windows', oldDouble).some(row => row.id === 'screen'), 'the home\'s own windows have no screen')
+    assert.equal(systemPartRows('windows', at({ property: sixtiesSingle })).find(row => row.id === 'pane')!.label, 'Single-pane glass')
+    assert.equal(glassLook(glazingOfScene(newWindow)).color, HOME_PALETTE.glassNew)
+    assert.ok(glassLook(glazingOfScene(newWindow)).opacity > glassLook(glazingOfScene(oldDouble)).opacity, 'the new glass is the more opaque')
+    const oldAtNew = at({ property: { ...sixtiesSingle, windowsType: 'double' }, homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, wear: { windows: 'new' } } })
+    assert.equal(glassLook(glazingOfScene(oldAtNew)).color, HOME_PALETTE.glass, 'the home\'s own double-pane at wear New is still the home\'s glass')
+    const singleAtNew = at({ property: sixtiesSingle, homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, wear: { windows: 'new' } } })
+    assert.equal(glassLook(glazingOfScene(singleAtNew)).color, HOME_PALETTE.glass)
+    assert.notEqual(glassLook(glazingOfScene(at({ property: sixtiesSingle }))).color, HOME_PALETTE.glassNew, 'a worn single pane keeps the home\'s glass, aged')
+    assert.equal(glassLook(undefined).color, HOME_PALETTE.glass)
+  }
+  const r8Ducts = at({ property: profile({ yearBuilt: '1950-1978', hvacType: 'central' }), view: 'proposed', proposedScopeIds: [SCOPE_IDS.airDuctsReplacement], efficiencyUpgrades: ['r8-ducts'], bills: BILLS, weather: 'summer' })
+  const windowCases = [
+    { label: 'single-pane existing', scene: at({ property: sixtiesSingle }), pieces: ['pane'], frame: WINDOW_FRAMES.single },
+    { label: 'double-pane existing', scene: at({ property: { ...sixtiesSingle, windowsType: 'double' } }), pieces: ['outer-pane', 'air-gap', 'inner-pane'], frame: WINDOW_FRAMES.double },
+    { label: 'the build\'s window', scene: newWindow, pieces: ['screen', 'outer-pane', 'low-e', 'argon', 'inner-pane'], frame: WINDOW_FRAMES.double },
+  ]
+  const glassEnd = (frame: typeof WINDOW_FRAMES.single | typeof WINDOW_FRAMES.double) => LOOK_INSIDE_WINDOW.opening.along + LOOK_INSIDE_WINDOW.opening.width / 2 - frame.bar
+  const PIN_CLEARANCE = 0.1
+  for (const form of ROOF_FORMS) {
+    for (const { label, scene, pieces, frame } of windowCases) {
+      const shown = systemPartRows('windows', scene).map(row => row.id)
+      assert.deepEqual(PART_PIECES.glazing.filter(id => shown.includes(id)), pieces, `${form} ${label}: the glazing's pieces`)
+      // Each pane piece is pointed at its own strip: past where it is cut back, short of where the piece over it ends.
+      pieces.forEach((id, index) => {
+        const [, , z] = systemPartFocus('windows', form, id as SystemPartId, 1, shown, NO_RUN)!
+        const end = glassEnd(frame) - stepCutBack(index, pieces.length, 1, STEP_DEPTHS.windows)
+        assert.ok(z < end && z > end - STEP_DEPTHS.windows, `${form} ${label}: ${id} is pointed at its strip (${z.toFixed(3)})`)
+      })
+      const [, , sealZ] = systemPartFocus('windows', form, 'seals', 1, shown, NO_RUN)!
+      const sealEnd = LOOK_INSIDE_WINDOW.opening.along + LOOK_INSIDE_WINDOW.opening.width / 2 - STEP_DEPTHS.windows
+      assert.ok(sealZ < sealEnd && sealZ > sealEnd - STEP_DEPTHS.windows, `${form} ${label}: the seals are pointed at their strip`)
+    }
+    // The pins of the Windows Look inside, seen from its camera, stand clear of each other: the points are projected onto the
+    // plane the camera looks along, where a gap along the sight line counts for nothing. Working number, set by shot.
+    for (const { label, scene } of windowCases) {
+      const rows = listedRows(systemPartRows('windows', scene))
+      const ids = systemPartRows('windows', scene).map(row => row.id)
+      const { position, target } = lookInsideView('windows', form, 'landscape', homeLift('slab'), { type: 'central', scale: 1 })
+      const sight = [0, 1, 2].map(axis => target[axis] - position[axis])
+      const norm = Math.hypot(...sight)
+      const dir = sight.map(value => value / norm)
+      const pinned = rows.map(row => ({ id: row.id, at: systemPartFocus('windows', form, row.id, 1, ids, NO_RUN)! }))
+      for (let first = 0; first < pinned.length; first += 1) {
+        for (let second = first + 1; second < pinned.length; second += 1) {
+          const delta = [0, 1, 2].map(axis => pinned[first].at[axis] - pinned[second].at[axis])
+          const along = delta.reduce((sum, value, axis) => sum + value * dir[axis], 0)
+          const apart = Math.hypot(...delta.map((value, axis) => value - along * dir[axis]))
+          if (pinned[first].id === 'argon' || pinned[second].id === 'argon' || pinned[first].id === 'air-gap' || pinned[second].id === 'air-gap') {
+            continue
+          }
+          assert.ok(apart > PIN_CLEARANCE, `${form} ${label}: the pins of ${pinned[first].id} and ${pinned[second].id} stand clear on screen (${apart.toFixed(3)} m)`)
+        }
+      }
+    }
+    assert.ok(systemPartFocus('windows', form, 'low-e', 1, systemPartRows('windows', newWindow).map(row => row.id), NO_RUN) !== null, `${form}: the Low-E coating has a spot`)
+    const ductShown = systemPartRows('heating-cooling', r8Ducts).map(row => row.id)
+    const r8Run = openedDuctRun(partState(r8Ducts.assemblies['hvac-attic']!.parts, 'duct-runs'), form)
+    assert.ok(systemPartFocus('heating-cooling', form, 'jacket', 1, ductShown, r8Run) !== null, `${form}: the duct's jacket has a spot`)
+    // Down the run from its plenum end, the core's strip comes first, then the blanket's, then the jacket's.
+    const [startX, , startZ] = EQUIPMENT.ductRuns[LOOK_INSIDE_DUCT_RUN][0]
+    const along = (id: SystemPartId) => {
+      const [x, , z] = systemPartFocus('heating-cooling', form, id, 1, ductShown, r8Run)!
+      return Math.hypot(x - startX, z - startZ)
+    }
+    assert.ok(along('core') < along('blanket') && along('blanket') < along('jacket'), `${form}: the duct's steps run out from the plenum`)
+    assert.ok(Math.abs(along('core') - STEP_DEPTHS['heating-cooling'] / 2) < 1e-3, `${form}: the core is pointed at the middle of its strip`)
+    // The pieces' pins ride the line the house draws the run on: hung level on its straps, or laid low with its sag.
+    const laid = openedDuctRun({ material: 'original-flex', wear: WEAR_AMOUNT.failing }, form)
+    for (const id of PART_PIECES['duct-runs']) {
+      const rise = DUCT_PIN_RISE[id as keyof typeof DUCT_PIN_RISE]
+      const hungY = systemPartFocus('heating-cooling', form, id, 1, ductShown, r8Run)![1] - rise
+      const laidY = systemPartFocus('heating-cooling', form, id, 1, ductShown, laid)![1] - rise
+      const ys = laid.map(([, y]) => y)
+      assert.ok(laidY >= Math.min(...ys) - 1e-9 && laidY <= Math.max(...ys) + 1e-9, `${form}: the laid run's ${id} pin stands over its line (${laidY.toFixed(3)})`)
+      if (form === 'pitched') {
+        near(hungY, r8Run[0][1], 1e-9, `${form}: the hung run's ${id} pin stands over its level leg`)
+        assert.ok(hungY - laidY > 0.1, `${form}: a hung run's ${id} pin stands higher than a laid one's (${(hungY - laidY).toFixed(3)} m)`)
+      }
+    }
+  }
+
+  // The wall is looked inside whole: the card lists its system parts outside in, with no peel and no pins; a siding home
+  // lists its siding in place of the stucco's coats.
+  {
+    const stuccoHome = at({ property: profile({}) })
+    const wallAssembly = stuccoHome.assemblies['exterior-wall']!
+    const sidingHome = { ...stuccoHome, assemblies: { ...stuccoHome.assemblies, 'exterior-wall': { ...wallAssembly, form: 'siding', parts: wallAssembly.parts.filter(part => !['lath', 'scratch-coat', 'brown-coat'].includes(part.id)).map(part => part.id === 'finish' ? { ...part, material: 'siding' } : part) } } }
+    const filled: Record<string, string> = { 'cavity-insulation': 'batts-r13', 'sheathing': 'plywood' }
+    const insulatedHome = { ...stuccoHome, assemblies: { ...stuccoHome.assemblies, 'exterior-wall': { ...wallAssembly, parts: wallAssembly.parts.map(part => part.id in filled ? { ...part, material: filled[part.id]!, condition: 'retained' as const } : part) } } }
+    const wallShown = systemLit('walls', systemPartRows('walls', stuccoHome), null).shown
+    assert.deepEqual([...wallShown].slice(0, 2), ['paint', 'finish'], 'the paint lists outermost')
+    assert.ok(systemPartRows('walls', sidingHome).some(row => row.id === 'siding') && !systemPartRows('walls', sidingHome).some(row => ['lath', 'scratch-coat', 'brown-coat', 'finish'].includes(row.id)), 'siding shows its siding in place of the coats')
+    const sidingShown = systemLit('walls', systemPartRows('walls', sidingHome), null).shown
+    assert.equal(systemPartRows('walls', sidingHome).find(row => row.id === 'siding')!.label, SYSTEM_PART_LABELS.siding, 'the siding reads its own label')
+    const insulatedShown = systemLit('walls', systemPartRows('walls', insulatedHome), null).shown
+    assert.deepEqual([...insulatedShown], ['paint', 'finish', 'brown-coat', 'scratch-coat', 'lath', 'weather-barrier', 'sheathing', 'cavity-insulation', 'studs', 'drywall'], 'the walls list outside in')
+    assert.equal(peels('walls'), false, 'the wall has no peel to drag')
+    assert.deepEqual(LOOK_INSIDE_SYSTEM_IDS.map(system => [system, drawsItsParts(system)]), [['roof', true], ['attic', true], ['windows', true], ['walls', false], ['heating-cooling', true]], 'up close every system draws its parts apart to pick, but the wall, so its card lists them with nothing to pick')
+    for (const [label, shown] of [['stucco', wallShown], ['siding', sidingShown], ['insulated', insulatedShown]] as const) {
+      for (const id of shown) {
+        assert.equal(systemPartFocus('walls', 'pitched', id, 1, shown, []), null, `${label} ${id}: no pin up close`)
+      }
+    }
+
+    // Its Look inside looks at the left wall's stucco, clear of the wall's window, of the front wall's end behind it and of the
+    // electric meter, and off the side yard's gate, whose boards meet the wall.
+    const { wall, along, height } = LOOK_INSIDE_WALL
+    const window = wall.openings[0]!
+    const [meterX, meterY, meterZ] = EQUIPMENT.meter.position
+    const y = HOUSE.floorY + height
+    assert.ok(along > wall.from && along < HOUSE.halfDepth - HOUSE.wallThickness && y > HOUSE.floorY && y < WALL_TOP_Y, 'the Walls Look inside looks at the left wall')
+    assert.ok(Math.abs(along - window.along) > window.width / 2, 'and clear of its window')
+    assert.ok(Math.abs(along - LOT.gateZ) > 0.05, 'and off the side yard\'s gate')
+    assert.ok(meterX < wall.line && (Math.abs(along - meterZ) > METER_BOX.base[2] / 2 || Math.abs(y - meterY) > METER_BOX.base[1] / 2), 'and of the electric meter')
+  }
+
+  // The window's pieces up close are boxes on its glass, outside in: each its own thickness, cut back from the glass's end a
+  // step further than the piece inside it, the screen standing off the outer pane and the coating and the gas between the panes.
+  for (const { label, scene, pieces, frame } of windowCases) {
+    const shown = systemLit('windows', systemPartRows('windows', scene), null).shown
+    const glassEnd = LOOK_INSIDE_WINDOW.opening.along + LOOK_INSIDE_WINDOW.opening.width / 2 - frame.bar
+    const { wall } = LOOK_INSIDE_WINDOW
+    for (const peel of [0, 0.5, 1]) {
+      const boxes = windowPieceBoxes(frame, shown, peel)
+      assert.deepEqual(boxes.map(piece => piece.id), pieces, `${label} at peel ${peel}: the window draws its pieces outside in`)
+      const outs = boxes.map(({ id, boxes: [box], to }, index) => {
+        near(box!.size[0], PANE_LOOKS[id].thickness, 1e-12, `${label} ${id}: drawn its own thickness`)
+        near(to, glassEnd - stepCutBack(index, pieces.length, peel, STEP_DEPTHS.windows), 1e-12, `${label} ${id} at peel ${peel}: cut back to its step`)
+        near(box!.position[2] + box!.size[2] / 2, to, 1e-12, `${label} ${id} at peel ${peel}: drawn to its cut`)
+        return (box!.position[0] - wall.line) * wall.outward
+      })
+      assert.ok(outs.every((out, index) => index === 0 || out < outs[index - 1]!), `${label}: each piece stands inside the one before it`)
+      const outOf = (id: string) => outs[pieces.indexOf(id as never)]!
+      const pane = PANE_LOOKS['outer-pane'].thickness
+      if (pieces.includes('screen' as never)) {
+        near(outOf('screen') - outOf('outer-pane'), (pane + PANE_LOOKS.screen.thickness) / 2 + SCREEN_STANDOFF, 1e-12, `${label}: the screen stands its standoff off the outer pane`)
+      }
+      if (pieces.includes('low-e' as never)) {
+        near(outOf('outer-pane') - outOf('low-e'), (pane + PANE_LOOKS['low-e'].thickness) / 2, 1e-12, `${label}: the Low-E coating lies against the outer pane's inside face`)
+      }
+      for (const gas of ['argon', 'air-gap'].filter(id => pieces.includes(id as never))) {
+        near(outOf(gas), (outOf('outer-pane') + outOf('inner-pane')) / 2, 1e-12, `${label}: the ${gas} is centred between the panes`)
+      }
+    }
+  }
+
+  // Up close the window carries the whole home's heat across its steps: from the yard onto the outer piece, on through each
+  // piece at the strip its step shows into the room, and, in summer, back out from the Low-E coating. The wall, looked inside
+  // whole, carries it across its whole depth once, and in summer back out from its paint. Both are on the left wall, whose
+  // outside is toward -x.
+  {
+    const built = at({ property: sixtiesSingle, view: 'proposed', proposedScopeIds: [SCOPE_IDS.windowReplacement, SCOPE_IDS.coolLifeRepaint], efficiencyUpgrades: ['cool-paint'], bills: BILLS, weather: 'summer', climate: 'inland' })
+    const existing = at({ property: sixtiesSingle, weather: 'summer', climate: 'inland' })
+    const heat = built.heat!
+    const flows = heatLaneFlows(heat)
+    assert.ok(bounceArrowLane([[0, 0, 0], [0, 1, 0]], flows.windowBounce) !== null && bounceArrowLane([[0, 0, 0], [0, 1, 0]], flows.wallBounce) !== null, 'inland summer: both bounces clear a whole arrow')
+    const shownOf = (system: 'windows' | 'walls', scene: ReturnType<typeof at>) => systemLit(system, systemPartRows(system, scene), null).shown
+    const windowLanes = (parts: readonly ResolvedPart[], shown: ReadonlySet<SystemPartId>, season: 'summer' | 'winter', peel: number) => cutawayFaceHeatLanes({ system: 'windows', parts, shown, peel }, heat, season)
+    const wallLanes = (scene: ReturnType<typeof at>, season: 'summer' | 'winter') => cutawayFaceHeatLanes({ system: 'walls', shown: shownOf('walls', scene) }, heat, season)
+    const newWindowParts = built.assemblies.windows!.parts
+    const newWindowShown = shownOf('windows', built)
+    const singlePaneParts = existing.assemblies.windows!.parts
+    const singlePaneShown = shownOf('windows', existing)
+    assert.equal(LOOK_INSIDE_WINDOW.wall, HOUSE_WALLS.left)
+    assert.equal(LOOK_INSIDE_WALL.wall, HOUSE_WALLS.left)
+    assert.equal(HOUSE_WALLS.left.outward, -1, 'the left wall faces -x')
+    const same = (a: Vec3 | undefined, b: Vec3) => a !== undefined && Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 1e-9
+    // A strip's point: its middle along the wall, on the piece's outside face.
+    const stripOf = (pieces: readonly { id: string, boxes: BoxSpec[], to: number }[], id: string, step: number) => {
+      const { boxes: [box], to } = pieces.find(piece => piece.id === id)!
+      return { x: box!.position[0] - box!.size[0] / 2, z: to - step / 2 }
+    }
+    const bounceAt = (lanes: readonly ArrowLane[], strip: { x: number, z: number }) => lanes.find((lane) => {
+      const [start, end] = [lane.points[0], lane.points.at(-1)!]
+      return start !== undefined && Math.abs(start[0] - strip.x) < 1e-9 && Math.abs(start[2] - strip.z) < 1e-9 && same(end, faceBounceTo(HOUSE_WALLS.left, start[2], start[1]))
+    })
+    const lowEStrip = stripOf(windowPieceBoxes(WINDOW_FRAMES.double, newWindowShown, 1), 'low-e', STEP_DEPTHS.windows)
+
+    const lowE = windowLanes(newWindowParts, newWindowShown, 'summer', 1)
+    assert.ok(bounceAt(lowE, lowEStrip), 'the Low-E coating turns some heat back out')
+    assert.equal(windowLanes(singlePaneParts, singlePaneShown, 'summer', 1).length, 2, 'single pane lets it straight through: two legs, no bounce')
+    assert.ok(lowE.some(lane => Math.abs(lane.flow - Math.min(heatLaneFlows(heat).window[1], 1)) < 1e-9), 'up close carries the whole home\'s window figure')
+
+    const cases = [
+      { label: 'the build\'s window', parts: newWindowParts, shown: newWindowShown, pieces: (peel: number) => windowPieceBoxes(WINDOW_FRAMES.double, newWindowShown, peel), bounce: 'low-e' },
+      { label: 'the single pane', parts: singlePaneParts, shown: singlePaneShown, pieces: (peel: number) => windowPieceBoxes(WINDOW_FRAMES.single, singlePaneShown, peel), bounce: null },
+    ] as const
+    assert.equal(CUTAWAY_FACE_FLOW_KEY.windows, 'window', 'up close the window reads the whole home\'s window flows')
+    const step = STEP_DEPTHS.windows
+    for (const { label, parts, shown, pieces, bounce } of cases) {
+      const figures = flows.window
+      for (const peel of [0, 0.5, 1]) {
+        const what = `${label} at peel ${peel}`
+        const steps = pieces(peel)
+        const lanes = windowLanes(parts, shown, 'summer', peel)
+        assert.equal(lanes.length, bounce === null ? 2 : 3, `${what}: the outside leg, the inside leg and the bounce`)
+        const [outside, inside] = lanes
+        const y = outside!.points[0]![1]
+        const { sill, head } = LOOK_INSIDE_WINDOW.opening
+        assert.ok(y > HOUSE.floorY + sill && y < HOUSE.floorY + head, `${what}: the lanes run across the opening`)
+        assert.ok([...lanes[0]!.points, ...lanes[1]!.points].every(point => Math.abs(point[1] - y) < 1e-9), `${what}: the legs run level`)
+        const first = stripOf(steps, steps[0]!.id, step * peel)
+        assert.ok(same(outside!.points[0], wallPoint(HOUSE_WALLS.left, first.z, y, OPEN_LANE_REACH)) && same(outside!.points.at(-1), [first.x, y, first.z]), `${what}: summer comes in from the yard onto the outer piece's strip`)
+        near(outside!.flow, Math.min(figures[0], 1), 1e-9, `${what}: the outside leg carries the sun on the face`)
+        near(inside!.flow, Math.min(figures[1], 1), 1e-9, `${what}: the inside leg carries what gets in`)
+        const last = stripOf(steps, steps.at(-1)!.id, step * peel)
+        assert.ok(same(inside!.points[0], [first.x, y, first.z]) && same(inside!.points.at(-1), wallPoint(HOUSE_WALLS.left, last.z, y, -OPEN_LANE_REACH)), `${what}: the inside leg runs from the outer piece into the room`)
+        for (const { id, boxes: [box] } of steps) {
+          const { x, z } = stripOf(steps, id, step * peel)
+          const innerX = x + box!.size[0]
+          const crosses = inside!.points.some((point, index) => same(point, [x, y, z]) && (same(inside!.points[index + 1], [innerX, y, z]) || box!.size[0] < 1e-3))
+          assert.ok(crosses, `${what}: the inside leg crosses the ${id} along the wall's normal at its strip`)
+        }
+        if (bounce !== null) {
+          assert.ok(bounceAt(lanes, stripOf(steps, bounce, step * peel)), `${what}: the ${bounce} turns some back at its own step`)
+          near(lanes[2]!.flow, Math.min(flows.windowBounce, 1), 1e-9, `${what}: the bounce carries the face's bounce`)
+        }
+        const winter = windowLanes(parts, shown, 'winter', peel)
+        assert.equal(winter.length, 2, `${what}: winter bounces nothing`)
+        assert.ok(same(winter[0]!.points.at(-1), outside!.points[0]!) && same(winter[0]!.points[0], outside!.points.at(-1)!), `${what}: winter's outer leg runs out to the yard`)
+        near(winter[0]!.flow, Math.min(figures[1], 1), 1e-9, `${what}: winter's outer leg carries what escapes, as the whole home's does`)
+        assert.ok(same(winter[1]!.points[0], inside!.points.at(-1)!), `${what}: winter's inside leg starts in the room`)
+      }
+    }
+    // Without its coating a double pane turns none back up close, whatever the heat says.
+    const oldDouble = at({ property: { ...sixtiesSingle, windowsType: 'double' }, weather: 'summer', climate: 'inland' })
+    assert.equal(windowLanes(oldDouble.assemblies.windows!.parts, shownOf('windows', oldDouble), 'summer', 1).length, 2, 'a double pane with no Low-E bounces nothing up close')
+
+    // The wall's lanes cross it once where its Look inside looks: from the yard onto its outer face, across to its inner face
+    // a wall's thickness in along its outward normal, into the room; in summer the paint turns some back out from the outer
+    // face, whatever the wall is made of.
+    const wallOf = (scene: ReturnType<typeof at>, change: (parts: readonly ResolvedPart[]) => ResolvedPart[], form?: string) => {
+      const assembly = scene.assemblies['exterior-wall']!
+      return { ...scene, assemblies: { ...scene.assemblies, 'exterior-wall': { ...assembly, form: form ?? assembly.form, parts: change(assembly.parts) } } }
+    }
+    const insulated = wallOf(built, parts => parts.map(part => part.id === 'cavity-insulation' || part.id === 'sheathing' ? { ...part, material: part.id === 'sheathing' ? 'plywood' : 'batts-r13', condition: 'retained' as const } : part))
+    const siding = wallOf(built, parts => parts.filter(part => !['lath', 'scratch-coat', 'brown-coat'].includes(part.id)).map(part => part.id === 'finish' ? { ...part, material: 'siding' } : part), 'siding')
+    assert.ok(shownOf('walls', insulated).has('cavity-insulation') && shownOf('walls', insulated).has('studs'), 'the insulated wall shows its insulation and its studs')
+    assert.ok(shownOf('walls', siding).has('siding'), 'the siding wall shows its siding')
+    const outward = (point: Vec3) => (point[0] - HOUSE_WALLS.left.line) * HOUSE_WALLS.left.outward
+    const { wall, along, height } = LOOK_INSIDE_WALL
+    const wallY = HOUSE.floorY + height
+    const yard = wallPoint(wall, along, wallY, OPEN_LANE_REACH)
+    const outerFace = wallPoint(wall, along, wallY, HOUSE.wallThickness / 2)
+    const innerFace = wallPoint(wall, along, wallY, -HOUSE.wallThickness / 2)
+    const room = wallPoint(wall, along, wallY, -OPEN_LANE_REACH)
+    near(outward(outerFace) - outward(innerFace), HOUSE.wallThickness, 1e-12, 'the wall\'s two faces stand its thickness apart along its outward normal')
+    assert.equal(CUTAWAY_FACE_FLOW_KEY.walls, 'wall', 'up close the wall reads the whole home\'s wall flows')
+    const wallScenes = [['the Cool Life wall, empty cavity', built], ['the Cool Life wall, insulated', insulated], ['the Cool Life siding wall', siding]] as const
+    for (const [label, scene] of wallScenes) {
+      const summer = wallLanes(scene, 'summer')
+      assert.equal(summer.length, 3, `${label}: the outside leg, the inside leg and the paint's bounce`)
+      const [outside, inside, turned] = summer
+      assert.ok(same(outside!.points[0], yard) && same(outside!.points.at(-1), outerFace), `${label}: summer comes in from the yard onto the wall's outer face`)
+      assert.ok(inside!.points.length === 3 && same(inside!.points[0], outerFace) && same(inside!.points[1], innerFace) && same(inside!.points[2], room), `${label}: and crosses once to its inner face, into the room`)
+      near(outside!.flow, Math.min(flows.wall[0], 1), 1e-9, `${label}: the outside leg carries the sun on the face`)
+      near(inside!.flow, Math.min(flows.wall[1], 1), 1e-9, `${label}: the inside leg carries what gets in`)
+      assert.ok(same(turned!.points[0], outerFace) && same(turned!.points.at(-1), faceBounceTo(wall, along, wallY)), `${label}: the Cool Life paint's bounce starts at the outer face`)
+      near(turned!.flow, Math.min(flows.wallBounce, 1), 1e-9, `${label}: the bounce carries the wall's bounce`)
+      const winter = wallLanes(scene, 'winter')
+      assert.equal(winter.length, 2, `${label}: winter bounces nothing`)
+      assert.ok(same(winter[0]!.points[0], outerFace) && same(winter[0]!.points.at(-1), yard), `${label}: winter's outer leg runs out to the yard`)
+      near(winter[0]!.flow, Math.min(flows.wall[1], 1), 1e-9, `${label}: winter's outer leg carries what escapes, as the whole home's does`)
+      assert.ok(same(winter[1]!.points[0], room) && same(winter[1]!.points.at(-1), outerFace), `${label}: winter's inside leg runs from the room out to the outer face`)
+    }
+    const unpainted = new Set([...shownOf('walls', built)].filter(id => id !== 'paint'))
+    assert.equal(cutawayFaceHeatLanes({ system: 'walls', shown: unpainted }, heat, 'summer').length, 2, 'with no paint shown nothing turns back')
+
+    // Every leg runs one way through the face: summer's inward, winter's outward, never back across a depth it has crossed.
+    // The wall has no peel, so it is crossed once as it stands; each window at every peel.
+    const oneWay = [
+      ...wallScenes.map(([label, scene]) => ({ label, lanes: (season: 'summer' | 'winter') => wallLanes(scene, season) })),
+      ...([['the single pane', existing], ['the old double pane', oldDouble], ['the build\'s window', built]] as const).flatMap(([label, scene]) => [0, 0.5, 1].map(peel => ({ label: `${label} at peel ${peel}`, lanes: (season: 'summer' | 'winter') => windowLanes(scene.assemblies.windows!.parts, shownOf('windows', scene), season, peel) }))),
+    ]
+    for (const { label, lanes: lanesIn } of oneWay) {
+      for (const season of ['summer', 'winter'] as const) {
+        const lanes = lanesIn(season)
+        const legs = season === 'summer' ? lanes.slice(0, 2) : lanes
+        for (const leg of legs) {
+          const outs = leg.points.map(outward)
+          const sign = season === 'summer' ? -1 : 1
+          assert.ok(outs.every((out, index) => index === 0 || (out - outs[index - 1]!) * sign > -1e-9), `${label} in ${season}: no leg runs back across the face (${outs.map(out => out.toFixed(3)).join(' ')})`)
+          assert.ok((outs.at(-1)! - outs[0]!) * sign > 0, `${label} in ${season}: each leg crosses the face ${season === 'summer' ? 'inward' : 'outward'}`)
+        }
+      }
+    }
+  }
+
+  // The window and duct pieces are drawn on their construction parts and move no figure: the savings and the readings for a
+  // window replacement and an R-8 ducts pick stand where they stood before the pieces came, up close or not.
+  const PINNED_FIGURES = {
+    window: {
+      savings: { cuts: { electric: { bill: 300, parts: [{ source: 'windows-and-doors', percent: 10 }], combined: 0.09999999999999998, after: 270, typed: false }, gas: { bill: 120, parts: [{ source: 'windows-and-doors', percent: 8 }], combined: 0.07999999999999996, after: 110.4, typed: false } }, repairsMonthly: 25, repairsByTrade: { 'windows-and-doors': { value: 300, source: 'working' } } },
+      readings: { 'roof': 166.1, 'attic': 140.2, 'ceiling': 86, 'exterior-wall': 124, 'window': 82 },
+    },
+    ducts: {
+      savings: { cuts: { electric: { bill: 300, parts: [{ source: 'ducts', percent: 5 }], combined: 0.050000000000000044, after: 285, typed: false }, gas: { bill: 120, parts: [{ source: 'ducts', percent: 5 }], combined: 0.050000000000000044, after: 114, typed: false } }, repairsMonthly: 0, repairsByTrade: {} },
+      readings: { 'roof': 166.1, 'attic': 140.2, 'ceiling': 86, 'exterior-wall': 124, 'window': 92 },
+    },
+  }
+  const figures = (scene: ReturnType<typeof resolveScene>) => JSON.parse(JSON.stringify({ savings: scene.savings, readings: scene.heat?.readings }))
+  assert.deepEqual(figures(newWindow), PINNED_FIGURES.window, 'a window replacement keeps its savings and readings')
+  assert.deepEqual(figures(r8Ducts), PINNED_FIGURES.ducts, 'an R-8 ducts pick keeps its savings and readings')
+  assert.deepEqual(figures(at({ property: sixtiesSingle, view: 'proposed', proposedScopeIds: [SCOPE_IDS.windowReplacement], bills: BILLS, weather: 'summer', cameraFocus: 'windows', lookInside: true, peel: 1 })), PINNED_FIGURES.window, 'looking inside the window moves none of them')
+  assert.deepEqual(figures(at({ property: profile({ yearBuilt: '1950-1978', hvacType: 'central' }), view: 'proposed', proposedScopeIds: [SCOPE_IDS.airDuctsReplacement], efficiencyUpgrades: ['r8-ducts'], bills: BILLS, weather: 'summer', cameraFocus: 'heating-cooling', lookInside: true, peel: 1 })), PINNED_FIGURES.ducts, 'nor looking inside the ducts')
+
+  // The roof and the attic step open on the house: the top system part cut back furthest from the cut, the bottom never.
+  assert.equal(stepCutBack(0, 5, 1, 0.45), 1.8, 'the top of five moves four steps')
+  assert.equal(stepCutBack(4, 5, 1, 0.45), 0, 'the bottom never moves')
+  assert.equal(stepCutBack(0, 5, 0, 0.45), 0, 'closed, nothing moves')
+  assert.equal(stepCutBack(0, 5, 1.4, 0.45), 1.8, 'the peel is held to fully open')
+  const INSIDE_END = HOUSE.halfLength - HOUSE.wallThickness
+  const LAST_RAFTER = Math.max(...framingGrid(-HOUSE.halfLength + HOUSE.rafterWidth, HOUSE.halfLength - HOUSE.rafterWidth, HOUSE.framingSpacing))
+  const drawnEnd = (form: RoofForm, id: string) => {
+    if (form === 'pitched' && ['covering', 'underlayment', 'ice-and-water', 'deck'].includes(id)) {
+      return ROOF_HALF_LENGTH
+    }
+    if (id === 'rafters') {
+      return form === 'pitched' ? LAST_RAFTER : Math.max(...ATTIC_JOIST_XS)
+    }
+    return INSIDE_END
+  }
+  const NEVER_STEPS = ['drip-edge', 'gutter', 'ridge-vent', 'attic-fan', 'radiant-barrier']
+  const stepHomes = [
+    { property: profile({ roofType: 'shingle', hvacType: 'central' }), build: [...FULL_BUILD, SCOPE_IDS.airSealing, SCOPE_IDS.atticFan, GUTTERS] },
+    { property: profile({ roofType: 'flat', hvacType: 'package-unit' }), build: [TORCH_DOWN, REDECK, ATTIC_REPLACEMENT] },
+  ]
+  const stepped = { ceiling: { roof: 0, attic: 0 }, steps: 0, sealedStrips: 0, sealedBoots: 0, floorCrossings: 0 }
+  for (const { property, build } of stepHomes) {
+    for (const view of VIEWS) {
+      for (const weather of ['normal', 'rain'] as const) {
+        const scene = at({ property, view, weather, proposedScopeIds: view === 'proposed' ? build : [], bills: BILLS })
+        const form = homeRoofForm(roofAttic(scene).form)
+        for (const system of ['roof', 'attic'] as const) {
+          const label = `${property.roofType} ${view} ${weather} ${system}`
+          const shown = systemPartsShown(system, partsByAssembly(scene), systemStory(scene)).map(entry => entry.id)
+          // The attic stands fully open whatever the store's peel says; the roof is swept fully peeled.
+          const peel = openPeel(system, system === 'attic' ? 0 : 1)
+          const starts = stepStarts(system, shown, peel)
+          const order = stepOrder(shown)
+          assert.deepEqual([...starts.keys()], order, `${label}: the steps run in the order the card lists them`)
+          for (const id of shown) {
+            assert.equal(starts.has(id), !NEVER_STEPS.includes(id), `${label}: ${id} ${NEVER_STEPS.includes(id) ? 'stays whole' : 'has a step'}`)
+          }
+          for (const [id, start] of starts) {
+            assert.ok(shown.includes(id), `${label}: ${id} steps only while it shows`)
+            assert.ok(start >= HOUSE.cutX, `${label}: ${id} steps on the kept side of the cut`)
+            const point = systemPartFocus(system, form, id, peel, shown, NO_RUN)
+            if (id === stepBottom(shown)) {
+              assert.deepEqual(point, systemPartFocus(system, form, id, 0, [], NO_RUN), `${label}: the bottom step, ${id}, keeps the spot its story is told at`)
+            }
+            else {
+              assert.ok(point !== null && point[0] > start && point[0] < Math.min(start + STEP_DEPTHS[system], drawnEnd(form, id)), `${label}: ${id} is pointed at on its step`)
+            }
+          }
+          // The air sealing's strip, from its step to the blanket's, holds a light can, a vent pipe and a duct boot on the kept
+          // span, each with its foam clear of the strip's ends by the collar's reach.
+          if (shown.includes('air-sealing') && shown.includes('attic-insulation')) {
+            const [from, to] = [starts.get('air-sealing')!, starts.get('attic-insulation')!]
+            const { reach } = CEILING_OPENING_LOOK.collar
+            const ducted = scene.assemblies['hvac-attic'] !== undefined
+            const inStrip = (kind: CeilingOpening['kind']) => ceilingOpenings(ducted).some(opening => opening.kind === kind && opening.at[1] < HOUSE.atticFrontZ && opening.at[0] - opening.radius - 2 * reach >= from && opening.at[0] + opening.radius + 2 * reach <= to)
+            assert.ok(inStrip('can') && inStrip('pipe') && (inStrip('boot') || !ducted), `${label}: the air sealing shows round a can, a pipe and, with ducts, a boot in its strip (${from.toFixed(2)}..${to.toFixed(2)})`)
+            stepped.sealedBoots += ducted ? 1 : 0
+            stepped.sealedStrips += 1
+          }
+          if (order.length > 0) {
+            assert.equal(starts.get(order[order.length - 1]), HOUSE.cutX, `${label}: the bottom step stays at the cut`)
+            assert.equal(starts.get(order[0]), HOUSE.cutX + (order.length - 1) * STEP_DEPTHS[system], `${label}: the top step is cut back furthest`)
+          }
+          assert.equal(starts.has('ceiling'), shown.includes('ceiling'), `${label}: the ceiling steps only while its story holds`)
+          if (starts.has('ceiling')) {
+            stepped.ceiling[system] += 1
+          }
+          // The attic's heat crosses each floor part where it is drawn: a stepped one on its own strip, one that stays whole
+          // on the kept side of the cut, under the steps over it; never where the steps have cut a part back.
+          if (system === 'attic') {
+            assert.ok(!(shown.includes('ceiling') && shown.includes('air-sealing')), `${label}: the ceiling's gaps and the air sealing that closes them never show together`)
+            // The fan stands in its gable's vent, on the wall the open house keeps whole.
+            for (const id of shown.filter(id => id !== 'attic-fan')) {
+              const point = systemPartFocus(system, form, id, peel, shown, NO_RUN)
+              assert.ok(point !== null && point[2] < HOUSE.atticFrontZ, `${label}: ${id} is pointed at on the span the open house keeps`)
+            }
+            const bottom = stepBottom(shown)
+            const floor = cutawayCrossings(form, roofAttic(scene).parts, { system, shown: new Set(shown), peel }, 'heat').filter(crossing => crossing.partId === 'attic-insulation' || crossing.partId === 'ceiling')
+            assert.ok(floor.some(crossing => crossing.partId === 'ceiling'), `${label}: the attic's heat crosses the ceiling`)
+            for (const crossing of floor) {
+              const start = starts.get(crossing.partId)
+              const xs = [crossing.outer[0], crossing.inner[0], crossing.tread[0]]
+              const [from, to] = start === undefined || crossing.partId === bottom ? [HOUSE.cutX, drawnEnd(form, crossing.partId)] : [start, Math.min(start + STEP_DEPTHS.attic, drawnEnd(form, crossing.partId))]
+              assert.ok(xs.every(x => x > from && x < to), `${label}: the heat crosses the ${crossing.partId} on its strip (${xs[0].toFixed(2)} in ${from.toFixed(2)}..${to.toFixed(2)})`)
+              assert.ok([...starts].every(([id, over]) => id === bottom || !floor.some(other => other.partId === id) || xs[0] > over), `${label}: the heat crosses the ${crossing.partId} under every step drawn over it`)
+              assert.ok(crossing.outer[2] < HOUSE.atticFrontZ, `${label}: the heat crosses the ${crossing.partId} on the span the open house keeps`)
+              stepped.floorCrossings += 1
+            }
+          }
+          if (shown.includes('attic-insulation') && shown.includes('air-sealing')) {
+            assert.ok(order.indexOf('attic-insulation') < order.indexOf('air-sealing'), `${label}: the blanket is cut back past the foam under it`)
+          }
+          stepped.steps += starts.size
+        }
+      }
+    }
+  }
+  assert.ok(stepped.ceiling.roof > 0 && stepped.ceiling.attic > 0 && stepped.sealedStrips > 0 && stepped.sealedBoots > 0 && stepped.floorCrossings > 10 && stepped.steps > 30, `the sweep reaches the ceiling in both systems (${JSON.stringify(stepped)})`)
+  assert.deepEqual(stepStarts('windows', ['frame', 'glazing'], 1).size, 0, 'only the roof and the attic step open on the house')
+  for (const [label, scopes] of [['existing', []], ['top off and air sealing', [SCOPE_IDS.atticInsulationTopOff, SCOPE_IDS.airSealing]], ['air sealing only', [SCOPE_IDS.airSealing]], ['radiant barrier', [RADIANT_BARRIER]]] as const) {
+    const scene = at({ property: profile({ roofType: 'shingle', hvacType: 'central' }), view: scopes.length > 0 ? 'proposed' : 'existing', proposedScopeIds: [...scopes], bills: BILLS })
+    const shown = systemPartsShown('attic', partsByAssembly(scene), systemStory(scene)).map(entry => entry.id)
+    const peel = openPeel('attic', 0)
+    const starts = stepStarts('attic', shown, peel)
+    for (const id of shown) {
+      const point = systemPartFocus('attic', 'pitched', id, peel, shown, NO_RUN)
+      assert.ok(point !== null && point[2] < HOUSE.atticFrontZ, `attic ${label}: ${id} is pointed at on the span the open house keeps`)
+      const start = starts.get(id)
+      if (start === undefined || id === stepBottom(shown)) {
+        assert.deepEqual(point, systemPartFocus('attic', 'pitched', id, 0, [], NO_RUN), `attic ${label}: ${id} keeps its resting point`)
+      }
+      else {
+        assert.ok(point[0] > start && point[0] < Math.min(start + STEP_DEPTHS.attic, drawnEnd('pitched', id)), `attic ${label}: ${id} is pointed at on its strip (${point[0].toFixed(2)})`)
+      }
+    }
+  }
+  assert.equal(peels('attic'), false, 'the attic has no peel')
+  assert.ok(peels('roof') && peels('windows') && peels('heating-cooling'), 'the systems with something to drag keep theirs')
+  assert.equal(openPeel('attic', 0), 1, 'the attic stands fully open, whatever the store\'s peel')
+  assert.equal(openPeel('roof', 0.3), 0.3, 'the roof follows its peel')
+  // Up close on the attic the cans, boots and vents light with the part their gaps are told by; anywhere else they ghost.
+  const litOf = (system: HomeSystemId, shown: SystemPartId[]): SystemLit => ({ system, shown: new Set(shown), emphasized: null })
+  assert.equal(ceilingOpeningPart(litOf('attic', ['attic-insulation', 'air-sealing'])), 'air-sealing', 'sealed, the fixtures light with the air sealing')
+  assert.equal(ceilingOpeningPart(litOf('attic', ['attic-insulation', 'ceiling'])), 'ceiling', 'open, with the ceiling they pierce')
+  assert.equal(ceilingOpeningPart(litOf('roof', ['covering', 'ceiling'])), null, 'the roof leaves them to the ghost')
+  assert.equal(ceilingOpeningPart(null), null, 'and so does the whole home')
+  // A pick on the attic fan, behind the attic's own view, turns to face its gable from inside the attic, over the lifted near
+  // slope, within the orbit's reach.
+  for (const shape of ['landscape', 'narrow', 'portrait'] as const) {
+    const fan = partLookInsideView('attic', 'attic-fan', 'pitched', shape, 0, { type: 'central', scale: 1 })!
+    const [px, , pz] = fan.position
+    near(fan.target[0], ATTIC_FAN_SPOT.position[0], 1e-9, `${shape}: the fan pick looks at the fan`)
+    assert.ok(px > ATTIC_FAN_SPOT.position[0] && px < HOUSE.cutX && pz > HOUSE.atticFrontZ && pz < HOUSE.halfDepth, `${shape}: from inside the attic, over the lifted near slope ([${fan.position.map(v => v.toFixed(2)).join(', ')}])`)
+    assert.ok(Math.hypot(...fan.position.map((v, axis) => v - fan.target[axis]) as [number, number, number]) >= HOME_ORBIT.minDistance, `${shape}: the fan pick stands within the orbit's reach`)
+  }
+  // From the attic's own view the heat's arrows pass clear of every fixture in the strip: no can, boot or vent pipe stands
+  // between the camera and any of them, existing or built, on a wide stage or a phone.
+  const fixtureBoxes = ceilingOpenings(true).map(({ kind, at: [x, z], radius }) => {
+    const half = kind === 'can' ? radius * 1.1 : radius
+    const top = kind === 'boot' ? REGISTER_BOOT_TOP : kind === 'can' ? WALL_TOP_Y + CEILING_OPENING_LOOK.canHeight : roofUndersideY(z, 'pitched')
+    return { kind, at: [x, z], min: [x - half, WALL_TOP_Y, z - half], max: [x + half, top, z + half] }
+  })
+  assert.equal(fixtureBoxes.filter(box => box.kind === 'boot').length, 3, 'every boot is a box the check looks past')
+  for (const [label, scopes] of [['existing', []], ['top off and air sealing', [SCOPE_IDS.atticInsulationTopOff, SCOPE_IDS.airSealing]]] as const) {
+    const scene = at({ property: profile({ roofType: 'shingle', hvacType: 'central' }), view: scopes.length > 0 ? 'proposed' : 'existing', proposedScopeIds: [...scopes], bills: BILLS, weather: 'summer' })
+    const steps: CutawaySteps = { system: 'attic', shown: new Set(systemPartsShown('attic', partsByAssembly(scene), systemStory(scene)).map(entry => entry.id)), peel: openPeel('attic', 0) }
+    const lanes = cutawayHeatLanes('pitched', roofAttic(scene).parts, scene.heat!, 'summer', steps, [])
+    const marks = lanes.flatMap(lane => lane.points.slice(1).flatMap((to, index) => Array.from({ length: 8 }, (_, step): Vec3 => {
+      const from = lane.points[index]
+      return [from[0] + (to[0] - from[0]) * step / 8, from[1] + (to[1] - from[1]) * step / 8, from[2] + (to[2] - from[2]) * step / 8]
+    })))
+    for (const shape of ['landscape', 'portrait'] as const) {
+      const { position } = lookInsideView('attic', 'pitched', shape, 0, { type: 'central', scale: 1 })
+      for (const mark of marks) {
+        for (let step = 1; step < 60; step++) {
+          const point = [0, 1, 2].map(axis => position[axis] + (mark[axis] - position[axis]) * step / 60)
+          const hit = fixtureBoxes.find(box => point.every((value, axis) => value > box.min[axis] && value < box.max[axis]))
+          assert.ok(hit === undefined, `attic ${label} ${shape}: the ${hit?.kind} at ${hit?.at} stands between the camera and the heat at [${mark.map(value => value.toFixed(2)).join(', ')}]`)
+        }
+      }
+    }
+  }
+  assert.equal(partLookInsideView('attic', 'attic-insulation', 'pitched', 'landscape', 0, { type: 'central', scale: 1 }), null, 'a part on the attic\'s own run leans the system\'s view instead')
+  // No step starts past where its part is drawn, or the part would vanish from its own step: on every roof form, in both
+  // systems, for every set of parts the system could show. The near slope's parts run out to the rake; its rafters stop at
+  // the last one on the grid; the attic floor, a flat roof's parts and its joists stop at the end wall's inside face.
+  let combos = 0
+  for (const form of ROOF_FORMS) {
+    for (const system of ['roof', 'attic'] as const) {
+      const members = SYSTEM_PARTS.filter(entry => (entry.systems as readonly string[]).includes(system)).map(entry => entry.id)
+      for (let mask = 1; mask < 1 << members.length; mask++) {
+        const shown = members.filter((_, bit) => mask & (1 << bit))
+        // The attic lights its ceiling for the gaps air sealing would close, so the two never show together.
+        if (system === 'attic' && shown.includes('ceiling') && shown.includes('air-sealing')) {
+          continue
+        }
+        for (const [id, start] of stepStarts(system, shown, openPeel(system, 1))) {
+          assert.ok(start < drawnEnd(form, id) - STEP_DEPTHS[system] / 2, `${form} ${system} [${shown.join(', ')}]: ${id} starts at ${start.toFixed(2)}, before its drawn end`)
+        }
+        combos += 1
+      }
+    }
+  }
+  assert.ok(combos > 500, `the drawn-end check reaches every shown set (${combos})`)
+  // A top off lays its new blanket from the old one's top up.
+  assert.deepEqual(clipBoxes([{ size: [2, 1, 1], position: [0, 0.5, 0] }], 1, 0.4, Infinity), [{ size: [2, 0.6, 1], position: [0, 0.7, 0] }])
+  assert.deepEqual(clipBoxes([{ size: [2, 1, 1], position: [0, 0.5, 0] }], 0, 1, Infinity), [], 'a box wholly past the cut is dropped')
 
   // Nothing reads the retired close-up: no import of a deleted path, no zoom left in the feature's code, none of its names.
   const featureFiles = readdirSync('src/features/trade-scenes', { recursive: true, encoding: 'utf8' }).filter(file => /\.tsx?$/.test(file)).map(file => join('src/features/trade-scenes', file))
@@ -3435,6 +4176,385 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   const coveringSites = featureFiles.filter(file => /<RoofCovering\b/.test(codeOf(file)))
   assert.deepEqual(coveringSites, ['src/features/trade-scenes/ui/components/home-kit/roof-slope.tsx'], 'the roof covering is mounted in one place, on the house\'s slope')
   assert.ok(existsSync('src/features/trade-scenes/ui/components/home-kit/roof-covering.tsx'), 'and drawn by one component')
+}
+
+// Up close the roof and the attic step open, and the rain, the heat and the thermal paint run through the steps, told from
+// the same model as the whole home.
+{
+  const byAssembly = (scene: ReturnType<typeof resolveScene>) => Object.fromEntries(Object.entries(scene.assemblies).map(([id, target]) => [id, target.parts]))
+  const stepsOf = (system: CutawaySystemId, scene: ReturnType<typeof resolveScene>, peel: number): CutawaySteps =>
+    ({ system, shown: new Set(systemPartsShown(system, byAssembly(scene), systemStory(scene)).map(entry => entry.id)), peel })
+  const flatHome = profile({ yearBuilt: '1950-1978', roofType: 'flat', insulationLevel: 'r11' })
+  const CUT_HOMES = { gable: { property: shingleR11, roof: TEAR_OFF }, flat: { property: flatHome, roof: TORCH_DOWN } } as const
+  // The bills a tear-off on the 300 electric / 120 gas home left before the wood replacement existed; it changes copy and drawing only.
+  const TEAR_OFF_BILLS = { electricAfter: 276, gasAfter: 120 } as const
+  const CUTAWAY_SPACING = 0.5 * HEAT_ARROW_LOOK.size.cutaway
+  const same = (a: Vec3 | undefined, b: Vec3 | undefined) => a !== undefined && b !== undefined && Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 1e-9
+  const ends = (lane: ArrowLane, point: Vec3 | undefined) => same(lane.points[0], point) || same(lane.points.at(-1), point)
+  const counts: string[] = []
+  let fanRuns = 0
+
+  assert.ok(CUTAWAY_ROT.stain.lobes.every(([x, y, radius]) => Math.min(x, y, 1 - x, 1 - y) > radius), 'a rot stain fades out inside its square, so it never ends in a line')
+  for (const [label, home] of Object.entries(CUT_HOMES)) {
+    const cutScene = (weather: Weather, build: boolean, climate: Climate = 'inland', extra: string[] = []) => resolveScene(inputs({
+      property: home.property,
+      weather,
+      climate,
+      ...(build ? { view: 'proposed', proposedScopeIds: [home.roof, ATTIC_REPLACEMENT, RADIANT_BARRIER, ...extra], efficiencyUpgrades: ['cool-roof'] } : {}),
+    }), cuts)
+    const heatCase = (weather: HeatWeather, build: boolean, system: CutawaySystemId, peel: number, climate: Climate = 'inland', extra: string[] = []) => {
+      const scene = cutScene(weather, build, climate, extra)
+      const target = roofAttic(scene)
+      const heat = scene.heat
+      const season = seasonOf(weather)
+      assert.ok(heat !== null && season !== null, `${label} ${weather}: the home has heat`)
+      const form = homeRoofForm(target.form)
+      const steps = stepsOf(system, scene, peel)
+      const spans = cutawayCrossings(form, target.parts, steps, 'heat')
+      const span = (id: string) => spans.find(candidate => candidate.partId === id)
+      const covering = span('covering')!
+      const ceiling = span('ceiling')!
+      const barrier = span('radiant-barrier')
+      const at = {
+        sky: [covering.tread[0] + CUTAWAY_FLOW.sky[form][0], covering.tread[1] + CUTAWAY_FLOW.sky[form][1], covering.tread[2] + CUTAWAY_FLOW.sky[form][2]] as Vec3,
+        covering: covering.tread,
+        atticTop: (span('attic-insulation') ?? ceiling).outer,
+        room: [ceiling.inner[0], ceiling.inner[1] - CUTAWAY_FLOW.room, ceiling.inner[2]] as Vec3,
+        reflectedTo: [covering.tread[0] + CUTAWAY_FLOW.reflected[form][0], covering.tread[1] + CUTAWAY_FLOW.reflected[form][1], covering.tread[2] + CUTAWAY_FLOW.reflected[form][2]] as Vec3,
+        barrier: barrier?.inner,
+        barrierOuter: barrier?.outer,
+        barrierTo: barrier && cutawayBarrierBounceEnd(barrier),
+        deckUnderside: span('deck')!.inner,
+      }
+      return { scene, target, heat, season, form, steps, spans, at, lanes: cutawayHeatLanes(form, target.parts, heat, season, steps, []) }
+    }
+    const roomLane = (lanes: readonly ArrowLane[], room: Vec3) => lanes.find(lane => ends(lane, room))
+
+    for (const system of ['roof', 'attic'] as const) {
+      for (const peel of [0, 1]) {
+        const what = `${label} ${system} peel ${peel}`
+        const existing = heatCase('summer', false, system, peel)
+        assert.ok(existing.lanes.length > 0, `${what}: summer draws arrows through the steps`)
+        // The covering's steps are the roof's; the attic's heat starts where the roof's ends, under the deck.
+        if (system === 'roof') {
+          assert.ok(same(existing.lanes[0].points[0], existing.at.sky) && same(existing.lanes[0].points.at(-1), existing.at.covering), `${what}: summer's first lane runs from the sky onto the covering's step`)
+        }
+        else {
+          assert.ok(same(existing.lanes[0].points[0], existing.at.deckUnderside), `${what}: summer's first lane starts under the deck`)
+        }
+        assert.ok(existing.at.sky[1] > existing.at.covering[1], `${what}: the sun comes from above the covering`)
+        const insulation = existing.spans.find(candidate => candidate.partId === 'attic-insulation')!
+        const isBounce = (lane: ArrowLane) => ends(lane, existing.at.reflectedTo) || ends(lane, existing.at.barrierTo)
+        const last = existing.lanes.filter(lane => !isBounce(lane)).at(-1)!
+        assert.ok(same(last.points.at(-1), existing.at.room) && existing.at.room[1] < insulation.inner[1], `${what}: summer's last main lane ends in the room, below the insulation's step`)
+        assert.ok(existing.lanes.every(lane => lane.count > 0), `${what}: a lane with no arrows is dropped`)
+        for (const span of existing.spans) {
+          const start = stepStarts(system, existing.steps.shown, peel).get(span.partId)
+          if (start !== undefined && span.partId !== stepBottom(existing.steps.shown)) {
+            if (system === 'roof') {
+              assert.ok(Math.abs(span.outer[0] - (start - CUTAWAY_FLOW.front)) < 1e-9, `${what}: the line crosses the ${span.partId} at its step`)
+            }
+            else {
+              assert.ok(span.outer[0] >= start && span.outer[0] <= Math.min(start + STEP_DEPTHS.attic * peel, HOUSE.halfLength - HOUSE.wallThickness), `${what}: the line crosses the ${span.partId} on its strip`)
+            }
+          }
+        }
+
+        const built = heatCase('summer', true, system, peel)
+        assert.equal(built.lanes.some(lane => same(lane.points[0], built.at.covering) && same(lane.points.at(-1), built.at.reflectedTo)), system === 'roof', `${what}: the cool covering turns arrows back on the roof's steps only`)
+        if (label === 'gable' && system === 'attic') {
+          const { at, steps } = built
+          const parts = built.target.parts
+          const quiet = { ...built.heat, atticFanRunning: false }
+          const attic = cutawayHeatLanes('pitched', parts, quiet, 'summer', steps, [])
+          const flows = heatLaneFlows(quiet)
+          assert.ok(attic.every(lane => lane.points.every(([, y]) => y <= at.deckUnderside[1] + 1e-6)), `${what}: the attic's lanes start under the deck, never through the covering`)
+          assert.ok(attic.every(lane => lane.points.every(([, y, z]) => y >= at.deckUnderside[1] - 1e-6 || z < HOUSE.atticFrontZ)), `${what}: below the deck, the attic's lanes sit on the span the open house keeps`)
+          const bounce = attic.find(lane => same(lane.points[0], at.barrier) && same(lane.points.at(-1), at.barrierTo))
+          assert.ok(bounce, `${what}: in summer the foil turns some back`)
+          const intoFoil = attic.find(lane => ends(lane, at.barrierOuter!))
+          near(intoFoil!.flow, Math.min(flows.pastCovering, 1), 1e-9, `${what}: the heat reaching the foil is what the roof says got past the covering`)
+          assert.ok(!cutawayHeatLanes('pitched', withMaterials(parts, { 'radiant-barrier': null }), quiet, 'summer', steps, []).some(lane => same(lane.points[0], at.barrier)), `${what}: no barrier, nothing turns back`)
+          assert.equal(cutawayHeatLanes('pitched', parts, quiet, 'winter', steps, []).length, attic.length - 1, `${what}: winter runs the same legs out, with no bounce`)
+          assert.equal(cutawayHeatLanes('pitched', parts, quiet, 'summer', steps, ceilingOpenings(true)).length - attic.length, ceilingOpenings(true).length, `${what}: each unsealed opening leaks a lane`)
+          for (const spot of Object.values(cutawayReadingSpots('pitched', parts, steps))) {
+            assert.ok(spot[2] < HOUSE.atticFrontZ, `${what}: the attic's readings sit on the kept span`)
+          }
+        }
+        if (label === 'gable') {
+          assert.ok(built.at.barrier !== undefined, `${what}: the build's line crosses the radiant barrier`)
+          const bounce = built.lanes.find(lane => same(lane.points[0], built.at.barrier) && same(lane.points.at(-1), built.at.barrierTo))
+          assert.ok(bounce, `${what}: the barrier turns arrows back up at its own height`)
+          const { pitch } = HOUSE
+          // Off the deck's underside, out of whichever slope the line crosses: the roof's the near one, the attic's the back.
+          const side = Math.sign(built.at.deckUnderside[2])
+          const off = (point: Vec3) => (point[1] - built.at.deckUnderside[1]) * Math.cos(pitch) + (point[2] - built.at.deckUnderside[2]) * side * Math.sin(pitch)
+          assert.ok(off(built.at.barrierTo!) < 0, `${what}: the barrier's bounce stays under the deck`)
+          // The foil hangs across the rafters' undersides, where the slope draws it and its pin points; the lanes meet it there.
+          const depthOf = (point: Vec3) => (point[1] - RAFTER_ORIGIN_Y) * Math.cos(pitch) + (Math.abs(point[2]) - HOUSE.halfDepth) * Math.sin(pitch)
+          near(depthOf(built.at.barrier!), RADIANT_BARRIER_FACES[0], 1e-9, `${what}: the lanes leave the foil at its underside`)
+          near(depthOf(built.at.barrierOuter!), RADIANT_BARRIER_FACES[1], 1e-9, `${what}: and meet it at its top face`)
+          assert.ok(depthOf(built.at.barrierTo!) > RADIANT_BARRIER_FACES[1], `${what}: the bounce rises off the foil into the rafter bay`)
+          const pin = systemPartFocus('attic', 'pitched', 'radiant-barrier', peel, built.steps.shown, NO_RUN)!
+          assert.ok(depthOf(pin) <= RADIANT_BARRIER_FACES[0] && depthOf(pin) > RADIANT_BARRIER_FACES[0] - 0.015, `${what}: the barrier's pin hangs just under the foil (${depthOf(pin).toFixed(3)})`)
+          // The whole home's roof lanes come down the back slope, and turn back from the same foil underside.
+          for (const lane of HOME_ROOF_HEAT_LANES.pitched) {
+            const backDepth = (lane.barrier[1] - RAFTER_ORIGIN_Y) * Math.cos(pitch) + (Math.abs(lane.barrier[2]) - HOUSE.halfDepth) * Math.sin(pitch)
+            near(backDepth, RADIANT_BARRIER_FACES[0], 1e-9, `${what}: the whole home's barrier bounce leaves the foil's underside too`)
+          }
+          const toBarrier = built.lanes.find(lane => same(lane.points[0], system === 'roof' ? built.at.covering : built.at.deckUnderside) && same(lane.points.at(-1), built.at.barrierOuter))
+          const pastBarrier = built.lanes.find(lane => same(lane.points[0], built.at.barrier) && !same(lane.points.at(-1), built.at.barrierTo))
+          assert.ok(toBarrier && pastBarrier && toBarrier.count > pastBarrier.count, `${what}: the barrier visibly thins the arrows`)
+        }
+        else {
+          assert.equal(built.at.barrier, undefined, `${what}: no radiant barrier goes in under a flat roof`)
+        }
+        const existingRoom = roomLane(existing.lanes, existing.at.room)?.count ?? 0
+        const builtRoom = roomLane(built.lanes, built.at.room)?.count ?? 0
+        assert.ok(builtRoom < existingRoom, `${what}: the build lets fewer arrows into the room (${builtRoom} vs ${existingRoom})`)
+
+        const winter = heatCase('winter', false, system, peel)
+        assert.ok(same(winter.lanes[0].points[0], winter.at.room), `${what}: winter's first lane starts in the room`)
+        assert.ok(winter.lanes.some(lane => same(lane.points.at(-1), system === 'roof' ? winter.at.sky : winter.at.deckUnderside)), `${what}: winter's heat leaves ${system === 'roof' ? 'through the covering to the sky' : 'the attic under the deck'}`)
+        const winterBuilt = heatCase('winter', true, system, peel)
+        assert.ok(!winterBuilt.lanes.some(lane => ends(lane, winterBuilt.at.reflectedTo) || ends(lane, winterBuilt.at.barrierTo)), `${what}: winter bounces nothing`)
+      }
+    }
+
+    // The steps and the whole home agree where the roof's flow is held: into the attic, and through the ceiling; every lane
+    // holds its arrows apart, closed or open, in either system.
+    for (const climate of CLIMATES) {
+      for (const weather of HEAT_WEATHERS) {
+        for (const build of [false, true]) {
+          for (const system of ['roof', 'attic'] as const) {
+            for (const peel of [0, 0.5, 1]) {
+              const cut = heatCase(weather, build, system, peel, climate)
+              const what = `${label} ${climate} ${weather} ${build ? 'proposed' : 'existing'} ${system} peel ${peel}`
+              for (const lane of cut.lanes) {
+                const length = laneLength(lane)
+                assert.ok(length / lane.count >= CUTAWAY_SPACING, `${what}: a lane of ${length.toFixed(2)} m holds ${lane.count} arrows`)
+              }
+              const intoAttic = cut.lanes.find(lane => ends(lane, cut.at.atticTop) && !ends(lane, cut.at.room))?.count ?? 0
+              const throughCeiling = cut.lanes.find(lane => ends(lane, cut.at.atticTop) && ends(lane, cut.at.room))?.count ?? 0
+              const homeLanes = homeHeatLanes(cut.form, cut.heat, cut.season, 'partly-open', null, [])
+              const homeLeg = (outer: (roof: RoofHeatLane) => Vec3, inner: (roof: RoofHeatLane) => Vec3) =>
+                HOME_ROOF_HEAT_LANES[cut.form].map(roof => lanesFrom(homeLanes, ...(cut.season === 'summer' ? [outer(roof), inner(roof)] as const : [inner(roof), outer(roof)] as const))[0]?.count ?? 0)
+              assert.deepEqual(homeLeg(roof => roof.covering, roof => roof.atticFloor), [intoAttic, intoAttic, intoAttic], `${what}: ${intoAttic} arrows cross into the attic, as on every roof lane of the whole home`)
+              assert.deepEqual(homeLeg(roof => roof.atticFloor, roof => roof.room), [throughCeiling, throughCeiling, throughCeiling], `${what}: ${throughCeiling} arrows cross the ceiling, as on every roof lane of the whole home`)
+              if (climate === 'inland' && weather === 'summer' && peel === 1) {
+                counts.push(`${label} ${system} ${build ? 'proposed' : 'existing'} [${cut.lanes.map(lane => lane.count).join(', ')}]`)
+              }
+            }
+          }
+        }
+      }
+    }
+
+    if (label === 'gable') {
+      for (const climate of CLIMATES) {
+        const fan = heatCase('summer', true, 'attic', 1, climate, [SCOPE_IDS.atticFan])
+        const out = fan.lanes.filter(lane => same(lane.points.at(-1), ATTIC_FAN_LANE.outside))
+        assert.equal(out.length, fan.heat.atticFanRunning ? 1 : 0, `${climate}: the attic fan's lane leaves through the gable vent only while it runs`)
+        fanRuns += fan.heat.atticFanRunning ? 1 : 0
+      }
+    }
+
+    // The rain: through a worn roof's steps to a drip on the ceiling, or off a new roof into the gutter.
+    for (const peel of [0, 1]) {
+      const rain = (build: boolean, system: CutawaySystemId = 'roof') => {
+        const scene = cutScene('rain', build)
+        const target = roofAttic(scene)
+        assert.ok(target.water, `${label} rain: water`)
+        const form = homeRoofForm(target.form)
+        const steps = stepsOf(system, scene, peel)
+        const path = cutawayRainPath(form, target.parts, target.water, steps)
+        return { scene, target, form, steps, path, water: target.water }
+      }
+      const leak = rain(false)
+      const deck = cutawayCrossings(leak.form, leak.target.parts, leak.steps, 'rain').find(span => span.partId === 'deck')!
+      assert.ok(leak.path.drip && leak.water.reachesInside > 0, `${label} peel ${peel}: the worn roof's rain reaches the ceiling and drips`)
+      assert.ok(leak.path.points.at(-1)![1] < deck.inner[1] && leak.path.points.at(-1)![1] < WALL_TOP_Y - HOUSE.ceilingThickness, `${label} peel ${peel}: it runs below the deck and ends under the ceiling`)
+      assert.ok(Math.abs(leak.path.points.at(-1)![0] - LEAK.spot[0]) < 1e-9 && Math.abs(leak.path.points.at(-1)![2] - LEAK.spot[1]) < 1e-9, `${label} peel ${peel}: the drip is the ceiling's leak, where its story is told`)
+      assert.ok(leak.steps.shown.has('ceiling'), `${label}: the ceiling is lit for the leak`)
+      const rot = cutawayRotSpots(leak.form, leak.target.parts, leak.water, leak.steps)
+      for (const spot of rot) {
+        assert.ok(spot.partId === 'deck' && spot.position[0] >= HOUSE.cutX, `${label} peel ${peel}: rot sits on the soaked deck's step`)
+        assert.ok(spot.size.every(side => Math.abs(side - 2 * CUTAWAY_ROT.radius * leak.water.soaked.deck!) < 1e-9) && spot.woodReplaced === undefined, `${label} peel ${peel}: the soak's stain is as wide as it soaks, and never a replaced sheet`)
+      }
+      assert.equal(rot.length, (leak.water.soaked.deck ?? 0) > 0 ? 1 : 0, `${label} peel ${peel}: one rot patch on the deck when it soaks`)
+      const shed = rain(true)
+      const oldDeck = deckRotSpots(leak.form, leak.target.parts, leak.steps)
+      const keptDeck = deckRotSpots(shed.form, shed.target.parts, shed.steps)
+      const newDeckScene = cutScene('rain', true, 'inland', [REDECK])
+      const newDeckTarget = roofAttic(newDeckScene)
+      const newDeck = deckRotSpots(shed.form, newDeckTarget.parts, stepsOf('roof', newDeckScene, peel))
+      assert.equal(oldDeck.length > 0, peel > 0, `${label} peel ${peel}: the old deck shows its rot once the steps open, and none with peel 0`)
+      // The strip's own start moves with the parts each view shows, so the spots are compared on the strip.
+      const onStrip = (spots: typeof oldDeck, steps: CutawaySteps) => spots.map(spot => [(spot.position[0] - stepStarts('roof', steps.shown, steps.peel).get('deck')!).toFixed(6), spot.position[1].toFixed(6), spot.position[2].toFixed(6)])
+      assert.deepEqual(onStrip(keptDeck, shed.steps), onStrip(oldDeck, leak.steps), `${label} peel ${peel}: the same spots in the existing and the proposed view`)
+      assert.ok(oldDeck.every(spot => spot.woodReplaced === undefined && spot.partId === 'deck'), `${label} peel ${peel}: the existing view's spots are rot`)
+      assert.ok(keptDeck.every(spot => spot.woodReplaced === true), `${label} peel ${peel}: under a roof-off build the spots are wood replaced`)
+      assert.deepEqual(newDeck, [], `${label} peel ${peel}: an installed deck has no spots`)
+      const deckRun = label === 'gable' ? SLOPE_LENGTH + EAVE_RUN : 2 * HOUSE.halfDepth - HOUSE.wallThickness
+      const strip = STEP_DEPTHS.roof * peel * deckRun
+      const spotArea = oldDeck.reduce((sum, spot) => sum + spot.size[0] * spot.size[1], 0)
+      assert.ok(spotArea <= CUTAWAY_ROT.deck.share * strip + 1e-9, `${label} peel ${peel}: the spots stay within the deck's share of the strip`)
+      const areaSides = [CUTAWAY_ROT.deck.size[0] * STEP_DEPTHS.roof * peel, CUTAWAY_ROT.deck.size[1] * deckRun]
+      const [seamList, sheetList] = woodReplacedBoxes(keptDeck)
+      assert.deepEqual(woodReplacedBoxes(oldDeck).flatMap(list => list.boxes), [], `${label} peel ${peel}: the old deck's areas carry no replaced sheet`)
+      const stains = rotStainBoxes([oldDeck])
+      assert.deepEqual(rotStainBoxes([rot, oldDeck]).slice(rotStainBoxes([rot]).length), stains, `${label} peel ${peel}: the deck's stains look the same with the rain's soak in the list as without it`)
+      assert.equal(stains.length, oldDeck.length * 2, `${label} peel ${peel}: each old deck area is a stain on both the deck's faces`)
+      assert.ok(stains.every(stain => stain.size[1] === 0), `${label} peel ${peel}: a stain lies flat on the face, with no sides to show as a line`)
+      assert.deepEqual(rotStainBoxes([keptDeck]), [], `${label} peel ${peel}: a replaced area is no longer a stain`)
+      assert.ok(seamList.color === HOME_PALETTE.woodSeam && sheetList.color === HOME_PALETTE.woodReplaced && sheetList.boxes.length === keptDeck.length, `${label} peel ${peel}: each replaced area is a sheet of fresh wood in a seam`)
+      sheetList.boxes.forEach((sheet, index) => {
+        const seam = seamList.boxes[index]
+        const tilt = label === 'gable' ? HOUSE.pitch : 0
+        assert.deepEqual(sheet.rotation, [tilt, 0, 0], `${label} peel ${peel}: a replaced sheet's edges run along the strip and up the slope`)
+        assert.ok(Math.abs(sheet.size[0] - areaSides[0]) < 1e-9 && Math.abs(sheet.size[2] - areaSides[1]) < 1e-9, `${label} peel ${peel}: a replaced sheet is the rot area's rectangle (${sheet.size[0]} x ${sheet.size[2]})`)
+        assert.ok(Math.abs(seam.size[0] - sheet.size[0] - 2 * CUTAWAY_ROT.seam) < 1e-9 && Math.abs(seam.size[2] - sheet.size[2] - 2 * CUTAWAY_ROT.seam) < 1e-9 && seam.size[1] < sheet.size[1], `${label} peel ${peel}: its seam shows round it, a hair under its face`)
+        assert.deepEqual(seam.position, sheet.position, `${label} peel ${peel}: the seam sits under its own sheet`)
+      })
+      if (peel === 1 && label === 'gable') {
+        const tearOff = resolveScene(inputs({ property: profile({ yearBuilt: '1950-1978', windowsType: 'single', roofType: 'shingle', insulationLevel: 'r11' }), view: 'proposed', proposedScopeIds: [TEAR_OFF], bills: BILLS }), cuts).savings.cuts
+        assert.deepEqual(tearOff.electric.parts, [{ source: 'roof-and-gutters', percent: 8 }], 'the wood replacement moves no saving: a tear-off still cuts the electric bill 8%')
+        assert.equal(tearOff.electric.after, TEAR_OFF_BILLS.electricAfter, 'a tear-off still takes the 300 electric bill to 276')
+        assert.equal(tearOff.gas.after, TEAR_OFF_BILLS.gasAfter, 'and leaves the gas bill alone')
+      }
+      if (peel > 0) {
+        const start = stepStarts('roof', leak.steps.shown, peel).get('deck')!
+        assert.ok(oldDeck.every(spot => spot.position[0] > start && spot.position[0] < start + STEP_DEPTHS.roof * peel), `${label} peel ${peel}: the spots sit on the deck's strip`)
+      }
+      assert.equal(shed.path.drip, false, `${label} peel ${peel}: a new roof does not drip`)
+      const end = shed.path.points.at(-1)!
+      const gutters = shed.target.parts.some(part => part.id === 'gutter' && part.material !== null)
+      assert.ok(gutters, `${label}: the build keeps the home's gutters`)
+      if (label === 'gable') {
+        assert.ok(end[1] === GUTTER_Y && end[2] > HOUSE.halfDepth + GUTTER_BACK, `${label} peel ${peel}: a new roof's rain ends in the gutter`)
+      }
+      else {
+        assert.ok(DOWNSPOUTS.lowSlope.at.some(([x, z]) => end[0] === x && end[2] === z) && end[1] < LOW_SLOPE_DECK_Y, `${label} peel ${peel}: a new flat roof's rain leaves by its scupper`)
+      }
+      assert.ok(shed.path.points.every(point => point[1] > WALL_TOP_Y || point[2] > HOUSE.halfDepth || point[2] < -HOUSE.halfDepth), `${label} peel ${peel}: a new roof keeps the rain out of the attic`)
+      const widths = cutawayRibbonWidths(leak.path, 49)
+      assert.ok(widths.every(width => width === 0 || width >= CUTAWAY_FLOW.minWidth), `${label}: a flow never draws thinner than a thread`)
+      assert.ok(rain(false, 'attic').path.points.length > 0, `${label}: the rain runs through the attic's steps too`)
+    }
+
+    // Each lit part is painted from its inner face to its outer face, from the home's own readings.
+    for (const system of ['roof', 'attic'] as const) {
+      const cut = heatCase('summer', true, system, 1)
+      const painted = partPaintTemperatures(cut.steps.shown, cut.heat)
+      assert.ok(Object.keys(painted).length > 0 && Object.keys(painted).every(id => cut.steps.shown.has(id as SystemPartId)), `${label} ${system}: every painted part is a lit system part`)
+      const onScale = (fahrenheit: number) => normalizeOnScale(fahrenheit, THERMAL_SCALE_F)
+      if (painted['attic-insulation']) {
+        assert.deepEqual(painted['attic-insulation'], { inner: onScale(cut.heat.readings.ceiling), outer: onScale(cut.heat.readings.attic) }, `${label}: the blanket runs from the ceiling's reading to the attic's`)
+      }
+      if (painted.covering) {
+        assert.deepEqual(painted.covering, { inner: onScale(cut.heat.readings.attic), outer: onScale(cut.heat.readings.roof) }, `${label}: the covering runs from the attic's reading to the roof's`)
+      }
+      const spots = cutawayReadingSpots(cut.form, cut.target.parts, cut.steps)
+      assert.ok(spots.roof[1] > spots.attic[1] && spots.attic[1] > spots.ceiling[1], `${label} ${system}: the readings stand roof over attic over ceiling`)
+    }
+  }
+  assert.ok(fanRuns > 0, 'the fan check reaches a running fan')
+  console.log(`  cutaway arrows (inland summer, peel 1): ${counts.join('; ')}`)
+
+  // One set owns the thermal paint, zones and ramps alike, so Thermal and Look inside, toggled in either order, hand every
+  // mesh back what it wore and never a material the camera has let go.
+  const paintKeys = () => Object.fromEntries(HOME_PAINT_KEYS.map(key => [key, 0.5])) as Record<HomePaintKey, number>
+  const toggleHome = () => {
+    const root = new Group()
+    root.userData = { thermalZone: 'roof' }
+    const partGroup = new Group()
+    partGroup.userData = { scenePart: 'covering' }
+    const lit: Mesh = new Mesh(new BoxGeometry(), new MeshStandardMaterial())
+    const other: Mesh = new Mesh(new BoxGeometry(), new MeshStandardMaterial())
+    partGroup.add(lit)
+    root.add(partGroup, other)
+    const originals = new Map([[lit, lit.material], [other, other.material]])
+    const disposed = new Set<unknown>()
+    return { root, lit, other, originals, disposed, watch: (mesh: Mesh) => {
+      const material = mesh.material as ShaderMaterial
+      material.addEventListener('dispose', () => disposed.add(material))
+    } }
+  }
+  const PAINT = { covering: { inner: 0.2, outer: 0.9 } }
+  // Thermal on, then Look inside, then out of it, then Thermal off.
+  {
+    const home = toggleHome()
+    const set = createThermalPaintSet(paintKeys())
+    paintThermal(home.root, set, new Set())
+    const zone = home.lit.material
+    assert.ok(zone !== home.originals.get(home.lit), 'Thermal on paints the part by its zone')
+    tintThermalPaint(set, paintKeys(), PAINT)
+    assert.equal(paintThermal(home.root, set, new Set()), true, 'looking inside swaps the lit part onto its ramp')
+    const ramp = home.lit.material as ShaderMaterial
+    home.watch(home.lit)
+    assert.ok(ramp !== zone && ramp.uniforms.uInner.value === 0.2 && ramp.uniforms.uOuter.value === 0.9, 'the ramp runs from the inner face to the outer')
+    assert.equal(home.other.material, set.surfaces.values().next().value!.material, 'the rest keeps its zone')
+    tintThermalPaint(set, paintKeys(), {})
+    paintThermal(home.root, set, new Set())
+    assert.equal(home.lit.material, zone, 'leaving puts the part back on its zone')
+    assert.ok(home.disposed.has(ramp) && set.ramps.size === 0, 'and lets its ramp go')
+    restoreThermalPaint(set)
+    assert.ok(home.lit.material === home.originals.get(home.lit) && home.other.material === home.originals.get(home.other), 'Thermal off hands back every original')
+  }
+  // Look inside, then Thermal on, then Thermal off while still inside; and again, leaving before Thermal goes off.
+  for (const leaveFirst of [false, true]) {
+    const home = toggleHome()
+    const set = createThermalPaintSet(paintKeys(), PAINT)
+    paintThermal(home.root, set, new Set())
+    home.watch(home.lit)
+    const ramp = home.lit.material as ShaderMaterial
+    assert.ok(set.ramps.has(home.lit), 'Thermal on while looking inside paints the lit part on its ramp')
+    if (leaveFirst) {
+      tintThermalPaint(set, paintKeys(), {})
+      paintThermal(home.root, set, new Set())
+    }
+    restoreThermalPaint(set)
+    assert.ok(home.lit.material === home.originals.get(home.lit) && home.other.material === home.originals.get(home.other), `${leaveFirst ? 'leaving, then Thermal off' : 'Thermal off while inside'}: every mesh gets its original back`)
+    assert.ok(home.disposed.has(ramp) && !home.disposed.has(home.lit.material), 'the ramp is let go, never what the mesh wears')
+  }
+
+  // Up close lets go in one ease: the steps' flows and the part paint take the system held while it leaves, as the steps do,
+  // and the whole home's lanes, which would cross it, wait until it has let go.
+  assert.ok(/RADIANT_BARRIER_FACES\[0\] \+ FOIL_THICKNESS \/ 2/.test(readFileSync('src/features/trade-scenes/ui/components/home-kit/roof-slope.tsx', 'utf8')), 'the slope draws the foil at the barrier\'s faces')
+  const homeKitCode = readFileSync('src/features/trade-scenes/ui/components/home-kit/home-kit.tsx', 'utf8')
+  assert.ok(/\{thermal && held === null && weather !== 'rain' && heat !== null && \(\s*<>\s*<HeatArrows lanes=\{completeHeatLanes\}/.test(homeKitCode), 'the whole home\'s lanes mount only once up close has let go')
+  assert.ok(/cutawaySystem = held !== null && isCutawaySystem\(held\.system\)/.test(homeKitCode) && /<CutawayFlows[\s\S]*?lit=\{held\}/.test(homeKitCode), 'the steps\' flows mount off the held system, as the steps do')
+  assert.ok(/partPaintTemperatures\(held\.shown, heat\)/.test(homeKitCode), 'the part paint holds with the steps while up close leaves')
+}
+
+// The cool roof switch picks the shingle line the colours come from.
+{
+  assert.equal(shingleColorFor('forest-brown', false), 'dark-brown', 'switching the cool roof off keeps the matching brown')
+  assert.equal(shingleColorFor('dark-brown', true), 'forest-brown', 'and back on')
+  assert.equal(shingleColorFor('summerwood', false), 'grey-brown')
+  assert.equal(shingleColorFor('light-brown', true), 'sand-castle')
+  assert.equal(shingleColorFor('night-sky', false), null, 'a cool colour with no standard twin clears')
+  assert.equal(shingleColorFor('mojave', true), 'mojave', 'a colour already on its side stays')
+  assert.equal(shingleColorFor(null, true), null)
+  const coolOff = { property: profile({ roofType: 'shingle' }), view: 'proposed' as const, proposedScopeIds: [TEAR_OFF] }
+  const off = applySceneChange({ ...HOME_SCENE_DEFAULTS, ...coolOff, homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, shingleColor: 'forest-brown' } }, { kind: 'efficiency-upgrade', upgrade: 'cool-roof', on: false }, YEAR)
+  assert.equal(off.homeMaterials?.shingleColor, 'dark-brown', 'the switch carries the colour to its twin')
+  const standardParts = roofAttic(at({ ...coolOff, efficiencyUpgrades: [] })).parts
+  const coolParts = roofAttic(at(coolOff)).parts
+  assert.equal(installedShingleTone(standardParts, 'dark-brown'), '#685347', 'a standard shingle takes the standard colour')
+  assert.equal(installedShingleTone(standardParts, 'forest-brown'), null, 'a standard shingle never draws a cool colour')
+  assert.equal(installedShingleTone(coolParts, 'dark-brown'), null, 'a cool shingle never draws a standard colour')
+  assert.equal(installedShingleTone(coolParts, 'forest-brown'), '#685347')
+}
+
+// A scope pick never touches the colours, on or off.
+{
+  const painted = { ...HOME_SCENE_DEFAULTS, homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, existingPaintColors: { body: 'tailored-tan', trim: 'brown-suede' }, proposedPaintColors: { body: 'cotton-ball', trim: null, combo: 'light-dark' } } } as TradeSceneInputs
+  const repaintOffer = partOffers('exterior-wall').find(offer => offer.partId === 'paint')!
+  const repaintOn = applyAll(painted, [{ kind: 'scope', offer: repaintOffer, scopeId: SCOPE_IDS.coolLifeRepaint }])
+  assert.ok(repaintOn.proposedScopeIds.includes(SCOPE_IDS.coolLifeRepaint), 'the repaint is on')
+  const repaintOff = applyAll(repaintOn, [{ kind: 'scope', offer: repaintOffer, scopeId: null }])
+  assert.equal(repaintOff.homeMaterials.proposedPaintColors, painted.homeMaterials.proposedPaintColors, 'turning a repaint on and off keeps the very same picks')
 }
 
 console.log('verify-trade-scene: ok')

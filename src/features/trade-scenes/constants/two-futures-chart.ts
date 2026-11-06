@@ -2,7 +2,6 @@ import type { ChartConfig } from '@/shared/components/ui/chart'
 
 import { BENEFITS_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 
-// Without the build takes the categorical slate grey, With the build the build's own primary.
 export const TWO_FUTURES_CHART_CONFIG = {
   without: { label: `${BENEFITS_COPY.futures.without}${BENEFITS_COPY.futures.theBuild}`, color: 'var(--chart-5)' },
   with: { label: `${BENEFITS_COPY.futures.with}${BENEFITS_COPY.futures.theBuild}`, color: 'var(--primary)' },

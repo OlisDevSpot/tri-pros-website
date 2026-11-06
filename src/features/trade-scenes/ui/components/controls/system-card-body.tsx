@@ -48,9 +48,9 @@ export function SystemCardBody({ system }: SystemCardBodyProps) {
 
   // Inside the menu the colours line up with its header, and the line pill, which wraps at the menu's width, keeps a
   // radius that reads at two rows.
-  const shingleColors = (
+  const shingleColors = (cool: boolean) => (
     <div className="px-1.5 pb-1.5 [&_[data-slot=toggle-group]]:rounded-[18px]">
-      <ShingleColors />
+      <ShingleColors cool={cool} />
     </div>
   )
 
@@ -63,7 +63,7 @@ export function SystemCardBody({ system }: SystemCardBodyProps) {
       return [<ProposedChip key={id} id={id} kind="reason" label={label} text={words.add} reason={line.text} included={line.included} />]
     }
     const slot = slotOf(id)!
-    const { holdsCoolRoof, holdsR8, holdsCoolPaint, holdsR38, holdsBatts, installsCoolShingle } = upgradeRowState(row, picks, state.efficiencyUpgrades)
+    const { holdsCoolRoof, holdsR8, holdsCoolPaint, holdsR38, holdsBatts, installsShingle, coolRoofOn } = upgradeRowState(row, picks, state.efficiencyUpgrades)
     const chips: ReactNode[] = [
       row.scopeIds.length === 1
         ? (
@@ -76,7 +76,7 @@ export function SystemCardBody({ system }: SystemCardBodyProps) {
               onToggle={() => applyChange(slot.change(slot.current === NO_CHANGE_CHOICE ? row.scopeIds[0] : NO_CHANGE_CHOICE))}
             />
           )
-        : <ProposedChip key={id} id={id} kind="menu" label={label} add={words.add} short={words.short} slot={slot} extra={installsCoolShingle && shingleColors} />,
+        : <ProposedChip key={id} id={id} kind="menu" label={label} add={words.add} short={words.short} slot={slot} extra={installsShingle && shingleColors(coolRoofOn)} />,
     ]
     // A row that holds an upgrade always lists its slot, taken or not yet.
     const upgrade = (upgradeId: EfficiencyUpgradeId, saysWhy: boolean) => {

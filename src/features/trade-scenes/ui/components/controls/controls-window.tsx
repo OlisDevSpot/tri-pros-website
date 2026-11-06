@@ -75,14 +75,15 @@ export function ControlsWindow({ id }: ControlsWindowProps) {
       ),
       // Each Escape closes one layer and hands focus to the control that opened it.
       onEscapeKeyDown: (event) => {
-        const next = benefitsStepBack(benefits)
+        const { selection, lookAhead, costsOpen, whyOpen, openers, restore } = benefits
+        const next = benefitsStepBack({ selection, lookAhead, costsOpen, whyOpen })
         if (next === null) {
           return
         }
         event.preventDefault()
-        const opener = benefits.whyOpen ? benefits.openers.why : benefits.costsOpen ? benefits.openers.costs : benefits.openers.selection
-        benefits.restore(next)
-        opener.current?.focus()
+        const opener = whyOpen ? openers.why : costsOpen ? openers.costs : openers.selection
+        restore(next)
+        opener.current!.focus()
       },
     },
   }
