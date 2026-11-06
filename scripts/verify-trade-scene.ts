@@ -3511,9 +3511,14 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
             if (form === 'pitched' && system === 'attic') {
               const [x, y, z] = [inside.position[0], inside.position[1] - lift, inside.position[2]]
               // The house the attic holds open lifts the near slope off over the rooms, so up close stands in that opening, over
-              // the insulation and under the back slope's rafters carried on over it, where the foil under them faces the camera.
-              const underRafters = nearSlopeY(-z) - (COVERING_BASE + HOUSE.rafterDepth) / Math.cos(HOUSE.pitch)
-              assert.ok(x > -(HOUSE.halfLength - HOUSE.wallThickness) && x < HOUSE.cutX && z < HOUSE.halfDepth && y < underRafters && y > WALL_TOP_Y + DEEPEST_INSULATION, `${label}: up close stands where the open house lifts the near slope, over the insulation and under the back slope's rafters ([${[x, y, z].map(value => value.toFixed(2)).join(', ')}], rafters at ${underRafters.toFixed(2)})`)
+              // the insulation, and its sight line to the target stays under the back slope's rafters, where the foil faces the camera.
+              const underRafters = (atZ: number) => nearSlopeY(-atZ) - (COVERING_BASE + HOUSE.rafterDepth) / Math.cos(HOUSE.pitch)
+              assert.ok(x > -(HOUSE.halfLength - HOUSE.wallThickness) && x < HOUSE.cutX && z < HOUSE.halfDepth && y > WALL_TOP_Y + DEEPEST_INSULATION, `${label}: up close stands where the open house lifts the near slope, over the insulation ([${[x, y, z].map(value => value.toFixed(2)).join(', ')}])`)
+              for (let step = 0; step <= 20; step += 1) {
+                const t = step / 20
+                const [py, pz] = [y + (inside.target[1] - lift - y) * t, z + (inside.target[2] - z) * t]
+                assert.ok(pz >= 0 || py < underRafters(pz), `${label}: the sight line clears the back slope's rafters at z ${pz.toFixed(2)} (y ${py.toFixed(2)} against ${underRafters(pz).toFixed(2)})`)
+              }
             }
             // The pad sits between the house and the lot's left wall: up close stands inside that wall, never behind it.
             if (pad) {
@@ -3582,6 +3587,8 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     const newRows = systemPartRows('windows', newWindow)
     assert.ok(!listedRows(newRows).some(row => row.id === 'glazing'), 'no "Double-pane glass" row: the panes say it')
     assert.ok(systemLit('windows', newRows, null).shown.has('glazing'), 'every other window stays lit')
+    assert.equal(systemLit('windows', newRows, 'glazing').emphasized, null, 'the unlisted glazing is never emphasised')
+    assert.equal(systemLit('windows', newRows, 'low-e').emphasized, 'low-e', 'a listed piece is kept')
     const glassIds = ['screen', 'outer-pane', 'low-e', 'argon', 'inner-pane']
     assert.deepEqual(listedRows(newRows).filter(row => glassIds.includes(row.id)).map(row => row.id), glassIds, 'the new window lists its screen first, then its glass')
     assert.equal(newRows.find(row => row.id === 'low-e')!.detail, SYSTEM_PART_DETAILS['low-e'])
@@ -3605,6 +3612,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     { label: 'the build\'s window', scene: newWindow, pieces: ['screen', 'outer-pane', 'low-e', 'argon', 'inner-pane'], frame: WINDOW_FRAMES.double },
   ]
   const glassEnd = (frame: typeof WINDOW_FRAMES.single | typeof WINDOW_FRAMES.double) => LOOK_INSIDE_WINDOW.opening.along + LOOK_INSIDE_WINDOW.opening.width / 2 - frame.bar
+  const PIN_CLEARANCE = 0.1
   for (const form of ROOF_FORMS) {
     for (const { label, scene, pieces, frame } of windowCases) {
       const shown = systemPartRows('windows', scene).map(row => row.id)
@@ -3618,6 +3626,28 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
       const [, , sealZ] = systemPartFocus('windows', form, 'seals', 1, shown, NO_RUN)!
       const sealEnd = LOOK_INSIDE_WINDOW.opening.along + LOOK_INSIDE_WINDOW.opening.width / 2 - STEP_DEPTHS.windows
       assert.ok(sealZ < sealEnd && sealZ > sealEnd - STEP_DEPTHS.windows, `${form} ${label}: the seals are pointed at their strip`)
+    }
+    // The pins of the Windows Look inside, seen from its camera, stand clear of each other: the points are projected onto the
+    // plane the camera looks along, where a gap along the sight line counts for nothing. Working number, set by shot.
+    for (const { label, scene } of windowCases) {
+      const rows = listedRows(systemPartRows('windows', scene))
+      const ids = systemPartRows('windows', scene).map(row => row.id)
+      const { position, target } = lookInsideView('windows', form, 'landscape', homeLift('slab'), { type: 'central', scale: 1 })
+      const sight = [0, 1, 2].map(axis => target[axis] - position[axis])
+      const norm = Math.hypot(...sight)
+      const dir = sight.map(value => value / norm)
+      const pinned = rows.map(row => ({ id: row.id, at: systemPartFocus('windows', form, row.id, 1, ids, NO_RUN)! }))
+      for (let first = 0; first < pinned.length; first += 1) {
+        for (let second = first + 1; second < pinned.length; second += 1) {
+          const delta = [0, 1, 2].map(axis => pinned[first].at[axis] - pinned[second].at[axis])
+          const along = delta.reduce((sum, value, axis) => sum + value * dir[axis], 0)
+          const apart = Math.hypot(...delta.map((value, axis) => value - along * dir[axis]))
+          if (pinned[first].id === 'argon' || pinned[second].id === 'argon' || pinned[first].id === 'air-gap' || pinned[second].id === 'air-gap') {
+            continue
+          }
+          assert.ok(apart > PIN_CLEARANCE, `${form} ${label}: the pins of ${pinned[first].id} and ${pinned[second].id} stand clear on screen (${apart.toFixed(3)} m)`)
+        }
+      }
     }
     assert.ok(systemPartFocus('windows', form, 'low-e', 1, systemPartRows('windows', newWindow).map(row => row.id), NO_RUN) !== null, `${form}: the Low-E coating has a spot`)
     const ductShown = systemPartRows('heating-cooling', r8Ducts).map(row => row.id)

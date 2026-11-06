@@ -38,16 +38,16 @@ const ATTIC_PIN = { blanketAside: 0.7, blanketRise: 0.12, blanketBack: 0.5, ceil
 // near slope's cut, where they show one above the other; the window's pieces down its glass, so their pins stand apart, and
 // its seals on the bead along the sill. Working numbers, set by eye.
 const SHARED_POINTS: Partial<Record<SystemPartId, Vec3>> = {
-  'frame': [WINDOW.x, WINDOW.sill + 0.05, WINDOW.z + WINDOW.halfWidth - 0.05],
+  'frame': [WINDOW.x, WINDOW.head - 0.05, WINDOW.z - WINDOW.halfWidth + 0.05],
   'seals': [WINDOW.x, WINDOW.sill + WINDOW_SEAL_LOOKS.seals.width / 2, WINDOW.z],
   'flashing': [WINDOW.x - 0.02, WINDOW.head + 0.04, WINDOW.z],
   'glazing': [WINDOW.x, WINDOW.sill + 0.75, WINDOW.z + 0.25],
-  'screen': [WINDOW.x - 0.04, WINDOW.sill + 1.25, WINDOW.z - 0.2],
+  'screen': [WINDOW.x - 0.04, WINDOW.sill + 1.05, WINDOW.z - 0.2],
   'pane': [WINDOW.x, WINDOW.sill + 0.35, WINDOW.z - 0.2],
-  'outer-pane': [WINDOW.x, WINDOW.sill + 1.0, WINDOW.z - 0.2],
-  'low-e': [WINDOW.x + 0.02, WINDOW.sill + 0.75, WINDOW.z - 0.2],
-  'argon': [WINDOW.x + 0.05, WINDOW.sill + 0.5, WINDOW.z - 0.2],
-  'air-gap': [WINDOW.x + 0.05, WINDOW.sill + 0.5, WINDOW.z - 0.2],
+  'outer-pane': [WINDOW.x, WINDOW.sill + 0.85, WINDOW.z - 0.2],
+  'low-e': [WINDOW.x + 0.02, WINDOW.sill + 0.65, WINDOW.z - 0.2],
+  'argon': [WINDOW.x + 0.05, WINDOW.sill + 0.45, WINDOW.z - 0.2],
+  'air-gap': [WINDOW.x + 0.05, WINDOW.sill + 0.45, WINDOW.z - 0.2],
   'inner-pane': [WINDOW.x + HOUSE.wallThickness, WINDOW.sill + 0.25, WINDOW.z - 0.2],
   'condenser': [EQUIPMENT.condenser.position[0], 0.55, EQUIPMENT.condenser.position[2]],
   'refrigerant-lines': [-HOUSE.halfLength - 0.15, 0.4, EQUIPMENT.condenser.position[2] + 0.5],

@@ -57,13 +57,13 @@ export function WallSteps({ paint, lit, marks, stains, thermal }: WallStepsProps
               ? (
                   <>
                     <group userData={thermalTag(PAINT_ZONE)}>
-                      <MergedBoxes boxes={boxes} color={color} castShadow receiveShadow />
+                      <MergedBoxes boxes={boxes} color={color} receiveShadow />
                     </group>
                     <PaintMarks lists={wear.marks} thermal={thermal} />
                     <PaintStains lists={wear.stains} thermal={thermal} />
                   </>
                 )
-              : <MergedBoxes boxes={boxes} color={color} castShadow receiveShadow />}
+              : <MergedBoxes boxes={boxes} color={color} castShadow={id === 'drywall'} receiveShadow />}
           </group>
         )
       })}
