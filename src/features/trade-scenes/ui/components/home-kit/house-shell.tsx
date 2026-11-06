@@ -6,6 +6,7 @@ import type { HouseWall, PaintLook, StainBoxes, SystemLit, WallOpening } from '@
 import type { GlassLook } from '@/features/trade-scenes/ui/lib/glass-look'
 import type { WallSkinSpec } from '@/features/trade-scenes/ui/lib/wall-skin-geometry'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
+import type { WindowFrameColorId } from '@/shared/modules/construction/core/constants/window-frame-colors'
 
 import { useMemo } from 'react'
 
@@ -14,7 +15,6 @@ import { FRONT_CORNERS, FRONT_OPENINGS, FRONT_WALL, HOUSE, HOUSE_WALLS, SIDE_SKI
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import { LOOK_INSIDE_WINDOW } from '@/features/trade-scenes/constants/look-inside'
 import { PAINT_WEAR_SHARE, PEELING_SEEDS } from '@/features/trade-scenes/constants/paint-wear'
-import { FRAME_LOOKS, ORIGINAL_FRAME_LOOK } from '@/features/trade-scenes/constants/system-part-looks'
 import { WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
 import { facesSummerSun } from '@/features/trade-scenes/lib/faces-summer-sun'
 import { FRONT_DOOR_BOXES } from '@/features/trade-scenes/lib/front-door-boxes'
@@ -32,13 +32,15 @@ import { TintedMarks } from '@/features/trade-scenes/ui/components/home-kit/tint
 import { WallSkin } from '@/features/trade-scenes/ui/components/home-kit/wall-skin'
 import { WindowPanes } from '@/features/trade-scenes/ui/components/home-kit/window-panes'
 import { WindowSeals } from '@/features/trade-scenes/ui/components/home-kit/window-seals'
-import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
+import { windowFrameLook } from '@/features/trade-scenes/ui/lib/window-frame-look'
 
 interface HouseShellProps {
   glazing: PartState
   // The glass as drawn: the window's own, or the build's dark Low-E.
   glass: GlassLook
   frame: PartState
+  // The build's vinyl frame takes this colour; a home's own frame ignores it.
+  windowFrameColor: WindowFrameColorId
   paint: PaintLook
   roofForm: RoofForm
   windowGlow: number
@@ -91,16 +93,18 @@ const FRONT_STUCCO: WallSkinSpec[] = [{
 }]
 const FRONT_ZONE = facesSummerSun(0, FRONT_WALL.outward) ? 'sunlit' : null
 
-export function HouseShell({ glazing, glass: glassLook, frame: framePart, paint, roofForm, windowGlow, thermal, lit, onWindowTap, onWallTap }: HouseShellProps) {
+export function HouseShell({ glazing, glass: glassLook, frame: framePart, windowFrameColor, paint, roofForm, windowGlow, thermal, lit, onWindowTap, onWallTap }: HouseShellProps) {
   // Unknown glazing draws as single: the common case in the homes we visit, and the one the work changes.
   const double = glazing.material === 'double-pane'
   const frame = WINDOW_FRAMES[double ? 'double' : 'single']
   const opened = lit !== null && lit.system === 'windows' ? lit : null
-  const { frames, glass, unframedGlass, front } = useMemo(() => {
+  const { frames, outside, inside, glass, unframedGlass, front } = useMemo(() => {
     const windowsIn = (walls: readonly HouseWall[]) => {
       const parts = walls.flatMap(wall => wall.openings.map(opening => ({ opening, ...windowBoxes(wall, opening, frame, HOUSE.floorY, HOUSE.wallThickness) })))
       return {
         frames: parts.flatMap(part => part.frames),
+        outside: parts.flatMap(part => part.outside),
+        inside: parts.flatMap(part => part.inside),
         glass: parts.flatMap(part => part.glass),
         // Up close the framed window's glazing is drawn as its system parts instead.
         unframedGlass: parts.filter(part => part.opening !== LOOK_INSIDE_WINDOW.opening).flatMap(part => part.glass),
@@ -110,8 +114,8 @@ export function HouseShell({ glazing, glass: glassLook, frame: framePart, paint,
   }, [frame])
 
   const stucco = paint.color
-  const frameLook = FRAME_LOOKS[framePart.material === 'vinyl-frame' ? 'vinyl' : ORIGINAL_FRAME_LOOK[double ? 'double-pane' : 'single-pane']]
-  const trim = wornColor(frameLook.color, WEAR_LOOKS.window.frame, framePart.wear)
+  const frameLook = windowFrameLook(framePart, double, windowFrameColor)
+  const twoTone = frameLook.outside !== frameLook.inside
   const crackShare = PAINT_WEAR_SHARE[paint.paintWear.cracks]
   const stainShare = PAINT_WEAR_SHARE[paint.paintWear.stains]
   const fadeShare = wornShare(paint.wear)
@@ -174,7 +178,14 @@ export function HouseShell({ glazing, glass: glassLook, frame: framePart, paint,
         <PaintStains lists={stains.sidesSplash} thermal={thermal} />
       </group>
       <group onClick={onWindowTap} userData={systemPartTag('frame')}>
-        <MergedBoxes boxes={frames} color={trim} radius={0.01} roughness={frameLook.roughness} metalness={frameLook.metalness} />
+        {twoTone
+          ? (
+              <>
+                <MergedBoxes boxes={outside} color={frameLook.outside} radius={0.01} roughness={frameLook.roughness} metalness={frameLook.metalness} />
+                <MergedBoxes boxes={inside} color={frameLook.inside} radius={0.01} roughness={frameLook.roughness} metalness={frameLook.metalness} />
+              </>
+            )
+          : <MergedBoxes boxes={frames} color={frameLook.outside} radius={0.01} roughness={frameLook.roughness} metalness={frameLook.metalness} />}
         {opened !== null && <WindowSeals frame={framePart} depth={frame.depth} lit={opened} />}
       </group>
       <group userData={thermalTag('window')}>
@@ -201,7 +212,14 @@ export function HouseShell({ glazing, glass: glassLook, frame: framePart, paint,
           <PaintStains lists={stains.frontSplash} thermal={thermal} />
         </group>
         <group onClick={onWindowTap} userData={systemPartTag('frame')}>
-          <MergedBoxes boxes={front.frames} color={trim} radius={0.01} roughness={frameLook.roughness} metalness={frameLook.metalness} />
+          {twoTone
+            ? (
+                <>
+                  <MergedBoxes boxes={front.outside} color={frameLook.outside} radius={0.01} roughness={frameLook.roughness} metalness={frameLook.metalness} />
+                  <MergedBoxes boxes={front.inside} color={frameLook.inside} radius={0.01} roughness={frameLook.roughness} metalness={frameLook.metalness} />
+                </>
+              )
+            : <MergedBoxes boxes={front.frames} color={frameLook.outside} radius={0.01} roughness={frameLook.roughness} metalness={frameLook.metalness} />}
         </group>
         <group userData={thermalTag('window')}>
           <group onClick={onWindowTap} userData={systemPartTag('glazing')}>

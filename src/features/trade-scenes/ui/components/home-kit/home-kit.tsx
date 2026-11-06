@@ -319,6 +319,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
             glazing={partState(windowParts, 'glazing')}
             glass={glassLook(windowParts.find(part => part.id === 'glazing'))}
             frame={partState(windowParts, 'frame')}
+            windowFrameColor={homeMaterials.windowFrameColor}
             paint={paint}
             roofForm={roofForm}
             windowGlow={sky.windowGlow}

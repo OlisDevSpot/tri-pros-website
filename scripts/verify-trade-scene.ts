@@ -46,7 +46,7 @@ import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-ca
 import { HOME_VIEWS, LEAVE_LOOK_INSIDE, SCENE_WEATHERS } from '@/features/trade-scenes/constants/scene-controls'
 import { SCOPE_VERBS } from '@/features/trade-scenes/constants/scope-verbs'
 import { lookInsideView, partLookInsideView, SYSTEM_CAMERA_VIEWS } from '@/features/trade-scenes/constants/system-camera-views'
-import { DUCT_WRAP_LOOKS, ORIGINAL_FRAME_LOOK, PANE_LOOKS, SCREEN_STANDOFF } from '@/features/trade-scenes/constants/system-part-looks'
+import { DUCT_WRAP_LOOKS, FRAME_LOOKS, ORIGINAL_FRAME_LOOK, PANE_LOOKS, SCREEN_STANDOFF } from '@/features/trade-scenes/constants/system-part-looks'
 import { SYSTEM_PARTS } from '@/features/trade-scenes/constants/system-parts'
 import { WEAR_AMOUNT, WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
 import { createTapClaim } from '@/features/trade-scenes/contexts/scene-tap-claim-context'
@@ -166,6 +166,7 @@ import { createThermalPaintSet, paintThermal, restoreThermalPaint, tintThermalPa
 import { mergeStainBoxes, tintVertices } from '@/features/trade-scenes/ui/lib/vertex-tinted-geometry'
 import { wallSkinGeometry } from '@/features/trade-scenes/ui/lib/wall-skin-geometry'
 import { watchSubtree } from '@/features/trade-scenes/ui/lib/watch-subtree'
+import { windowFrameLook } from '@/features/trade-scenes/ui/lib/window-frame-look'
 import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
 import { normalizeOnScale } from '@/shared/components/scene/lib/normalize-on-scale'
 import { formatAsDollars } from '@/shared/lib/formatters'
@@ -3623,6 +3624,18 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   }
   assert.equal(ORIGINAL_FRAME_LOOK['single-pane'], 'aluminum', 'the original frame round single-pane glass is aluminum')
   assert.equal(ORIGINAL_FRAME_LOOK['double-pane'], 'vinyl', 'and vinyl round double-pane')
+  {
+    const { wall, opening } = LOOK_INSIDE_WINDOW
+    const split = windowBoxes(wall, opening, WINDOW_FRAMES.double, HOUSE.floorY, HOUSE.wallThickness)
+    const run = wall.run as 'x' | 'z'
+    const depthAxis = run === 'x' ? 2 : 0
+    assert.equal(split.outside.length, split.inside.length + 1, 'the outside holds the sill ledge too')
+    assert.ok(split.outside.slice(0, 4).every((box, i) => (box.position[depthAxis] - wall.line) * wall.outward > 0 && (split.inside[i].position[depthAxis] - wall.line) * wall.outward < 0), 'the outer half faces out, the inner half in')
+    const newFrame = { material: 'vinyl-frame', wear: 0 }
+    assert.deepEqual(windowFrameLook(newFrame, true, 'black-white'), { outside: '#2b2b2c', inside: '#f3ece0', roughness: FRAME_LOOKS.vinyl.roughness, metalness: 0 }, 'the build\'s frame takes the pick, white inside')
+    assert.equal(windowFrameLook({ material: 'original-frame', wear: 0 }, true, 'black').outside, WINDOW_FRAME_COLORS.white.outside, 'an existing double-pane frame stays white whatever is picked')
+    assert.equal(windowFrameLook({ material: 'original-frame', wear: 0.75 }, false, 'black').outside, wornColor(HOME_PALETTE.aluminum, WEAR_LOOKS.window.frame, 0.75), 'the old aluminum frame keeps its look')
+  }
   assert.deepEqual(PART_PIECES, { 'glazing': ['screen', 'pane', 'outer-pane', 'low-e', 'argon', 'air-gap', 'inner-pane'], 'frame': ['seals', 'flashing'], 'duct-runs': ['jacket', 'blanket', 'core'] }, 'each part\'s pieces, top first')
   {
     const [inner, outer] = windowBoxes(LOOK_INSIDE_WINDOW.wall, LOOK_INSIDE_WINDOW.opening, WINDOW_FRAMES.double, HOUSE.floorY, HOUSE.wallThickness).glass.map(box => box.position[0])

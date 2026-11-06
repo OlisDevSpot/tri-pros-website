@@ -2,6 +2,7 @@ import type { SystemPartId } from '@/features/trade-scenes/types'
 import type { DuctMaterial } from '@/shared/modules/construction/core/constants/enums'
 
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
+import { WINDOW_FRAME_COLORS } from '@/shared/modules/construction/core/constants/window-frame-colors'
 
 interface PaneLook {
   // Metres across the wall.
@@ -68,8 +69,8 @@ type FrameLookId = 'aluminum' | 'vinyl'
 // double-pane.
 export const ORIGINAL_FRAME_LOOK = { 'single-pane': 'aluminum', 'double-pane': 'vinyl' } as const satisfies Record<string, FrameLookId>
 
-// A working number apiece for the sheen: aluminum a dull metal, vinyl the house's matte trim.
+// A working number apiece for the sheen: aluminum a dull metal, vinyl a matte plastic.
 export const FRAME_LOOKS = {
   aluminum: { color: HOME_PALETTE.aluminum, roughness: 0.45, metalness: 0.45 },
-  vinyl: { color: HOME_PALETTE.trim, roughness: 0.7, metalness: 0 },
+  vinyl: { color: WINDOW_FRAME_COLORS.white.outside, roughness: 0.7, metalness: 0 },
 } as const satisfies Record<FrameLookId, { color: string, roughness: number, metalness: number }>
