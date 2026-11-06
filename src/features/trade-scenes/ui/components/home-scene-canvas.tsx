@@ -19,6 +19,7 @@ import { useSceneTapClaim } from '@/features/trade-scenes/hooks/use-scene-tap-cl
 import { useSceneTargets } from '@/features/trade-scenes/hooks/use-scene-targets'
 import { advanceSceneLoad } from '@/features/trade-scenes/lib/create-scene-load'
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
+import { houseOpen } from '@/features/trade-scenes/lib/house-open'
 import { isCutawaySystem } from '@/features/trade-scenes/lib/is-cutaway-system'
 import { readingFromPinId } from '@/features/trade-scenes/lib/reading-pin-id'
 import { sceneBurstKey } from '@/features/trade-scenes/lib/scene-burst-key'
@@ -76,7 +77,7 @@ export function HomeSceneCanvas() {
   const burstKey = `${inputKey}|${touches}|${live}`
 
   const form = homeRoofForm(targets.assemblies[HOME_PRIMARY_ASSEMBLY]?.form)
-  const open = inputs.homeView === 'partly-open'
+  const open = houseOpen({ homeView: inputs.homeView, cameraFocus })
   // Looking inside always has a system in focus.
   const system = lookInside ? cameraFocus : null
   const rows = useMemo(() => system === null ? [] : systemPartRows(system, targets), [system, targets])

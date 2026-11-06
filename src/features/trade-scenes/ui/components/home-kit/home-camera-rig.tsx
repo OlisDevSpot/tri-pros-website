@@ -15,6 +15,7 @@ import { homeFramingFor } from '@/features/trade-scenes/lib/home-framing-for'
 import { homeLift } from '@/features/trade-scenes/lib/home-lift'
 import { homePanBox } from '@/features/trade-scenes/lib/home-pan-box'
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
+import { houseOpen } from '@/features/trade-scenes/lib/house-open'
 import { liftedFraming } from '@/features/trade-scenes/lib/lifted-framing'
 import { partState } from '@/features/trade-scenes/lib/part-state'
 import { systemPartFocus } from '@/features/trade-scenes/lib/system-part-focus'
@@ -46,7 +47,7 @@ export function HomeCameraRig({ lit }: HomeCameraRigProps) {
   const aspect = stage.width / Math.max(stage.height, 1)
   const foundationType = useSceneInputs((state: TradeSceneInputs) => state.property.foundationType)
   const cameraFocus = useSceneInputs((state: TradeSceneInputs) => state.cameraFocus)
-  const partlyOpen = useSceneInputs((state: TradeSceneInputs) => state.homeView === 'partly-open')
+  const partlyOpen = useSceneInputs(houseOpen)
   // The form the house is drawn with, read off the roof type as the resolve reads it, so a system's view lands where its pin
   // sits and a resolve that keeps the form never re-renders the rig.
   const form = useSceneInputs((state: TradeSceneInputs) => homeRoofForm(roofFormOf(state.property.roofType)))
