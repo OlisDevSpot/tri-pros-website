@@ -1,7 +1,7 @@
 import type { ShaderMaterial } from 'three'
 import type { RemodelRoiFormValues } from '@/features/calculators/remodel-roi-calculator/schemas/form'
 import type { HomePaintKey } from '@/features/trade-scenes/constants/home-thermal-zones'
-import type { ArrowLane, BenefitsState, BoxSpec, CeilingOpening, CompleteWallLane, CutawaySteps, CutawaySystemId, HomeReadings, HomeShell, HomeSystemId, HouseWall, PeelingBoxes, RoofHeatLane, SceneChange, SceneResolveInputs, StainBox, SurfaceStains, SystemLit, SystemPart, SystemPartId, TradeSceneInputs, Vec3, WallHeatLane } from '@/features/trade-scenes/types'
+import type { ArrowLane, BenefitsState, BoxSpec, CeilingOpening, CompleteWallLane, CutawaySteps, CutawaySystemId, HomeReadings, HomeShell, HomeSystemId, HouseWall, PeelingBoxes, RoofHeatLane, SceneChange, SceneResolveInputs, StainBox, SurfaceStains, SystemLit, SystemPart, SystemPartId, TradeSceneInputs, Vec3, WallHeatLane, WallPartId } from '@/features/trade-scenes/types'
 import type { CameraFraming } from '@/shared/components/scene/types'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
@@ -25,7 +25,7 @@ import { CLIMATE_DEFAULT_BILLS, CLIMATE_FALLBACK } from '@/features/trade-scenes
 import { INFER_EXISTING_CONDITIONS } from '@/features/trade-scenes/constants/existing-conditions'
 import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-look'
 import { CRAWL_FRAMING, HOME_ANCHORS, INSIDE_READING_IDS, READING_ANCHORS, READING_CALLOUTS, READING_IDS } from '@/features/trade-scenes/constants/home-anchors'
-import { CEILING_OPENING_LOOK, FOUNDATION, FRONT_STEPS, GABLE_VENT, ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
+import { CEILING_OPENING_LOOK, FOUNDATION, FRONT_STEPS, GABLE_VENT, METER_BOX, ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
 import { AC_SCALE, PACKAGE_UNIT } from '@/features/trade-scenes/constants/home-equipment-sizes'
 import { FADE_SHEET_ORDER, HOME_FADE_TAGS, HOME_FADES_SHOWN, HOME_GHOST_TAG } from '@/features/trade-scenes/constants/home-fades'
 import { ATTIC_FAN_SPOT, ATTIC_JOIST_XS, ATTIC_SPANS, BACK_INNER, CEILING_OPENINGS, COVERING_BASE, COVERING_EAVE_X, CRAWL_SKIRT_BOXES, CRAWL_VENT_BOXES, DEEPEST_INSULATION, DOWNSPOUTS, EAVE_RUN, EQUIPMENT, FASCIA_CENTRE, FLOOR_FRAMING, FRONT_CORNERS, FRONT_CRAWL_SKIRT_BOXES, FRONT_CRAWL_VENT_BOXES, FRONT_DOOR, FRONT_OPENINGS, FRONT_WALL, FRONT_WALL_PROUD, GABLE_VENT_Y, GUTTER_BACK, GUTTER_Y, HOME_FLOOR_Y, HOME_FRAMINGS, HOME_GHOST_OPACITY, HOME_ORBIT, HOUSE, HOUSE_WALLS, INSULATION_DEPTH, JOIST_DECK_GAP, LOW_SLOPE_DECK_Y, LOW_SLOPE_ROOF_Y, PARAPET_TOP, PIERS, RADIANT_BARRIER_FACES, RAFTER_ORIGIN_Y, RAFTER_PROFILE, RIDGE_Y, ROOF_HALF_LENGTH, SIDE_SKIN_FROM, SLOPE_LENGTH, WALL_TOP_Y, WINDOW_FRAMES } from '@/features/trade-scenes/constants/home-geometry'
@@ -40,13 +40,13 @@ import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scen
 import { BUILD_ROW_PART_IDS, HOME_SYSTEMS, LOOK_INSIDE_SYSTEM_IDS, SPOT_OF } from '@/features/trade-scenes/constants/home-systems'
 import { CRAWL_AIR } from '@/features/trade-scenes/constants/home-temperatures'
 import { HOME_PAINT_KEYS } from '@/features/trade-scenes/constants/home-thermal-zones'
-import { CUTAWAY_FLOW, CUTAWAY_ROT, DUCT_PIN_RISE, LOOK_INSIDE, LOOK_INSIDE_DUCT_RUN, LOOK_INSIDE_WINDOW, PART_PIECES, STEP_DEPTHS } from '@/features/trade-scenes/constants/look-inside'
+import { CUTAWAY_FLOW, CUTAWAY_ROT, DUCT_PIN_RISE, LOOK_INSIDE, LOOK_INSIDE_DUCT_RUN, LOOK_INSIDE_WALL, LOOK_INSIDE_WINDOW, PART_PIECES, STEP_DEPTHS } from '@/features/trade-scenes/constants/look-inside'
 import { PAINT_WEAR_SHARE, PAINT_WEAR_START, PEELING_SEEDS, STAIN_SEEDS } from '@/features/trade-scenes/constants/paint-wear'
 import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-categories'
 import { HOME_VIEWS, LEAVE_LOOK_INSIDE, SCENE_WEATHERS } from '@/features/trade-scenes/constants/scene-controls'
 import { SCOPE_VERBS } from '@/features/trade-scenes/constants/scope-verbs'
 import { lookInsideView, SYSTEM_CAMERA_VIEWS } from '@/features/trade-scenes/constants/system-camera-views'
-import { DUCT_WRAP_LOOKS, ORIGINAL_FRAME_LOOK, PANE_LOOKS } from '@/features/trade-scenes/constants/system-part-looks'
+import { DUCT_WRAP_LOOKS, ORIGINAL_FRAME_LOOK, PANE_LOOKS, WALL_BANDS, WALL_PART_LOOKS } from '@/features/trade-scenes/constants/system-part-looks'
 import { SYSTEM_PARTS } from '@/features/trade-scenes/constants/system-parts'
 import { WEAR_AMOUNT, WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
 import { createTapClaim } from '@/features/trade-scenes/contexts/scene-tap-claim-context'
@@ -98,6 +98,7 @@ import { keepLookInside } from '@/features/trade-scenes/lib/keep-look-inside'
 import { liftedFraming } from '@/features/trade-scenes/lib/lifted-framing'
 import { listedRows } from '@/features/trade-scenes/lib/listed-rows'
 import { lowSlopeRoofBoxes } from '@/features/trade-scenes/lib/low-slope-roof-boxes'
+import { marksInOpening } from '@/features/trade-scenes/lib/marks-in-opening'
 import { existingDuctChoices, hasAcUnit, roofTypeChoices, showsEquipment } from '@/features/trade-scenes/lib/material-option-choices'
 import { missingFacts } from '@/features/trade-scenes/lib/missing-facts'
 import { packageUnitDrop, packageUnitPlacement } from '@/features/trade-scenes/lib/package-unit-placement'
@@ -143,6 +144,7 @@ import { upgradeRowBlockedLine } from '@/features/trade-scenes/lib/upgrade-row-s
 import { upgradeRows } from '@/features/trade-scenes/lib/upgrade-rows'
 import { upgradeScope, withUpgradeScopes } from '@/features/trade-scenes/lib/upgrade-scopes'
 import { ventPipeStubCylinders } from '@/features/trade-scenes/lib/vent-pipe-stub-cylinders'
+import { wallStepBoxes } from '@/features/trade-scenes/lib/wall-step-boxes'
 import { sillLedgeBox, windowBoxes } from '@/features/trade-scenes/lib/window-boxes'
 import { yearLabel } from '@/features/trade-scenes/lib/year-label'
 import { applyGhost } from '@/features/trade-scenes/ui/lib/apply-ghost'
@@ -3330,10 +3332,12 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   }))
   // Pieces are drawn on their whole part, and tag themselves where they step open: the window's by id, the duct's by name.
   const upClose = SYSTEM_PARTS.filter(entry => entry.systems.some(system => (LOOK_INSIDE_SYSTEM_IDS as readonly HomeSystemId[]).includes(system)))
-  // The wall's inner parts are drawn only through its opened patch, so the house itself tags just the paint.
-  const wholeOnHouse = upClose.filter(entry => entry.id === entry.part && (entry.part === 'paint' || !(entry.systems as readonly HomeSystemId[]).includes('walls')))
-  for (const { id } of wholeOnHouse) {
-    assert.ok(kitTagged.has(id), `${id}: the house tags it`)
+  // The wall's parts are drawn through its opened patch, each tagged by its own id in the box list that draws it.
+  assert.match(readFileSync(join(kitDir, 'wall-steps.tsx'), 'utf8'), /userData=\{systemPartTag\(id\)\}/, 'wall-steps.tsx: each part tags itself')
+  const wallIds = SYSTEM_PARTS.filter(entry => (entry.systems as readonly HomeSystemId[]).includes('walls')).map(entry => entry.id as SystemPartId)
+  const wallDrawn = new Set([wallIds.filter(id => id !== 'siding'), wallIds.filter(id => id !== 'finish')].flatMap(shown => wallStepBoxes(shown, 1).map(piece => piece.id)))
+  for (const { id } of upClose.filter(entry => entry.id === entry.part)) {
+    assert.ok(kitTagged.has(id) || wallDrawn.has(id as WallPartId), `${id}: the house tags it`)
   }
   for (const id of PART_PIECES['duct-runs']) {
     assert.ok(kitTagged.has(id), `${id}: the opened duct tags it`)
@@ -3515,8 +3519,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
       for (const weather of ['normal', 'rain'] as const) {
         const scene = at({ property, view, weather, proposedScopeIds: view === 'proposed' ? FULL_BUILD : [], efficiencyUpgrades: view === 'proposed' ? FULL_BUILD_UPGRADES : [] })
         const form = homeRoofForm(roofAttic(scene).form)
-        // The wall's parts are placed on its opened patch, which this check does not draw.
-        for (const system of LOOK_INSIDE_SYSTEM_IDS.filter(id => id !== 'walls')) {
+        for (const system of LOOK_INSIDE_SYSTEM_IDS) {
           const rows = systemPartRows(system, scene)
           const label = `${property.roofType} ${property.hvacType} ${view} ${weather} ${system}`
           assert.deepEqual(rows.map(row => row.id), systemPartsShown(system, partsByAssembly(scene), systemStory(scene)).map(entry => entry.id), `${label}: the card lists what the house lights, in step order`)
@@ -3623,6 +3626,86 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
         assert.ok(hungY - laidY > 0.1, `${form}: a hung run's ${id} pin stands higher than a laid one's (${(hungY - laidY).toFixed(3)} m)`)
       }
     }
+  }
+
+  // The wall opens through its patch into its system parts, outside in, each cut back from the patch's front end a step
+  // further than the one inside it, down to the drywall; a siding home shows its siding in place of the stucco's coats.
+  {
+    for (const form of ['stucco', 'siding'] as const) assert.equal(Object.values(WALL_BANDS[form]).reduce((sum, depth) => sum + depth, 0).toFixed(3), HOUSE.wallThickness.toFixed(3), `a ${form} wall's bands fill its thickness`)
+    near(WALL_BANDS.stucco.paint, HOUSE.paintThickness, 1e-9, 'the paint band is the house\'s paint')
+    const stuccoHome = at({ property: profile({}) })
+    const wallAssembly = stuccoHome.assemblies['exterior-wall']!
+    const sidingHome = { ...stuccoHome, assemblies: { ...stuccoHome.assemblies, 'exterior-wall': { ...wallAssembly, form: 'siding', parts: wallAssembly.parts.filter(part => !['lath', 'scratch-coat', 'brown-coat'].includes(part.id)).map(part => part.id === 'finish' ? { ...part, material: 'siding' } : part) } } }
+    const filled: Record<string, string> = { 'cavity-insulation': 'batts-r13', 'sheathing': 'plywood' }
+    const insulatedHome = { ...stuccoHome, assemblies: { ...stuccoHome.assemblies, 'exterior-wall': { ...wallAssembly, parts: wallAssembly.parts.map(part => part.id in filled ? { ...part, material: filled[part.id]!, condition: 'retained' as const } : part) } } }
+    const wallShown = systemLit('walls', systemPartRows('walls', stuccoHome), null).shown
+    assert.deepEqual(stepOrder(wallShown).slice(0, 2), ['paint', 'finish'], 'the paint steps outermost')
+    for (const id of wallShown) assert.ok(systemPartFocus('walls', 'pitched', id, 1, wallShown, []) !== null, `${id} has a pin up close`)
+    assert.ok(systemPartRows('walls', sidingHome).some(row => row.id === 'siding') && !systemPartRows('walls', sidingHome).some(row => ['lath', 'scratch-coat', 'brown-coat', 'finish'].includes(row.id)), 'siding shows its siding in place of the coats')
+    const sidingShown = systemLit('walls', systemPartRows('walls', sidingHome), null).shown
+    assert.ok(wallStepBoxes(sidingShown, 1).every(box => box.id !== 'lath'), 'and draws none of them')
+    assert.equal(systemPartRows('walls', sidingHome).find(row => row.id === 'siding')!.label, SYSTEM_PART_LABELS.siding, 'the siding reads its own label')
+    const insulatedShown = systemLit('walls', systemPartRows('walls', insulatedHome), null).shown
+    assert.deepEqual([...insulatedShown], ['paint', 'finish', 'brown-coat', 'scratch-coat', 'lath', 'weather-barrier', 'sheathing', 'cavity-insulation', 'studs', 'drywall'], 'the walls list outside in')
+
+    const { wall, opening } = LOOK_INSIDE_WALL
+    const [start, end] = [opening.along - opening.width / 2, opening.along + opening.width / 2]
+    const [bottom, top] = [HOUSE.floorY + opening.sill, HOUSE.floorY + opening.head]
+    // The patch sits on the left wall's stucco, clear of its window, of the front wall's end behind it and of the electric meter,
+    // and in front of the side yard's gate, which would hide it from the street.
+    const window = wall.openings[0]
+    const [meterX, meterY, meterZ] = EQUIPMENT.meter.position
+    assert.ok(start >= wall.from && end <= HOUSE.halfDepth - HOUSE.wallThickness && bottom >= HOUSE.floorY && top <= WALL_TOP_Y, 'the wall\'s patch fits inside the left wall')
+    assert.ok(start > window.along + window.width / 2 || end < window.along - window.width / 2, 'and stays clear of its window')
+    assert.ok(start > LOT.gateZ, 'and in front of the side yard\'s gate')
+    assert.ok(meterX < wall.line && (start > meterZ + METER_BOX.base[2] / 2 || end < meterZ - METER_BOX.base[2] / 2 || bottom > meterY + METER_BOX.base[1] / 2 || top < meterY - METER_BOX.base[1] / 2), 'and of the electric meter')
+
+    const outer = wall.line + wall.outward * HOUSE.wallThickness / 2
+    const inner = wall.line - wall.outward * HOUSE.wallThickness / 2
+    const span = (box: { size: readonly number[], position: readonly number[] }, axis: 0 | 1 | 2) => [box.position[axis] - box.size[axis] / 2, box.position[axis] + box.size[axis] / 2] as const
+    for (const [label, shown] of [['stucco', wallShown], ['siding', sidingShown], ['insulated', insulatedShown]] as const) {
+      for (const peel of [0, 0.5, 1]) {
+        const pieces = wallStepBoxes(shown, peel)
+        const order = stepOrder(shown)
+        assert.deepEqual(pieces.map(piece => piece.id), order, `${label} at peel ${peel}: every shown part is drawn, outside in`)
+        for (const { id, boxes } of pieces) {
+          assert.ok(boxes.length > 0, `${label} ${id} at peel ${peel}: drawn`)
+          const cutTo = end - stepCutBack(order.indexOf(id), order.length, peel, STEP_DEPTHS.walls)
+          for (const box of boxes) {
+            const [x0, x1] = span(box, 0)
+            const [y0, y1] = span(box, 1)
+            const [z0, z1] = span(box, 2)
+            assert.ok(x0 >= Math.min(outer, inner) - 1e-9 && x1 <= Math.max(outer, inner) + 1e-9, `${label} ${id}: inside the wall's thickness`)
+            assert.ok(y0 >= bottom - 1e-9 && y1 <= top + 1e-9 && z0 >= start - 1e-9 && z1 <= cutTo + 1e-9, `${label} ${id} at peel ${peel}: inside the patch, short of its cut`)
+          }
+        }
+        if (peel === 1) {
+          // Each part's pin stands on the strip its step shows, past the part outside it.
+          order.forEach((id, index) => {
+            const [x, y, z] = systemPartFocus('walls', 'pitched', id, 1, shown, [])!
+            const cutTo = end - stepCutBack(index, order.length, 1, STEP_DEPTHS.walls)
+            assert.ok(z < cutTo && z > cutTo - STEP_DEPTHS.walls && y > bottom && y < top, `${label} ${id}: pointed at its strip (${z.toFixed(3)})`)
+            const box = pieces.find(piece => piece.id === id)!.boxes.find(candidate => span(candidate, 2)[0] <= z && span(candidate, 2)[1] >= z)
+            assert.ok(box !== undefined && Math.abs(x - span(box, 0)[wall.outward > 0 ? 1 : 0]) < 1e-9, `${label} ${id}: its pin stands on its own face`)
+          })
+        }
+      }
+      const pieces = wallStepBoxes(shown, 1)
+      const studs = pieces.find(piece => piece.id === 'studs')!.boxes
+      assert.ok(studs.length > 0 && studs.every(box => span(box, 1)[0] <= bottom + 1e-9 && span(box, 1)[1] >= top - 1e-9), `${label}: the studs stand the patch's height`)
+      const cavity = pieces.find(piece => piece.id === 'cavity-insulation')?.boxes ?? []
+      assert.equal(cavity.length > 0, shown.has('cavity-insulation'), `${label}: insulation fills the cavities only where there is some; an empty cavity is drawn open`)
+      assert.ok(cavity.every(batt => studs.every(stud => span(batt, 2)[1] <= span(stud, 2)[0] + 1e-9 || span(batt, 2)[0] >= span(stud, 2)[1] - 1e-9)), `${label}: the insulation fills between the studs`)
+    }
+    assert.ok(Object.values(WALL_PART_LOOKS).filter(look => look.band === 'cavity').length === 2, 'the studs and their insulation share one band')
+
+    // The paint's wear over the patch is drawn on the patch's paint and nowhere on the wall over the hole; nothing else moves.
+    const crack = (share: number) => stuccoCracks({ wall, face: HOUSE.wallThickness / 2, floorY: HOUSE.floorY, top: WALL_TOP_Y, perWall: WEAR_LOOKS.paint.crackCount, seed: 12, share, openings: wall.openings })
+    const lists = [{ boxes: crack(PAINT_WEAR_SHARE.heavy), color: WEAR_LOOKS.paint.crackColor }]
+    const { outside, inside } = marksInOpening(lists, wall, opening)
+    const centreIn = (box: { position: readonly number[] }) => box.position[2] > start && box.position[2] < end && box.position[1] > bottom && box.position[1] < top
+    assert.ok(inside[0]!.boxes.length > 0 && inside[0]!.boxes.every(centreIn) && !outside[0]!.boxes.some(centreIn), 'a failing wall\'s cracks over the patch move to the patch\'s paint')
+    assert.equal(outside[0]!.boxes.length + inside[0]!.boxes.length, lists[0]!.boxes.length, 'and every other crack stays where it was')
   }
 
   // The window and duct pieces are drawn on their construction parts and move no figure: the savings and the readings for a

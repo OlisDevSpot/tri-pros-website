@@ -5,10 +5,11 @@ import { READING_ANCHORS } from '@/features/trade-scenes/constants/home-anchors'
 import { CEILING_OPENING_LOOK } from '@/features/trade-scenes/constants/home-details'
 import { ATTIC_FAN_SPOT, CEILING_OPENINGS, COVERING_BASE, EQUIPMENT, GUTTER_BACK, GUTTER_Y, HOUSE, LOW_SLOPE, LOW_SLOPE_DECK_Y, LOW_SLOPE_ROOF_Y, RAFTER_ORIGIN_Y, RIDGE_Y, SLOPE_LENGTH, WALL_TOP_Y, WINDOW_FRAMES } from '@/features/trade-scenes/constants/home-geometry'
 import { LEAK } from '@/features/trade-scenes/constants/home-life'
-import { ATTIC_HEAT_LINE, DUCT_PIN_RISE, LOOK_INSIDE_WINDOW, PART_PIECES, STEP_DEPTHS } from '@/features/trade-scenes/constants/look-inside'
-import { WINDOW_SEAL_LOOKS } from '@/features/trade-scenes/constants/system-part-looks'
+import { ATTIC_HEAT_LINE, DUCT_PIN_RISE, LOOK_INSIDE_WALL, LOOK_INSIDE_WINDOW, PART_PIECES, STEP_DEPTHS } from '@/features/trade-scenes/constants/look-inside'
+import { WALL_PART_LOOKS, WINDOW_SEAL_LOOKS } from '@/features/trade-scenes/constants/system-part-looks'
 import { packageUnitPlacement } from '@/features/trade-scenes/lib/package-unit-placement'
 import { stepBottom, stepCentre, stepCutBack, stepStarts } from '@/features/trade-scenes/lib/step-cut-back'
+import { WALL_PATCH_END, WALL_PATCH_HEIGHT, wallBand, wallSteps } from '@/features/trade-scenes/lib/wall-step-boxes'
 
 const { pitch } = HOUSE
 
@@ -136,6 +137,26 @@ function pieceFocus(id: SystemPartId, peel: number, shown: ReadonlySet<SystemPar
   return [x, y, end - cut - strip / 2]
 }
 
+// A wall part's pin stands this far under the patch's head, each one `drop` lower than the part outside it, so they stand apart
+// while the steps are shut. Working numbers.
+const WALL_PIN = { top: 0.12, drop: 0.1 } as const
+const WALL_PIN_ORDER = Object.keys(WALL_PART_LOOKS)
+
+// A wall part, pointed at the middle of the strip its step shows, on its own face. Null for anything that is not a shown wall part.
+function wallPartFocus(id: SystemPartId, peel: number, shown: Iterable<SystemPartId>): Vec3 | null {
+  const { form, order } = wallSteps(shown)
+  const index = order.findIndex(part => part === id)
+  if (index < 0) {
+    return null
+  }
+  const { wall } = LOOK_INSIDE_WALL
+  const { offset, depth } = wallBand(form, WALL_PART_LOOKS[order[index]].band)
+  const along = WALL_PATCH_END - stepCutBack(index, order.length, peel, STEP_DEPTHS.walls) - STEP_DEPTHS.walls * Math.min(Math.max(peel, 0), 1) / 2
+  const across = wall.line + wall.outward * (offset + depth / 2)
+  const y = WALL_PATCH_HEIGHT[1] - WALL_PIN.top - WALL_PIN_ORDER.indexOf(id) * WALL_PIN.drop
+  return wall.run === 'z' ? [across, y, along] : [along, y, across]
+}
+
 function restingPoint(system: HomeSystemId, form: RoofForm, id: SystemPartId): Vec3 | null {
   if (id === 'ceiling') {
     return system === 'roof' ? CEILING_POINTS.roof : CEILING_POINTS.attic
@@ -145,10 +166,13 @@ function restingPoint(system: HomeSystemId, form: RoofForm, id: SystemPartId): V
 
 // Null for a part with no place on this roof. A part the roof steps open is pointed at the middle of the strip its step
 // shows, which moves with the peel and with the other parts `shown` above and below it; the bottom step, whole on both
-// sides of the cut, keeps its resting point, and so does every attic part. A piece of the window or of the duct run is pointed at its own step,
+// sides of the cut, keeps its resting point, and so does every attic part. A wall part, or a piece of the window or of the duct run, is pointed at its own step,
 // the duct's along `ductRun`, the line the house draws the opened run on (hung or laid); with no duct piece shown it is
 // never read.
 export function systemPartFocus(system: HomeSystemId, form: RoofForm, id: SystemPartId, peel: number, shown: Iterable<SystemPartId>, ductRun: readonly Vec3[]): Vec3 | null {
+  if (system === 'walls') {
+    return wallPartFocus(id, peel, shown)
+  }
   if (system === 'windows' || system === 'heating-cooling') {
     const piece = pieceFocus(id, peel, new Set(shown), ductRun)
     if (piece !== null) {

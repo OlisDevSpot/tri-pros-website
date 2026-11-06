@@ -412,6 +412,7 @@ export const SYSTEM_PART_LABELS = {
   'jacket': 'Silver mylar jacket',
   'blanket': 'Insulation blanket',
   'core': 'Inner core on its wire coil',
+  'siding': 'Siding',
 } as const satisfies Record<SystemPieceId, string>
 
 // A piece's own line under its name once picked; a piece with none shows no line.
