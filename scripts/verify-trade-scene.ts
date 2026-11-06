@@ -43,7 +43,7 @@ import { HOME_PAINT_KEYS } from '@/features/trade-scenes/constants/home-thermal-
 import { CUTAWAY_FLOW, CUTAWAY_ROT, DUCT_PIN_RISE, LOOK_INSIDE, LOOK_INSIDE_DUCT_RUN, LOOK_INSIDE_WALL, LOOK_INSIDE_WINDOW, PART_PIECES, STEP_DEPTHS } from '@/features/trade-scenes/constants/look-inside'
 import { PAINT_WEAR_SHARE, PAINT_WEAR_START, PEELING_SEEDS, STAIN_SEEDS } from '@/features/trade-scenes/constants/paint-wear'
 import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-categories'
-import { HOME_VIEWS, LEAVE_LOOK_INSIDE, SCENE_WEATHERS } from '@/features/trade-scenes/constants/scene-controls'
+import { HOME_VIEWS, LEAVE_LOOK_INSIDE, NO_CHANGE_CHOICE, SCENE_WEATHERS } from '@/features/trade-scenes/constants/scene-controls'
 import { SCOPE_VERBS } from '@/features/trade-scenes/constants/scope-verbs'
 import { lookInsideView, partLookInsideView, SYSTEM_CAMERA_VIEWS } from '@/features/trade-scenes/constants/system-camera-views'
 import { DUCT_WRAP_LOOKS, FRAME_LOOKS, ORIGINAL_FRAME_LOOK, PANE_LOOKS, SCREEN_STANDOFF } from '@/features/trade-scenes/constants/system-part-looks'
@@ -154,6 +154,7 @@ import { ventPipeStubCylinders } from '@/features/trade-scenes/lib/vent-pipe-stu
 import { sillLedgeBox, windowBoxes } from '@/features/trade-scenes/lib/window-boxes'
 import { windowPieceBoxes } from '@/features/trade-scenes/lib/window-piece-boxes'
 import { woodReplacedBoxes } from '@/features/trade-scenes/lib/wood-replaced-boxes'
+import { workDetailsKind } from '@/features/trade-scenes/lib/work-details-kind'
 import { yearLabel } from '@/features/trade-scenes/lib/year-label'
 import { applyGhost } from '@/features/trade-scenes/ui/lib/apply-ghost'
 import { applyHomeFloor } from '@/features/trade-scenes/ui/lib/apply-home-floor'
@@ -4548,6 +4549,29 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   assert.ok(repaintOn.proposedScopeIds.includes(SCOPE_IDS.coolLifeRepaint), 'the repaint is on')
   const repaintOff = applyAll(repaintOn, [{ kind: 'scope', offer: repaintOffer, scopeId: null }])
   assert.equal(repaintOff.homeMaterials.proposedPaintColors, painted.homeMaterials.proposedPaintColors, 'turning a repaint on and off keeps the very same picks')
+}
+
+// A picked piece of work shows its colours and its switch in one place: what it lays decides which.
+{
+  assert.equal(workDetailsKind(SCOPE_IDS.roofTearOff), 'shingle')
+  assert.equal(workDetailsKind(SCOPE_IDS.roofOverlay), 'shingle')
+  assert.equal(workDetailsKind(SCOPE_IDS.roofTorchDown), 'membrane')
+  assert.equal(workDetailsKind(SCOPE_IDS.roofTileReset), null, 'a tile reset has nothing to pick')
+  assert.equal(workDetailsKind(SCOPE_IDS.coolLifeRepaint), 'paint')
+  assert.equal(workDetailsKind(SCOPE_IDS.waterBasedRepaint), 'paint')
+  assert.equal(workDetailsKind(SCOPE_IDS.windowReplacement), 'vinyl-frame')
+  assert.equal(workDetailsKind(SCOPE_IDS.roofRedeck), null)
+  assert.equal(workDetailsKind(NO_CHANGE_CHOICE), null, 'No change closes the menu')
+  assert.equal(workDetailsKind(null), null)
+  const valueMenuCode = readFileSync('src/features/trade-scenes/ui/components/controls/value-menu.tsx', 'utf8')
+  assert.ok(/staysOpenOn\?\.\(option\.value\)/.test(valueMenuCode), 'a pick with details keeps the menu open')
+  const coolLifeHome = inputs({ property: profile({}), view: 'proposed', proposedScopeIds: [SCOPE_IDS.coolLifeRepaint], homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, exteriorPaint: 'cool' } })
+  assert.ok(!sceneChangeSlots(coolLifeHome, at(coolLifeHome), YEAR).some(slot => slot.id === 'upgrade:cool-paint'), 'a home already on Cool Life has no Cool Life switch')
+  assert.equal(workDetailsKind(SCOPE_IDS.coolLifeRepaint), 'paint', 'its repaint still mounts its details, with no switch')
+  const cardCode = readFileSync('src/features/trade-scenes/ui/components/controls/system-card-body.tsx', 'utf8')
+  assert.ok(!cardCode.includes('const upgrade = ('), 'the card renders the shared switch, never its own')
+  const switchCode = readFileSync('src/features/trade-scenes/ui/components/controls/upgrade-switch.tsx', 'utf8')
+  assert.ok(/if \(slot\.required\) \{\s*return <ProposedChip[^>]*kind="reason"[^>]*\sincluded \/>/.test(switchCode), 'a required upgrade reads as included, with no switch')
 }
 
 console.log('verify-trade-scene: ok')

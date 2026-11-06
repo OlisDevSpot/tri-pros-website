@@ -589,8 +589,6 @@ export interface UpgradeRowState {
   // The pick is the truth: a Cool Life home holds the upgraded scope while the switch is off.
   coolPaintOn: boolean
   r8On: boolean
-  // The pick lays a shingle, cool or standard, whose colour the rep can choose.
-  installsShingle: boolean
 }
 
 // A blocked row says why, or names the base its covering already brings.

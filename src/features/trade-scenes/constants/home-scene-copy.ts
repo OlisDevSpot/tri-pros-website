@@ -186,6 +186,8 @@ export const SHINGLE_COPY = {
   sriMeetsTitle24: (sri: string) => `Aged SRI ${sri}: meets Title 24`,
 } as const
 
+export const FRAME_COLOR_COPY = { label: 'Frame colour' } as const
+
 export const PAINT_WEAR_LABELS = { cracks: 'Cracks', stains: 'Stains', peeling: 'Peeling' } as const satisfies Record<PaintWearKind, string>
 export const PAINT_WEAR_LEVEL_LABELS = { none: 'None', light: 'Light', moderate: 'Moderate', heavy: 'Heavy' } as const satisfies Record<PaintWearLevel, string>
 
