@@ -8,6 +8,7 @@ import type { PLANT_SPECIES } from '@/features/trade-scenes/constants/lot-plants
 import type { HOME_VIEWS } from '@/features/trade-scenes/constants/scene-controls'
 import type { DOCK_FOLDS } from '@/features/trade-scenes/constants/scene-dock'
 import type { SCENE_LOAD_PHASES } from '@/features/trade-scenes/constants/scene-load'
+import type { PANE_LOOKS } from '@/features/trade-scenes/constants/system-part-looks'
 import type { SYSTEM_PARTS } from '@/features/trade-scenes/constants/system-parts'
 import type { OfferBlockedReason, PartOffer } from '@/features/trade-scenes/lib/part-offers'
 import type { RibbonStyle } from '@/shared/components/scene/constants/ribbon-styles'
@@ -795,3 +796,17 @@ export type WallPartId = Extract<SystemPartId, 'paint' | 'finish' | 'siding' | '
 // The depths a wall is made of, outside in: the finish band holds the stucco's finish coat or the siding, and the studs share
 // the cavity band with the insulation between them.
 export type WallBand = 'paint' | 'finish' | 'brown-coat' | 'scratch-coat' | 'lath' | 'weather-barrier' | 'sheathing' | 'cavity' | 'drywall'
+
+// The window's glazing pieces up close, outside in.
+export type WindowPieceId = keyof typeof PANE_LOOKS
+
+// The systems whose heat crosses one face of the house up close, through the steps of its opening.
+export type CutawayFaceSystemId = 'windows' | 'walls'
+
+// A face's heat as its legs, outside in as for summer: the yard's side up to the face, the room's side on from it (the
+// Complete house draws none), and the heat the face turns back (none where nothing on it does).
+export interface FaceLegPoints {
+  outside: readonly Vec3[]
+  inside: readonly Vec3[] | null
+  bounce: readonly Vec3[] | null
+}

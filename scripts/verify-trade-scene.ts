@@ -30,7 +30,7 @@ import { AC_SCALE, PACKAGE_UNIT } from '@/features/trade-scenes/constants/home-e
 import { FADE_SHEET_ORDER, HOME_FADE_TAGS, HOME_FADES_SHOWN, HOME_GHOST_TAG } from '@/features/trade-scenes/constants/home-fades'
 import { ATTIC_FAN_SPOT, ATTIC_JOIST_XS, ATTIC_SPANS, BACK_INNER, CEILING_OPENINGS, COVERING_BASE, COVERING_EAVE_X, CRAWL_SKIRT_BOXES, CRAWL_VENT_BOXES, DEEPEST_INSULATION, DOWNSPOUTS, EAVE_RUN, EQUIPMENT, FASCIA_CENTRE, FLOOR_FRAMING, FRONT_CORNERS, FRONT_CRAWL_SKIRT_BOXES, FRONT_CRAWL_VENT_BOXES, FRONT_DOOR, FRONT_OPENINGS, FRONT_WALL, FRONT_WALL_PROUD, GABLE_VENT_Y, GUTTER_BACK, GUTTER_Y, HOME_FLOOR_Y, HOME_FRAMINGS, HOME_GHOST_OPACITY, HOME_ORBIT, HOUSE, HOUSE_WALLS, INSULATION_DEPTH, JOIST_DECK_GAP, LOW_SLOPE_DECK_Y, LOW_SLOPE_ROOF_Y, PARAPET_TOP, PIERS, RADIANT_BARRIER_FACES, RAFTER_ORIGIN_Y, RAFTER_PROFILE, RIDGE_Y, ROOF_HALF_LENGTH, SIDE_SKIN_FROM, SLOPE_LENGTH, WALL_TOP_Y, WINDOW_FRAMES } from '@/features/trade-scenes/constants/home-geometry'
 import { HEAT_ARROW_SCALE, HEAT_FLOW_STOPPED, METER_LEVEL, PART_HEAT_EFFECTS, STARTING_HOME_HEAT } from '@/features/trade-scenes/constants/home-heat-figures'
-import { ATTIC_FAN_LANE, CEILING_LEAK_LANE, HOME_COMPLETE_ROOF_HEAT_LANES, HOME_COMPLETE_WALL_HEAT_LANES, HOME_COMPLETE_WINDOW_HEAT_LANES, HOME_ROOF_HEAT_LANES, HOME_WALL_HEAT_LANES, HOME_WINDOW_HEAT_LANES, LANE_STANDOFF, OPEN_LANE_REACH } from '@/features/trade-scenes/constants/home-heat-lanes'
+import { ATTIC_FAN_LANE, CEILING_LEAK_LANE, CUTAWAY_FACE_FLOW_KEY, faceBounceTo, HOME_COMPLETE_ROOF_HEAT_LANES, HOME_COMPLETE_WALL_HEAT_LANES, HOME_COMPLETE_WINDOW_HEAT_LANES, HOME_ROOF_HEAT_LANES, HOME_WALL_HEAT_LANES, HOME_WINDOW_HEAT_LANES, LANE_STANDOFF, OPEN_LANE_REACH, wallPoint } from '@/features/trade-scenes/constants/home-heat-lanes'
 import { LEAK } from '@/features/trade-scenes/constants/home-life'
 import { GARAGE, LOT } from '@/features/trade-scenes/constants/home-lot'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
@@ -63,6 +63,7 @@ import { comfortFromReadings } from '@/features/trade-scenes/lib/comfort-from-re
 import { pressHomeView } from '@/features/trade-scenes/lib/controls-press'
 import { coveringBaseY } from '@/features/trade-scenes/lib/covering-base-y'
 import { currentYear } from '@/features/trade-scenes/lib/current-year'
+import { cutawayFaceHeatLanes } from '@/features/trade-scenes/lib/cutaway-face-heat-lanes'
 import { cutawayBarrierBounceEnd, cutawayHeatLanes, cutawayReadingSpots } from '@/features/trade-scenes/lib/cutaway-heat-lanes'
 import { cutawayCrossings, cutawayRainPath, cutawayRibbonWidths, cutawayRotSpots } from '@/features/trade-scenes/lib/cutaway-rain-path'
 import { deckRotSpots } from '@/features/trade-scenes/lib/deck-rot-spots'
@@ -146,6 +147,7 @@ import { upgradeScope, withUpgradeScopes } from '@/features/trade-scenes/lib/upg
 import { ventPipeStubCylinders } from '@/features/trade-scenes/lib/vent-pipe-stub-cylinders'
 import { wallStepBoxes } from '@/features/trade-scenes/lib/wall-step-boxes'
 import { sillLedgeBox, windowBoxes } from '@/features/trade-scenes/lib/window-boxes'
+import { windowPieceBoxes } from '@/features/trade-scenes/lib/window-piece-boxes'
 import { yearLabel } from '@/features/trade-scenes/lib/year-label'
 import { applyGhost } from '@/features/trade-scenes/ui/lib/apply-ghost'
 import { applyHomeFloor } from '@/features/trade-scenes/ui/lib/apply-home-floor'
@@ -3750,6 +3752,112 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
       }
     }
     assert.ok(moved > 0 && dropped > 0, `the check reaches marks on the patch (${moved}) and marks the cut takes (${dropped})`)
+  }
+
+  // The window's pieces up close are boxes on its glass, outside in: each its own thickness, cut back from the glass's end a
+  // step further than the piece inside it, the screen standing off the outer pane and the coating and the gas between the panes.
+  for (const { label, scene, pieces, frame } of windowCases) {
+    const shown = systemLit('windows', systemPartRows('windows', scene), null).shown
+    const glassEnd = LOOK_INSIDE_WINDOW.opening.along + LOOK_INSIDE_WINDOW.opening.width / 2 - frame.bar
+    const { wall } = LOOK_INSIDE_WINDOW
+    for (const peel of [0, 0.5, 1]) {
+      const boxes = windowPieceBoxes(frame, shown, peel)
+      assert.deepEqual(boxes.map(piece => piece.id), pieces, `${label} at peel ${peel}: the window draws its pieces outside in`)
+      const outs = boxes.map(({ id, boxes: [box], to }, index) => {
+        near(box!.size[0], PANE_LOOKS[id].thickness, 1e-12, `${label} ${id}: drawn its own thickness`)
+        near(to, glassEnd - stepCutBack(index, pieces.length, peel, STEP_DEPTHS.windows), 1e-12, `${label} ${id} at peel ${peel}: cut back to its step`)
+        near(box!.position[2] + box!.size[2] / 2, to, 1e-12, `${label} ${id} at peel ${peel}: drawn to its cut`)
+        return (box!.position[0] - wall.line) * wall.outward
+      })
+      assert.ok(outs.every((out, index) => index === 0 || out < outs[index - 1]!), `${label}: each piece stands inside the one before it`)
+    }
+  }
+
+  // Up close the window and the wall carry the whole home's heat across their steps: from the yard onto the outer piece, on
+  // through each piece at the strip its step shows into the room, and, in summer, back out from the Low-E coating or the
+  // paint. Both are on the left wall, whose outside is toward -x.
+  {
+    const built = at({ property: sixtiesSingle, view: 'proposed', proposedScopeIds: [SCOPE_IDS.windowReplacement, SCOPE_IDS.coolLifeRepaint], efficiencyUpgrades: ['cool-paint'], bills: BILLS, weather: 'summer', climate: 'inland' })
+    const existing = at({ property: sixtiesSingle, weather: 'summer', climate: 'inland' })
+    const heat = built.heat!
+    const flows = heatLaneFlows(heat)
+    assert.ok(bounceArrowLane([[0, 0, 0], [0, 1, 0]], flows.windowBounce) !== null && bounceArrowLane([[0, 0, 0], [0, 1, 0]], flows.wallBounce) !== null, 'inland summer: both bounces clear a whole arrow')
+    const shownOf = (system: 'windows' | 'walls', scene: ReturnType<typeof at>) => systemLit(system, systemPartRows(system, scene), null).shown
+    const newWindowParts = built.assemblies.windows!.parts
+    const newWindowShown = shownOf('windows', built)
+    const singlePaneParts = existing.assemblies.windows!.parts
+    const singlePaneShown = shownOf('windows', existing)
+    const coolPaintParts = built.assemblies['exterior-wall']!.parts
+    const wallShown = shownOf('walls', built)
+    assert.equal(LOOK_INSIDE_WINDOW.wall, HOUSE_WALLS.left)
+    assert.equal(LOOK_INSIDE_WALL.wall, HOUSE_WALLS.left)
+    assert.equal(HOUSE_WALLS.left.outward, -1, 'the left wall faces -x')
+    const same = (a: Vec3 | undefined, b: Vec3) => a !== undefined && Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 1e-9
+    // A strip's point: its middle along the wall, on the piece's outside face.
+    const stripOf = (pieces: readonly { id: string, boxes: BoxSpec[], to: number }[], id: string, step: number) => {
+      const { boxes: [box], to } = pieces.find(piece => piece.id === id)!
+      return { x: box!.position[0] - box!.size[0] / 2, z: to - step / 2 }
+    }
+    const bounceAt = (lanes: readonly ArrowLane[], strip: { x: number, z: number }) => lanes.find((lane) => {
+      const [start, end] = [lane.points[0], lane.points.at(-1)!]
+      return start !== undefined && Math.abs(start[0] - strip.x) < 1e-9 && Math.abs(start[2] - strip.z) < 1e-9 && same(end, faceBounceTo(HOUSE_WALLS.left, start[2], start[1]))
+    })
+    const lowEStrip = stripOf(windowPieceBoxes(WINDOW_FRAMES.double, newWindowShown, 1), 'low-e', STEP_DEPTHS.windows)
+    const paintStrip = stripOf(wallStepBoxes(wallShown, 1), 'paint', STEP_DEPTHS.walls)
+
+    const lowE = cutawayFaceHeatLanes('windows', newWindowParts, heat, 'summer', { shown: newWindowShown, peel: 1 })
+    assert.ok(bounceAt(lowE, lowEStrip), 'the Low-E coating turns some heat back out')
+    assert.equal(cutawayFaceHeatLanes('windows', singlePaneParts, heat, 'summer', { shown: singlePaneShown, peel: 1 }).length, 2, 'single pane lets it straight through: two legs, no bounce')
+    const cool = cutawayFaceHeatLanes('walls', coolPaintParts, heat, 'summer', { shown: wallShown, peel: 1 })
+    assert.ok(bounceAt(cool, paintStrip), 'Cool Life paint turns some back at the paint')
+    assert.equal(cutawayFaceHeatLanes('walls', coolPaintParts, heat, 'winter', { shown: wallShown, peel: 1 }).length, cool.length - 1, 'winter runs the same legs out, with no bounce')
+    assert.ok(lowE.some(lane => Math.abs(lane.flow - Math.min(heatLaneFlows(heat).window[1], 1)) < 1e-9), 'up close carries the whole home\'s window figure')
+
+    const cases = [
+      { label: 'the build\'s window', system: 'windows', parts: newWindowParts, shown: newWindowShown, pieces: (peel: number) => windowPieceBoxes(WINDOW_FRAMES.double, newWindowShown, peel), step: STEP_DEPTHS.windows, key: 'window', bounce: 'low-e' },
+      { label: 'the single pane', system: 'windows', parts: singlePaneParts, shown: singlePaneShown, pieces: (peel: number) => windowPieceBoxes(WINDOW_FRAMES.single, singlePaneShown, peel), step: STEP_DEPTHS.windows, key: 'window', bounce: null },
+      { label: 'the Cool Life wall', system: 'walls', parts: coolPaintParts, shown: wallShown, pieces: (peel: number) => wallStepBoxes(wallShown, peel), step: STEP_DEPTHS.walls, key: 'wall', bounce: 'paint' },
+    ] as const
+    for (const { label, system, parts, shown, pieces, step, key, bounce } of cases) {
+      assert.equal(CUTAWAY_FACE_FLOW_KEY[system], key, `${label}: up close reads the whole home's ${key} flows`)
+      const figures = flows[key]
+      const turned = key === 'window' ? flows.windowBounce : flows.wallBounce
+      for (const peel of [0, 0.5, 1]) {
+        const what = `${label} at peel ${peel}`
+        const steps = pieces(peel)
+        const lanes = cutawayFaceHeatLanes(system, parts, heat, 'summer', { shown, peel })
+        assert.equal(lanes.length, bounce === null ? 2 : 3, `${what}: the outside leg, the inside leg and the bounce`)
+        const [outside, inside] = lanes
+        const y = outside!.points[0]![1]
+        const { sill, head } = system === 'windows' ? LOOK_INSIDE_WINDOW.opening : LOOK_INSIDE_WALL.opening
+        assert.ok(y > HOUSE.floorY + sill && y < HOUSE.floorY + head, `${what}: the lanes run across the opening`)
+        assert.ok([...lanes[0]!.points, ...lanes[1]!.points].every(point => Math.abs(point[1] - y) < 1e-9), `${what}: the legs run level`)
+        const first = stripOf(steps, steps[0]!.id, step * peel)
+        assert.ok(same(outside!.points[0], wallPoint(HOUSE_WALLS.left, first.z, y, OPEN_LANE_REACH)) && same(outside!.points.at(-1), [first.x, y, first.z]), `${what}: summer comes in from the yard onto the outer piece's strip`)
+        near(outside!.flow, Math.min(figures[0], 1), 1e-9, `${what}: the outside leg carries the sun on the face`)
+        near(inside!.flow, Math.min(figures[1], 1), 1e-9, `${what}: the inside leg carries what gets in`)
+        const last = stripOf(steps, steps.at(-1)!.id, step * peel)
+        assert.ok(same(inside!.points[0], [first.x, y, first.z]) && same(inside!.points.at(-1), wallPoint(HOUSE_WALLS.left, last.z, y, -OPEN_LANE_REACH)), `${what}: the inside leg runs from the outer piece into the room`)
+        for (const { id, boxes: [box] } of steps) {
+          const { x, z } = stripOf(steps, id, step * peel)
+          const innerX = x + box!.size[0]
+          const crosses = inside!.points.some((point, index) => same(point, [x, y, z]) && (same(inside!.points[index + 1], [innerX, y, z]) || box!.size[0] < 1e-3))
+          assert.ok(crosses, `${what}: the inside leg crosses the ${id} along the wall's normal at its strip`)
+        }
+        if (bounce !== null) {
+          assert.ok(bounceAt(lanes, stripOf(steps, bounce, step * peel)), `${what}: the ${bounce} turns some back at its own step`)
+          near(lanes[2]!.flow, Math.min(turned, 1), 1e-9, `${what}: the bounce carries the face's bounce`)
+        }
+        const winter = cutawayFaceHeatLanes(system, parts, heat, 'winter', { shown, peel })
+        assert.equal(winter.length, 2, `${what}: winter bounces nothing`)
+        assert.ok(same(winter[0]!.points.at(-1), outside!.points[0]!) && same(winter[0]!.points[0], outside!.points.at(-1)!), `${what}: winter's outer leg runs out to the yard`)
+        near(winter[0]!.flow, Math.min(figures[1], 1), 1e-9, `${what}: winter's outer leg carries what escapes, as the whole home's does`)
+        assert.ok(same(winter[1]!.points[0], inside!.points.at(-1)!), `${what}: winter's inside leg starts in the room`)
+      }
+    }
+    // Without its coating a double pane turns none back up close, whatever the heat says.
+    const oldDouble = at({ property: { ...sixtiesSingle, windowsType: 'double' }, weather: 'summer', climate: 'inland' })
+    assert.equal(cutawayFaceHeatLanes('windows', oldDouble.assemblies.windows!.parts, heat, 'summer', { shown: shownOf('windows', oldDouble), peel: 1 }).length, 2, 'a double pane with no Low-E bounces nothing up close')
   }
 
   // The window and duct pieces are drawn on their construction parts and move no figure: the savings and the readings for a

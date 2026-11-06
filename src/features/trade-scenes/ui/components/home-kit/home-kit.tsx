@@ -44,6 +44,7 @@ import { HeatArrows } from '@/features/trade-scenes/ui/components/heat-arrows'
 import { CeilingLeak } from '@/features/trade-scenes/ui/components/home-kit/ceiling-leak'
 import { ComfortProps } from '@/features/trade-scenes/ui/components/home-kit/comfort-props'
 import { CondenserUnit } from '@/features/trade-scenes/ui/components/home-kit/condenser-unit'
+import { CutawayFaceFlows } from '@/features/trade-scenes/ui/components/home-kit/cutaway-face-flows'
 import { CutawayFlows } from '@/features/trade-scenes/ui/components/home-kit/cutaway-flows'
 import { Foundation } from '@/features/trade-scenes/ui/components/home-kit/foundation'
 import { Garage } from '@/features/trade-scenes/ui/components/home-kit/garage'
@@ -144,6 +145,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
     setHeld(lit ?? (held === null ? null : { ...held, emphasized: null }))
   }
   const cutawaySystem = held !== null && isCutawaySystem(held.system) ? held.system : null
+  const faceSystem = held !== null && (held.system === 'windows' || held.system === 'walls') ? held.system : null
 
   const fadeHome = useCallback(() => {
     if (house.current) {
@@ -380,6 +382,17 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
             looking={lit !== null}
             thermal={thermal}
             burst={burst}
+            fade={lookInsideFade}
+          />
+        )}
+        {faceSystem !== null && held !== null && (
+          <CutawayFaceFlows
+            system={faceSystem}
+            parts={faceSystem === 'windows' ? windowParts : wallParts}
+            heat={heat}
+            weather={weather}
+            lit={held}
+            thermal={thermal}
             fade={lookInsideFade}
           />
         )}
