@@ -710,6 +710,8 @@ export interface SystemPart<Id extends string = SystemPartId> {
   systems: readonly HomeSystemId[]
   story?: Partial<Record<HomeSystemId, SystemPartStory>>
   drawnFor?: (part: ResolvedPart) => boolean
+  // Shown and lit, but the card and the pins leave it out: its pieces say what it is.
+  listed?: false
 }
 
 export type SystemPartId = (typeof SYSTEM_PARTS)[number]['id']
@@ -731,7 +733,7 @@ export interface SystemLit {
 }
 
 // A shown system part as its system's list and its pins name it.
-export type SystemPartRow = ResolvedPart & { id: SystemPartId }
+export type SystemPartRow = ResolvedPart & { id: SystemPartId, listed?: false }
 
 // The systems whose flows cross the house up close.
 export type CutawaySystemId = 'roof' | 'attic'

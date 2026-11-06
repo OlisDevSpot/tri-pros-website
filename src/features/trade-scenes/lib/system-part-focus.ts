@@ -41,6 +41,7 @@ const SHARED_POINTS: Partial<Record<SystemPartId, Vec3>> = {
   'seals': [WINDOW.x, WINDOW.sill + WINDOW_SEAL_LOOKS.seals.width / 2, WINDOW.z],
   'flashing': [WINDOW.x - 0.02, WINDOW.head + 0.04, WINDOW.z],
   'glazing': [WINDOW.x, WINDOW.sill + 0.75, WINDOW.z + 0.25],
+  'screen': [WINDOW.x - 0.04, WINDOW.sill + 1.25, WINDOW.z - 0.2],
   'pane': [WINDOW.x, WINDOW.sill + 0.35, WINDOW.z - 0.2],
   'outer-pane': [WINDOW.x, WINDOW.sill + 1.0, WINDOW.z - 0.2],
   'low-e': [WINDOW.x + 0.02, WINDOW.sill + 0.75, WINDOW.z - 0.2],

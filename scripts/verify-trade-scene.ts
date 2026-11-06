@@ -35,7 +35,7 @@ import { LEAK } from '@/features/trade-scenes/constants/home-life'
 import { GARAGE, LOT } from '@/features/trade-scenes/constants/home-lot'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import * as HOME_SCENE_COPY from '@/features/trade-scenes/constants/home-scene-copy'
-import { CONTROLS_COPY, EFFICIENCY_UPGRADE_LABELS, SYSTEM_PART_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
+import { CONTROLS_COPY, EFFICIENCY_UPGRADE_LABELS, SYSTEM_PART_DETAILS, SYSTEM_PART_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
 import { BUILD_ROW_PART_IDS, HOME_SYSTEMS, LOOK_INSIDE_SYSTEM_IDS, SPOT_OF } from '@/features/trade-scenes/constants/home-systems'
 import { CRAWL_AIR } from '@/features/trade-scenes/constants/home-temperatures'
@@ -96,6 +96,7 @@ import { insideHouse } from '@/features/trade-scenes/lib/inside-house'
 import { keepEfficiencyUpgrades } from '@/features/trade-scenes/lib/keep-efficiency-upgrades'
 import { keepLookInside } from '@/features/trade-scenes/lib/keep-look-inside'
 import { liftedFraming } from '@/features/trade-scenes/lib/lifted-framing'
+import { listedRows } from '@/features/trade-scenes/lib/listed-rows'
 import { lowSlopeRoofBoxes } from '@/features/trade-scenes/lib/low-slope-roof-boxes'
 import { existingDuctChoices, hasAcUnit, roofTypeChoices, showsEquipment } from '@/features/trade-scenes/lib/material-option-choices'
 import { missingFacts } from '@/features/trade-scenes/lib/missing-facts'
@@ -148,6 +149,7 @@ import { applyGhost } from '@/features/trade-scenes/ui/lib/apply-ghost'
 import { applyHomeFloor } from '@/features/trade-scenes/ui/lib/apply-home-floor'
 import { STAIN_CELL_U } from '@/features/trade-scenes/ui/lib/create-stain-atlas'
 import { createFadeSheets, markFadeSheet, settleFadeSheets } from '@/features/trade-scenes/ui/lib/fade-sheets'
+import { glassLook } from '@/features/trade-scenes/ui/lib/glass-look'
 import { paintLook } from '@/features/trade-scenes/ui/lib/paint-look'
 import { riseFadeGroup } from '@/features/trade-scenes/ui/lib/rise-fade-group'
 import { createThermalPaintSet, paintThermal, restoreThermalPaint, tintThermalPaint } from '@/features/trade-scenes/ui/lib/thermal-paint-set'
@@ -3540,18 +3542,39 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   }
   assert.equal(ORIGINAL_FRAME_LOOK['single-pane'], 'aluminum', 'the original frame round single-pane glass is aluminum')
   assert.equal(ORIGINAL_FRAME_LOOK['double-pane'], 'vinyl', 'and vinyl round double-pane')
-  assert.deepEqual(PART_PIECES, { 'glazing': ['pane', 'outer-pane', 'low-e', 'argon', 'air-gap', 'inner-pane'], 'frame': ['seals', 'flashing'], 'duct-runs': ['jacket', 'blanket', 'core'] }, 'each part\'s pieces, top first')
+  assert.deepEqual(PART_PIECES, { 'glazing': ['screen', 'pane', 'outer-pane', 'low-e', 'argon', 'air-gap', 'inner-pane'], 'frame': ['seals', 'flashing'], 'duct-runs': ['jacket', 'blanket', 'core'] }, 'each part\'s pieces, top first')
   {
     const [inner, outer] = windowBoxes(LOOK_INSIDE_WINDOW.wall, LOOK_INSIDE_WINDOW.opening, WINDOW_FRAMES.double, HOUSE.floorY, HOUSE.wallThickness).glass.map(box => box.position[0])
     const halfGap = (Math.abs(inner - outer) - PANE_LOOKS['outer-pane'].thickness) / 2
     assert.ok(PANE_LOOKS.argon.thickness / 2 < halfGap - PANE_LOOKS['low-e'].thickness && PANE_LOOKS['air-gap'].thickness / 2 < halfGap, 'the gas fills the gap clear of the panes and the film')
   }
   const newWindow = at({ property: sixtiesSingle, view: 'proposed', proposedScopeIds: [SCOPE_IDS.windowReplacement], bills: BILLS, weather: 'summer' })
+  {
+    const glazingOfScene = (scene: ReturnType<typeof resolveScene>) => scene.assemblies.windows!.parts.find(part => part.id === 'glazing')
+    const newRows = systemPartRows('windows', newWindow)
+    assert.ok(!listedRows(newRows).some(row => row.id === 'glazing'), 'no "Double-pane glass" row: the panes say it')
+    assert.ok(systemLit('windows', newRows, null).shown.has('glazing'), 'every other window stays lit')
+    const glassIds = ['screen', 'outer-pane', 'low-e', 'argon', 'inner-pane']
+    assert.deepEqual(listedRows(newRows).filter(row => glassIds.includes(row.id)).map(row => row.id), glassIds, 'the new window lists its screen first, then its glass')
+    assert.equal(newRows.find(row => row.id === 'low-e')!.detail, SYSTEM_PART_DETAILS['low-e'])
+    assert.equal(newRows.find(row => row.id === 'screen')!.detail, SYSTEM_PART_DETAILS.screen)
+    const oldDouble = at({ property: { ...sixtiesSingle, windowsType: 'double' } })
+    assert.ok(!systemPartRows('windows', oldDouble).some(row => row.id === 'screen'), 'the home\'s own windows have no screen')
+    assert.equal(systemPartRows('windows', at({ property: sixtiesSingle })).find(row => row.id === 'pane')!.label, 'Single-pane glass')
+    assert.equal(glassLook(glazingOfScene(newWindow)).color, HOME_PALETTE.glassNew)
+    assert.ok(glassLook(glazingOfScene(newWindow)).opacity > glassLook(glazingOfScene(oldDouble)).opacity, 'the new glass is the more opaque')
+    const oldAtNew = at({ property: { ...sixtiesSingle, windowsType: 'double' }, homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, wear: { windows: 'new' } } })
+    assert.equal(glassLook(glazingOfScene(oldAtNew)).color, HOME_PALETTE.glass, 'the home\'s own double-pane at wear New is still the home\'s glass')
+    const singleAtNew = at({ property: sixtiesSingle, homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, wear: { windows: 'new' } } })
+    assert.equal(glassLook(glazingOfScene(singleAtNew)).color, HOME_PALETTE.glass)
+    assert.notEqual(glassLook(glazingOfScene(at({ property: sixtiesSingle }))).color, HOME_PALETTE.glassNew, 'a worn single pane keeps the home\'s glass, aged')
+    assert.equal(glassLook(undefined).color, HOME_PALETTE.glass)
+  }
   const r8Ducts = at({ property: profile({ yearBuilt: '1950-1978', hvacType: 'central' }), view: 'proposed', proposedScopeIds: [SCOPE_IDS.airDuctsReplacement], efficiencyUpgrades: ['r8-ducts'], bills: BILLS, weather: 'summer' })
   const windowCases = [
     { label: 'single-pane existing', scene: at({ property: sixtiesSingle }), pieces: ['pane'], frame: WINDOW_FRAMES.single },
     { label: 'double-pane existing', scene: at({ property: { ...sixtiesSingle, windowsType: 'double' } }), pieces: ['outer-pane', 'air-gap', 'inner-pane'], frame: WINDOW_FRAMES.double },
-    { label: 'the build\'s window', scene: newWindow, pieces: ['outer-pane', 'low-e', 'argon', 'inner-pane'], frame: WINDOW_FRAMES.double },
+    { label: 'the build\'s window', scene: newWindow, pieces: ['screen', 'outer-pane', 'low-e', 'argon', 'inner-pane'], frame: WINDOW_FRAMES.double },
   ]
   const glassEnd = (frame: typeof WINDOW_FRAMES.single | typeof WINDOW_FRAMES.double) => LOOK_INSIDE_WINDOW.opening.along + LOOK_INSIDE_WINDOW.opening.width / 2 - frame.bar
   for (const form of ROOF_FORMS) {

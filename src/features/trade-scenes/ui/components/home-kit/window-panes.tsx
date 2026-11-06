@@ -1,28 +1,26 @@
 'use client'
 
 import type { WINDOW_FRAMES } from '@/features/trade-scenes/constants/home-geometry'
-import type { PartState } from '@/features/trade-scenes/lib/part-state'
 import type { BoxSpec, SystemLit, SystemPartId } from '@/features/trade-scenes/types'
+import type { GlassLook } from '@/features/trade-scenes/ui/lib/glass-look'
 
 import { useMemo } from 'react'
 
 import { HOUSE } from '@/features/trade-scenes/constants/home-geometry'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import { LOOK_INSIDE_WINDOW, PART_PIECES, STEP_DEPTHS } from '@/features/trade-scenes/constants/look-inside'
-import { PANE_LOOKS } from '@/features/trade-scenes/constants/system-part-looks'
-import { WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
+import { PAIRED_PANE_OPACITY, PANE_LOOKS, SCREEN_STANDOFF } from '@/features/trade-scenes/constants/system-part-looks'
 import { useStepPeel } from '@/features/trade-scenes/hooks/use-step-peel'
-import { wornValue } from '@/features/trade-scenes/lib/part-state'
 import { clipBoxes, stepCutBack } from '@/features/trade-scenes/lib/step-cut-back'
 import { systemPartTag } from '@/features/trade-scenes/lib/system-part-tag'
 import { windowBoxes } from '@/features/trade-scenes/lib/window-boxes'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
-import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
 
 type PieceId = keyof typeof PANE_LOOKS
 
 interface WindowPanesProps {
-  glazing: PartState
+  // The window's glass, as the house draws it.
+  glass: GlassLook
   frame: (typeof WINDOW_FRAMES)[keyof typeof WINDOW_FRAMES]
   // Windows up close; its shown pieces are the ones this glazing draws.
   lit: SystemLit
@@ -35,15 +33,14 @@ const { wall, opening } = LOOK_INSIDE_WINDOW
 const ALONG = wall.run === 'z' ? 2 : 0
 const ACROSS = wall.run === 'z' ? 0 : 2
 
-const isPane = (id: PieceId) => id === 'pane' || id === 'outer-pane' || id === 'inner-pane'
-// The coating and the gas read as a tint, a little glossy, and take no wear: they come only with the new window. A working number.
+type PaneId = 'pane' | 'outer-pane' | 'inner-pane'
+const isPane = (id: PieceId): id is PaneId => id === 'pane' || id === 'outer-pane' || id === 'inner-pane'
+// The coating, the gas and the screen read as a tint, a little glossy, and take no wear: they come only with the new window. A working number.
 const TINT_ROUGHNESS = 0.2
-// The house's glass, new.
-const GLASS_ROUGHNESS = 0.08
 
 // The framed window's glazing, through its face: the outer pane cut back furthest from the end toward the camera, then the
 // coating and the gas, the inner pane whole, so each shows a strip. It reads the peel itself, so a drag redraws only it.
-export function WindowPanes({ glazing, frame, lit, glow }: WindowPanesProps) {
+export function WindowPanes({ glass: glassLook, frame, lit, glow }: WindowPanesProps) {
   const peel = useStepPeel(lit)
   const order = useMemo(() => PART_PIECES.glazing.filter(id => lit.shown.has(id)) as PieceId[], [lit])
   const pieces = useMemo(() => {
@@ -55,6 +52,7 @@ export function WindowPanes({ glazing, frame, lit, glow }: WindowPanesProps) {
     const paneThickness = PANE_LOOKS['outer-pane'].thickness
     const across: Record<PieceId, number> = {
       'pane': inner,
+      'screen': outer - toward * (paneThickness + PANE_LOOKS.screen.thickness) / 2 - toward * SCREEN_STANDOFF,
       'outer-pane': outer,
       'inner-pane': inner,
       'low-e': outer + toward * (paneThickness + PANE_LOOKS['low-e'].thickness) / 2,
@@ -71,19 +69,20 @@ export function WindowPanes({ glazing, frame, lit, glow }: WindowPanesProps) {
     })
   }, [frame, order, peel])
 
-  const roughness = wornValue(GLASS_ROUGHNESS, WEAR_LOOKS.window.glassRoughness, glazing.wear)
+  const paired = order.includes('outer-pane')
   return (
     <>
       {pieces.map(({ id, boxes }) => {
-        const look = PANE_LOOKS[id as PieceId]
-        const pane = isPane(id as PieceId)
+        const pieceId = id as PieceId
+        const pane = isPane(pieceId)
+        const tint = pane ? null : PANE_LOOKS[pieceId]
         return (
           <group key={id} userData={systemPartTag(id)}>
             <MergedBoxes
               boxes={boxes}
-              color={pane ? wornColor(look.color, WEAR_LOOKS.window.glass, glazing.wear) : look.color}
-              roughness={pane ? roughness : TINT_ROUGHNESS}
-              opacity={pane ? Math.min(0.85, wornValue(look.opacity, WEAR_LOOKS.window.glassOpacity, glazing.wear)) : look.opacity}
+              color={tint === null ? glassLook.color : tint.color}
+              roughness={tint === null ? glassLook.roughness : TINT_ROUGHNESS}
+              opacity={tint === null ? glassLook.opacity * (paired ? PAIRED_PANE_OPACITY : 1) : tint.opacity}
               emissive={pane ? HOME_PALETTE.glassGlow : undefined}
               emissiveIntensity={pane ? glow : 0}
             />

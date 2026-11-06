@@ -3,6 +3,7 @@
 import type { ThreeEvent } from '@react-three/fiber'
 import type { PartState } from '@/features/trade-scenes/lib/part-state'
 import type { HouseWall, PaintLook, StainBoxes, SystemLit, WallOpening } from '@/features/trade-scenes/types'
+import type { GlassLook } from '@/features/trade-scenes/ui/lib/glass-look'
 import type { WallSkinSpec } from '@/features/trade-scenes/ui/lib/wall-skin-geometry'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 
@@ -19,7 +20,7 @@ import { facesSummerSun } from '@/features/trade-scenes/lib/faces-summer-sun'
 import { FRONT_DOOR_BOXES } from '@/features/trade-scenes/lib/front-door-boxes'
 import { doorFramePeeling, peelingMarks, wallPeeling } from '@/features/trade-scenes/lib/paint-peeling'
 import { FRONT_STAIN_WALL, paintedSurfaceStains, STAIN_WALLS, surfaceStainLists } from '@/features/trade-scenes/lib/painted-surface-stains'
-import { wornShare, wornValue } from '@/features/trade-scenes/lib/part-state'
+import { wornShare } from '@/features/trade-scenes/lib/part-state'
 import { sillDirt, splashBand } from '@/features/trade-scenes/lib/stain-boxes'
 import { stuccoCracks } from '@/features/trade-scenes/lib/stucco-cracks'
 import { systemPartTag } from '@/features/trade-scenes/lib/system-part-tag'
@@ -35,6 +36,8 @@ import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
 
 interface HouseShellProps {
   glazing: PartState
+  // The glass as drawn: the window's own, or the build's dark Low-E.
+  glass: GlassLook
   frame: PartState
   paint: PaintLook
   roofForm: RoofForm
@@ -86,11 +89,10 @@ const FRONT_STUCCO: WallSkinSpec[] = [{
 }]
 const FRONT_ZONE = facesSummerSun(0, FRONT_WALL.outward) ? 'sunlit' : null
 
-export function HouseShell({ glazing, frame: framePart, paint, roofForm, windowGlow, thermal, lit, onWindowTap }: HouseShellProps) {
+export function HouseShell({ glazing, glass: glassLook, frame: framePart, paint, roofForm, windowGlow, thermal, lit, onWindowTap }: HouseShellProps) {
   // Unknown glazing draws as single: the common case in the homes we visit, and the one the work changes.
   const double = glazing.material === 'double-pane'
   const frame = WINDOW_FRAMES[double ? 'double' : 'single']
-  const glassWear = glazing.wear
   const opened = lit !== null && lit.system === 'windows' ? lit : null
   const { frames, glass, unframedGlass, front } = useMemo(() => {
     const windowsIn = (walls: readonly HouseWall[]) => {
@@ -108,9 +110,6 @@ export function HouseShell({ glazing, frame: framePart, paint, roofForm, windowG
   const stucco = paint.color
   const frameLook = FRAME_LOOKS[framePart.material === 'vinyl-frame' ? 'vinyl' : ORIGINAL_FRAME_LOOK[double ? 'double-pane' : 'single-pane']]
   const trim = wornColor(frameLook.color, WEAR_LOOKS.window.frame, framePart.wear)
-  const glassColor = wornColor(HOME_PALETTE.glass, WEAR_LOOKS.window.glass, glassWear)
-  const glassRoughness = wornValue(0.08, WEAR_LOOKS.window.glassRoughness, glassWear)
-  const glassOpacity = Math.min(0.85, wornValue(0.4, WEAR_LOOKS.window.glassOpacity, glassWear))
   const crackShare = PAINT_WEAR_SHARE[paint.paintWear.cracks]
   const stainShare = PAINT_WEAR_SHARE[paint.paintWear.stains]
   const fadeShare = wornShare(paint.wear)
@@ -176,8 +175,8 @@ export function HouseShell({ glazing, frame: framePart, paint, roofForm, windowG
       </group>
       <group userData={thermalTag('window')}>
         <group onClick={onWindowTap} userData={systemPartTag('glazing')}>
-          <MergedBoxes boxes={opened === null ? glass : unframedGlass} color={glassColor} roughness={glassRoughness} opacity={glassOpacity} emissive={HOME_PALETTE.glassGlow} emissiveIntensity={windowGlow} />
-          {opened !== null && <WindowPanes glazing={glazing} frame={frame} lit={opened} glow={windowGlow} />}
+          <MergedBoxes boxes={opened === null ? glass : unframedGlass} color={glassLook.color} roughness={glassLook.roughness} opacity={glassLook.opacity} emissive={HOME_PALETTE.glassGlow} emissiveIntensity={windowGlow} />
+          {opened !== null && <WindowPanes glass={glassLook} frame={frame} lit={opened} glow={windowGlow} />}
         </group>
       </group>
       <group userData={HOME_FADE_TAGS.complete}>
@@ -200,7 +199,7 @@ export function HouseShell({ glazing, frame: framePart, paint, roofForm, windowG
         </group>
         <group userData={thermalTag('window')}>
           <group onClick={onWindowTap} userData={systemPartTag('glazing')}>
-            <MergedBoxes boxes={front.glass} color={glassColor} roughness={glassRoughness} opacity={glassOpacity} emissive={HOME_PALETTE.glassGlow} emissiveIntensity={windowGlow} />
+            <MergedBoxes boxes={front.glass} color={glassLook.color} roughness={glassLook.roughness} opacity={glassLook.opacity} emissive={HOME_PALETTE.glassGlow} emissiveIntensity={windowGlow} />
           </group>
         </group>
       </group>

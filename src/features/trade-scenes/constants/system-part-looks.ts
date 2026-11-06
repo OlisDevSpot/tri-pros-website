@@ -6,24 +6,36 @@ import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 interface PaneLook {
   // Metres across the wall.
   thickness: number
+}
+
+interface TintLook extends PaneLook {
   color: string
   opacity: number
 }
 
-type GlazingPieceId = Extract<SystemPartId, 'pane' | 'outer-pane' | 'low-e' | 'argon' | 'air-gap' | 'inner-pane'>
+type PaneId = Extract<SystemPartId, 'pane' | 'outer-pane' | 'inner-pane'>
+type TintId = Extract<SystemPartId, 'screen' | 'low-e' | 'argon' | 'air-gap'>
 
-// The glazing's system parts up close. The panes are the house's glass, a little clearer each so two of them still read as
-// glass; the Low-E coating is a faint tinted film on the outer pane's inner face; argon a faint tint filling the gap between
+// The glazing's system parts up close. The panes take their colour, opacity and gloss from the window's glass look, each of a
+// pair a little clearer (PAIRED_PANE_OPACITY) so two of them still read as glass; the screen a fine dark mesh over the outer
+// pane; the Low-E coating is a faint tinted film on the outer pane's inner face; argon a faint tint filling the gap between
 // the panes, where the home's own double-pane holds only clear air. A gap's thickness stays short of the gap, clear of the
 // film, so no two faces meet. Working numbers, set by eye.
 export const PANE_LOOKS = {
-  'pane': { thickness: 0.008, color: HOME_PALETTE.glass, opacity: 0.4 },
-  'outer-pane': { thickness: 0.008, color: HOME_PALETTE.glass, opacity: 0.32 },
+  'pane': { thickness: 0.008 },
+  'outer-pane': { thickness: 0.008 },
+  'screen': { thickness: 0.004, color: '#1d1f20', opacity: 0.42 },
   'low-e': { thickness: 0.002, color: '#86b59c', opacity: 0.3 },
   'argon': { thickness: 0.036, color: '#a9a4ef', opacity: 0.16 },
   'air-gap': { thickness: 0.036, color: '#e6e3da', opacity: 0.06 },
-  'inner-pane': { thickness: 0.008, color: HOME_PALETTE.glass, opacity: 0.32 },
-} as const satisfies Record<GlazingPieceId, PaneLook>
+  'inner-pane': { thickness: 0.008 },
+} as const satisfies Record<PaneId, PaneLook> & Record<TintId, TintLook>
+
+// The share of the window's glass opacity each pane of a pair keeps. A working number.
+export const PAIRED_PANE_OPACITY = 0.8
+
+// How far the screen stands off the outer pane, outward, in metres. A working number.
+export const SCREEN_STANDOFF = 0.03
 
 // What the seals and the flashing are drawn as round the window up close: each bead's or band's width on the wall, its
 // thickness off the face it lies on, and its colour new and at the Worn look. Working numbers, set by eye.

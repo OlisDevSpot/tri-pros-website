@@ -2,7 +2,7 @@ import type { SystemPart } from '@/features/trade-scenes/types'
 import type { ResolvedPart } from '@/shared/modules/construction/core/types'
 
 const doublePane = (part: ResolvedPart) => part.material === 'double-pane'
-const newDoublePane = (part: ResolvedPart) => doublePane(part) && part.condition === 'installed'
+export const newDoublePane = (part: ResolvedPart) => doublePane(part) && part.condition === 'installed'
 // Argon and the Low-E coating come with the new window; the home's own double-pane is drawn with a plain air gap.
 const oldDoublePane = (part: ResolvedPart) => doublePane(part) && (part.condition === 'retained' || part.condition === 'worn')
 
@@ -26,7 +26,8 @@ export const SYSTEM_PARTS = [
   { id: 'ceiling', assembly: 'roof-attic', part: 'ceiling', systems: ['roof', 'attic'], story: { roof: 'leak', attic: 'air-gaps' } },
 
   { id: 'frame', assembly: 'windows', part: 'frame', systems: ['windows'] },
-  { id: 'glazing', assembly: 'windows', part: 'glazing', systems: ['windows'] },
+  { id: 'glazing', assembly: 'windows', part: 'glazing', systems: ['windows'], listed: false },
+  { id: 'screen', assembly: 'windows', part: 'glazing', systems: ['windows'], drawnFor: newDoublePane },
   { id: 'pane', assembly: 'windows', part: 'glazing', systems: ['windows'], drawnFor: part => part.material === 'single-pane' },
   { id: 'outer-pane', assembly: 'windows', part: 'glazing', systems: ['windows'], drawnFor: doublePane },
   { id: 'low-e', assembly: 'windows', part: 'glazing', systems: ['windows'], drawnFor: newDoublePane },

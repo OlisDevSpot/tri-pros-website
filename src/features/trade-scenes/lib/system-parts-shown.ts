@@ -2,7 +2,7 @@ import type { HomeSystemId, SceneTargets, SystemPart, SystemPartId, SystemPartRo
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { ResolvedPart } from '@/shared/modules/construction/core/types'
 
-import { SYSTEM_PART_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
+import { SYSTEM_PART_DETAILS, SYSTEM_PART_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { SYSTEM_PARTS } from '@/features/trade-scenes/constants/system-parts'
 
 interface SystemStory {
@@ -33,14 +33,16 @@ export function systemPartsShown(system: HomeSystemId, parts: Readonly<Partial<R
 }
 
 const PIECE_LABELS: Partial<Record<SystemPartId, string>> = SYSTEM_PART_LABELS
+const PIECE_DETAILS: Partial<Record<SystemPartId, string>> = SYSTEM_PART_DETAILS
 
 // A shown system part as its system's list and pins name it: a whole part as it resolved, a piece by its own label, on
-// the condition of the part it is drawn on, with no detail of its own.
+// the condition of the part it is drawn on, with the detail it has of its own.
 export function systemPartRows(system: HomeSystemId, targets: SceneTargets): SystemPartRow[] {
   const parts = Object.fromEntries(Object.entries(targets.assemblies).map(([id, assembly]) => [id, assembly.parts]))
   return systemPartsShown(system, parts, systemStory(targets)).map((entry) => {
     const resolved = targets.assemblies[entry.assembly]!.parts.find(part => part.id === entry.part)!
     const label = PIECE_LABELS[entry.id]
-    return label === undefined ? { ...resolved, id: entry.id } : { ...resolved, id: entry.id, label, detail: '' }
+    const row = label === undefined ? { ...resolved, id: entry.id } : { ...resolved, id: entry.id, label, detail: PIECE_DETAILS[entry.id] ?? '' }
+    return entry.listed === false ? { ...row, listed: false } : row
   })
 }

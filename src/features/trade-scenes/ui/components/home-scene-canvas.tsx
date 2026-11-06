@@ -21,6 +21,7 @@ import { advanceSceneLoad } from '@/features/trade-scenes/lib/create-scene-load'
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { houseOpen } from '@/features/trade-scenes/lib/house-open'
 import { isCutawaySystem } from '@/features/trade-scenes/lib/is-cutaway-system'
+import { listedRows } from '@/features/trade-scenes/lib/listed-rows'
 import { readingFromPinId } from '@/features/trade-scenes/lib/reading-pin-id'
 import { sceneBurstKey } from '@/features/trade-scenes/lib/scene-burst-key'
 import { spotFromPinId } from '@/features/trade-scenes/lib/spot-pin-id'
@@ -142,7 +143,7 @@ export function HomeSceneCanvas() {
 
       {/* One overlay at a time owns the shared registry's pin elements: the home's readings and a tapped spot's systems, or the
           system's parts with the readings. */}
-      {live && lit !== null && <PartPins system={lit.system} parts={rows} emphasized={lit.emphasized} renderReading={renderReading} />}
+      {live && lit !== null && <PartPins system={lit.system} parts={listedRows(rows)} emphasized={lit.emphasized} renderReading={renderReading} />}
       {live && lit === null && (
         <ScenePins
           visible={id => readingFromPinId(id) !== null || spotFromPinId(id) !== null}

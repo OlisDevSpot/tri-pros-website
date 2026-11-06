@@ -28,6 +28,8 @@ export const HOME_PALETTE = {
   gutterWorn: '#b9b1a3',
   ridgeVent: '#3a3a3b',
   glass: '#a8c3cc',
+  // The build's Low-E glass: near-black with no blue cast. A working number, set by shot.
+  glassNew: '#121314',
   glassGlow: '#ffc47a',
   duct: '#c9c6bf',
   ductSilver: '#e3e7ea',

@@ -400,7 +400,8 @@ export const REQUIRED_UPGRADE_COPY = {
 
 // The pieces a construction part opens into up close; a whole system part reads its resolved part's label.
 export const SYSTEM_PART_LABELS = {
-  'pane': 'Glass',
+  'pane': 'Single-pane glass',
+  'screen': 'Screen',
   'outer-pane': 'Outer pane',
   'low-e': 'Low-E coating',
   'argon': 'Argon gas',
@@ -412,6 +413,12 @@ export const SYSTEM_PART_LABELS = {
   'blanket': 'Insulation blanket',
   'core': 'Inner core on its wire coil',
 } as const satisfies Record<SystemPieceId, string>
+
+// A piece's own line under its name once picked; a piece with none shows no line.
+export const SYSTEM_PART_DETAILS = {
+  'low-e': 'The coating that gives the gas-filled glass its darker, more opaque look: harder to see inside, so more privacy.',
+  'screen': 'Comes with every new window.',
+} as const satisfies Partial<Record<SystemPieceId, string>>
 
 // Placeholder copy until the owner's copy pass.
 export const LOOK_INSIDE_COPY = { open: 'Look inside', close: 'Back to the system' } as const

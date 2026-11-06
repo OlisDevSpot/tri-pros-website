@@ -63,6 +63,7 @@ import { applyGhost } from '@/features/trade-scenes/ui/lib/apply-ghost'
 import { applyHomeFloor } from '@/features/trade-scenes/ui/lib/apply-home-floor'
 import { coveringTone } from '@/features/trade-scenes/ui/lib/covering-tone'
 import { createFadeSheets, settleFadeSheets } from '@/features/trade-scenes/ui/lib/fade-sheets'
+import { glassLook } from '@/features/trade-scenes/ui/lib/glass-look'
 import { paintLook } from '@/features/trade-scenes/ui/lib/paint-look'
 import { riseFadeGroup } from '@/features/trade-scenes/ui/lib/rise-fade-group'
 import { SCENE_MOTION } from '@/shared/components/scene/constants/scene-motion'
@@ -313,6 +314,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
           <Foundation ground={ground} floorInsulation={floorInsulation} paint={paint} thermal={thermal} />
           <HouseShell
             glazing={partState(windowParts, 'glazing')}
+            glass={glassLook(windowParts.find(part => part.id === 'glazing'))}
             frame={partState(windowParts, 'frame')}
             paint={paint}
             roofForm={roofForm}
