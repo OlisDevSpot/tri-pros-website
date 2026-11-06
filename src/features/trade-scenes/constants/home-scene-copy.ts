@@ -427,5 +427,6 @@ export const SYSTEM_PIN_LABELS = {
   'roof': `${HOME_SYSTEM_LABELS.roof} system`,
   'attic': `${HOME_SYSTEM_LABELS.attic} system`,
   'windows': `${HOME_SYSTEM_LABELS.windows} system`,
+  'walls': `${HOME_SYSTEM_LABELS.walls} system`,
   'heating-cooling': `${HOME_SYSTEM_LABELS['heating-cooling']} system`,
 } as const satisfies Record<(typeof LOOK_INSIDE_SYSTEM_IDS)[number], string>

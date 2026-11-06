@@ -322,6 +322,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
             thermal={thermal}
             lit={held}
             onWindowTap={spotTap('window')}
+            onWallTap={spotTap('wall')}
           />
           <group ref={rooms}>
             <Rooms roomLight={sky.roomLight} lit={held} />

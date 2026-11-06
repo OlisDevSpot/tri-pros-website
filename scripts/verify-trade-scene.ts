@@ -35,7 +35,7 @@ import { LEAK } from '@/features/trade-scenes/constants/home-life'
 import { GARAGE, LOT } from '@/features/trade-scenes/constants/home-lot'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import * as HOME_SCENE_COPY from '@/features/trade-scenes/constants/home-scene-copy'
-import { CONTROLS_COPY, EFFICIENCY_UPGRADE_LABELS, SYSTEM_PART_DETAILS, SYSTEM_PART_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
+import { CONTROLS_COPY, EFFICIENCY_UPGRADE_LABELS, SYSTEM_PART_DETAILS, SYSTEM_PART_LABELS, SYSTEM_PIN_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
 import { BUILD_ROW_PART_IDS, HOME_SYSTEMS, LOOK_INSIDE_SYSTEM_IDS, SPOT_OF } from '@/features/trade-scenes/constants/home-systems'
 import { CRAWL_AIR } from '@/features/trade-scenes/constants/home-temperatures'
@@ -3202,10 +3202,15 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   assert.deepEqual(systemsAtSpot('equipment', { form: 'pitched', picks: [], hvacType: 'portable' }), [], 'a portable unit has no equipment spot')
   assert.equal(canLookInside('heating-cooling', { form: 'pitched', picks: [], hvacType: 'wall-mounted' }), false, 'a wall unit has nothing to look inside')
   assert.equal(canLookInside('heating-cooling', { form: 'pitched', picks: [], hvacType: null }), true)
-  assert.equal(canLookInside('walls', { form: 'pitched', picks: [], hvacType: null }), false, 'walls wait for a later round')
+  assert.deepEqual(systemsAtSpot('wall', { form: 'pitched', picks: [], hvacType: null }), ['walls'])
+  assert.ok(canLookInside('walls', { form: 'pitched', picks: [], hvacType: null }))
+  assert.ok(canLookInside('walls', { form: 'low-slope', picks: [], hvacType: 'portable' }), 'walls open on every home')
+  assert.equal(SYSTEM_PIN_LABELS.walls, 'Walls system')
+  const houseShellCode = readFileSync('src/features/trade-scenes/ui/components/home-kit/house-shell.tsx', 'utf8')
+  assert.ok(/onClick=\{onWindowTap\}/.test(houseShellCode) && /onClick=\{onWallTap\}/.test(houseShellCode), 'the glass and frame take their own tap, the wall its own')
   assert.equal(canLookInside('attic', { ...lowSlope, picks: [TORCH_DOWN] }), false, 'a flat roof\'s attic opens only with a redeck')
   assert.equal(canLookInside('attic', { ...lowSlope, picks: [TORCH_DOWN, REDECK] }), true)
-  assert.deepEqual(LOOK_INSIDE_SYSTEM_IDS.map(id => SPOT_OF[id]), ['roof', 'roof', 'window', 'equipment'])
+  assert.deepEqual(LOOK_INSIDE_SYSTEM_IDS.map(id => SPOT_OF[id]), ['roof', 'roof', 'window', 'wall', 'equipment'])
 
   // A part two systems share shows in each only for the story it tells there.
   const shownIds = (system: HomeSystemId, scene: ReturnType<typeof resolveScene>) => systemPartsShown(system, partsByAssembly(scene), systemStory(scene)).map(entry => entry.id)
@@ -3325,7 +3330,8 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   }))
   // Pieces are drawn on their whole part, and tag themselves where they step open: the window's by id, the duct's by name.
   const upClose = SYSTEM_PARTS.filter(entry => entry.systems.some(system => (LOOK_INSIDE_SYSTEM_IDS as readonly HomeSystemId[]).includes(system)))
-  const wholeOnHouse = upClose.filter(entry => entry.id === entry.part)
+  // The wall's inner parts are drawn only through its opened patch, so the house itself tags just the paint.
+  const wholeOnHouse = upClose.filter(entry => entry.id === entry.part && (entry.part === 'paint' || !(entry.systems as readonly HomeSystemId[]).includes('walls')))
   for (const { id } of wholeOnHouse) {
     assert.ok(kitTagged.has(id), `${id}: the house tags it`)
   }
@@ -3357,7 +3363,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     assert.equal(spotFromPinId(partPinId(system)), null, `${system}: a part pin is no spot pin`)
   }
   assert.equal(spotFromPinId(readingPinId('roof')), null, 'a reading is no spot pin')
-  assert.equal(spotFromPinId(spotPinId('walls')), null, 'no spot opens the walls')
+  assert.equal(spotFromPinId(spotPinId('foundation')), null, 'no spot opens the foundation')
   assert.ok(!spotPinId('roof').startsWith('part:') && !spotPinId('roof').startsWith('reading:'), 'the spot prefix is its own')
   for (const homeView of ['complete', 'partly-open'] as const) {
     const patch = pressHomeView(homeView)
@@ -3509,7 +3515,8 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
       for (const weather of ['normal', 'rain'] as const) {
         const scene = at({ property, view, weather, proposedScopeIds: view === 'proposed' ? FULL_BUILD : [], efficiencyUpgrades: view === 'proposed' ? FULL_BUILD_UPGRADES : [] })
         const form = homeRoofForm(roofAttic(scene).form)
-        for (const system of LOOK_INSIDE_SYSTEM_IDS) {
+        // The wall's parts are placed on its opened patch, which this check does not draw.
+        for (const system of LOOK_INSIDE_SYSTEM_IDS.filter(id => id !== 'walls')) {
           const rows = systemPartRows(system, scene)
           const label = `${property.roofType} ${property.hvacType} ${view} ${weather} ${system}`
           assert.deepEqual(rows.map(row => row.id), systemPartsShown(system, partsByAssembly(scene), systemStory(scene)).map(entry => entry.id), `${label}: the card lists what the house lights, in step order`)

@@ -47,6 +47,8 @@ interface HouseShellProps {
   lit: SystemLit | null
   // A tap on any window's glass or frame asks which systems are there.
   onWindowTap: (event: ThreeEvent<MouseEvent>) => void
+  // A tap on the stucco, its corners or its paint's wear asks which systems are there; the glass and frame take theirs first.
+  onWallTap: (event: ThreeEvent<MouseEvent>) => void
 }
 
 const WALLS = Object.values(HOUSE_WALLS)
@@ -89,7 +91,7 @@ const FRONT_STUCCO: WallSkinSpec[] = [{
 }]
 const FRONT_ZONE = facesSummerSun(0, FRONT_WALL.outward) ? 'sunlit' : null
 
-export function HouseShell({ glazing, glass: glassLook, frame: framePart, paint, roofForm, windowGlow, thermal, lit, onWindowTap }: HouseShellProps) {
+export function HouseShell({ glazing, glass: glassLook, frame: framePart, paint, roofForm, windowGlow, thermal, lit, onWindowTap, onWallTap }: HouseShellProps) {
   // Unknown glazing draws as single: the common case in the homes we visit, and the one the work changes.
   const double = glazing.material === 'double-pane'
   const frame = WINDOW_FRAMES[double ? 'double' : 'single']
@@ -159,12 +161,14 @@ export function HouseShell({ glazing, glass: glassLook, frame: framePart, paint,
 
   return (
     <group>
-      <group userData={thermalTag('sunlit')}>
-        <WallSkin skins={SUNLIT_STUCCO} color={stucco} castShadow receiveShadow />
+      <group onClick={onWallTap} userData={systemPartTag('paint')}>
+        <group userData={thermalTag('sunlit')}>
+          <WallSkin skins={SUNLIT_STUCCO} color={stucco} castShadow receiveShadow />
+        </group>
+        <WallSkin skins={SHADED_STUCCO} color={stucco} castShadow receiveShadow />
+        <PaintMarks lists={marks.sides} thermal={thermal} />
+        <PaintStains lists={stains.sides} thermal={thermal} />
       </group>
-      <WallSkin skins={SHADED_STUCCO} color={stucco} castShadow receiveShadow />
-      <PaintMarks lists={marks.sides} thermal={thermal} />
-      <PaintStains lists={stains.sides} thermal={thermal} />
       {/* On a raised home the wall's foot stands on the painted skirt, which carries the band at grade instead. */}
       <group userData={HOME_FADE_TAGS.slab}>
         <PaintStains lists={stains.sidesSplash} thermal={thermal} />
@@ -180,17 +184,19 @@ export function HouseShell({ glazing, glass: glassLook, frame: framePart, paint,
         </group>
       </group>
       <group userData={HOME_FADE_TAGS.complete}>
-        <group userData={thermalTag('sunlit')}>
-          <MergedBoxes boxes={SUNLIT_CORNERS} color={stucco} castShadow receiveShadow />
+        <group onClick={onWallTap} userData={systemPartTag('paint')}>
+          <group userData={thermalTag('sunlit')}>
+            <MergedBoxes boxes={SUNLIT_CORNERS} color={stucco} castShadow receiveShadow />
+          </group>
+          <MergedBoxes boxes={SHADED_CORNERS} color={stucco} castShadow receiveShadow />
+          <group userData={thermalTag(FRONT_ZONE)}>
+            <WallSkin skins={FRONT_STUCCO} color={stucco} castShadow receiveShadow />
+            <MergedBoxes boxes={FRONT_DOOR_BOXES.leaf} color={HOME_PALETTE.door} radius={0.008} roughness={0.6} castShadow />
+          </group>
+          <MergedBoxes boxes={FRONT_DOOR_BOXES.frame} color={HOME_PALETTE.trim} radius={0.01} roughness={0.7} />
+          <PaintMarks lists={marks.front} thermal={thermal} />
+          <PaintStains lists={stains.front} thermal={thermal} />
         </group>
-        <MergedBoxes boxes={SHADED_CORNERS} color={stucco} castShadow receiveShadow />
-        <group userData={thermalTag(FRONT_ZONE)}>
-          <WallSkin skins={FRONT_STUCCO} color={stucco} castShadow receiveShadow />
-          <MergedBoxes boxes={FRONT_DOOR_BOXES.leaf} color={HOME_PALETTE.door} radius={0.008} roughness={0.6} castShadow />
-        </group>
-        <MergedBoxes boxes={FRONT_DOOR_BOXES.frame} color={HOME_PALETTE.trim} radius={0.01} roughness={0.7} />
-        <PaintMarks lists={marks.front} thermal={thermal} />
-        <PaintStains lists={stains.front} thermal={thermal} />
         <group userData={HOME_FADE_TAGS.slab}>
           <PaintStains lists={stains.frontSplash} thermal={thermal} />
         </group>

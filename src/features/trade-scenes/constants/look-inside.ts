@@ -1,5 +1,5 @@
 import type { LOOK_INSIDE_SYSTEM_IDS } from '@/features/trade-scenes/constants/home-systems'
-import type { PartPaintFaces, SystemPartId, Vec3 } from '@/features/trade-scenes/types'
+import type { PartPaintFaces, SystemPartId, Vec3, WallOpening } from '@/features/trade-scenes/types'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 
 import { HOME_GHOST_OPACITY, HOUSE_WALLS } from '@/features/trade-scenes/constants/home-geometry'
@@ -18,6 +18,7 @@ export const LOOK_INSIDE = {
 export const STEP_DEPTHS = {
   'roof': 0.45,
   'windows': 0.06,
+  'walls': 0.08,
   'heating-cooling': 0.25,
 } as const satisfies Record<Exclude<(typeof LOOK_INSIDE_SYSTEM_IDS)[number], 'attic'>, number>
 
@@ -29,6 +30,11 @@ export const UNSTEPPED_SYSTEM_PARTS = ['ridge-vent', 'attic-fan', 'radiant-barri
 // The window the windows view frames, which opens through its face into its system parts up close: each piece cut back from
 // the end toward the camera, a step further than the one behind it.
 export const LOOK_INSIDE_WINDOW = { wall: HOUSE_WALLS.left, opening: HOUSE_WALLS.left.openings[0] } as const
+
+// The patch of the left wall the walls view frames, which opens through its face into its system parts up close: on the stucco
+// between the framed window and the front corner, centred on the exterior-wall reading, clear of the electric meter. Working numbers.
+const WALL_PATCH: WallOpening = { along: 3.4, width: 0.9, sill: 0.5, head: 1.7 }
+export const LOOK_INSIDE_WALL = { wall: HOUSE_WALLS.left, opening: WALL_PATCH } as const
 
 // The duct run heating & cooling opens into its system parts, stepped from its plenum end: the run toward the left gable, on
 // the condenser's side of the attic. A working number.
