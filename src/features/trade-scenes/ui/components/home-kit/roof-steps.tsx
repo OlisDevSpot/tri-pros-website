@@ -30,8 +30,8 @@ interface RoofStepsProps {
 const KEPT_ENDS = ['to'] as const
 const NO_STEPS: ReadonlyMap<SystemPartId, number> = new Map()
 
-// The near slope's run every home view keeps, from the cut to its end. Up close on the roof or the attic it steps open as
-// the peel asks: each system part starts a step further from the cut than the one under it. It reads the peel itself, so a
+// The near slope's run every home view keeps, from the cut to its end. Up close on the roof it steps open as the peel
+// asks: each system part starts a step further from the cut than the one under it. It reads the peel itself, so a
 // drag redraws only this run.
 export function RoofSteps({ covering, deck, underlayment, radiantBarrier, dripEdge, iceAndWater, shingleTone, layout, paint, thermal, lit }: RoofStepsProps) {
   const peel = useStepPeel(lit)

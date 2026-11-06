@@ -1,4 +1,4 @@
-import type { HomeSystemId, SystemPartId, Vec3 } from '@/features/trade-scenes/types'
+import type { HomeSystemId, PeeledSystemId, SystemPartId, Vec3 } from '@/features/trade-scenes/types'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 
 import { READING_ANCHORS } from '@/features/trade-scenes/constants/home-anchors'
@@ -100,7 +100,7 @@ function pointAlong(run: readonly Vec3[], along: number): Vec3 {
 type SteppedPart = keyof typeof PART_PIECES
 
 const PIECE_PART = new Map((Object.entries(PART_PIECES) as [SteppedPart, readonly SystemPartId[]][]).flatMap(([part, ids]) => ids.map(id => [id, part] as const)))
-const PIECE_SYSTEM = { 'glazing': 'windows', 'frame': 'windows', 'duct-runs': 'heating-cooling' } as const satisfies Record<SteppedPart, keyof typeof STEP_DEPTHS>
+const PIECE_SYSTEM = { 'glazing': 'windows', 'frame': 'windows', 'duct-runs': 'heating-cooling' } as const satisfies Record<SteppedPart, PeeledSystemId>
 
 // A piece of the window or of the duct run, pointed at the middle of the strip its step shows: from where it is cut back to
 // where the piece over it starts. Null for anything else, or a piece that is not showing. The flashing lies round the
@@ -135,9 +135,9 @@ function restingPoint(system: HomeSystemId, form: RoofForm, id: SystemPartId): V
   return ROOF_POINTS[form][id] ?? SHARED_POINTS[id] ?? null
 }
 
-// Null for a part with no place on this roof. A part the roof or the attic steps open is pointed at the middle of the strip
-// its step shows, which moves with the peel and with the other parts `shown` above and below it; the bottom step, whole
-// on both sides of the cut, keeps its resting point. A piece of the window or of the duct run is pointed at its own step,
+// Null for a part with no place on this roof. A part the roof steps open is pointed at the middle of the strip its step
+// shows, which moves with the peel and with the other parts `shown` above and below it; the bottom step, whole on both
+// sides of the cut, keeps its resting point, and so does every attic part. A piece of the window or of the duct run is pointed at its own step,
 // the duct's along `ductRun`, the line the house draws the opened run on (hung or laid); with no duct piece shown it is
 // never read.
 export function systemPartFocus(system: HomeSystemId, form: RoofForm, id: SystemPartId, peel: number, shown: Iterable<SystemPartId>, ductRun: readonly Vec3[]): Vec3 | null {
@@ -148,7 +148,7 @@ export function systemPartFocus(system: HomeSystemId, form: RoofForm, id: System
     }
   }
   const point = restingPoint(system, form, id)
-  if (point === null || (system !== 'roof' && system !== 'attic')) {
+  if (point === null || system !== 'roof') {
     return point
   }
   const start = stepStarts(system, shown, peel).get(id)

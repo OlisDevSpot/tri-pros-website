@@ -104,6 +104,7 @@ import { FRONT_STAIN_WALL, gableVentOpening, paintedSurfaceStains, paintTopEdge,
 import { partPaintTemperatures } from '@/features/trade-scenes/lib/part-paint-temperatures'
 import { partPinId } from '@/features/trade-scenes/lib/part-pin-id'
 import { partState } from '@/features/trade-scenes/lib/part-state'
+import { peels } from '@/features/trade-scenes/lib/peels'
 import { pickedUpgrades } from '@/features/trade-scenes/lib/picked-upgrades'
 import { piecesInSpan } from '@/features/trade-scenes/lib/pieces-in-span'
 import { railGroups } from '@/features/trade-scenes/lib/rail-groups'
@@ -3607,7 +3608,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   assert.deepEqual(figures(at({ property: sixtiesSingle, view: 'proposed', proposedScopeIds: [SCOPE_IDS.windowReplacement], bills: BILLS, weather: 'summer', cameraFocus: 'windows', lookInside: true, peel: 1 })), PINNED_FIGURES.window, 'looking inside the window moves none of them')
   assert.deepEqual(figures(at({ property: profile({ yearBuilt: '1950-1978', hvacType: 'central' }), view: 'proposed', proposedScopeIds: [SCOPE_IDS.airDuctsReplacement], efficiencyUpgrades: ['r8-ducts'], bills: BILLS, weather: 'summer', cameraFocus: 'heating-cooling', lookInside: true, peel: 1 })), PINNED_FIGURES.ducts, 'nor looking inside the ducts')
 
-  // The roof and the attic step open on the house: the top system part cut back furthest from the cut, the bottom never.
+  // The roof steps open on the house: the top system part cut back furthest from the cut, the bottom never.
   assert.equal(stepCutBack(0, 5, 1, 0.45), 1.8, 'the top of five moves four steps')
   assert.equal(stepCutBack(4, 5, 1, 0.45), 0, 'the bottom never moves')
   assert.equal(stepCutBack(0, 5, 0, 0.45), 0, 'closed, nothing moves')
@@ -3617,7 +3618,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     { property: profile({ roofType: 'shingle', hvacType: 'central' }), build: [...FULL_BUILD, SCOPE_IDS.airSealing, SCOPE_IDS.atticFan, GUTTERS] },
     { property: profile({ roofType: 'flat', hvacType: 'package-unit' }), build: [TORCH_DOWN, REDECK, ATTIC_REPLACEMENT] },
   ]
-  const stepped = { ceiling: { roof: 0, attic: 0 }, steps: 0, sealedStrips: 0 }
+  const stepped = { ceiling: 0, steps: 0 }
   for (const { property, build } of stepHomes) {
     for (const view of VIEWS) {
       for (const weather of ['normal', 'rain'] as const) {
@@ -3627,6 +3628,13 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
           const label = `${property.roofType} ${view} ${weather} ${system}`
           const shown = systemPartsShown(system, partsByAssembly(scene), systemStory(scene)).map(entry => entry.id)
           const starts = stepStarts(system, shown, 1)
+          if (system === 'attic') {
+            assert.equal(starts.size, 0, `${label}: the attic has no steps`)
+            for (const id of shown) {
+              assert.deepEqual(systemPartFocus(system, form, id, 1, shown, NO_RUN), systemPartFocus(system, form, id, 0, [], NO_RUN), `${label}: ${id} is pointed at where it sits`)
+            }
+            continue
+          }
           const order = stepOrder(shown)
           assert.deepEqual([...starts.keys()], order, `${label}: the steps run in the order the card lists them`)
           for (const id of shown) {
@@ -3643,19 +3651,13 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
               assert.ok(point !== null && point[0] >= HOUSE.cutX, `${label}: ${id} is pointed at on its step`)
             }
           }
-          // The air sealing's strip, from its step to the blanket's, holds a ceiling opening with its foam round it.
-          if (shown.includes('air-sealing') && shown.includes('attic-insulation')) {
-            const [from, to] = [starts.get('air-sealing')!, starts.get('attic-insulation')!]
-            assert.ok(CEILING_OPENINGS.some(({ at: [x] }) => x >= from + 0.15 && x <= to - 0.15), `${label}: the air sealing shows round an opening in its step (${from.toFixed(2)}..${to.toFixed(2)})`)
-            stepped.sealedStrips += 1
-          }
           if (order.length > 0) {
             assert.equal(starts.get(order[order.length - 1]), HOUSE.cutX, `${label}: the bottom step stays at the cut`)
-            assert.equal(starts.get(order[0]), HOUSE.cutX + (order.length - 1) * STEP_DEPTHS[system], `${label}: the top step is cut back furthest`)
+            assert.equal(starts.get(order[0]), HOUSE.cutX + (order.length - 1) * STEP_DEPTHS.roof, `${label}: the top step is cut back furthest`)
           }
           assert.equal(starts.has('ceiling'), shown.includes('ceiling'), `${label}: the ceiling steps only while its story holds`)
           if (starts.has('ceiling')) {
-            stepped.ceiling[system] += 1
+            stepped.ceiling += 1
           }
           if (shown.includes('attic-insulation') && shown.includes('air-sealing')) {
             assert.ok(order.indexOf('attic-insulation') < order.indexOf('air-sealing'), `${label}: the blanket is cut back past the foam under it`)
@@ -3665,8 +3667,12 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
       }
     }
   }
-  assert.ok(stepped.ceiling.roof > 0 && stepped.ceiling.attic > 0 && stepped.sealedStrips > 0 && stepped.steps > 30, `the sweep reaches the ceiling in both systems (${JSON.stringify(stepped)})`)
-  assert.deepEqual(stepStarts('windows', ['frame', 'glazing'], 1).size, 0, 'only the roof and the attic step open on the house')
+  assert.ok(stepped.ceiling > 0 && stepped.steps > 15, `the sweep reaches the roof's ceiling (${JSON.stringify(stepped)})`)
+  assert.deepEqual(stepStarts('windows', ['frame', 'glazing'], 1).size, 0, 'only the roof steps open on the house')
+  assert.equal(peels('attic'), false, 'the attic has no peel')
+  assert.ok(peels('roof') && peels('windows') && peels('heating-cooling'), 'the stepped systems keep theirs')
+  assert.equal(stepStarts('attic', new Set<SystemPartId>(['attic-insulation', 'air-sealing', 'ceiling']), 1).size, 0, 'a peel left over from the roof never steps the attic')
+  assert.ok(!/STEP_DEPTHS\.attic|'attic':\s*1\.2/.test(readFileSync('src/features/trade-scenes/constants/look-inside.ts', 'utf8')), 'the attic\'s 1.2 m step is gone')
   // No step starts past where its part is drawn, or the part would vanish from its own step: on every roof form, in both
   // systems, for every set of parts the system could show. The near slope's parts run out to the rake; its rafters stop at
   // the last one on the grid; the attic floor, a flat roof's parts and its joists stop at the end wall's inside face.
@@ -3683,12 +3689,12 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   }
   let combos = 0
   for (const form of ROOF_FORMS) {
-    for (const system of ['roof', 'attic'] as const) {
+    for (const system of ['roof'] as const) {
       const members = SYSTEM_PARTS.filter(entry => (entry.systems as readonly string[]).includes(system)).map(entry => entry.id)
       for (let mask = 1; mask < 1 << members.length; mask++) {
         const shown = members.filter((_, bit) => mask & (1 << bit))
         for (const [id, start] of stepStarts(system, shown, 1)) {
-          assert.ok(start < drawnEnd(form, id) - STEP_DEPTHS[system] / 2, `${form} ${system} [${shown.join(', ')}]: ${id} starts at ${start.toFixed(2)}, before its drawn end`)
+          assert.ok(start < drawnEnd(form, id) - STEP_DEPTHS.roof / 2, `${form} ${system} [${shown.join(', ')}]: ${id} starts at ${start.toFixed(2)}, before its drawn end`)
         }
         combos += 1
       }

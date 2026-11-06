@@ -3,6 +3,7 @@ import type { ReadingId } from '@/features/trade-scenes/constants/home-anchors'
 import type { HOME_FADES } from '@/features/trade-scenes/constants/home-fades'
 import type { BUILD_ROW_PART_IDS, HOME_SPOT_IDS, HOME_SYSTEM_IDS } from '@/features/trade-scenes/constants/home-systems'
 import type { LookDevView, MaterialTreatment } from '@/features/trade-scenes/constants/look-dev-options'
+import type { STEP_DEPTHS } from '@/features/trade-scenes/constants/look-inside'
 import type { PLANT_SPECIES } from '@/features/trade-scenes/constants/lot-plants'
 import type { HOME_VIEWS } from '@/features/trade-scenes/constants/scene-controls'
 import type { DOCK_FOLDS } from '@/features/trade-scenes/constants/scene-dock'
@@ -732,7 +733,7 @@ export interface SystemLit {
 // A shown system part as its system's list and its pins name it.
 export type SystemPartRow = ResolvedPart & { id: SystemPartId }
 
-// The systems a stepped cutaway opens on the house itself.
+// The systems whose flows cross the house up close.
 export type CutawaySystemId = 'roof' | 'attic'
 
 // How the cutaway stands: the system it opens, the parts it shows, and how far its steps are open.
@@ -779,3 +780,6 @@ export interface PartPaintFaces {
   inner: 'roof' | 'attic' | 'ceiling'
   outer: 'roof' | 'attic' | 'ceiling'
 }
+
+// The systems that open a peel up close: the ones with a step depth.
+export type PeeledSystemId = keyof typeof STEP_DEPTHS

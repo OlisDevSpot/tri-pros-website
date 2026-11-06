@@ -142,7 +142,7 @@ export function HomeSceneCanvas() {
 
       {/* One overlay at a time owns the shared registry's pin elements: the home's readings and a tapped spot's systems, or the
           system's parts with the readings. */}
-      {live && lit !== null && <PartPins parts={rows} emphasized={lit.emphasized} renderReading={renderReading} />}
+      {live && lit !== null && <PartPins system={lit.system} parts={rows} emphasized={lit.emphasized} renderReading={renderReading} />}
       {live && lit === null && (
         <ScenePins
           visible={id => readingFromPinId(id) !== null || spotFromPinId(id) !== null}

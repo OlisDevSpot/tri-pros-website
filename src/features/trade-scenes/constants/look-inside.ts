@@ -13,17 +13,16 @@ export const LOOK_INSIDE = {
   pinsFromPeel: 0.2,
 } as const
 
-// How far each system part is cut back past the one under it, fully peeled, in metres. Working numbers. The attic's is
-// wide enough that the strip its air sealing shows holds a ceiling opening and its foam.
+// How far each system part is cut back past the one under it, fully peeled, in metres. Working numbers. The attic has no
+// entry: its parts sit where they are and a pick points at them there.
 export const STEP_DEPTHS = {
   'roof': 0.45,
-  'attic': 1.2,
   'windows': 0.06,
   'heating-cooling': 0.25,
-} as const satisfies Record<(typeof LOOK_INSIDE_SYSTEM_IDS)[number], number>
+} as const satisfies Record<Exclude<(typeof LOOK_INSIDE_SYSTEM_IDS)[number], 'attic'>, number>
 
 // Beside the edge parts, these sit off the run a stepped cutaway opens: the ridge vent along the ridge, the attic fan on its
-// gable end, the radiant barrier on the rafters, a plane apart from the attic floor's steps, so it never hides them. They
+// gable end, the radiant barrier on the rafters, a plane apart from the roof's steps, so it never hides them. They
 // stay whole where they stand.
 export const UNSTEPPED_SYSTEM_PARTS = ['ridge-vent', 'attic-fan', 'radiant-barrier'] as const satisfies readonly SystemPartId[]
 

@@ -80,7 +80,7 @@ export function cutawayCrossings(form: RoofForm, parts: readonly ResolvedPart[],
   line.forEach((part, index) => {
     const start = own[index]
     const edge = xs[index] - CUTAWAY_FLOW.front
-    const treadX = start === undefined ? edge : stepCentre(steps.system, start, steps.peel)
+    const treadX = start === undefined || steps.system !== 'roof' ? edge : stepCentre(steps.system, start, steps.peel)
     if (FLOOR_PARTS.has(part.id)) {
       const [x, z] = flow === 'rain' ? [LEAK.spot[0], LEAK.spot[1]] : [edge, dropZ]
       const [inner, outer] = faces(form, part, z)

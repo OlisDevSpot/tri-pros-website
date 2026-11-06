@@ -31,18 +31,18 @@ export function stepBottom(shown: Iterable<SystemPartId>): SystemPartId | undefi
   return stepOrder(shown).at(-1)
 }
 
-// Where each stepped part starts along the house, from the near slope's cut toward its kept end. Only the roof and the attic
-// step open on the house itself.
+// Where each stepped part starts along the house, from the near slope's cut toward its kept end. Only the roof steps open on
+// the house itself; the attic's parts stay where they sit.
 export function stepStarts(system: HomeSystemId, shown: Iterable<SystemPartId>, peel: number): ReadonlyMap<SystemPartId, number> {
-  if (system !== 'roof' && system !== 'attic') {
+  if (system !== 'roof') {
     return new Map()
   }
   const order = stepOrder(shown)
-  return new Map(order.map((id, index) => [id, HOUSE.cutX + stepCutBack(index, order.length, peel, STEP_DEPTHS[system])]))
+  return new Map(order.map((id, index) => [id, HOUSE.cutX + stepCutBack(index, order.length, peel, STEP_DEPTHS.roof)]))
 }
 
 // The middle of the strip a stepped part shows before the part above it starts.
-export function stepCentre(system: 'roof' | 'attic', start: number, peel: number): number {
+export function stepCentre(system: 'roof', start: number, peel: number): number {
   return start + (STEP_DEPTHS[system] * Math.min(Math.max(peel, 0), 1)) / 2
 }
 
