@@ -3669,6 +3669,14 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   }
   assert.ok(stepped.ceiling > 0 && stepped.steps > 15, `the sweep reaches the roof's ceiling (${JSON.stringify(stepped)})`)
   assert.deepEqual(stepStarts('windows', ['frame', 'glazing'], 1).size, 0, 'only the roof steps open on the house')
+  for (const [label, scopes] of [['existing', []], ['top off and air sealing', [SCOPE_IDS.atticInsulationTopOff, SCOPE_IDS.airSealing]], ['air sealing only', [SCOPE_IDS.airSealing]]] as const) {
+    const scene = at({ property: profile({ roofType: 'shingle', hvacType: 'central' }), view: scopes.length > 0 ? 'proposed' : 'existing', proposedScopeIds: [...scopes], bills: BILLS })
+    const shown = systemPartsShown('attic', partsByAssembly(scene), systemStory(scene)).map(entry => entry.id)
+    for (const id of shown) {
+      const point = systemPartFocus('attic', 'pitched', id, 1, shown, NO_RUN)
+      assert.ok(point !== null && point[2] < HOUSE.atticFrontZ, `attic ${label}: ${id} rests on the span the open house keeps`)
+    }
+  }
   assert.equal(peels('attic'), false, 'the attic has no peel')
   assert.ok(peels('roof') && peels('windows') && peels('heating-cooling'), 'the stepped systems keep theirs')
   assert.equal(stepStarts('attic', new Set<SystemPartId>(['attic-insulation', 'air-sealing', 'ceiling']), 1).size, 0, 'a peel left over from the roof never steps the attic')
@@ -3689,15 +3697,13 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   }
   let combos = 0
   for (const form of ROOF_FORMS) {
-    for (const system of ['roof'] as const) {
-      const members = SYSTEM_PARTS.filter(entry => (entry.systems as readonly string[]).includes(system)).map(entry => entry.id)
-      for (let mask = 1; mask < 1 << members.length; mask++) {
-        const shown = members.filter((_, bit) => mask & (1 << bit))
-        for (const [id, start] of stepStarts(system, shown, 1)) {
-          assert.ok(start < drawnEnd(form, id) - STEP_DEPTHS.roof / 2, `${form} ${system} [${shown.join(', ')}]: ${id} starts at ${start.toFixed(2)}, before its drawn end`)
-        }
-        combos += 1
+    const members = SYSTEM_PARTS.filter(entry => (entry.systems as readonly string[]).includes('roof')).map(entry => entry.id)
+    for (let mask = 1; mask < 1 << members.length; mask++) {
+      const shown = members.filter((_, bit) => mask & (1 << bit))
+      for (const [id, start] of stepStarts('roof', shown, 1)) {
+        assert.ok(start < drawnEnd(form, id) - STEP_DEPTHS.roof / 2, `${form} roof [${shown.join(', ')}]: ${id} starts at ${start.toFixed(2)}, before its drawn end`)
       }
+      combos += 1
     }
   }
   assert.ok(combos > 500, `the drawn-end check reaches every shown set (${combos})`)

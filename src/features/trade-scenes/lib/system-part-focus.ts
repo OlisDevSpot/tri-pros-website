@@ -60,8 +60,8 @@ const ROOF_POINTS: Record<RoofForm, Partial<Record<SystemPartId, Vec3>>> = {
     'gutter': [HOUSE.cutX, GUTTER_Y, HOUSE.halfDepth + GUTTER_BACK],
     // On the near slope's kept run, where its step opens.
     'radiant-barrier': slopePoint(HOUSE.cutX, MID_SLOPE * 1.2, -HOUSE.rafterDepth - 0.01),
-    'attic-insulation': [-2.4, WALL_TOP_Y + 0.12, -1],
-    'air-sealing': [1.2, WALL_TOP_Y + 0.02, -2.3],
+    'attic-insulation': [3, WALL_TOP_Y + 0.12, -0.7],
+    'air-sealing': [4.17, WALL_TOP_Y + 0.02, -0.6],
     'attic-fan': ATTIC_FAN_SPOT.position,
     'package-unit': packageUnitPlacement(false, 1).position,
   },
@@ -77,10 +77,10 @@ const ROOF_POINTS: Record<RoofForm, Partial<Record<SystemPartId, Vec3>>> = {
 }
 
 // The ceiling is lit for its story in each system, so it is pointed at where that story shows: the roof's leak coming
-// through it, or, for the attic, its cut edge over the bedroom, where the gaps above it show. Working numbers, set by eye.
+// through it, or, for the attic, its cut edge over the bedroom, where the gaps above it show, a little inside the span the open house keeps. Working numbers, set by eye.
 const CEILING_POINTS = {
   roof: [LEAK.spot[0], CEILING_Y, LEAK.spot[1]],
-  attic: [-4.6, CEILING_Y, HOUSE.atticFrontZ],
+  attic: [3.9, CEILING_Y, HOUSE.atticFrontZ - 0.3],
 } as const satisfies Partial<Record<HomeSystemId, Vec3>>
 
 // The point `along` metres down a run's line from its plenum end.
