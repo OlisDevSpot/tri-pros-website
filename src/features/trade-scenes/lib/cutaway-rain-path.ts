@@ -83,13 +83,13 @@ export function cutawayCrossings(form: RoofForm, parts: readonly ResolvedPart[],
 
   const crossings: CutawayCrossing[] = []
   const lowSlopeZ = attic ? ATTIC_HEAT_LINE.lowSlopeZ : CUTAWAY_FLOW.lowSlopeZ
-  const floorTop = line.find(part => FLOOR_PARTS.has(part.id))!
-  const floorX = stepCentre('attic', starts.get(floorTop.id) ?? HOUSE.cutX, steps.peel)
+  const floorTop = attic ? line.find(part => FLOOR_PARTS.has(part.id))! : undefined
+  const floorX = floorTop && stepCentre('attic', starts.get(floorTop.id) ?? HOUSE.cutX, steps.peel)
   let dropZ: number = lowSlope ? lowSlopeZ : D
   line.forEach((part, index) => {
     const start = own[index]
-    const edge = attic ? floorX : xs[index] - CUTAWAY_FLOW.front
-    const treadX = start === undefined || attic ? edge : stepCentre(steps.system, start, steps.peel)
+    const edge = floorX ?? xs[index] - CUTAWAY_FLOW.front
+    const treadX = start === undefined || floorX !== undefined ? edge : stepCentre(steps.system, start, steps.peel)
     if (FLOOR_PARTS.has(part.id)) {
       const [x, z] = flow === 'rain' ? [LEAK.spot[0], LEAK.spot[1]] : [edge, dropZ]
       const [inner, outer] = faces(form, part, z)

@@ -29,12 +29,14 @@ const ductC = EQUIPMENT.ductRuns[2]
 // their place are pointed at. Air sealing is pointed at the foam round the light can nearest that strip, which every home
 // has, ducts or none.
 const BY_THE_CUT = stepCentre('attic', HOUSE.cutX, 1)
+// The heat comes down onto the blanket's step, the step over the bare strip, through the foil on its way.
+const ON_THE_BLANKET = stepCentre('attic', HOUSE.cutX + STEP_DEPTHS.attic, 1)
 const SEALED_CAN = CEILING_OPENINGS.filter(opening => opening.kind === 'can').reduce((best, opening) => Math.abs(opening.at[0] - BY_THE_CUT) < Math.abs(best.at[0] - BY_THE_CUT) ? opening : best)
 // The blanket's pin stands this far past the strip's middle, this far over the joists' tops and this far behind the kept
 // cut edge, clear of the heat coming down onto its step; the ceiling's that far behind it, this far along the strip, clear of
-// the ceiling's reading; the foil's this far along, on the back slope beside where the heat meets it; the air sealing's this
-// far over the can's foam, so the pin leaves the foam round it in sight. Working numbers, set by a dark shot.
-const ATTIC_PIN = { blanketAside: 0.7, blanketRise: 0.12, blanketBack: 1.9, ceilingBack: 0.3, ceilingAside: 0, foilAside: 0.6, sealRise: 0.25 } as const
+// the ceiling's reading; the foil's this far past where the heat meets it on the back slope, clear of the arrows; the air
+// sealing's this far over the can's foam, so the pin leaves the foam round it in sight. Working numbers, set by a dark shot.
+const ATTIC_PIN = { blanketAside: 0.7, blanketRise: 0.12, blanketBack: 0.6, ceilingBack: 0.3, ceilingAside: 0, foilAside: 0.45, sealRise: 0.25 } as const
 // Under either roof the blanket lies on the attic floor, on the span the open house keeps.
 const BLANKET_POINT: Vec3 = [BY_THE_CUT + ATTIC_PIN.blanketAside, WALL_TOP_Y + ATTIC_PIN.blanketRise, HOUSE.atticFrontZ - ATTIC_PIN.blanketBack]
 
@@ -72,7 +74,7 @@ const ROOF_POINTS: Record<RoofForm, Partial<Record<SystemPartId, Vec3>>> = {
     'drip-edge': slopePoint(HOUSE.cutX, -HOUSE.eaveOverhang / Math.cos(pitch), COVERING_BASE),
     'ridge-vent': [HOUSE.cutX, RIDGE_Y + COVERING_BASE / Math.cos(pitch) + 0.05, 0],
     'gutter': [HOUSE.cutX, GUTTER_Y, HOUSE.halfDepth + GUTTER_BACK],
-    'radiant-barrier': slopePoint(BY_THE_CUT + ATTIC_PIN.foilAside, ATTIC_HEAT_LINE.along - ATTIC_HEAT_LINE.barrierAlong, -HOUSE.rafterDepth - 0.01, true),
+    'radiant-barrier': slopePoint(ON_THE_BLANKET + ATTIC_PIN.foilAside, ATTIC_HEAT_LINE.along - ATTIC_HEAT_LINE.barrierAlong, -HOUSE.rafterDepth - 0.01, true),
     'attic-insulation': BLANKET_POINT,
     'air-sealing': [SEALED_CAN.at[0], WALL_TOP_Y + CEILING_OPENING_LOOK.collar.height + ATTIC_PIN.sealRise, SEALED_CAN.at[1]],
     'attic-fan': ATTIC_FAN_SPOT.position,

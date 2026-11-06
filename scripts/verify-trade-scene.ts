@@ -28,7 +28,7 @@ import { CRAWL_FRAMING, HOME_ANCHORS, INSIDE_READING_IDS, READING_ANCHORS, READI
 import { CEILING_OPENING_LOOK, FOUNDATION, FRONT_STEPS, GABLE_VENT, METER_BOX, ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
 import { AC_SCALE, PACKAGE_UNIT } from '@/features/trade-scenes/constants/home-equipment-sizes'
 import { FADE_SHEET_ORDER, HOME_FADE_TAGS, HOME_FADES_SHOWN, HOME_GHOST_TAG } from '@/features/trade-scenes/constants/home-fades'
-import { ATTIC_FAN_SPOT, ATTIC_JOIST_XS, ATTIC_SPANS, BACK_INNER, CEILING_OPENINGS, COVERING_BASE, COVERING_EAVE_X, CRAWL_SKIRT_BOXES, CRAWL_VENT_BOXES, DEEPEST_INSULATION, DOWNSPOUTS, EAVE_RUN, EQUIPMENT, FASCIA_CENTRE, FLOOR_FRAMING, FRONT_CORNERS, FRONT_CRAWL_SKIRT_BOXES, FRONT_CRAWL_VENT_BOXES, FRONT_DOOR, FRONT_OPENINGS, FRONT_WALL, FRONT_WALL_PROUD, GABLE_VENT_Y, GUTTER_BACK, GUTTER_Y, HOME_FLOOR_Y, HOME_FRAMINGS, HOME_GHOST_OPACITY, HOME_ORBIT, HOUSE, HOUSE_WALLS, INSULATION_DEPTH, JOIST_DECK_GAP, LOW_SLOPE_DECK_Y, LOW_SLOPE_ROOF_Y, PARAPET_TOP, PIERS, RADIANT_BARRIER_FACES, RAFTER_ORIGIN_Y, RAFTER_PROFILE, RIDGE_Y, ROOF_HALF_LENGTH, SIDE_SKIN_FROM, SLOPE_LENGTH, WALL_TOP_Y, WINDOW_FRAMES } from '@/features/trade-scenes/constants/home-geometry'
+import { ATTIC_FAN_SPOT, ATTIC_JOIST_XS, ATTIC_SPANS, BACK_INNER, CEILING_OPENINGS, COVERING_BASE, COVERING_EAVE_X, CRAWL_SKIRT_BOXES, CRAWL_VENT_BOXES, DEEPEST_INSULATION, DOWNSPOUTS, EAVE_RUN, EQUIPMENT, FASCIA_CENTRE, FLOOR_FRAMING, FRONT_CORNERS, FRONT_CRAWL_SKIRT_BOXES, FRONT_CRAWL_VENT_BOXES, FRONT_DOOR, FRONT_OPENINGS, FRONT_WALL, FRONT_WALL_PROUD, GABLE_VENT_Y, GUTTER_BACK, GUTTER_Y, HOME_FLOOR_Y, HOME_FRAMINGS, HOME_GHOST_OPACITY, HOME_ORBIT, HOUSE, HOUSE_WALLS, INSULATION_DEPTH, JOIST_DECK_GAP, LOW_SLOPE_DECK_Y, LOW_SLOPE_ROOF_Y, PARAPET_TOP, PIERS, RADIANT_BARRIER_FACES, RAFTER_ORIGIN_Y, RAFTER_PROFILE, REGISTER_BOOT_TOP, RIDGE_Y, ROOF_HALF_LENGTH, SIDE_SKIN_FROM, SLOPE_LENGTH, WALL_TOP_Y, WINDOW_FRAMES } from '@/features/trade-scenes/constants/home-geometry'
 import { HEAT_ARROW_SCALE, HEAT_FLOW_STOPPED, METER_LEVEL, PART_HEAT_EFFECTS, STARTING_HOME_HEAT } from '@/features/trade-scenes/constants/home-heat-figures'
 import { ATTIC_FAN_LANE, CEILING_LEAK_LANE, CUTAWAY_FACE_FLOW_KEY, faceBounceTo, HOME_COMPLETE_ROOF_HEAT_LANES, HOME_COMPLETE_WALL_HEAT_LANES, HOME_COMPLETE_WINDOW_HEAT_LANES, HOME_ROOF_HEAT_LANES, HOME_WALL_HEAT_LANES, HOME_WINDOW_HEAT_LANES, LANE_STANDOFF, OPEN_LANE_REACH, wallPoint } from '@/features/trade-scenes/constants/home-heat-lanes'
 import { LEAK } from '@/features/trade-scenes/constants/home-life'
@@ -4002,7 +4002,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
               assert.deepEqual(point, systemPartFocus(system, form, id, 0, [], NO_RUN), `${label}: the bottom step, ${id}, keeps the spot its story is told at`)
             }
             else {
-              assert.ok(point !== null && point[0] > start && point[0] < start + STEP_DEPTHS[system], `${label}: ${id} is pointed at on its step`)
+              assert.ok(point !== null && point[0] > start && point[0] < Math.min(start + STEP_DEPTHS[system], drawnEnd(form, id)), `${label}: ${id} is pointed at on its step`)
             }
           }
           // The air sealing's strip, from its step to the blanket's, holds a light can, a vent pipe and a duct boot on the kept
@@ -4069,7 +4069,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
         assert.deepEqual(point, systemPartFocus('attic', 'pitched', id, 0, [], NO_RUN), `attic ${label}: ${id} keeps its resting point`)
       }
       else {
-        assert.ok(point[0] > start && point[0] < start + STEP_DEPTHS.attic, `attic ${label}: ${id} is pointed at on its strip (${point[0].toFixed(2)})`)
+        assert.ok(point[0] > start && point[0] < Math.min(start + STEP_DEPTHS.attic, drawnEnd('pitched', id)), `attic ${label}: ${id} is pointed at on its strip (${point[0].toFixed(2)})`)
       }
     }
   }
@@ -4091,6 +4091,33 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     near(fan.target[0], ATTIC_FAN_SPOT.position[0], 1e-9, `${shape}: the fan pick looks at the fan`)
     assert.ok(px > ATTIC_FAN_SPOT.position[0] && px < HOUSE.cutX && pz > HOUSE.atticFrontZ && pz < HOUSE.halfDepth, `${shape}: from inside the attic, over the lifted near slope ([${fan.position.map(v => v.toFixed(2)).join(', ')}])`)
     assert.ok(Math.hypot(...fan.position.map((v, axis) => v - fan.target[axis]) as [number, number, number]) >= HOME_ORBIT.minDistance, `${shape}: the fan pick stands within the orbit's reach`)
+  }
+  // From the attic's own view the heat's arrows pass clear of every fixture in the strip: no can, boot or vent pipe stands
+  // between the camera and any of them, Today or built, on a wide stage or a phone.
+  const fixtureBoxes = ceilingOpenings(true).map(({ kind, at: [x, z], radius }) => {
+    const half = kind === 'can' ? radius * 1.1 : radius
+    const top = kind === 'boot' ? REGISTER_BOOT_TOP : kind === 'can' ? WALL_TOP_Y + CEILING_OPENING_LOOK.canHeight : roofUndersideY(z, 'pitched')
+    return { kind, at: [x, z], min: [x - half, WALL_TOP_Y, z - half], max: [x + half, top, z + half] }
+  })
+  assert.equal(fixtureBoxes.filter(box => box.kind === 'boot').length, 3, 'every boot is a box the check looks past')
+  for (const [label, scopes] of [['existing', []], ['top off and air sealing', [SCOPE_IDS.atticInsulationTopOff, SCOPE_IDS.airSealing]]] as const) {
+    const scene = at({ property: profile({ roofType: 'shingle', hvacType: 'central' }), view: scopes.length > 0 ? 'proposed' : 'existing', proposedScopeIds: [...scopes], bills: BILLS, weather: 'summer' })
+    const steps: CutawaySteps = { system: 'attic', shown: new Set(systemPartsShown('attic', partsByAssembly(scene), systemStory(scene)).map(entry => entry.id)), peel: openPeel('attic', 0) }
+    const lanes = cutawayHeatLanes('pitched', roofAttic(scene).parts, scene.heat!, 'summer', steps, [])
+    const marks = lanes.flatMap(lane => lane.points.slice(1).flatMap((to, index) => Array.from({ length: 8 }, (_, step): Vec3 => {
+      const from = lane.points[index]
+      return [from[0] + (to[0] - from[0]) * step / 8, from[1] + (to[1] - from[1]) * step / 8, from[2] + (to[2] - from[2]) * step / 8]
+    })))
+    for (const shape of ['landscape', 'portrait'] as const) {
+      const { position } = lookInsideView('attic', 'pitched', shape, 0, { type: 'central', scale: 1 })
+      for (const mark of marks) {
+        for (let step = 1; step < 60; step++) {
+          const point = [0, 1, 2].map(axis => position[axis] + (mark[axis] - position[axis]) * step / 60)
+          const hit = fixtureBoxes.find(box => point.every((value, axis) => value > box.min[axis] && value < box.max[axis]))
+          assert.ok(hit === undefined, `attic ${label} ${shape}: the ${hit?.kind} at ${hit?.at} stands between the camera and the heat at [${mark.map(value => value.toFixed(2)).join(', ')}]`)
+        }
+      }
+    }
   }
   assert.equal(partLookInsideView('attic', 'attic-insulation', 'pitched', 'landscape', 0, { type: 'central', scale: 1 }), null, 'a part on the attic\'s own run leans the system\'s view instead')
   // No step starts past where its part is drawn, or the part would vanish from its own step: on every roof form, in both
@@ -4214,7 +4241,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
               assert.ok(Math.abs(span.outer[0] - (start - CUTAWAY_FLOW.front)) < 1e-9, `${what}: the line crosses the ${span.partId} at its step`)
             }
             else {
-              assert.ok(span.outer[0] >= start && span.outer[0] <= start + STEP_DEPTHS.attic * peel, `${what}: the line crosses the ${span.partId} on its strip`)
+              assert.ok(span.outer[0] >= start && span.outer[0] <= Math.min(start + STEP_DEPTHS.attic * peel, HOUSE.halfLength - HOUSE.wallThickness), `${what}: the line crosses the ${span.partId} on its strip`)
             }
           }
         }

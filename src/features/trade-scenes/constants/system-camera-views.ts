@@ -64,9 +64,10 @@ export const SYSTEM_CAMERA_VIEWS: Record<HomeSystemId, (form: RoofForm, shape: S
 // (radians, about the target's vertical) and `elevation` sets the angle above level in place of the view's own; `target`,
 // where given, is looked at in place of the view's. The roof and the windows come straight in. The attic holds the house
 // open, so up close it comes in low through the lifted near slope over the cut, under the back slope, and looks across the
-// steps its floor opens on the span the open house keeps: the bare strip by the cut, a light can and its foam on it, and the
-// blanket's step past them, with the heat coming down onto it. The condenser's pad is between the house and the lot's left wall, so up
-// close swings in front of it and looks down the side yard from inside the wall. Working numbers, set by eye.
+// steps its floor opens on the span the open house keeps: the bare strip by the cut with the light can, the duct boot and
+// the vent pipe on it, each in its foam once sealed, and the blanket's step just past them, with the heat coming down onto
+// it. The condenser's pad is between the house and the lot's left wall, so up close swings in front of it and looks down
+// the side yard from inside the wall. Working numbers, set by eye.
 interface LookInsideView {
   distance: number | Readonly<Record<StageShape, number>>
   turn: number

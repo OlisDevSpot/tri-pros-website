@@ -1,5 +1,5 @@
 import type { LOOK_INSIDE_SYSTEM_IDS } from '@/features/trade-scenes/constants/home-systems'
-import type { PartPaintFaces, SystemPartId, Vec3, WallOpening } from '@/features/trade-scenes/types'
+import type { HomeSystemId, PartPaintFaces, SystemPartId, Vec3, WallOpening } from '@/features/trade-scenes/types'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 
 import { HOME_GHOST_OPACITY, HOUSE_WALLS } from '@/features/trade-scenes/constants/home-geometry'
@@ -26,6 +26,7 @@ export const STEP_DEPTHS = {
 
 // These stand fully stepped open up close, with no peel to drag.
 export const FULLY_OPEN_SYSTEM_IDS = ['attic'] as const satisfies readonly (keyof typeof STEP_DEPTHS)[]
+export const FULLY_OPEN_SYSTEMS: ReadonlySet<HomeSystemId> = new Set(FULLY_OPEN_SYSTEM_IDS)
 
 // Beside the edge parts, these sit off the run a stepped cutaway opens: the ridge vent along the ridge, the attic fan on its
 // gable end, the radiant barrier on the rafters, a plane apart from the attic floor's steps, so it never hides them. They
