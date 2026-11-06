@@ -23,10 +23,10 @@ import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { GableVent } from '@/features/trade-scenes/ui/components/home-kit/gable-vent'
 import { GableVentBackings } from '@/features/trade-scenes/ui/components/home-kit/gable-vent-backings'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
-import { PaintMarks } from '@/features/trade-scenes/ui/components/home-kit/paint-marks'
 import { PaintStains } from '@/features/trade-scenes/ui/components/home-kit/paint-stains'
 import { RoofSlope } from '@/features/trade-scenes/ui/components/home-kit/roof-slope'
 import { RoofSteps } from '@/features/trade-scenes/ui/components/home-kit/roof-steps'
+import { TintedMarks } from '@/features/trade-scenes/ui/components/home-kit/tinted-marks'
 import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
 import { useOwnedGeometry } from '@/shared/components/scene/hooks/use-owned-geometry'
 
@@ -116,7 +116,7 @@ export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeV
         <mesh geometry={gable} position={[-L, 0, 0]} castShadow receiveShadow>
           <meshStandardMaterial color={paint.color} roughness={0.9} />
         </mesh>
-        <PaintMarks lists={marks.left} thermal={thermal} />
+        <TintedMarks lists={marks.left} thermal={thermal} />
         <PaintStains lists={stains.left} thermal={thermal} />
         <GableVent side={-1} />
       </group>
@@ -124,7 +124,7 @@ export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeV
         <mesh geometry={gable} position={[L - T, 0, 0]} castShadow receiveShadow>
           <meshStandardMaterial color={paint.color} roughness={0.9} />
         </mesh>
-        <PaintMarks lists={marks.right} thermal={thermal} />
+        <TintedMarks lists={marks.right} thermal={thermal} />
         <PaintStains lists={stains.right} thermal={thermal} />
         <GableVent side={1} />
       </group>

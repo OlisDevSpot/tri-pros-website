@@ -17,8 +17,8 @@ import { framingGrid } from '@/features/trade-scenes/lib/home-roof-layout'
 import { fasciaPeeling, peelingMarks } from '@/features/trade-scenes/lib/paint-peeling'
 import { systemPartTag } from '@/features/trade-scenes/lib/system-part-tag'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
-import { PaintMarks } from '@/features/trade-scenes/ui/components/home-kit/paint-marks'
 import { RoofCovering } from '@/features/trade-scenes/ui/components/home-kit/roof-covering'
+import { TintedMarks } from '@/features/trade-scenes/ui/components/home-kit/tinted-marks'
 import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
 import { useOwnedGeometry } from '@/shared/components/scene/hooks/use-owned-geometry'
 import { InstancedPieces } from '@/shared/components/scene/ui/instanced-pieces'
@@ -168,7 +168,7 @@ export function RoofSlope({ face, zFrom, zTo, layout, covering, deck, underlayme
         {/* Plumb in the world, so it is turned back against the pitch. */}
         <Slab size={[FASCIA.thickness, FASCIA.height, run]} position={[FASCIA_CENTRE[0], FASCIA_CENTRE[1], zMid]} rotation={[0, 0, -pitch]} color={HOME_PALETTE.trim} roughness={0.7} />
         <group position={[FASCIA_CENTRE[0], FASCIA_CENTRE[1], 0]} rotation={[0, 0, -pitch]}>
-          <PaintMarks lists={fasciaMarks} thermal={thermal} />
+          <TintedMarks lists={fasciaMarks} thermal={thermal} />
         </group>
         {children}
         {trimmedEnds.map(end => (

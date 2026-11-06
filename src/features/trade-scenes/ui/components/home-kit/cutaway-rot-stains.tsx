@@ -1,12 +1,11 @@
 'use client'
 
 import type { CanvasTexture } from 'three'
-import type { CutawayRotSpot } from '@/features/trade-scenes/types'
+import type { BoxSpec } from '@/features/trade-scenes/types'
 
 import { CUTAWAY_FLOW_COLORS } from '@/features/trade-scenes/constants/home-palette'
 import { CUTAWAY_ROT } from '@/features/trade-scenes/constants/look-inside'
 import { BLUEPRINT_OMIT_TAG } from '@/features/trade-scenes/constants/scene-load'
-import { rotStainBoxes } from '@/features/trade-scenes/lib/rot-stain-boxes'
 import { createRotStainTexture } from '@/features/trade-scenes/ui/lib/create-rot-stain-texture'
 import { mergeBoxes } from '@/features/trade-scenes/ui/lib/merge-boxes'
 import { tintVertices } from '@/features/trade-scenes/ui/lib/vertex-tinted-geometry'
@@ -15,7 +14,7 @@ import { ignoreRaycast } from '@/shared/components/scene/lib/ignore-raycast'
 
 interface CutawayRotStainsProps {
   // Callers pass a memoized list: a new array rebuilds the geometry.
-  spots: readonly CutawayRotSpot[]
+  boxes: readonly BoxSpec[]
   thermal: boolean
 }
 
@@ -32,8 +31,8 @@ function rotStainTexture(): CanvasTexture {
 // The rot still in the wood, as see-through water stains lying on its faces, in one draw. Their strength rides in the vertex
 // colour and the material matches the paint stains', so they share its program. They step aside under the Thermal lens and stay
 // out of the blueprint, as the paint stains do, and a tap passes through them to the part.
-export function CutawayRotStains({ spots, thermal }: CutawayRotStainsProps) {
-  const geometry = useOwnedGeometry(() => tintVertices(mergeBoxes(rotStainBoxes(spots)), CUTAWAY_FLOW_COLORS.rot, 0, 1, CUTAWAY_ROT.stain.alpha), [spots])
+export function CutawayRotStains({ boxes, thermal }: CutawayRotStainsProps) {
+  const geometry = useOwnedGeometry(() => tintVertices(mergeBoxes(boxes), CUTAWAY_FLOW_COLORS.rot, 0, 1, CUTAWAY_ROT.stain.alpha), [boxes])
   return (
     <group visible={!thermal} userData={BLUEPRINT_OMIT_TAG}>
       <mesh geometry={geometry} raycast={ignoreRaycast} renderOrder={STAIN_ORDER} receiveShadow>

@@ -21,8 +21,8 @@ import { systemPartTag } from '@/features/trade-scenes/lib/system-part-tag'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { AtticSteps } from '@/features/trade-scenes/ui/components/home-kit/attic-steps'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
-import { PaintMarks } from '@/features/trade-scenes/ui/components/home-kit/paint-marks'
 import { PaintStains } from '@/features/trade-scenes/ui/components/home-kit/paint-stains'
+import { TintedMarks } from '@/features/trade-scenes/ui/components/home-kit/tinted-marks'
 import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
 
 interface LowSlopeRoofProps {
@@ -120,7 +120,7 @@ export function LowSlopeRoof({ covering, deck, underlayment, gutter, paint, ther
       <group userData={thermalTag('exterior')}>
         {/* Square: a rounded edge on a square wall top leaves a groove all round. */}
         <MergedBoxes boxes={PARAPETS} color={paint.color} castShadow receiveShadow />
-        <PaintMarks lists={marks.kept} thermal={thermal} />
+        <TintedMarks lists={marks.kept} thermal={thermal} />
         <PaintStains lists={stains.kept} thermal={thermal} />
         <MergedBoxes boxes={COPING} color={HOME_PALETTE.trim} radius={0.015} roughness={0.7} />
       </group>
@@ -149,7 +149,7 @@ export function LowSlopeRoof({ covering, deck, underlayment, gutter, paint, ther
         <group userData={thermalTag('exterior')}>
           <MergedBoxes boxes={COMPLETE_PARAPETS} color={paint.color} castShadow receiveShadow />
           <MergedBoxes boxes={PARAPET_CORNERS} color={paint.color} castShadow receiveShadow />
-          <PaintMarks lists={marks.complete} thermal={thermal} />
+          <TintedMarks lists={marks.complete} thermal={thermal} />
           <PaintStains lists={stains.complete} thermal={thermal} />
           <MergedBoxes boxes={COMPLETE_COPING} color={HOME_PALETTE.trim} radius={0.015} roughness={0.7} />
         </group>

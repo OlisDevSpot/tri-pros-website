@@ -2795,8 +2795,8 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   const gableGroups = groupsOf(gableSource, 'userData={thermalTag(LEFT_GABLE_ZONE)}').concat(groupsOf(gableSource, 'userData={thermalTag(RIGHT_GABLE_ZONE)}'))
   assert.equal(gableGroups.length, 2)
   assert.ok(gableGroups.every(group => group.includes('<PaintStains')), 'each gable draws its stains in its own group')
-  const keptGroup = lowSlopeSource.slice(lowSlopeSource.indexOf('<PaintMarks lists={marks.kept}'), lowSlopeSource.indexOf('</group>', lowSlopeSource.indexOf('<PaintMarks lists={marks.kept}')))
-  const completeGroup = lowSlopeSource.slice(lowSlopeSource.indexOf('<PaintMarks lists={marks.complete}'), lowSlopeSource.indexOf('</group>', lowSlopeSource.indexOf('<PaintMarks lists={marks.complete}')))
+  const keptGroup = lowSlopeSource.slice(lowSlopeSource.indexOf('<TintedMarks lists={marks.kept}'), lowSlopeSource.indexOf('</group>', lowSlopeSource.indexOf('<TintedMarks lists={marks.kept}')))
+  const completeGroup = lowSlopeSource.slice(lowSlopeSource.indexOf('<TintedMarks lists={marks.complete}'), lowSlopeSource.indexOf('</group>', lowSlopeSource.indexOf('<TintedMarks lists={marks.complete}')))
   assert.ok(keptGroup.includes('<PaintStains') && completeGroup.includes('<PaintStains'), 'the kept and the complete parapets each draw their stains')
   assert.ok(shellSource.includes('surfaceStainLists') && !shellSource.includes('onWalls'), 'the house shell builds its stain lists from the shared layout')
   for (const [name, source] of [['house-shell', shellSource], ['gable-roof', gableSource], ['low-slope-roof', lowSlopeSource]] as const) {
@@ -4134,6 +4134,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   const counts: string[] = []
   let fanRuns = 0
 
+  assert.ok(CUTAWAY_ROT.stain.lobes.every(([x, y, radius]) => Math.min(x, y, 1 - x, 1 - y) > radius), 'a rot stain fades out inside its square, so it never ends in a line')
   for (const [label, home] of Object.entries(CUT_HOMES)) {
     const cutScene = (weather: Weather, build: boolean, climate: Climate = 'inland', extra: string[] = []) => resolveScene(inputs({
       property: home.property,
@@ -4315,7 +4316,6 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
       assert.ok(leak.path.points.at(-1)![1] < deck.inner[1] && leak.path.points.at(-1)![1] < WALL_TOP_Y - HOUSE.ceilingThickness, `${label} peel ${peel}: it runs below the deck and ends under the ceiling`)
       assert.ok(Math.abs(leak.path.points.at(-1)![0] - LEAK.spot[0]) < 1e-9 && Math.abs(leak.path.points.at(-1)![2] - LEAK.spot[1]) < 1e-9, `${label} peel ${peel}: the drip is the ceiling's leak, where its story is told`)
       assert.ok(leak.steps.shown.has('ceiling'), `${label}: the ceiling is lit for the leak`)
-      assert.ok(CUTAWAY_ROT.stain.lobes.every(([x, y, radius]) => Math.min(x, y, 1 - x, 1 - y) > radius), 'a rot stain fades out inside its square, so it never ends in a line')
       const rot = cutawayRotSpots(leak.form, leak.target.parts, leak.water, leak.steps)
       for (const spot of rot) {
         assert.ok(spot.partId === 'deck' && spot.position[0] >= HOUSE.cutX, `${label} peel ${peel}: rot sits on the soaked deck's step`)
@@ -4335,17 +4335,18 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
       assert.ok(oldDeck.every(spot => spot.woodReplaced === undefined && spot.partId === 'deck'), `${label} peel ${peel}: the existing view's spots are rot`)
       assert.ok(keptDeck.every(spot => spot.woodReplaced === true), `${label} peel ${peel}: under a roof-off build the spots are wood replaced`)
       assert.deepEqual(newDeck, [], `${label} peel ${peel}: an installed deck has no spots`)
-      const strip = STEP_DEPTHS.roof * peel * (label === 'gable' ? SLOPE_LENGTH + EAVE_RUN : 2 * HOUSE.halfDepth - HOUSE.wallThickness)
+      const deckRun = label === 'gable' ? SLOPE_LENGTH + EAVE_RUN : 2 * HOUSE.halfDepth - HOUSE.wallThickness
+      const strip = STEP_DEPTHS.roof * peel * deckRun
       const spotArea = oldDeck.reduce((sum, spot) => sum + spot.size[0] * spot.size[1], 0)
       assert.ok(spotArea <= CUTAWAY_ROT.deck.share * strip + 1e-9, `${label} peel ${peel}: the spots stay within the deck's share of the strip`)
-      const deckRun = label === 'gable' ? SLOPE_LENGTH + EAVE_RUN : 2 * HOUSE.halfDepth - HOUSE.wallThickness
       const areaSides = [CUTAWAY_ROT.deck.size[0] * STEP_DEPTHS.roof * peel, CUTAWAY_ROT.deck.size[1] * deckRun]
       const [seamList, sheetList] = woodReplacedBoxes(keptDeck)
       assert.deepEqual(woodReplacedBoxes(oldDeck).flatMap(list => list.boxes), [], `${label} peel ${peel}: the old deck's areas carry no replaced sheet`)
-      const stains = rotStainBoxes(oldDeck)
+      const stains = rotStainBoxes([oldDeck])
+      assert.deepEqual(rotStainBoxes([rot, oldDeck]).slice(rotStainBoxes([rot]).length), stains, `${label} peel ${peel}: the deck's stains look the same with the rain's soak in the list as without it`)
       assert.equal(stains.length, oldDeck.length * 2, `${label} peel ${peel}: each old deck area is a stain on both the deck's faces`)
       assert.ok(stains.every(stain => stain.size[1] === 0), `${label} peel ${peel}: a stain lies flat on the face, with no sides to show as a line`)
-      assert.deepEqual(rotStainBoxes(keptDeck), [], `${label} peel ${peel}: a replaced area is no longer a stain`)
+      assert.deepEqual(rotStainBoxes([keptDeck]), [], `${label} peel ${peel}: a replaced area is no longer a stain`)
       assert.ok(seamList.color === HOME_PALETTE.woodSeam && sheetList.color === HOME_PALETTE.woodReplaced && sheetList.boxes.length === keptDeck.length, `${label} peel ${peel}: each replaced area is a sheet of fresh wood in a seam`)
       sheetList.boxes.forEach((sheet, index) => {
         const seam = seamList.boxes[index]

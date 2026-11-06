@@ -27,8 +27,8 @@ import { systemPartTag } from '@/features/trade-scenes/lib/system-part-tag'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { windowBoxes } from '@/features/trade-scenes/lib/window-boxes'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
-import { PaintMarks } from '@/features/trade-scenes/ui/components/home-kit/paint-marks'
 import { PaintStains } from '@/features/trade-scenes/ui/components/home-kit/paint-stains'
+import { TintedMarks } from '@/features/trade-scenes/ui/components/home-kit/tinted-marks'
 import { WallSkin } from '@/features/trade-scenes/ui/components/home-kit/wall-skin'
 import { WindowPanes } from '@/features/trade-scenes/ui/components/home-kit/window-panes'
 import { WindowSeals } from '@/features/trade-scenes/ui/components/home-kit/window-seals'
@@ -166,7 +166,7 @@ export function HouseShell({ glazing, glass: glassLook, frame: framePart, paint,
           <WallSkin skins={SUNLIT_STUCCO} color={stucco} castShadow receiveShadow />
         </group>
         <WallSkin skins={SHADED_STUCCO} color={stucco} castShadow receiveShadow />
-        <PaintMarks lists={marks.sides} thermal={thermal} />
+        <TintedMarks lists={marks.sides} thermal={thermal} />
         <PaintStains lists={stains.sides} thermal={thermal} />
       </group>
       {/* On a raised home the wall's foot stands on the painted skirt, which carries the band at grade instead. */}
@@ -194,7 +194,7 @@ export function HouseShell({ glazing, glass: glassLook, frame: framePart, paint,
             <MergedBoxes boxes={FRONT_DOOR_BOXES.leaf} color={HOME_PALETTE.door} radius={0.008} roughness={0.6} castShadow />
           </group>
           <MergedBoxes boxes={FRONT_DOOR_BOXES.frame} color={HOME_PALETTE.trim} radius={0.01} roughness={0.7} />
-          <PaintMarks lists={marks.front} thermal={thermal} />
+          <TintedMarks lists={marks.front} thermal={thermal} />
           <PaintStains lists={stains.front} thermal={thermal} />
         </group>
         <group userData={HOME_FADE_TAGS.slab}>
