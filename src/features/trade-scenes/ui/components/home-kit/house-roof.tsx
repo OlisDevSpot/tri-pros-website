@@ -5,8 +5,7 @@ import type { Ref } from 'react'
 import type { Group } from 'three'
 import type { PaintLook, SystemLit } from '@/features/trade-scenes/types'
 import type { SceneBurst } from '@/shared/components/scene/types'
-import type { OwensCorningColorId } from '@/shared/modules/construction/core/constants/owens-corning-shingles'
-import type { ResolvedPart } from '@/shared/modules/construction/core/types'
+import type { ResolvedPart, ShingleColorId } from '@/shared/modules/construction/core/types'
 
 import { ATTIC_FAN_SPOT } from '@/features/trade-scenes/constants/home-geometry'
 import { foamCollarsShown } from '@/features/trade-scenes/lib/foam-collars-shown'
@@ -28,7 +27,7 @@ interface HouseRoofProps {
   onTap: (event: ThreeEvent<MouseEvent>) => void
   // Holds the attic floor, which the home hides whenever nothing can see into the attic.
   attic: Ref<Group>
-  shingleColor: OwensCorningColorId | null
+  shingleColor: ShingleColorId | null
   paint: PaintLook
   thermal: boolean
   atticFanRunning: boolean

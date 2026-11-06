@@ -87,7 +87,7 @@ export interface TradeSceneInputs {
 // them must not re-resolve the scene.
 export type SceneResolveInputs = Pick<TradeSceneInputs, 'property' | 'household' | 'view' | 'weather' | 'climate' | 'proposedScopeIds' | 'efficiencyUpgrades' | 'installStyles' | 'bills' | 'repairsOverrides'> & {
   // The AC size, the shingle colour and the paint wear only draw, so a write to any of them must not re-resolve.
-  homeMaterials: Omit<HomeMaterialFacts, 'acTons' | 'shingleColor' | 'paintWear'>
+  homeMaterials: Omit<HomeMaterialFacts, DrawingOnlyMaterialFact>
 }
 
 export type Comfort = 'strained' | 'fair' | 'comfortable'
@@ -429,7 +429,7 @@ export interface SceneVisibleArea {
 export type DockFold = typeof DOCK_FOLDS[number]
 
 // What the store selects for the resolver: the home material facts spread flat so a shallow compare sees each one.
-export type SceneResolveSelection = Omit<SceneResolveInputs, 'homeMaterials'> & Omit<HomeMaterialFacts, 'acTons' | 'shingleColor' | 'paintWear'>
+export type SceneResolveSelection = Omit<SceneResolveInputs, 'homeMaterials'> & Omit<HomeMaterialFacts, DrawingOnlyMaterialFact>
 
 export type HomeSystemId = typeof HOME_SYSTEM_IDS[number]
 
@@ -540,7 +540,7 @@ export type SceneChange
     | { kind: 'option', field: ReplaceableField, value: string | null }
     | { kind: 'era-guess', id: HomeMaterialId }
     | { kind: 'era-code' }
-    | { kind: 'fact', patch: Partial<Pick<HomeMaterialFacts, 'gutters' | 'acTons' | 'shingleColor' | 'paintWear'>> }
+    | { kind: 'fact', patch: Partial<Pick<HomeMaterialFacts, 'gutters' | DrawingOnlyMaterialFact>> }
     | { kind: 'scope', offer: PartOffer, scopeId: ScopeId | null }
     | { kind: 'efficiency-upgrade', upgrade: EfficiencyUpgradeId, on: boolean }
     | { kind: 'install-style', style: InstallStyleId, on: boolean }
@@ -805,3 +805,6 @@ export interface FaceLegPoints {
   inside: readonly Vec3[] | null
   bounce: readonly Vec3[] | null
 }
+
+// The home material facts that only draw: no scope, part, material or figure reads them, so a change never re-resolves the scene.
+export type DrawingOnlyMaterialFact = 'acTons' | 'shingleColor' | 'paintWear' | 'existingPaintColors' | 'proposedPaintColors' | 'windowFrameColor'

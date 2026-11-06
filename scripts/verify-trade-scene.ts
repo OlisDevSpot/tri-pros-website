@@ -174,6 +174,7 @@ import { BILL_CUT_ADD_ON_IDS } from '@/shared/modules/construction/core/constant
 import { BILL_GROWTH_RATES_PERCENT } from '@/shared/modules/construction/core/constants/bill-growth-rates'
 import { CLIMATE_PRESETS, CLIMATES, THERMAL_SCALE_F } from '@/shared/modules/construction/core/constants/climate-presets'
 import { CONSTRUCTION_GROWTH_RATE_PERCENT } from '@/shared/modules/construction/core/constants/construction-growth-rate'
+import { COOL_LIFE_COLORS, COOL_LIFE_FAMILIES, COOL_LIFE_FAN_DECK_URL, COOL_LIFE_QUICK_COLOR_IDS, PAINT_COMBOS } from '@/shared/modules/construction/core/constants/cool-life-colors'
 import { EFFICIENCY_UPGRADE_IDS } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
 import { INSULATION_LEVEL_LABELS, insulationLevels, roofTypes, wears } from '@/shared/modules/construction/core/constants/enums'
 import { HOME_MATERIAL_IDS } from '@/shared/modules/construction/core/constants/home-material-ids'
@@ -183,8 +184,10 @@ import { ROOF_FORMS } from '@/shared/modules/construction/core/constants/roof-fo
 import { SCOPE_IDS } from '@/shared/modules/construction/core/constants/scope-ids'
 import { SCOPE_INSTALLS } from '@/shared/modules/construction/core/constants/scope-installs'
 import { NOT_DRAWN } from '@/shared/modules/construction/core/constants/scope-not-drawn'
+import { STANDARD_SHINGLES } from '@/shared/modules/construction/core/constants/standard-shingles'
 import { TRADE_BILL_CUTS } from '@/shared/modules/construction/core/constants/trade-bill-cuts'
 import { UPGRADE_REGISTRY } from '@/shared/modules/construction/core/constants/upgrade-registry'
+import { WINDOW_FRAME_COLORS } from '@/shared/modules/construction/core/constants/window-frame-colors'
 import { combineCuts } from '@/shared/modules/construction/core/lib/combine-cuts'
 import { cutFor } from '@/shared/modules/construction/core/lib/cut-for'
 import { fillBenefitText } from '@/shared/modules/construction/core/lib/fill-benefit-text'
@@ -534,11 +537,11 @@ assert.equal(rows.find(row => row.material === 'roof')?.note, 'Shingle · Worn')
 assert.equal(rows.find(row => row.material === 'exterior-paint')?.note?.startsWith('Water-based paint · '), true, 'paint has a note now')
 const shallowEqual = (a: object, b: object) => Object.keys(a).length === Object.keys(b).length && Object.entries(a).every(([key, value]) => Object.is(value, (b as Record<string, unknown>)[key]))
 const select = (patch: Partial<HomeMaterialFacts>) => selectResolveInputs({ ...HOME_SCENE_DEFAULTS, homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, ...patch } })
-assert.ok(shallowEqual(select({ acTons: '3' }), select({ acTons: '5', shingleColor: 'oyster-shell', paintWear: { stains: 'heavy' } })), 'the AC size, the shingle colour and the paint wear never re-resolve')
+assert.ok(shallowEqual(select({ acTons: '3' }), select({ acTons: '5', shingleColor: 'dark-brown', paintWear: { stains: 'heavy' }, existingPaintColors: { body: 'cotton-ball', trim: null }, proposedPaintColors: { body: 'deep-space', trim: 'sugar-dust', combo: 'dark-light' }, windowFrameColor: 'black' })), 'no colour pick re-resolves the scene')
 assert.ok(!shallowEqual(select({ wear: { roof: 'good' } }), select({ wear: { roof: 'worn' } })), 'a wear change does')
-type DrawingOnlyKey = 'acTons' | 'shingleColor' | 'paintWear'
+type DrawingOnlyKey = 'acTons' | 'shingleColor' | 'paintWear' | 'existingPaintColors' | 'proposedPaintColors' | 'windowFrameColor'
 // One property per key, each `never` when the resolver's inputs carry it, so a key left in fails the assignment.
-const drawingOnly: { [K in DrawingOnlyKey]: K extends keyof SceneResolveInputs['homeMaterials'] ? never : true } = { acTons: true, shingleColor: true, paintWear: true }
+const drawingOnly: { [K in DrawingOnlyKey]: K extends keyof SceneResolveInputs['homeMaterials'] ? never : true } = { acTons: true, shingleColor: true, paintWear: true, existingPaintColors: true, proposedPaintColors: true, windowFrameColor: true }
 assert.ok(Object.values(drawingOnly).every(Boolean))
 const cameraFocusIsDrawingOnly: 'cameraFocus' extends keyof SceneResolveInputs ? never : true = true
 assert.ok(cameraFocusIsDrawingOnly)
@@ -1656,6 +1659,30 @@ for (const assembly of Object.values(ASSEMBLIES)) {
 for (const shingle of OWENS_CORNING_SHINGLES) {
   coreCopy.push([`OWENS_CORNING_SHINGLES.${shingle.id}`, shingle.name])
 }
+for (const shingle of STANDARD_SHINGLES) {
+  coreCopy.push([`STANDARD_SHINGLES.${shingle.id}`, shingle.name])
+}
+for (const color of COOL_LIFE_COLORS) {
+  coreCopy.push([`COOL_LIFE_COLORS.${color.id}`, color.name])
+}
+for (const family of COOL_LIFE_FAMILIES) {
+  coreCopy.push([`COOL_LIFE_FAMILIES.${family.id}`, family.name])
+}
+for (const combo of PAINT_COMBOS) {
+  coreCopy.push([`PAINT_COMBOS.${combo.id}`, combo.name])
+}
+for (const [id, frame] of Object.entries(WINDOW_FRAME_COLORS)) {
+  coreCopy.push([`WINDOW_FRAME_COLORS.${id}`, frame.name])
+}
+assert.equal(new Set(COOL_LIFE_COLORS.map(color => color.id)).size, COOL_LIFE_COLORS.length, 'Cool Life ids are unique')
+assert.ok(COOL_LIFE_COLORS.length >= 38 && COOL_LIFE_COLORS.length <= 45, 'about 40 colours in the fuller list')
+assert.equal(COOL_LIFE_QUICK_COLOR_IDS.length, 10, 'ten quick colours')
+assert.ok(PAINT_COMBOS.every(combo => (COOL_LIFE_QUICK_COLOR_IDS as readonly string[]).includes(combo.body) && (COOL_LIFE_QUICK_COLOR_IDS as readonly string[]).includes(combo.trim)), 'every combo colour is a quick colour')
+assert.ok(COOL_LIFE_FAMILIES.every(family => COOL_LIFE_COLORS.some(color => color.family === family.id)), 'every family has a colour')
+// The distributor's bundle is its own product, so its hex is its own fact; only the twin must exist.
+assert.ok(STANDARD_SHINGLES.every(color => OWENS_CORNING_SHINGLES.some(cool => cool.id === color.coolTwin)), 'each standard shingle has an Owens Corning twin')
+assert.ok(STANDARD_SHINGLES.every(color => !/owens|corning|duration/i.test(color.name)), 'standard shingles carry no brand')
+assert.equal(COOL_LIFE_FAN_DECK_URL, 'https://coollifepalette.lifetimepluscoatings.com/#/colors')
 assert.ok(coreCopy.length > 50, 'the core copy walk reaches the parts and shingles')
 for (const [path, line] of coreCopy) {
   assert.ok(!/\byour\b/i.test(line), `${path}: no "your" (${line})`)
@@ -3071,7 +3098,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   assert.ok(!pick(raised, null).efficiencyUpgrades.includes('r38-insulation'), 'removing the pick removes R-38')
   // A draw-only write keeps every array the resolver selects, so it never re-resolves the scene.
   const drawn = { ...topped, installStyles: [] }
-  for (const change of [{ kind: 'fact', patch: { shingleColor: 'oyster-shell' } }, { kind: 'fact', patch: { paintWear: { stains: 'heavy' } } }] as const satisfies readonly SceneChange[]) {
+  for (const change of [{ kind: 'fact', patch: { shingleColor: 'oyster-shell' } }, { kind: 'fact', patch: { paintWear: { stains: 'heavy' } } }, { kind: 'fact', patch: { existingPaintColors: { body: 'cotton-ball', trim: null } } }, { kind: 'fact', patch: { proposedPaintColors: { body: 'deep-space', trim: 'sugar-dust', combo: 'dark-light' } } }, { kind: 'fact', patch: { windowFrameColor: 'black' } }] as const satisfies readonly SceneChange[]) {
     const patch = applySceneChange(drawn, change, YEAR)
     assert.ok(patch.proposedScopeIds === drawn.proposedScopeIds && patch.efficiencyUpgrades === drawn.efficiencyUpgrades && patch.installStyles === drawn.installStyles, `${Object.keys(change.patch)[0]}: the picks and their options keep their identity`)
     assert.ok(shallowEqual(selectResolveInputs(drawn), selectResolveInputs({ ...drawn, ...patch })), `${Object.keys(change.patch)[0]}: the resolver's inputs select equal`)
