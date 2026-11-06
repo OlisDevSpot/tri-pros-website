@@ -3976,7 +3976,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     { property: profile({ roofType: 'shingle', hvacType: 'central' }), build: [...FULL_BUILD, SCOPE_IDS.airSealing, SCOPE_IDS.atticFan, GUTTERS] },
     { property: profile({ roofType: 'flat', hvacType: 'package-unit' }), build: [TORCH_DOWN, REDECK, ATTIC_REPLACEMENT] },
   ]
-  const stepped = { ceiling: { roof: 0, attic: 0 }, steps: 0, sealedStrips: 0, floorCrossings: 0 }
+  const stepped = { ceiling: { roof: 0, attic: 0 }, steps: 0, sealedStrips: 0, sealedBoots: 0, floorCrossings: 0 }
   for (const { property, build } of stepHomes) {
     for (const view of VIEWS) {
       for (const weather of ['normal', 'rain'] as const) {
@@ -4004,10 +4004,15 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
               assert.ok(point !== null && point[0] > start && point[0] < start + STEP_DEPTHS[system], `${label}: ${id} is pointed at on its step`)
             }
           }
-          // The air sealing's strip, from its step to the blanket's, holds a ceiling opening with its foam round it.
+          // The air sealing's strip, from its step to the blanket's, holds a light can and a duct boot on the kept span, each
+          // with its foam clear of the strip's ends by the collar's reach.
           if (shown.includes('air-sealing') && shown.includes('attic-insulation')) {
             const [from, to] = [starts.get('air-sealing')!, starts.get('attic-insulation')!]
-            assert.ok(CEILING_OPENINGS.some(({ at: [x, z] }) => x >= from + 0.15 && x <= to - 0.15 && z < HOUSE.atticFrontZ), `${label}: the air sealing shows round an opening in its step (${from.toFixed(2)}..${to.toFixed(2)})`)
+            const { reach } = CEILING_OPENING_LOOK.collar
+            const ducted = scene.assemblies['hvac-attic'] !== undefined
+            const inStrip = (kind: CeilingOpening['kind']) => ceilingOpenings(ducted).some(opening => opening.kind === kind && opening.at[1] < HOUSE.atticFrontZ && opening.at[0] - opening.radius - 2 * reach >= from && opening.at[0] + opening.radius + 2 * reach <= to)
+            assert.ok(inStrip('can') && (inStrip('boot') || !ducted), `${label}: the air sealing shows round a can and, with ducts, a boot in its strip (${from.toFixed(2)}..${to.toFixed(2)})`)
+            stepped.sealedBoots += ducted ? 1 : 0
             stepped.sealedStrips += 1
           }
           if (order.length > 0) {
@@ -4021,6 +4026,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
           // The attic's heat crosses each floor part where it is drawn: a stepped one on its own strip, one that stays whole
           // on the kept side of the cut, under the steps over it; never where the steps have cut a part back.
           if (system === 'attic') {
+            assert.ok(!(shown.includes('ceiling') && shown.includes('air-sealing')), `${label}: the ceiling's gaps and the air sealing that closes them never show together`)
             // The fan stands in its gable's vent, on the wall the open house keeps whole.
             for (const id of shown.filter(id => id !== 'attic-fan')) {
               const point = systemPartFocus(system, form, id, peel, shown, NO_RUN)
@@ -4032,7 +4038,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
             for (const crossing of floor) {
               const start = starts.get(crossing.partId)
               const xs = [crossing.outer[0], crossing.inner[0], crossing.tread[0]]
-              const [from, to] = start === undefined || crossing.partId === bottom ? [HOUSE.cutX, drawnEnd(form, crossing.partId)] : [start, start + STEP_DEPTHS.attic]
+              const [from, to] = start === undefined || crossing.partId === bottom ? [HOUSE.cutX, drawnEnd(form, crossing.partId)] : [start, Math.min(start + STEP_DEPTHS.attic, drawnEnd(form, crossing.partId))]
               assert.ok(xs.every(x => x > from && x < to), `${label}: the heat crosses the ${crossing.partId} on its strip (${xs[0].toFixed(2)} in ${from.toFixed(2)}..${to.toFixed(2)})`)
               assert.ok([...starts].every(([id, over]) => id === bottom || !floor.some(other => other.partId === id) || xs[0] > over), `${label}: the heat crosses the ${crossing.partId} under every step drawn over it`)
               assert.ok(crossing.outer[2] < HOUSE.atticFrontZ, `${label}: the heat crosses the ${crossing.partId} on the span the open house keeps`)
@@ -4047,7 +4053,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
       }
     }
   }
-  assert.ok(stepped.ceiling.roof > 0 && stepped.ceiling.attic > 0 && stepped.sealedStrips > 0 && stepped.floorCrossings > 10 && stepped.steps > 30, `the sweep reaches the ceiling in both systems (${JSON.stringify(stepped)})`)
+  assert.ok(stepped.ceiling.roof > 0 && stepped.ceiling.attic > 0 && stepped.sealedStrips > 0 && stepped.sealedBoots > 0 && stepped.floorCrossings > 10 && stepped.steps > 30, `the sweep reaches the ceiling in both systems (${JSON.stringify(stepped)})`)
   assert.deepEqual(stepStarts('windows', ['frame', 'glazing'], 1).size, 0, 'only the roof and the attic step open on the house')
   for (const [label, scopes] of [['existing', []], ['top off and air sealing', [SCOPE_IDS.atticInsulationTopOff, SCOPE_IDS.airSealing]], ['air sealing only', [SCOPE_IDS.airSealing]], ['radiant barrier', [RADIANT_BARRIER]]] as const) {
     const scene = at({ property: profile({ roofType: 'shingle', hvacType: 'central' }), view: scopes.length > 0 ? 'proposed' : 'existing', proposedScopeIds: [...scopes], bills: BILLS })
@@ -4079,6 +4085,10 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
       const members = SYSTEM_PARTS.filter(entry => (entry.systems as readonly string[]).includes(system)).map(entry => entry.id)
       for (let mask = 1; mask < 1 << members.length; mask++) {
         const shown = members.filter((_, bit) => mask & (1 << bit))
+        // The attic lights its ceiling for the gaps air sealing would close, so the two never show together.
+        if (system === 'attic' && shown.includes('ceiling') && shown.includes('air-sealing')) {
+          continue
+        }
         for (const [id, start] of stepStarts(system, shown, openPeel(system, 1))) {
           assert.ok(start < drawnEnd(form, id) - STEP_DEPTHS[system] / 2, `${form} ${system} [${shown.join(', ')}]: ${id} starts at ${start.toFixed(2)}, before its drawn end`)
         }

@@ -14,10 +14,11 @@ export const LOOK_INSIDE = {
 } as const
 
 // How far each system part is cut back past the one under it, fully peeled, in metres. Working numbers. The attic's is
-// wide enough that the strip its air sealing shows holds a ceiling opening and its foam.
+// wide enough that the strip its air sealing shows, from the cut to the blanket's step, holds a light can and a duct boot,
+// each with its foam clear of the step.
 export const STEP_DEPTHS = {
   'roof': 0.45,
-  'attic': 1.2,
+  'attic': 2.1,
   'windows': 0.06,
   'walls': 0.1,
   'heating-cooling': 0.25,

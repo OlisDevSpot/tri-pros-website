@@ -77,7 +77,7 @@ interface LookInsideView {
 const LOOK_INSIDE_VIEWS: Record<HomeSystemId | 'condenser-pad', LookInsideView> = {
   'roof': { distance: 0.62, turn: 0, elevation: null },
   // A tall stage comes nearer, so the steps, the can and their pins read on a phone. Working numbers, set by a dark shot.
-  'attic': { distance: { landscape: 0.4, narrow: 0.4, portrait: 0.28 }, turn: 0.3, elevation: 0.3, target: [HOUSE.cutX + 1.2, WALL_TOP_Y, HOUSE.atticFrontZ - 1.7] },
+  'attic': { distance: { landscape: 0.36, narrow: 0.36, portrait: 0.25 }, turn: 0.45, elevation: 0.3, target: [HOUSE.cutX + 1.4, WALL_TOP_Y, HOUSE.atticFrontZ - 1.4] },
   // The window is seen side-on along the home's bearing, so it comes about as near as the orbit allows (on a wide stage
   // inside the side yard's gate), for the panes, the seals and their pins to read. A working number.
   'windows': { distance: 0.35, turn: 0, elevation: null },

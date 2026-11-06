@@ -32,9 +32,9 @@ const BY_THE_CUT = stepCentre('attic', HOUSE.cutX, 1)
 const SEALED_CAN = CEILING_OPENINGS.filter(opening => opening.kind === 'can').reduce((best, opening) => Math.abs(opening.at[0] - BY_THE_CUT) < Math.abs(best.at[0] - BY_THE_CUT) ? opening : best)
 // The blanket's pin stands this far past the strip's middle, this far over the joists' tops and this far behind the kept
 // cut edge, clear of the heat coming down onto its step; the ceiling's that far behind it, this far along the strip, clear of
-// the ceiling's reading; the foil's this far along, on the back slope beside where the heat meets it. Working numbers, set by
-// a dark shot.
-const ATTIC_PIN = { blanketAside: 0.7, blanketRise: 0.12, blanketBack: 2.6, ceilingBack: 0.3, ceilingAside: 0, foilAside: 0.6 } as const
+// the ceiling's reading; the foil's this far along, on the back slope beside where the heat meets it; the air sealing's this
+// far over the can's foam, so the pin leaves the foam round it in sight. Working numbers, set by a dark shot.
+const ATTIC_PIN = { blanketAside: 0.7, blanketRise: 0.12, blanketBack: 2.6, ceilingBack: 0.3, ceilingAside: 0, foilAside: 0.6, sealRise: 0.25 } as const
 // Under either roof the blanket lies on the attic floor, on the span the open house keeps.
 const BLANKET_POINT: Vec3 = [BY_THE_CUT + ATTIC_PIN.blanketAside, WALL_TOP_Y + ATTIC_PIN.blanketRise, HOUSE.atticFrontZ - ATTIC_PIN.blanketBack]
 
@@ -74,7 +74,7 @@ const ROOF_POINTS: Record<RoofForm, Partial<Record<SystemPartId, Vec3>>> = {
     'gutter': [HOUSE.cutX, GUTTER_Y, HOUSE.halfDepth + GUTTER_BACK],
     'radiant-barrier': slopePoint(BY_THE_CUT + ATTIC_PIN.foilAside, ATTIC_HEAT_LINE.along - ATTIC_HEAT_LINE.barrierAlong, -HOUSE.rafterDepth - 0.01, true),
     'attic-insulation': BLANKET_POINT,
-    'air-sealing': [SEALED_CAN.at[0], WALL_TOP_Y + CEILING_OPENING_LOOK.collar.height, SEALED_CAN.at[1]],
+    'air-sealing': [SEALED_CAN.at[0], WALL_TOP_Y + CEILING_OPENING_LOOK.collar.height + ATTIC_PIN.sealRise, SEALED_CAN.at[1]],
     'attic-fan': ATTIC_FAN_SPOT.position,
     'package-unit': packageUnitPlacement(false, 1).position,
   },
