@@ -388,7 +388,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
         {faceSystem !== null && held !== null && (
           <CutawayFaceFlows
             system={faceSystem}
-            parts={faceSystem === 'windows' ? windowParts : wallParts}
+            windowParts={windowParts}
             heat={heat}
             weather={weather}
             lit={held}

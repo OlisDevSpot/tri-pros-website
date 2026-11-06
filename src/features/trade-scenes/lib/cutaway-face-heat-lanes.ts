@@ -13,9 +13,10 @@ const WINDOW_LANE_RISE = 0.5
 // Floating-point room for two pieces that meet at one depth.
 const DEPTH_TOLERANCE = 1e-9
 
-// The window up close takes its steps; the wall is looked inside whole, so it takes only what it shows.
+// The window up close takes its own parts, for its glazing, and its steps; the wall is looked inside whole, so it takes only
+// what it shows.
 type CutawayFace
-  = | { system: 'windows', shown: ReadonlySet<SystemPartId>, peel: number }
+  = | { system: 'windows', parts: readonly ResolvedPart[], shown: ReadonlySet<SystemPartId>, peel: number }
     | { system: 'walls', shown: ReadonlySet<SystemPartId> }
 
 // The window's legs: from the yard onto the outer piece, on through every shown piece into the room, crossing each along the
@@ -70,9 +71,9 @@ function wallLegs(shown: ReadonlySet<SystemPartId>): FaceLegPoints {
 // The window's or the wall's lanes for the home's heat, counted from the same table as the whole home's face so the arrows
 // agree with it, and drawn by the same legs. In summer the face's bounce turns back out where the table has one; winter runs
 // the same legs out, with nothing to bounce.
-export function cutawayFaceHeatLanes(face: CutawayFace, parts: readonly ResolvedPart[], heat: HomeHeat, season: Season): ArrowLane[] {
+export function cutawayFaceHeatLanes(face: CutawayFace, heat: HomeHeat, season: Season): ArrowLane[] {
   const flows = heatLaneFlows(heat)
   const key = CUTAWAY_FACE_FLOW_KEY[face.system]
-  const legs = face.system === 'windows' ? windowLegs(parts, face.shown, face.peel) : wallLegs(face.shown)
+  const legs = face.system === 'windows' ? windowLegs(face.parts, face.shown, face.peel) : wallLegs(face.shown)
   return faceLegs(legs, flows[key], flows[`${key}Bounce`], season).filter(lane => lane.count > 0)
 }

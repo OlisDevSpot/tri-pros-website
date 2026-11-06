@@ -69,6 +69,7 @@ import { cutawayBarrierBounceEnd, cutawayHeatLanes, cutawayReadingSpots } from '
 import { cutawayCrossings, cutawayRainPath, cutawayRibbonWidths, cutawayRotSpots } from '@/features/trade-scenes/lib/cutaway-rain-path'
 import { deckRotSpots } from '@/features/trade-scenes/lib/deck-rot-spots'
 import { downspoutBoxes } from '@/features/trade-scenes/lib/downspout-boxes'
+import { drawsItsParts } from '@/features/trade-scenes/lib/draws-its-parts'
 import { ductRunPoints, openedDuctRun } from '@/features/trade-scenes/lib/duct-run-points'
 import { ductStrapBoxes } from '@/features/trade-scenes/lib/duct-strap-boxes'
 import { ductsHang } from '@/features/trade-scenes/lib/ducts-hang'
@@ -3697,7 +3698,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     const insulatedShown = systemLit('walls', systemPartRows('walls', insulatedHome), null).shown
     assert.deepEqual([...insulatedShown], ['paint', 'finish', 'brown-coat', 'scratch-coat', 'lath', 'weather-barrier', 'sheathing', 'cavity-insulation', 'studs', 'drywall'], 'the walls list outside in')
     assert.equal(peels('walls'), false, 'the wall has no peel to drag')
-    assert.ok(!('walls' in STEP_DEPTHS), 'and no steps, so its card lists its parts with nothing to pick')
+    assert.deepEqual(LOOK_INSIDE_SYSTEM_IDS.map(system => [system, drawsItsParts(system)]), [['roof', true], ['attic', true], ['windows', true], ['walls', false], ['heating-cooling', true]], 'up close every system draws its parts apart to pick, but the wall, so its card lists them with nothing to pick')
     for (const [label, shown] of [['stucco', wallShown], ['siding', sidingShown], ['insulated', insulatedShown]] as const) {
       for (const id of shown) {
         assert.equal(systemPartFocus('walls', 'pitched', id, 1, shown, []), null, `${label} ${id}: no pin up close`)
@@ -3757,8 +3758,8 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     const flows = heatLaneFlows(heat)
     assert.ok(bounceArrowLane([[0, 0, 0], [0, 1, 0]], flows.windowBounce) !== null && bounceArrowLane([[0, 0, 0], [0, 1, 0]], flows.wallBounce) !== null, 'inland summer: both bounces clear a whole arrow')
     const shownOf = (system: 'windows' | 'walls', scene: ReturnType<typeof at>) => systemLit(system, systemPartRows(system, scene), null).shown
-    const windowLanes = (parts: readonly ResolvedPart[], shown: ReadonlySet<SystemPartId>, season: 'summer' | 'winter', peel: number) => cutawayFaceHeatLanes({ system: 'windows', shown, peel }, parts, heat, season)
-    const wallLanes = (scene: ReturnType<typeof at>, season: 'summer' | 'winter') => cutawayFaceHeatLanes({ system: 'walls', shown: shownOf('walls', scene) }, scene.assemblies['exterior-wall']!.parts, heat, season)
+    const windowLanes = (parts: readonly ResolvedPart[], shown: ReadonlySet<SystemPartId>, season: 'summer' | 'winter', peel: number) => cutawayFaceHeatLanes({ system: 'windows', parts, shown, peel }, heat, season)
+    const wallLanes = (scene: ReturnType<typeof at>, season: 'summer' | 'winter') => cutawayFaceHeatLanes({ system: 'walls', shown: shownOf('walls', scene) }, heat, season)
     const newWindowParts = built.assemblies.windows!.parts
     const newWindowShown = shownOf('windows', built)
     const singlePaneParts = existing.assemblies.windows!.parts
@@ -3866,24 +3867,23 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
       assert.ok(same(winter[1]!.points[0], room) && same(winter[1]!.points.at(-1), outerFace), `${label}: winter's inside leg runs from the room out to the outer face`)
     }
     const unpainted = new Set([...shownOf('walls', built)].filter(id => id !== 'paint'))
-    assert.equal(cutawayFaceHeatLanes({ system: 'walls', shown: unpainted }, built.assemblies['exterior-wall']!.parts, heat, 'summer').length, 2, 'with no paint shown nothing turns back')
+    assert.equal(cutawayFaceHeatLanes({ system: 'walls', shown: unpainted }, heat, 'summer').length, 2, 'with no paint shown nothing turns back')
 
     // Every leg runs one way through the face: summer's inward, winter's outward, never back across a depth it has crossed.
+    // The wall has no peel, so it is crossed once as it stands; each window at every peel.
     const oneWay = [
-      ...wallScenes.map(([label, scene]) => ({ label, lanes: (season: 'summer' | 'winter') => wallLanes(scene, season), peels: [1] })),
-      ...([['the single pane', existing], ['the old double pane', oldDouble], ['the build\'s window', built]] as const).map(([label, scene]) => ({ label, lanes: (season: 'summer' | 'winter', peel: number) => windowLanes(scene.assemblies.windows!.parts, shownOf('windows', scene), season, peel), peels: [0, 0.5, 1] })),
+      ...wallScenes.map(([label, scene]) => ({ label, lanes: (season: 'summer' | 'winter') => wallLanes(scene, season) })),
+      ...([['the single pane', existing], ['the old double pane', oldDouble], ['the build\'s window', built]] as const).flatMap(([label, scene]) => [0, 0.5, 1].map(peel => ({ label: `${label} at peel ${peel}`, lanes: (season: 'summer' | 'winter') => windowLanes(scene.assemblies.windows!.parts, shownOf('windows', scene), season, peel) }))),
     ]
-    for (const { label, lanes: lanesAt, peels: stepped } of oneWay) {
-      for (const peel of stepped) {
-        for (const season of ['summer', 'winter'] as const) {
-          const lanes = lanesAt(season, peel)
-          const legs = season === 'summer' ? lanes.slice(0, 2) : lanes
-          for (const leg of legs) {
-            const outs = leg.points.map(outward)
-            const sign = season === 'summer' ? -1 : 1
-            assert.ok(outs.every((out, index) => index === 0 || (out - outs[index - 1]!) * sign > -1e-9), `${label} ${season} at peel ${peel}: no leg runs back across the face (${outs.map(out => out.toFixed(3)).join(' ')})`)
-            assert.ok((outs.at(-1)! - outs[0]!) * sign > 0, `${label} ${season} at peel ${peel}: each leg crosses the face ${season === 'summer' ? 'inward' : 'outward'}`)
-          }
+    for (const { label, lanes: lanesIn } of oneWay) {
+      for (const season of ['summer', 'winter'] as const) {
+        const lanes = lanesIn(season)
+        const legs = season === 'summer' ? lanes.slice(0, 2) : lanes
+        for (const leg of legs) {
+          const outs = leg.points.map(outward)
+          const sign = season === 'summer' ? -1 : 1
+          assert.ok(outs.every((out, index) => index === 0 || (out - outs[index - 1]!) * sign > -1e-9), `${label} in ${season}: no leg runs back across the face (${outs.map(out => out.toFixed(3)).join(' ')})`)
+          assert.ok((outs.at(-1)! - outs[0]!) * sign > 0, `${label} in ${season}: each leg crosses the face ${season === 'summer' ? 'inward' : 'outward'}`)
         }
       }
     }
