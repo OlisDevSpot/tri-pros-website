@@ -762,17 +762,16 @@ export interface CutawayRainPath {
   drip: boolean
 }
 
-// A rot patch on a soaked wood part's step: its turn about the house's x (the slope's pitch on a gable), and how thick it
-// is drawn, right through a thin part so it shows from the attic too.
+// A rotted area on a wood part's step: its turn about the house's x (the slope's pitch on a gable), and how thick it is drawn,
+// right through a thin part so it shows from the attic too. `size` is its two sides, along the house and up the slope: a
+// stain's span, or, where the build cut the old deck's rot out (`woodReplaced`), the fresh sheet set in its place.
 export interface CutawayRotSpot {
   partId: SystemPartId
   position: Vec3
   tilt: number
   thickness: number
-  soaked: number
-  // The patch is the old deck's, in the wood the build replaced; a spot with radii is an ellipse of those two half-widths (along the house, up the slope) instead of a circle sized by the soak.
+  size: readonly [number, number]
   woodReplaced?: true
-  radii?: readonly [number, number]
 }
 
 // A part's temperatures on the fixed thermal scale, 0..1: its face toward the rooms and its face toward the sky.

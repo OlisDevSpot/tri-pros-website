@@ -119,6 +119,7 @@ import { repairsRows } from '@/features/trade-scenes/lib/repairs-rows'
 import { resolveScene } from '@/features/trade-scenes/lib/resolve-scene'
 import { gableCracks, LEFT_PARAPET_CUT, parapetCracks } from '@/features/trade-scenes/lib/roof-cracks'
 import { roofUndersideY } from '@/features/trade-scenes/lib/roof-underside'
+import { rotStainBoxes } from '@/features/trade-scenes/lib/rot-stain-boxes'
 import { sceneBurstKey } from '@/features/trade-scenes/lib/scene-burst-key'
 import { sceneChangeSlots } from '@/features/trade-scenes/lib/scene-change-slots'
 import { selectResolveInputs } from '@/features/trade-scenes/lib/scene-resolve-inputs'
@@ -149,6 +150,7 @@ import { upgradeScope, withUpgradeScopes } from '@/features/trade-scenes/lib/upg
 import { ventPipeStubCylinders } from '@/features/trade-scenes/lib/vent-pipe-stub-cylinders'
 import { sillLedgeBox, windowBoxes } from '@/features/trade-scenes/lib/window-boxes'
 import { windowPieceBoxes } from '@/features/trade-scenes/lib/window-piece-boxes'
+import { woodReplacedBoxes } from '@/features/trade-scenes/lib/wood-replaced-boxes'
 import { yearLabel } from '@/features/trade-scenes/lib/year-label'
 import { applyGhost } from '@/features/trade-scenes/ui/lib/apply-ghost'
 import { applyHomeFloor } from '@/features/trade-scenes/ui/lib/apply-home-floor'
@@ -4313,9 +4315,11 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
       assert.ok(leak.path.points.at(-1)![1] < deck.inner[1] && leak.path.points.at(-1)![1] < WALL_TOP_Y - HOUSE.ceilingThickness, `${label} peel ${peel}: it runs below the deck and ends under the ceiling`)
       assert.ok(Math.abs(leak.path.points.at(-1)![0] - LEAK.spot[0]) < 1e-9 && Math.abs(leak.path.points.at(-1)![2] - LEAK.spot[1]) < 1e-9, `${label} peel ${peel}: the drip is the ceiling's leak, where its story is told`)
       assert.ok(leak.steps.shown.has('ceiling'), `${label}: the ceiling is lit for the leak`)
+      assert.ok(CUTAWAY_ROT.stain.lobes.every(([x, y, radius]) => Math.min(x, y, 1 - x, 1 - y) > radius), 'a rot stain fades out inside its square, so it never ends in a line')
       const rot = cutawayRotSpots(leak.form, leak.target.parts, leak.water, leak.steps)
       for (const spot of rot) {
-        assert.ok(spot.partId === 'deck' && spot.position[0] >= HOUSE.cutX && spot.soaked > 0, `${label} peel ${peel}: rot sits on the soaked deck's step`)
+        assert.ok(spot.partId === 'deck' && spot.position[0] >= HOUSE.cutX, `${label} peel ${peel}: rot sits on the soaked deck's step`)
+        assert.ok(spot.size.every(side => Math.abs(side - 2 * CUTAWAY_ROT.radius * leak.water.soaked.deck!) < 1e-9) && spot.woodReplaced === undefined, `${label} peel ${peel}: the soak's stain is as wide as it soaks, and never a replaced sheet`)
       }
       assert.equal(rot.length, (leak.water.soaked.deck ?? 0) > 0 ? 1 : 0, `${label} peel ${peel}: one rot patch on the deck when it soaks`)
       const shed = rain(true)
@@ -4332,8 +4336,25 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
       assert.ok(keptDeck.every(spot => spot.woodReplaced === true), `${label} peel ${peel}: under a roof-off build the spots are wood replaced`)
       assert.deepEqual(newDeck, [], `${label} peel ${peel}: an installed deck has no spots`)
       const strip = STEP_DEPTHS.roof * peel * (label === 'gable' ? SLOPE_LENGTH + EAVE_RUN : 2 * HOUSE.halfDepth - HOUSE.wallThickness)
-      const spotArea = oldDeck.reduce((sum, spot) => sum + Math.PI * spot.radii![0] * spot.radii![1], 0)
+      const spotArea = oldDeck.reduce((sum, spot) => sum + spot.size[0] * spot.size[1], 0)
       assert.ok(spotArea <= CUTAWAY_ROT.deck.share * strip + 1e-9, `${label} peel ${peel}: the spots stay within the deck's share of the strip`)
+      const deckRun = label === 'gable' ? SLOPE_LENGTH + EAVE_RUN : 2 * HOUSE.halfDepth - HOUSE.wallThickness
+      const areaSides = [CUTAWAY_ROT.deck.size[0] * STEP_DEPTHS.roof * peel, CUTAWAY_ROT.deck.size[1] * deckRun]
+      const [seamList, sheetList] = woodReplacedBoxes(keptDeck)
+      assert.deepEqual(woodReplacedBoxes(oldDeck).flatMap(list => list.boxes), [], `${label} peel ${peel}: the old deck's areas carry no replaced sheet`)
+      const stains = rotStainBoxes(oldDeck)
+      assert.equal(stains.length, oldDeck.length * 2, `${label} peel ${peel}: each old deck area is a stain on both the deck's faces`)
+      assert.ok(stains.every(stain => stain.size[1] === 0), `${label} peel ${peel}: a stain lies flat on the face, with no sides to show as a line`)
+      assert.deepEqual(rotStainBoxes(keptDeck), [], `${label} peel ${peel}: a replaced area is no longer a stain`)
+      assert.ok(seamList.color === HOME_PALETTE.woodSeam && sheetList.color === HOME_PALETTE.woodReplaced && sheetList.boxes.length === keptDeck.length, `${label} peel ${peel}: each replaced area is a sheet of fresh wood in a seam`)
+      sheetList.boxes.forEach((sheet, index) => {
+        const seam = seamList.boxes[index]
+        const tilt = label === 'gable' ? HOUSE.pitch : 0
+        assert.deepEqual(sheet.rotation, [tilt, 0, 0], `${label} peel ${peel}: a replaced sheet's edges run along the strip and up the slope`)
+        assert.ok(Math.abs(sheet.size[0] - areaSides[0]) < 1e-9 && Math.abs(sheet.size[2] - areaSides[1]) < 1e-9, `${label} peel ${peel}: a replaced sheet is the rot area's rectangle (${sheet.size[0]} x ${sheet.size[2]})`)
+        assert.ok(Math.abs(seam.size[0] - sheet.size[0] - 2 * CUTAWAY_ROT.seam) < 1e-9 && Math.abs(seam.size[2] - sheet.size[2] - 2 * CUTAWAY_ROT.seam) < 1e-9 && seam.size[1] < sheet.size[1], `${label} peel ${peel}: its seam shows round it, a hair under its face`)
+        assert.deepEqual(seam.position, sheet.position, `${label} peel ${peel}: the seam sits under its own sheet`)
+      })
       if (peel === 1 && label === 'gable') {
         const tearOff = resolveScene(inputs({ property: profile({ yearBuilt: '1950-1978', windowsType: 'single', roofType: 'shingle', insulationLevel: 'r11' }), view: 'proposed', proposedScopeIds: [TEAR_OFF], bills: BILLS }), cuts).savings.cuts
         assert.deepEqual(tearOff.electric.parts, [{ source: 'roof-and-gutters', percent: 8 }], 'the wood replacement moves no saving: a tear-off still cuts the electric bill 8%')

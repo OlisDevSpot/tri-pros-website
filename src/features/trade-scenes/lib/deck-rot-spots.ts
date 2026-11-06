@@ -28,7 +28,7 @@ export function deckRotSpots(form: RoofForm, parts: readonly ResolvedPart[], ste
   const stripLength = STEP_DEPTHS.roof * Math.min(steps.peel, 1)
   const pitched = form === 'pitched'
   const run = pitched ? PITCHED_RUN.to - PITCHED_RUN.from : LOW_SLOPE_RUN.to - LOW_SLOPE_RUN.from
-  const radii = [CUTAWAY_ROT.deck.size[0] * stripLength / 2, Math.abs(CUTAWAY_ROT.deck.size[1] * run) / 2] as const
+  const size = [CUTAWAY_ROT.deck.size[0] * stripLength, Math.abs(CUTAWAY_ROT.deck.size[1] * run)] as const
   const centre: Vec3 = [(crossing.outer[0] + crossing.inner[0]) / 2, (crossing.outer[1] + crossing.inner[1]) / 2, (crossing.outer[2] + crossing.inner[2]) / 2]
   const along = pitched ? (centre[1] - RAFTER_ORIGIN_Y) * Math.sin(pitch) + (D - centre[2]) * Math.cos(pitch) : 0
 
@@ -41,8 +41,7 @@ export function deckRotSpots(form: RoofForm, parts: readonly ResolvedPart[], ste
       position,
       tilt: pitched ? pitch : 0,
       thickness: HOUSE.deckThickness + CUTAWAY_ROT.lift * 2,
-      soaked: 1,
-      radii,
+      size,
       ...(deck.woodReplaced ? { woodReplaced: true as const } : {}),
     }
   })

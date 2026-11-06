@@ -208,7 +208,7 @@ export function cutawayRainPath(form: RoofForm, parts: readonly ResolvedPart[], 
 
 const ROTTING: ReadonlySet<string> = new Set(ROTTING_SYSTEM_PARTS)
 
-// A dark patch where the rain crosses each wood part it soaks, on that part's step, wider the more it soaks: right through
+// A dark stain where the rain crosses each wood part it soaks, on that part's step, wider the more it soaks: right through
 // a thin part, so it shows from the attic too, or on a thick one's top.
 export function cutawayRotSpots(form: RoofForm, parts: readonly ResolvedPart[], water: WaterFlow, steps: CutawaySteps): CutawayRotSpot[] {
   return cutawayCrossings(form, parts, steps, 'rain').flatMap((crossing) => {
@@ -219,7 +219,8 @@ export function cutawayRotSpots(form: RoofForm, parts: readonly ResolvedPart[], 
     const thickness = distance(crossing.outer, crossing.inner)
     const through = thickness <= CUTAWAY_ROT.throughMax
     // Set back from the step's cut end onto the part itself.
-    const x = Math.max(crossing.tread[0], crossing.outer[0] + CUTAWAY_FLOW.front + CUTAWAY_ROT.radius * soaked)
+    const radius = CUTAWAY_ROT.radius * soaked
+    const x = Math.max(crossing.tread[0], crossing.outer[0] + CUTAWAY_FLOW.front + radius)
     const centre = through ? midpoint(crossing.outer, crossing.inner) : crossing.outer
     // Toward the eave on a gable, toward the front on a flat roof.
     const aside: Vec3 = form === 'pitched' ? [0, -Math.sin(pitch) * CUTAWAY_ROT.aside, Math.cos(pitch) * CUTAWAY_ROT.aside] : [0, 0, CUTAWAY_ROT.aside]
@@ -228,7 +229,7 @@ export function cutawayRotSpots(form: RoofForm, parts: readonly ResolvedPart[], 
       position: [x, centre[1] + aside[1], centre[2] + aside[2]],
       tilt: form === 'pitched' ? pitch : 0,
       thickness: through ? thickness + CUTAWAY_ROT.lift * 2 : CUTAWAY_ROT.lift * 2,
-      soaked,
+      size: [radius * 2, radius * 2],
     }]
   })
 }

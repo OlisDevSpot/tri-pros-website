@@ -121,14 +121,23 @@ export const CUTAWAY_COVERING_RISE: Readonly<Record<string, number>> = {
 // The wood the rain rots where it crosses it on the line.
 export const ROTTING_SYSTEM_PARTS = ['deck'] as const satisfies readonly SystemPartId[]
 
-// A rot patch is this wide at a full soak; a part up to `throughMax` thick is stained right through. It sits `aside` toward
+// A rot stain's half-width at a full soak; a part up to `throughMax` thick is stained right through. It sits `aside` toward
 // the yard from where the rain crosses, so the ribbon never covers it. Working numbers.
 export const CUTAWAY_ROT = {
   radius: 0.55,
   lift: 0.004,
   throughMax: 0.05,
-  segments: 28,
   aside: 0.45,
+  // A water stain's soft, uneven shape: overlapping round lobes [x, y, radius, strength] on a square, each fading out by `stops`
+  // [from its centre, strength], every lobe clear of the square's edge so no stain ends in a line. `alpha` is how dark its middle
+  // reads. Working numbers, set by screenshot.
+  stain: {
+    lobes: [[0.5, 0.5, 0.4, 1], [0.34, 0.4, 0.27, 0.85], [0.66, 0.6, 0.3, 0.9], [0.56, 0.3, 0.2, 0.7], [0.4, 0.7, 0.22, 0.75]],
+    stops: [[0, 1], [0.45, 0.8], [1, 0]],
+    alpha: 0.85,
+  },
+  // How far a replaced sheet's darker seam shows round it, on each side. A working number, set by screenshot.
+  seam: 0.015,
   // The old deck's own rot, on its step whatever the weather: each spot is [along the strip, up the slope], both as fractions of the
   // strip the step shows and of the run it spans; `size` is a spot's [width along the strip, length up the slope] as the same fractions,
   // and the spots together stay within `share` of the strip. Working numbers, set by screenshot.
