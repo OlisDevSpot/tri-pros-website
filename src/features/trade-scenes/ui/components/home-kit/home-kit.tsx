@@ -34,7 +34,7 @@ import { homePaintTemperatures } from '@/features/trade-scenes/lib/home-paint-te
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { indoorSide } from '@/features/trade-scenes/lib/indoor-side'
 import { installedShingleTone } from '@/features/trade-scenes/lib/installed-shingle-tone'
-import { isCutawaySystem } from '@/features/trade-scenes/lib/is-cutaway-system'
+import { isCutawayFaceSystem, isCutawaySystem } from '@/features/trade-scenes/lib/is-cutaway-system'
 import { paintWearInForce } from '@/features/trade-scenes/lib/paint-wear-in-force'
 import { partPaintTemperatures } from '@/features/trade-scenes/lib/part-paint-temperatures'
 import { partState } from '@/features/trade-scenes/lib/part-state'
@@ -145,7 +145,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
     setHeld(lit ?? (held === null ? null : { ...held, emphasized: null }))
   }
   const cutawaySystem = held !== null && isCutawaySystem(held.system) ? held.system : null
-  const faceSystem = held !== null && (held.system === 'windows' || held.system === 'walls') ? held.system : null
+  const faceSystem = held !== null && isCutawayFaceSystem(held.system) ? held.system : null
 
   const fadeHome = useCallback(() => {
     if (house.current) {

@@ -46,7 +46,7 @@ import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-ca
 import { HOME_VIEWS, LEAVE_LOOK_INSIDE, SCENE_WEATHERS } from '@/features/trade-scenes/constants/scene-controls'
 import { SCOPE_VERBS } from '@/features/trade-scenes/constants/scope-verbs'
 import { lookInsideView, SYSTEM_CAMERA_VIEWS } from '@/features/trade-scenes/constants/system-camera-views'
-import { DUCT_WRAP_LOOKS, ORIGINAL_FRAME_LOOK, PANE_LOOKS, WALL_BANDS, WALL_PART_LOOKS } from '@/features/trade-scenes/constants/system-part-looks'
+import { DUCT_WRAP_LOOKS, ORIGINAL_FRAME_LOOK, PANE_LOOKS, SCREEN_STANDOFF, WALL_BANDS, WALL_PART_LOOKS } from '@/features/trade-scenes/constants/system-part-looks'
 import { SYSTEM_PARTS } from '@/features/trade-scenes/constants/system-parts'
 import { WEAR_AMOUNT, WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
 import { createTapClaim } from '@/features/trade-scenes/contexts/scene-tap-claim-context'
@@ -3770,6 +3770,17 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
         return (box!.position[0] - wall.line) * wall.outward
       })
       assert.ok(outs.every((out, index) => index === 0 || out < outs[index - 1]!), `${label}: each piece stands inside the one before it`)
+      const outOf = (id: string) => outs[pieces.indexOf(id as never)]!
+      const pane = PANE_LOOKS['outer-pane'].thickness
+      if (pieces.includes('screen' as never)) {
+        near(outOf('screen') - outOf('outer-pane'), (pane + PANE_LOOKS.screen.thickness) / 2 + SCREEN_STANDOFF, 1e-12, `${label}: the screen stands its standoff off the outer pane`)
+      }
+      if (pieces.includes('low-e' as never)) {
+        near(outOf('outer-pane') - outOf('low-e'), (pane + PANE_LOOKS['low-e'].thickness) / 2, 1e-12, `${label}: the Low-E coating lies against the outer pane's inside face`)
+      }
+      for (const gas of ['argon', 'air-gap'].filter(id => pieces.includes(id as never))) {
+        near(outOf(gas), (outOf('outer-pane') + outOf('inner-pane')) / 2, 1e-12, `${label}: the ${gas} is centred between the panes`)
+      }
     }
   }
 
@@ -3858,6 +3869,41 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     // Without its coating a double pane turns none back up close, whatever the heat says.
     const oldDouble = at({ property: { ...sixtiesSingle, windowsType: 'double' }, weather: 'summer', climate: 'inland' })
     assert.equal(cutawayFaceHeatLanes('windows', oldDouble.assemblies.windows!.parts, heat, 'summer', { shown: shownOf('windows', oldDouble), peel: 1 }).length, 2, 'a double pane with no Low-E bounces nothing up close')
+
+    // Every leg runs one way through the face: summer's inward, winter's outward, never back across a depth it has crossed;
+    // the studs share the cavity with the insulation between them, so the cavity is crossed once.
+    const wallOf = (scene: ReturnType<typeof at>, change: (parts: readonly ResolvedPart[]) => ResolvedPart[], form?: string) => {
+      const assembly = scene.assemblies['exterior-wall']!
+      return { ...scene, assemblies: { ...scene.assemblies, 'exterior-wall': { ...assembly, form: form ?? assembly.form, parts: change(assembly.parts) } } }
+    }
+    const insulated = wallOf(built, parts => parts.map(part => part.id === 'cavity-insulation' || part.id === 'sheathing' ? { ...part, material: part.id === 'sheathing' ? 'plywood' : 'batts-r13', condition: 'retained' as const } : part))
+    const siding = wallOf(built, parts => parts.filter(part => !['lath', 'scratch-coat', 'brown-coat'].includes(part.id)).map(part => part.id === 'finish' ? { ...part, material: 'siding' } : part), 'siding')
+    const oneWay = [
+      { label: 'the stucco wall, insulated', system: 'walls', scene: insulated },
+      { label: 'the stucco wall, empty cavity', system: 'walls', scene: built },
+      { label: 'the siding wall', system: 'walls', scene: siding },
+      { label: 'the single pane', system: 'windows', scene: existing },
+      { label: 'the old double pane', system: 'windows', scene: oldDouble },
+      { label: 'the build\'s window', system: 'windows', scene: built },
+    ] as const
+    assert.ok(shownOf('walls', insulated).has('cavity-insulation') && shownOf('walls', insulated).has('studs'), 'the insulated wall shows its insulation and its studs')
+    assert.ok(shownOf('walls', siding).has('siding'), 'the siding wall shows its siding')
+    const outward = (point: Vec3) => (point[0] - HOUSE_WALLS.left.line) * HOUSE_WALLS.left.outward
+    for (const { label, system, scene } of oneWay) {
+      const target = scene.assemblies[system === 'windows' ? 'windows' : 'exterior-wall']!
+      for (const peel of [0, 0.5, 1]) {
+        for (const season of ['summer', 'winter'] as const) {
+          const lanes = cutawayFaceHeatLanes(system, target.parts, heat, season, { shown: shownOf(system, scene), peel })
+          const legs = season === 'summer' ? lanes.slice(0, 2) : lanes
+          for (const leg of legs) {
+            const outs = leg.points.map(outward)
+            const step = season === 'summer' ? -1 : 1
+            assert.ok(outs.every((out, index) => index === 0 || (out - outs[index - 1]!) * step > -1e-9), `${label} ${season} at peel ${peel}: no leg runs back across the face (${outs.map(out => out.toFixed(3)).join(' ')})`)
+            assert.ok((outs.at(-1)! - outs[0]!) * step > 0, `${label} ${season} at peel ${peel}: each leg crosses the face ${season === 'summer' ? 'inward' : 'outward'}`)
+          }
+        }
+      }
+    }
   }
 
   // The window and duct pieces are drawn on their construction parts and move no figure: the savings and the readings for a
