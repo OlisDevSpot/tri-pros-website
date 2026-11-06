@@ -12,6 +12,7 @@ import { scopePick } from '@/features/trade-scenes/lib/scope-pick'
 import { withUpgradeScopes } from '@/features/trade-scenes/lib/upgrade-scopes'
 import { resolveHomeMaterials } from '@/shared/modules/construction/core/lib/resolve-home-materials'
 import { roofFormOf } from '@/shared/modules/construction/core/lib/roof-form-of'
+import { shingleColorFor } from '@/shared/modules/construction/core/lib/shingle-color-for'
 
 // The form is read off the covering rather than stored. A pitched roof keeps its covering; coming from flat or unset it
 // starts as shingle, the covering the scene already draws for an unset roof, so the controls and the house agree.
@@ -55,7 +56,10 @@ function changePatch(state: TradeSceneInputs, change: SceneChange, year: number)
     {
       const patch = efficiencyUpgradePatch(state, change.upgrade, change.on)
       const facts = { property: state.property, materials: state.homeMaterials, year }
-      return { ...patch, proposedScopeIds: withUpgradeScopes(state.proposedScopeIds, patch.efficiencyUpgrades, facts) }
+      const scopes = { proposedScopeIds: withUpgradeScopes(state.proposedScopeIds, patch.efficiencyUpgrades, facts) }
+      return change.upgrade === 'cool-roof'
+        ? { ...patch, ...scopes, homeMaterials: { ...state.homeMaterials, shingleColor: shingleColorFor(state.homeMaterials.shingleColor, change.on) } }
+        : { ...patch, ...scopes }
     }
     case 'install-style':
     {

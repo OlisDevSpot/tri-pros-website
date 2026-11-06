@@ -96,6 +96,7 @@ import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { framingGrid, SHINGLE, TILE } from '@/features/trade-scenes/lib/home-roof-layout'
 import { houseOpen } from '@/features/trade-scenes/lib/house-open'
 import { insideHouse } from '@/features/trade-scenes/lib/inside-house'
+import { installedShingleTone } from '@/features/trade-scenes/lib/installed-shingle-tone'
 import { keepEfficiencyUpgrades } from '@/features/trade-scenes/lib/keep-efficiency-upgrades'
 import { keepLookInside } from '@/features/trade-scenes/lib/keep-look-inside'
 import { liftedFraming } from '@/features/trade-scenes/lib/lifted-framing'
@@ -198,6 +199,7 @@ import { resolveAssembly } from '@/shared/modules/construction/core/lib/resolve-
 import { resolveHomeMaterials } from '@/shared/modules/construction/core/lib/resolve-home-materials'
 import { resolveTradeBillCuts } from '@/shared/modules/construction/core/lib/resolve-trade-bill-cuts'
 import { seasonOf } from '@/shared/modules/construction/core/lib/season-of'
+import { shingleColorFor } from '@/shared/modules/construction/core/lib/shingle-color-for'
 
 const VIEWS = ['existing', 'proposed'] as const
 const EFFICIENCY_UPGRADE_PICKS: readonly EfficiencyUpgradeId[][] = [[], ['cool-roof']]
@@ -4492,6 +4494,26 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   assert.ok(/\{thermal && held === null && weather !== 'rain' && heat !== null && \(\s*<>\s*<HeatArrows lanes=\{completeHeatLanes\}/.test(homeKitCode), 'the whole home\'s lanes mount only once up close has let go')
   assert.ok(/cutawaySystem = held !== null && isCutawaySystem\(held\.system\)/.test(homeKitCode) && /<CutawayFlows[\s\S]*?lit=\{held\}/.test(homeKitCode), 'the steps\' flows mount off the held system, as the steps do')
   assert.ok(/partPaintTemperatures\(held\.shown, heat\)/.test(homeKitCode), 'the part paint holds with the steps while up close leaves')
+}
+
+// The cool roof switch picks the shingle line the colours come from.
+{
+  assert.equal(shingleColorFor('forest-brown', false), 'dark-brown', 'switching the cool roof off keeps the matching brown')
+  assert.equal(shingleColorFor('dark-brown', true), 'forest-brown', 'and back on')
+  assert.equal(shingleColorFor('summerwood', false), 'grey-brown')
+  assert.equal(shingleColorFor('light-brown', true), 'sand-castle')
+  assert.equal(shingleColorFor('night-sky', false), null, 'a cool colour with no standard twin clears')
+  assert.equal(shingleColorFor('mojave', true), 'mojave', 'a colour already on its side stays')
+  assert.equal(shingleColorFor(null, true), null)
+  const coolOff = { property: profile({ roofType: 'shingle' }), view: 'proposed' as const, proposedScopeIds: [TEAR_OFF] }
+  const off = applySceneChange({ ...HOME_SCENE_DEFAULTS, ...coolOff, homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, shingleColor: 'forest-brown' } }, { kind: 'efficiency-upgrade', upgrade: 'cool-roof', on: false }, YEAR)
+  assert.equal(off.homeMaterials?.shingleColor, 'dark-brown', 'the switch carries the colour to its twin')
+  const standardParts = roofAttic(at({ ...coolOff, efficiencyUpgrades: [] })).parts
+  const coolParts = roofAttic(at(coolOff)).parts
+  assert.equal(installedShingleTone(standardParts, 'dark-brown'), '#685347', 'a standard shingle takes the standard colour')
+  assert.equal(installedShingleTone(standardParts, 'forest-brown'), null, 'a standard shingle never draws a cool colour')
+  assert.equal(installedShingleTone(coolParts, 'dark-brown'), null, 'a cool shingle never draws a standard colour')
+  assert.equal(installedShingleTone(coolParts, 'forest-brown'), '#685347')
 }
 
 console.log('verify-trade-scene: ok')

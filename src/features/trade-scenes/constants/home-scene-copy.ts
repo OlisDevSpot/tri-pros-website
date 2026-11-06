@@ -180,6 +180,7 @@ export const SHINGLE_LINE_LABELS = { 'cool': 'Duration COOL', 'cool-plus': 'Dura
 
 export const SHINGLE_COPY = {
   label: 'Shingle line',
+  colorLabel: 'Shingle colour',
   notPicked: 'Colour not picked',
   sriMeetsLa: (sri: string) => `Aged SRI ${sri}: meets Title 24 and the City of LA's 20`,
   sriMeetsTitle24: (sri: string) => `Aged SRI ${sri}: meets Title 24`,

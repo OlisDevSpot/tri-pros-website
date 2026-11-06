@@ -24,7 +24,7 @@ export function upgradeRowState(row: HomeSystemRow, picks: readonly string[], ef
     coolRoofOn,
     coolPaintOn: picked === UPGRADE_SCOPES['cool-paint'].upgraded,
     r8On: efficiencyUpgrades.includes('r8-ducts') && picked !== null,
-    installsCoolShingle: picked !== null && coolRoofOn && (SCOPE_INSTALLS[picked]?.installs ?? []).some(install => install.swapsWith?.['cool-roof'] === 'cool-shingle'),
+    installsShingle: picked !== null && (SCOPE_INSTALLS[picked]?.installs ?? []).some(install => install.swapsWith?.['cool-roof'] === 'cool-shingle'),
   }
 }
 

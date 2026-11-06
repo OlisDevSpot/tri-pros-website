@@ -86,7 +86,7 @@ export interface TradeSceneInputs {
 // What resolveScene reads; the drawing-only inputs (peel, emphasis, a tapped spot, home view, thermal camera, look) change no target, so a write to
 // them must not re-resolve the scene.
 export type SceneResolveInputs = Pick<TradeSceneInputs, 'property' | 'household' | 'view' | 'weather' | 'climate' | 'proposedScopeIds' | 'efficiencyUpgrades' | 'installStyles' | 'bills' | 'repairsOverrides'> & {
-  // The AC size, the shingle colour and the paint wear only draw, so a write to any of them must not re-resolve.
+  // The drawing-only facts only draw, so a write to any of them must not re-resolve.
   homeMaterials: Omit<HomeMaterialFacts, DrawingOnlyMaterialFact>
 }
 
@@ -588,7 +588,8 @@ export interface UpgradeRowState {
   // The pick is the truth: a Cool Life home holds the upgraded scope while the switch is off.
   coolPaintOn: boolean
   r8On: boolean
-  installsCoolShingle: boolean
+  // The pick lays a shingle, cool or standard, whose colour the rep can choose.
+  installsShingle: boolean
 }
 
 // A blocked row says why, or names the base its covering already brings.
