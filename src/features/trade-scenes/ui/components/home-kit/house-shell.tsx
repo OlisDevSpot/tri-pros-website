@@ -193,7 +193,7 @@ export function HouseShell({ glazing, glass: glassLook, frame: framePart, paint,
             <WallSkin skins={FRONT_STUCCO} color={stucco} castShadow receiveShadow />
             <MergedBoxes boxes={FRONT_DOOR_BOXES.leaf} color={HOME_PALETTE.door} radius={0.008} roughness={0.6} castShadow />
           </group>
-          <MergedBoxes boxes={FRONT_DOOR_BOXES.frame} color={HOME_PALETTE.trim} radius={0.01} roughness={0.7} />
+          <MergedBoxes boxes={FRONT_DOOR_BOXES.frame} color={paint.trim} radius={0.01} roughness={0.7} />
           <TintedMarks lists={marks.front} thermal={thermal} />
           <PaintStains lists={stains.front} thermal={thermal} />
         </group>

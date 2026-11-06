@@ -35,6 +35,7 @@ import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { indoorSide } from '@/features/trade-scenes/lib/indoor-side'
 import { installedShingleTone } from '@/features/trade-scenes/lib/installed-shingle-tone'
 import { isCutawayFaceSystem, isCutawaySystem } from '@/features/trade-scenes/lib/is-cutaway-system'
+import { paintHexes } from '@/features/trade-scenes/lib/paint-hexes'
 import { paintWearInForce } from '@/features/trade-scenes/lib/paint-wear-in-force'
 import { partPaintTemperatures } from '@/features/trade-scenes/lib/part-paint-temperatures'
 import { partState } from '@/features/trade-scenes/lib/part-state'
@@ -244,7 +245,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
   const covering = coveringPart.material
   const windowParts = targets.assemblies.windows?.parts ?? NO_PARTS
   const wallParts = targets.assemblies['exterior-wall']?.parts ?? NO_PARTS
-  const paint = paintLook(partState(wallParts, 'paint'), paintWearInForce(targets.home['exterior-paint'], homeMaterials.paintWear), wallParts.find(part => part.id === 'paint')?.condition === 'installed')
+  const paint = paintLook(partState(wallParts, 'paint'), paintWearInForce(targets.home['exterior-paint'], homeMaterials.paintWear), paintHexes(homeMaterials, wallParts.find(part => part.id === 'paint')?.condition === 'installed'))
   const garageRoofTone = coveringTone(covering, roofForm === 'low-slope' ? 'membrane' : 'shingle', coveringPart.wear, installedShingleTone(parts, homeMaterials.shingleColor))
   // The resolver leaves the attic's ducts out for a home whose system has none.
   const ducted = targets.assemblies['hvac-attic'] !== undefined
@@ -293,7 +294,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
       <primitive object={sheets.layer} />
       <group userData={thermalTag('exterior')}>
         <Lot ground={sky.ground} />
-        <Garage form={roofForm} wallColor={paint.color} roofTone={garageRoofTone} />
+        <Garage form={roofForm} wallColor={paint.color} trimColor={paint.trim} roofTone={garageRoofTone} />
       </group>
       {/* On the ground whatever the foundation, ghosted with the house. */}
       <group ref={groundLevel} onClick={partTap} userData={HOME_GHOST_TAG}>

@@ -1,8 +1,7 @@
 // Physical colours under scene light, not theme tokens: the canvas does not read CSS. A restrained warm palette, all matte.
 export const HOME_PALETTE = {
   stucco: '#e6d2b0',
-  // Cool Life reads a touch brighter and cleaner than ordinary stucco paint, still warm.
-  paintCool: '#f0e2c6',
+  // The painted trim's colour on a home with none set.
   trim: '#f3ece0',
   // Mill-finish aluminum, the frame of an old single-pane window.
   aluminum: '#aeb3b5',

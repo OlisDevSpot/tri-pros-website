@@ -451,6 +451,7 @@ export interface HomeSystemRows {
 
 export interface PaintLook {
   color: string
+  trim: string
   wear: number
   paintWear: PaintWear
 }
@@ -809,3 +810,9 @@ export interface FaceLegPoints {
 
 // The home material facts that only draw: no scope, part, material or figure reads them, so a change never re-resolves the scene.
 export type DrawingOnlyMaterialFact = 'acTons' | 'shingleColor' | 'paintWear' | 'existingPaintColors' | 'proposedPaintColors' | 'windowFrameColor'
+
+// The two hexes the house's paint draws: the body of the walls and the trim round them.
+export interface PaintHexes {
+  body: string
+  trim: string
+}

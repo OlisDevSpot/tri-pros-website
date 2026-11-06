@@ -166,13 +166,13 @@ export function RoofSlope({ face, zFrom, zTo, layout, covering, deck, underlayme
         </group>
 
         {/* Plumb in the world, so it is turned back against the pitch. */}
-        <Slab size={[FASCIA.thickness, FASCIA.height, run]} position={[FASCIA_CENTRE[0], FASCIA_CENTRE[1], zMid]} rotation={[0, 0, -pitch]} color={HOME_PALETTE.trim} roughness={0.7} />
+        <Slab size={[FASCIA.thickness, FASCIA.height, run]} position={[FASCIA_CENTRE[0], FASCIA_CENTRE[1], zMid]} rotation={[0, 0, -pitch]} color={paint.trim} roughness={0.7} />
         <group position={[FASCIA_CENTRE[0], FASCIA_CENTRE[1], 0]} rotation={[0, 0, -pitch]}>
           <TintedMarks lists={fasciaMarks} thermal={thermal} />
         </group>
         {children}
         {trimmedEnds.map(end => (
-          <Slab key={end} size={[DECK_LENGTH, RAKE.height, RAKE.thickness]} position={[DECK_CENTRE, DECK - RAKE.height / 2 + 0.03, end === 'from' ? zFrom - RAKE.thickness / 2 : zTo + RAKE.thickness / 2]} color={HOME_PALETTE.trim} roughness={0.7} />
+          <Slab key={end} size={[DECK_LENGTH, RAKE.height, RAKE.thickness]} position={[DECK_CENTRE, DECK - RAKE.height / 2 + 0.03, end === 'from' ? zFrom - RAKE.thickness / 2 : zTo + RAKE.thickness / 2]} color={paint.trim} roughness={0.7} />
         ))}
       </group>
     </group>

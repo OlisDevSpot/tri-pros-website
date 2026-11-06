@@ -106,8 +106,10 @@ import { existingDuctChoices, hasAcUnit, roofTypeChoices, showsEquipment } from 
 import { missingFacts } from '@/features/trade-scenes/lib/missing-facts'
 import { openPeel } from '@/features/trade-scenes/lib/open-peel'
 import { packageUnitDrop, packageUnitPlacement } from '@/features/trade-scenes/lib/package-unit-placement'
+import { paintHexes } from '@/features/trade-scenes/lib/paint-hexes'
 import { doorFramePeeling, fasciaPeeling, wallPeeling } from '@/features/trade-scenes/lib/paint-peeling'
 import { FRONT_STAIN_WALL, gableVentOpening, paintedSurfaceStains, paintTopEdge, roofPeeling, splitAlong, splitAtSeam, STAIN_WALLS } from '@/features/trade-scenes/lib/painted-surface-stains'
+import { partOffers } from '@/features/trade-scenes/lib/part-offers'
 import { partPaintTemperatures } from '@/features/trade-scenes/lib/part-paint-temperatures'
 import { partPinId } from '@/features/trade-scenes/lib/part-pin-id'
 import { partState } from '@/features/trade-scenes/lib/part-state'
@@ -1767,13 +1769,22 @@ for (const foundation of ['slab', 'raised'] as const) {
     }
   }
   assert.equal(parapetCracks(0).kept.length + parapetCracks(0).complete.length, 0, 'Cracks at None leave the parapets clean')
-  assert.equal(paintLook({ material: 'standard', wear: 0 }, PAINT_WEAR_START.worn, true).color, HOME_PALETTE.paintCool, 'a water-based repaint takes the build colour')
-  assert.equal(paintLook({ material: 'cool', wear: 0 }, PAINT_WEAR_START.worn, true).color, HOME_PALETTE.paintCool, 'so does Cool Life: the switch never changes the colour')
-  assert.equal(paintLook({ material: 'cool', wear: 0.75 }, PAINT_WEAR_START.worn, false).color, wornColor(HOME_PALETTE.paintCool, WEAR_LOOKS.paint.chalk, 0.75), 'today\'s Cool Life keeps its colour')
-  assert.equal(paintLook({ material: 'standard', wear: 0 }, PAINT_WEAR_START.worn, false).color, HOME_PALETTE.stucco, 'today\'s new regular paint keeps the stucco colour')
-  assert.equal(paintLook({ material: 'standard', wear: 0.75 }, PAINT_WEAR_START.worn, false).wear, 0.75)
-  assert.deepEqual(paintLook({ material: 'standard', wear: 0 }, { cracks: 'heavy', stains: 'heavy', peeling: 'heavy' }, false).paintWear, { cracks: 'none', stains: 'none', peeling: 'none' }, 'new or installed paint shows no paint wear, whatever was recorded')
-  assert.deepEqual(paintLook({ material: 'standard', wear: 0.75 }, PAINT_WEAR_START.worn, false).paintWear, PAINT_WEAR_START.worn, 'worn paint shows the levels it is given')
+  const unsetPaint = { existingPaintColors: { body: null, trim: null }, proposedPaintColors: { body: null, trim: null, combo: null } }
+  const setPaint = { existingPaintColors: { body: 'tailored-tan', trim: 'brown-suede' }, proposedPaintColors: { body: 'cotton-ball', trim: null, combo: 'light-dark' } } as const
+  assert.deepEqual(paintHexes(unsetPaint, false), { body: HOME_PALETTE.stucco, trim: HOME_PALETTE.trim }, 'a home with no colours set keeps the neutral house')
+  assert.deepEqual(paintHexes(setPaint, false), { body: '#bea182', trim: '#62584c' }, 'the existing view shows the home\'s own colours, never the pick')
+  assert.deepEqual(paintHexes(setPaint, true), { body: '#f4eedf', trim: '#62584c' }, 'a repaint takes its picks, and a colour not picked keeps the home\'s colour')
+  assert.deepEqual(paintHexes(unsetPaint, true), { body: HOME_PALETTE.stucco, trim: HOME_PALETTE.trim }, 'a repaint with nothing picked is the home, freshly painted')
+  assert.equal(paintLook({ material: 'standard', wear: 0.75 }, PAINT_WEAR_START.worn, { body: '#bea182', trim: '#62584c' }).trim, wornColor('#62584c', WEAR_LOOKS.paint.chalk, 0.75), 'the existing trim chalks with the paint')
+  assert.equal(paintLook({ material: 'cool', wear: 0 }, PAINT_WEAR_START.worn, { body: '#f4eedf', trim: '#474848' }).color, '#f4eedf', 'a fresh coat shows its colour as picked, Cool Life or not')
+  const hexes = { body: HOME_PALETTE.stucco, trim: HOME_PALETTE.trim }
+  assert.equal(paintLook({ material: 'standard', wear: 0.75 }, PAINT_WEAR_START.worn, hexes).wear, 0.75)
+  assert.deepEqual(paintLook({ material: 'standard', wear: 0 }, { cracks: 'heavy', stains: 'heavy', peeling: 'heavy' }, hexes).paintWear, { cracks: 'none', stains: 'none', peeling: 'none' }, 'new or installed paint shows no paint wear, whatever was recorded')
+  assert.deepEqual(paintLook({ material: 'standard', wear: 0.75 }, PAINT_WEAR_START.worn, hexes).paintWear, PAINT_WEAR_START.worn, 'worn paint shows the levels it is given')
+  for (const file of ['roof-slope.tsx', 'low-slope-roof.tsx', 'garage.tsx', 'house-shell.tsx']) {
+    assert.ok(!readFileSync(join('src/features/trade-scenes/ui/components/home-kit', file), 'utf8').includes('HOME_PALETTE.trim'), `${file} reads the painted trim from the paint look`)
+  }
+  assert.ok(!('paintCool' in HOME_PALETTE), 'the palette has no Cool Life paint colour of its own')
 }
 
 // The front cracks keep off the door. Seed 5, the house's own, never reaches it, so this seed's last crack runs onto the door
@@ -4514,6 +4525,16 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   assert.equal(installedShingleTone(standardParts, 'forest-brown'), null, 'a standard shingle never draws a cool colour')
   assert.equal(installedShingleTone(coolParts, 'dark-brown'), null, 'a cool shingle never draws a standard colour')
   assert.equal(installedShingleTone(coolParts, 'forest-brown'), '#685347')
+}
+
+// A scope pick never touches the colours, on or off.
+{
+  const painted = { ...HOME_SCENE_DEFAULTS, homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, existingPaintColors: { body: 'tailored-tan', trim: 'brown-suede' }, proposedPaintColors: { body: 'cotton-ball', trim: null, combo: 'light-dark' } } } as TradeSceneInputs
+  const repaintOffer = partOffers('exterior-wall').find(offer => offer.partId === 'paint')!
+  const repaintOn = applyAll(painted, [{ kind: 'scope', offer: repaintOffer, scopeId: SCOPE_IDS.coolLifeRepaint }])
+  assert.ok(repaintOn.proposedScopeIds.includes(SCOPE_IDS.coolLifeRepaint), 'the repaint is on')
+  const repaintOff = applyAll(repaintOn, [{ kind: 'scope', offer: repaintOffer, scopeId: null }])
+  assert.equal(repaintOff.homeMaterials.proposedPaintColors, painted.homeMaterials.proposedPaintColors, 'turning a repaint on and off keeps the very same picks')
 }
 
 console.log('verify-trade-scene: ok')

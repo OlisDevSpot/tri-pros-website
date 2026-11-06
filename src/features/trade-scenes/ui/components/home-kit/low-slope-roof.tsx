@@ -122,10 +122,10 @@ export function LowSlopeRoof({ covering, deck, underlayment, gutter, paint, ther
         <MergedBoxes boxes={PARAPETS} color={paint.color} castShadow receiveShadow />
         <TintedMarks lists={marks.kept} thermal={thermal} />
         <PaintStains lists={stains.kept} thermal={thermal} />
-        <MergedBoxes boxes={COPING} color={HOME_PALETTE.trim} radius={0.015} roughness={0.7} />
+        <MergedBoxes boxes={COPING} color={paint.trim} radius={0.015} roughness={0.7} />
       </group>
       <group userData={thermalTag('exterior')}>
-        <MergedBoxes boxes={FRONT_FASCIA} color={HOME_PALETTE.trim} radius={0.015} roughness={0.7} />
+        <MergedBoxes boxes={FRONT_FASCIA} color={paint.trim} radius={0.015} roughness={0.7} />
       </group>
       <group userData={HOME_FADE_TAGS.complete}>
         <group userData={DECK_TAG}>
@@ -151,7 +151,7 @@ export function LowSlopeRoof({ covering, deck, underlayment, gutter, paint, ther
           <MergedBoxes boxes={PARAPET_CORNERS} color={paint.color} castShadow receiveShadow />
           <TintedMarks lists={marks.complete} thermal={thermal} />
           <PaintStains lists={stains.complete} thermal={thermal} />
-          <MergedBoxes boxes={COMPLETE_COPING} color={HOME_PALETTE.trim} radius={0.015} roughness={0.7} />
+          <MergedBoxes boxes={COMPLETE_COPING} color={paint.trim} radius={0.015} roughness={0.7} />
         </group>
       </group>
       {gutter.material !== null && (
