@@ -3,7 +3,7 @@ import type { ReadingId } from '@/features/trade-scenes/constants/home-anchors'
 import type { HOME_FADES } from '@/features/trade-scenes/constants/home-fades'
 import type { BUILD_ROW_PART_IDS, HOME_SPOT_IDS, HOME_SYSTEM_IDS } from '@/features/trade-scenes/constants/home-systems'
 import type { LookDevView, MaterialTreatment } from '@/features/trade-scenes/constants/look-dev-options'
-import type { STEP_DEPTHS } from '@/features/trade-scenes/constants/look-inside'
+import type { FULLY_OPEN_SYSTEM_IDS, STEP_DEPTHS } from '@/features/trade-scenes/constants/look-inside'
 import type { PLANT_SPECIES } from '@/features/trade-scenes/constants/lot-plants'
 import type { HOME_VIEWS } from '@/features/trade-scenes/constants/scene-controls'
 import type { DOCK_FOLDS } from '@/features/trade-scenes/constants/scene-dock'
@@ -787,8 +787,11 @@ export interface PartPaintFaces {
   outer: 'roof' | 'attic' | 'ceiling'
 }
 
-// The systems that open a peel up close: the ones with a step depth.
-export type PeeledSystemId = keyof typeof STEP_DEPTHS
+// The systems that step open up close: the ones with a step depth.
+export type SteppedSystemId = keyof typeof STEP_DEPTHS
+
+// The stepped systems with a peel to drag up close: all but the ones that stand fully open.
+export type PeeledSystemId = Exclude<SteppedSystemId, (typeof FULLY_OPEN_SYSTEM_IDS)[number]>
 
 // The wall's system parts, which open up close through the patch the walls' Look inside view frames.
 export type WallPartId = Extract<SystemPartId, 'paint' | 'finish' | 'siding' | 'brown-coat' | 'scratch-coat' | 'lath' | 'weather-barrier' | 'sheathing' | 'cavity-insulation' | 'studs' | 'drywall'>

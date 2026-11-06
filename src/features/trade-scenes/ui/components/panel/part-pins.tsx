@@ -7,8 +7,8 @@ import type { HomeSystemId, SystemPartId, SystemPartRow, TradeSceneInputs } from
 import { LOOK_INSIDE } from '@/features/trade-scenes/constants/look-inside'
 import { useEmphasizePart } from '@/features/trade-scenes/hooks/use-emphasize-part'
 import { useSceneTapClaim } from '@/features/trade-scenes/hooks/use-scene-tap-claim'
+import { openPeel } from '@/features/trade-scenes/lib/open-peel'
 import { partFromPinId } from '@/features/trade-scenes/lib/part-pin-id'
-import { peels } from '@/features/trade-scenes/lib/peels'
 import { readingFromPinId } from '@/features/trade-scenes/lib/reading-pin-id'
 import { PartPin } from '@/features/trade-scenes/ui/components/panel/part-pin'
 import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-context'
@@ -25,10 +25,10 @@ interface PartPinsProps {
 }
 
 // The system's pin overlay up close, in place of the home's: one overlay owns the shared registry's elements at a time.
-// Part pins crowd a closed peel, so they show once it is opened (a system with no peel shows them at once), plus the
-// emphasised one always; the readings show whenever the home takes them.
+// Part pins crowd a closed peel, so they show once it is opened (a system that stands fully open shows them at once), plus
+// the emphasised one always; the readings show whenever the home takes them.
 export function PartPins({ system, parts, emphasized, renderReading }: PartPinsProps) {
-  const open = useSceneInputs((state: TradeSceneInputs) => !peels(system) || state.peel > LOOK_INSIDE.pinsFromPeel)
+  const open = useSceneInputs((state: TradeSceneInputs) => openPeel(system, state.peel) > LOOK_INSIDE.pinsFromPeel)
   const emphasize = useEmphasizePart()
   const { claimTap } = useSceneTapClaim()
 

@@ -13,17 +13,21 @@ export const LOOK_INSIDE = {
   pinsFromPeel: 0.2,
 } as const
 
-// How far each system part is cut back past the one under it, fully peeled, in metres. Working numbers. The attic has no
-// entry: its parts sit where they are and a pick points at them there.
+// How far each system part is cut back past the one under it, fully peeled, in metres. Working numbers. The attic's is
+// wide enough that the strip its air sealing shows holds a ceiling opening and its foam.
 export const STEP_DEPTHS = {
   'roof': 0.45,
+  'attic': 1.2,
   'windows': 0.06,
   'walls': 0.1,
   'heating-cooling': 0.25,
-} as const satisfies Record<Exclude<(typeof LOOK_INSIDE_SYSTEM_IDS)[number], 'attic'>, number>
+} as const satisfies Record<(typeof LOOK_INSIDE_SYSTEM_IDS)[number], number>
+
+// These stand fully stepped open up close, with no peel to drag.
+export const FULLY_OPEN_SYSTEM_IDS = ['attic'] as const satisfies readonly (keyof typeof STEP_DEPTHS)[]
 
 // Beside the edge parts, these sit off the run a stepped cutaway opens: the ridge vent along the ridge, the attic fan on its
-// gable end, the radiant barrier on the rafters, a plane apart from the roof's steps, so it never hides them. They
+// gable end, the radiant barrier on the rafters, a plane apart from the attic floor's steps, so it never hides them. They
 // stay whole where they stand.
 export const UNSTEPPED_SYSTEM_PARTS = ['ridge-vent', 'attic-fan', 'radiant-barrier'] as const satisfies readonly SystemPartId[]
 
@@ -101,10 +105,11 @@ export const CUTAWAY_FLOW = {
 } as const
 
 // The attic holds the house open, which lifts away the near slope over the rooms and the attic floor's front span, so its
-// heat comes down through the back slope onto the span the open house keeps: `x` along the house, crossing the deck `along`
-// up the slope from the back wall and meeting the foil `barrierAlong` further down it, so the arrows into the foil read apart;
-// under a flat roof, at `lowSlopeZ`. The roof's own line stays on the near slope. Working numbers, set by a dark shot.
-export const ATTIC_HEAT_LINE = { x: 1.5, along: 3.2, barrierAlong: 0.7, lowSlopeZ: -1.2 } as const
+// heat comes down through the back slope onto the span the open house keeps, along the house where its floor's top step
+// shows: crossing the deck `along` up the slope from the back wall and meeting the foil `barrierAlong` further down it, so
+// the arrows into the foil read apart; under a flat roof, at `lowSlopeZ`. The roof's own line stays on the near slope.
+// Working numbers, set by a dark shot.
+export const ATTIC_HEAT_LINE = { along: 3.2, barrierAlong: 0.7, lowSlopeZ: -1.2 } as const
 
 // How far each covering stands off its underlayment, where a flow meets its outer face. Working numbers.
 export const CUTAWAY_COVERING_RISE: Readonly<Record<string, number>> = {

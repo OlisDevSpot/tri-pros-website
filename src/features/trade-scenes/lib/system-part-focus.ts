@@ -1,7 +1,6 @@
-import type { HomeSystemId, PeeledSystemId, SystemPartId, Vec3 } from '@/features/trade-scenes/types'
+import type { HomeSystemId, SteppedSystemId, SystemPartId, Vec3 } from '@/features/trade-scenes/types'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 
-import { READING_ANCHORS } from '@/features/trade-scenes/constants/home-anchors'
 import { CEILING_OPENING_LOOK } from '@/features/trade-scenes/constants/home-details'
 import { ATTIC_FAN_SPOT, CEILING_OPENINGS, COVERING_BASE, EQUIPMENT, GUTTER_BACK, GUTTER_Y, HOUSE, LOW_SLOPE, LOW_SLOPE_DECK_Y, LOW_SLOPE_ROOF_Y, RAFTER_ORIGIN_Y, RIDGE_Y, SLOPE_LENGTH, WALL_TOP_Y, WINDOW_FRAMES } from '@/features/trade-scenes/constants/home-geometry'
 import { LEAK } from '@/features/trade-scenes/constants/home-life'
@@ -26,13 +25,18 @@ const CEILING_Y = WALL_TOP_Y - HOUSE.ceilingThickness
 const LEFT_WINDOW = LOOK_INSIDE_WINDOW.opening
 const WINDOW = { x: -HOUSE.halfLength, z: LEFT_WINDOW.along, halfWidth: LEFT_WINDOW.width / 2, sill: HOUSE.floorY + LEFT_WINDOW.sill, head: HOUSE.floorY + LEFT_WINDOW.head }
 const ductC = EQUIPMENT.ductRuns[2]
-// Up close the attic is looked at round its heat line, behind the ridge. Air sealing is pointed at the foam round the light
-// can nearest that line, which every home has, ducts or none.
-const SEALED_CAN = CEILING_OPENINGS.filter(opening => opening.kind === 'can').reduce((best, opening) => Math.abs(opening.at[0] - ATTIC_HEAT_LINE.x) < Math.abs(best.at[0] - ATTIC_HEAT_LINE.x) ? opening : best)
-// The blanket's pin stands this far left of the line, this far over the joists' tops and this far behind the kept cut
-// edge, the ceiling's that far behind it just left of the line, clear of the ceiling's reading, and the foil's this far right
-// of the line, on the back slope where the line meets it. Working numbers, set by a dark shot.
-const ATTIC_PIN = { blanketAside: 0.7, blanketRise: 0.12, blanketBack: 0.5, ceilingBack: 0.3, ceilingAside: -0.6, foilAside: 0.6 } as const
+// Up close the attic is looked at by the cut, round the strip its floor's bottom step shows bare, where the parts that keep
+// their place are pointed at. Air sealing is pointed at the foam round the light can nearest that strip, which every home
+// has, ducts or none.
+const BY_THE_CUT = stepCentre('attic', HOUSE.cutX, 1)
+const SEALED_CAN = CEILING_OPENINGS.filter(opening => opening.kind === 'can').reduce((best, opening) => Math.abs(opening.at[0] - BY_THE_CUT) < Math.abs(best.at[0] - BY_THE_CUT) ? opening : best)
+// The blanket's pin stands this far past the strip's middle, this far over the joists' tops and this far behind the kept
+// cut edge, clear of the heat coming down onto its step; the ceiling's that far behind it, this far along the strip, clear of
+// the ceiling's reading; the foil's this far along, on the back slope beside where the heat meets it. Working numbers, set by
+// a dark shot.
+const ATTIC_PIN = { blanketAside: 0.7, blanketRise: 0.12, blanketBack: 2.6, ceilingBack: 0.3, ceilingAside: 0, foilAside: 0.6 } as const
+// Under either roof the blanket lies on the attic floor, on the span the open house keeps.
+const BLANKET_POINT: Vec3 = [BY_THE_CUT + ATTIC_PIN.blanketAside, WALL_TOP_Y + ATTIC_PIN.blanketRise, HOUSE.atticFrontZ - ATTIC_PIN.blanketBack]
 
 // Where each system part sits on the house at rest, before the foundation lifts it: the roof's layers in section at the
 // near slope's cut, where they show one above the other; the window's pieces down its glass, so their pins stand apart, and
@@ -68,8 +72,8 @@ const ROOF_POINTS: Record<RoofForm, Partial<Record<SystemPartId, Vec3>>> = {
     'drip-edge': slopePoint(HOUSE.cutX, -HOUSE.eaveOverhang / Math.cos(pitch), COVERING_BASE),
     'ridge-vent': [HOUSE.cutX, RIDGE_Y + COVERING_BASE / Math.cos(pitch) + 0.05, 0],
     'gutter': [HOUSE.cutX, GUTTER_Y, HOUSE.halfDepth + GUTTER_BACK],
-    'radiant-barrier': slopePoint(ATTIC_HEAT_LINE.x + ATTIC_PIN.foilAside, ATTIC_HEAT_LINE.along - ATTIC_HEAT_LINE.barrierAlong, -HOUSE.rafterDepth - 0.01, true),
-    'attic-insulation': [ATTIC_HEAT_LINE.x - ATTIC_PIN.blanketAside, WALL_TOP_Y + ATTIC_PIN.blanketRise, HOUSE.atticFrontZ - ATTIC_PIN.blanketBack],
+    'radiant-barrier': slopePoint(BY_THE_CUT + ATTIC_PIN.foilAside, ATTIC_HEAT_LINE.along - ATTIC_HEAT_LINE.barrierAlong, -HOUSE.rafterDepth - 0.01, true),
+    'attic-insulation': BLANKET_POINT,
     'air-sealing': [SEALED_CAN.at[0], WALL_TOP_Y + CEILING_OPENING_LOOK.collar.height, SEALED_CAN.at[1]],
     'attic-fan': ATTIC_FAN_SPOT.position,
     'package-unit': packageUnitPlacement(false, 1).position,
@@ -80,16 +84,16 @@ const ROOF_POINTS: Record<RoofForm, Partial<Record<SystemPartId, Vec3>>> = {
     'deck': [HOUSE.cutX, LOW_SLOPE_DECK_Y + HOUSE.deckThickness / 2, HOUSE.halfDepth / 2 + 0.6],
     'rafters': [HOUSE.cutX, WALL_TOP_Y + LOW_SLOPE.joistSpace / 2, HOUSE.halfDepth / 2 + 1.2],
     'gutter': [HOUSE.cutX, LOW_SLOPE_ROOF_Y, -HOUSE.halfDepth],
-    'attic-insulation': READING_ANCHORS['low-slope'].attic,
+    'attic-insulation': BLANKET_POINT,
     'package-unit': packageUnitPlacement(true, 1).position,
   },
 }
 
 // The ceiling is lit for its story in each system, so it is pointed at where that story shows: the roof's leak coming
-// through it, or, for the attic, its kept cut edge at the attic's heat line, where the gaps above it show.
+// through it, or, for the attic, its kept cut edge by the strip its bottom step shows bare, where the gaps above it show.
 const CEILING_POINTS = {
   roof: [LEAK.spot[0], CEILING_Y, LEAK.spot[1]],
-  attic: [ATTIC_HEAT_LINE.x + ATTIC_PIN.ceilingAside, CEILING_Y, HOUSE.atticFrontZ - ATTIC_PIN.ceilingBack],
+  attic: [BY_THE_CUT + ATTIC_PIN.ceilingAside, CEILING_Y, HOUSE.atticFrontZ - ATTIC_PIN.ceilingBack],
 } as const satisfies Partial<Record<HomeSystemId, Vec3>>
 
 // The point `along` metres down a run's line from its plenum end.
@@ -109,7 +113,7 @@ function pointAlong(run: readonly Vec3[], along: number): Vec3 {
 type SteppedPart = keyof typeof PART_PIECES
 
 const PIECE_PART = new Map((Object.entries(PART_PIECES) as [SteppedPart, readonly SystemPartId[]][]).flatMap(([part, ids]) => ids.map(id => [id, part] as const)))
-const PIECE_SYSTEM = { 'glazing': 'windows', 'frame': 'windows', 'duct-runs': 'heating-cooling' } as const satisfies Record<SteppedPart, PeeledSystemId>
+const PIECE_SYSTEM = { 'glazing': 'windows', 'frame': 'windows', 'duct-runs': 'heating-cooling' } as const satisfies Record<SteppedPart, SteppedSystemId>
 
 // A piece of the window or of the duct run, pointed at the middle of the strip its step shows: from where it is cut back to
 // where the piece over it starts. Null for anything else, or a piece that is not showing. The flashing lies round the
@@ -164,9 +168,9 @@ function restingPoint(system: HomeSystemId, form: RoofForm, id: SystemPartId): V
   return ROOF_POINTS[form][id] ?? SHARED_POINTS[id] ?? null
 }
 
-// Null for a part with no place on this roof. A part the roof steps open is pointed at the middle of the strip its step
-// shows, which moves with the peel and with the other parts `shown` above and below it; the bottom step, whole on both
-// sides of the cut, keeps its resting point, and so does every attic part. A wall part, or a piece of the window or of the duct run, is pointed at its own step,
+// Null for a part with no place on this roof. A part the roof or the attic steps open is pointed at the middle of the strip
+// its step shows, which moves with the peel and with the other parts `shown` above and below it; the bottom step, whole
+// on both sides of the cut, keeps its resting point. A wall part, or a piece of the window or of the duct run, is pointed at its own step,
 // the duct's along `ductRun`, the line the house draws the opened run on (hung or laid); with no duct piece shown it is
 // never read.
 export function systemPartFocus(system: HomeSystemId, form: RoofForm, id: SystemPartId, peel: number, shown: Iterable<SystemPartId>, ductRun: readonly Vec3[]): Vec3 | null {
@@ -180,7 +184,7 @@ export function systemPartFocus(system: HomeSystemId, form: RoofForm, id: System
     }
   }
   const point = restingPoint(system, form, id)
-  if (point === null || system !== 'roof') {
+  if (point === null || (system !== 'roof' && system !== 'attic')) {
     return point
   }
   const start = stepStarts(system, shown, peel).get(id)

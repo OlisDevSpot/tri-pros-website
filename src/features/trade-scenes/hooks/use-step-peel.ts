@@ -6,6 +6,7 @@ import { useFrame } from '@react-three/fiber'
 import { use, useState } from 'react'
 
 import { LookInsideFadeContext } from '@/features/trade-scenes/contexts/look-inside-fade-context'
+import { openPeel } from '@/features/trade-scenes/lib/open-peel'
 import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-context'
 
 // Leaving, the steps close in this many redraws at most, each one a rebuild of the stepped system parts.
@@ -20,7 +21,7 @@ export function useStepPeel(lit: SystemLit | null): number {
     throw new Error('useStepPeel must be used inside the HomeKit')
   }
   const looking = useSceneInputs((state: TradeSceneInputs) => state.lookInside)
-  const live = useSceneInputs((state: TradeSceneInputs) => lit !== null && state.lookInside ? state.peel : 0)
+  const live = useSceneInputs((state: TradeSceneInputs) => lit !== null && state.lookInside ? openPeel(lit.system, state.peel) : 0)
   // Where the steps stood as up close let go, and the share of it the leave still shows.
   const [from, setFrom] = useState(live)
   const [left, setLeft] = useState(1)

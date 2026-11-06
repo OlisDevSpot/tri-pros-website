@@ -3,6 +3,7 @@
 import type { SystemLit, TradeSceneInputs, Vec3 } from '@/features/trade-scenes/types'
 
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
+import { openPeel } from '@/features/trade-scenes/lib/open-peel'
 import { partPinId } from '@/features/trade-scenes/lib/part-pin-id'
 import { systemPartFocus } from '@/features/trade-scenes/lib/system-part-focus'
 import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-context'
@@ -18,7 +19,7 @@ interface PartAnchorsLayerProps {
 
 // On the house's lift, so each pin rises with the part it names, and along the steps as the peel opens them.
 export function PartAnchorsLayer({ form, lit, ductRun }: PartAnchorsLayerProps) {
-  const peel = useSceneInputs((state: TradeSceneInputs) => state.lookInside ? state.peel : 0)
+  const peel = useSceneInputs((state: TradeSceneInputs) => state.lookInside && lit !== null ? openPeel(lit.system, state.peel) : 0)
   if (lit === null) {
     return null
   }

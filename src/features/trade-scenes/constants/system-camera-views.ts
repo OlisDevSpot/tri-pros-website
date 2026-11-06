@@ -5,7 +5,7 @@ import type { RoofForm } from '@/shared/modules/construction/core/constants/roof
 
 import { HOME_ANCHORS, READING_ANCHORS } from '@/features/trade-scenes/constants/home-anchors'
 import { EQUIPMENT, HOME_FRAMINGS, HOUSE, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
-import { ATTIC_HEAT_LINE, LOOK_INSIDE_WALL } from '@/features/trade-scenes/constants/look-inside'
+import { LOOK_INSIDE_WALL } from '@/features/trade-scenes/constants/look-inside'
 import { liftedFraming } from '@/features/trade-scenes/lib/lifted-framing'
 import { packageUnitPlacement } from '@/features/trade-scenes/lib/package-unit-placement'
 
@@ -63,8 +63,9 @@ export const SYSTEM_CAMERA_VIEWS: Record<HomeSystemId, (form: RoofForm, shape: S
 // where a tall stage's further view would leave its parts too small), `turn` swings the bearing toward the left gable
 // (radians, about the target's vertical) and `elevation` sets the angle above level in place of the view's own; `target`,
 // where given, is looked at in place of the view's. The roof and the windows come straight in. The attic holds the house
-// open, so up close it comes in low through the lifted near slope, under the back slope, and looks at its parts round the
-// attic's heat line on the span the open house keeps. The condenser's pad is between the house and the lot's left wall, so up
+// open, so up close it comes in low through the lifted near slope over the cut, under the back slope, and looks across the
+// steps its floor opens on the span the open house keeps: the bare strip by the cut, a light can and its foam on it, and the
+// blanket's step past them, with the heat coming down onto it. The condenser's pad is between the house and the lot's left wall, so up
 // close swings in front of it and looks down the side yard from inside the wall. Working numbers, set by eye.
 interface LookInsideView {
   distance: number | Readonly<Record<StageShape, number>>
@@ -75,7 +76,8 @@ interface LookInsideView {
 
 const LOOK_INSIDE_VIEWS: Record<HomeSystemId | 'condenser-pad', LookInsideView> = {
   'roof': { distance: 0.62, turn: 0, elevation: null },
-  'attic': { distance: 0.4, turn: 0, elevation: 0.15, target: [ATTIC_HEAT_LINE.x - 0.3, WALL_TOP_Y + 0.6, HOUSE.atticFrontZ - 1.3] },
+  // A tall stage comes nearer, so the steps, the can and their pins read on a phone. Working numbers, set by a dark shot.
+  'attic': { distance: { landscape: 0.4, narrow: 0.4, portrait: 0.28 }, turn: 0.3, elevation: 0.3, target: [HOUSE.cutX + 1.2, WALL_TOP_Y, HOUSE.atticFrontZ - 1.7] },
   // The window is seen side-on along the home's bearing, so it comes about as near as the orbit allows (on a wide stage
   // inside the side yard's gate), for the panes, the seals and their pins to read. A working number.
   'windows': { distance: 0.35, turn: 0, elevation: null },

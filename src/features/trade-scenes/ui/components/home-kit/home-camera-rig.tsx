@@ -17,6 +17,7 @@ import { homePanBox } from '@/features/trade-scenes/lib/home-pan-box'
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { houseOpen } from '@/features/trade-scenes/lib/house-open'
 import { liftedFraming } from '@/features/trade-scenes/lib/lifted-framing'
+import { openPeel } from '@/features/trade-scenes/lib/open-peel'
 import { partState } from '@/features/trade-scenes/lib/part-state'
 import { systemPartFocus } from '@/features/trade-scenes/lib/system-part-focus'
 import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-context'
@@ -69,7 +70,7 @@ export function HomeCameraRig({ lit }: HomeCameraRigProps) {
         : SYSTEM_CAMERA_VIEWS[cameraFocus](form, shape, lift, hvac)
   // An emphasised part that steps open is framed where its step shows, so the lean follows the peel and the parts above it.
   const emphasized = lit === null ? null : lit.emphasized
-  const peel = useSceneInputs((state: TradeSceneInputs) => emphasized !== null ? state.peel : 0)
+  const peel = useSceneInputs((state: TradeSceneInputs) => lit !== null && emphasized !== null ? openPeel(lit.system, state.peel) : 0)
   const targets = useSceneTargets()
   const point = lit !== null && emphasized !== null
     ? systemPartFocus(lit.system, form, emphasized, peel, lit.shown, openedDuctRun(partState(targets.assemblies['hvac-attic']?.parts ?? [], 'duct-runs'), form))

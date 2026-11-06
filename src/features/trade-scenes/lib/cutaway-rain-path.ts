@@ -66,7 +66,9 @@ function isLinePart(part: ResolvedPart): part is ResolvedPart & { id: LinePart }
 // the part over it. On a gable the line runs across the near slope's parts and then down through the attic: plumb for
 // heat, and for rain over to the leak's spot, where the ceiling tells its story. On a flat roof the heat crosses the roof's
 // parts further toward the yard, the higher the further, so its arrows have room. The attic's heat runs on its own line,
-// behind the ridge, where the house it holds open still draws the roof and the attic floor.
+// behind the ridge, where the house it holds open still draws the roof and the attic floor: plumb down through the middle
+// of the strip the floor's top step shows, so it never crosses a floor part where the steps have cut it back, and the
+// parts under the top step lie whole beneath it.
 export function cutawayCrossings(form: RoofForm, parts: readonly ResolvedPart[], steps: CutawaySteps, flow: 'rain' | 'heat'): CutawayCrossing[] {
   const lowSlope = form === 'low-slope'
   const attic = flow === 'heat' && steps.system === 'attic'
@@ -81,11 +83,13 @@ export function cutawayCrossings(form: RoofForm, parts: readonly ResolvedPart[],
 
   const crossings: CutawayCrossing[] = []
   const lowSlopeZ = attic ? ATTIC_HEAT_LINE.lowSlopeZ : CUTAWAY_FLOW.lowSlopeZ
+  const floorTop = line.find(part => FLOOR_PARTS.has(part.id))!
+  const floorX = stepCentre('attic', starts.get(floorTop.id) ?? HOUSE.cutX, steps.peel)
   let dropZ: number = lowSlope ? lowSlopeZ : D
   line.forEach((part, index) => {
     const start = own[index]
-    const edge = attic ? ATTIC_HEAT_LINE.x : xs[index] - CUTAWAY_FLOW.front
-    const treadX = start === undefined || steps.system !== 'roof' ? edge : stepCentre(steps.system, start, steps.peel)
+    const edge = attic ? floorX : xs[index] - CUTAWAY_FLOW.front
+    const treadX = start === undefined || attic ? edge : stepCentre(steps.system, start, steps.peel)
     if (FLOOR_PARTS.has(part.id)) {
       const [x, z] = flow === 'rain' ? [LEAK.spot[0], LEAK.spot[1]] : [edge, dropZ]
       const [inner, outer] = faces(form, part, z)
