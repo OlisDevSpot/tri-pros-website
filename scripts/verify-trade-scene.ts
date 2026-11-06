@@ -3744,6 +3744,8 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     ({ system, shown: new Set(systemPartsShown(system, byAssembly(scene), systemStory(scene)).map(entry => entry.id)), peel })
   const flatHome = profile({ yearBuilt: '1950-1978', roofType: 'flat', insulationLevel: 'r11' })
   const CUT_HOMES = { gable: { property: shingleR11, roof: TEAR_OFF }, flat: { property: flatHome, roof: TORCH_DOWN } } as const
+  // The bills a tear-off on the 300 electric / 120 gas home left before the wood replacement existed; it changes copy and drawing only.
+  const TEAR_OFF_BILLS = { electricAfter: 276, gasAfter: 120 } as const
   const CUTAWAY_SPACING = 0.5 * HEAT_ARROW_LOOK.size.cutaway
   const same = (a: Vec3 | undefined, b: Vec3 | undefined) => a !== undefined && b !== undefined && Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 1e-9
   const ends = (lane: ArrowLane, point: Vec3 | undefined) => same(lane.points[0], point) || same(lane.points.at(-1), point)
@@ -3941,7 +3943,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
       // The strip's own start moves with the parts each view shows, so the spots are compared on the strip.
       const onStrip = (spots: typeof oldDeck, steps: CutawaySteps) => spots.map(spot => [(spot.position[0] - stepStarts('roof', steps.shown, steps.peel).get('deck')!).toFixed(6), spot.position[1].toFixed(6), spot.position[2].toFixed(6)])
       assert.deepEqual(onStrip(keptDeck, shed.steps), onStrip(oldDeck, leak.steps), `${label} peel ${peel}: the same spots in the existing and the proposed view`)
-      assert.ok(oldDeck.every(spot => spot.woodReplaced === undefined && spot.partId === 'deck'), `${label} peel ${peel}: Today's spots are rot`)
+      assert.ok(oldDeck.every(spot => spot.woodReplaced === undefined && spot.partId === 'deck'), `${label} peel ${peel}: the existing view's spots are rot`)
       assert.ok(keptDeck.every(spot => spot.woodReplaced === true), `${label} peel ${peel}: under a roof-off build the spots are wood replaced`)
       assert.deepEqual(newDeck, [], `${label} peel ${peel}: an installed deck has no spots`)
       const strip = STEP_DEPTHS.roof * peel * (label === 'gable' ? SLOPE_LENGTH + EAVE_RUN : 2 * HOUSE.halfDepth - HOUSE.wallThickness)
@@ -3950,8 +3952,8 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
       if (peel === 1 && label === 'gable') {
         const tearOff = resolveScene(inputs({ property: profile({ yearBuilt: '1950-1978', windowsType: 'single', roofType: 'shingle', insulationLevel: 'r11' }), view: 'proposed', proposedScopeIds: [TEAR_OFF], bills: BILLS }), cuts).savings.cuts
         assert.deepEqual(tearOff.electric.parts, [{ source: 'roof-and-gutters', percent: 8 }], 'the wood replacement moves no saving: a tear-off still cuts the electric bill 8%')
-        assert.equal(tearOff.electric.after, 276, 'a tear-off still takes the 300 electric bill to 276')
-        assert.equal(tearOff.gas.after, 120, 'and leaves the gas bill alone')
+        assert.equal(tearOff.electric.after, TEAR_OFF_BILLS.electricAfter, 'a tear-off still takes the 300 electric bill to 276')
+        assert.equal(tearOff.gas.after, TEAR_OFF_BILLS.gasAfter, 'and leaves the gas bill alone')
       }
       if (peel > 0) {
         const start = stepStarts('roof', leak.steps.shown, peel).get('deck')!

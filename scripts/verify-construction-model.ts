@@ -481,13 +481,13 @@ assert.equal(relativeWaterFlow(turfYard, 'irrigation').boundaries[0], 0, 'turf w
 const deckOf = (home: ExistingConditions, scopeIds: string[], view: 'existing' | 'proposed' = 'proposed') => resolveAssembly(roofAttic, { existing: home, proposedScopeIds: scopeIds, view }).find(part => part.id === 'deck')!
 for (const [name, home, scope] of [['tear-off', existing, SCOPE_IDS.roofTearOff], ['tile reset', tileHome, SCOPE_IDS.roofTileReset], ['torch down', flat, SCOPE_IDS.roofTorchDown]] as const) {
   const kept = deckOf(home, [scope])
-  const today = deckOf(home, [scope], 'existing')
+  const existingDeck = deckOf(home, [scope], 'existing')
   assert.equal(kept.woodReplaced, true, `${name}: the kept deck has its wood replaced`)
   assert.equal(kept.condition, 'worn', `${name}: the deck is still the old one`)
   assert.equal(kept.label, 'Original decking, repaired', `${name}: it reads the wood replacement copy`)
-  assert.deepEqual(kept.thermal, today.thermal, `${name}: the deck's R-value does not move`)
-  assert.deepEqual(kept.water, today.water, `${name}: nor its water figures`)
-  assert.equal(today.woodReplaced, undefined, `${name}: today's deck has none replaced`)
+  assert.deepEqual(kept.thermal, existingDeck.thermal, `${name}: the deck's R-value does not move`)
+  assert.deepEqual(kept.water, existingDeck.water, `${name}: nor its water figures`)
+  assert.equal(existingDeck.woodReplaced, undefined, `${name}: the existing view's deck has none replaced`)
 }
 assert.equal(deckOf(existing, [SCOPE_IDS.roofOverlay]).woodReplaced, undefined, 'an overlay keeps the deck and replaces nothing')
 assert.equal(deckOf(existing, [SCOPE_IDS.roofTearOff], 'existing').woodReplaced, undefined, 'the existing view ignores the scopes')
