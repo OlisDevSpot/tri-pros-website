@@ -34,7 +34,7 @@ const SEALED_CAN = CEILING_OPENINGS.filter(opening => opening.kind === 'can').re
 // cut edge, clear of the heat coming down onto its step; the ceiling's that far behind it, this far along the strip, clear of
 // the ceiling's reading; the foil's this far along, on the back slope beside where the heat meets it; the air sealing's this
 // far over the can's foam, so the pin leaves the foam round it in sight. Working numbers, set by a dark shot.
-const ATTIC_PIN = { blanketAside: 0.7, blanketRise: 0.12, blanketBack: 2.6, ceilingBack: 0.3, ceilingAside: 0, foilAside: 0.6, sealRise: 0.25 } as const
+const ATTIC_PIN = { blanketAside: 0.7, blanketRise: 0.12, blanketBack: 1.9, ceilingBack: 0.3, ceilingAside: 0, foilAside: 0.6, sealRise: 0.25 } as const
 // Under either roof the blanket lies on the attic floor, on the span the open house keeps.
 const BLANKET_POINT: Vec3 = [BY_THE_CUT + ATTIC_PIN.blanketAside, WALL_TOP_Y + ATTIC_PIN.blanketRise, HOUSE.atticFrontZ - ATTIC_PIN.blanketBack]
 

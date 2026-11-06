@@ -8,6 +8,7 @@ import { CEILING_OPENING_LOOK } from '@/features/trade-scenes/constants/home-det
 import { CEILING_OPENINGS, HOUSE, LOW_SLOPE_DECK_Y, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import { useStepPeel } from '@/features/trade-scenes/hooks/use-step-peel'
+import { ceilingOpeningPart } from '@/features/trade-scenes/lib/ceiling-opening-part'
 import { ceilingOpenings } from '@/features/trade-scenes/lib/ceiling-openings'
 import { roofUndersideY } from '@/features/trade-scenes/lib/roof-underside'
 import { stepBottom, stepStarts } from '@/features/trade-scenes/lib/step-cut-back'
@@ -30,6 +31,7 @@ const CAN_FLARE = 1.1
 const COLLAR_FLARE = 1.4
 // A boot is square: four sides, turned so they run along the joists, sized by their half-width.
 const SQUARE = { segments: 4, turn: Math.PI / 4, circumradius: Math.SQRT2 } as const
+const NO_TAG = {}
 
 const CANS: readonly CylinderSpec[] = CEILING_OPENINGS.filter(opening => opening.kind === 'can').map(({ at: [x, z], radius }) => ({
   radiusTop: radius,
@@ -57,7 +59,7 @@ function foamCollar({ kind, at: [x, z], radius }: CeilingOpening): CylinderSpec 
 }
 
 // The holes through the ceiling every home has: a light's can in each room, the plumbing vents and, sealed and bare, the
-// foam round every opening.
+// foam round every opening. Up close on the attic the cans and the vents light with the story told round them.
 export function AtticOpenings({ lowSlope, ducted, collars, lit }: AtticOpeningsProps) {
   const cans = useOwnedGeometry(() => mergeCylinders(CANS), [])
   const pipeGeometry = useOwnedGeometry(() => mergeCylinders(pipes(lowSlope)), [lowSlope])
@@ -78,15 +80,18 @@ export function AtticOpenings({ lowSlope, ducted, collars, lit }: AtticOpeningsP
   const restOpenings = useMemo(() => restShown ? openings.filter(opening => opening.at[0] < HOUSE.cutX) : [], [restShown, openings])
   const shownCollars = useOwnedGeometry(() => mergeCylinders(shownOpenings.map(foamCollar)), [shownOpenings])
   const restCollars = useOwnedGeometry(() => mergeCylinders(restOpenings.map(foamCollar)), [restOpenings])
+  const fixtures = ceilingOpeningPart(lit)
 
   return (
     <group>
-      <mesh geometry={cans}>
-        <meshStandardMaterial color={HOME_PALETTE.lightCan} roughness={0.45} metalness={0.6} />
-      </mesh>
-      <mesh geometry={pipeGeometry}>
-        <meshStandardMaterial color={HOME_PALETTE.pipe} roughness={0.6} />
-      </mesh>
+      <group userData={fixtures === null ? NO_TAG : systemPartTag(fixtures)}>
+        <mesh geometry={cans}>
+          <meshStandardMaterial color={HOME_PALETTE.lightCan} roughness={0.45} metalness={0.6} />
+        </mesh>
+        <mesh geometry={pipeGeometry}>
+          <meshStandardMaterial color={HOME_PALETTE.pipe} roughness={0.6} />
+        </mesh>
+      </group>
       {restOpenings.length > 0 && (
         <mesh geometry={restCollars}>
           <meshStandardMaterial color={HOME_PALETTE.foam} roughness={1} />

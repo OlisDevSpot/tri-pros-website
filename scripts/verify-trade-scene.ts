@@ -45,7 +45,7 @@ import { PAINT_WEAR_SHARE, PAINT_WEAR_START, PEELING_SEEDS, STAIN_SEEDS } from '
 import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-categories'
 import { HOME_VIEWS, LEAVE_LOOK_INSIDE, SCENE_WEATHERS } from '@/features/trade-scenes/constants/scene-controls'
 import { SCOPE_VERBS } from '@/features/trade-scenes/constants/scope-verbs'
-import { lookInsideView, SYSTEM_CAMERA_VIEWS } from '@/features/trade-scenes/constants/system-camera-views'
+import { lookInsideView, partLookInsideView, SYSTEM_CAMERA_VIEWS } from '@/features/trade-scenes/constants/system-camera-views'
 import { DUCT_WRAP_LOOKS, ORIGINAL_FRAME_LOOK, PANE_LOOKS, SCREEN_STANDOFF, WALL_BANDS, WALL_PART_LOOKS } from '@/features/trade-scenes/constants/system-part-looks'
 import { SYSTEM_PARTS } from '@/features/trade-scenes/constants/system-parts'
 import { WEAR_AMOUNT, WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
@@ -58,6 +58,7 @@ import { atticJoistBoxes } from '@/features/trade-scenes/lib/attic-joist-boxes'
 import { benefitsStepBack } from '@/features/trade-scenes/lib/benefits-step-back'
 import { buildBenefits } from '@/features/trade-scenes/lib/build-benefits'
 import { castResidents } from '@/features/trade-scenes/lib/cast-residents'
+import { ceilingOpeningPart } from '@/features/trade-scenes/lib/ceiling-opening-part'
 import { ceilingOpenings } from '@/features/trade-scenes/lib/ceiling-openings'
 import { comfortFromReadings } from '@/features/trade-scenes/lib/comfort-from-readings'
 import { pressHomeView } from '@/features/trade-scenes/lib/controls-press'
@@ -4004,14 +4005,14 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
               assert.ok(point !== null && point[0] > start && point[0] < start + STEP_DEPTHS[system], `${label}: ${id} is pointed at on its step`)
             }
           }
-          // The air sealing's strip, from its step to the blanket's, holds a light can and a duct boot on the kept span, each
-          // with its foam clear of the strip's ends by the collar's reach.
+          // The air sealing's strip, from its step to the blanket's, holds a light can, a vent pipe and a duct boot on the kept
+          // span, each with its foam clear of the strip's ends by the collar's reach.
           if (shown.includes('air-sealing') && shown.includes('attic-insulation')) {
             const [from, to] = [starts.get('air-sealing')!, starts.get('attic-insulation')!]
             const { reach } = CEILING_OPENING_LOOK.collar
             const ducted = scene.assemblies['hvac-attic'] !== undefined
             const inStrip = (kind: CeilingOpening['kind']) => ceilingOpenings(ducted).some(opening => opening.kind === kind && opening.at[1] < HOUSE.atticFrontZ && opening.at[0] - opening.radius - 2 * reach >= from && opening.at[0] + opening.radius + 2 * reach <= to)
-            assert.ok(inStrip('can') && (inStrip('boot') || !ducted), `${label}: the air sealing shows round a can and, with ducts, a boot in its strip (${from.toFixed(2)}..${to.toFixed(2)})`)
+            assert.ok(inStrip('can') && inStrip('pipe') && (inStrip('boot') || !ducted), `${label}: the air sealing shows round a can, a pipe and, with ducts, a boot in its strip (${from.toFixed(2)}..${to.toFixed(2)})`)
             stepped.sealedBoots += ducted ? 1 : 0
             stepped.sealedStrips += 1
           }
@@ -4076,6 +4077,22 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   assert.ok(peels('roof') && peels('windows') && peels('heating-cooling') && peels('walls'), 'the systems with something to drag keep theirs')
   assert.equal(openPeel('attic', 0), 1, 'the attic stands fully open, whatever the store\'s peel')
   assert.equal(openPeel('roof', 0.3), 0.3, 'the roof follows its peel')
+  // Up close on the attic the cans, boots and vents light with the part their gaps are told by; anywhere else they ghost.
+  const litOf = (system: HomeSystemId, shown: SystemPartId[]): SystemLit => ({ system, shown: new Set(shown), emphasized: null })
+  assert.equal(ceilingOpeningPart(litOf('attic', ['attic-insulation', 'air-sealing'])), 'air-sealing', 'sealed, the fixtures light with the air sealing')
+  assert.equal(ceilingOpeningPart(litOf('attic', ['attic-insulation', 'ceiling'])), 'ceiling', 'open, with the ceiling they pierce')
+  assert.equal(ceilingOpeningPart(litOf('roof', ['covering', 'ceiling'])), null, 'the roof leaves them to the ghost')
+  assert.equal(ceilingOpeningPart(null), null, 'and so does the whole home')
+  // A pick on the attic fan, behind the attic's own view, turns to face its gable from inside the attic, over the lifted near
+  // slope, within the orbit's reach.
+  for (const shape of ['landscape', 'narrow', 'portrait'] as const) {
+    const fan = partLookInsideView('attic', 'attic-fan', 'pitched', shape, 0, { type: 'central', scale: 1 })!
+    const [px, , pz] = fan.position
+    near(fan.target[0], ATTIC_FAN_SPOT.position[0], 1e-9, `${shape}: the fan pick looks at the fan`)
+    assert.ok(px > ATTIC_FAN_SPOT.position[0] && px < HOUSE.cutX && pz > HOUSE.atticFrontZ && pz < HOUSE.halfDepth, `${shape}: from inside the attic, over the lifted near slope ([${fan.position.map(v => v.toFixed(2)).join(', ')}])`)
+    assert.ok(Math.hypot(...fan.position.map((v, axis) => v - fan.target[axis]) as [number, number, number]) >= HOME_ORBIT.minDistance, `${shape}: the fan pick stands within the orbit's reach`)
+  }
+  assert.equal(partLookInsideView('attic', 'attic-insulation', 'pitched', 'landscape', 0, { type: 'central', scale: 1 }), null, 'a part on the attic\'s own run leans the system\'s view instead')
   // No step starts past where its part is drawn, or the part would vanish from its own step: on every roof form, in both
   // systems, for every set of parts the system could show. The near slope's parts run out to the rake; its rafters stop at
   // the last one on the grid; the attic floor, a flat roof's parts and its joists stop at the end wall's inside face.

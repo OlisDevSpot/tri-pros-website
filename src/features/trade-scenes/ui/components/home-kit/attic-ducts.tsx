@@ -15,6 +15,7 @@ import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import { LOOK_INSIDE_DUCT_RUN } from '@/features/trade-scenes/constants/look-inside'
 import { WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
 import { useHeatGlow } from '@/features/trade-scenes/hooks/use-heat-glow'
+import { ceilingOpeningPart } from '@/features/trade-scenes/lib/ceiling-opening-part'
 import { ceilingOpenings } from '@/features/trade-scenes/lib/ceiling-openings'
 import { ductRunLook, ductRunPoints } from '@/features/trade-scenes/lib/duct-run-points'
 import { ductStrapBoxes } from '@/features/trade-scenes/lib/duct-strap-boxes'
@@ -52,6 +53,7 @@ const BOOTS = ceilingOpenings(true).filter(opening => opening.kind === 'boot')
 // Metres of run per segment along the tube, and never fewer than 24 segments: a hung run's tight drop into its boot needs
 // the finer step, or one long segment cuts the elbow off. A working number.
 const TUBE_STEP = 0.08
+const NO_TAG = {}
 
 function ductRuns(points: readonly (readonly Vec3[])[], radius: number): TubeGeometry[] {
   return points.map((run) => {
@@ -80,6 +82,8 @@ export function AtticDucts({ lowSlope, heatLoad, material, wear, airHandler, acS
     ? { color: HOME_PALETTE.ductSilver, roughness: WEAR_LOOKS.newDucts.roughness, metalness: WEAR_LOOKS.newDucts.metalness }
     : { color: wornColor(HOME_PALETTE.duct, WEAR_LOOKS.ducts.dull, wear), roughness: wornValue(0.6, WEAR_LOOKS.ducts.roughness, wear), metalness: 0.2 }
   const straps = useMemo(() => (hung ? ductStrapBoxes(points, radius) : []), [hung, points, radius])
+  // Up close on the attic the boots light with the air gaps round them, as the cans and the vents do.
+  const fixtures = ceilingOpeningPart(lit)
 
   // Each run ends at a register boot over its room.
   const boots = useMemo((): BoxSpec[] => {
@@ -111,7 +115,9 @@ export function AtticDucts({ lowSlope, heatLoad, material, wear, airHandler, acS
       {/* Shown, the run has a material: the duct pieces show only on a duct that is there. */}
       {opened !== null && <DuctWraps material={material as DuctMaterial} wear={wear} run={points[LOOK_INSIDE_DUCT_RUN]} radius={radius} jacket={jacket} lit={opened} />}
       {straps.length > 0 && <MergedBoxes boxes={straps} color={HOME_PALETTE.ductBoot} roughness={0.5} metalness={0.4} />}
-      <MergedBoxes boxes={boots} color={HOME_PALETTE.ductBoot} radius={0.02} emissive={EQUIPMENT_STRAIN.heat.color} materialRef={bootGlow} />
+      <group userData={fixtures === null ? NO_TAG : systemPartTag(fixtures)}>
+        <MergedBoxes boxes={boots} color={HOME_PALETTE.ductBoot} radius={0.02} emissive={EQUIPMENT_STRAIN.heat.color} materialRef={bootGlow} />
+      </group>
       {plenum.length > 0 && (
         <group userData={systemPartTag(airHandler ? 'air-handler' : 'duct-runs')}>
           <MergedBoxes boxes={plenum} color={airHandler ? HOME_PALETTE.unit : HOME_PALETTE.ductBoot} radius={0.04} roughness={0.7} emissive={EQUIPMENT_STRAIN.heat.color} materialRef={plenumGlow} />

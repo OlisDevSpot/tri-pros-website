@@ -244,14 +244,15 @@ export const EQUIPMENT = {
   ductRuns: [
     [[-0.95, WALL_TOP_Y + 0.38, -1.5], [-2.4, WALL_TOP_Y + 0.37, -1.3], [-4.23, WALL_TOP_Y + 0.36, -0.5]],
     [[-0.25, WALL_TOP_Y + 0.38, -1.4], [0.1, WALL_TOP_Y + 0.37, -1], [0.44, WALL_TOP_Y + 0.36, -0.5]],
-    [[-0.25, WALL_TOP_Y + 0.4, -1.75], [2, WALL_TOP_Y + 0.38, -2], [4.17, WALL_TOP_Y + 0.36, -0.6]],
+    [[-0.25, WALL_TOP_Y + 0.4, -1.75], [2, WALL_TOP_Y + 0.38, -2], [2.9, WALL_TOP_Y + 0.36, -0.6]],
   ] as const,
 } as const
 
 // Every hole through the ceiling: a boot at each run's end, a recessed light's can in each room, and the two plumbing vents,
 // the kitchen sink's and the bath stack's. Each stands in a joist bay, clear of its foam collar, and behind the cut line.
 // Both pipes leave through the back slope, between two rafters: Partly open takes the front slope off over the bedroom.
-// Working positions, tuned by eye.
+// The right room's boot, can and sink vent share the joist bay just past the cut, where the attic's air sealing strip shows
+// them up close. Working positions, tuned by eye.
 export const CEILING_OPENINGS: readonly CeilingOpening[] = [
   ...EQUIPMENT.ductRuns.map((run): CeilingOpening => {
     const [x, , z] = run[run.length - 1]
@@ -259,8 +260,8 @@ export const CEILING_OPENINGS: readonly CeilingOpening[] = [
   }),
   { kind: 'can', at: [-4.4, -2.2], radius: 0.09 },
   { kind: 'can', at: [1.2, -2.3], radius: 0.09 },
-  { kind: 'can', at: [3.4, -2.2], radius: 0.09 },
-  { kind: 'pipe', at: [4.6, -1.3], radius: 0.04 },
+  { kind: 'can', at: [2.9, -2.2], radius: 0.09 },
+  { kind: 'pipe', at: [2.9, -1.3], radius: 0.04 },
   { kind: 'pipe', at: [-3.15, -2.7], radius: 0.04 },
 ]
 

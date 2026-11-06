@@ -6,7 +6,7 @@ import type { VisibleArea } from '@/shared/components/scene/types'
 import { CRAWL_FRAMING } from '@/features/trade-scenes/constants/home-anchors'
 import { AC_SCALE } from '@/features/trade-scenes/constants/home-equipment-sizes'
 import { HOME_ORBIT, HOME_PAN } from '@/features/trade-scenes/constants/home-geometry'
-import { lookInsideView, SYSTEM_CAMERA_VIEWS } from '@/features/trade-scenes/constants/system-camera-views'
+import { lookInsideView, partLookInsideView, SYSTEM_CAMERA_VIEWS } from '@/features/trade-scenes/constants/system-camera-views'
 import { useSceneVisibleArea } from '@/features/trade-scenes/contexts/scene-visible-area-context'
 import { useSceneTargets } from '@/features/trade-scenes/hooks/use-scene-targets'
 import { openedDuctRun } from '@/features/trade-scenes/lib/duct-run-points'
@@ -75,9 +75,11 @@ export function HomeCameraRig({ lit }: HomeCameraRigProps) {
   const point = lit !== null && emphasized !== null
     ? systemPartFocus(lit.system, form, emphasized, peel, lit.shown, openedDuctRun(partState(targets.assemblies['hvac-attic']?.parts ?? [], 'duct-runs'), form))
     : null
-  const framing = focusFraming && point
+  // A part off the system's own run has a look of its own instead of the lean.
+  const partFraming = lit !== null && emphasized !== null ? partLookInsideView(lit.system, emphasized, form, shape, lift, hvac) : null
+  const framing = partFraming ?? (focusFraming && point
     ? framingTowardPart(focusFraming, partOffset(focusFraming, point, lift))
-    : focusFraming
+    : focusFraming)
   // Up close a tap already leans toward a part, so a double-tap looks at a spot only outside it, the crawl view included.
   const pan = { box: homePanBox(lift), doubleTapDistance: up ? null : HOME_PAN.doubleTapDistance }
   return <CameraRig framing={framing ?? homeFramingFor(aspect)} orbit={HOME_ORBIT} visibleArea={visibleArea} pan={pan} />
