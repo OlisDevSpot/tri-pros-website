@@ -1,7 +1,6 @@
-import type { SystemPartId, WallBand, WallPartId } from '@/features/trade-scenes/types'
+import type { SystemPartId } from '@/features/trade-scenes/types'
 import type { DuctMaterial } from '@/shared/modules/construction/core/constants/enums'
 
-import { HOUSE } from '@/features/trade-scenes/constants/home-geometry'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 
 interface PaneLook {
@@ -74,31 +73,3 @@ export const FRAME_LOOKS = {
   aluminum: { color: HOME_PALETTE.aluminum, roughness: 0.45, metalness: 0.45 },
   vinyl: { color: HOME_PALETTE.trim, roughness: 0.7, metalness: 0 },
 } as const satisfies Record<FrameLookId, { color: string, roughness: number, metalness: number }>
-
-// The wall's system parts up close, each on its band through the wall's depth. The paint takes the house's own paint, so it has
-// no colour here; the finish coat is the stucco under it, a sandier tone than fresh paint so the two steps read apart, and the rest
-// are what each part is made of. Working numbers, set by screenshot.
-export const WALL_PART_LOOKS = {
-  'paint': { band: 'paint' },
-  'finish': { band: 'finish', color: '#cdb48b' },
-  'siding': { band: 'finish', color: '#c9b596' },
-  'brown-coat': { band: 'brown-coat', color: '#a1937e' },
-  'scratch-coat': { band: 'scratch-coat', color: '#8c8a83' },
-  'lath': { band: 'lath', color: '#55585b' },
-  'weather-barrier': { band: 'weather-barrier', color: HOME_PALETTE.felt },
-  'sheathing': { band: 'sheathing', color: HOME_PALETTE.plywood },
-  'cavity-insulation': { band: 'cavity', color: '#e6c766' },
-  'studs': { band: 'cavity', color: HOME_PALETTE.lumber },
-  'drywall': { band: 'drywall', color: HOME_PALETTE.ceiling },
-} as const satisfies Record<WallPartId, { band: WallBand, color?: string }>
-
-// Each band's depth in metres by the wall's form, outside in, adding up to the wall's thickness: a siding wall has no coats and
-// no lath, and its siding stands where the stucco's coats would. The thin parts are drawn a little thicker than they are, so
-// each shows at its cut. Working numbers, set by screenshot.
-export const WALL_BANDS = {
-  stucco: { 'paint': HOUSE.paintThickness, 'finish': 0.004, 'brown-coat': 0.009, 'scratch-coat': 0.009, 'lath': 0.003, 'weather-barrier': 0.003, 'sheathing': 0.012, 'cavity': 0.095, 'drywall': 0.013 },
-  siding: { 'paint': HOUSE.paintThickness, 'finish': 0.025, 'brown-coat': 0, 'scratch-coat': 0, 'lath': 0, 'weather-barrier': 0.003, 'sheathing': 0.012, 'cavity': 0.095, 'drywall': 0.013 },
-} satisfies Record<'stucco' | 'siding', Record<WallBand, number>>
-
-// The studs up close: each one this wide along the wall, at these centres. Working numbers.
-export const WALL_STUDS = { width: 0.038, spacing: 0.41 } as const

@@ -1,7 +1,7 @@
 import type { ShaderMaterial } from 'three'
 import type { RemodelRoiFormValues } from '@/features/calculators/remodel-roi-calculator/schemas/form'
 import type { HomePaintKey } from '@/features/trade-scenes/constants/home-thermal-zones'
-import type { ArrowLane, BenefitsState, BoxSpec, CeilingOpening, CompleteWallLane, CutawaySteps, CutawaySystemId, HomeReadings, HomeShell, HomeSystemId, HouseWall, PeelingBoxes, RoofHeatLane, SceneChange, SceneResolveInputs, StainBox, SurfaceStains, SystemLit, SystemPart, SystemPartId, TradeSceneInputs, Vec3, WallHeatLane, WallPartId } from '@/features/trade-scenes/types'
+import type { ArrowLane, BenefitsState, BoxSpec, CeilingOpening, CompleteWallLane, CutawaySteps, CutawaySystemId, HomeReadings, HomeShell, HomeSystemId, HouseWall, PeelingBoxes, RoofHeatLane, SceneChange, SceneResolveInputs, StainBox, SurfaceStains, SystemLit, SystemPart, SystemPartId, TradeSceneInputs, Vec3, WallHeatLane } from '@/features/trade-scenes/types'
 import type { CameraFraming } from '@/shared/components/scene/types'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
@@ -46,7 +46,7 @@ import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-ca
 import { HOME_VIEWS, LEAVE_LOOK_INSIDE, SCENE_WEATHERS } from '@/features/trade-scenes/constants/scene-controls'
 import { SCOPE_VERBS } from '@/features/trade-scenes/constants/scope-verbs'
 import { lookInsideView, partLookInsideView, SYSTEM_CAMERA_VIEWS } from '@/features/trade-scenes/constants/system-camera-views'
-import { DUCT_WRAP_LOOKS, ORIGINAL_FRAME_LOOK, PANE_LOOKS, SCREEN_STANDOFF, WALL_BANDS, WALL_PART_LOOKS } from '@/features/trade-scenes/constants/system-part-looks'
+import { DUCT_WRAP_LOOKS, ORIGINAL_FRAME_LOOK, PANE_LOOKS, SCREEN_STANDOFF } from '@/features/trade-scenes/constants/system-part-looks'
 import { SYSTEM_PARTS } from '@/features/trade-scenes/constants/system-parts'
 import { WEAR_AMOUNT, WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
 import { createTapClaim } from '@/features/trade-scenes/contexts/scene-tap-claim-context'
@@ -100,7 +100,6 @@ import { keepLookInside } from '@/features/trade-scenes/lib/keep-look-inside'
 import { liftedFraming } from '@/features/trade-scenes/lib/lifted-framing'
 import { listedRows } from '@/features/trade-scenes/lib/listed-rows'
 import { lowSlopeRoofBoxes } from '@/features/trade-scenes/lib/low-slope-roof-boxes'
-import { markClearOfCut, markReach, marksInOpening } from '@/features/trade-scenes/lib/marks-in-opening'
 import { existingDuctChoices, hasAcUnit, roofTypeChoices, showsEquipment } from '@/features/trade-scenes/lib/material-option-choices'
 import { missingFacts } from '@/features/trade-scenes/lib/missing-facts'
 import { openPeel } from '@/features/trade-scenes/lib/open-peel'
@@ -147,7 +146,6 @@ import { upgradeRowBlockedLine } from '@/features/trade-scenes/lib/upgrade-row-s
 import { upgradeRows } from '@/features/trade-scenes/lib/upgrade-rows'
 import { upgradeScope, withUpgradeScopes } from '@/features/trade-scenes/lib/upgrade-scopes'
 import { ventPipeStubCylinders } from '@/features/trade-scenes/lib/vent-pipe-stub-cylinders'
-import { wallStepBoxes } from '@/features/trade-scenes/lib/wall-step-boxes'
 import { sillLedgeBox, windowBoxes } from '@/features/trade-scenes/lib/window-boxes'
 import { windowPieceBoxes } from '@/features/trade-scenes/lib/window-piece-boxes'
 import { yearLabel } from '@/features/trade-scenes/lib/year-label'
@@ -3336,13 +3334,12 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   }))
   // Pieces are drawn on their whole part, and tag themselves where they step open: the window's by id, the duct's by name.
   const upClose = SYSTEM_PARTS.filter(entry => entry.systems.some(system => (LOOK_INSIDE_SYSTEM_IDS as readonly HomeSystemId[]).includes(system)))
-  // The wall's parts are drawn through its opened patch, each tagged by its own id in the box list that draws it.
-  assert.match(readFileSync(join(kitDir, 'wall-steps.tsx'), 'utf8'), /userData=\{systemPartTag\(id\)\}/, 'wall-steps.tsx: each part tags itself')
-  const wallIds = SYSTEM_PARTS.filter(entry => (entry.systems as readonly HomeSystemId[]).includes('walls')).map(entry => entry.id as SystemPartId)
-  const wallDrawn = new Set([wallIds.filter(id => id !== 'siding'), wallIds.filter(id => id !== 'finish')].flatMap(shown => wallStepBoxes(shown, 1).map(piece => piece.id)))
-  for (const { id } of upClose.filter(entry => entry.id === entry.part)) {
-    assert.ok(kitTagged.has(id) || wallDrawn.has(id as WallPartId), `${id}: the house tags it`)
+  // The wall is looked inside whole: the house tags its paint, the skin it draws, and none of the parts within it.
+  const inTheWall = (entry: (typeof upClose)[number]) => (entry.systems as readonly HomeSystemId[]).includes('walls') && entry.id !== 'paint'
+  for (const { id } of upClose.filter(entry => entry.id === entry.part && !inTheWall(entry))) {
+    assert.ok(kitTagged.has(id), `${id}: the house tags it`)
   }
+  assert.ok(kitTagged.has('paint') && !upClose.some(entry => inTheWall(entry) && kitTagged.has(entry.id)), 'the wall is tagged by its paint alone')
   for (const id of PART_PIECES['duct-runs']) {
     assert.ok(kitTagged.has(id), `${id}: the opened duct tags it`)
   }
@@ -3479,13 +3476,14 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
               assert.ok(inside.target[2] < HOUSE.atticFrontZ && inside.target[2] > -HOUSE.halfDepth && Math.abs(inside.target[0]) < HOUSE.halfLength, `${label}: up close aims at the attic's parts, on the span the house it holds open keeps`)
             }
             else if (system === 'walls') {
-              // The wall's patch stands in the side yard, so up close turns from the wall's view to look at it from outside the wall,
+              // The wall is looked at in the side yard, so up close turns from the wall's view to look at it from outside the wall,
               // near enough to face-on, and every sight line to it clears the gate and the lot's wall, which stand on the ground.
-              const { wall, opening } = LOOK_INSIDE_WALL
-              near(inside.target[2], opening.along, 1e-9, `${label}: up close aims at the middle of the wall's patch`)
-              near(inside.target[1] - lift, HOUSE.floorY + (opening.sill + opening.head) / 2, 1e-9, `${label}: at its middle height`)
+              const { wall, along, height } = LOOK_INSIDE_WALL
+              near(inside.target[0], wall.line + wall.outward * HOUSE.wallThickness / 2, 1e-9, `${label}: up close aims at the wall's outer face`)
+              near(inside.target[2], along, 1e-9, `${label}: where its lanes cross it`)
+              near(inside.target[1] - lift, HOUSE.floorY + height, 1e-9, `${label}: at the height they cross at`)
               const facing = (inside.position[0] - inside.target[0]) * wall.outward / lb
-              assert.ok(facing > Math.cos(Math.PI / 4), `${label}: up close faces the patch within 45 degrees of square (${(Math.acos(facing) * 180 / Math.PI).toFixed(1)})`)
+              assert.ok(facing > Math.cos(Math.PI / 4), `${label}: up close faces the wall within 45 degrees of square (${(Math.acos(facing) * 180 / Math.PI).toFixed(1)})`)
               const steps = Math.ceil(lb * 100)
               for (let step = 0; step <= steps; step++) {
                 const [x, y, z] = inside.position.map((value, axis) => value + (inside.target[axis] - value) * step / steps)
@@ -3550,9 +3548,14 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
           assert.deepEqual(rows.map(row => row.id), systemPartsShown(system, partsByAssembly(scene), systemStory(scene)).map(entry => entry.id), `${label}: the card lists what the house lights, in step order`)
           assert.ok(rows.every(row => row.label.length > 0 && row.condition !== 'absent'), `${label}: every row is named and there`)
           const ids = rows.map(row => row.id)
+          // The wall is looked inside whole, so none of its parts has a pin.
+          if (system === 'walls') {
+            assert.ok(ids.every(id => systemPartFocus(system, form, id, 1, ids, NO_RUN) === null), `${label}: no wall part has a pin`)
+            continue
+          }
           for (const peel of [0, 0.5, 1]) {
             // The drip edge and the eave membrane are drawn on a gable's eave only.
-            const points = rows.flatMap(row => form === 'low-slope' && (row.id === 'drip-edge' || row.id === 'ice-and-water') ? [] : [systemPartFocus(system, form, row.id, peel, ids, openedDuctRun(partState(scene.assemblies['hvac-attic']?.parts ?? [], 'duct-runs'), form))])
+            const points: (Vec3 | null)[] = rows.flatMap(row => form === 'low-slope' && (row.id === 'drip-edge' || row.id === 'ice-and-water') ? [] : [systemPartFocus(system, form, row.id, peel, ids, openedDuctRun(partState(scene.assemblies['hvac-attic']?.parts ?? [], 'duct-runs'), form))])
             assert.ok(points.every(point => point !== null), `${label}: every drawn part has a spot`)
             const keys = points.map(point => point!.map(value => value.toFixed(3)).join(','))
             const shared = rows.filter(row => row.id === 'argon' || row.id === 'air-gap').length
@@ -3678,112 +3681,39 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     }
   }
 
-  // The wall opens through its patch into its system parts, outside in, each cut back from the patch's front end a step
-  // further than the one inside it, down to the drywall; a siding home shows its siding in place of the stucco's coats.
+  // The wall is looked inside whole: the card lists its system parts outside in, with no peel and no pins; a siding home
+  // lists its siding in place of the stucco's coats.
   {
-    for (const form of ['stucco', 'siding'] as const) assert.equal(Object.values(WALL_BANDS[form]).reduce((sum, depth) => sum + depth, 0).toFixed(3), HOUSE.wallThickness.toFixed(3), `a ${form} wall's bands fill its thickness`)
-    near(WALL_BANDS.stucco.paint, HOUSE.paintThickness, 1e-9, 'the paint band is the house\'s paint')
     const stuccoHome = at({ property: profile({}) })
     const wallAssembly = stuccoHome.assemblies['exterior-wall']!
     const sidingHome = { ...stuccoHome, assemblies: { ...stuccoHome.assemblies, 'exterior-wall': { ...wallAssembly, form: 'siding', parts: wallAssembly.parts.filter(part => !['lath', 'scratch-coat', 'brown-coat'].includes(part.id)).map(part => part.id === 'finish' ? { ...part, material: 'siding' } : part) } } }
     const filled: Record<string, string> = { 'cavity-insulation': 'batts-r13', 'sheathing': 'plywood' }
     const insulatedHome = { ...stuccoHome, assemblies: { ...stuccoHome.assemblies, 'exterior-wall': { ...wallAssembly, parts: wallAssembly.parts.map(part => part.id in filled ? { ...part, material: filled[part.id]!, condition: 'retained' as const } : part) } } }
     const wallShown = systemLit('walls', systemPartRows('walls', stuccoHome), null).shown
-    assert.deepEqual(stepOrder(wallShown).slice(0, 2), ['paint', 'finish'], 'the paint steps outermost')
-    for (const id of wallShown) assert.ok(systemPartFocus('walls', 'pitched', id, 1, wallShown, []) !== null, `${id} has a pin up close`)
+    assert.deepEqual([...wallShown].slice(0, 2), ['paint', 'finish'], 'the paint lists outermost')
     assert.ok(systemPartRows('walls', sidingHome).some(row => row.id === 'siding') && !systemPartRows('walls', sidingHome).some(row => ['lath', 'scratch-coat', 'brown-coat', 'finish'].includes(row.id)), 'siding shows its siding in place of the coats')
     const sidingShown = systemLit('walls', systemPartRows('walls', sidingHome), null).shown
-    assert.ok(wallStepBoxes(sidingShown, 1).every(box => box.id !== 'lath'), 'and draws none of them')
     assert.equal(systemPartRows('walls', sidingHome).find(row => row.id === 'siding')!.label, SYSTEM_PART_LABELS.siding, 'the siding reads its own label')
     const insulatedShown = systemLit('walls', systemPartRows('walls', insulatedHome), null).shown
     assert.deepEqual([...insulatedShown], ['paint', 'finish', 'brown-coat', 'scratch-coat', 'lath', 'weather-barrier', 'sheathing', 'cavity-insulation', 'studs', 'drywall'], 'the walls list outside in')
-
-    const { wall, opening } = LOOK_INSIDE_WALL
-    const [start, end] = [opening.along - opening.width / 2, opening.along + opening.width / 2]
-    const [bottom, top] = [HOUSE.floorY + opening.sill, HOUSE.floorY + opening.head]
-    // The patch sits on the left wall's stucco, clear of its window, of the front wall's end behind it and of the electric meter,
-    // and off the side yard's gate, whose boards meet the wall.
-    const window = wall.openings[0]
-    const [meterX, meterY, meterZ] = EQUIPMENT.meter.position
-    assert.ok(start >= wall.from && end <= HOUSE.halfDepth - HOUSE.wallThickness && bottom >= HOUSE.floorY && top <= WALL_TOP_Y, 'the wall\'s patch fits inside the left wall')
-    assert.ok(start > window.along + window.width / 2 || end < window.along - window.width / 2, 'and stays clear of its window')
-    assert.ok(start > LOT.gateZ + 0.05 || end < LOT.gateZ - 0.05, 'and off the side yard\'s gate')
-    assert.ok(meterX < wall.line && (start > meterZ + METER_BOX.base[2] / 2 || end < meterZ - METER_BOX.base[2] / 2 || bottom > meterY + METER_BOX.base[1] / 2 || top < meterY - METER_BOX.base[1] / 2), 'and of the electric meter')
-
-    const outer = wall.line + wall.outward * HOUSE.wallThickness / 2
-    const inner = wall.line - wall.outward * HOUSE.wallThickness / 2
-    const span = (box: { size: readonly number[], position: readonly number[] }, axis: 0 | 1 | 2) => [box.position[axis] - box.size[axis] / 2, box.position[axis] + box.size[axis] / 2] as const
+    assert.equal(peels('walls'), false, 'the wall has no peel to drag')
+    assert.ok(!('walls' in STEP_DEPTHS), 'and no steps, so its card lists its parts with nothing to pick')
     for (const [label, shown] of [['stucco', wallShown], ['siding', sidingShown], ['insulated', insulatedShown]] as const) {
-      for (const peel of [0, 0.5, 1]) {
-        const pieces = wallStepBoxes(shown, peel)
-        const order = stepOrder(shown)
-        assert.deepEqual(pieces.map(piece => piece.id), order, `${label} at peel ${peel}: every shown part is drawn, outside in`)
-        for (const { id, boxes } of pieces) {
-          assert.ok(boxes.length > 0, `${label} ${id} at peel ${peel}: drawn`)
-          const cutTo = end - stepCutBack(order.indexOf(id), order.length, peel, STEP_DEPTHS.walls)
-          for (const box of boxes) {
-            const [x0, x1] = span(box, 0)
-            const [y0, y1] = span(box, 1)
-            const [z0, z1] = span(box, 2)
-            assert.ok(x0 >= Math.min(outer, inner) - 1e-9 && x1 <= Math.max(outer, inner) + 1e-9, `${label} ${id}: inside the wall's thickness`)
-            assert.ok(y0 >= bottom - 1e-9 && y1 <= top + 1e-9 && z0 >= start - 1e-9 && z1 <= cutTo + 1e-9, `${label} ${id} at peel ${peel}: inside the patch, short of its cut`)
-          }
-        }
-        if (peel === 1) {
-          // Each part's pin stands on the strip its step shows, past the part outside it.
-          order.forEach((id, index) => {
-            const [x, y, z] = systemPartFocus('walls', 'pitched', id, 1, shown, [])!
-            const cutTo = end - stepCutBack(index, order.length, 1, STEP_DEPTHS.walls)
-            assert.ok(z < cutTo && z > cutTo - STEP_DEPTHS.walls && y > bottom && y < top, `${label} ${id}: pointed at its strip (${z.toFixed(3)})`)
-            const box = pieces.find(piece => piece.id === id)!.boxes.find(candidate => span(candidate, 2)[0] <= z && span(candidate, 2)[1] >= z)
-            assert.ok(box !== undefined && Math.abs(x - span(box, 0)[wall.outward > 0 ? 1 : 0]) < 1e-9, `${label} ${id}: its pin stands on its own face`)
-          })
-        }
+      for (const id of shown) {
+        assert.equal(systemPartFocus('walls', 'pitched', id, 1, shown, []), null, `${label} ${id}: no pin up close`)
       }
-      const pieces = wallStepBoxes(shown, 1)
-      const studs = pieces.find(piece => piece.id === 'studs')!.boxes
-      assert.ok(studs.length > 0 && studs.every(box => span(box, 1)[0] <= bottom + 1e-9 && span(box, 1)[1] >= top - 1e-9), `${label}: the studs stand the patch's height`)
-      const cavity = pieces.find(piece => piece.id === 'cavity-insulation')?.boxes ?? []
-      assert.equal(cavity.length > 0, shown.has('cavity-insulation'), `${label}: insulation fills the cavities only where there is some; an empty cavity is drawn open`)
-      assert.ok(cavity.every(batt => studs.every(stud => span(batt, 2)[1] <= span(stud, 2)[0] + 1e-9 || span(batt, 2)[0] >= span(stud, 2)[1] - 1e-9)), `${label}: the insulation fills between the studs`)
     }
-    assert.ok(Object.values(WALL_PART_LOOKS).filter(look => look.band === 'cavity').length === 2, 'the studs and their insulation share one band')
 
-    // The paint's wear over the patch is drawn on the patch's paint and nowhere on the wall over the hole; nothing else moves.
-    const crackAt = (seed: number, share: number) => stuccoCracks({ wall, face: HOUSE.wallThickness / 2, floorY: HOUSE.floorY, top: WALL_TOP_Y, perWall: WEAR_LOOKS.paint.crackCount, seed, share, openings: wall.openings })
-    const lists = [{ boxes: crackAt(12, PAINT_WEAR_SHARE.heavy), color: WEAR_LOOKS.paint.crackColor }]
-    const { outside, inside } = marksInOpening(lists, wall, opening)
-    const reachesIn = (box: BoxSpec) => {
-      const [run, rise] = markReach(box, 2)
-      return box.position[2] + run > start && box.position[2] - run < end && box.position[1] + rise > bottom && box.position[1] - rise < top
-    }
-    assert.ok(inside[0]!.boxes.length > 0 && inside[0]!.boxes.every(reachesIn) && !outside[0]!.boxes.some(reachesIn), 'a failing wall\'s cracks over the patch move to the patch\'s paint, none left reaching over the hole')
-    assert.equal(outside[0]!.boxes.length + inside[0]!.boxes.length, lists[0]!.boxes.length, 'and every other crack stays where it was')
-    // A mark moved onto the patch stays on its paint while the patch is shut, whatever the wall's seed or the level, and goes
-    // only once the cut takes away the paint under it. The kept marks are measured by their turned box's own corners.
-    const leftStainWall = STAIN_WALLS.find(({ side }) => side === 'left')!.wall
-    const paintTo = (peel: number) => wallStepBoxes(wallShown, peel).find(piece => piece.id === 'paint')!.to
-    const corners = (box: BoxSpec) => [-1, 1].flatMap(sx => [-1, 1].flatMap(sy => [-1, 1].map(sz => new Vector3(sx * box.size[0] / 2, sy * box.size[1] / 2, sz * box.size[2] / 2).applyEuler(new Euler(...(box.rotation ?? [0, 0, 0]))).add(new Vector3(...box.position)))))
-    let moved = 0
-    let dropped = 0
-    for (const seed of [11, 12, 20, 30]) {
-      for (const level of ['light', 'moderate', 'heavy'] as const) {
-        const share = PAINT_WEAR_SHARE[level]
-        const peeling = wallPeeling(leftStainWall, HOUSE.floorY, HOUSE.floorY - HOUSE.floorThickness, share, seed)
-        const marks = [...crackAt(seed, share), ...peeling.bare, ...peeling.lifted]
-        const onPatch = marksInOpening([{ boxes: marks }], wall, opening).inside[0]!.boxes
-        moved += onPatch.length
-        assert.ok(onPatch.every(box => markClearOfCut(box, wall, opening, paintTo(0))), `seed ${seed} ${level}: every mark moved onto the patch stays while it is shut`)
-        const kept = onPatch.filter(box => markClearOfCut(box, wall, opening, paintTo(1)))
-        dropped += onPatch.length - kept.length
-        for (const box of kept) {
-          const points = corners(box)
-          const over = points.some(point => point.z > paintTo(1) + 1e-6 && point.z < end - 1e-6) && Math.max(...points.map(point => point.y)) > bottom + 1e-6 && Math.min(...points.map(point => point.y)) < top - 1e-6
-          assert.ok(!over, `seed ${seed} ${level}: no mark kept at peel 1 sits over the span the cut took away`)
-        }
-      }
-    }
-    assert.ok(moved > 0 && dropped > 0, `the check reaches marks on the patch (${moved}) and marks the cut takes (${dropped})`)
+    // Its Look inside looks at the left wall's stucco, clear of the wall's window, of the front wall's end behind it and of the
+    // electric meter, and off the side yard's gate, whose boards meet the wall.
+    const { wall, along, height } = LOOK_INSIDE_WALL
+    const window = wall.openings[0]!
+    const [meterX, meterY, meterZ] = EQUIPMENT.meter.position
+    const y = HOUSE.floorY + height
+    assert.ok(along > wall.from && along < HOUSE.halfDepth - HOUSE.wallThickness && y > HOUSE.floorY && y < WALL_TOP_Y, 'the Walls Look inside looks at the left wall')
+    assert.ok(Math.abs(along - window.along) > window.width / 2, 'and clear of its window')
+    assert.ok(Math.abs(along - LOT.gateZ) > 0.05, 'and off the side yard\'s gate')
+    assert.ok(meterX < wall.line && (Math.abs(along - meterZ) > METER_BOX.base[2] / 2 || Math.abs(y - meterY) > METER_BOX.base[1] / 2), 'and of the electric meter')
   }
 
   // The window's pieces up close are boxes on its glass, outside in: each its own thickness, cut back from the glass's end a
@@ -3816,9 +3746,10 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     }
   }
 
-  // Up close the window and the wall carry the whole home's heat across their steps: from the yard onto the outer piece, on
-  // through each piece at the strip its step shows into the room, and, in summer, back out from the Low-E coating or the
-  // paint. Both are on the left wall, whose outside is toward -x.
+  // Up close the window carries the whole home's heat across its steps: from the yard onto the outer piece, on through each
+  // piece at the strip its step shows into the room, and, in summer, back out from the Low-E coating. The wall, looked inside
+  // whole, carries it across its whole depth once, and in summer back out from its paint. Both are on the left wall, whose
+  // outside is toward -x.
   {
     const built = at({ property: sixtiesSingle, view: 'proposed', proposedScopeIds: [SCOPE_IDS.windowReplacement, SCOPE_IDS.coolLifeRepaint], efficiencyUpgrades: ['cool-paint'], bills: BILLS, weather: 'summer', climate: 'inland' })
     const existing = at({ property: sixtiesSingle, weather: 'summer', climate: 'inland' })
@@ -3826,12 +3757,12 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     const flows = heatLaneFlows(heat)
     assert.ok(bounceArrowLane([[0, 0, 0], [0, 1, 0]], flows.windowBounce) !== null && bounceArrowLane([[0, 0, 0], [0, 1, 0]], flows.wallBounce) !== null, 'inland summer: both bounces clear a whole arrow')
     const shownOf = (system: 'windows' | 'walls', scene: ReturnType<typeof at>) => systemLit(system, systemPartRows(system, scene), null).shown
+    const windowLanes = (parts: readonly ResolvedPart[], shown: ReadonlySet<SystemPartId>, season: 'summer' | 'winter', peel: number) => cutawayFaceHeatLanes({ system: 'windows', shown, peel }, parts, heat, season)
+    const wallLanes = (scene: ReturnType<typeof at>, season: 'summer' | 'winter') => cutawayFaceHeatLanes({ system: 'walls', shown: shownOf('walls', scene) }, scene.assemblies['exterior-wall']!.parts, heat, season)
     const newWindowParts = built.assemblies.windows!.parts
     const newWindowShown = shownOf('windows', built)
     const singlePaneParts = existing.assemblies.windows!.parts
     const singlePaneShown = shownOf('windows', existing)
-    const coolPaintParts = built.assemblies['exterior-wall']!.parts
-    const wallShown = shownOf('walls', built)
     assert.equal(LOOK_INSIDE_WINDOW.wall, HOUSE_WALLS.left)
     assert.equal(LOOK_INSIDE_WALL.wall, HOUSE_WALLS.left)
     assert.equal(HOUSE_WALLS.left.outward, -1, 'the left wall faces -x')
@@ -3846,33 +3777,28 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
       return start !== undefined && Math.abs(start[0] - strip.x) < 1e-9 && Math.abs(start[2] - strip.z) < 1e-9 && same(end, faceBounceTo(HOUSE_WALLS.left, start[2], start[1]))
     })
     const lowEStrip = stripOf(windowPieceBoxes(WINDOW_FRAMES.double, newWindowShown, 1), 'low-e', STEP_DEPTHS.windows)
-    const paintStrip = stripOf(wallStepBoxes(wallShown, 1), 'paint', STEP_DEPTHS.walls)
 
-    const lowE = cutawayFaceHeatLanes('windows', newWindowParts, heat, 'summer', { shown: newWindowShown, peel: 1 })
+    const lowE = windowLanes(newWindowParts, newWindowShown, 'summer', 1)
     assert.ok(bounceAt(lowE, lowEStrip), 'the Low-E coating turns some heat back out')
-    assert.equal(cutawayFaceHeatLanes('windows', singlePaneParts, heat, 'summer', { shown: singlePaneShown, peel: 1 }).length, 2, 'single pane lets it straight through: two legs, no bounce')
-    const cool = cutawayFaceHeatLanes('walls', coolPaintParts, heat, 'summer', { shown: wallShown, peel: 1 })
-    assert.ok(bounceAt(cool, paintStrip), 'Cool Life paint turns some back at the paint')
-    assert.equal(cutawayFaceHeatLanes('walls', coolPaintParts, heat, 'winter', { shown: wallShown, peel: 1 }).length, cool.length - 1, 'winter runs the same legs out, with no bounce')
+    assert.equal(windowLanes(singlePaneParts, singlePaneShown, 'summer', 1).length, 2, 'single pane lets it straight through: two legs, no bounce')
     assert.ok(lowE.some(lane => Math.abs(lane.flow - Math.min(heatLaneFlows(heat).window[1], 1)) < 1e-9), 'up close carries the whole home\'s window figure')
 
     const cases = [
-      { label: 'the build\'s window', system: 'windows', parts: newWindowParts, shown: newWindowShown, pieces: (peel: number) => windowPieceBoxes(WINDOW_FRAMES.double, newWindowShown, peel), step: STEP_DEPTHS.windows, key: 'window', bounce: 'low-e' },
-      { label: 'the single pane', system: 'windows', parts: singlePaneParts, shown: singlePaneShown, pieces: (peel: number) => windowPieceBoxes(WINDOW_FRAMES.single, singlePaneShown, peel), step: STEP_DEPTHS.windows, key: 'window', bounce: null },
-      { label: 'the Cool Life wall', system: 'walls', parts: coolPaintParts, shown: wallShown, pieces: (peel: number) => wallStepBoxes(wallShown, peel), step: STEP_DEPTHS.walls, key: 'wall', bounce: 'paint' },
+      { label: 'the build\'s window', parts: newWindowParts, shown: newWindowShown, pieces: (peel: number) => windowPieceBoxes(WINDOW_FRAMES.double, newWindowShown, peel), bounce: 'low-e' },
+      { label: 'the single pane', parts: singlePaneParts, shown: singlePaneShown, pieces: (peel: number) => windowPieceBoxes(WINDOW_FRAMES.single, singlePaneShown, peel), bounce: null },
     ] as const
-    for (const { label, system, parts, shown, pieces, step, key, bounce } of cases) {
-      assert.equal(CUTAWAY_FACE_FLOW_KEY[system], key, `${label}: up close reads the whole home's ${key} flows`)
-      const figures = flows[key]
-      const turned = key === 'window' ? flows.windowBounce : flows.wallBounce
+    assert.equal(CUTAWAY_FACE_FLOW_KEY.windows, 'window', 'up close the window reads the whole home\'s window flows')
+    const step = STEP_DEPTHS.windows
+    for (const { label, parts, shown, pieces, bounce } of cases) {
+      const figures = flows.window
       for (const peel of [0, 0.5, 1]) {
         const what = `${label} at peel ${peel}`
         const steps = pieces(peel)
-        const lanes = cutawayFaceHeatLanes(system, parts, heat, 'summer', { shown, peel })
+        const lanes = windowLanes(parts, shown, 'summer', peel)
         assert.equal(lanes.length, bounce === null ? 2 : 3, `${what}: the outside leg, the inside leg and the bounce`)
         const [outside, inside] = lanes
         const y = outside!.points[0]![1]
-        const { sill, head } = system === 'windows' ? LOOK_INSIDE_WINDOW.opening : LOOK_INSIDE_WALL.opening
+        const { sill, head } = LOOK_INSIDE_WINDOW.opening
         assert.ok(y > HOUSE.floorY + sill && y < HOUSE.floorY + head, `${what}: the lanes run across the opening`)
         assert.ok([...lanes[0]!.points, ...lanes[1]!.points].every(point => Math.abs(point[1] - y) < 1e-9), `${what}: the legs run level`)
         const first = stripOf(steps, steps[0]!.id, step * peel)
@@ -3889,9 +3815,9 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
         }
         if (bounce !== null) {
           assert.ok(bounceAt(lanes, stripOf(steps, bounce, step * peel)), `${what}: the ${bounce} turns some back at its own step`)
-          near(lanes[2]!.flow, Math.min(turned, 1), 1e-9, `${what}: the bounce carries the face's bounce`)
+          near(lanes[2]!.flow, Math.min(flows.windowBounce, 1), 1e-9, `${what}: the bounce carries the face's bounce`)
         }
-        const winter = cutawayFaceHeatLanes(system, parts, heat, 'winter', { shown, peel })
+        const winter = windowLanes(parts, shown, 'winter', peel)
         assert.equal(winter.length, 2, `${what}: winter bounces nothing`)
         assert.ok(same(winter[0]!.points.at(-1), outside!.points[0]!) && same(winter[0]!.points[0], outside!.points.at(-1)!), `${what}: winter's outer leg runs out to the yard`)
         near(winter[0]!.flow, Math.min(figures[1], 1), 1e-9, `${what}: winter's outer leg carries what escapes, as the whole home's does`)
@@ -3900,38 +3826,63 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     }
     // Without its coating a double pane turns none back up close, whatever the heat says.
     const oldDouble = at({ property: { ...sixtiesSingle, windowsType: 'double' }, weather: 'summer', climate: 'inland' })
-    assert.equal(cutawayFaceHeatLanes('windows', oldDouble.assemblies.windows!.parts, heat, 'summer', { shown: shownOf('windows', oldDouble), peel: 1 }).length, 2, 'a double pane with no Low-E bounces nothing up close')
+    assert.equal(windowLanes(oldDouble.assemblies.windows!.parts, shownOf('windows', oldDouble), 'summer', 1).length, 2, 'a double pane with no Low-E bounces nothing up close')
 
-    // Every leg runs one way through the face: summer's inward, winter's outward, never back across a depth it has crossed;
-    // the studs share the cavity with the insulation between them, so the cavity is crossed once.
+    // The wall's lanes cross it once where its Look inside looks: from the yard onto its outer face, across to its inner face
+    // a wall's thickness in along its outward normal, into the room; in summer the paint turns some back out from the outer
+    // face, whatever the wall is made of.
     const wallOf = (scene: ReturnType<typeof at>, change: (parts: readonly ResolvedPart[]) => ResolvedPart[], form?: string) => {
       const assembly = scene.assemblies['exterior-wall']!
       return { ...scene, assemblies: { ...scene.assemblies, 'exterior-wall': { ...assembly, form: form ?? assembly.form, parts: change(assembly.parts) } } }
     }
     const insulated = wallOf(built, parts => parts.map(part => part.id === 'cavity-insulation' || part.id === 'sheathing' ? { ...part, material: part.id === 'sheathing' ? 'plywood' : 'batts-r13', condition: 'retained' as const } : part))
     const siding = wallOf(built, parts => parts.filter(part => !['lath', 'scratch-coat', 'brown-coat'].includes(part.id)).map(part => part.id === 'finish' ? { ...part, material: 'siding' } : part), 'siding')
-    const oneWay = [
-      { label: 'the stucco wall, insulated', system: 'walls', scene: insulated },
-      { label: 'the stucco wall, empty cavity', system: 'walls', scene: built },
-      { label: 'the siding wall', system: 'walls', scene: siding },
-      { label: 'the single pane', system: 'windows', scene: existing },
-      { label: 'the old double pane', system: 'windows', scene: oldDouble },
-      { label: 'the build\'s window', system: 'windows', scene: built },
-    ] as const
     assert.ok(shownOf('walls', insulated).has('cavity-insulation') && shownOf('walls', insulated).has('studs'), 'the insulated wall shows its insulation and its studs')
     assert.ok(shownOf('walls', siding).has('siding'), 'the siding wall shows its siding')
     const outward = (point: Vec3) => (point[0] - HOUSE_WALLS.left.line) * HOUSE_WALLS.left.outward
-    for (const { label, system, scene } of oneWay) {
-      const target = scene.assemblies[system === 'windows' ? 'windows' : 'exterior-wall']!
-      for (const peel of [0, 0.5, 1]) {
+    const { wall, along, height } = LOOK_INSIDE_WALL
+    const wallY = HOUSE.floorY + height
+    const yard = wallPoint(wall, along, wallY, OPEN_LANE_REACH)
+    const outerFace = wallPoint(wall, along, wallY, HOUSE.wallThickness / 2)
+    const innerFace = wallPoint(wall, along, wallY, -HOUSE.wallThickness / 2)
+    const room = wallPoint(wall, along, wallY, -OPEN_LANE_REACH)
+    near(outward(outerFace) - outward(innerFace), HOUSE.wallThickness, 1e-12, 'the wall\'s two faces stand its thickness apart along its outward normal')
+    assert.equal(CUTAWAY_FACE_FLOW_KEY.walls, 'wall', 'up close the wall reads the whole home\'s wall flows')
+    const wallScenes = [['the Cool Life wall, empty cavity', built], ['the Cool Life wall, insulated', insulated], ['the Cool Life siding wall', siding]] as const
+    for (const [label, scene] of wallScenes) {
+      const summer = wallLanes(scene, 'summer')
+      assert.equal(summer.length, 3, `${label}: the outside leg, the inside leg and the paint's bounce`)
+      const [outside, inside, turned] = summer
+      assert.ok(same(outside!.points[0], yard) && same(outside!.points.at(-1), outerFace), `${label}: summer comes in from the yard onto the wall's outer face`)
+      assert.ok(inside!.points.length === 3 && same(inside!.points[0], outerFace) && same(inside!.points[1], innerFace) && same(inside!.points[2], room), `${label}: and crosses once to its inner face, into the room`)
+      near(outside!.flow, Math.min(flows.wall[0], 1), 1e-9, `${label}: the outside leg carries the sun on the face`)
+      near(inside!.flow, Math.min(flows.wall[1], 1), 1e-9, `${label}: the inside leg carries what gets in`)
+      assert.ok(same(turned!.points[0], outerFace) && same(turned!.points.at(-1), faceBounceTo(wall, along, wallY)), `${label}: the Cool Life paint's bounce starts at the outer face`)
+      near(turned!.flow, Math.min(flows.wallBounce, 1), 1e-9, `${label}: the bounce carries the wall's bounce`)
+      const winter = wallLanes(scene, 'winter')
+      assert.equal(winter.length, 2, `${label}: winter bounces nothing`)
+      assert.ok(same(winter[0]!.points[0], outerFace) && same(winter[0]!.points.at(-1), yard), `${label}: winter's outer leg runs out to the yard`)
+      near(winter[0]!.flow, Math.min(flows.wall[1], 1), 1e-9, `${label}: winter's outer leg carries what escapes, as the whole home's does`)
+      assert.ok(same(winter[1]!.points[0], room) && same(winter[1]!.points.at(-1), outerFace), `${label}: winter's inside leg runs from the room out to the outer face`)
+    }
+    const unpainted = new Set([...shownOf('walls', built)].filter(id => id !== 'paint'))
+    assert.equal(cutawayFaceHeatLanes({ system: 'walls', shown: unpainted }, built.assemblies['exterior-wall']!.parts, heat, 'summer').length, 2, 'with no paint shown nothing turns back')
+
+    // Every leg runs one way through the face: summer's inward, winter's outward, never back across a depth it has crossed.
+    const oneWay = [
+      ...wallScenes.map(([label, scene]) => ({ label, lanes: (season: 'summer' | 'winter') => wallLanes(scene, season), peels: [1] })),
+      ...([['the single pane', existing], ['the old double pane', oldDouble], ['the build\'s window', built]] as const).map(([label, scene]) => ({ label, lanes: (season: 'summer' | 'winter', peel: number) => windowLanes(scene.assemblies.windows!.parts, shownOf('windows', scene), season, peel), peels: [0, 0.5, 1] })),
+    ]
+    for (const { label, lanes: lanesAt, peels: stepped } of oneWay) {
+      for (const peel of stepped) {
         for (const season of ['summer', 'winter'] as const) {
-          const lanes = cutawayFaceHeatLanes(system, target.parts, heat, season, { shown: shownOf(system, scene), peel })
+          const lanes = lanesAt(season, peel)
           const legs = season === 'summer' ? lanes.slice(0, 2) : lanes
           for (const leg of legs) {
             const outs = leg.points.map(outward)
-            const step = season === 'summer' ? -1 : 1
-            assert.ok(outs.every((out, index) => index === 0 || (out - outs[index - 1]!) * step > -1e-9), `${label} ${season} at peel ${peel}: no leg runs back across the face (${outs.map(out => out.toFixed(3)).join(' ')})`)
-            assert.ok((outs.at(-1)! - outs[0]!) * step > 0, `${label} ${season} at peel ${peel}: each leg crosses the face ${season === 'summer' ? 'inward' : 'outward'}`)
+            const sign = season === 'summer' ? -1 : 1
+            assert.ok(outs.every((out, index) => index === 0 || (out - outs[index - 1]!) * sign > -1e-9), `${label} ${season} at peel ${peel}: no leg runs back across the face (${outs.map(out => out.toFixed(3)).join(' ')})`)
+            assert.ok((outs.at(-1)! - outs[0]!) * sign > 0, `${label} ${season} at peel ${peel}: each leg crosses the face ${season === 'summer' ? 'inward' : 'outward'}`)
           }
         }
       }
@@ -4074,7 +4025,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     }
   }
   assert.equal(peels('attic'), false, 'the attic has no peel')
-  assert.ok(peels('roof') && peels('windows') && peels('heating-cooling') && peels('walls'), 'the systems with something to drag keep theirs')
+  assert.ok(peels('roof') && peels('windows') && peels('heating-cooling'), 'the systems with something to drag keep theirs')
   assert.equal(openPeel('attic', 0), 1, 'the attic stands fully open, whatever the store\'s peel')
   assert.equal(openPeel('roof', 0.3), 0.3, 'the roof follows its peel')
   // Up close on the attic the cans, boots and vents light with the part their gaps are told by; anywhere else they ghost.
@@ -4093,7 +4044,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     assert.ok(Math.hypot(...fan.position.map((v, axis) => v - fan.target[axis]) as [number, number, number]) >= HOME_ORBIT.minDistance, `${shape}: the fan pick stands within the orbit's reach`)
   }
   // From the attic's own view the heat's arrows pass clear of every fixture in the strip: no can, boot or vent pipe stands
-  // between the camera and any of them, Today or built, on a wide stage or a phone.
+  // between the camera and any of them, existing or built, on a wide stage or a phone.
   const fixtureBoxes = ceilingOpenings(true).map(({ kind, at: [x, z], radius }) => {
     const half = kind === 'can' ? radius * 1.1 : radius
     const top = kind === 'boot' ? REGISTER_BOOT_TOP : kind === 'can' ? WALL_TOP_Y + CEILING_OPENING_LOOK.canHeight : roofUndersideY(z, 'pitched')

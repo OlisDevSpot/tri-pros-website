@@ -18,18 +18,20 @@ interface CutawayFaceFlowsProps {
   parts: readonly ResolvedPart[]
   heat: HomeHeat | null
   weather: Weather
-  // The system up close, held while it leaves, so the arrows ride the steps shut with it.
+  // The system up close, held while it leaves, so the window's arrows ride its steps shut with it.
   lit: SystemLit
   thermal: boolean
   // 1 while looking inside, easing to 0 as the house comes back.
   fade: RefObject<number>
 }
 
-// The home's heat through the window's or the wall's steps up close, Thermal on or off; the readings stay where the whole
-// home pins them. It reads the peel itself, so a drag redraws only the arrows.
+// The home's heat through the window's steps or the whole wall up close, Thermal on or off; the readings stay where the
+// whole home pins them. It reads the peel itself, so a drag redraws only the arrows; the wall has no steps, so its arrows
+// never redraw for the peel.
 export function CutawayFaceFlows({ system, parts, heat, weather, lit, thermal, fade }: CutawayFaceFlowsProps) {
   const peel = useStepPeel(lit)
+  const windowPeel = system === 'windows' ? peel : 0
   const season = seasonOf(weather)
-  const lanes = useMemo(() => heat !== null && season !== null ? cutawayFaceHeatLanes(system, parts, heat, season, { shown: lit.shown, peel }) : [], [system, parts, heat, season, lit.shown, peel])
+  const lanes = useMemo(() => heat !== null && season !== null ? cutawayFaceHeatLanes(system === 'windows' ? { system, shown: lit.shown, peel: windowPeel } : { system, shown: lit.shown }, parts, heat, season) : [], [system, parts, heat, season, lit.shown, windowPeel])
   return lanes.length > 0 && <HeatArrows lanes={lanes} size={HEAT_ARROW_LOOK.size.cutaway} fade={fade} daylight={!thermal} />
 }

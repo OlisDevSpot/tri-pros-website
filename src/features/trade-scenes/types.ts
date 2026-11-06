@@ -793,17 +793,10 @@ export type SteppedSystemId = keyof typeof STEP_DEPTHS
 // The stepped systems with a peel to drag up close: all but the ones that stand fully open.
 export type PeeledSystemId = Exclude<SteppedSystemId, (typeof FULLY_OPEN_SYSTEM_IDS)[number]>
 
-// The wall's system parts, which open up close through the patch the walls' Look inside view frames.
-export type WallPartId = Extract<SystemPartId, 'paint' | 'finish' | 'siding' | 'brown-coat' | 'scratch-coat' | 'lath' | 'weather-barrier' | 'sheathing' | 'cavity-insulation' | 'studs' | 'drywall'>
-
-// The depths a wall is made of, outside in: the finish band holds the stucco's finish coat or the siding, and the studs share
-// the cavity band with the insulation between them.
-export type WallBand = 'paint' | 'finish' | 'brown-coat' | 'scratch-coat' | 'lath' | 'weather-barrier' | 'sheathing' | 'cavity' | 'drywall'
-
 // The window's glazing pieces up close, outside in.
 export type WindowPieceId = keyof typeof PANE_LOOKS
 
-// The systems whose heat crosses one face of the house up close, through the steps of its opening.
+// The systems whose heat crosses one face of the house up close: the window through its steps, the wall whole.
 export type CutawayFaceSystemId = 'windows' | 'walls'
 
 // A face's heat as its legs, outside in as for summer: the yard's side up to the face, the room's side on from it (the

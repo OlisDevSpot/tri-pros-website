@@ -1,5 +1,5 @@
 import type { LOOK_INSIDE_SYSTEM_IDS } from '@/features/trade-scenes/constants/home-systems'
-import type { HomeSystemId, PartPaintFaces, SystemPartId, Vec3, WallOpening } from '@/features/trade-scenes/types'
+import type { HomeSystemId, PartPaintFaces, SystemPartId, Vec3 } from '@/features/trade-scenes/types'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 
 import { HOME_GHOST_OPACITY, HOUSE_WALLS } from '@/features/trade-scenes/constants/home-geometry'
@@ -15,14 +15,14 @@ export const LOOK_INSIDE = {
 
 // How far each system part is cut back past the one under it, fully peeled, in metres. Working numbers. The attic's is
 // one joist bay past the cut, so the blanket's step edge stands out in plain view, and the strip its air sealing shows holds
-// the light can, the duct boot and the vent pipe in that bay, each with its foam clear of the step.
+// the light can, the duct boot and the vent pipe in that bay, each with its foam clear of the step. The wall is looked
+// inside whole, so it has none.
 export const STEP_DEPTHS = {
   'roof': 0.45,
   'attic': 0.8,
   'windows': 0.06,
-  'walls': 0.1,
   'heating-cooling': 0.25,
-} as const satisfies Record<(typeof LOOK_INSIDE_SYSTEM_IDS)[number], number>
+} as const satisfies Record<Exclude<(typeof LOOK_INSIDE_SYSTEM_IDS)[number], 'walls'>, number>
 
 // These stand fully stepped open up close, with no peel to drag.
 export const FULLY_OPEN_SYSTEM_IDS = ['attic'] as const satisfies readonly (keyof typeof STEP_DEPTHS)[]
@@ -37,12 +37,10 @@ export const UNSTEPPED_SYSTEM_PARTS = ['ridge-vent', 'attic-fan', 'radiant-barri
 // the end toward the camera, a step further than the one behind it.
 export const LOOK_INSIDE_WINDOW = { wall: HOUSE_WALLS.left, opening: HOUSE_WALLS.left.openings[0] } as const
 
-// The patch of the left wall that opens through its face into its system parts up close: in the side yard, on the stucco between
-// the framed window and the electric meter, where the walls' up-close view looks at it from inside the gate. Working numbers,
-// set by screenshot.
-// It stops over the reach of the rain's splash at the wall's foot, which stays on the wall.
-const WALL_PATCH: WallOpening = { along: 1.85, width: 1.1, sill: 0.55, head: 2.1 }
-export const LOOK_INSIDE_WALL = { wall: HOUSE_WALLS.left, opening: WALL_PATCH } as const
+// Where the Walls Look inside looks at the wall, which it shows whole, and where the heat's lanes cross it: in the side yard,
+// on the left wall's stucco between the framed window and the electric meter, which the camera looks at from inside the gate,
+// `height` metres above the floor. Working numbers, set by screenshot.
+export const LOOK_INSIDE_WALL = { wall: HOUSE_WALLS.left, along: 1.85, height: 1.325 } as const
 
 // The duct run heating & cooling opens into its system parts, stepped from its plenum end: the run toward the left gable, on
 // the condenser's side of the attic. A working number.

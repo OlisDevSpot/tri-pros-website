@@ -82,9 +82,10 @@ const LOOK_INSIDE_VIEWS: Record<HomeSystemId | 'condenser-pad', LookInsideView> 
   // The window is seen side-on along the home's bearing, so it comes about as near as the orbit allows (on a wide stage
   // inside the side yard's gate), for the panes, the seals and their pins to read. A working number.
   'windows': { distance: 0.35, turn: 0, elevation: null },
-  // The wall's patch stands in the side yard, so up close swings round to its face from inside the gate, a little above it, and
-  // looks at the middle of the patch; a tall stage keeps less of its further view, so its pins stand apart too. Working numbers.
-  'walls': { distance: { landscape: 0.35, narrow: 0.35, portrait: 0.25 }, turn: 0.665, elevation: 0.5, target: [LOOK_INSIDE_WALL.wall.line + LOOK_INSIDE_WALL.wall.outward * HOUSE.wallThickness / 2, HOUSE.floorY + (LOOK_INSIDE_WALL.opening.sill + LOOK_INSIDE_WALL.opening.head) / 2, LOOK_INSIDE_WALL.opening.along] },
+  // The wall is looked at in the side yard, so up close swings round to its face from inside the gate, a little above it, and
+  // looks at where the heat crosses it; a tall stage keeps less of its further view, so the lanes read on a phone too.
+  // Working numbers.
+  'walls': { distance: { landscape: 0.35, narrow: 0.35, portrait: 0.25 }, turn: 0.665, elevation: 0.5, target: [LOOK_INSIDE_WALL.wall.line + LOOK_INSIDE_WALL.wall.outward * HOUSE.wallThickness / 2, HOUSE.floorY + LOOK_INSIDE_WALL.height, LOOK_INSIDE_WALL.along] },
   // Near enough that the duct run's opened steps by the plenum read beside the package unit. A working number.
   'heating-cooling': { distance: 0.48, turn: 0, elevation: null },
   'condenser-pad': { distance: 0.5, turn: -0.35, elevation: 0.44 },
