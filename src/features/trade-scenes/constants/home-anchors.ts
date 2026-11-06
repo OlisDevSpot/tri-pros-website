@@ -3,59 +3,43 @@ import type { RoofForm } from '@/shared/modules/construction/core/constants/roof
 
 import { COVERING_BASE, HOUSE, LOW_SLOPE, LOW_SLOPE_ROOF_Y, RAFTER_ORIGIN_Y, RIDGE_Y, SLOPE_LENGTH, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 
-export const HOME_ANCHOR_IDS = ['roof', 'attic', 'exterior-wall', 'yard', 'under-floor'] as const
-export type HomeAnchorId = typeof HOME_ANCHOR_IDS[number]
+type HomeAnchorId = 'roof' | 'attic' | 'under-floor'
 
-export interface HomeAnchor {
+interface HomeAnchor {
   position: [number, number, number]
-  framing: CameraFraming
 }
 
 const MID_SLOPE = SLOPE_LENGTH / 2
 
-// The zoom looks at the roof anchor from the front-left and a little above, close enough that the assembly kit fills the view.
-function roofAnchor(position: [number, number, number]): HomeAnchor {
-  const [x, y, z] = position
-  return { position, framing: { position: [x - 4.4, y + 1.9, z + 5.2], target: [x, y - 0.2, z], fov: 35 } }
-}
-
 const SHARED_ANCHORS: Omit<Record<HomeAnchorId, HomeAnchor>, 'roof'> = {
-  'attic': {
-    position: [-0.6, WALL_TOP_Y + 0.6, -1.5],
-    framing: { position: [-3.6, WALL_TOP_Y + 2.1, 4.8], target: [-0.6, WALL_TOP_Y + 0.6, -1.5], fov: 40 },
-  },
-  'exterior-wall': {
-    position: [-HOUSE.halfLength + HOUSE.wallThickness / 2, HOUSE.floorY + 1.25, HOUSE.halfDepth],
-    framing: { position: [-9.6, 2.7, 8.6], target: [-HOUSE.halfLength, HOUSE.floorY + 1.25, HOUSE.halfDepth], fov: 38 },
-  },
-  'yard': {
-    position: [-3, 0, 7.5],
-    framing: { position: [-8, 4, 15], target: [-3, 0, 7.5], fov: 40 },
-  },
-  'under-floor': {
-    position: [0, HOUSE.floorY / 2, HOUSE.halfDepth - 0.4],
-    // Below the raised floor's edge and right of the stair, so the open front shows the batts between the joists; the lift
-    // raises it with the floor, which keeps the target above the ground.
-    framing: { position: [-3.2, 0.3, 7.6], target: [0.8, 0.12, 3], fov: 38 },
-  },
+  'attic': { position: [-0.6, WALL_TOP_Y + 0.6, -1.5] },
+  'under-floor': { position: [0, HOUSE.floorY / 2, HOUSE.halfDepth - 0.4] },
 }
 
-// One lookup for the pin, the zoom glide and the assembly kit's placement, so all three land on the same spot of the roof.
-// Pitched: mid-slope on the cut edge of the near slope, on the covering. Low-slope: the same point of the cut, on the membrane.
+// Where a system's view looks and, for the roof and the attic, where its spot pin stands, so the pin and the pick that
+// follows it land on the same spot. Pitched: mid-slope on the cut edge of the near slope, on the covering. Low-slope: the
+// same point of the cut, on the membrane.
 export const HOME_ANCHORS: Record<RoofForm, Record<HomeAnchorId, HomeAnchor>> = {
   'pitched': {
-    roof: roofAnchor([
-      HOUSE.cutX,
-      RAFTER_ORIGIN_Y + MID_SLOPE * Math.sin(HOUSE.pitch) + (COVERING_BASE + 0.03) * Math.cos(HOUSE.pitch),
-      HOUSE.halfDepth - MID_SLOPE * Math.cos(HOUSE.pitch),
-    ]),
+    roof: {
+      position: [
+        HOUSE.cutX,
+        RAFTER_ORIGIN_Y + MID_SLOPE * Math.sin(HOUSE.pitch) + (COVERING_BASE + 0.03) * Math.cos(HOUSE.pitch),
+        HOUSE.halfDepth - MID_SLOPE * Math.cos(HOUSE.pitch),
+      ],
+    },
     ...SHARED_ANCHORS,
   },
   'low-slope': {
-    roof: roofAnchor([HOUSE.cutX, LOW_SLOPE_ROOF_Y, HOUSE.halfDepth / 2]),
+    roof: { position: [HOUSE.cutX, LOW_SLOPE_ROOF_Y, HOUSE.halfDepth / 2] },
     ...SHARED_ANCHORS,
   },
 }
+
+// The foundation's view into the crawl, on a raised home with the house partly open. Below the raised floor's edge and
+// right of the stair, so the open front shows the batts between the joists; the lift raises it with the floor, which keeps
+// the target above the ground.
+export const CRAWL_FRAMING: CameraFraming = { position: [-3.2, 0.3, 7.6], target: [0.8, 0.12, 3], fov: 38 }
 
 // The thermal camera's three readings, in the order a homeowner follows the heat: the roof, the space under it, the ceiling.
 export const SECTION_READING_IDS = ['roof', 'attic', 'ceiling'] as const

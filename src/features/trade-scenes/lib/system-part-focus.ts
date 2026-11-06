@@ -2,10 +2,9 @@ import type { HomeSystemId, SystemPartId, Vec3 } from '@/features/trade-scenes/t
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 
 import { READING_ANCHORS } from '@/features/trade-scenes/constants/home-anchors'
-import { LOW_SLOPE_DUCTS } from '@/features/trade-scenes/constants/home-details'
 import { ATTIC_FAN_SPOT, COVERING_BASE, EQUIPMENT, GUTTER_BACK, GUTTER_Y, HOUSE, LOW_SLOPE, LOW_SLOPE_DECK_Y, LOW_SLOPE_ROOF_Y, RAFTER_ORIGIN_Y, RIDGE_Y, SLOPE_LENGTH, WALL_TOP_Y, WINDOW_FRAMES } from '@/features/trade-scenes/constants/home-geometry'
 import { LEAK } from '@/features/trade-scenes/constants/home-life'
-import { DUCT_PIN_RISE, LOOK_INSIDE_DUCT_RUN, LOOK_INSIDE_WINDOW, PART_PIECES, STEP_DEPTHS } from '@/features/trade-scenes/constants/look-inside'
+import { DUCT_PIN_RISE, LOOK_INSIDE_WINDOW, PART_PIECES, STEP_DEPTHS } from '@/features/trade-scenes/constants/look-inside'
 import { WINDOW_SEAL_LOOKS } from '@/features/trade-scenes/constants/system-part-looks'
 import { packageUnitPlacement } from '@/features/trade-scenes/lib/package-unit-placement'
 import { stepBottom, stepCentre, stepCutBack, stepStarts } from '@/features/trade-scenes/lib/step-cut-back'
@@ -106,7 +105,7 @@ const PIECE_SYSTEM = { 'glazing': 'windows', 'frame': 'windows', 'duct-runs': 'h
 // A piece of the window or of the duct run, pointed at the middle of the strip its step shows: from where it is cut back to
 // where the piece over it starts. Null for anything else, or a piece that is not showing. The flashing lies round the
 // opening outside the seals, never under them, so it is pointed at where it stands.
-function pieceFocus(form: RoofForm, id: SystemPartId, peel: number, shown: ReadonlySet<SystemPartId>): Vec3 | null {
+function pieceFocus(id: SystemPartId, peel: number, shown: ReadonlySet<SystemPartId>, ductRun: readonly Vec3[]): Vec3 | null {
   const part = PIECE_PART.get(id)
   if (part === undefined || id === 'flashing') {
     return null
@@ -120,9 +119,7 @@ function pieceFocus(form: RoofForm, id: SystemPartId, peel: number, shown: Reado
   const cut = stepCutBack(index, order.length, peel, step)
   const strip = step * Math.min(Math.max(peel, 0), 1)
   if (part === 'duct-runs') {
-    const raw = EQUIPMENT.ductRuns[LOOK_INSIDE_DUCT_RUN]
-    const run = form === 'low-slope' ? raw.map(([x, y, z]): Vec3 => [x, y - LOW_SLOPE_DUCTS.drop, z]) : raw
-    const [x, y, z] = pointAlong(run, cut + strip / 2)
+    const [x, y, z] = pointAlong(ductRun, cut + strip / 2)
     return [x, y + DUCT_PIN_RISE[id as keyof typeof DUCT_PIN_RISE], z]
   }
   // The panes stand inside the frame's bars; the seals run out to the opening's edge.
@@ -140,10 +137,12 @@ function restingPoint(system: HomeSystemId, form: RoofForm, id: SystemPartId): V
 
 // Null for a part with no place on this roof. A part the roof or the attic steps open is pointed at the middle of the strip
 // its step shows, which moves with the peel and with the other parts `shown` above and below it; the bottom step, whole
-// on both sides of the cut, keeps its resting point. A piece of the window or of the duct run is pointed at its own step.
-export function systemPartFocus(system: HomeSystemId, form: RoofForm, id: SystemPartId, peel: number, shown: Iterable<SystemPartId>): Vec3 | null {
+// on both sides of the cut, keeps its resting point. A piece of the window or of the duct run is pointed at its own step,
+// the duct's along `ductRun`, the line the house draws the opened run on (hung or laid); with no duct piece shown it is
+// never read.
+export function systemPartFocus(system: HomeSystemId, form: RoofForm, id: SystemPartId, peel: number, shown: Iterable<SystemPartId>, ductRun: readonly Vec3[]): Vec3 | null {
   if (system === 'windows' || system === 'heating-cooling') {
-    const piece = pieceFocus(form, id, peel, new Set(shown))
+    const piece = pieceFocus(id, peel, new Set(shown), ductRun)
     if (piece !== null) {
       return piece
     }

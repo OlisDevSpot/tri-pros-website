@@ -1,6 +1,6 @@
 'use client'
 
-import type { SystemLit, TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { SystemLit, TradeSceneInputs, Vec3 } from '@/features/trade-scenes/types'
 
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { partPinId } from '@/features/trade-scenes/lib/part-pin-id'
@@ -12,10 +12,12 @@ interface PartAnchorsLayerProps {
   form: string | null
   // The system up close, whose shown parts take a pin each.
   lit: SystemLit | null
+  // The run heating & cooling opens, as the house draws it.
+  ductRun: readonly Vec3[]
 }
 
 // On the house's lift, so each pin rises with the part it names, and along the steps as the peel opens them.
-export function PartAnchorsLayer({ form, lit }: PartAnchorsLayerProps) {
+export function PartAnchorsLayer({ form, lit, ductRun }: PartAnchorsLayerProps) {
   const peel = useSceneInputs((state: TradeSceneInputs) => state.lookInside ? state.peel : 0)
   if (lit === null) {
     return null
@@ -24,7 +26,7 @@ export function PartAnchorsLayer({ form, lit }: PartAnchorsLayerProps) {
   return (
     <>
       {[...lit.shown].map((id) => {
-        const point = systemPartFocus(lit.system, roofForm, id, peel, lit.shown)
+        const point = systemPartFocus(lit.system, roofForm, id, peel, lit.shown, ductRun)
         return point && <SceneAnchor key={id} id={partPinId(id)} position={[...point]} />
       })}
     </>

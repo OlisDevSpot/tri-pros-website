@@ -638,7 +638,7 @@ assert.equal(installKind(ducts, 'original-flex', 'r6-silver-flex'), 'saves-energ
 assert.equal(installKind(ducts, 'r6-silver-flex', 'r8-flex'), 'saves-energy', 'R-6 → R-8 still saves')
 assert.equal(installKind(ducts, 'r8-flex', 'r6-silver-flex'), 'like-for-like')
 const insulation = ASSEMBLIES['roof-attic'].parts.find(part => part.id === 'attic-insulation')!
-assert.equal(installKind(insulation, 'batts-r30', 'blown-r38'), 'saves-energy', 'high (R-30) → R-38 saves a little')
+assert.equal(installKind(insulation, 'batts-r30', 'blown-r38'), 'saves-energy', '10 in. (R-30) → R-38 saves a little')
 // The existing roof is never cool, so a regular covering over any existing roof is like for like and a cool one always saves.
 const coveringPart = ASSEMBLIES['roof-attic'].parts.find(part => part.id === 'covering')!
 for (const roofType of roofTypes) {

@@ -24,7 +24,7 @@ import { ADD_ON_SYSTEM, TRADE_SYSTEM } from '@/features/trade-scenes/constants/b
 import { CLIMATE_DEFAULT_BILLS, CLIMATE_FALLBACK } from '@/features/trade-scenes/constants/climate-bills'
 import { INFER_EXISTING_CONDITIONS } from '@/features/trade-scenes/constants/existing-conditions'
 import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-look'
-import { HOME_ANCHORS, INSIDE_READING_IDS, READING_ANCHORS, READING_CALLOUTS, READING_IDS } from '@/features/trade-scenes/constants/home-anchors'
+import { CRAWL_FRAMING, HOME_ANCHORS, INSIDE_READING_IDS, READING_ANCHORS, READING_CALLOUTS, READING_IDS } from '@/features/trade-scenes/constants/home-anchors'
 import { CEILING_OPENING_LOOK, FOUNDATION, FRONT_STEPS, GABLE_VENT, ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
 import { AC_SCALE, PACKAGE_UNIT } from '@/features/trade-scenes/constants/home-equipment-sizes'
 import { FADE_SHEET_ORDER, HOME_FADE_TAGS, HOME_FADES_SHOWN, HOME_GHOST_TAG } from '@/features/trade-scenes/constants/home-fades'
@@ -40,7 +40,7 @@ import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scen
 import { BUILD_ROW_PART_IDS, HOME_SYSTEMS, LOOK_INSIDE_SYSTEM_IDS, SPOT_OF } from '@/features/trade-scenes/constants/home-systems'
 import { CRAWL_AIR } from '@/features/trade-scenes/constants/home-temperatures'
 import { HOME_PAINT_KEYS } from '@/features/trade-scenes/constants/home-thermal-zones'
-import { CUTAWAY_FLOW, LOOK_INSIDE, LOOK_INSIDE_DUCT_RUN, LOOK_INSIDE_WINDOW, PART_PIECES, STEP_DEPTHS } from '@/features/trade-scenes/constants/look-inside'
+import { CUTAWAY_FLOW, DUCT_PIN_RISE, LOOK_INSIDE, LOOK_INSIDE_DUCT_RUN, LOOK_INSIDE_WINDOW, PART_PIECES, STEP_DEPTHS } from '@/features/trade-scenes/constants/look-inside'
 import { PAINT_WEAR_SHARE, PAINT_WEAR_START, PEELING_SEEDS, STAIN_SEEDS } from '@/features/trade-scenes/constants/paint-wear'
 import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-categories'
 import { HOME_VIEWS, LEAVE_LOOK_INSIDE, SCENE_WEATHERS } from '@/features/trade-scenes/constants/scene-controls'
@@ -66,7 +66,7 @@ import { currentYear } from '@/features/trade-scenes/lib/current-year'
 import { cutawayBarrierBounceEnd, cutawayHeatLanes, cutawayReadingSpots } from '@/features/trade-scenes/lib/cutaway-heat-lanes'
 import { cutawayCrossings, cutawayRainPath, cutawayRibbonWidths, cutawayRotSpots } from '@/features/trade-scenes/lib/cutaway-rain-path'
 import { downspoutBoxes } from '@/features/trade-scenes/lib/downspout-boxes'
-import { ductRunPoints } from '@/features/trade-scenes/lib/duct-run-points'
+import { ductRunPoints, openedDuctRun } from '@/features/trade-scenes/lib/duct-run-points'
 import { ductStrapBoxes } from '@/features/trade-scenes/lib/duct-strap-boxes'
 import { ductsHang } from '@/features/trade-scenes/lib/ducts-hang'
 import { efficiencyUpgradePatch } from '@/features/trade-scenes/lib/efficiency-upgrade-patch'
@@ -124,6 +124,7 @@ import { fadeBlotches, runoffStreaks, sillDirt, splashBand } from '@/features/tr
 import { clipBoxes, stepBottom, stepCutBack, stepOrder, stepStarts } from '@/features/trade-scenes/lib/step-cut-back'
 import { stuccoCracks } from '@/features/trade-scenes/lib/stucco-cracks'
 import { systemCuts } from '@/features/trade-scenes/lib/system-cuts'
+import { systemLit } from '@/features/trade-scenes/lib/system-lit'
 import { systemMaterialIds } from '@/features/trade-scenes/lib/system-material-ids'
 import { systemOfPart } from '@/features/trade-scenes/lib/system-of-part'
 import { systemPartFocus } from '@/features/trade-scenes/lib/system-part-focus'
@@ -452,6 +453,8 @@ assert.equal(roofAttic(coolOff).parts.find(part => part.id === 'covering')?.mate
 
 const YEAR = 2026
 const at = (patch: Partial<TradeSceneInputs>) => resolveScene(inputs(patch), cuts, YEAR)
+// The pins of a system with no duct piece showing never read the opened run.
+const NO_RUN: Vec3[] = []
 const allHome = at({ property: profile({ foundationType: 'raised', hvacType: 'central' }) })
 assert.deepEqual(Object.keys(allHome.assemblies).sort(), ['crawl-space', 'exterior-wall', 'hvac-attic', 'roof-attic', 'windows'], 'every assembly that applies, never the yard')
 assert.equal(at({ property: profile({ hvacType: 'wall-mounted', foundationType: 'slab' }) }).assemblies['hvac-attic'], undefined)
@@ -925,7 +928,7 @@ for (const climate of ['inland', 'coastal'] as const) {
   assert.ok(homePaintTemperatures({ readings: STARTING_HOME_HEAT[climate].winter.readings, equipmentLoad: 0, weather: 'winter', climate })['crawl-floor'] > winter.crawl, `${climate}: in winter a bare floor reads warmer than the crawl`)
 }
 // The orbit's polar clamp keeps the camera above ground only while the target is above it.
-assert.ok(HOME_ANCHORS.pitched['under-floor'].framing.target[1] > 0, 'the crawl framing never looks from below ground')
+assert.ok(CRAWL_FRAMING.target[1] > 0, 'the crawl framing never looks from below ground')
 
 // Arrows on a lane: how many and how fast come from the flow alone; where each sits comes from the clock.
 const ARROW_LANE_POINTS = [[0, 0, 0], [2, 0, 0]] as const
@@ -1650,11 +1653,10 @@ for (const foundation of ['slab', 'raised'] as const) {
   const lift = homeLift(foundation)
   const box = homePanBox(lift)
   assert.equal(box.min[1], 0, `${foundation}: the pan box stands on the ground`)
-  inPanBox(box, HOME_ANCHORS.pitched.yard.position, `${foundation}: the yard anchor`)
   inPanBox(box, HOME_FRAMINGS.wide.target, `${foundation}: the wide home framing`)
   inPanBox(box, HOME_FRAMINGS.tall.target, `${foundation}: the tall home framing`)
   if (foundation === 'raised') {
-    inPanBox(box, liftedFraming(HOME_ANCHORS.pitched['under-floor'].framing, lift).target, `${foundation}: the crawl framing`)
+    inPanBox(box, liftedFraming(CRAWL_FRAMING, lift).target, `${foundation}: the crawl framing`)
   }
   let leans = 0
   for (const form of ROOF_FORMS) {
@@ -1665,9 +1667,10 @@ for (const foundation of ['slab', 'raised'] as const) {
           const label = `${foundation} ${form} ${system} ${shape} ${type}`
           inPanBox(box, framing.target, `${label}: up close`)
           const ids = SYSTEM_PARTS.filter(entry => (entry.systems as readonly HomeSystemId[]).includes(system)).map(entry => entry.id)
+          const laidRun = openedDuctRun({ material: 'original-flex', wear: WEAR_AMOUNT.failing }, form)
           for (const id of ids) {
             for (const peel of [0, 1]) {
-              const point = systemPartFocus(system, form, id, peel, ids)
+              const point = systemPartFocus(system, form, id, peel, ids, laidRun)
               if (point) {
                 leans += 1
                 inPanBox(box, framingTowardPart(framing, partOffset(framing, point, lift)).target, `${label}: the lean toward ${id} at peel ${peel}`)
@@ -1680,7 +1683,6 @@ for (const foundation of ['slab', 'raised'] as const) {
   }
   assert.ok(leans > 300, `${foundation}: the pan check reaches the part leans (${leans})`)
 }
-assert.ok(homePanBox(0).max[2] > HOME_ANCHORS.pitched.yard.position[2], 'the box reaches past the yard anchor in front')
 
 // One paint look: the cracks keep their seeds, stay in their band and under the rake, and leave with their parapet.
 {
@@ -3350,11 +3352,11 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   for (const form of ['pitched', 'low-slope'] as const) {
     assert.deepEqual(spotPinPoint('roof', form, null), HOME_ANCHORS[form].roof.position, `${form}: the roof's pin stands where its view looks`)
     assert.deepEqual(spotPinPoint('attic', form, null), HOME_ANCHORS[form].attic.position, `${form}: so does the attic's`)
-    assert.deepEqual(spotPinPoint('windows', form, null), systemPartFocus('windows', form, 'glazing', 0, []), `${form}: the window's on the glass its view frames`)
-    const [cx, cy, cz] = systemPartFocus('heating-cooling', form, 'condenser', 0, [])!
+    assert.deepEqual(spotPinPoint('windows', form, null), systemPartFocus('windows', form, 'glazing', 0, [], NO_RUN), `${form}: the window's on the glass its view frames`)
+    const [cx, cy, cz] = systemPartFocus('heating-cooling', form, 'condenser', 0, [], NO_RUN)!
     const [condenserX, condenserY, condenserZ] = spotPinPoint('heating-cooling', form, 'central')
     assert.ok(condenserX === cx && condenserZ === cz && condenserY > cy, `${form}: heating & cooling's stands over the condenser`)
-    const [ux, uy, uz] = systemPartFocus('heating-cooling', form, 'package-unit', 0, [])!
+    const [ux, uy, uz] = systemPartFocus('heating-cooling', form, 'package-unit', 0, [], NO_RUN)!
     const [unitX, unitY, unitZ] = spotPinPoint('heating-cooling', form, 'package-unit')
     assert.ok(unitX === ux && unitZ === uz && unitY > uy, `${form}: and over the package unit on a package home`)
   }
@@ -3389,6 +3391,24 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   assert.deepEqual(applySceneChange(roofUpClose, { kind: 'roof-form', form: 'low-slope' }, YEAR).lookInside, undefined, 'a flat roof still opens its roof, so the change leaves up close alone')
   assert.deepEqual(keepLookInside({ ...roofUpClose, lookInside: false, property: profile({ hvacType: 'wall-mounted' }), cameraFocus: 'heating-cooling' }), {}, 'off up close nothing is asked')
   assert.deepEqual(LEAVE_LOOK_INSIDE, { lookInside: false, peel: 0, emphasizedPart: null })
+
+  // An emphasis holds only while its part is shown: once Today, a weather or a pick takes the part away, the system is whole
+  // again, and the part comes back emphasised with what draws it.
+  const litIn = (system: HomeSystemId, state: TradeSceneInputs) => systemLit(system, systemPartRows(system, targetsOf(state)), state.emphasizedPart)
+  const barrierProperty = profile({ roofType: 'shingle' })
+  const barrierBuild = inputs({ property: barrierProperty, view: 'proposed', proposedScopeIds: [ATTIC_REPLACEMENT, RADIANT_BARRIER], bills: BILLS, cameraFocus: 'attic', ...upClose, emphasizedPart: 'radiant-barrier' })
+  assert.equal(litIn('attic', barrierBuild).emphasized, 'radiant-barrier', 'the build\'s radiant barrier is emphasised')
+  const barrierToday = { ...barrierBuild, view: 'existing' as const }
+  assert.ok(!litIn('attic', barrierToday).shown.has('radiant-barrier'), 'the fixture has no barrier today')
+  assert.equal(litIn('attic', barrierToday).emphasized, null, 'flipped to Today, the barrier it no longer draws lets the attic go whole')
+  assert.equal(keepLookInside(barrierToday).lookInside, undefined, 'and up close holds')
+  assert.equal(litIn('attic', { ...barrierToday, view: 'proposed' }).emphasized, 'radiant-barrier', 'back in the build, the barrier is emphasised as the rep left it')
+  const barrierOffer = upgradeRows({ property: barrierProperty, materials: HOME_MATERIAL_FACTS_UNSET, year: YEAR }, [ATTIC_REPLACEMENT, RADIANT_BARRIER], []).flatMap(system => system.rows).find(row => row.offer.partId === 'radiant-barrier')!.offer
+  const barrierDropped = { ...barrierBuild, ...applySceneChange(barrierBuild, { kind: 'scope', offer: barrierOffer, scopeId: null }, YEAR) }
+  assert.deepEqual([barrierDropped.lookInside, litIn('attic', barrierDropped).emphasized], [true, null], 'a pick that drops the barrier keeps up close and lets its emphasis go')
+  const rainCeiling = inputs({ property: profile({ roofType: 'shingle' }), weather: 'rain', view: 'existing', cameraFocus: 'roof', ...upClose, emphasizedPart: 'ceiling' })
+  assert.equal(litIn('roof', rainCeiling).emphasized, 'ceiling', 'the leak story emphasises the roof\'s ceiling in the rain')
+  assert.equal(litIn('roof', { ...rainCeiling, weather: 'normal' }).emphasized, null, 'out of the rain the roof draws no ceiling, so it lets the emphasis go')
   assert.equal(HOME_SCENE_DEFAULTS.lookInside, false, 'the scene opens on the whole home')
 
   // Up close aims where the system's view does and comes nearer. The roof, the windows and the package unit come straight in
@@ -3480,7 +3500,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
           const ids = rows.map(row => row.id)
           for (const peel of [0, 0.5, 1]) {
             // The drip edge and the eave membrane are drawn on a gable's eave only.
-            const points = rows.flatMap(row => form === 'low-slope' && (row.id === 'drip-edge' || row.id === 'ice-and-water') ? [] : [systemPartFocus(system, form, row.id, peel, ids)])
+            const points = rows.flatMap(row => form === 'low-slope' && (row.id === 'drip-edge' || row.id === 'ice-and-water') ? [] : [systemPartFocus(system, form, row.id, peel, ids, openedDuctRun(partState(scene.assemblies['hvac-attic']?.parts ?? [], 'duct-runs'), form))])
             assert.ok(points.every(point => point !== null), `${label}: every drawn part has a spot`)
             const keys = points.map(point => point!.map(value => value.toFixed(3)).join(','))
             const shared = rows.filter(row => row.id === 'argon' || row.id === 'air-gap').length
@@ -3493,7 +3513,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   const glass = systemPartRows('windows', at({ property: profile({ windowsType: 'double' }), view: 'proposed', proposedScopeIds: [SCOPE_IDS.windowReplacement] }))
   assert.deepEqual(glass.find(row => row.id === 'argon')?.label, SYSTEM_PART_LABELS.argon, 'a piece reads its own label')
   assert.equal(glass.find(row => row.id === 'argon')?.condition, 'installed', 'on the condition of the part it is drawn on')
-  assert.ok(systemPartFocus('roof', 'pitched', 'ceiling', 0, []) !== systemPartFocus('attic', 'pitched', 'ceiling', 0, []), 'the ceiling is pointed at for its story in each system')
+  assert.ok(systemPartFocus('roof', 'pitched', 'ceiling', 0, [], NO_RUN) !== systemPartFocus('attic', 'pitched', 'ceiling', 0, [], NO_RUN), 'the ceiling is pointed at for its story in each system')
 
   // A window and a duct open into their system parts up close. The duct's make-up adds up to the run the house draws, the
   // rating in its blanket; the original frame draws by its glass; the argon sits clear of the Low-E film.
@@ -3525,25 +3545,39 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
       assert.deepEqual(PART_PIECES.glazing.filter(id => shown.includes(id)), pieces, `${form} ${label}: the glazing's pieces`)
       // Each pane piece is pointed at its own strip: past where it is cut back, short of where the piece over it ends.
       pieces.forEach((id, index) => {
-        const [, , z] = systemPartFocus('windows', form, id as SystemPartId, 1, shown)!
+        const [, , z] = systemPartFocus('windows', form, id as SystemPartId, 1, shown, NO_RUN)!
         const end = glassEnd(frame) - stepCutBack(index, pieces.length, 1, STEP_DEPTHS.windows)
         assert.ok(z < end && z > end - STEP_DEPTHS.windows, `${form} ${label}: ${id} is pointed at its strip (${z.toFixed(3)})`)
       })
-      const [, , sealZ] = systemPartFocus('windows', form, 'seals', 1, shown)!
+      const [, , sealZ] = systemPartFocus('windows', form, 'seals', 1, shown, NO_RUN)!
       const sealEnd = LOOK_INSIDE_WINDOW.opening.along + LOOK_INSIDE_WINDOW.opening.width / 2 - STEP_DEPTHS.windows
       assert.ok(sealZ < sealEnd && sealZ > sealEnd - STEP_DEPTHS.windows, `${form} ${label}: the seals are pointed at their strip`)
     }
-    assert.ok(systemPartFocus('windows', form, 'low-e', 1, systemPartRows('windows', newWindow).map(row => row.id)) !== null, `${form}: the Low-E coating has a spot`)
+    assert.ok(systemPartFocus('windows', form, 'low-e', 1, systemPartRows('windows', newWindow).map(row => row.id), NO_RUN) !== null, `${form}: the Low-E coating has a spot`)
     const ductShown = systemPartRows('heating-cooling', r8Ducts).map(row => row.id)
-    assert.ok(systemPartFocus('heating-cooling', form, 'jacket', 1, ductShown) !== null, `${form}: the duct's jacket has a spot`)
+    const r8Run = openedDuctRun(partState(r8Ducts.assemblies['hvac-attic']!.parts, 'duct-runs'), form)
+    assert.ok(systemPartFocus('heating-cooling', form, 'jacket', 1, ductShown, r8Run) !== null, `${form}: the duct's jacket has a spot`)
     // Down the run from its plenum end, the core's strip comes first, then the blanket's, then the jacket's.
     const [startX, , startZ] = EQUIPMENT.ductRuns[LOOK_INSIDE_DUCT_RUN][0]
     const along = (id: SystemPartId) => {
-      const [x, , z] = systemPartFocus('heating-cooling', form, id, 1, ductShown)!
+      const [x, , z] = systemPartFocus('heating-cooling', form, id, 1, ductShown, r8Run)!
       return Math.hypot(x - startX, z - startZ)
     }
     assert.ok(along('core') < along('blanket') && along('blanket') < along('jacket'), `${form}: the duct's steps run out from the plenum`)
     assert.ok(Math.abs(along('core') - STEP_DEPTHS['heating-cooling'] / 2) < 1e-3, `${form}: the core is pointed at the middle of its strip`)
+    // The pieces' pins ride the line the house draws the run on: hung level on its straps, or laid low with its sag.
+    const laid = openedDuctRun({ material: 'original-flex', wear: WEAR_AMOUNT.failing }, form)
+    for (const id of PART_PIECES['duct-runs']) {
+      const rise = DUCT_PIN_RISE[id as keyof typeof DUCT_PIN_RISE]
+      const hungY = systemPartFocus('heating-cooling', form, id, 1, ductShown, r8Run)![1] - rise
+      const laidY = systemPartFocus('heating-cooling', form, id, 1, ductShown, laid)![1] - rise
+      const ys = laid.map(([, y]) => y)
+      assert.ok(laidY >= Math.min(...ys) - 1e-9 && laidY <= Math.max(...ys) + 1e-9, `${form}: the laid run's ${id} pin stands over its line (${laidY.toFixed(3)})`)
+      if (form === 'pitched') {
+        near(hungY, r8Run[0][1], 1e-9, `${form}: the hung run's ${id} pin stands over its level leg`)
+        assert.ok(hungY - laidY > 0.1, `${form}: a hung run's ${id} pin stands higher than a laid one's (${(hungY - laidY).toFixed(3)} m)`)
+      }
+    }
   }
 
   // The window and duct pieces are drawn on their construction parts and move no figure: the savings and the readings for a
@@ -3592,9 +3626,9 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
           for (const [id, start] of starts) {
             assert.ok(shown.includes(id), `${label}: ${id} steps only while it shows`)
             assert.ok(start >= HOUSE.cutX, `${label}: ${id} steps on the kept side of the cut`)
-            const point = systemPartFocus(system, form, id, 1, shown)
+            const point = systemPartFocus(system, form, id, 1, shown, NO_RUN)
             if (id === stepBottom(shown)) {
-              assert.deepEqual(point, systemPartFocus(system, form, id, 0, []), `${label}: the bottom step, ${id}, keeps the spot its story is told at`)
+              assert.deepEqual(point, systemPartFocus(system, form, id, 0, [], NO_RUN), `${label}: the bottom step, ${id}, keeps the spot its story is told at`)
             }
             else {
               assert.ok(point !== null && point[0] >= HOUSE.cutX, `${label}: ${id} is pointed at on its step`)
@@ -3758,7 +3792,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
           near(depthOf(built.at.barrier!), RADIANT_BARRIER_FACES[0], 1e-9, `${what}: the lanes leave the foil at its underside`)
           near(depthOf(built.at.barrierOuter!), RADIANT_BARRIER_FACES[1], 1e-9, `${what}: and meet it at its top face`)
           assert.ok(depthOf(built.at.barrierTo!) > RADIANT_BARRIER_FACES[1], `${what}: the bounce rises off the foil into the rafter bay`)
-          const pin = systemPartFocus('attic', 'pitched', 'radiant-barrier', peel, built.steps.shown)!
+          const pin = systemPartFocus('attic', 'pitched', 'radiant-barrier', peel, built.steps.shown, NO_RUN)!
           assert.ok(depthOf(pin) <= RADIANT_BARRIER_FACES[0] && depthOf(pin) > RADIANT_BARRIER_FACES[0] - 0.015, `${what}: the barrier's pin hangs just under the foil (${depthOf(pin).toFixed(3)})`)
           // The whole home's roof lanes come down the back slope, and turn back from the same foil underside.
           for (const lane of HOME_ROOF_HEAT_LANES.pitched) {
@@ -3937,12 +3971,13 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     assert.ok(home.disposed.has(ramp) && !home.disposed.has(home.lit.material), 'the ramp is let go, never what the mesh wears')
   }
 
-  // The whole home's lanes would cross the system up close, so they mount only outside it; the steps' flows take the system
-  // held while it leaves, as the steps do.
+  // Up close lets go in one ease: the steps' flows and the part paint take the system held while it leaves, as the steps do,
+  // and the whole home's lanes, which would cross it, wait until it has let go.
   assert.ok(/RADIANT_BARRIER_FACES\[0\] \+ FOIL_THICKNESS \/ 2/.test(readFileSync('src/features/trade-scenes/ui/components/home-kit/roof-slope.tsx', 'utf8')), 'the slope draws the foil at the barrier\'s faces')
   const homeKitCode = readFileSync('src/features/trade-scenes/ui/components/home-kit/home-kit.tsx', 'utf8')
-  assert.ok(/\{thermal && lit === null && weather !== 'rain' && heat !== null && \(\s*<>\s*<HeatArrows lanes=\{completeHeatLanes\}/.test(homeKitCode), 'the whole home\'s lanes mount only while nothing is looked inside')
-  assert.ok(/cutawaySystem = stepLit !== null && isCutawaySystem\(stepLit\.system\)/.test(homeKitCode) && /<CutawayFlows[\s\S]*?lit=\{stepLit\}/.test(homeKitCode), 'the steps\' flows mount off the held system, as the steps do')
+  assert.ok(/\{thermal && held === null && weather !== 'rain' && heat !== null && \(\s*<>\s*<HeatArrows lanes=\{completeHeatLanes\}/.test(homeKitCode), 'the whole home\'s lanes mount only once up close has let go')
+  assert.ok(/cutawaySystem = held !== null && isCutawaySystem\(held\.system\)/.test(homeKitCode) && /<CutawayFlows[\s\S]*?lit=\{held\}/.test(homeKitCode), 'the steps\' flows mount off the held system, as the steps do')
+  assert.ok(/partPaintTemperatures\(held\.shown, heat\)/.test(homeKitCode), 'the part paint holds with the steps while up close leaves')
 }
 
 console.log('verify-trade-scene: ok')

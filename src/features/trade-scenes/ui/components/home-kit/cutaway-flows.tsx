@@ -33,6 +33,8 @@ interface CutawayFlowsProps {
   system: CutawaySystemId
   // The system up close, held while it leaves, so the flows ride the steps shut with it.
   lit: SystemLit
+  // Still looking inside: the readings on the steps are pins, so they let go at once as up close leaves.
+  looking: boolean
   thermal: boolean
   burst: SceneBurst
   // 1 while looking inside, easing to 0 as the house comes back.
@@ -42,14 +44,14 @@ interface CutawayFlowsProps {
 // What moves through the stepped roof and attic in this weather: the rain down the steps, into the gutter or on through
 // to a drip on the ceiling, with rot where it soaks the wood; the home's heat in any other weather, Thermal on or off.
 // Under the thermal camera the readings pin on the steps. It reads the peel itself, so a drag redraws only the flows.
-export function CutawayFlows({ form, parts, water, heat, weather, system, lit, thermal, burst, fade }: CutawayFlowsProps) {
+export function CutawayFlows({ form, parts, water, heat, weather, system, lit, looking, thermal, burst, fade }: CutawayFlowsProps) {
   const peel = useStepPeel(lit)
   const steps = useMemo(() => ({ system, shown: lit.shown, peel }), [system, lit.shown, peel])
   const season = seasonOf(weather)
   const rain = useMemo(() => weather === 'rain' && water !== null ? cutawayRainPath(form, parts, water, steps) : null, [weather, water, form, parts, steps])
   const rot = useMemo(() => weather === 'rain' && water !== null ? cutawayRotSpots(form, parts, water, steps) : [], [weather, water, form, parts, steps])
   const lanes = useMemo(() => weather !== 'rain' && heat !== null && season !== null ? cutawayHeatLanes(form, parts, heat, season, steps) : [], [weather, heat, season, form, parts, steps])
-  const readings = useMemo(() => thermal && heat !== null ? cutawayReadingSpots(form, parts, steps) : null, [thermal, heat, form, parts, steps])
+  const readings = useMemo(() => looking && thermal && heat !== null ? cutawayReadingSpots(form, parts, steps) : null, [looking, thermal, heat, form, parts, steps])
 
   return (
     <>

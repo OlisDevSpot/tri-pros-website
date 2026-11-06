@@ -110,7 +110,7 @@ function coilGeometry(curve: CatmullRomCurve3, end: number, radius: number, flat
 
 // The run heating & cooling opens, drawn as its system parts inside out: the core on its coil, the blanket round it, the
 // jacket outside, each cut back from the plenum end a step further than the one inside it, so each shows a strip. An
-// original run is crushed flat with its years. It reads the peel itself, so a drag redraws only it.
+// original run is crushed flat with its years, as far as it is opened. It reads the peel itself, so a drag redraws only it.
 export function DuctWraps({ material, wear, run, radius, jacket, lit }: DuctWrapsProps) {
   const peel = useStepPeel(lit)
   const look = DUCT_WRAP_LOOKS[material]
@@ -119,11 +119,13 @@ export function DuctWraps({ material, wear, run, radius, jacket, lit }: DuctWrap
   const cut = (id: 'jacket' | 'blanket') => stepCutBack(order.indexOf(id), order.length, peel, STEP_DEPTHS['heating-cooling'])
   const [jacketFrom, blanketFrom] = [cut('jacket'), cut('blanket')]
   const coreRadius = radius * look.core
+  // An original run crushes as it opens and rounds again as it closes, so it meets the round run the house draws whole.
+  const flat = look.crush * peel
   const blanketRadius = radius * (look.core + look.blanket)
-  const jacketGeometry = useOwnedGeometry(() => pieceGeometry(curve, jacketFrom, blanketRadius, radius, look.crush), [curve, jacketFrom, blanketRadius, radius, look.crush])
-  const blanketGeometry = useOwnedGeometry(() => pieceGeometry(curve, blanketFrom, coreRadius, blanketRadius, look.crush), [curve, blanketFrom, coreRadius, blanketRadius, look.crush])
-  const coreGeometry = useOwnedGeometry(() => pieceGeometry(curve, 0, 0, coreRadius, look.crush), [curve, coreRadius, look.crush])
-  const coil = useOwnedGeometry(() => coilGeometry(curve, blanketFrom, coreRadius, look.crush), [curve, blanketFrom, coreRadius, look.crush])
+  const jacketGeometry = useOwnedGeometry(() => pieceGeometry(curve, jacketFrom, blanketRadius, radius, flat), [curve, jacketFrom, blanketRadius, radius, flat])
+  const blanketGeometry = useOwnedGeometry(() => pieceGeometry(curve, blanketFrom, coreRadius, blanketRadius, flat), [curve, blanketFrom, coreRadius, blanketRadius, flat])
+  const coreGeometry = useOwnedGeometry(() => pieceGeometry(curve, 0, 0, coreRadius, flat), [curve, coreRadius, flat])
+  const coil = useOwnedGeometry(() => coilGeometry(curve, blanketFrom, coreRadius, flat), [curve, blanketFrom, coreRadius, flat])
   const blanket = DUCT_PIECE_LOOKS.blanket
   return (
     <>

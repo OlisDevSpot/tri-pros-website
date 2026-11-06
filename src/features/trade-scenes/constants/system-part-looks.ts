@@ -50,7 +50,7 @@ export const DUCT_PIECE_LOOKS = {
   blanket: { color: '#e8cf72', worn: '#a8956f', roughness: 0.95 },
 } as const
 
-export type FrameLookId = 'aluminum' | 'vinyl'
+type FrameLookId = 'aluminum' | 'vinyl'
 
 // The one original frame draws by the glass it holds: aluminum round single-pane, the common old window, and vinyl round
 // double-pane.

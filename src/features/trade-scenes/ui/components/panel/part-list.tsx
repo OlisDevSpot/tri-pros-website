@@ -16,7 +16,7 @@ interface PartListProps {
   onEmphasize: (partId: string) => void
 }
 
-// The accessible twin of the zoomed kit: every part from the inside out, the ones that are not there included, numbered as
+// The accessible twin of the system up close: every part from the inside out, the ones that are not there included, numbered as
 // their pins are. Tapping a row emphasises its part and opens what it means.
 export function PartList({ parts, emphasized, onEmphasize }: PartListProps) {
   const labelId = useId()

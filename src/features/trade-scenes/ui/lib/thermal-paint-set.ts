@@ -78,8 +78,8 @@ function tagOf(object: Object3D, root: Object3D): ResolvedTag {
 }
 
 // The thermal camera's paint on the home's palette and scale, ramping from `inner` to `outer` up the geometry's local y. Whatever
-// fades the mesh (the home's ghost, an assembly kit's crossfade) writes the material's opacity; the shader reads it from there.
-export function createThermalShader(side: Side, inner: number, outer: number): ShaderMaterial {
+// fades the mesh (the home's ghost, a home view's fade) writes the material's opacity; the shader reads it from there.
+function createThermalShader(side: Side, inner: number, outer: number): ShaderMaterial {
   const uniforms = {
     uStops: { value: HOME_THERMAL_PALETTE.map(hex => new Color(hex)) },
     uInner: { value: inner },

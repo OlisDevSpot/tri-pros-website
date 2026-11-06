@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReadingId } from '@/features/trade-scenes/constants/home-anchors'
-import type { HomeKitInputs, HomeSpotId, SystemLit, TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { HomeKitInputs, HomeSpotId, TradeSceneInputs } from '@/features/trade-scenes/types'
 
 import { useMemo, useState } from 'react'
 import { AgXToneMapping } from 'three'
@@ -23,6 +23,7 @@ import { isCutawaySystem } from '@/features/trade-scenes/lib/is-cutaway-system'
 import { readingFromPinId } from '@/features/trade-scenes/lib/reading-pin-id'
 import { sceneBurstKey } from '@/features/trade-scenes/lib/scene-burst-key'
 import { spotFromPinId } from '@/features/trade-scenes/lib/spot-pin-id'
+import { systemLit } from '@/features/trade-scenes/lib/system-lit'
 import { systemPartRows } from '@/features/trade-scenes/lib/system-parts-shown'
 import { BlueprintPass } from '@/features/trade-scenes/ui/components/blueprint/blueprint-pass'
 import { SceneReadySignal } from '@/features/trade-scenes/ui/components/blueprint/scene-ready-signal'
@@ -79,9 +80,8 @@ export function HomeSceneCanvas() {
   // Looking inside always has a system in focus.
   const system = lookInside ? cameraFocus : null
   const rows = useMemo(() => system === null ? [] : systemPartRows(system, targets), [system, targets])
-  const lit = useMemo((): SystemLit | null => system === null
-    ? null
-    : { system, shown: new Set(rows.map(row => row.id)), emphasized: emphasizedPart }, [system, rows, emphasizedPart])
+  // The one place the emphasis meets the rows: the house, the camera and the pins all take it from here.
+  const lit = useMemo(() => system === null ? null : systemLit(system, rows, emphasizedPart), [system, rows, emphasizedPart])
 
   // The tap that shows a spot's pins must not also let them go; with Systems open it is still the tap that puts Systems away.
   const tapSpot = (spot: HomeSpotId) => {
@@ -127,7 +127,7 @@ export function HomeSceneCanvas() {
           </>
         )}
       >
-        <HomeCameraRig />
+        <HomeCameraRig lit={lit} />
         {/* Up close leaves the home view as the homeowner picked it: the system's own fade shows what is inside. */}
         <HomeKit targets={targets} inputs={inputs} burstKey={burstKey} lit={lit} open={open} thermal={thermal} onSpotTap={tapSpot} />
         <ScenePinsProjector />
@@ -141,7 +141,7 @@ export function HomeSceneCanvas() {
 
       {/* One overlay at a time owns the shared registry's pin elements: the home's readings and a tapped spot's systems, or the
           system's parts with the readings. */}
-      {live && lit !== null && <PartPins parts={rows} renderReading={renderReading} />}
+      {live && lit !== null && <PartPins parts={rows} emphasized={lit.emphasized} renderReading={renderReading} />}
       {live && lit === null && (
         <ScenePins
           visible={id => readingFromPinId(id) !== null || spotFromPinId(id) !== null}

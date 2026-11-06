@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react'
 import type { ReadingId } from '@/features/trade-scenes/constants/home-anchors'
-import type { SystemPartRow, TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { SystemPartId, SystemPartRow, TradeSceneInputs } from '@/features/trade-scenes/types'
 
 import { LOOK_INSIDE } from '@/features/trade-scenes/constants/look-inside'
 import { useEmphasizePart } from '@/features/trade-scenes/hooks/use-emphasize-part'
@@ -16,6 +16,8 @@ import { ScenePins } from '@/shared/components/scene/ui/scene-pins'
 interface PartPinsProps {
   // In the card's list order, so a pin's number is the list's number.
   parts: readonly SystemPartRow[]
+  // Only ever one of `parts`: an emphasis whose part is not shown is let go before it gets here.
+  emphasized: SystemPartId | null
   // The home's readings, drawn exactly as the home draws them.
   renderReading: (reading: ReadingId) => ReactNode
 }
@@ -23,9 +25,8 @@ interface PartPinsProps {
 // The system's pin overlay up close, in place of the home's: one overlay owns the shared registry's elements at a time.
 // Part pins crowd a closed system, so they show once it is opened, plus the emphasised one always; the readings show
 // whenever the home takes them.
-export function PartPins({ parts, renderReading }: PartPinsProps) {
+export function PartPins({ parts, emphasized, renderReading }: PartPinsProps) {
   const open = useSceneInputs((state: TradeSceneInputs) => state.peel > LOOK_INSIDE.pinsFromPeel)
-  const emphasized = useSceneInputs((state: TradeSceneInputs) => state.emphasizedPart)
   const emphasize = useEmphasizePart()
   const { claimTap } = useSceneTapClaim()
 

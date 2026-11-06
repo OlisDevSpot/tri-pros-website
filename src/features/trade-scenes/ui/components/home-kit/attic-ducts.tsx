@@ -7,20 +7,20 @@ import { useMemo } from 'react'
 import { CatmullRomCurve3, TubeGeometry, Vector3 } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
-import { LOW_SLOPE_DUCTS, REGISTER_BOOT } from '@/features/trade-scenes/constants/home-details'
+import { REGISTER_BOOT } from '@/features/trade-scenes/constants/home-details'
 import { PACKAGE_UNIT } from '@/features/trade-scenes/constants/home-equipment-sizes'
-import { EQUIPMENT, LOW_SLOPE, REGISTER_BOOT_TOP, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
+import { EQUIPMENT, REGISTER_BOOT_TOP, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { EQUIPMENT_STRAIN } from '@/features/trade-scenes/constants/home-life'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import { LOOK_INSIDE_DUCT_RUN } from '@/features/trade-scenes/constants/look-inside'
 import { WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
 import { useHeatGlow } from '@/features/trade-scenes/hooks/use-heat-glow'
 import { ceilingOpenings } from '@/features/trade-scenes/lib/ceiling-openings'
-import { ductRunPoints } from '@/features/trade-scenes/lib/duct-run-points'
+import { ductRunLook, ductRunPoints } from '@/features/trade-scenes/lib/duct-run-points'
 import { ductStrapBoxes } from '@/features/trade-scenes/lib/duct-strap-boxes'
-import { ductsHang, hungDuctMaterial } from '@/features/trade-scenes/lib/ducts-hang'
+import { hungDuctMaterial } from '@/features/trade-scenes/lib/ducts-hang'
 import { packageUnitDrop, packageUnitPlacement } from '@/features/trade-scenes/lib/package-unit-placement'
-import { wornShare, wornValue } from '@/features/trade-scenes/lib/part-state'
+import { wornValue } from '@/features/trade-scenes/lib/part-state'
 import { systemPartTag } from '@/features/trade-scenes/lib/system-part-tag'
 import { DuctWraps } from '@/features/trade-scenes/ui/components/home-kit/duct-wraps'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
@@ -45,9 +45,6 @@ interface AtticDuctsProps {
 const { position: [PLENUM_X, , PLENUM_Z], size: [PLENUM_WIDTH, , PLENUM_DEPTH] } = EQUIPMENT.plenum
 const { trunk: TRUNK } = PACKAGE_UNIT
 
-// Under a flat roof the air handler sits in a closet below, out of sight.
-const LOW_SLOPE_RADIUS = LOW_SLOPE.joistSpace * LOW_SLOPE_DUCTS.radiusShare
-
 // A flat roof's boots stay low in its shallow joist space; a pitched roof's stand clear of the deepest insulation.
 const BOOT_HEIGHT = { lowSlope: 0.12, pitched: REGISTER_BOOT_TOP - WALL_TOP_Y } as const
 const BOOTS = ceilingOpenings(true).filter(opening => opening.kind === 'boot')
@@ -68,11 +65,9 @@ export function AtticDucts({ lowSlope, heatLoad, material, wear, airHandler, acS
   const bootGlow = useHeatGlow(heatLoad)
   const plenumGlow = useHeatGlow(heatLoad)
   const renewed = hungDuctMaterial(material)
-  const hung = ductsHang(material, lowSlope)
-  const girth = material === 'r8-flex' ? WEAR_LOOKS.newDucts.r8Girth : 1
-  const radius = (lowSlope ? LOW_SLOPE_RADIUS : EQUIPMENT.ductRadius) * girth
-  const sag = renewed ? 0 : WEAR_LOOKS.ducts.sag * wornShare(wear)
-  const points = useMemo(() => ductRunPoints(lowSlope ? 'low-slope' : hung ? 'hung' : 'floor', radius, sag), [lowSlope, hung, radius, sag])
+  const { layout, radius, sag } = ductRunLook(material, wear, lowSlope)
+  const hung = layout === 'hung'
+  const points = useMemo(() => ductRunPoints(layout, radius, sag), [layout, radius, sag])
   // The duct pieces show with the run they are drawn on, so the run they open is drawn as them instead.
   const opened = lit !== null && lit.system === 'heating-cooling' && lit.shown.has('core') ? lit : null
   const geometry = useOwnedGeometry(() => {
@@ -92,6 +87,7 @@ export function AtticDucts({ lowSlope, heatLoad, material, wear, airHandler, acS
     return BOOTS.map(({ at: [x, z] }) => ({ size: [REGISTER_BOOT.size, height, REGISTER_BOOT.size], position: [x, WALL_TOP_Y + height / 2, z] }))
   }, [lowSlope])
   const plenum = useMemo((): BoxSpec[] => {
+    // Under a flat roof the air handler sits in a closet below, out of sight.
     if (lowSlope) {
       return []
     }

@@ -10,8 +10,8 @@ import { systemPartFocus } from '@/features/trade-scenes/lib/system-part-focus'
 // base on the curb. Working numbers, set by eye.
 const OVER_THE_CONDENSER = 0.75
 const OVER_THE_PACKAGE_UNIT = PACKAGE_UNIT.size[1] + 0.35
-// A spot's pins show only outside Look inside, where nothing is peeled and nothing steps.
-const AT_REST = [0, []] as const
+// A spot's pins show only outside Look inside, where nothing is peeled, nothing steps and no run is opened.
+const AT_REST = [0, [], []] as const
 
 // Where a system's pin stands when its spot is tapped, before the foundation lifts it: where its camera view looks, so the
 // pin and the pick that follows it land on the same thing. Only the systems a spot opens have one.

@@ -5,7 +5,7 @@ import type { ResolvedPart } from '@/shared/modules/construction/core/types'
 import { SYSTEM_PART_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { SYSTEM_PARTS } from '@/features/trade-scenes/constants/system-parts'
 
-export interface SystemStory {
+interface SystemStory {
   leak: boolean
   airGaps: boolean
 }
