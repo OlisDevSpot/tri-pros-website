@@ -60,13 +60,12 @@ export const SYSTEM_CAMERA_VIEWS: Record<HomeSystemId, (form: RoofForm, shape: S
 }
 
 // How each system is looked at up close, from its own view: `distance` is the share of that view's reach kept (by stage shape
-// where a tall stage's further view would leave its parts too small), `turn` swings
-// the bearing toward the left gable (radians, about the target's vertical) and `elevation` sets the angle above level in
-// place of the view's own; `target`, where given, is looked at in place of the view's. The roof and the windows come
-// straight in. The attic holds the house open, so up close it comes in low through the lifted near slope, under the back
-// slope, and looks at its parts round the attic's heat line on the span the open house keeps. The condenser's pad is between
-// the house and the lot's left wall, so up close swings in front of it and looks down the side yard from inside the wall.
-// Working numbers, set by eye.
+// where a tall stage's further view would leave its parts too small), `turn` swings the bearing toward the left gable
+// (radians, about the target's vertical) and `elevation` sets the angle above level in place of the view's own; `target`,
+// where given, is looked at in place of the view's. The roof and the windows come straight in. The attic holds the house
+// open, so up close it comes in low through the lifted near slope, under the back slope, and looks at its parts round the
+// attic's heat line on the span the open house keeps. The condenser's pad is between the house and the lot's left wall, so up
+// close swings in front of it and looks down the side yard from inside the wall. Working numbers, set by eye.
 interface LookInsideView {
   distance: number | Readonly<Record<StageShape, number>>
   turn: number

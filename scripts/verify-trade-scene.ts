@@ -98,7 +98,7 @@ import { keepLookInside } from '@/features/trade-scenes/lib/keep-look-inside'
 import { liftedFraming } from '@/features/trade-scenes/lib/lifted-framing'
 import { listedRows } from '@/features/trade-scenes/lib/listed-rows'
 import { lowSlopeRoofBoxes } from '@/features/trade-scenes/lib/low-slope-roof-boxes'
-import { marksInOpening } from '@/features/trade-scenes/lib/marks-in-opening'
+import { markClearOfCut, markReach, marksInOpening } from '@/features/trade-scenes/lib/marks-in-opening'
 import { existingDuctChoices, hasAcUnit, roofTypeChoices, showsEquipment } from '@/features/trade-scenes/lib/material-option-choices'
 import { missingFacts } from '@/features/trade-scenes/lib/missing-facts'
 import { packageUnitDrop, packageUnitPlacement } from '@/features/trade-scenes/lib/package-unit-placement'
@@ -3716,16 +3716,40 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     assert.ok(Object.values(WALL_PART_LOOKS).filter(look => look.band === 'cavity').length === 2, 'the studs and their insulation share one band')
 
     // The paint's wear over the patch is drawn on the patch's paint and nowhere on the wall over the hole; nothing else moves.
-    const crack = (share: number) => stuccoCracks({ wall, face: HOUSE.wallThickness / 2, floorY: HOUSE.floorY, top: WALL_TOP_Y, perWall: WEAR_LOOKS.paint.crackCount, seed: 12, share, openings: wall.openings })
-    const lists = [{ boxes: crack(PAINT_WEAR_SHARE.heavy), color: WEAR_LOOKS.paint.crackColor }]
+    const crackAt = (seed: number, share: number) => stuccoCracks({ wall, face: HOUSE.wallThickness / 2, floorY: HOUSE.floorY, top: WALL_TOP_Y, perWall: WEAR_LOOKS.paint.crackCount, seed, share, openings: wall.openings })
+    const lists = [{ boxes: crackAt(12, PAINT_WEAR_SHARE.heavy), color: WEAR_LOOKS.paint.crackColor }]
     const { outside, inside } = marksInOpening(lists, wall, opening)
-    // A crack is a turned box, so it may reach as far as its diagonal; one that reaches into the hole goes with the patch's paint.
     const reachesIn = (box: BoxSpec) => {
-      const reach = Math.hypot(box.size[1], box.size[2]) / 2
-      return box.position[2] + reach > start && box.position[2] - reach < end && box.position[1] + reach > bottom && box.position[1] - reach < top
+      const [run, rise] = markReach(box, 2)
+      return box.position[2] + run > start && box.position[2] - run < end && box.position[1] + rise > bottom && box.position[1] - rise < top
     }
     assert.ok(inside[0]!.boxes.length > 0 && inside[0]!.boxes.every(reachesIn) && !outside[0]!.boxes.some(reachesIn), 'a failing wall\'s cracks over the patch move to the patch\'s paint, none left reaching over the hole')
     assert.equal(outside[0]!.boxes.length + inside[0]!.boxes.length, lists[0]!.boxes.length, 'and every other crack stays where it was')
+    // A mark moved onto the patch stays on its paint while the patch is shut, whatever the wall's seed or the level, and goes
+    // only once the cut takes away the paint under it. The kept marks are measured by their turned box's own corners.
+    const leftStainWall = STAIN_WALLS.find(({ side }) => side === 'left')!.wall
+    const paintTo = (peel: number) => wallStepBoxes(wallShown, peel).find(piece => piece.id === 'paint')!.to
+    const corners = (box: BoxSpec) => [-1, 1].flatMap(sx => [-1, 1].flatMap(sy => [-1, 1].map(sz => new Vector3(sx * box.size[0] / 2, sy * box.size[1] / 2, sz * box.size[2] / 2).applyEuler(new Euler(...(box.rotation ?? [0, 0, 0]))).add(new Vector3(...box.position)))))
+    let moved = 0
+    let dropped = 0
+    for (const seed of [11, 12, 20, 30]) {
+      for (const level of ['light', 'moderate', 'heavy'] as const) {
+        const share = PAINT_WEAR_SHARE[level]
+        const peeling = wallPeeling(leftStainWall, HOUSE.floorY, HOUSE.floorY - HOUSE.floorThickness, share, seed)
+        const marks = [...crackAt(seed, share), ...peeling.bare, ...peeling.lifted]
+        const onPatch = marksInOpening([{ boxes: marks }], wall, opening).inside[0]!.boxes
+        moved += onPatch.length
+        assert.ok(onPatch.every(box => markClearOfCut(box, wall, opening, paintTo(0))), `seed ${seed} ${level}: every mark moved onto the patch stays while it is shut`)
+        const kept = onPatch.filter(box => markClearOfCut(box, wall, opening, paintTo(1)))
+        dropped += onPatch.length - kept.length
+        for (const box of kept) {
+          const points = corners(box)
+          const over = points.some(point => point.z > paintTo(1) + 1e-6 && point.z < end - 1e-6) && Math.max(...points.map(point => point.y)) > bottom + 1e-6 && Math.min(...points.map(point => point.y)) < top - 1e-6
+          assert.ok(!over, `seed ${seed} ${level}: no mark kept at peel 1 sits over the span the cut took away`)
+        }
+      }
+    }
+    assert.ok(moved > 0 && dropped > 0, `the check reaches marks on the patch (${moved}) and marks the cut takes (${dropped})`)
   }
 
   // The window and duct pieces are drawn on their construction parts and move no figure: the savings and the readings for a

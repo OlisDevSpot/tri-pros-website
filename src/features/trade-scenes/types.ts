@@ -789,7 +789,7 @@ export interface PartPaintFaces {
 // The systems that open a peel up close: the ones with a step depth.
 export type PeeledSystemId = keyof typeof STEP_DEPTHS
 
-// The wall's system parts, which open up close through the patch its view frames.
+// The wall's system parts, which open up close through the patch the walls' Look inside view frames.
 export type WallPartId = Extract<SystemPartId, 'paint' | 'finish' | 'siding' | 'brown-coat' | 'scratch-coat' | 'lath' | 'weather-barrier' | 'sheathing' | 'cavity-insulation' | 'studs' | 'drywall'>
 
 // The depths a wall is made of, outside in: the finish band holds the stucco's finish coat or the siding, and the studs share

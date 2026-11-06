@@ -46,7 +46,7 @@ interface HouseShellProps {
   windowGlow: number
   thermal: boolean
   // The system up close, held while its steps ease shut; windows opens the window its view frames into its system parts, and
-  // walls the patch of wall its view frames.
+  // walls opens the patch of the left wall its Look inside view frames.
   lit: SystemLit | null
   // A tap on any window's glass or frame asks which systems are there.
   onWindowTap: (event: ThreeEvent<MouseEvent>) => void
@@ -66,7 +66,7 @@ const OPENED_WALL_OPENINGS = [...OPENED_WALL.openings, WALL_PATCH]
 
 // The stucco skin of the back and side walls; Partly open leaves the front wall off so the rooms open toward the camera like
 // a dollhouse. It stops at the floor's underside on either foundation, and the slab edge or the vented skirt shows below it.
-// `opened` holds the walls view's wall open at its patch, which its system parts fill.
+// `opened` holds the left wall open at the patch the walls' Look inside view frames, which its system parts fill.
 function stuccoSkins(walls: readonly HouseWall[], opened: boolean): WallSkinSpec[] {
   return walls.map(wall => ({
     wall,
