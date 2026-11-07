@@ -207,7 +207,9 @@ export function HouseShell({ glazing, glass: glassLook, frame: framePart, window
       </group>
       {/* On a raised home the wall's foot stands on the painted skirt, which carries the band at grade instead. */}
       <group userData={HOME_FADE_TAGS.slab}>
-        <PaintStains lists={stains.sidesSplash} thermal={thermal} />
+        <group userData={finishTag}>
+          <PaintStains lists={stains.sidesSplash} thermal={thermal} />
+        </group>
       </group>
       <group onClick={onWindowTap} userData={systemPartTag('frame')}>
         {twoTone
@@ -249,7 +251,9 @@ export function HouseShell({ glazing, glass: glassLook, frame: framePart, window
           </group>
         </group>
         <group userData={HOME_FADE_TAGS.slab}>
-          <PaintStains lists={stains.frontSplash} thermal={thermal} />
+          <group userData={finishTag}>
+            <PaintStains lists={stains.frontSplash} thermal={thermal} />
+          </group>
         </group>
         <group onClick={onWindowTap} userData={systemPartTag('frame')}>
           {twoTone
