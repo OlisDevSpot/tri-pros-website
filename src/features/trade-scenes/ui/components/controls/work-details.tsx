@@ -7,6 +7,7 @@ import { CONTROLS_CLASSES } from '@/features/trade-scenes/constants/controls-cla
 import { coolRoofOn } from '@/features/trade-scenes/lib/cool-roof-on'
 import { UpgradeSwitch } from '@/features/trade-scenes/ui/components/controls/upgrade-switch'
 import { FrameColors } from '@/features/trade-scenes/ui/components/panel/frame-colors'
+import { PaintColors } from '@/features/trade-scenes/ui/components/panel/paint-colors'
 import { ShingleColors } from '@/features/trade-scenes/ui/components/panel/shingle-colors'
 import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-context'
 
@@ -30,7 +31,12 @@ export function WorkDetails({ kind, upgrade }: WorkDetailsProps) {
     case 'membrane':
       return upgrade && <div className={CONTROLS_CLASSES.detailsPiece}><UpgradeSwitch slot={upgrade} upgrade="cool-roof" saysWhy /></div>
     case 'paint':
-      return upgrade && <div className={CONTROLS_CLASSES.detailsPiece}><UpgradeSwitch slot={upgrade} upgrade="cool-paint" saysWhy={false} /></div>
+      return (
+        <>
+          {upgrade && <div className={CONTROLS_CLASSES.detailsPiece}><UpgradeSwitch slot={upgrade} upgrade="cool-paint" saysWhy={false} /></div>}
+          <div className={CONTROLS_CLASSES.detailsPiece}><PaintColors side="proposed" /></div>
+        </>
+      )
     case 'vinyl-frame':
       return <div className={CONTROLS_CLASSES.detailsPiece}><FrameColors /></div>
   }

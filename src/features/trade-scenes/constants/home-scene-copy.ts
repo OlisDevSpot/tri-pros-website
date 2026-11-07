@@ -188,6 +188,18 @@ export const SHINGLE_COPY = {
 
 export const FRAME_COLOR_COPY = { label: 'Frame colour' } as const
 
+export const PAINT_COLOR_COPY = {
+  colors: 'Colours',
+  combos: 'Popular combos',
+  customFrom: (combo: string) => `Custom, from ${combo}`,
+  body: 'Body',
+  trim: 'Trim',
+  notPicked: 'Not picked',
+  more: 'More colours',
+  fewer: 'Fewer colours',
+  fanDeck: 'See the full Cool Life fan deck',
+} as const
+
 export const PAINT_WEAR_LABELS = { cracks: 'Cracks', stains: 'Stains', peeling: 'Peeling' } as const satisfies Record<PaintWearKind, string>
 export const PAINT_WEAR_LEVEL_LABELS = { none: 'None', light: 'Light', moderate: 'Moderate', heavy: 'Heavy' } as const satisfies Record<PaintWearLevel, string>
 

@@ -8,7 +8,7 @@ import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/con
 import type { Wear } from '@/shared/modules/construction/core/constants/enums'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 import type { ScopeId } from '@/shared/modules/construction/core/constants/scope-ids'
-import type { ExistingConditions, HeatWeather, HomeMaterialFacts, PropertyProfile, ResolvedPart, Weather } from '@/shared/modules/construction/core/types'
+import type { ExistingConditions, HeatWeather, HomeMaterialFacts, PaintPick, PropertyProfile, ResolvedPart, Weather } from '@/shared/modules/construction/core/types'
 import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -35,7 +35,7 @@ import { LEAK } from '@/features/trade-scenes/constants/home-life'
 import { GARAGE, LOT } from '@/features/trade-scenes/constants/home-lot'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import * as HOME_SCENE_COPY from '@/features/trade-scenes/constants/home-scene-copy'
-import { CONTROLS_COPY, EFFICIENCY_UPGRADE_LABELS, SYSTEM_PART_DETAILS, SYSTEM_PART_LABELS, SYSTEM_PIN_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
+import { CONTROLS_COPY, EFFICIENCY_UPGRADE_LABELS, PAINT_COLOR_COPY, SYSTEM_PART_DETAILS, SYSTEM_PART_LABELS, SYSTEM_PIN_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
 import { BUILD_ROW_PART_IDS, HOME_SYSTEMS, LOOK_INSIDE_SYSTEM_IDS, SPOT_OF } from '@/features/trade-scenes/constants/home-systems'
 import { CRAWL_AIR } from '@/features/trade-scenes/constants/home-temperatures'
@@ -106,6 +106,7 @@ import { existingDuctChoices, hasAcUnit, roofTypeChoices, showsEquipment } from 
 import { missingFacts } from '@/features/trade-scenes/lib/missing-facts'
 import { openPeel } from '@/features/trade-scenes/lib/open-peel'
 import { packageUnitDrop, packageUnitPlacement } from '@/features/trade-scenes/lib/package-unit-placement'
+import { paintComboState } from '@/features/trade-scenes/lib/paint-combo-state'
 import { paintHexes } from '@/features/trade-scenes/lib/paint-hexes'
 import { doorFramePeeling, fasciaPeeling, wallPeeling } from '@/features/trade-scenes/lib/paint-peeling'
 import { FRONT_STAIN_WALL, gableVentOpening, paintedSurfaceStains, paintTopEdge, roofPeeling, splitAlong, splitAtSeam, STAIN_WALLS } from '@/features/trade-scenes/lib/painted-surface-stains'
@@ -4572,6 +4573,18 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   assert.ok(!cardCode.includes('const upgrade = ('), 'the card renders the shared switch, never its own')
   const switchCode = readFileSync('src/features/trade-scenes/ui/components/controls/upgrade-switch.tsx', 'utf8')
   assert.ok(/if \(slot\.required\) \{\s*return <ProposedChip[^>]*kind="reason"[^>]*\sincluded \/>/.test(switchCode), 'a required upgrade reads as included, with no switch')
+}
+
+// A combo is where the colours came from, never a third colour: the colours shown decide whether it reads as picked.
+{
+  const noHomeColours = { body: null, trim: null }
+  const proposing = (proposedPaintColors: PaintPick) => ({ existingPaintColors: noHomeColours, proposedPaintColors })
+  assert.deepEqual(paintComboState(proposing({ body: 'cotton-ball', trim: 'black-licorice', combo: 'light-dark' })), { picked: 'light-dark', from: null })
+  assert.deepEqual(paintComboState(proposing({ body: 'maple-pecan', trim: 'black-licorice', combo: 'light-dark' })), { picked: null, from: 'light-dark' }, 'a changed colour reads as custom, from the combo')
+  assert.deepEqual(paintComboState(proposing({ body: 'cotton-ball', trim: 'black-licorice', combo: null })), { picked: 'light-dark', from: null }, 'matching a combo again marks it picked')
+  assert.deepEqual(paintComboState(proposing({ body: 'maple-pecan', trim: null, combo: null })), { picked: null, from: null }, 'colours picked freely read as body and trim')
+  assert.deepEqual(paintComboState({ existingPaintColors: { body: 'cotton-ball', trim: 'black-licorice' }, proposedPaintColors: { body: null, trim: null, combo: null } }), { picked: 'light-dark', from: null }, 'a home already in a combo shows it picked, as its swatches do')
+  assert.equal(PAINT_COLOR_COPY.customFrom('Light & dark'), 'Custom, from Light & dark')
 }
 
 console.log('verify-trade-scene: ok')
