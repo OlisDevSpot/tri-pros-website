@@ -7,6 +7,7 @@ import { CONTROLS_CLASSES } from '@/features/trade-scenes/constants/controls-cla
 import { PAINT_COLOR_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { useApplySceneChange } from '@/features/trade-scenes/hooks/use-apply-scene-change'
 import { paintComboState } from '@/features/trade-scenes/lib/paint-combo-state'
+import { pickPaintColor } from '@/features/trade-scenes/lib/pick-paint-color'
 import { ChoicePill } from '@/features/trade-scenes/ui/components/controls/choice-pill'
 import { PaintColorList } from '@/features/trade-scenes/ui/components/panel/paint-color-list'
 import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-context'
@@ -32,7 +33,8 @@ export function PaintColors({ side }: { side: 'existing' | 'proposed' }) {
     )
   }
 
-  const { picked, from } = paintComboState({ existingPaintColors: existing, proposedPaintColors: proposed })
+  const materials = { existingPaintColors: existing, proposedPaintColors: proposed }
+  const { picked, from } = paintComboState(materials)
   const pickCombo = (id: PaintComboId) => {
     const combo = PAINT_COMBOS.find(candidate => candidate.id === id)!
     applyChange({ kind: 'fact', patch: { proposedPaintColors: { body: combo.body, trim: combo.trim, combo: id } } })
@@ -45,8 +47,8 @@ export function PaintColors({ side }: { side: 'existing' | 'proposed' }) {
         <ChoicePill label={PAINT_COLOR_COPY.combos} value={picked} options={COMBO_IDS} labels={COMBO_LABELS} onChange={pickCombo} />
         {from !== null && <p className="text-xs text-muted-foreground">{PAINT_COLOR_COPY.customFrom(COMBO_LABELS[from])}</p>}
       </div>
-      <PaintColorList label={PAINT_COLOR_COPY.body} value={proposed.body ?? existing.body} onPick={body => applyChange({ kind: 'fact', patch: { proposedPaintColors: { ...proposed, body } } })} />
-      <PaintColorList label={PAINT_COLOR_COPY.trim} value={proposed.trim ?? existing.trim} onPick={trim => applyChange({ kind: 'fact', patch: { proposedPaintColors: { ...proposed, trim } } })} />
+      <PaintColorList label={PAINT_COLOR_COPY.body} value={proposed.body ?? existing.body} onPick={body => applyChange({ kind: 'fact', patch: { proposedPaintColors: pickPaintColor(materials, 'body', body) } })} />
+      <PaintColorList label={PAINT_COLOR_COPY.trim} value={proposed.trim ?? existing.trim} onPick={trim => applyChange({ kind: 'fact', patch: { proposedPaintColors: pickPaintColor(materials, 'trim', trim) } })} />
     </div>
   )
 }

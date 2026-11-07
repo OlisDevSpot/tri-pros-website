@@ -13,7 +13,7 @@ import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
-import { BoxGeometry, Color, Euler, Group, Mesh, MeshStandardMaterial, Vector3 } from 'three'
+import { BoxGeometry, Color, Euler, Group, Mesh, MeshStandardMaterial, SRGBColorSpace, Vector3 } from 'three'
 
 import { REMODEL_ROI_CONFIG_DEFAULTS } from '@/features/calculators/remodel-roi-calculator/constants/config-defaults'
 import { createRemodelRoiDefaults, createTradePicks } from '@/features/calculators/remodel-roi-calculator/constants/form-defaults'
@@ -115,6 +115,7 @@ import { partPaintTemperatures } from '@/features/trade-scenes/lib/part-paint-te
 import { partPinId } from '@/features/trade-scenes/lib/part-pin-id'
 import { partState } from '@/features/trade-scenes/lib/part-state'
 import { peels } from '@/features/trade-scenes/lib/peels'
+import { pickPaintColor } from '@/features/trade-scenes/lib/pick-paint-color'
 import { pickedUpgrades } from '@/features/trade-scenes/lib/picked-upgrades'
 import { piecesInSpan } from '@/features/trade-scenes/lib/pieces-in-span'
 import { railGroups } from '@/features/trade-scenes/lib/rail-groups'
@@ -162,6 +163,7 @@ import { applyHomeFloor } from '@/features/trade-scenes/ui/lib/apply-home-floor'
 import { STAIN_CELL_U } from '@/features/trade-scenes/ui/lib/create-stain-atlas'
 import { createFadeSheets, markFadeSheet, settleFadeSheets } from '@/features/trade-scenes/ui/lib/fade-sheets'
 import { glassLook } from '@/features/trade-scenes/ui/lib/glass-look'
+import { paintChalk } from '@/features/trade-scenes/ui/lib/paint-chalk'
 import { paintLook } from '@/features/trade-scenes/ui/lib/paint-look'
 import { riseFadeGroup } from '@/features/trade-scenes/ui/lib/rise-fade-group'
 import { createThermalPaintSet, paintThermal, restoreThermalPaint, tintThermalPaint } from '@/features/trade-scenes/ui/lib/thermal-paint-set'
@@ -1778,7 +1780,7 @@ for (const foundation of ['slab', 'raised'] as const) {
   assert.deepEqual(paintHexes(setPaint, false), { body: '#bea182', trim: '#62584c' }, 'the existing view shows the home\'s own colours, never the pick')
   assert.deepEqual(paintHexes(setPaint, true), { body: '#f4eedf', trim: '#62584c' }, 'a repaint takes its picks, and a colour not picked keeps the home\'s colour')
   assert.deepEqual(paintHexes(unsetPaint, true), { body: HOME_PALETTE.stucco, trim: HOME_PALETTE.trim }, 'a repaint with nothing picked is the home, freshly painted')
-  assert.equal(paintLook({ material: 'standard', wear: 0.75 }, PAINT_WEAR_START.worn, { body: '#bea182', trim: '#62584c' }).trim, wornColor('#62584c', WEAR_LOOKS.paint.chalk, 0.75), 'the existing trim chalks with the paint')
+  assert.equal(paintLook({ material: 'standard', wear: 0.75 }, PAINT_WEAR_START.worn, { body: '#bea182', trim: '#62584c' }).trim, wornColor('#62584c', paintChalk('#62584c'), 0.75), 'the existing trim chalks with the paint')
   assert.equal(paintLook({ material: 'cool', wear: 0 }, PAINT_WEAR_START.worn, { body: '#f4eedf', trim: '#474848' }).color, '#f4eedf', 'a fresh coat shows its colour as picked, Cool Life or not')
   const hexes = { body: HOME_PALETTE.stucco, trim: HOME_PALETTE.trim }
   assert.equal(paintLook({ material: 'standard', wear: 0.75 }, PAINT_WEAR_START.worn, hexes).wear, 0.75)
@@ -4585,6 +4587,31 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   assert.deepEqual(paintComboState(proposing({ body: 'maple-pecan', trim: null, combo: null })), { picked: null, from: null }, 'colours picked freely read as body and trim')
   assert.deepEqual(paintComboState({ existingPaintColors: { body: 'cotton-ball', trim: 'black-licorice' }, proposedPaintColors: { body: null, trim: null, combo: null } }), { picked: 'light-dark', from: null }, 'a home already in a combo shows it picked, as its swatches do')
   assert.equal(PAINT_COLOR_COPY.customFrom('Light & dark'), 'Custom, from Light & dark')
+  assert.deepEqual(paintComboState({ existingPaintColors: { body: null, trim: 'black-licorice' }, proposedPaintColors: { body: 'cotton-ball', trim: null, combo: null } }), { picked: 'light-dark', from: null }, 'a proposed body over the home\'s own trim reads as the combo they make')
+  assert.deepEqual(paintComboState({ existingPaintColors: { body: 'cotton-ball', trim: 'black-licorice' }, proposedPaintColors: { body: 'maple-pecan', trim: null, combo: null } }), { picked: null, from: null }, 'changing a home already in a combo is a free pick, never custom from it')
+  const lightDark = { existingPaintColors: noHomeColours, proposedPaintColors: { body: 'cotton-ball', trim: 'black-licorice', combo: 'light-dark' } } as const
+  const halfway = pickPaintColor(lightDark, 'body', 'tailored-tan')
+  assert.deepEqual(halfway, { body: 'tailored-tan', trim: 'black-licorice', combo: 'light-dark' }, 'a pick that leaves the combo keeps where it came from')
+  const landed = pickPaintColor({ existingPaintColors: noHomeColours, proposedPaintColors: halfway }, 'trim', 'brown-suede')
+  assert.deepEqual(landed, { body: 'tailored-tan', trim: 'brown-suede', combo: 'tan-dark' }, 'a free pick that lands on Tan & dark records Tan & dark')
+  assert.deepEqual(paintComboState({ existingPaintColors: noHomeColours, proposedPaintColors: pickPaintColor({ existingPaintColors: noHomeColours, proposedPaintColors: landed }, 'body', 'maple-pecan') }), { picked: null, from: 'tan-dark' }, 'the next change reads custom from Tan & dark, not Light & dark')
+  assert.equal(pickPaintColor({ existingPaintColors: { body: null, trim: 'black-licorice' }, proposedPaintColors: { body: null, trim: null, combo: null } }, 'body', 'cotton-ball').combo, 'light-dark', 'a pick that meets the home\'s own trim in a combo records it')
+}
+
+// Worn paint keeps its own colour, lighter and greyer: each colour takes the move the default wall makes to the chalk.
+{
+  const channels = (hex: string) => [1, 3, 5].map(at => Number.parseInt(hex.slice(at, at + 2), 16))
+  const stuccoChalk = channels(paintChalk(HOME_PALETTE.stucco))
+  channels(WEAR_LOOKS.paint.chalk).forEach((channel, index) => assert.ok(Math.abs(channel - stuccoChalk[index]!) <= 1, `the default wall chalks to the hand-tuned chalk (${paintChalk(HOME_PALETTE.stucco)} against ${WEAR_LOOKS.paint.chalk})`))
+  const wornBody = (body: string) => paintLook({ material: 'standard', wear: WEAR_AMOUNT.worn }, PAINT_WEAR_START.worn, { body, trim: HOME_PALETTE.trim }).color
+  const tan = COOL_LIFE_COLORS.find(color => color.id === 'tailored-tan')!.hex
+  const deepSpace = COOL_LIFE_COLORS.find(color => color.id === 'deep-space')!.hex
+  assert.notEqual(wornBody(tan), wornBody(deepSpace), 'two worn homes with different colours look different')
+  assert.equal(wornBody(HOME_PALETTE.stucco), WEAR_LOOKS.paint.chalk, 'a worn default house looks as it always has')
+  const hueDegrees = (hex: string) => new Color(hex).getHSL({ h: 0, s: 0, l: 0 }, SRGBColorSpace).h * 360
+  const fromTan = Math.abs(hueDegrees(wornBody(tan)) - hueDegrees(tan))
+  const fromChalk = Math.abs(hueDegrees(wornBody(tan)) - hueDegrees(WEAR_LOOKS.paint.chalk))
+  assert.ok(fromTan <= 4 && fromTan < fromChalk, `worn Tailored Tan keeps its own hue (${fromTan.toFixed(1)}° from tan, ${fromChalk.toFixed(1)}° from the chalk)`)
 }
 
 console.log('verify-trade-scene: ok')
