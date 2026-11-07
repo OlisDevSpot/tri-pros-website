@@ -1,8 +1,9 @@
 'use client'
 
 import type { CSSProperties, ReactNode } from 'react'
-import type { HomeSystemId, SceneChangeSlotId, TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { WorkDetailsKind } from '@/features/trade-scenes/lib/work-details-kind'
 
+import type { HomeSystemId, SceneChangeSlotId, TradeSceneInputs } from '@/features/trade-scenes/types'
 import { CONTROLS_CLASSES } from '@/features/trade-scenes/constants/controls-classes'
 import { CONTROLS_COPY, PART_LABELS, SCENE_VIEW_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { NO_CHANGE_CHOICE } from '@/features/trade-scenes/constants/scene-controls'
@@ -47,7 +48,7 @@ export function SystemCardBody({ system }: SystemCardBodyProps) {
     ...id === 'roof' ? [<ExistingChip key="gutters" slot={slotOf('gutters')!} slots={slots} material={null} />] : [],
   ])
 
-  const details = (kind: NonNullable<ReturnType<typeof workDetailsKind>>) => (
+  const details = (kind: WorkDetailsKind) => (
     <WorkDetails kind={kind} upgrade={kind === 'vinyl-frame' ? null : slotOf(kind === 'paint' ? 'upgrade:cool-paint' : 'upgrade:cool-roof') ?? null} />
   )
   // A toggle's details go last in the row, on a line of their own, so a chip a pick unlocks stays beside the chip that
@@ -92,7 +93,7 @@ export function SystemCardBody({ system }: SystemCardBodyProps) {
               staysOpenOn={value => workDetailsKind(value) !== null}
               // Inside the menu the colours line up with its header, and the line pill, which wraps at the menu's width,
               // keeps a radius that reads at two rows.
-              extra={kind === 'shingle' && <div className="px-1.5 pb-1.5 [&_[data-slot=toggle-group]]:rounded-[18px]">{details(kind)}</div>}
+              extra={kind !== null && <div className="px-1.5 pb-1.5 [&_[data-slot=toggle-group]]:rounded-[18px]">{details(kind)}</div>}
             />
           ),
     ]

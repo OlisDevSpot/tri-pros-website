@@ -4598,7 +4598,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   assert.equal(pickPaintColor({ existingPaintColors: { body: null, trim: 'black-licorice' }, proposedPaintColors: { body: null, trim: null, combo: null } }, 'body', 'cotton-ball').combo, 'light-dark', 'a pick that meets the home\'s own trim in a combo records it')
 }
 
-// Worn paint keeps its own colour, lighter and greyer: each colour takes the move the default wall makes to the chalk.
+// Worn paint keeps its own colour, greyer and a touch darker: each colour takes the move the default wall makes to the chalk.
 {
   const channels = (hex: string) => [1, 3, 5].map(at => Number.parseInt(hex.slice(at, at + 2), 16))
   const stuccoChalk = channels(paintChalk(HOME_PALETTE.stucco))

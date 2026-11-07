@@ -1,6 +1,6 @@
 'use client'
 
-import type { workDetailsKind } from '@/features/trade-scenes/lib/work-details-kind'
+import type { WorkDetailsKind } from '@/features/trade-scenes/lib/work-details-kind'
 import type { SceneChangeSlot, TradeSceneInputs } from '@/features/trade-scenes/types'
 
 import { CONTROLS_CLASSES } from '@/features/trade-scenes/constants/controls-classes'
@@ -12,7 +12,7 @@ import { ShingleColors } from '@/features/trade-scenes/ui/components/panel/shing
 import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-context'
 
 interface WorkDetailsProps {
-  kind: NonNullable<ReturnType<typeof workDetailsKind>>
+  kind: WorkDetailsKind
   // The efficiency switch the work takes, or null where it has none or it is listed elsewhere.
   upgrade: SceneChangeSlot | null
 }
