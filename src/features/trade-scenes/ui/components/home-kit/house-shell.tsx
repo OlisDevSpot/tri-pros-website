@@ -26,6 +26,7 @@ import { stuccoCracks } from '@/features/trade-scenes/lib/stucco-cracks'
 import { systemPartTag } from '@/features/trade-scenes/lib/system-part-tag'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { windowBoxes } from '@/features/trade-scenes/lib/window-boxes'
+import { FramedWindowFrame } from '@/features/trade-scenes/ui/components/home-kit/framed-window-frame'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
 import { PaintStains } from '@/features/trade-scenes/ui/components/home-kit/paint-stains'
 import { TintedMarks } from '@/features/trade-scenes/ui/components/home-kit/tinted-marks'
@@ -98,20 +99,23 @@ export function HouseShell({ glazing, glass: glassLook, frame: framePart, window
   const double = glazing.material === 'double-pane'
   const frame = WINDOW_FRAMES[double ? 'double' : 'single']
   const opened = lit !== null && lit.system === 'windows' ? lit : null
+  const up = opened !== null
   const { frames, outside, inside, glass, unframedGlass, front } = useMemo(() => {
     const windowsIn = (walls: readonly HouseWall[]) => {
       const parts = walls.flatMap(wall => wall.openings.map(opening => ({ opening, ...windowBoxes(wall, opening, frame, HOUSE.floorY, HOUSE.wallThickness) })))
+      // Up close the framed window's frame is drawn on its own, so the pull can move it out whole.
+      const framed = parts.filter(part => !up || part.opening !== LOOK_INSIDE_WINDOW.opening)
       return {
-        frames: parts.flatMap(part => part.frames),
-        outside: parts.flatMap(part => part.outside),
-        inside: parts.flatMap(part => part.inside),
+        frames: framed.flatMap(part => part.frames),
+        outside: framed.flatMap(part => part.outside),
+        inside: framed.flatMap(part => part.inside),
         glass: parts.flatMap(part => part.glass),
         // Up close the framed window's glazing is drawn as its system parts instead.
         unframedGlass: parts.filter(part => part.opening !== LOOK_INSIDE_WINDOW.opening).flatMap(part => part.glass),
       }
     }
     return { ...windowsIn(WALLS), front: windowsIn([FRONT_WALL]) }
-  }, [frame])
+  }, [frame, up])
 
   const stucco = paint.color
   const frameLook = windowFrameLook(framePart, double, windowFrameColor)
@@ -186,7 +190,8 @@ export function HouseShell({ glazing, glass: glassLook, frame: framePart, window
               </>
             )
           : <MergedBoxes boxes={frames} color={frameLook.outside} radius={0.01} roughness={frameLook.roughness} metalness={frameLook.metalness} />}
-        {opened !== null && <WindowSeals frame={framePart} depth={frame.depth} lit={opened} />}
+        {opened !== null && <FramedWindowFrame frame={frame} frameLook={frameLook} lit={opened} />}
+        {opened !== null && <WindowSeals frame={framePart} size={frame} lit={opened} />}
       </group>
       <group userData={thermalTag('window')}>
         <group onClick={onWindowTap} userData={systemPartTag('glazing')}>

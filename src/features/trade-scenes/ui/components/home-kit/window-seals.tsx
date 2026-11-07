@@ -1,17 +1,19 @@
 'use client'
 
+import type { WINDOW_FRAMES } from '@/features/trade-scenes/constants/home-geometry'
 import type { PartState } from '@/features/trade-scenes/lib/part-state'
 import type { BoxSpec, SystemLit, SystemPartId } from '@/features/trade-scenes/types'
 
 import { useMemo } from 'react'
 
 import { HOUSE } from '@/features/trade-scenes/constants/home-geometry'
-import { LOOK_INSIDE_WINDOW, PART_PIECES, STEP_DEPTHS } from '@/features/trade-scenes/constants/look-inside'
+import { LOOK_INSIDE_WINDOW, PART_PIECES } from '@/features/trade-scenes/constants/look-inside'
 import { WINDOW_SEAL_LOOKS } from '@/features/trade-scenes/constants/system-part-looks'
 import { useStepPeel } from '@/features/trade-scenes/hooks/use-step-peel'
-import { clipBoxes, stepCutBack } from '@/features/trade-scenes/lib/step-cut-back'
 import { systemPartTag } from '@/features/trade-scenes/lib/system-part-tag'
 import { wallBox } from '@/features/trade-scenes/lib/wall-boxes'
+import { flashingBoxes } from '@/features/trade-scenes/lib/window-flashing-boxes'
+import { windowSpread } from '@/features/trade-scenes/lib/window-spread'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
 import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
 
@@ -19,14 +21,13 @@ type PieceId = keyof typeof WINDOW_SEAL_LOOKS
 
 interface WindowSealsProps {
   frame: PartState
-  // How deep the frame stands in the wall; the seals bead its outer face.
-  depth: number
+  // The frame's bars and depth: the seals bead its outer face, the flashing lines the opening under its bars.
+  size: (typeof WINDOW_FRAMES)[keyof typeof WINDOW_FRAMES]
   // Windows up close.
   lit: SystemLit
 }
 
 const { wall, opening } = LOOK_INSIDE_WINDOW
-const ALONG = wall.run === 'z' ? 2 : 0
 const LEFT = opening.along - opening.width / 2
 const RIGHT = opening.along + opening.width / 2
 const SILL = HOUSE.floorY + opening.sill
@@ -44,35 +45,21 @@ function sealBoxes(depth: number): BoxSpec[] {
   ]
 }
 
-// A band round the opening on the stucco's face, where the flashing laps the wall.
-const FLASHING_BOXES: BoxSpec[] = (() => {
-  const { width, thickness } = WINDOW_SEAL_LOOKS.flashing
-  const band = (along: readonly [number, number], height: readonly [number, number]) => wallBox(wall, along, height, HOUSE.wallThickness / 2 + thickness / 2, thickness)
-  return [
-    band([LEFT - width, RIGHT + width], [HEAD, HEAD + width]),
-    band([LEFT - width, RIGHT + width], [SILL - width, SILL]),
-    band([LEFT - width, LEFT], [SILL, HEAD]),
-    band([RIGHT, RIGHT + width], [SILL, HEAD]),
-  ]
-})()
-
-// The framed window's seals and flashing, stepped back from the end toward the camera as its panes are. It reads the peel
-// itself, so a drag redraws only it.
-export function WindowSeals({ frame, depth, lit }: WindowSealsProps) {
-  const peel = useStepPeel(lit)
-  const order = useMemo(() => PART_PIECES.frame.filter(id => lit.shown.has(id)) as PieceId[], [lit])
-  const seals = useMemo(() => sealBoxes(depth), [depth])
-  const pieces = useMemo(() => order.map((id, index): { id: SystemPartId, boxes: BoxSpec[] } => {
-    const boxes = id === 'seals' ? seals : FLASHING_BOXES
-    const end = Math.max(...boxes.map(box => box.position[ALONG] + box.size[ALONG] / 2))
-    return { id, boxes: clipBoxes(boxes, ALONG, -Infinity, end - stepCutBack(index, order.length, peel, STEP_DEPTHS.windows)) }
-  }), [order, seals, peel])
+// The framed window's seals and flashing, each drawn once where it stands at rest, the seals then moved out as far as the
+// pull moves them; the flashing stays against the wall. It reads the pull itself, so a drag moves only its pieces.
+export function WindowSeals({ frame, size, lit }: WindowSealsProps) {
+  const pull = useStepPeel(lit)
+  const pieces = useMemo(() => PART_PIECES.frame.filter(id => lit.shown.has(id)).map((id): { id: SystemPartId, boxes: BoxSpec[] } => ({
+    id,
+    boxes: id === 'seals' ? sealBoxes(size.depth) : flashingBoxes(size),
+  })), [size, lit.shown])
+  const spread = windowSpread(lit.shown, pull)
   return (
     <>
       {pieces.map(({ id, boxes }) => {
         const look = WINDOW_SEAL_LOOKS[id as PieceId]
         return (
-          <group key={id} userData={systemPartTag(id)}>
+          <group key={id} position={[...spread.get(id)!]} userData={systemPartTag(id)}>
             <MergedBoxes boxes={boxes} color={wornColor(look.color, look.worn, frame.wear)} />
           </group>
         )

@@ -16,10 +16,10 @@ import { homeLift } from '@/features/trade-scenes/lib/home-lift'
 import { homePanBox } from '@/features/trade-scenes/lib/home-pan-box'
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { houseOpen } from '@/features/trade-scenes/lib/house-open'
+import { leanPoint } from '@/features/trade-scenes/lib/lean-point'
 import { liftedFraming } from '@/features/trade-scenes/lib/lifted-framing'
 import { openPeel } from '@/features/trade-scenes/lib/open-peel'
 import { partState } from '@/features/trade-scenes/lib/part-state'
-import { systemPartFocus } from '@/features/trade-scenes/lib/system-part-focus'
 import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-context'
 import { CameraRig } from '@/shared/components/scene/ui/camera-rig'
 import { roofFormOf } from '@/shared/modules/construction/core/lib/roof-form-of'
@@ -68,12 +68,13 @@ export function HomeCameraRig({ lit }: HomeCameraRigProps) {
       : looksUnderFloor
         ? liftedFraming(CRAWL_FRAMING, lift)
         : SYSTEM_CAMERA_VIEWS[cameraFocus](form, shape, lift, hvac)
-  // An emphasised part that steps open is framed where its step shows, so the lean follows the peel and the parts above it.
+  // An emphasised part that steps open is framed where its step shows, so the lean follows the peel and the parts above it;
+  // one that pulls apart is framed where it stands at rest.
   const emphasized = lit === null ? null : lit.emphasized
   const peel = useSceneInputs((state: TradeSceneInputs) => lit !== null && emphasized !== null ? openPeel(lit.system, state.peel) : 0)
   const targets = useSceneTargets()
   const point = lit !== null && emphasized !== null
-    ? systemPartFocus(lit.system, form, emphasized, peel, lit.shown, openedDuctRun(partState(targets.assemblies['hvac-attic']?.parts ?? [], 'duct-runs'), form))
+    ? leanPoint(lit.system, form, emphasized, peel, lit.shown, openedDuctRun(partState(targets.assemblies['hvac-attic']?.parts ?? [], 'duct-runs'), form))
     : null
   // A part off the system's own run has a look of its own instead of the lean.
   const partFraming = lit !== null && emphasized !== null ? partLookInsideView(lit.system, emphasized, form, shape, lift, hvac) : null

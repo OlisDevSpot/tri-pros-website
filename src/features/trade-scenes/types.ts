@@ -3,7 +3,7 @@ import type { ReadingId } from '@/features/trade-scenes/constants/home-anchors'
 import type { HOME_FADES } from '@/features/trade-scenes/constants/home-fades'
 import type { BUILD_ROW_PART_IDS, HOME_SPOT_IDS, HOME_SYSTEM_IDS } from '@/features/trade-scenes/constants/home-systems'
 import type { LookDevView, MaterialTreatment } from '@/features/trade-scenes/constants/look-dev-options'
-import type { FULLY_OPEN_SYSTEM_IDS, STEP_DEPTHS } from '@/features/trade-scenes/constants/look-inside'
+import type { FULLY_OPEN_SYSTEM_IDS, PULLED_APART_SYSTEM_IDS, STEP_DEPTHS } from '@/features/trade-scenes/constants/look-inside'
 import type { PLANT_SPECIES } from '@/features/trade-scenes/constants/lot-plants'
 import type { HOME_VIEWS } from '@/features/trade-scenes/constants/scene-controls'
 import type { DOCK_FOLDS } from '@/features/trade-scenes/constants/scene-dock'
@@ -790,13 +790,13 @@ export interface PartPaintFaces {
 // The systems that step open up close: the ones with a step depth.
 export type SteppedSystemId = keyof typeof STEP_DEPTHS
 
-// The stepped systems with a peel to drag up close: all but the ones that stand fully open.
-export type PeeledSystemId = Exclude<SteppedSystemId, (typeof FULLY_OPEN_SYSTEM_IDS)[number]>
+// The systems with a slider to drag up close: the stepped ones but those that stand fully open, and the ones that pull apart.
+export type PeeledSystemId = Exclude<SteppedSystemId, (typeof FULLY_OPEN_SYSTEM_IDS)[number]> | (typeof PULLED_APART_SYSTEM_IDS)[number]
 
-// The window's glazing pieces up close, outside in.
+// The window's glazing pieces up close.
 export type WindowPieceId = keyof typeof PANE_LOOKS
 
-// The systems whose heat crosses one face of the house up close: the window through its steps, the wall whole.
+// The systems whose heat crosses one face of the house up close: the window through its parts, the wall whole.
 export type CutawayFaceSystemId = 'windows' | 'walls'
 
 // A face's heat as its legs, outside in as for summer: the yard's side up to the face, the room's side on from it (the

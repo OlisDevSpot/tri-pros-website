@@ -1,4 +1,4 @@
-import type { HomeSystemId, SteppedSystemId, SystemPartId, Vec3 } from '@/features/trade-scenes/types'
+import type { HomeSystemId, SystemPartId, Vec3, WindowPieceId } from '@/features/trade-scenes/types'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 
 import { CEILING_OPENING_LOOK } from '@/features/trade-scenes/constants/home-details'
@@ -9,6 +9,9 @@ import { WINDOW_SEAL_LOOKS } from '@/features/trade-scenes/constants/system-part
 import { atticJoistBoxes } from '@/features/trade-scenes/lib/attic-joist-boxes'
 import { packageUnitPlacement } from '@/features/trade-scenes/lib/package-unit-placement'
 import { stepBottom, stepCentre, stepCutBack, stepStarts } from '@/features/trade-scenes/lib/step-cut-back'
+import { flashingBoxes } from '@/features/trade-scenes/lib/window-flashing-boxes'
+import { windowPieceBoxes } from '@/features/trade-scenes/lib/window-piece-boxes'
+import { windowSpread } from '@/features/trade-scenes/lib/window-spread'
 
 const { pitch } = HOUSE
 
@@ -47,21 +50,24 @@ const JOIST_POINT: Vec3 = (() => {
 // Under either roof the blanket lies on the attic floor, on the span the open house keeps.
 const BLANKET_POINT: Vec3 = [BY_THE_CUT + ATTIC_PIN.blanketAside, WALL_TOP_Y + ATTIC_PIN.blanketRise, HOUSE.atticFrontZ - ATTIC_PIN.blanketBack]
 
-// Where each system part sits on the house at rest, before the foundation lifts it: the roof's layers in section at the
-// near slope's cut, where they show one above the other; the window's pieces down its glass, so their pins stand apart, and
-// its seals on the bead along the sill. Working numbers, set by eye.
+// The flashing's lining along the sill, the same round either frame: its top is what the pulled frame uncovers.
+const SILL_LINING = flashingBoxes(WINDOW_FRAMES.double).reduce((low, box) => box.position[1] < low.position[1] ? box : low)
+// Where the window's parts stand at rest, before the pull moves them: the frame at its head's corner, the seals on the bead
+// along the sill, the flashing on top of its sill lining, along from the seals' pin. Working numbers, set by eye.
+const WINDOW_POINTS: Partial<Record<SystemPartId, Vec3>> = {
+  frame: [WINDOW.x, WINDOW.head - 0.05, WINDOW.z - WINDOW.halfWidth + 0.05],
+  seals: [WINDOW.x, WINDOW.sill + WINDOW_SEAL_LOOKS.seals.width / 2, WINDOW.z],
+  flashing: [SILL_LINING.position[0], SILL_LINING.position[1] + SILL_LINING.size[1] / 2, WINDOW.z + 0.3],
+}
+// Each glazing piece's pin stands on the piece, this far up the glass from the sill and toward its near end, so the pins
+// stand apart down the glass. Working numbers, set by eye.
+const PIECE_PIN_RISE: Record<WindowPieceId, number> = { 'pane': 0.35, 'inner-pane': 0.25, 'argon': 0.45, 'air-gap': 0.45, 'low-e': 0.65, 'outer-pane': 0.85, 'screen': 1.05 }
+const PIECE_PIN_ALONG = WINDOW.z - 0.2
+
+// Where each system part sits on the house at rest, before the foundation lifts it: the whole window glass, which its spot
+// points at, and the equipment. Working numbers, set by eye.
 const SHARED_POINTS: Partial<Record<SystemPartId, Vec3>> = {
-  'frame': [WINDOW.x, WINDOW.head - 0.05, WINDOW.z - WINDOW.halfWidth + 0.05],
-  'seals': [WINDOW.x, WINDOW.sill + WINDOW_SEAL_LOOKS.seals.width / 2, WINDOW.z],
-  'flashing': [WINDOW.x - 0.02, WINDOW.head + 0.04, WINDOW.z],
   'glazing': [WINDOW.x, WINDOW.sill + 0.75, WINDOW.z + 0.25],
-  'screen': [WINDOW.x - 0.04, WINDOW.sill + 1.05, WINDOW.z - 0.2],
-  'pane': [WINDOW.x, WINDOW.sill + 0.35, WINDOW.z - 0.2],
-  'outer-pane': [WINDOW.x, WINDOW.sill + 0.85, WINDOW.z - 0.2],
-  'low-e': [WINDOW.x + 0.02, WINDOW.sill + 0.65, WINDOW.z - 0.2],
-  'argon': [WINDOW.x + 0.05, WINDOW.sill + 0.45, WINDOW.z - 0.2],
-  'air-gap': [WINDOW.x + 0.05, WINDOW.sill + 0.45, WINDOW.z - 0.2],
-  'inner-pane': [WINDOW.x + HOUSE.wallThickness, WINDOW.sill + 0.25, WINDOW.z - 0.2],
   'condenser': [EQUIPMENT.condenser.position[0], 0.55, EQUIPMENT.condenser.position[2]],
   'refrigerant-lines': [-HOUSE.halfLength - 0.15, 0.4, EQUIPMENT.condenser.position[2] + 0.5],
   'air-handler': EQUIPMENT.plenum.position,
@@ -120,35 +126,28 @@ function pointAlong(run: readonly Vec3[], along: number): Vec3 {
   return [from[0] + (to[0] - from[0]) * share, from[1] + (to[1] - from[1]) * share, from[2] + (to[2] - from[2]) * share]
 }
 
-type SteppedPart = keyof typeof PART_PIECES
-
-const PIECE_PART = new Map((Object.entries(PART_PIECES) as [SteppedPart, readonly SystemPartId[]][]).flatMap(([part, ids]) => ids.map(id => [id, part] as const)))
-const PIECE_SYSTEM = { 'glazing': 'windows', 'frame': 'windows', 'duct-runs': 'heating-cooling' } as const satisfies Record<SteppedPart, SteppedSystemId>
-
-// A piece of the window or of the duct run, pointed at the middle of the strip its step shows: from where it is cut back to
-// where the piece over it starts. Null for anything else, or a piece that is not showing. The flashing lies round the
-// opening outside the seals, never under them, so it is pointed at where it stands.
+// A piece of the duct run, pointed at the middle of the strip its step shows: from where it is cut back to where the piece
+// over it starts. Null for anything else, or a piece that is not showing.
 function pieceFocus(id: SystemPartId, peel: number, shown: ReadonlySet<SystemPartId>, ductRun: readonly Vec3[]): Vec3 | null {
-  const part = PIECE_PART.get(id)
-  if (part === undefined || id === 'flashing') {
-    return null
-  }
-  const order = PART_PIECES[part].filter(piece => shown.has(piece))
+  const order = PART_PIECES['duct-runs'].filter(piece => shown.has(piece))
   const index = order.indexOf(id)
   if (index < 0) {
     return null
   }
-  const step = STEP_DEPTHS[PIECE_SYSTEM[part]]
+  const step = STEP_DEPTHS['heating-cooling']
   const cut = stepCutBack(index, order.length, peel, step)
   const strip = step * Math.min(Math.max(peel, 0), 1)
-  if (part === 'duct-runs') {
-    const [x, y, z] = pointAlong(ductRun, cut + strip / 2)
-    return [x, y + DUCT_PIN_RISE[id as keyof typeof DUCT_PIN_RISE], z]
+  const [x, y, z] = pointAlong(ductRun, cut + strip / 2)
+  return [x, y + DUCT_PIN_RISE[id as keyof typeof DUCT_PIN_RISE], z]
+}
+
+// A window part where it stands at rest: a glazing piece on its own glass, the window's other parts at their points.
+function windowRestingPoint(id: SystemPartId, shown: ReadonlySet<SystemPartId>): Vec3 | null {
+  const piece = windowPieceBoxes(WINDOW_FRAMES[shown.has('pane') ? 'single' : 'double'], shown).find(entry => entry.id === id)
+  if (piece === undefined) {
+    return WINDOW_POINTS[id] ?? SHARED_POINTS[id] ?? null
   }
-  // The panes stand inside the frame's bars; the seals run out to the opening's edge.
-  const end = LEFT_WINDOW.along + LEFT_WINDOW.width / 2 - (part === 'glazing' ? WINDOW_FRAMES[shown.has('pane') ? 'single' : 'double'].bar : 0)
-  const [x, y] = SHARED_POINTS[id]!
-  return [x, y, end - cut - strip / 2]
+  return [piece.boxes[0].position[0], WINDOW.sill + PIECE_PIN_RISE[piece.id], PIECE_PIN_ALONG]
 }
 
 function restingPoint(system: HomeSystemId, form: RoofForm, id: SystemPartId): Vec3 | null {
@@ -160,11 +159,18 @@ function restingPoint(system: HomeSystemId, form: RoofForm, id: SystemPartId): V
 
 // Null for a part with no place on this roof. A part the roof or the attic steps open is pointed at the middle of the strip
 // its step shows, which moves with the peel and with the other parts `shown` above and below it; the bottom step, whole
-// on both sides of the cut, keeps its resting point. A piece of the window or of the duct run is pointed at its own step,
-// the duct's along `ductRun`, the line the house draws the opened run on (hung or laid); with no duct piece shown it is
-// never read. The wall is looked inside whole, so none of its parts has a place.
+// on both sides of the cut, keeps its resting point. A window part is pointed at where it stands at rest, moved out as far as
+// the pull (`peel`) has moved it. A piece of the duct run is pointed at its own step, along `ductRun`, the line the house
+// draws the opened run on (hung or laid); with no duct piece shown it is never read. The wall is looked inside whole, so
+// none of its parts has a place.
 export function systemPartFocus(system: HomeSystemId, form: RoofForm, id: SystemPartId, peel: number, shown: Iterable<SystemPartId>, ductRun: readonly Vec3[]): Vec3 | null {
-  if (system === 'windows' || system === 'heating-cooling') {
+  if (system === 'windows') {
+    const set = new Set(shown)
+    const point = windowRestingPoint(id, set)
+    const offset = windowSpread(set, peel).get(id)
+    return point === null || offset === undefined ? point : [point[0] + offset[0], point[1] + offset[1], point[2] + offset[2]]
+  }
+  if (system === 'heating-cooling') {
     const piece = pieceFocus(id, peel, new Set(shown), ductRun)
     if (piece !== null) {
       return piece

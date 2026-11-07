@@ -4,7 +4,6 @@ import type { HomeSystemId, SystemPartId, TradeSceneInputs } from '@/features/tr
 
 import { useEmphasizePart } from '@/features/trade-scenes/hooks/use-emphasize-part'
 import { useSceneTargets } from '@/features/trade-scenes/hooks/use-scene-targets'
-import { drawsItsParts } from '@/features/trade-scenes/lib/draws-its-parts'
 import { listedRows } from '@/features/trade-scenes/lib/listed-rows'
 import { peels } from '@/features/trade-scenes/lib/peels'
 import { systemPartRows } from '@/features/trade-scenes/lib/system-parts-shown'
@@ -23,9 +22,9 @@ export function LookInsideBody({ system }: LookInsideBodyProps) {
   const emphasize = useEmphasizePart()
   return (
     <div className="grid gap-3 border-t border-border pt-3">
-      {peels(system) && <PeelControl />}
+      {peels(system) && <PeelControl system={system} />}
       {/* The list hands back the ids of the rows it was given. */}
-      <PartList parts={listedRows(systemPartRows(system, targets))} emphasized={emphasized} onEmphasize={drawsItsParts(system) ? partId => emphasize(partId as SystemPartId) : undefined} />
+      <PartList parts={listedRows(systemPartRows(system, targets))} emphasized={emphasized} onEmphasize={partId => emphasize(partId as SystemPartId)} />
     </div>
   )
 }

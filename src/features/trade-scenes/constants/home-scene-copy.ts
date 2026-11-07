@@ -63,6 +63,9 @@ export const PART_COPY = {
   peel: 'Peel it apart',
   open: 'Open it up',
   close: 'Close it up',
+  // The window comes apart instead of peeling.
+  pull: 'Pull it apart',
+  together: 'Put it back together',
   // Shown beside each part: what the work does to it, in the homeowner's terms.
   condition: { retained: 'Kept', worn: 'Original', installed: 'New', absent: 'Missing' } satisfies Record<PartCondition, string>,
 } as const
