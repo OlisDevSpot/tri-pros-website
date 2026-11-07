@@ -6,15 +6,15 @@ import { CheckIcon, Undo2Icon } from 'lucide-react'
 import { flushSync } from 'react-dom'
 
 import { DRAW_ERASE } from '@/features/trade-scenes/constants/draw-pick'
-import { FENCE_KINDS, FENCE_KINDS_BY_LAYER } from '@/features/trade-scenes/constants/fence-kinds'
-import { GROUND_MATERIALS, GROUND_MATERIALS_BY_LAYER, PROPOSED_KEEP } from '@/features/trade-scenes/constants/ground-materials'
+import { FENCE_KINDS } from '@/features/trade-scenes/constants/fence-kinds'
+import { GROUND_MATERIALS, PROPOSED_KEEP } from '@/features/trade-scenes/constants/ground-materials'
 import { LOT_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { LAYOUT_EDITOR_COPY } from '@/features/trade-scenes/constants/layout-editor-copy'
 import { SCENE_LAYOUT } from '@/features/trade-scenes/constants/scene-layout'
 import { useLayoutEditor, useLayoutEditorApi } from '@/features/trade-scenes/contexts/layout-editor-context'
 import { useSceneVisibleArea } from '@/features/trade-scenes/contexts/scene-visible-area-context'
 import { endDrawing, startDrawing, undoLayout } from '@/features/trade-scenes/lib/create-layout-editor'
-import { drawPickFor } from '@/features/trade-scenes/lib/draw-brush'
+import { drawOffer, drawPickFor } from '@/features/trade-scenes/lib/draw-brush'
 import { LotPickChip } from '@/features/trade-scenes/ui/components/controls/lot-pick-chip'
 import { focusFell } from '@/features/trade-scenes/ui/lib/leave-look-inside'
 import { useSceneInputs, useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inputs-context'
@@ -44,6 +44,8 @@ export function DrawBar() {
   const copy = LAYOUT_EDITOR_COPY.draw
   const proposed = view === 'proposed'
   const eraser = proposed ? LOT_COPY.keep : tool === 'ground' ? copy.backToBase : copy.noFence
+  const grounds = drawOffer('ground', view)
+  const fences = drawOffer('fence', view)
   const top = shape === 'portrait' ? SCENE_LAYOUT.controls.modalTop.portrait : SCENE_LAYOUT.controls.modalTop.wide
 
   // The bar leaves with drawing, so its focus goes to the card's button that starts this tool again.
@@ -61,8 +63,8 @@ export function DrawBar() {
         <LotPickChip
           id="draw"
           label={copy.drawing}
-          options={withEraser(GROUND_MATERIALS_BY_LAYER[view], groundLabel, eraser)}
-          value={drawPickFor(pick.ground, GROUND_MATERIALS_BY_LAYER[view])}
+          options={withEraser(grounds, groundLabel, eraser)}
+          value={drawPickFor(pick.ground, grounds)}
           labelOf={id => id === DRAW_ERASE ? eraser : groundLabel(id)}
           proposed={proposed}
           onPick={(next) => {
@@ -76,8 +78,8 @@ export function DrawBar() {
         <LotPickChip
           id="draw"
           label={copy.drawing}
-          options={withEraser(FENCE_KINDS_BY_LAYER[view], fenceLabel, eraser)}
-          value={drawPickFor(pick.fence, FENCE_KINDS_BY_LAYER[view])}
+          options={withEraser(fences, fenceLabel, eraser)}
+          value={drawPickFor(pick.fence, fences)}
           labelOf={id => id === DRAW_ERASE ? eraser : fenceLabel(id)}
           proposed={proposed}
           onPick={(next) => {

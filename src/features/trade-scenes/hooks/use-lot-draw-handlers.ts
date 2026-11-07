@@ -9,11 +9,9 @@ import type { GroundHandlers } from '@/features/trade-scenes/ui/components/layou
 import { useThree } from '@react-three/fiber'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 
-import { FENCE_KINDS_BY_LAYER } from '@/features/trade-scenes/constants/fence-kinds'
-import { GROUND_MATERIALS_BY_LAYER } from '@/features/trade-scenes/constants/ground-materials'
 import { useLayoutEditor, useLayoutEditorApi } from '@/features/trade-scenes/contexts/layout-editor-context'
 import { applyFenceStroke, applyStroke, commitLayout } from '@/features/trade-scenes/lib/create-layout-editor'
-import { drawPickFor, fenceBrushFor, groundBrushFor } from '@/features/trade-scenes/lib/draw-brush'
+import { fenceStrokeBrush, groundStrokeBrush } from '@/features/trade-scenes/lib/draw-brush'
 import { lineRangeBetween } from '@/features/trade-scenes/lib/fence-stroke'
 import { rectBetween } from '@/features/trade-scenes/lib/paint-tiles'
 import { tileAt, vertexAt } from '@/features/trade-scenes/lib/tile-at'
@@ -173,12 +171,12 @@ export function useLotDrawHandlers(resolved: ResolvedLayout): GroundHandlers | n
     const { pick } = editor.getState()
     const { view, layout } = inputs.getState()
     if (stroke.tool === 'ground') {
-      commitLayout(inputs, editor, applyStroke(layout, rectBetween(from, to), groundBrushFor(drawPickFor(pick.ground, GROUND_MATERIALS_BY_LAYER[view]), view)))
+      commitLayout(inputs, editor, applyStroke(layout, rectBetween(from, to), groundStrokeBrush(pick.ground, view)))
       return
     }
     const range = lineRangeBetween(from, to)
     if (range) {
-      commitLayout(inputs, editor, applyFenceStroke(layout, range, fenceBrushFor(drawPickFor(pick.fence, FENCE_KINDS_BY_LAYER[view]), view)))
+      commitLayout(inputs, editor, applyFenceStroke(layout, range, fenceStrokeBrush(pick.fence, view)))
     }
   }, [editor, inputs, closeStroke])
 

@@ -16,7 +16,7 @@ import { FEET_PER_METRE, FENCE_MESH_TAP_SHARE, LAYOUT_TILE, LINE_TAP_SHARE } fro
 import { LAYOUT_URL_MAX, propertyLayoutParser } from '@/features/trade-scenes/constants/property-layout-query-parsers'
 import { YARD_IDS } from '@/features/trade-scenes/constants/yards'
 import { applyFenceStroke, applyStroke, commitLayout, createLayoutEditor, endDrawing, pushUndo, startDrawing, undoLayout } from '@/features/trade-scenes/lib/create-layout-editor'
-import { drawPickFor, fenceBrushFor, groundBrushFor } from '@/features/trade-scenes/lib/draw-brush'
+import { drawOffer, drawPickFor, fenceBrushFor, fenceStrokeBrush, groundBrushFor, groundStrokeBrush } from '@/features/trade-scenes/lib/draw-brush'
 import { fenceCellIndex, fenceCellMask, fenceMapSizes, isFrontYardCell } from '@/features/trade-scenes/lib/fence-cells'
 import { fenceKindAt } from '@/features/trade-scenes/lib/fence-kind-at'
 import { fenceLineNear, lineRangeBetween } from '@/features/trade-scenes/lib/fence-stroke'
@@ -994,7 +994,7 @@ assert.deepEqual(fenceMeasurers, ['src/features/trade-scenes/ui/components/contr
   assert.equal(frontCells.find(c => c.axis === 'across')!.indices.length, lot.cols)
   assert.equal(frontCells.find(c => c.axis === 'along')!.indices.length, main.r0 * 2)
   assert.ok(yardLotLineCells(lot, yards, 'back-yard').every(c => c.indices.every(i => fenceMask[c.axis][i] === 0)), 'no lot-line cell is ever masked')
-  // Review focus 1: a house built to the left lot line leaves no left side yard.
+  // A house built to the left lot line leaves no left side yard.
   const flush = { ...DEFAULT_LAYOUT, house: { ...DEFAULT_LAYOUT.house, masses: DEFAULT_LAYOUT.house.masses.map(m => m.role === 'main' ? { ...m, cols: m.cols + m.c0, c0: 0 } : m) } }
   assert.ok(!presentYards(yardMap(flush)).includes('left-side-yard'))
   for (const id of GROUND_MATERIAL_IDS) {
@@ -1156,13 +1156,21 @@ assert.deepEqual(fenceMeasurers, ['src/features/trade-scenes/ui/components/contr
   assert.deepEqual(fenceBrushFor(DRAW_ERASE, 'existing'), { existing: FENCE_NONE, proposed: null })
   assert.deepEqual(fenceBrushFor('vinylFence', 'proposed'), { existing: null, proposed: 'vinylFence' })
   assert.deepEqual(fenceBrushFor(DRAW_ERASE, 'proposed'), { existing: null, proposed: PROPOSED_KEEP })
-  // Review focus 5.
+  // A pick the shown layer does not offer falls back to its first offer, so a flip mid-draw never writes it.
   assert.ok(!GROUND_MATERIALS_BY_LAYER.proposed.includes('sod') && !FENCE_KINDS_BY_LAYER.proposed.includes('chainLink'))
   assert.equal(drawPickFor('sod', GROUND_MATERIALS_BY_LAYER.proposed), GROUND_MATERIALS_BY_LAYER.proposed[0])
   assert.equal(drawPickFor('chainLink', FENCE_KINDS_BY_LAYER.proposed), FENCE_KINDS_BY_LAYER.proposed[0])
   assert.equal(drawPickFor(DRAW_ERASE, GROUND_MATERIALS_BY_LAYER.proposed), DRAW_ERASE)
   assert.equal(drawPickFor('pavers', GROUND_MATERIALS_BY_LAYER.proposed), 'pavers', 'an offered pick stands')
   assert.ok(FENCE_KINDS_BY_LAYER.existing.some(id => FENCE_KINDS[id].gate), 'gates are drawn from the bar')
+  assert.deepEqual([drawOffer('ground', 'proposed'), drawOffer('fence', 'existing')], [GROUND_MATERIALS_BY_LAYER.proposed, FENCE_KINDS_BY_LAYER.existing], 'the bar offers each layer\'s own list')
+  assert.deepEqual(groundStrokeBrush('sod', 'proposed'), groundBrushFor(GROUND_MATERIALS_BY_LAYER.proposed[0], 'proposed'), 'the stroke and its preview write the fallback, never sod on the build')
+  assert.deepEqual(fenceStrokeBrush('chainLink', 'proposed'), fenceBrushFor(FENCE_KINDS_BY_LAYER.proposed[0], 'proposed'))
+  assert.deepEqual(groundStrokeBrush(DRAW_ERASE, 'existing'), groundBrushFor(DRAW_ERASE, 'existing'))
+  for (const file of ['src/features/trade-scenes/hooks/use-lot-draw-handlers.ts', 'src/features/trade-scenes/ui/components/layout-kit/lot-draw-preview.tsx']) {
+    const source = readFileSync(file, 'utf8')
+    assert.ok(source.includes('groundStrokeBrush(') && source.includes('fenceStrokeBrush(') && !source.includes('_BY_LAYER'), `${file}: one place builds the stroke's brush`)
+  }
   const drawStore = createLayoutEditor()
   startDrawing(drawStore, 'fence', 'vinylFence')
   assert.deepEqual([drawStore.getState().mode, drawStore.getState().tool, drawStore.getState().pick.fence], ['draw', 'fence', 'vinylFence'])
@@ -1189,7 +1197,7 @@ assert.deepEqual(fenceMeasurers, ['src/features/trade-scenes/ui/components/contr
   const lotSource = readFileSync('src/features/trade-scenes/ui/components/layout-kit/layout-lot.tsx', 'utf8')
   assert.ok(lotSource.includes('setSceneCameraDrawing(camera, mode === \'draw\')'), 'the lot hands draw mode the camera')
   const strokeSource = readFileSync('src/features/trade-scenes/hooks/use-lot-draw-handlers.ts', 'utf8')
-  assert.ok(!strokeSource.includes('setSceneCameraDrawing(') && !strokeSource.includes('selected:') && strokeSource.includes('drawPickFor('), 'the stroke paints the bar\'s pick and neither moves the camera flag nor selects')
+  assert.ok(!strokeSource.includes('setSceneCameraDrawing(') && !strokeSource.includes('selected:') && strokeSource.includes('groundStrokeBrush('), 'the stroke paints the bar\'s pick and neither moves the camera flag nor selects')
   const areasSource = readFileSync('src/features/trade-scenes/ui/components/controls/lot-areas-section.tsx', 'utf8')
   assert.ok(areasSource.includes('endDrawing(editor)') && areasSource.includes('<DrawBar') && areasSource.includes('useSceneTapAway(!drawing'), 'leaving Lot or Areas ends drawing; drawing shows the bar and keeps a tap on the scene from closing Areas')
   const barSource = readFileSync('src/features/trade-scenes/ui/components/controls/draw-bar.tsx', 'utf8')

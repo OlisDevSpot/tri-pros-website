@@ -7,11 +7,11 @@ import type { GridVertex, GroundLayer, LineRange, LotLayout, ResolvedLayout, Til
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 
-import { FENCE_KINDS, FENCE_KINDS_BY_LAYER, FENCE_NONE } from '@/features/trade-scenes/constants/fence-kinds'
-import { GROUND_BASE, GROUND_MATERIALS, GROUND_MATERIALS_BY_LAYER, PROPOSED_KEEP } from '@/features/trade-scenes/constants/ground-materials'
+import { FENCE_KINDS, FENCE_NONE } from '@/features/trade-scenes/constants/fence-kinds'
+import { GROUND_BASE, GROUND_MATERIALS, PROPOSED_KEEP } from '@/features/trade-scenes/constants/ground-materials'
 import { LAYOUT_EDITOR_LOOK } from '@/features/trade-scenes/constants/layout-editor-look'
 import { useLayoutEditor, useLayoutEditorApi } from '@/features/trade-scenes/contexts/layout-editor-context'
-import { drawPickFor, fenceBrushFor, groundBrushFor } from '@/features/trade-scenes/lib/draw-brush'
+import { fenceStrokeBrush, groundStrokeBrush } from '@/features/trade-scenes/lib/draw-brush'
 import { lineRangeBetween } from '@/features/trade-scenes/lib/fence-stroke'
 import { rectBetween } from '@/features/trade-scenes/lib/paint-tiles'
 import { fenceBandGeometry } from '@/features/trade-scenes/ui/lib/fence-band-geometry'
@@ -41,11 +41,9 @@ function fenceBrushColor({ existing, proposed }: FenceBrush): string {
   return proposed !== null && proposed !== PROPOSED_KEEP ? FENCE_KINDS[proposed].look.color : LAYOUT_EDITOR_LOOK.previewNeutral
 }
 
-// The colour of what the stroke will write: the pick as the stroke reads it, through the offer of the layer shown.
+// The colour of what the stroke will write, from the same brush the stroke builds.
 function strokeColor({ tool, pick }: LayoutEditorState, view: GroundLayer): string {
-  return tool === 'fence'
-    ? fenceBrushColor(fenceBrushFor(drawPickFor(pick.fence, FENCE_KINDS_BY_LAYER[view]), view))
-    : brushColor(groundBrushFor(drawPickFor(pick.ground, GROUND_MATERIALS_BY_LAYER[view]), view))
+  return tool === 'fence' ? fenceBrushColor(fenceStrokeBrush(pick.fence, view)) : brushColor(groundStrokeBrush(pick.ground, view))
 }
 
 function inRect(cols: number, rect: TileRect): (i: number) => boolean {
