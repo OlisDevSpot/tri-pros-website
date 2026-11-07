@@ -43,8 +43,8 @@ export function yardGroundBuild(lot: LotLayout, yards: Int8Array, yard: YardId, 
   if (tiles.every(tile => lot.proposed[tile] === PROPOSED_KEEP)) {
     return null
   }
-  const value = lot.proposed[tiles[0]]
-  return value !== PROPOSED_KEEP && tiles.every(tile => lot.proposed[tile] === value) ? groundMaterialAt(value) : 'mixed'
+  const value = oneOrMixed(tiles.map(tile => lot.proposed[tile]))
+  return value === 'mixed' ? value : groundMaterialAt(value)
 }
 
 function baseWith(base: YardBase, patch: { material?: GroundMaterialId, wear?: Wear }): YardBase {
@@ -54,7 +54,11 @@ function baseWith(base: YardBase, patch: { material?: GroundMaterialId, wear?: W
 
 export function setYardGround(layout: PropertyLayout, yard: YardId, system: GroundSystemId, patch: { material?: GroundMaterialId, wear?: Wear }): PropertyLayout {
   const { lot } = layout
-  const tiles = yardSystemTiles(lot, yardMap(layout), yard, system)
+  const yards = yardMap(layout)
+  if (yardTileIndices(yards, yard).length === 0) {
+    return layout
+  }
+  const tiles = yardSystemTiles(lot, yards, yard, system)
   const byWear = new Map<number, number[]>()
   for (const tile of tiles) {
     byWear.set(lot.wear[tile], [...byWear.get(lot.wear[tile]) ?? [], tile])
@@ -74,7 +78,11 @@ export function setYardBase(layout: PropertyLayout, yard: YardId, patch: { mater
   const { lot } = layout
   const old = lot.bases[yard]
   const base = baseWith(old, patch)
-  const tiles = yardTileIndices(yardMap(layout), yard).filter(tile => lot.existing[tile] === GROUND_MATERIAL_INDEX[old.material] && lot.wear[tile] === wearIndexOf(old.wear))
+  const yardTiles = yardTileIndices(yardMap(layout), yard)
+  if (yardTiles.length === 0) {
+    return layout
+  }
+  const tiles = yardTiles.filter(tile => lot.existing[tile] === GROUND_MATERIAL_INDEX[old.material] && lot.wear[tile] === wearIndexOf(old.wear))
   const painted = applyStroke(layout, tiles, { existing: base.material, proposed: null, wear: base.wear ?? undefined })
   return withBase(painted, yard, base)
 }
@@ -108,8 +116,8 @@ export function yardFence(layout: PropertyLayout, yards: Int8Array, yard: YardId
   if (values.length === 0 || (layer === 'proposed' && values.every(v => v === PROPOSED_KEEP))) {
     return null
   }
-  const first = values[0]
-  return first !== 0 && values.every(v => v === first) ? fenceKindAt(first) : 'mixed'
+  const value = oneOrMixed(values)
+  return value === 'mixed' ? value : fenceKindAt(value)
 }
 
 export function setYardFence(layout: PropertyLayout, yard: YardId, layer: GroundLayer, kind: FenceKindId | typeof PROPOSED_KEEP): PropertyLayout {

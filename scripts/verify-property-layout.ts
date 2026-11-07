@@ -1130,6 +1130,8 @@ assert.ok(editorPanel.includes('<FenceCard') && editorPanel.includes('<LotPerime
   assert.ok(fenceLineCells(fenceLine, lot).every(i => gone.lot.fence.existing[fenceLine.axis][i] === 0 && gone.lot.fence.proposed[fenceLine.axis][i] === 0))
   assert.equal(setYardBuild(flush, 'left-side-yard', 'landscaping', 'turf'), flush)
   assert.equal(setYardFence(flush, 'left-side-yard', 'existing', 'woodFence'), flush)
+  assert.equal(setYardBase(flush, 'left-side-yard', { material: 'gravel' }), flush)
+  assert.equal(setYardGround(flush, 'left-side-yard', 'landscaping', { wear: 'worn' }), flush)
 }
 
 console.log('verify-property-layout: ok')
