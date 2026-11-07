@@ -2,11 +2,11 @@
 
 import type { ReactNode } from 'react'
 import type { EditorSelection, FenceBrush, GroundBrush } from '@/features/trade-scenes/lib/create-layout-editor'
-import type { FenceKindId, GroundMaterialId, PropertyLayout, TradeSceneInputs, YardId } from '@/features/trade-scenes/types'
+import type { PropertyLayout, TradeSceneInputs, YardId } from '@/features/trade-scenes/types'
 
 import { ArrowLeftIcon, Trash2Icon } from 'lucide-react'
 
-import { FENCE_KINDS, FENCE_KINDS_BY_LAYER } from '@/features/trade-scenes/constants/fence-kinds'
+import { FENCE_KINDS_BY_LAYER } from '@/features/trade-scenes/constants/fence-kinds'
 import { GROUND_MATERIALS, GROUND_MATERIALS_BY_LAYER, PROPOSED_KEEP } from '@/features/trade-scenes/constants/ground-materials'
 import { CONTROLS_COPY, LOT_COPY, YARD_SYSTEM_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { useLayoutEditorApi } from '@/features/trade-scenes/contexts/layout-editor-context'
@@ -14,6 +14,7 @@ import { useResolvedLayout } from '@/features/trade-scenes/contexts/resolved-lay
 import { applyFenceStroke, applyStroke, commitLayout } from '@/features/trade-scenes/lib/create-layout-editor'
 import { formatFeet, formatSquareFeet } from '@/features/trade-scenes/lib/format-feet'
 import { fenceLengthM, fenceLineCells, perimeterSideOf } from '@/features/trade-scenes/lib/lot-fences'
+import { fenceLabel, fenceOptions, groundLabel, groundOptions } from '@/features/trade-scenes/lib/lot-options'
 import { regionAreaM2, regionTileIndices } from '@/features/trade-scenes/lib/lot-regions'
 import { fenceSelectionAt, regionSelectionAt } from '@/features/trade-scenes/lib/selection-at'
 import { removeFenceLine, removeRegion } from '@/features/trade-scenes/lib/yard-picks'
@@ -26,11 +27,6 @@ interface YardFocusBodyProps {
   yard: YardId
   selected: EditorSelection
 }
-
-const groundLabel = (id: GroundMaterialId) => GROUND_MATERIALS[id].label
-const fenceLabel = (id: FenceKindId) => FENCE_KINDS[id].label
-const groundOptions = (layer: 'existing' | 'proposed') => GROUND_MATERIALS_BY_LAYER[layer].map(id => ({ value: id, label: groundLabel(id) }))
-const fenceOptions = (layer: 'existing' | 'proposed') => FENCE_KINDS_BY_LAYER[layer].map(id => ({ value: id, label: fenceLabel(id) }))
 
 // The yard card on one region or one fence line: its chips change that thing only, and Remove takes it out of Today and the
 // build at once. Mounted only from the yard card, where the lot is data.
@@ -71,7 +67,7 @@ export function YardFocusBody({ yard, selected }: YardFocusBodyProps) {
           id="focus:today"
           keyLabel={what}
           label={what}
-          options={groundOptions('existing')}
+          options={groundOptions(GROUND_MATERIALS_BY_LAYER.existing)}
           value={material}
           labelOf={groundLabel}
           wear={region.wear === null ? undefined : { value: region.wear, onPick: wear => paint({ existing: null, proposed: null, wear }) }}
@@ -88,7 +84,7 @@ export function YardFocusBody({ yard, selected }: YardFocusBodyProps) {
           id="focus:build"
           keyLabel={what}
           label={what}
-          options={groundOptions('proposed')}
+          options={groundOptions(GROUND_MATERIALS_BY_LAYER.proposed)}
           value={region.proposed}
           labelOf={groundLabel}
           proposed
@@ -113,7 +109,7 @@ export function YardFocusBody({ yard, selected }: YardFocusBodyProps) {
           id="focus:today"
           keyLabel={what}
           label={what}
-          options={fenceOptions('existing')}
+          options={fenceOptions(FENCE_KINDS_BY_LAYER.existing)}
           value={line.existing}
           labelOf={fenceLabel}
           addText={what}
@@ -129,7 +125,7 @@ export function YardFocusBody({ yard, selected }: YardFocusBodyProps) {
           id="focus:build"
           keyLabel={what}
           label={what}
-          options={fenceOptions('proposed')}
+          options={fenceOptions(FENCE_KINDS_BY_LAYER.proposed)}
           value={line.proposed}
           labelOf={fenceLabel}
           proposed

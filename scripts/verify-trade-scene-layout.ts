@@ -21,6 +21,7 @@ import { dockHeightFor, dockLayoutFor, dockRegionFor } from '@/features/trade-sc
 import { efficiencyUpgradePatch } from '@/features/trade-scenes/lib/efficiency-upgrade-patch'
 import { homeHeat } from '@/features/trade-scenes/lib/home-heat'
 import { homeMaterialPatch } from '@/features/trade-scenes/lib/home-material-patch'
+import { yardBaseOptions } from '@/features/trade-scenes/lib/lot-options'
 import { paintWearInForce } from '@/features/trade-scenes/lib/paint-wear-in-force'
 import { alsoNewLabels, baseIncludedLabel, existingParts, keepOffered, offeredScopes, partOffers } from '@/features/trade-scenes/lib/part-offers'
 import { propertyPatch } from '@/features/trade-scenes/lib/property-patch'
@@ -401,13 +402,16 @@ assert.equal(SHORTCUT_COPY.lines.recenter, 'Recenter the camera')
 assert.equal(SCENE_COPY.recenter, 'Recenter')
 
 // The two renames, and the Areas rail's groups and yards in the order the rail shows them.
-// eslint-disable-next-line no-lone-blocks -- a task's checks keep a block of their own, as the other scripts' do
+// eslint-disable-next-line no-lone-blocks -- this block declares no const; the other blocks keep their own scope
 {
   assert.equal(CONTROLS_COPY.sections.facts, 'Property facts')
   assert.equal(CONTROLS_COPY.sections.systems, 'Areas')
   assert.equal(CONTROLS_COPY.factsMissing(2), 'Property facts, 2 missing')
   assert.deepEqual(YARD_IDS.map(id => YARD_LABELS[id]), ['Front yard', 'Back yard', 'Left side yard', 'Right side yard'])
   assert.deepEqual(AREA_GROUP_IDS.map(id => AREA_GROUP_LABELS[id]), ['Exterior', 'Interior', 'Lot'])
+  // The Lot tab's base menu opens each system's heading once, and pool is no base a yard starts from.
+  assert.ok(yardBaseOptions().every((option, n, all) => n === 0 || option.group === all[n - 1].group || all.slice(0, n).every(seen => seen.group !== option.group)), 'a base menu\'s groups sit together')
+  assert.ok(yardBaseOptions().every(option => option.value !== 'pool' && option.group !== undefined))
 }
 
 console.log('✓ trade scene layout')

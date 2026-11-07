@@ -1,13 +1,14 @@
 'use client'
 
-import type { GroundMaterialId, TradeSceneInputs, YardId } from '@/features/trade-scenes/types'
+import type { TradeSceneInputs, YardId } from '@/features/trade-scenes/types'
 
 import { CONTROLS_CLASSES } from '@/features/trade-scenes/constants/controls-classes'
-import { GROUND_MATERIALS, GROUND_MATERIALS_BY_LAYER, PROPOSED_KEEP } from '@/features/trade-scenes/constants/ground-materials'
-import { LOT_COPY, YARD_LABELS, YARD_SYSTEM_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
+import { GROUND_MATERIALS, PROPOSED_KEEP } from '@/features/trade-scenes/constants/ground-materials'
+import { LOT_COPY, YARD_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { useLayoutEditorApi } from '@/features/trade-scenes/contexts/layout-editor-context'
 import { useResolvedLayout } from '@/features/trade-scenes/contexts/resolved-layout-context'
 import { commitLayout } from '@/features/trade-scenes/lib/create-layout-editor'
+import { groundLabel, yardBaseOptions } from '@/features/trade-scenes/lib/lot-options'
 import { setYardBase } from '@/features/trade-scenes/lib/yard-picks'
 import { presentYards } from '@/features/trade-scenes/lib/yards'
 import { FactRow } from '@/features/trade-scenes/ui/components/controls/fact-row'
@@ -16,15 +17,7 @@ import { LotPickChip } from '@/features/trade-scenes/ui/components/controls/lot-
 import { SoonTiles } from '@/features/trade-scenes/ui/components/controls/soon-tiles'
 import { useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inputs-context'
 
-const groundLabel = (id: GroundMaterialId) => GROUND_MATERIALS[id].label
-
-// Pool is a place, not a base a yard starts from.
-const BASE_OPTIONS = GROUND_MATERIALS_BY_LAYER.existing
-  .filter(id => id !== 'pool')
-  .map((id) => {
-    const { system } = GROUND_MATERIALS[id]
-    return { value: id, label: groundLabel(id), group: system === null ? undefined : YARD_SYSTEM_LABELS[system] }
-  })
+const BASE_OPTIONS = yardBaseOptions()
 
 // Mounted only where the lot is data.
 export function LotFacts() {

@@ -1,16 +1,16 @@
 'use client'
 
-import type { FenceKindId, GroundMaterialId, GroundSystemId, PropertyLayout, TradeSceneInputs, YardId } from '@/features/trade-scenes/types'
+import type { GroundLayer, GroundSystemId, PropertyLayout, TradeSceneInputs, YardId } from '@/features/trade-scenes/types'
 
 import { FenceIcon, PlusIcon, SquareDashedIcon } from 'lucide-react'
 
-import { FENCE_KINDS } from '@/features/trade-scenes/constants/fence-kinds'
-import { GROUND_MATERIALS, GROUND_MATERIALS_BY_LAYER, PROPOSED_KEEP } from '@/features/trade-scenes/constants/ground-materials'
+import { PROPOSED_KEEP } from '@/features/trade-scenes/constants/ground-materials'
 import { CONTROLS_COPY, LOT_COPY, YARD_SYSTEM_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { GROUND_SYSTEM_IDS, YARD_LOT_SIDES } from '@/features/trade-scenes/constants/yards'
 import { useLayoutEditor, useLayoutEditorApi } from '@/features/trade-scenes/contexts/layout-editor-context'
 import { useResolvedLayout } from '@/features/trade-scenes/contexts/resolved-layout-context'
 import { commitLayout, startDrawing } from '@/features/trade-scenes/lib/create-layout-editor'
+import { fenceLabel, fenceOptions, groundLabel, groundOptions, systemMaterials } from '@/features/trade-scenes/lib/lot-options'
 import { perimeterKindsFor } from '@/features/trade-scenes/lib/perimeter-kinds'
 import { setYardBuild, setYardFence, setYardGround, yardFence, yardGroundBuild, yardGroundToday } from '@/features/trade-scenes/lib/yard-picks'
 import { ControlsChip } from '@/features/trade-scenes/ui/components/controls/controls-chip'
@@ -23,9 +23,6 @@ import { Button } from '@/shared/components/ui/button'
 interface YardCardBodyProps {
   yard: YardId
 }
-
-const groundLabel = (id: GroundMaterialId) => GROUND_MATERIALS[id].label
-const fenceLabel = (id: FenceKindId) => FENCE_KINDS[id].label
 
 // A yard's systems, as a system card's rows: Today has a chip per system the yard has, the build one per system it can
 // take there. Each chip acts on the yard's whole share of its system; a region or fence line tapped in the scene focuses the
@@ -48,10 +45,8 @@ export function YardCardBody({ yard }: YardCardBodyProps) {
     return today === null ? [] : [{ system, today, build: yardGroundBuild(lot, yards, yard, system) }]
   })
   const fenceToday = yardFence(layout, yards, yard, 'existing')
-  const materialsOf = (system: GroundSystemId, layer: 'existing' | 'proposed') => GROUND_MATERIALS_BY_LAYER[layer]
-    .filter(id => GROUND_MATERIALS[id].system === system)
-    .map(id => ({ value: id, label: groundLabel(id) }))
-  const kindsOf = (layer: 'existing' | 'proposed') => perimeterKindsFor(YARD_LOT_SIDES[yard], layer).map(id => ({ value: id, label: fenceLabel(id) }))
+  const materialsOf = (system: GroundSystemId, layer: GroundLayer) => groundOptions(systemMaterials(system, layer))
+  const kindsOf = (layer: GroundLayer) => fenceOptions(perimeterKindsFor(YARD_LOT_SIDES[yard], layer))
   const drawInBuild = (start: () => void) => {
     inputs.setState({ view: 'proposed' })
     start()
@@ -114,7 +109,7 @@ export function YardCardBody({ yard }: YardCardBodyProps) {
                   data-lot-chip={`build:${system}`}
                   variant="add"
                   icon={PlusIcon}
-                  onClick={() => drawInBuild(() => startDrawing(editor, 'ground', GROUND_MATERIALS_BY_LAYER.proposed.find(id => GROUND_MATERIALS[id].system === system)))}
+                  onClick={() => drawInBuild(() => startDrawing(editor, 'ground', systemMaterials(system, 'proposed')[0]))}
                 >
                   {YARD_SYSTEM_LABELS[system]}
                 </ControlsChip>

@@ -1,13 +1,13 @@
 'use client'
 
-import type { FenceKindId, GroundMaterialId, TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { LotOption } from '@/features/trade-scenes/lib/lot-options'
+import type { TradeSceneInputs } from '@/features/trade-scenes/types'
 
 import { CheckIcon, Undo2Icon } from 'lucide-react'
 import { flushSync } from 'react-dom'
 
 import { DRAW_ERASE } from '@/features/trade-scenes/constants/draw-pick'
-import { FENCE_KINDS } from '@/features/trade-scenes/constants/fence-kinds'
-import { GROUND_MATERIALS, PROPOSED_KEEP } from '@/features/trade-scenes/constants/ground-materials'
+import { PROPOSED_KEEP } from '@/features/trade-scenes/constants/ground-materials'
 import { LOT_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { LAYOUT_EDITOR_COPY } from '@/features/trade-scenes/constants/layout-editor-copy'
 import { SCENE_LAYOUT } from '@/features/trade-scenes/constants/scene-layout'
@@ -15,6 +15,7 @@ import { useLayoutEditor, useLayoutEditorApi } from '@/features/trade-scenes/con
 import { useSceneVisibleArea } from '@/features/trade-scenes/contexts/scene-visible-area-context'
 import { endDrawing, startDrawing, undoLayout } from '@/features/trade-scenes/lib/create-layout-editor'
 import { drawOffer, drawPickFor } from '@/features/trade-scenes/lib/draw-brush'
+import { fenceLabel, fenceOptions, groundLabel, groundOptions } from '@/features/trade-scenes/lib/lot-options'
 import { LotPickChip } from '@/features/trade-scenes/ui/components/controls/lot-pick-chip'
 import { focusFell } from '@/features/trade-scenes/ui/lib/leave-look-inside'
 import { useSceneInputs, useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inputs-context'
@@ -23,12 +24,9 @@ import { Button } from '@/shared/components/ui/button'
 // Below this stage width the hint gives its room to the pick, Undo and Done.
 const HINT_FROM_WIDTH = 480
 
-const groundLabel = (id: GroundMaterialId) => GROUND_MATERIALS[id].label
-const fenceLabel = (id: FenceKindId) => FENCE_KINDS[id].label
-
 // The eraser closes the list, so part of a thing can still be cut away.
-function withEraser<T extends string>(offered: readonly T[], labelOf: (id: T) => string, eraser: string): readonly { value: T | typeof DRAW_ERASE, label: string }[] {
-  return [...offered.map(value => ({ value, label: labelOf(value) })), { value: DRAW_ERASE, label: eraser }]
+function withEraser<T extends string>(offered: readonly LotOption<T>[], eraser: string): readonly LotOption<T | typeof DRAW_ERASE>[] {
+  return [...offered, { value: DRAW_ERASE, label: eraser }]
 }
 
 // What is being drawn and the way out, across the top of the stage while the lot is drawn on. What it offers and the
@@ -63,7 +61,7 @@ export function DrawBar() {
         <LotPickChip
           id="draw"
           label={copy.drawing}
-          options={withEraser(grounds, groundLabel, eraser)}
+          options={withEraser(groundOptions(grounds), eraser)}
           value={drawPickFor(pick.ground, grounds)}
           labelOf={id => id === DRAW_ERASE ? eraser : groundLabel(id)}
           proposed={proposed}
@@ -78,7 +76,7 @@ export function DrawBar() {
         <LotPickChip
           id="draw"
           label={copy.drawing}
-          options={withEraser(fences, fenceLabel, eraser)}
+          options={withEraser(fenceOptions(fences), eraser)}
           value={drawPickFor(pick.fence, fences)}
           labelOf={id => id === DRAW_ERASE ? eraser : fenceLabel(id)}
           proposed={proposed}
