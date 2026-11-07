@@ -24,7 +24,7 @@ import { ADD_ON_SYSTEM, TRADE_SYSTEM } from '@/features/trade-scenes/constants/b
 import { CLIMATE_DEFAULT_BILLS, CLIMATE_FALLBACK } from '@/features/trade-scenes/constants/climate-bills'
 import { INFER_EXISTING_CONDITIONS } from '@/features/trade-scenes/constants/existing-conditions'
 import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-look'
-import { CRAWL_FRAMING, HOME_ANCHORS, INSIDE_READING_IDS, READING_ANCHORS, READING_CALLOUTS, READING_IDS } from '@/features/trade-scenes/constants/home-anchors'
+import { CRAWL_FRAMING, HOME_ANCHORS, INSIDE_READING_IDS, READING_ANCHORS, READING_CALLOUTS, READING_IDS, readingAnchors } from '@/features/trade-scenes/constants/home-anchors'
 import { CEILING_OPENING_LOOK, FOUNDATION, FRONT_STEPS, GABLE_VENT, METER_BOX, ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
 import { AC_SCALE, PACKAGE_UNIT } from '@/features/trade-scenes/constants/home-equipment-sizes'
 import { FADE_SHEET_ORDER, HOME_FADE_TAGS, HOME_FADES_SHOWN, HOME_GHOST_TAG } from '@/features/trade-scenes/constants/home-fades'
@@ -3495,6 +3495,13 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     }))
     const drawnAlways = Object.values(HOUSE_WALLS) as readonly HouseWall[]
     assert.ok(onWindow(READING_ANCHORS[form].window, drawnAlways) && onWindow(spotPinPoint('windows', form, null), drawnAlways), `${form}: the whole-home window marks stand on a window every view draws`)
+    // With the windows in focus the house is held closed, so the window reading stands on the window their Look inside opens;
+    // every other focus keeps the whole home's.
+    const opened = (point: Vec3) => onWindow(point, [LOOK_INSIDE_WINDOW.wall]) && Math.abs(point[0] - LOOK_INSIDE_WINDOW.opening.along) <= LOOK_INSIDE_WINDOW.opening.width / 2
+    assert.ok(opened(readingAnchors(form, 'windows').window), `${form}: up close, the window reading stands on the window it opens`)
+    for (const focus of [null, 'roof', 'attic', 'walls', 'heating-cooling', 'foundation'] as const) {
+      assert.deepEqual(readingAnchors(form, focus), READING_ANCHORS[form], `${form} ${focus ?? 'nothing'} in focus: the whole home's readings`)
+    }
     for (const shape of ['landscape', 'narrow', 'portrait'] as const) {
       const { target } = SYSTEM_CAMERA_VIEWS.windows(form, shape, 0, { type: 'central', scale: 1 })
       assert.ok(onWindow(target, [LOOK_INSIDE_WINDOW.wall]) && Math.abs(target[0] - LOOK_INSIDE_WINDOW.opening.along) <= LOOK_INSIDE_WINDOW.opening.width / 2, `${form} ${shape}: the windows' view aims at the front window`)
