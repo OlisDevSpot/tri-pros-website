@@ -26,7 +26,7 @@ import { decodePropertyLayout, encodePropertyLayout } from '@/features/trade-sce
 import { boards, padToFront, WALL_CAP, WALL_T } from '@/features/trade-scenes/lib/lot-box-parts'
 import { LOT_BOXES } from '@/features/trade-scenes/lib/lot-boxes'
 import { fenceLengthM, fenceLineAt, fenceLineCells, lotFenceLines, perimeterSideOf } from '@/features/trade-scenes/lib/lot-fences'
-import { lotRegions, regionAreaM2, regionAt, regionPerimeterM, regionTileIndices } from '@/features/trade-scenes/lib/lot-regions'
+import { lotRegions, regionAreaM2, regionAt, regionTileIndices } from '@/features/trade-scenes/lib/lot-regions'
 import { fenceTapTile, lotTapTarget } from '@/features/trade-scenes/lib/lot-tap'
 import { massMask } from '@/features/trade-scenes/lib/mass-mask'
 import { paintFenceCells, paintFenceList } from '@/features/trade-scenes/lib/paint-fence'
@@ -35,6 +35,7 @@ import { perimeterKindsFor } from '@/features/trade-scenes/lib/perimeter-kinds'
 import { regionRings } from '@/features/trade-scenes/lib/region-rings'
 import { lotOrigin, resolvePropertyLayout } from '@/features/trade-scenes/lib/resolve-property-layout'
 import { retilePropertyLayout } from '@/features/trade-scenes/lib/retile-property-layout'
+import { regionSelectionAt } from '@/features/trade-scenes/lib/selection-at'
 import { tileAt, vertexAt, worldRectOf } from '@/features/trade-scenes/lib/tile-at'
 import { metresOf, tilesOf } from '@/features/trade-scenes/lib/tile-units'
 import { removeFenceLine, removeRegion, setYardBase, setYardBuild, setYardFence, setYardGround, yardBuildChanges, yardFence, yardGroundBuild, yardGroundToday } from '@/features/trade-scenes/lib/yard-picks'
@@ -305,7 +306,6 @@ assert.deepEqual(regionTileIndices(small, smallLot, smallMask, smallYards, 'nope
 
 const block = regionRings(new Set([0, 1, 4, 5, 8, 9]), 4)
 const blockRegion = { id: '0', existing: 'sod' as const, proposed: null, wear: 'good' as const, yard: 'front-yard' as const, base: true, tiles: 6, rings: block, bbox: { c0: 0, r0: 0, cols: 2, rows: 3 } }
-near(regionPerimeterM(blockRegion, LAYOUT_TILE), 10 * LAYOUT_TILE, 1e-9, 'a 2 x 3 block has a ten-tile perimeter')
 near(regionAreaM2(blockRegion, LAYOUT_TILE), 6 * LAYOUT_TILE * LAYOUT_TILE, 1e-9, 'a 2 x 3 block has six tiles of area')
 
 assert.equal(mask.filter(v => v === 1).length, main.cols * main.rows + garage.cols * garage.rows, 'the mass mask covers both masses')
@@ -1126,6 +1126,10 @@ assert.deepEqual(fenceMeasurers, ['src/features/trade-scenes/ui/components/contr
   assert.deepEqual(lotTapTarget({ tile: [1, lot.rows - 1], fenceId: wall.id }, resolvedDefault), { yard: 'back-yard', selected: { type: 'fence', id: wall.id } }, 'a fence tap is the fence, not the ground under it')
   const resolvedTurf = resolvePropertyLayout(applyStroke(DEFAULT_LAYOUT, back.slice(0, 2), { existing: null, proposed: 'turf' }))
   assert.equal(lotTapTarget({ tile: lawnTile, fenceId: null }, resolvedTurf)!.selected?.type, 'region', 'base ground the build changes can be opened and removed')
+  // The focused card follows its region after a write the way a tap would find it, so ground painted back to the yard's base lets the focus go.
+  const mulchTiles = regionTileIndices(resolvedDefault.regions, lot, resolvedDefault.mask, resolvedDefault.yards, mulchRegion.id)
+  assert.equal(regionSelectionAt(applyStroke(DEFAULT_LAYOUT, mulchTiles, { existing: 'sod', proposed: null, wear: 'good' }), Number(mulchRegion.id)), null, 'mulch painted to sod at Good is the yard again')
+  assert.equal(regionSelectionAt(applyStroke(DEFAULT_LAYOUT, mulchTiles, { existing: 'sod', proposed: 'turf', wear: 'good' }), Number(mulchRegion.id))?.type, 'region', 'base ground the build changes stays focused')
   // A fence mesh's tap takes the yard on the side the hit lands; a lot line has a yard on one side only.
   const tapOrigin = resolvedDefault.origin
   const wallX = tapOrigin.originX + (wall.from + 0.5) * tapOrigin.tile
@@ -1217,6 +1221,10 @@ assert.deepEqual(fenceMeasurers, ['src/features/trade-scenes/ui/components/contr
   assert.deepEqual(magnetVertex(lotOrig, lot, ...worldAt(lot.cols + 0.5, mid), MAGNET_TILES)!.lock, { axis: 'along', line: lot.cols })
   assert.deepEqual(magnetVertex(lotOrig, lot, ...worldAt(3, lot.rows - 0.3), MAGNET_TILES)!.lock, { axis: 'across', line: lot.rows })
   assert.deepEqual(magnetVertex(lotOrig, lot, ...worldAt(0.3, 0.3), MAGNET_TILES)!.lock, { axis: 'across', line: 0 }, 'a corner tie goes to the front line')
+  // The sidewalk overhangs the front line, so a press there lands on the paving, just outside the lot, and the paving
+  // takes the fence's draw handlers.
+  assert.deepEqual(magnetVertex(lotOrig, lot, ...worldAt(3, -0.4), MAGNET_TILES)!.lock, { axis: 'across', line: 0 })
+  assert.ok(/<group \{\.\.\.\(draws && tool === 'fence' \? draws : undefined\)\}>\s*<MergedBoxes boxes=\{boxes\.asphalt\}[^\n]*\n\s*<MergedBoxes boxes=\{boxes\.concrete\}/.test(lotSource), 'a fence press on the paving starts a stroke')
   // The drag runs along the locked line however far the finger strays.
   assert.deepEqual(vertexAlong(lotOrig, lot, { axis: 'along', line: 0 }, ...worldAt(4, mid + 5.4)), [0, mid + 5])
   assert.deepEqual(vertexAlong(lotOrig, lot, { axis: 'along', line: 0 }, ...worldAt(4, lot.rows + 9)), [0, lot.rows])

@@ -109,15 +109,9 @@ export function regionTileIndices(regions: readonly LotRegion[], lot: LotLayout,
   return indices
 }
 
-export function regionPerimeterM(region: LotRegion, tile: number): number {
-  let edges = 0
-  for (const ring of region.rings) {
-    ring.forEach(([x0, y0], n) => {
-      const [x1, y1] = ring[(n + 1) % ring.length]
-      edges += Math.abs(x1 - x0) + Math.abs(y1 - y0)
-    })
-  }
-  return edges * tile
+// Base ground the build keeps is the yard itself, not a thing in it, so it is never focused.
+export function isFocusableRegion(region: LotRegion): boolean {
+  return !region.base || region.proposed !== null
 }
 
 export function regionAreaM2(region: LotRegion, tile: number): number {

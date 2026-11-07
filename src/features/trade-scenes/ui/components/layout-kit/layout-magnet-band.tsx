@@ -18,11 +18,13 @@ interface LayoutMagnetBandProps {
 export function LayoutMagnetBand({ resolved }: LayoutMagnetBandProps) {
   const { cols, rows } = resolved.layout.lot
   const geometry = useOwnedGeometry(() => {
+    // The across strips run past the corners to cover the squares the magnet reaches there; the along strips stop where
+    // the across ones end, so no square is drawn twice.
     const strips = ([
-      { axis: 'across', line: 0, from: 0, to: cols },
-      { axis: 'across', line: rows, from: 0, to: cols },
-      { axis: 'along', line: 0, from: 0, to: rows },
-      { axis: 'along', line: cols, from: 0, to: rows },
+      { axis: 'across', line: 0, from: -MAGNET_TILES, to: cols + MAGNET_TILES },
+      { axis: 'across', line: rows, from: -MAGNET_TILES, to: cols + MAGNET_TILES },
+      { axis: 'along', line: 0, from: MAGNET_TILES, to: rows - MAGNET_TILES },
+      { axis: 'along', line: cols, from: MAGNET_TILES, to: rows - MAGNET_TILES },
     ] as const).map(range => fenceBandGeometry(range, resolved.origin, resolved.heightAt, 2 * MAGNET_TILES * resolved.origin.tile, LAYOUT_EDITOR_LOOK.magnetLift))
     const merged = mergeGeometries(strips)
     strips.forEach(strip => strip.dispose())

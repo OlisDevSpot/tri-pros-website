@@ -98,8 +98,12 @@ export function LayoutLot({ ground }: LayoutLotProps) {
       )}
       {mode === 'draw' && <LotDrawPreview resolved={resolved} />}
       {mode === 'draw' && tool === 'fence' && <LayoutMagnetBand resolved={resolved} />}
-      <MergedBoxes boxes={boxes.asphalt} color={LOT_PALETTE.asphalt} roughness={0.95} receiveShadow />
-      <MergedBoxes boxes={boxes.concrete} color={HOME_PALETTE.path} roughness={0.9} castShadow receiveShadow />
+      {/* The sidewalk and the aprons stand over the front lot line, so a fence press there lands on the paving, never the
+          ground: the paving takes the press while a fence is on the bar. */}
+      <group {...(draws && tool === 'fence' ? draws : undefined)}>
+        <MergedBoxes boxes={boxes.asphalt} color={LOT_PALETTE.asphalt} roughness={0.95} receiveShadow />
+        <MergedBoxes boxes={boxes.concrete} color={HOME_PALETTE.path} roughness={0.9} castShadow receiveShadow />
+      </group>
       {/* A fence press on a wall standing on the lot line starts a stroke too. R3F raycasts a handler group's descendants, so the walls and boards take a yard tap and the pieces that ignore
           taps pass it on to what stands behind them. */}
       <group {...(draws && tool === 'fence' ? draws : taps?.fence)}>

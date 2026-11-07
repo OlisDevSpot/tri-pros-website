@@ -180,7 +180,8 @@ export function useLotDrawHandlers(resolved: ResolvedLayout): GroundHandlers | n
     if (from[0] === to[0] && from[1] === to[1]) {
       return
     }
-    // Read at the lift, so a pick or a flip of the view made mid-stroke is the one written.
+    // Read at the lift, so a flip of the view made mid-stroke is the layer written. A pick from the bar restarts drawing
+    // and drops the stroke, so it never reaches here.
     const { pick } = editor.getState()
     const { view, layout } = inputs.getState()
     if (stroke.tool === 'ground') {

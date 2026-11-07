@@ -16,8 +16,9 @@ export const LAYOUT_EDITOR_LOOK = {
   yardDash: 0.6,
   yardGap: 0.35,
   yardLift: 0.05,
-  // The lot lines a press snaps to while a fence is on the bar.
+  // The lot lines a press snaps to while a fence is on the bar. Lifted above the sidewalk's slab, which overhangs the front
+  // line.
   magnet: '#ffd54a',
   magnetOpacity: 0.28,
-  magnetLift: 0.03,
+  magnetLift: 0.05,
 } as const
