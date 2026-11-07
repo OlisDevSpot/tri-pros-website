@@ -23,7 +23,7 @@ import { groundMaterialAt } from '@/features/trade-scenes/lib/ground-material-at
 import { decodePropertyLayout, encodePropertyLayout } from '@/features/trade-scenes/lib/layout-codec'
 import { boards, padToFront, WALL_CAP, WALL_T } from '@/features/trade-scenes/lib/lot-box-parts'
 import { LOT_BOXES } from '@/features/trade-scenes/lib/lot-boxes'
-import { fenceLengthM, fenceLineAt, fenceLineCells, perimeterSideOf } from '@/features/trade-scenes/lib/lot-fences'
+import { fenceLengthM, fenceLineAt, fenceLineCells, lotFenceLines, perimeterSideOf } from '@/features/trade-scenes/lib/lot-fences'
 import { lotRegions, regionAreaM2, regionAt, regionPerimeterM, regionTileIndices } from '@/features/trade-scenes/lib/lot-regions'
 import { massMask } from '@/features/trade-scenes/lib/mass-mask'
 import { paintFenceCells, paintFenceList } from '@/features/trade-scenes/lib/paint-fence'
@@ -34,6 +34,7 @@ import { resolvePropertyLayout } from '@/features/trade-scenes/lib/resolve-prope
 import { retilePropertyLayout } from '@/features/trade-scenes/lib/retile-property-layout'
 import { tileAt, vertexAt, worldRectOf } from '@/features/trade-scenes/lib/tile-at'
 import { metresOf, tilesOf } from '@/features/trade-scenes/lib/tile-units'
+import { removeFenceLine, removeRegion, setYardBase, setYardBuild, setYardFence, setYardGround, yardBuildChanges, yardFence, yardGroundBuild, yardGroundToday } from '@/features/trade-scenes/lib/yard-picks'
 import { presentYards, yardLotLineCells, yardMap, yardOfTile, yardTileIndices } from '@/features/trade-scenes/lib/yards'
 import { LAYOUT_MAX_TILES_PER_SIDE, LAYOUT_MAX_WIRE_TILE } from '@/features/trade-scenes/schemas/property-layout'
 import { createSceneCamera, setSceneCameraDrawing } from '@/shared/components/scene/lib/create-scene-camera'
@@ -1077,6 +1078,58 @@ assert.ok(editorPanel.includes('<FenceCard') && editorPanel.includes('<LotPerime
   assert.equal(decodePropertyLayout(JSON.stringify(badBase), worn.tile), null, 'a pool base is refused')
   // Re-tile carries wear.
   assert.equal(retilePropertyLayout(worn, worn.tile / 2).lot.wear.length, worn.lot.wear.length * 4)
+  // A yard chip acts on the whole yard's share of a system, base included.
+  const turf = setYardBuild(DEFAULT_LAYOUT, 'back-yard', 'landscaping', 'turf')
+  assert.equal(yardGroundBuild(turf.lot, yards, 'back-yard', 'landscaping'), 'turf')
+  assert.equal(yardGroundBuild(turf.lot, yards, 'front-yard', 'landscaping'), null, 'a back yard pick leaves the front yard alone')
+  assert.deepEqual(yardGroundToday(DEFAULT_LAYOUT.lot, yards, 'front-yard', 'landscaping'), { material: 'mixed', wear: 'good' }, 'lawn and mulch')
+  assert.deepEqual(yardGroundToday(DEFAULT_LAYOUT.lot, yards, 'front-yard', 'hardscaping'), { material: 'concrete', wear: 'good' })
+  assert.equal(yardGroundToday(DEFAULT_LAYOUT.lot, yards, 'back-yard', 'hardscaping'), null)
+  assert.ok(yardBuildChanges(turf, yards, 'back-yard') && !yardBuildChanges(turf, yards, 'front-yard'))
+  const halfPavers = applyStroke(DEFAULT_LAYOUT, back.slice(0, 4), { existing: null, proposed: 'pavers' })
+  assert.equal(yardGroundBuild(halfPavers.lot, yards, 'back-yard', 'landscaping'), 'mixed')
+  assert.equal(yardGroundBuild(applyStroke(DEFAULT_LAYOUT, back, { existing: null, proposed: 'pavers' }).lot, yards, 'back-yard', 'landscaping'), 'pavers')
+  const wornLawn = setYardGround(DEFAULT_LAYOUT, 'back-yard', 'landscaping', { wear: 'worn' })
+  assert.deepEqual(wornLawn.lot.bases['back-yard'], { material: 'sod', wear: 'worn' })
+  assert.ok(lotRegions(wornLawn.lot, mask, yards).filter(r => r.yard === 'back-yard').every(r => r.base))
+  const patio = applyStroke(DEFAULT_LAYOUT, back.slice(0, 4), { existing: 'concrete', proposed: null, wear: 'fair' })
+  const gravel = setYardBase(patio, 'back-yard', { material: 'gravel' })
+  assert.equal(gravel.lot.existing[back[0]], GROUND_MATERIAL_INDEX.concrete)
+  assert.equal(gravel.lot.wear[back[0]], GROUND_WEAR_INDEX.fair)
+  assert.equal(gravel.lot.existing[back[10]], GROUND_MATERIAL_INDEX.gravel)
+  const absorbed = setYardBase(patio, 'back-yard', { material: 'concrete', wear: 'fair' })
+  assert.ok(lotRegions(absorbed.lot, mask, yards).filter(r => r.yard === 'back-yard').every(r => r.base), 'a region equal to the new base is base')
+  const pavedBack = applyStroke(DEFAULT_LAYOUT, back, { existing: 'pavers', proposed: null })
+  const stored = setYardBase(pavedBack, 'back-yard', { material: 'dirt' })
+  assert.deepEqual(stored.lot.existing, pavedBack.lot.existing, 'a yard wholly drawn over repaints nothing')
+  assert.deepEqual(stored.lot.bases['back-yard'], { material: 'dirt', wear: null })
+  const built = applyStroke(patio, back.slice(0, 4), { existing: null, proposed: 'pavers' })
+  const removed = removeRegion(built, back.slice(0, 4))
+  assert.equal(removed.lot.existing[back[0]], GROUND_MATERIAL_INDEX.sod)
+  assert.equal(removed.lot.proposed[back[0]], PROPOSED_KEEP)
+  assert.equal(yardFence(DEFAULT_LAYOUT, yards, 'back-yard', 'existing'), 'blockWall')
+  assert.equal(yardFence(DEFAULT_LAYOUT, yards, 'back-yard', 'proposed'), null)
+  assert.equal(yardFence(DEFAULT_LAYOUT, yards, 'left-side-yard', 'existing'), 'mixed', 'the default left lot line holds a low wall and a block wall')
+  assert.ok(!perimeterKindsFor('front', 'existing').includes('blockWall') && perimeterKindsFor('back', 'existing').includes('blockWall'))
+  assert.ok(perimeterKindsFor('back', 'proposed').every(id => !FENCE_KINDS[id].gate && FENCE_KINDS[id].sets.includes('proposed')))
+  assert.deepEqual([...perimeterKindsFor('front')], [...perimeterKindsFor('front', 'existing')], 'the old one-argument call keeps its answer')
+  const backCells = yardLotLineCells(lot, yards, 'back-yard')
+  const bare = removeFenceLine(removeFenceLine(DEFAULT_LAYOUT, lotFenceLines(DEFAULT_LAYOUT, fenceMask).find(l => l.axis === 'across' && l.existing === 'blockWall')!), lotFenceLines(DEFAULT_LAYOUT, fenceMask).find(l => l.axis === 'along' && l.line === lot.cols)!)
+  assert.equal(yardFence(bare, yards, 'right-side-yard', 'existing'), null)
+  const fencedRight = setYardFence(bare, 'right-side-yard', 'existing', 'woodFence')
+  assert.ok(yardLotLineCells(lot, yards, 'right-side-yard').every(c => c.indices.every(i => fencedRight.lot.fence.existing[c.axis][i] === FENCE_KIND_INDEX.woodFence)))
+  const acrossBack = backCells.find(c => c.axis === 'across')!.indices
+  const gated = applyFenceStroke(DEFAULT_LAYOUT, { axis: 'across', indices: acrossBack.slice(0, 2) }, { existing: 'woodGate', proposed: null })
+  const vinyl = setYardFence(gated, 'back-yard', 'proposed', 'vinylFence')
+  assert.equal(vinyl.lot.fence.proposed.across[acrossBack[0]], 0, 'the gate is left alone')
+  assert.equal(vinyl.lot.fence.proposed.across[acrossBack[2]], FENCE_KIND_INDEX.vinylFence)
+  const untouched = [...vinyl.lot.fence.proposed.across].filter((v, i) => v !== 0 && !acrossBack.includes(i)).length
+  assert.equal(untouched, 0, 'no across cell off the back yard\'s lot line is written')
+  const fenceLine = lotFenceLines(vinyl, fenceMask).find(l => l.proposed === 'vinylFence')!
+  const gone = removeFenceLine(vinyl, fenceLine)
+  assert.ok(fenceLineCells(fenceLine, lot).every(i => gone.lot.fence.existing[fenceLine.axis][i] === 0 && gone.lot.fence.proposed[fenceLine.axis][i] === 0))
+  assert.equal(setYardBuild(flush, 'left-side-yard', 'landscaping', 'turf'), flush)
+  assert.equal(setYardFence(flush, 'left-side-yard', 'existing', 'woodFence'), flush)
 }
 
 console.log('verify-property-layout: ok')

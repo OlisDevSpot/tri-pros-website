@@ -1,7 +1,7 @@
 'use client'
 
-import type { EditorSelection, FenceBrush } from '@/features/trade-scenes/lib/create-layout-editor'
-import type { FenceAxis, PropertyLayout, TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { FenceBrush } from '@/features/trade-scenes/lib/create-layout-editor'
+import type { TradeSceneInputs } from '@/features/trade-scenes/types'
 
 import { CONTROLS_CLASSES } from '@/features/trade-scenes/constants/controls-classes'
 import { FENCE_KINDS, FENCE_KINDS_BY_LAYER, FENCE_NONE } from '@/features/trade-scenes/constants/fence-kinds'
@@ -11,10 +11,9 @@ import { LAYOUT_EDITOR_COPY } from '@/features/trade-scenes/constants/layout-edi
 import { useLayoutEditor, useLayoutEditorApi } from '@/features/trade-scenes/contexts/layout-editor-context'
 import { useResolvedLayout } from '@/features/trade-scenes/contexts/resolved-layout-context'
 import { applyFenceStroke, commitLayout } from '@/features/trade-scenes/lib/create-layout-editor'
-import { fenceCellMask } from '@/features/trade-scenes/lib/fence-cells'
 import { formatFeet } from '@/features/trade-scenes/lib/format-feet'
-import { fenceLengthM, fenceLineAt, fenceLineCells, lotFenceLines, perimeterSideOf } from '@/features/trade-scenes/lib/lot-fences'
-import { massMask } from '@/features/trade-scenes/lib/mass-mask'
+import { fenceLengthM, fenceLineCells, perimeterSideOf } from '@/features/trade-scenes/lib/lot-fences'
+import { fenceSelectionAt } from '@/features/trade-scenes/lib/selection-at'
 import { BRUSH_ROW_VALUES } from '@/features/trade-scenes/ui/lib/brush-row-values'
 import { useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inputs-context'
 import { Button } from '@/shared/components/ui/button'
@@ -23,14 +22,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 const { none: NONE, keep: KEEP } = BRUSH_ROW_VALUES
 const EXISTING_IDS = FENCE_KINDS_BY_LAYER.existing
 const PROPOSED_IDS = FENCE_KINDS_BY_LAYER.proposed
-
-// A fence line's id is its first cell, so a repaint that joins it to an earlier neighbour renames it; the selection
-// follows the cell. A line repainted to nothing on both layers is gone, and so is the selection.
-function fenceSelectionAt(layout: PropertyLayout, axis: FenceAxis, line: number, cell: number): EditorSelection | null {
-  const lines = lotFenceLines(layout, fenceCellMask(layout.lot, massMask(layout)))
-  const id = fenceLineAt(lines, axis, line, cell)?.id
-  return id ? { type: 'fence', id } : null
-}
 
 export function FenceCard() {
   const inputs = useSceneInputsApi<TradeSceneInputs>()

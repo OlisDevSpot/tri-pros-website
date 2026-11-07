@@ -1,7 +1,7 @@
 'use client'
 
-import type { EditorSelection, GroundBrush } from '@/features/trade-scenes/lib/create-layout-editor'
-import type { GroundLayer, PropertyLayout, TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { GroundBrush } from '@/features/trade-scenes/lib/create-layout-editor'
+import type { GroundLayer, TradeSceneInputs } from '@/features/trade-scenes/types'
 
 import { CONTROLS_CLASSES } from '@/features/trade-scenes/constants/controls-classes'
 import { GROUND_MATERIAL_IDS, GROUND_MATERIALS, PROPOSED_KEEP } from '@/features/trade-scenes/constants/ground-materials'
@@ -11,9 +11,8 @@ import { useLayoutEditor, useLayoutEditorApi } from '@/features/trade-scenes/con
 import { useResolvedLayout } from '@/features/trade-scenes/contexts/resolved-layout-context'
 import { applyStroke, commitLayout } from '@/features/trade-scenes/lib/create-layout-editor'
 import { formatFeet, formatSquareFeet } from '@/features/trade-scenes/lib/format-feet'
-import { lotRegions, regionAreaM2, regionAt, regionPerimeterM, regionTileIndices } from '@/features/trade-scenes/lib/lot-regions'
-import { massMask } from '@/features/trade-scenes/lib/mass-mask'
-import { yardMap } from '@/features/trade-scenes/lib/yards'
+import { regionAreaM2, regionPerimeterM, regionTileIndices } from '@/features/trade-scenes/lib/lot-regions'
+import { regionSelectionAt } from '@/features/trade-scenes/lib/selection-at'
 import { useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inputs-context'
 import { Button } from '@/shared/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/components/ui/select'
@@ -24,16 +23,6 @@ const KEEP = 'keep'
 const materialsFor = (layer: GroundLayer) => GROUND_MATERIAL_IDS.filter(id => GROUND_MATERIALS[id].sets.includes(layer))
 const EXISTING_IDS = materialsFor('existing')
 const PROPOSED_IDS = materialsFor('proposed')
-
-// A region's id is its first tile, so a repaint that merges it with an earlier neighbour renames it; the selection
-// follows the tile.
-function regionSelectionAt(layout: PropertyLayout, tile: number): EditorSelection | null {
-  const { lot } = layout
-  const mask = massMask(layout)
-  const yards = yardMap(layout)
-  const id = regionAt(lotRegions(lot, mask, yards), lot, mask, yards, tile % lot.cols, Math.floor(tile / lot.cols))?.id
-  return id ? { type: 'region', id } : null
-}
 
 export function RegionCard() {
   const inputs = useSceneInputsApi<TradeSceneInputs>()
