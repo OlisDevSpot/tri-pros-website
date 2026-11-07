@@ -9,7 +9,7 @@ import { createLawnTexture } from '@/features/trade-scenes/ui/lib/create-lawn-te
 import { groundStripGeometry } from '@/features/trade-scenes/ui/lib/ground-strip-geometry'
 import { useOwnedGeometry } from '@/shared/components/scene/hooks/use-owned-geometry'
 
-export type GroundHandlers = Pick<ThreeElements['mesh'], 'onPointerDown' | 'onPointerMove' | 'onPointerUp' | 'onPointerCancel'>
+export type GroundHandlers = Pick<ThreeElements['mesh'], 'onPointerDown' | 'onPointerMove' | 'onPointerUp' | 'onPointerCancel' | 'onClick'>
 
 interface LayoutGroundProps {
   ground: WeatherSky['ground']

@@ -7,8 +7,8 @@ import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import { BLUEPRINT_OMIT_TAG } from '@/features/trade-scenes/constants/scene-load'
 import { useLayoutEditor } from '@/features/trade-scenes/contexts/layout-editor-context'
 import { useResolvedLayout } from '@/features/trade-scenes/contexts/resolved-layout-context'
-import { useFenceTapHandlers } from '@/features/trade-scenes/hooks/use-fence-tap-handlers'
 import { useLotDrawHandlers } from '@/features/trade-scenes/hooks/use-lot-draw-handlers'
+import { useLotTapHandlers } from '@/features/trade-scenes/hooks/use-lot-tap-handlers'
 import { LotPlants } from '@/features/trade-scenes/ui/components/home-kit/lot-plants'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
 import { Neighbours } from '@/features/trade-scenes/ui/components/home-kit/neighbours'
@@ -57,8 +57,10 @@ const FENCE_BOX_LISTS = Object.keys(FENCE_BOX_LOOKS) as (keyof FenceBoxes)[]
 export function LayoutLot({ ground }: LayoutLotProps) {
   const resolved = useResolvedLayout()
   const layer = useSceneInputs((state: TradeSceneInputs) => state.view)
-  const handlers = useLotDrawHandlers(resolved)
-  const fenceTaps = useFenceTapHandlers(resolved)
+  const draws = useLotDrawHandlers(resolved)
+  const taps = useLotTapHandlers(resolved)
+  // Drawing and the yard taps never run together: one is draw mode's, the other orbit mode's.
+  const handlers = draws ?? taps?.ground ?? null
   const mode = useLayoutEditor(state => state.mode)
   const selected = useLayoutEditor(state => state.selected)
   const yard = useLayoutEditor(state => state.yard)
@@ -73,19 +75,19 @@ export function LayoutLot({ ground }: LayoutLotProps) {
       </group>
       <LayoutRegions lot={resolved.layout.lot} resolved={resolved} layer={layer} ground={ground} />
       {yard !== null && <LayoutYardOutline resolved={resolved} yard={yard} />}
-      {mode === 'draw' && (
+      {mode === 'draw' && <LayoutTileGrid resolved={resolved} />}
+      {selected !== null && (
         <>
-          <LayoutTileGrid resolved={resolved} />
           <LayoutRegionOutlines resolved={resolved} selected={selected} />
           <LayoutFenceHighlight resolved={resolved} selected={selected} />
-          <LotDrawPreview resolved={resolved} />
         </>
       )}
+      {mode === 'draw' && <LotDrawPreview resolved={resolved} />}
       <MergedBoxes boxes={boxes.asphalt} color={LOT_PALETTE.asphalt} roughness={0.95} receiveShadow />
       <MergedBoxes boxes={boxes.concrete} color={HOME_PALETTE.path} roughness={0.9} castShadow receiveShadow />
-      {/* R3F raycasts a handler group's descendants, so the walls and boards take a draw-mode tap and the pieces that
-          ignore taps pass it on to what stands behind them. */}
-      <group {...fenceTaps}>
+      {/* R3F raycasts a handler group's descendants, so the walls and boards take a yard tap and the pieces that ignore
+          taps pass it on to what stands behind them. */}
+      <group {...taps?.fence}>
         {FENCE_BOX_LISTS.map(list => fence[list].length > 0 && <MergedBoxes key={list} boxes={fence[list]} {...FENCE_BOX_LOOKS[list]} />)}
       </group>
     </group>

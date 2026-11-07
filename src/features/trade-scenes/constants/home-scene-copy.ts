@@ -183,6 +183,13 @@ export const LOT_COPY = {
   soonTiles: [{ title: 'Patio cover', hint: 'Its own design, soon.' }, { title: 'Lot size', hint: 'Filled from the address, soon.' }],
   sides: { front: 'Front', back: 'Back', left: 'Left', right: 'Right' } as Record<LotSide, string>,
   noFence: 'None',
+  removeRegion: 'Remove region',
+  removeRegionHint: "Back to the yard's base.",
+  removeFence: 'Remove fence',
+  removeFenceHint: 'Gone from today and the build.',
+  wholeYard: 'Whole yard',
+  // A fence between two yards stands inside the lot, not inside a yard.
+  inside: 'Inside the lot',
 } as const
 
 export const HOME_SYSTEM_LABELS = { 'roof': 'Roof & gutters', 'attic': 'Attic', 'windows': 'Windows', 'walls': 'Walls', 'heating-cooling': 'Heating & cooling', 'foundation': 'Foundation' } as const satisfies Record<HomeSystemId, string>

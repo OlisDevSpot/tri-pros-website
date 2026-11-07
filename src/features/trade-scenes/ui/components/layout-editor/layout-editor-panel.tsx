@@ -15,9 +15,7 @@ import { useResolvedLayout } from '@/features/trade-scenes/contexts/resolved-lay
 import { commitLayout } from '@/features/trade-scenes/lib/create-layout-editor'
 import { encodePropertyLayout } from '@/features/trade-scenes/lib/layout-codec'
 import { BrushPicker } from '@/features/trade-scenes/ui/components/layout-editor/brush-picker'
-import { FenceCard } from '@/features/trade-scenes/ui/components/layout-editor/fence-card'
 import { LayoutModeToggle } from '@/features/trade-scenes/ui/components/layout-editor/layout-mode-toggle'
-import { RegionCard } from '@/features/trade-scenes/ui/components/layout-editor/region-card'
 import { useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inputs-context'
 import { Button } from '@/shared/components/ui/button'
 import { Card } from '@/shared/components/ui/card'
@@ -48,8 +46,14 @@ export function LayoutEditorPanel({ narrow }: LayoutEditorPanelProps) {
     if (!previous) {
       return
     }
-    editor.setState({ undo: stack.slice(0, -1) })
+    // The focused thing may not stand in the layout stepped back to.
+    editor.setState({ undo: stack.slice(0, -1), selected: null })
     inputs.setState({ layout: previous })
+  }
+
+  const reset = () => {
+    editor.setState({ selected: null })
+    commitLayout(inputs, editor, DEFAULT_LAYOUT)
   }
 
   const copyLink = async () => {
@@ -71,14 +75,12 @@ export function LayoutEditorPanel({ narrow }: LayoutEditorPanelProps) {
       <LayoutModeToggle />
       <Separator />
       <BrushPicker narrow={narrow} />
-      <RegionCard />
-      <FenceCard />
       <Separator />
       <section className="grid gap-2">
         <h3 className={CONTROLS_CLASSES.capsLabel}>{copy.title}</h3>
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" size="sm" disabled={undoDepth === 0} onClick={undo}>{copy.undo}</Button>
-          <Button variant="secondary" size="sm" onClick={() => commitLayout(inputs, editor, DEFAULT_LAYOUT)}>{copy.reset}</Button>
+          <Button variant="secondary" size="sm" onClick={reset}>{copy.reset}</Button>
           <Button variant="secondary" size="sm" disabled={tooLong} onClick={() => void copyLink()}>
             {copiedLayout === layout ? copy.copied : copy.copyLink}
           </Button>
