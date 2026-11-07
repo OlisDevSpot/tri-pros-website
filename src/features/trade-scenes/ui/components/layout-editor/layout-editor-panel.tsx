@@ -17,7 +17,6 @@ import { encodePropertyLayout } from '@/features/trade-scenes/lib/layout-codec'
 import { BrushPicker } from '@/features/trade-scenes/ui/components/layout-editor/brush-picker'
 import { FenceCard } from '@/features/trade-scenes/ui/components/layout-editor/fence-card'
 import { LayoutModeToggle } from '@/features/trade-scenes/ui/components/layout-editor/layout-mode-toggle'
-import { LotPerimeterFields } from '@/features/trade-scenes/ui/components/layout-editor/lot-perimeter-fields'
 import { RegionCard } from '@/features/trade-scenes/ui/components/layout-editor/region-card'
 import { useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inputs-context'
 import { Button } from '@/shared/components/ui/button'
@@ -74,8 +73,6 @@ export function LayoutEditorPanel({ narrow }: LayoutEditorPanelProps) {
       <BrushPicker narrow={narrow} />
       <RegionCard />
       <FenceCard />
-      <Separator />
-      <LotPerimeterFields />
       <Separator />
       <section className="grid gap-2">
         <h3 className={CONTROLS_CLASSES.capsLabel}>{copy.title}</h3>

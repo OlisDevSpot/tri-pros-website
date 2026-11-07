@@ -968,7 +968,7 @@ const measurers = filesUnder('src/features/trade-scenes').filter(path => /\bregi
 assert.deepEqual(measurers, [`${editorDir}/region-card.tsx`, 'src/features/trade-scenes/lib/lot-regions.ts'].sort(), 'a region\'s perimeter and area are shown, never passed on')
 assert.deepEqual([...perimeterKindsFor('front')], FENCE_KIND_IDS.filter(id => FENCE_KINDS[id].sets.includes('existing') && !FENCE_KINDS[id].gate && id !== 'blockWall'), 'the front offers every today kind but gates and the block wall')
 assert.deepEqual([...perimeterKindsFor('left')], FENCE_KIND_IDS.filter(id => FENCE_KINDS[id].sets.includes('existing') && !FENCE_KINDS[id].gate), 'a side offers every today kind but gates')
-const perimeterFields = readFileSync(`${editorDir}/lot-perimeter-fields.tsx`, 'utf8')
+const perimeterFields = readFileSync('src/features/trade-scenes/ui/components/controls/lot-perimeter-fields.tsx', 'utf8')
 assert.ok(perimeterFields.includes('perimeterKindsFor(') && perimeterFields.includes('className="dark"'), 'the perimeter selects take their kinds from the rule and open in the scoped dark')
 assert.ok(!readdirSync(editorDir).some(name => name.includes('edges')), 'the old per-side fence fields are gone')
 assert.ok(labView.includes('<LayoutEditorPanel'), 'the lab view mounts the editor panel')
@@ -995,7 +995,7 @@ const fenceTaps = readFileSync('src/features/trade-scenes/hooks/use-fence-tap-ha
 assert.ok(fenceTaps.includes('onClick') && fenceTaps.includes('event.delta') && !fenceTaps.includes('onPointerDown'), 'a fence mesh selects on a tap, never on a press that became an orbit')
 assert.ok(lotFile.includes('useFenceTapHandlers'), 'the lot\'s fence meshes take taps in draw mode')
 assert.ok([fenceTaps, drawHandlers].every(file => file.includes('fenceLineNear(') && !file.includes('fenceLineAt(')), 'a mesh tap and a ground tap find their fence line through the one shared rule')
-assert.ok(editorPanel.includes('<FenceCard') && editorPanel.includes('<LotPerimeterFields'), 'the panel mounts the fence card and the perimeter fields')
+assert.ok(editorPanel.includes('<FenceCard'), 'the panel mounts the fence card')
 
 {
   const fenceMask = cellMask

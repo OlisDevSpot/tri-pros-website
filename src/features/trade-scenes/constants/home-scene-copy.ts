@@ -1,6 +1,6 @@
 import type { ReadingId } from '@/features/trade-scenes/constants/home-anchors'
 import type { LOOK_INSIDE_SYSTEM_IDS } from '@/features/trade-scenes/constants/home-systems'
-import type { AreaGroupId, BuildRowPartId, FactsTab, HomeSystemId, HomeView, SavingsCategory, SlotGroup, SystemPieceId, TradeSceneInputs, YardId, YardSystemId } from '@/features/trade-scenes/types'
+import type { AreaGroupId, BuildRowPartId, FactsTab, HomeSystemId, HomeView, LotSide, SavingsCategory, SlotGroup, SystemPieceId, TradeSceneInputs, YardId, YardSystemId } from '@/features/trade-scenes/types'
 import type { CustomerAgeGroup, HouseholdType, YearBuiltRange } from '@/shared/constants/enums/customers'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
@@ -176,6 +176,13 @@ export const LOT_COPY = {
   mixed: 'Mixed',
   keep: 'Keep what is there',
   wearDot: (ground: string, wear: string) => `${ground}: ${wear}`,
+  yardsToday: 'Yards today',
+  yardsHint: 'The base each yard starts from',
+  fencesToday: 'Fences today',
+  base: (yard: string) => `${yard} · base`,
+  soonTiles: [{ title: 'Patio cover', hint: 'Its own design, soon.' }, { title: 'Lot size', hint: 'Filled from the address, soon.' }],
+  sides: { front: 'Front', back: 'Back', left: 'Left', right: 'Right' } as Record<LotSide, string>,
+  noFence: 'None',
 } as const
 
 export const HOME_SYSTEM_LABELS = { 'roof': 'Roof & gutters', 'attic': 'Attic', 'windows': 'Windows', 'walls': 'Walls', 'heating-cooling': 'Heating & cooling', 'foundation': 'Foundation' } as const satisfies Record<HomeSystemId, string>

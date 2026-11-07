@@ -2,9 +2,8 @@
 
 import type { FenceKindId, LineRange, LotLayout, LotSide, TradeSceneInputs } from '@/features/trade-scenes/types'
 
-import { CONTROLS_CLASSES } from '@/features/trade-scenes/constants/controls-classes'
 import { FENCE_KINDS, FENCE_NONE } from '@/features/trade-scenes/constants/fence-kinds'
-import { LAYOUT_EDITOR_COPY } from '@/features/trade-scenes/constants/layout-editor-copy'
+import { LOT_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { useLayoutEditorApi } from '@/features/trade-scenes/contexts/layout-editor-context'
 import { useResolvedLayout } from '@/features/trade-scenes/contexts/resolved-layout-context'
 import { applyFenceStroke, commitLayout } from '@/features/trade-scenes/lib/create-layout-editor'
@@ -46,7 +45,6 @@ export function LotPerimeterFields() {
   const editor = useLayoutEditorApi()
   const { layout } = useResolvedLayout()
   const { lot } = layout
-  const copy = LAYOUT_EDITOR_COPY.fences
 
   const setSide = (side: LotSide, value: string) => {
     const kind = perimeterKindsFor(side).find(k => k === value)
@@ -57,24 +55,21 @@ export function LotPerimeterFields() {
   }
 
   return (
-    <section className="grid gap-2">
-      <h3 className={CONTROLS_CLASSES.capsLabel}>{copy.title}</h3>
-      <div className="grid grid-cols-2 gap-2">
-        {SIDES.map(side => (
-          <div key={side} className="grid gap-1">
-            <span className="text-xs font-bold text-muted-foreground">{copy[side]}</span>
-            <Select value={sideValue(lot, side)} onValueChange={value => setSide(side, value)}>
-              <SelectTrigger size="sm" className="w-full" aria-label={copy[side]} data-lot-side={side}>
-                <SelectValue placeholder={copy.mixed} />
-              </SelectTrigger>
-              <SelectContent className="dark">
-                {perimeterKindsFor(side).map(kind => <SelectItem key={kind} value={kind}>{FENCE_KINDS[kind].label}</SelectItem>)}
-                <SelectItem value={NONE}>{copy.none}</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        ))}
-      </div>
-    </section>
+    <div className="grid grid-cols-2 gap-2">
+      {SIDES.map(side => (
+        <div key={side} className="grid gap-1">
+          <span className="text-xs font-bold text-muted-foreground">{LOT_COPY.sides[side]}</span>
+          <Select value={sideValue(lot, side)} onValueChange={value => setSide(side, value)}>
+            <SelectTrigger size="sm" className="w-full" aria-label={LOT_COPY.sides[side]} data-lot-side={side}>
+              <SelectValue placeholder={LOT_COPY.mixed} />
+            </SelectTrigger>
+            <SelectContent className="dark">
+              {perimeterKindsFor(side).map(kind => <SelectItem key={kind} value={kind}>{FENCE_KINDS[kind].label}</SelectItem>)}
+              <SelectItem value={NONE}>{LOT_COPY.noFence}</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      ))}
+    </div>
   )
 }
