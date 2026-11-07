@@ -25,6 +25,8 @@ export const HOME_PALETTE = {
   foil: '#dfe3e6',
   insulationWorn: '#d8b98c',
   insulationNew: '#f1ebdf',
+  // Working number: the dust on the blanket over an air leak, set by screenshot.
+  atticDust: '#6b5d4c',
   gutter: '#efebe3',
   gutterWorn: '#b9b1a3',
   ridgeVent: '#3a3a3b',

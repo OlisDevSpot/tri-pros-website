@@ -253,6 +253,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
   const floorInsulation = partState(targets.assemblies['crawl-space']?.parts ?? NO_PARTS, 'floor-insulation')
   const acScale = homeMaterials.acTons === null ? 1 : AC_SCALE[homeMaterials.acTons]
   const airSealed = partState(parts, 'air-sealing').material !== null
+  const dusty = parts.find(part => part.id === 'air-sealing')?.condition === 'absent'
   const leaks = useMemo(() => airSealed ? [] : ceilingOpenings(ducted), [airSealed, ducted])
   const openHeatLanes = useMemo(() => heat !== null && season !== null ? homeHeatLanes(roofForm, heat, season, 'partly-open', covering, leaks) : [], [roofForm, heat, season, covering, leaks])
   const completeHeatLanes = useMemo(() => heat !== null && season !== null ? homeHeatLanes(roofForm, heat, season, 'complete', covering, leaks) : [], [roofForm, heat, season, covering, leaks])
@@ -331,7 +332,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
           <group ref={rooms}>
             <Rooms roomLight={sky.roomLight} lit={held} />
           </group>
-          <HouseRoof form={form} parts={parts} onTap={spotTap('roof')} attic={attic} shingleColor={homeMaterials.shingleColor} paint={paint} thermal={thermal} atticFanRunning={heat?.atticFanRunning ?? false} burst={burst} ducted={ducted} lit={held} />
+          <HouseRoof form={form} parts={parts} onTap={spotTap('roof')} attic={attic} shingleColor={homeMaterials.shingleColor} paint={paint} thermal={thermal} atticFanRunning={heat?.atticFanRunning ?? false} burst={burst} ducted={ducted} dusty={dusty} lit={held} />
           <group onClick={packageUnitTap}>
             <HomeEquipment
               hvacType={property.hvacType}

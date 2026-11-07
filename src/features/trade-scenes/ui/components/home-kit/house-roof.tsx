@@ -34,13 +34,15 @@ interface HouseRoofProps {
   burst: SceneBurst
   // Whether the home has ducts in the attic, and so register boots through its ceiling.
   ducted: boolean
+  // Whether the ceiling still leaks air, so the blanket over each gap is dusty.
+  dusty: boolean
   // The system up close, whose system parts step open on the roof and the attic floor; held while it leaves, so the steps
   // ease shut with its ghost.
   lit: SystemLit | null
 }
 
 // The form and every part come from the resolved roof, never the profile: metal arrives here already drawn as its nearest covering.
-export function HouseRoof({ form, parts, onTap, attic, shingleColor, paint, thermal, atticFanRunning, burst, ducted, lit }: HouseRoofProps) {
+export function HouseRoof({ form, parts, onTap, attic, shingleColor, paint, thermal, atticFanRunning, burst, ducted, dusty, lit }: HouseRoofProps) {
   const lowSlope = form === 'low-slope'
   const covering = partState(parts, 'covering')
   const deck = partState(parts, 'deck')
@@ -54,7 +56,7 @@ export function HouseRoof({ form, parts, onTap, attic, shingleColor, paint, ther
   return (
     <group onClick={onTap} userData={thermalTag('roof')}>
       <group ref={attic}>
-        <AtticFloor lowSlope={lowSlope} insulation={insulation} over={over} lit={lit} />
+        <AtticFloor lowSlope={lowSlope} insulation={insulation} over={over} lit={lit} dusty={dusty} ducted={ducted} thermal={thermal} />
         <group userData={thermalTag('attic')}>
           <AtticOpenings lowSlope={lowSlope} ducted={ducted} collars={collars} lit={lit} />
         </group>

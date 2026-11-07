@@ -13,6 +13,7 @@ import { atticJoistBoxes } from '@/features/trade-scenes/lib/attic-joist-boxes'
 import { laidInsulationDepth } from '@/features/trade-scenes/lib/laid-insulation-depth'
 import { clipBoxes } from '@/features/trade-scenes/lib/step-cut-back'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
+import { AtticDust } from '@/features/trade-scenes/ui/components/home-kit/attic-dust'
 import { AtticSteps } from '@/features/trade-scenes/ui/components/home-kit/attic-steps'
 import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
 
@@ -22,6 +23,10 @@ interface AtticFloorProps {
   // What a top off lays its new blanket over: the insulation the home already has.
   over: string | null
   lit: SystemLit | null
+  // Whether the ceiling still leaks air, which leaves dust on the blanket over each gap.
+  dusty: boolean
+  ducted: boolean
+  thermal: boolean
 }
 
 interface Blankets {
@@ -43,7 +48,7 @@ function blankets(material: string, over: string | null, lowSlope: boolean, span
   return { old: atticInsulationBoxes(over, lowSlope, span), laid: clipBoxes(laid, 1, WALL_TOP_Y + laidInsulationDepth(over, lowSlope), Infinity) }
 }
 
-export function AtticFloor({ lowSlope, insulation, over, lit }: AtticFloorProps) {
+export function AtticFloor({ lowSlope, insulation, over, lit, dusty, ducted, thermal }: AtticFloorProps) {
   const { open: framing, complete: completeFraming } = useMemo(() => atticJoistBoxes(lowSlope), [lowSlope])
   const material = insulation.material
   const { open, complete } = useMemo(() => material === null
@@ -65,6 +70,7 @@ export function AtticFloor({ lowSlope, insulation, over, lit }: AtticFloorProps)
         {complete.old.length > 0 && <AtticSteps part="attic-insulation" lit={lit} thermal={INSULATION_TAG} boxes={complete.old} color={HOME_PALETTE.insulationWorn} radius={0.03} roughness={1} />}
         {complete.laid.length > 0 && <AtticSteps part="attic-insulation" lit={lit} thermal={INSULATION_TAG} boxes={complete.laid} color={insulationColour} radius={0.03} roughness={1} />}
       </group>
+      {dusty && <AtticDust lowSlope={lowSlope} material={material} ducted={ducted} thermal={thermal} lit={lit} />}
     </group>
   )
 }

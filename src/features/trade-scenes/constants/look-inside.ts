@@ -176,3 +176,7 @@ export const PART_PAINT_FACES: Partial<Record<SystemPartId, PartPaintFaces>> = {
 }
 
 export const DEFAULT_PART_PAINT_FACES: PartPaintFaces = { inner: 'attic', outer: 'roof' }
+
+// The dust where the ceiling leaks air, lying on the blanket over each opening: a patch's side, its thickness, how far it
+// floats over the blanket's top, and how dark its middle reads. Working numbers, set by screenshot.
+export const ATTIC_DUST = { size: 0.6, thickness: 0.004, lift: 0.006, alpha: 0.7 } as const
