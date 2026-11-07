@@ -14,7 +14,7 @@ import { useMemo } from 'react'
 import { HOME_FADE_TAGS } from '@/features/trade-scenes/constants/home-fades'
 import { FRONT_CORNERS, FRONT_OPENINGS, FRONT_WALL, HOUSE, HOUSE_WALLS, SIDE_SKIN_FROM, WALL_TOP_Y, WINDOW_FRAMES } from '@/features/trade-scenes/constants/home-geometry'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
-import { LOOK_INSIDE_WINDOW } from '@/features/trade-scenes/constants/look-inside'
+import { LOOK_INSIDE_WINDOW, LOOK_INSIDE_WINDOW_TAG } from '@/features/trade-scenes/constants/look-inside'
 import { PAINT_WEAR_SHARE, PEELING_SEEDS } from '@/features/trade-scenes/constants/paint-wear'
 import { WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
 import { facesSummerSun } from '@/features/trade-scenes/lib/faces-summer-sun'
@@ -117,7 +117,7 @@ export function HouseShell({ glazing, glass: glassLook, frame: framePart, window
   const frame = WINDOW_FRAMES[double ? 'double' : 'single']
   const opened = lit !== null && lit.system === 'windows' ? lit : null
   const up = opened !== null
-  const { frames, outside, inside, glass, unframedGlass, front } = useMemo(() => {
+  const { frames, outside, inside, glass, front } = useMemo(() => {
     const windowsIn = (walls: readonly HouseWall[]) => {
       const parts = walls.flatMap(wall => wall.openings.map(opening => ({ opening, ...windowBoxes(wall, opening, frame, HOUSE.floorY, HOUSE.wallThickness) })))
       // Up close the framed window's frame is drawn on its own, so the pull can move it out whole.
@@ -220,13 +220,10 @@ export function HouseShell({ glazing, glass: glassLook, frame: framePart, window
               </>
             )
           : <MergedBoxes boxes={frames} color={frameLook.outside} radius={0.01} roughness={frameLook.roughness} metalness={frameLook.metalness} />}
-        {opened !== null && <FramedWindowFrame frame={frame} frameLook={frameLook} lit={opened} />}
-        {opened !== null && <WindowSeals frame={framePart} size={frame} lit={opened} />}
       </group>
       <group userData={thermalTag('window')}>
         <group onClick={onWindowTap} userData={systemPartTag('glazing')}>
-          <MergedBoxes boxes={opened === null ? glass : unframedGlass} color={glassLook.color} roughness={glassLook.roughness} opacity={glassLook.opacity} emissive={HOME_PALETTE.glassGlow} emissiveIntensity={windowGlow} />
-          {opened !== null && <WindowPanes glass={glassLook} frame={frame} lit={opened} glow={windowGlow} />}
+          <MergedBoxes boxes={glass} color={glassLook.color} roughness={glassLook.roughness} opacity={glassLook.opacity} emissive={HOME_PALETTE.glassGlow} emissiveIntensity={windowGlow} />
         </group>
       </group>
       <group userData={HOME_FADE_TAGS.complete}>
@@ -265,9 +262,16 @@ export function HouseShell({ glazing, glass: glassLook, frame: framePart, window
               )
             : <MergedBoxes boxes={front.frames} color={frameLook.outside} radius={0.01} roughness={frameLook.roughness} metalness={frameLook.metalness} />}
         </group>
+        {opened !== null && (
+          <group onClick={onWindowTap} userData={systemPartTag('frame', LOOK_INSIDE_WINDOW_TAG)}>
+            <FramedWindowFrame frame={frame} frameLook={frameLook} lit={opened} />
+            <WindowSeals frame={framePart} size={frame} lit={opened} />
+          </group>
+        )}
         <group userData={thermalTag('window')}>
           <group onClick={onWindowTap} userData={systemPartTag('glazing')}>
-            <MergedBoxes boxes={front.glass} color={glassLook.color} roughness={glassLook.roughness} opacity={glassLook.opacity} emissive={HOME_PALETTE.glassGlow} emissiveIntensity={windowGlow} />
+            <MergedBoxes boxes={opened === null ? front.glass : front.unframedGlass} color={glassLook.color} roughness={glassLook.roughness} opacity={glassLook.opacity} emissive={HOME_PALETTE.glassGlow} emissiveIntensity={windowGlow} />
+            {opened !== null && <WindowPanes glass={glassLook} frame={frame} lit={opened} glow={windowGlow} />}
           </group>
         </group>
       </group>

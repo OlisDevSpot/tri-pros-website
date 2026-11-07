@@ -24,9 +24,19 @@ function slopePoint(x: number, along: number, depth: number, back = false): Vec3
 
 const MID_SLOPE = SLOPE_LENGTH / 2
 const CEILING_Y = WALL_TOP_Y - HOUSE.ceilingThickness
-// The left wall's window, the one its system's view looks at.
-const LEFT_WINDOW = LOOK_INSIDE_WINDOW.opening
-const WINDOW = { x: -HOUSE.halfLength, z: LEFT_WINDOW.along, halfWidth: LEFT_WINDOW.width / 2, sill: HOUSE.floorY + LEFT_WINDOW.sill, head: HOUSE.floorY + LEFT_WINDOW.head }
+// The window its system's view looks at: `along` its wall, the wall's outer face `face` across it.
+const { wall: WINDOW_WALL, opening: WINDOW_OPENING } = LOOK_INSIDE_WINDOW
+const WINDOW = {
+  along: WINDOW_OPENING.along,
+  halfWidth: WINDOW_OPENING.width / 2,
+  sill: HOUSE.floorY + WINDOW_OPENING.sill,
+  head: HOUSE.floorY + WINDOW_OPENING.head,
+  face: WINDOW_WALL.line + WINDOW_WALL.outward * HOUSE.wallThickness / 2,
+}
+// The axis across the window's wall, which its parts stack on.
+const WINDOW_ACROSS = WINDOW_WALL.run === 'z' ? 0 : 2
+// A point on the window's wall, `along` it, at `y`, standing at `across` on the axis across it.
+const onWindowWall = (along: number, y: number, across: number): Vec3 => WINDOW_WALL.run === 'x' ? [along, y, across] : [across, y, along]
 const ductC = EQUIPMENT.ductRuns[2]
 // Up close the attic is looked at by the cut, round the strip its floor's bottom step shows bare, where the parts that keep
 // their place are pointed at. Air sealing is pointed at the foam round the light can nearest that strip, which every home
@@ -55,19 +65,19 @@ const SILL_LINING = flashingBoxes(WINDOW_FRAMES.double).reduce((low, box) => box
 // Where the window's parts stand at rest, before the pull moves them: the frame at its head's corner, the seals on the bead
 // along the sill, the flashing on top of its sill lining, along from the seals' pin. Working numbers, set by eye.
 const WINDOW_POINTS: Partial<Record<SystemPartId, Vec3>> = {
-  frame: [WINDOW.x, WINDOW.head - 0.05, WINDOW.z - WINDOW.halfWidth + 0.05],
-  seals: [WINDOW.x, WINDOW.sill + WINDOW_SEAL_LOOKS.seals.width / 2, WINDOW.z],
-  flashing: [SILL_LINING.position[0], SILL_LINING.position[1] + SILL_LINING.size[1] / 2, WINDOW.z + 0.3],
+  frame: onWindowWall(WINDOW.along - WINDOW.halfWidth + 0.05, WINDOW.head - 0.05, WINDOW.face),
+  seals: onWindowWall(WINDOW.along, WINDOW.sill + WINDOW_SEAL_LOOKS.seals.width / 2, WINDOW.face),
+  flashing: onWindowWall(WINDOW.along - 0.3, SILL_LINING.position[1] + SILL_LINING.size[1] / 2, SILL_LINING.position[WINDOW_ACROSS]),
 }
 // Each glazing piece's pin stands on the piece, this far up the glass from the sill and toward its near end, so the pins
 // stand apart down the glass. Working numbers, set by eye.
 const PIECE_PIN_RISE: Record<WindowPieceId, number> = { 'pane': 0.35, 'inner-pane': 0.25, 'argon': 0.45, 'air-gap': 0.45, 'low-e': 0.65, 'outer-pane': 0.85, 'screen': 1.05 }
-const PIECE_PIN_ALONG = WINDOW.z - 0.2
+const PIECE_PIN_ALONG = WINDOW.along - 0.2
 
 // Where each system part sits on the house at rest, before the foundation lifts it: the whole window glass, which its spot
 // points at, and the equipment. Working numbers, set by eye.
 const SHARED_POINTS: Partial<Record<SystemPartId, Vec3>> = {
-  'glazing': [WINDOW.x, WINDOW.sill + 0.75, WINDOW.z + 0.25],
+  'glazing': onWindowWall(WINDOW.along + 0.25, WINDOW.sill + 0.75, WINDOW.face),
   'condenser': [EQUIPMENT.condenser.position[0], 0.55, EQUIPMENT.condenser.position[2]],
   'refrigerant-lines': [-HOUSE.halfLength - 0.15, 0.4, EQUIPMENT.condenser.position[2] + 0.5],
   'air-handler': EQUIPMENT.plenum.position,
@@ -147,7 +157,7 @@ function windowRestingPoint(id: SystemPartId, shown: ReadonlySet<SystemPartId>):
   if (piece === undefined) {
     return WINDOW_POINTS[id] ?? SHARED_POINTS[id] ?? null
   }
-  return [piece.boxes[0].position[0], WINDOW.sill + PIECE_PIN_RISE[piece.id], PIECE_PIN_ALONG]
+  return onWindowWall(PIECE_PIN_ALONG, WINDOW.sill + PIECE_PIN_RISE[piece.id], piece.boxes[0].position[WINDOW_ACROSS])
 }
 
 function restingPoint(system: HomeSystemId, form: RoofForm, id: SystemPartId): Vec3 | null {

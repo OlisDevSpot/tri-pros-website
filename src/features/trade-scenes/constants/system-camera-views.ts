@@ -62,7 +62,7 @@ export const SYSTEM_CAMERA_VIEWS: Record<HomeSystemId, (form: RoofForm, shape: S
 // How each system is looked at up close, from its own view: `distance` is the share of that view's reach kept (by stage shape
 // where a tall stage's further view would leave its parts too small), `turn` swings the bearing toward the left gable
 // (radians, about the target's vertical) and `elevation` sets the angle above level in place of the view's own; `target`,
-// where given, is looked at in place of the view's. The roof and the windows come straight in. The attic holds the house
+// where given, is looked at in place of the view's. The roof comes straight in. The attic holds the house
 // open, so up close it comes in low through the lifted near slope over the cut, under the back slope, and looks across the
 // steps its floor opens on the span the open house keeps: the bare strip by the cut with the light can, the duct boot and
 // the vent pipe on it, each in its foam once sealed, and the blanket's step just past them, with the heat coming down onto
@@ -79,11 +79,12 @@ const LOOK_INSIDE_VIEWS: Record<HomeSystemId | 'condenser-pad', LookInsideView> 
   'roof': { distance: 0.62, turn: 0, elevation: null },
   // A tall stage comes nearer, so the steps, the can and their pins read on a phone. Working numbers, set by a dark shot.
   'attic': { distance: { landscape: 0.36, narrow: 0.36, portrait: 0.25 }, turn: 0.45, elevation: 0.3, target: [HOUSE.cutX + 0.9, WALL_TOP_Y, HOUSE.atticFrontZ - 1.4] },
-  // The window is seen side-on along the home's bearing, so it comes about as near as the orbit allows (on a wide stage
-  // inside the side yard's gate), for its parts and their pins to read; the wall's outward normal runs across the view, so
-  // pulled fully apart the window spreads sideways, from the flashing at the wall to the screen, and stays in frame. A tall
-  // stage comes nearer, so the spread parts and their pins read on a phone. Working numbers, set by a dark shot.
-  'windows': { distance: { landscape: 0.35, narrow: 0.35, portrait: 0.25 }, turn: 0, elevation: null },
+  // The front window faces the home's own view nearly square, so pulled apart its parts would stack toward the camera: up
+  // close swings round from the front yard toward the door, so the wall's outward normal runs across the view and the
+  // window spreads sideways, from the flashing at the wall to the screen, and stays in frame. It comes about as near as the
+  // orbit allows for its parts and their pins to read; a tall stage comes nearer, so they read on a phone. Working numbers,
+  // set by a dark shot.
+  'windows': { distance: { landscape: 0.35, narrow: 0.35, portrait: 0.25 }, turn: 0.6, elevation: null },
   // The wall is looked at in the side yard, so up close swings round to its face from inside the gate, a little above it, and
   // looks at where the heat crosses it; a tall stage keeps less of its further view, so the lanes read on a phone too.
   // Working numbers.

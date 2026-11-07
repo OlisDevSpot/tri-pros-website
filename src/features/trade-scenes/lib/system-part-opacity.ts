@@ -4,7 +4,8 @@ import { LOOK_INSIDE } from '@/features/trade-scenes/constants/look-inside'
 
 // A piece only the Complete house draws takes the ghost even when its part is lit: the system shows on what is always
 // there (the near slope's kept run, the back slope), never on what a home view cuts away. A piece marked over the front is
-// the one exception: the door frame is trim, lit with the rest of it while the front wall it stands on fades.
+// the exception: the door frame is trim, and the framed window is the windows' own, each lit with its system while the front
+// wall it stands on fades.
 export function systemPartOpacity(tag: SystemPartTagData, completeOnly: boolean, lit: SystemLit, ghost: number): number {
   const part = tag.scenePart
   if (part === undefined || (completeOnly && tag.overFront !== true) || !lit.shown.has(part)) {

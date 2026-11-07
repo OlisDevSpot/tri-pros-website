@@ -2,6 +2,7 @@ import type { CameraFraming } from '@/shared/components/scene/types'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 
 import { COVERING_BASE, HOUSE, LOW_SLOPE, LOW_SLOPE_ROOF_Y, RAFTER_ORIGIN_Y, RIDGE_Y, SLOPE_LENGTH, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
+import { LOOK_INSIDE_WINDOW } from '@/features/trade-scenes/constants/look-inside'
 
 type HomeAnchorId = 'roof' | 'attic' | 'under-floor'
 
@@ -58,10 +59,14 @@ export const INSIDE_READING_IDS = ['attic', 'ceiling'] as const
 const FLAT_JOIST_READING_X = -0.9
 const CEILING_READING: [number, number, number] = [-4.6, WALL_TOP_Y - HOUSE.ceilingThickness - 0.05, HOUSE.atticFrontZ]
 
-// The sunny wall is the left one, its window at z 0.4. Working numbers, tuned at the owner's review: the exterior wall is read
-// on the stucco clear of the window, the glass on its lower pane, under the arrows through its middle.
+// The summer sun strikes the left wall and the front. Working numbers, tuned at the owner's review: the exterior wall is read
+// on the left wall's stucco, the glass on the lower pane of the window the windows' view frames, at its inside face, under
+// the arrows through its middle.
 const EXTERIOR_WALL_READING: [number, number, number] = [-HOUSE.halfLength - 0.05, HOUSE.floorY + 0.55, 3.4]
-const WINDOW_READING: [number, number, number] = [-HOUSE.halfLength + HOUSE.wallThickness, HOUSE.floorY + 1.15, 0.4]
+const WINDOW_INSIDE = LOOK_INSIDE_WINDOW.wall.line - LOOK_INSIDE_WINDOW.wall.outward * HOUSE.wallThickness / 2
+const WINDOW_READING: [number, number, number] = LOOK_INSIDE_WINDOW.wall.run === 'x'
+  ? [LOOK_INSIDE_WINDOW.opening.along, HOUSE.floorY + 1.15, WINDOW_INSIDE]
+  : [WINDOW_INSIDE, HOUSE.floorY + 1.15, LOOK_INSIDE_WINDOW.opening.along]
 const ROOF_READING_X = -HOUSE.halfLength + 0.8
 
 export type CalloutOffset = readonly [number, number]

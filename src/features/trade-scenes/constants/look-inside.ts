@@ -1,7 +1,7 @@
 import type { HomeSystemId, PartPaintFaces, SystemPartId, Vec3 } from '@/features/trade-scenes/types'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 
-import { HOME_GHOST_OPACITY, HOUSE_WALLS } from '@/features/trade-scenes/constants/home-geometry'
+import { FRONT_WALL, HOME_GHOST_OPACITY, HOUSE_WALLS } from '@/features/trade-scenes/constants/home-geometry'
 import { SYSTEM_PARTS } from '@/features/trade-scenes/constants/system-parts'
 
 export const LOOK_INSIDE = {
@@ -39,12 +39,17 @@ export const WINDOW_SPREAD = { step: 0.08 } as const
 // stay whole where they stand.
 export const UNSTEPPED_SYSTEM_PARTS = ['ridge-vent', 'attic-fan', 'radiant-barrier', 'ceiling-joists'] as const satisfies readonly SystemPartId[]
 
-// The window the windows view frames, which comes apart into its system parts up close.
-export const LOOK_INSIDE_WINDOW = { wall: HOUSE_WALLS.left, opening: HOUSE_WALLS.left.openings[0] } as const
+// The window the windows view frames, which comes apart into its system parts up close: the front window right of the door,
+// seen from the front yard, where the side yard's fence never stands in the way.
+export const LOOK_INSIDE_WINDOW = { wall: FRONT_WALL, opening: FRONT_WALL.openings[1] } as const
+
+// The framed window stands in the front wall, which only the Complete house draws and every Look inside ghosts, so each of its
+// system parts is tagged to light over that faded front.
+export const LOOK_INSIDE_WINDOW_TAG = { overFront: true } as const
 
 // Where the window's heat lanes cross every one of its parts, along its wall: in the glass, clear of the frame's bars and of
 // the pins down the glass's other side. A working number, set by screenshot.
-export const WINDOW_LANE_ALONG = 0.75
+export const WINDOW_LANE_ALONG = 1.65
 
 // Where the Walls Look inside looks at the wall, which it shows whole, and where the heat's lanes cross it: in the side yard,
 // on the left wall's stucco between the framed window and the electric meter, which the camera looks at from inside the gate,
