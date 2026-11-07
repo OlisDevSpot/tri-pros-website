@@ -17,6 +17,7 @@ import { LayoutGround } from '@/features/trade-scenes/ui/components/layout-kit/l
 import { LayoutRegionOutlines } from '@/features/trade-scenes/ui/components/layout-kit/layout-region-outlines'
 import { LayoutRegions } from '@/features/trade-scenes/ui/components/layout-kit/layout-regions'
 import { LayoutTileGrid } from '@/features/trade-scenes/ui/components/layout-kit/layout-tile-grid'
+import { LayoutYardOutline } from '@/features/trade-scenes/ui/components/layout-kit/layout-yard-outline'
 import { LotDrawPreview } from '@/features/trade-scenes/ui/components/layout-kit/lot-draw-preview'
 import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-context'
 
@@ -60,6 +61,7 @@ export function LayoutLot({ ground }: LayoutLotProps) {
   const fenceTaps = useFenceTapHandlers(resolved)
   const mode = useLayoutEditor(state => state.mode)
   const selected = useLayoutEditor(state => state.selected)
+  const yard = useLayoutEditor(state => state.yard)
   const { boxes } = resolved
   const fence = resolved.fenceBoxes[layer]
   return (
@@ -70,6 +72,7 @@ export function LayoutLot({ ground }: LayoutLotProps) {
         <Neighbours />
       </group>
       <LayoutRegions lot={resolved.layout.lot} resolved={resolved} layer={layer} />
+      {yard !== null && <LayoutYardOutline resolved={resolved} yard={yard} />}
       {mode === 'draw' && (
         <>
           <LayoutTileGrid resolved={resolved} />

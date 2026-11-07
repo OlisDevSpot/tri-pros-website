@@ -1,21 +1,25 @@
 'use client'
 
+import { useLotIsData } from '@/features/trade-scenes/contexts/layout-editor-context'
 import { useSceneControls } from '@/features/trade-scenes/contexts/scene-controls-context'
 import { useSceneTapAway } from '@/features/trade-scenes/hooks/use-scene-tap-away'
 import { FocusPing } from '@/features/trade-scenes/ui/components/controls/focus-ping'
+import { LotAreasSection } from '@/features/trade-scenes/ui/components/controls/lot-areas-section'
 import { SystemCard } from '@/features/trade-scenes/ui/components/controls/system-card'
 import { SystemsRail } from '@/features/trade-scenes/ui/components/controls/systems-rail'
 
 interface SystemsSectionProps {
-  // The rail's id, which the group's Systems button controls.
+  // The rail's id, which the group's Areas button controls.
   railId: string
 }
 
-// Systems is no window: the rail above the group, and the card beside the system the camera holds. The scene stays bright
-// and the camera stays in hand, so only a tap on the scene puts it away; Look inside is a step into the card's system.
+// Areas is no window: the rail above the group, and the card beside the system the camera holds or for the yard held. The
+// scene stays bright and the camera stays in hand, so only a tap on the scene puts it away; Look inside is a step into the
+// card's system. The yard is the lot's, so only where the lot is data.
 export function SystemsSection({ railId }: SystemsSectionProps) {
   const { open, focus, close } = useSceneControls()
   const shown = open === 'systems'
+  const lotIsData = useLotIsData()
   useSceneTapAway(shown, close)
 
   if (!shown) {
@@ -25,6 +29,7 @@ export function SystemsSection({ railId }: SystemsSectionProps) {
     <>
       <FocusPing focus={focus} />
       {focus !== null && <SystemCard key={focus} focus={focus} />}
+      {lotIsData && <LotAreasSection />}
       <SystemsRail id={railId} />
     </>
   )

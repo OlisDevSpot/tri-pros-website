@@ -6,7 +6,7 @@ import type { HomeFacts, PropertyProfile } from '@/shared/modules/construction/c
 import assert from 'node:assert/strict'
 
 import { INFER_EXISTING_CONDITIONS } from '@/features/trade-scenes/constants/existing-conditions'
-import { PART_LABELS, SCENE_COPY, SHORTCUT_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
+import { AREA_GROUP_LABELS, CONTROLS_COPY, PART_LABELS, SCENE_COPY, SHORTCUT_COPY, YARD_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
 import { HOME_SYSTEMS } from '@/features/trade-scenes/constants/home-systems'
 import { PAINT_WEAR_START } from '@/features/trade-scenes/constants/paint-wear'
@@ -14,6 +14,7 @@ import { PROFILE_ROOF_TYPES } from '@/features/trade-scenes/constants/scene-cont
 import { SCENE_LAYOUT } from '@/features/trade-scenes/constants/scene-layout'
 import { SCENE_SHORTCUTS, SHORTCUT_SHEET_ROWS } from '@/features/trade-scenes/constants/scene-shortcuts'
 import { SCOPE_VERBS } from '@/features/trade-scenes/constants/scope-verbs'
+import { AREA_GROUP_IDS, YARD_IDS } from '@/features/trade-scenes/constants/yards'
 import { applySceneChange } from '@/features/trade-scenes/lib/apply-scene-change'
 import { flipView, pressFocus, pressPin, pressSection } from '@/features/trade-scenes/lib/controls-press'
 import { dockHeightFor, dockLayoutFor, dockRegionFor } from '@/features/trade-scenes/lib/dock-layout-for'
@@ -398,5 +399,15 @@ assert.equal(SHORTCUT_COPY.lines.wholeHome, 'Step back: a menu, a Benefits detai
 assert.equal(SCENE_SHORTCUTS.r, 'recenter', 'R glides the camera back to the framing')
 assert.equal(SHORTCUT_COPY.lines.recenter, 'Recenter the camera')
 assert.equal(SCENE_COPY.recenter, 'Recenter')
+
+// The two renames, and the Areas rail's groups and yards in the order the rail shows them.
+// eslint-disable-next-line no-lone-blocks -- a task's checks keep a block of their own, as the other scripts' do
+{
+  assert.equal(CONTROLS_COPY.sections.facts, 'Property facts')
+  assert.equal(CONTROLS_COPY.sections.systems, 'Areas')
+  assert.equal(CONTROLS_COPY.factsMissing(2), 'Property facts, 2 missing')
+  assert.deepEqual(YARD_IDS.map(id => YARD_LABELS[id]), ['Front yard', 'Back yard', 'Left side yard', 'Right side yard'])
+  assert.deepEqual(AREA_GROUP_IDS.map(id => AREA_GROUP_LABELS[id]), ['Exterior', 'Interior', 'Lot'])
+}
 
 console.log('✓ trade scene layout')

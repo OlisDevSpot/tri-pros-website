@@ -31,3 +31,8 @@ export function useResolvedLayout(): ResolvedLayout {
   }
   return resolved
 }
+
+// As the editor store: the Controls ask for it this way, since only the lab resolves a layout.
+export function useResolvedLayoutOrNull(): ResolvedLayout | null {
+  return use(ResolvedLayoutContext)
+}

@@ -2827,7 +2827,7 @@ assert.ok(!showsEquipment({ ...base.property, hvacType: 'package-unit' }))
 const rowOf = (facts: Parameters<typeof upgradeRows>[0], picks: string[], partId: string) => upgradeRows(facts, picks, []).flatMap(system => system.rows).find(row => row.offer.partId === partId)
 const unsetCovering = rowOf({ property: base.property, materials: HOME_MATERIAL_FACTS_UNSET, year: YEAR }, [], 'covering')
 assert.ok(unsetCovering)
-assert.deepEqual(upgradeRowBlockedLine(unsetCovering, { property: base.property, materials: HOME_MATERIAL_FACTS_UNSET, year: YEAR }, []), { included: false, text: 'Set the roof under Home facts' })
+assert.deepEqual(upgradeRowBlockedLine(unsetCovering, { property: base.property, materials: HOME_MATERIAL_FACTS_UNSET, year: YEAR }, []), { included: false, text: 'Set the roof under Property facts' })
 const shakeFacts = { property: { ...base.property, roofType: 'woodshake' as const }, materials: HOME_MATERIAL_FACTS_UNSET, year: YEAR }
 const shakeDeck = rowOf(shakeFacts, [TEAR_OFF], 'deck')
 assert.ok(shakeDeck)
@@ -3403,11 +3403,13 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
 // Look inside: up close is a step into the system in focus, on the one house and the one card.
 {
   // Escape steps back one layer a press, the innermost first; a window owns its own.
-  const bare = { menu: false, lookInside: false, focus: null, open: null, pins: false } as const
+  const bare = { menu: false, lookInside: false, focus: null, open: null, pins: false, yard: false, thing: false } as const
   assert.equal(escapeStep({ ...bare, menu: true, lookInside: true, open: 'systems', focus: 'roof' }), 'menu', 'an open menu goes first')
   assert.equal(escapeStep({ ...bare, lookInside: true, open: 'systems', focus: 'roof' }), 'look-inside', 'up close goes before the system')
   assert.equal(escapeStep({ ...bare, open: 'systems', focus: 'roof' }), 'focus')
   assert.equal(escapeStep({ ...bare, open: 'systems' }), 'systems', 'Systems with no system in focus')
+  assert.equal(escapeStep({ ...bare, open: 'systems', yard: true, thing: true }), 'thing', 'the focused thing goes before the yard')
+  assert.equal(escapeStep({ ...bare, open: 'systems', yard: true }), 'yard', 'the yard goes before Areas')
   assert.equal(escapeStep({ ...bare, open: 'systems', pins: true }), 'systems', 'pins count only with nothing open')
   assert.equal(escapeStep({ ...bare, pins: true }), 'pins', 'the pins at a spot, over the bare scene')
   assert.equal(escapeStep({ ...bare, open: 'modify', pins: true }), null, 'a window owns its Escape')

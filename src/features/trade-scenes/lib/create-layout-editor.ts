@@ -1,5 +1,5 @@
 import type { StoreApi } from 'zustand/vanilla'
-import type { FenceAxis, FenceKindId, FenceMap, GridVertex, GroundMaterialId, LineRange, LotLayout, PropertyLayout, TileRect, TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { FenceAxis, FenceKindId, FenceMap, GridVertex, GroundMaterialId, LineRange, LotLayout, PropertyLayout, TileRect, TradeSceneInputs, YardId } from '@/features/trade-scenes/types'
 import type { Wear } from '@/shared/modules/construction/core/constants/enums'
 
 import { FENCE_KIND_INDEX, FENCE_NONE } from '@/features/trade-scenes/constants/fence-kinds'
@@ -32,12 +32,14 @@ export interface LayoutEditorState {
   selected: EditorSelection | null
   stroke: EditorStroke | null
   undo: readonly PropertyLayout[]
+  // The yard Areas holds on the Lot group: its card is open and its outline drawn.
+  yard: YardId | null
 }
 
 const UNDO_DEPTH = 10
 
 export function createLayoutEditor(): StoreApi<LayoutEditorState> {
-  return createSceneInputs<LayoutEditorState>({ mode: 'orbit', tool: 'ground', brush: { existing: null, proposed: null }, fenceBrush: { existing: null, proposed: null }, selected: null, stroke: null, undo: [] })
+  return createSceneInputs<LayoutEditorState>({ mode: 'orbit', tool: 'ground', brush: { existing: null, proposed: null }, fenceBrush: { existing: null, proposed: null }, selected: null, stroke: null, undo: [], yard: null })
 }
 
 function edited(layout: PropertyLayout, lot: LotLayout): PropertyLayout {

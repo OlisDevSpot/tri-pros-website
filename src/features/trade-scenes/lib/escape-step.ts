@@ -8,11 +8,14 @@ interface EscapeContext {
   open: ControlsSection | null
   // The systems at a tapped spot are pinned.
   pins: boolean
+  // On the Lot group: a yard is held, and a thing in it is focused.
+  yard: boolean
+  thing: boolean
 }
 
 // One layer a press, the innermost first. A window owns its own Escape, so with one open nothing here steps back; the
 // pins at a spot only count over the bare scene.
-export function escapeStep({ menu, lookInside, focus, open, pins }: EscapeContext): 'menu' | 'look-inside' | 'focus' | 'systems' | 'pins' | null {
+export function escapeStep({ menu, lookInside, focus, open, pins, yard, thing }: EscapeContext): 'menu' | 'look-inside' | 'thing' | 'yard' | 'focus' | 'systems' | 'pins' | null {
   if (menu) {
     return 'menu'
   }
@@ -20,6 +23,12 @@ export function escapeStep({ menu, lookInside, focus, open, pins }: EscapeContex
     return 'look-inside'
   }
   if (open === 'systems') {
+    if (thing) {
+      return 'thing'
+    }
+    if (yard) {
+      return 'yard'
+    }
     return focus === null ? 'systems' : 'focus'
   }
   return open === null && pins ? 'pins' : null

@@ -558,7 +558,7 @@ assert.ok(massTiles > 0, 'the mass check covers mass tiles')
 assert.ok(overMass.lot.existing.includes(GROUND_MATERIAL_INDEX.pool), 'the stroke around the house still paints the ring outside it')
 
 const editor = createLayoutEditor()
-assert.deepEqual(editor.getState(), { mode: 'orbit', tool: 'ground', brush: { existing: null, proposed: null }, fenceBrush: { existing: null, proposed: null }, selected: null, stroke: null, undo: [] }, 'the editor opens in orbit with an empty brush and no stroke')
+assert.deepEqual(editor.getState(), { mode: 'orbit', tool: 'ground', brush: { existing: null, proposed: null }, fenceBrush: { existing: null, proposed: null }, selected: null, stroke: null, undo: [], yard: null }, 'the editor opens in orbit with an empty brush and no stroke')
 assert.notEqual(createLayoutEditor(), editor, 'each editor is its own store')
 const history = Array.from({ length: 11 }, () => ({ ...layout }))
 const undo = history.reduce<readonly typeof layout[]>((stack, each) => pushUndo(stack, each), [])

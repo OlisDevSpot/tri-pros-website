@@ -30,3 +30,12 @@ export function useLayoutEditorApi(): StoreApi<LayoutEditorState> {
 export function useLayoutEditor<U>(selector: (state: LayoutEditorState) => U): U {
   return useStore(useLayoutEditorApi(), selector)
 }
+
+// The Controls mount on routes with no lot as data, so they ask for the store this way and never throw.
+export function useLayoutEditorStore(): StoreApi<LayoutEditorState> | null {
+  return use(LayoutEditorContext)
+}
+
+export function useLotIsData(): boolean {
+  return useLayoutEditorStore() !== null
+}

@@ -1,13 +1,11 @@
 'use client'
 
-import type { CSSProperties, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import type { HomeSystemId, SceneChangeSlotId, TradeSceneInputs } from '@/features/trade-scenes/types'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
 
-import { CONTROLS_CLASSES } from '@/features/trade-scenes/constants/controls-classes'
-import { CONTROLS_COPY, EFFICIENCY_UPGRADE_LABELS, PART_LABELS, REQUIRED_UPGRADE_COPY, SCENE_VIEW_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
+import { CONTROLS_COPY, EFFICIENCY_UPGRADE_LABELS, PART_LABELS, REQUIRED_UPGRADE_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { NO_CHANGE_CHOICE } from '@/features/trade-scenes/constants/scene-controls'
-import { CONTROLS_EASE_CSS } from '@/features/trade-scenes/constants/scene-layout'
 import { useApplySceneChange } from '@/features/trade-scenes/hooks/use-apply-scene-change'
 import { useSceneTargets } from '@/features/trade-scenes/hooks/use-scene-targets'
 import { currentYear } from '@/features/trade-scenes/lib/current-year'
@@ -20,16 +18,15 @@ import { LookInsideBody } from '@/features/trade-scenes/ui/components/controls/l
 import { LookInsideButton } from '@/features/trade-scenes/ui/components/controls/look-inside-button'
 import { MissingChip } from '@/features/trade-scenes/ui/components/controls/missing-chip'
 import { ProposedChip } from '@/features/trade-scenes/ui/components/controls/proposed-chip'
+import { SystemCardRow } from '@/features/trade-scenes/ui/components/controls/system-card-row'
 import { ShingleColors } from '@/features/trade-scenes/ui/components/panel/shingle-colors'
 import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-context'
-import { cn } from '@/shared/lib/utils'
 
 interface SystemCardBodyProps {
   system: HomeSystemId
 }
 
-// Today and the Tri Pros build, one row each, then the way up close. The side the scene is not showing dims, but its chips
-// still work.
+// Today and the Tri Pros build, one row each, then the way up close.
 export function SystemCardBody({ system }: SystemCardBodyProps) {
   const state = useSceneInputs((inputs: TradeSceneInputs) => inputs)
   const targets = useSceneTargets()
@@ -101,23 +98,6 @@ export function SystemCardBody({ system }: SystemCardBodyProps) {
     return [...chips, holdsCoolRoof && upgrade('cool-roof', true), holdsR8 && upgrade('r8-ducts', false), holdsCoolPaint && upgrade('cool-paint', false), holdsR38 && upgrade('r38-insulation', false), holdsBatts && batts()]
   })
 
-  const dimmed = state.view === 'existing' ? 'proposed' : 'existing'
-  const sideRow = (side: 'existing' | 'proposed', chips: ReactNode) => (
-    <div data-system-row={side} data-dimmed={dimmed === side || undefined} className="grid gap-1.5">
-      <span className={CONTROLS_CLASSES.capsLabel}>{SCENE_VIEW_LABELS[side]}</span>
-      <div
-        // The chips take the controls' curve through a variable: a class cannot read the constant.
-        style={{ '--chip-ease': CONTROLS_EASE_CSS } as CSSProperties}
-        className={cn(
-          'flex flex-wrap items-center gap-1.5 *:transition-opacity *:duration-220 *:ease-(--chip-ease) motion-reduce:*:transition-none',
-          dimmed === side && '*:opacity-45 *:hover:opacity-85 *:focus-visible:opacity-85 *:data-[state=open]:opacity-85',
-        )}
-      >
-        {chips}
-      </div>
-    </div>
-  )
-
   const note = (text: string) => <span className="text-xs text-muted-foreground">{text}</span>
   // Only the foundation can have nothing to show: unset, it is asked for here rather than taken for a slab; a slab has no
   // crawl space to show or build on.
@@ -125,15 +105,15 @@ export function SystemCardBody({ system }: SystemCardBodyProps) {
     const foundation = slotOf('foundation')!
     return (
       <>
-        {sideRow('existing', <MissingChip slot={foundation} onPick={value => applyChange(foundation.change(value))} />)}
-        {sideRow('proposed', note(CONTROLS_COPY.systems.foundationFirst))}
+        <SystemCardRow side="existing"><MissingChip slot={foundation} onPick={value => applyChange(foundation.change(value))} /></SystemCardRow>
+        <SystemCardRow side="proposed">{note(CONTROLS_COPY.systems.foundationFirst)}</SystemCardRow>
       </>
     )
   }
   return (
     <>
-      {sideRow('existing', existing.length === 0 ? note(CONTROLS_COPY.systems.noCrawlSpace) : existing)}
-      {sideRow('proposed', rows.length === 0 ? note(CONTROLS_COPY.systems.noneOnSlab) : proposed)}
+      <SystemCardRow side="existing">{existing.length === 0 ? note(CONTROLS_COPY.systems.noCrawlSpace) : existing}</SystemCardRow>
+      <SystemCardRow side="proposed">{rows.length === 0 ? note(CONTROLS_COPY.systems.noneOnSlab) : proposed}</SystemCardRow>
       <LookInsideButton system={system} />
       {state.lookInside && <LookInsideBody system={system} />}
     </>

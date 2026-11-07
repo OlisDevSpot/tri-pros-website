@@ -1,6 +1,6 @@
 import type { ReadingId } from '@/features/trade-scenes/constants/home-anchors'
 import type { LOOK_INSIDE_SYSTEM_IDS } from '@/features/trade-scenes/constants/home-systems'
-import type { BuildRowPartId, FactsTab, HomeSystemId, HomeView, SavingsCategory, SlotGroup, SystemPieceId, TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { AreaGroupId, BuildRowPartId, FactsTab, HomeSystemId, HomeView, SavingsCategory, SlotGroup, SystemPieceId, TradeSceneInputs, YardId, YardSystemId } from '@/features/trade-scenes/types'
 import type { CustomerAgeGroup, HouseholdType, YearBuiltRange } from '@/shared/constants/enums/customers'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
@@ -145,7 +145,7 @@ export const PART_LABELS: Record<string, string> = {
 export const SCOPES_AND_ADDONS_COPY = {
   noChange: 'No change',
   verbs: { overlay: 'Overlay', torchDown: 'Torch down', tearOff: 'Tear-off', tileReset: 'Tile reset', redeck: 'Redeck', add: 'Add', topOff: 'Top off', replace: 'Replace', seal: 'Seal', new: 'New', repaint: 'Repaint' },
-  blocked: { 'roof-not-set': 'Set the roof under Home facts', 'nothing-on-roof': 'Nothing offered on a metal roof yet', 'needs-tear-off': 'Needs a tear-off: an overlay keeps the old roof on', 'needs-redeck': 'Needs a redeck: the insulation is under the deck', 'already-new': 'Already new' },
+  blocked: { 'roof-not-set': 'Set the roof under Property facts', 'nothing-on-roof': 'Nothing offered on a metal roof yet', 'needs-tear-off': 'Needs a tear-off: an overlay keeps the old roof on', 'needs-redeck': 'Needs a redeck: the insulation is under the deck', 'already-new': 'Already new' },
   unitBlocked: { 'wall-mounted': 'Nothing offered for a wall unit yet', 'portable': 'Nothing offered for a portable unit yet' },
   notSet: 'Not set',
 } as const
@@ -165,6 +165,18 @@ export const GUTTER_LABELS = { present: 'Gutters', none: 'No gutters' } as const
 export const DUCT_LABELS = { 'original-flex': 'Original', 'r6-silver-flex': 'R-6 silver flex', 'r8-flex': 'R-8 flex' } as const satisfies Record<DuctMaterial, string>
 export const CRAWL_INSULATION_LABELS = { none: 'None', insulated: 'Insulated' } as const satisfies Record<CrawlInsulation, string>
 export const AC_TON_LABELS = { 3: '3 ton', 4: '4 ton', 5: '5 ton' } as const satisfies Record<AcTons, string>
+
+export const AREA_GROUP_LABELS = { exterior: 'Exterior', interior: 'Interior', lot: 'Lot' } as const satisfies Record<AreaGroupId, string>
+// Each option's name: Interior shows, dimmed, until there is something inside to pick.
+export const AREA_GROUP_NAMES = { exterior: 'Home exterior', interior: 'Home interior, coming soon', lot: 'Lot' } as const satisfies Record<AreaGroupId, string>
+export const YARD_LABELS = { 'front-yard': 'Front yard', 'back-yard': 'Back yard', 'left-side-yard': 'Left side yard', 'right-side-yard': 'Right side yard' } as const satisfies Record<YardId, string>
+export const YARD_SYSTEM_LABELS = { 'landscaping': 'Landscaping', 'hardscaping': 'Hardscaping', 'fencing': 'Fencing', 'patio-cover': 'Patio cover' } as const satisfies Record<YardSystemId, string>
+
+export const LOT_COPY = {
+  mixed: 'Mixed',
+  keep: 'Keep what is there',
+  wearDot: (ground: string, wear: string) => `${ground}: ${wear}`,
+} as const
 
 export const HOME_SYSTEM_LABELS = { 'roof': 'Roof & gutters', 'attic': 'Attic', 'windows': 'Windows', 'walls': 'Walls', 'heating-cooling': 'Heating & cooling', 'foundation': 'Foundation' } as const satisfies Record<HomeSystemId, string>
 
@@ -193,8 +205,8 @@ export const PAINT_WEAR_LEVEL_LABELS = { none: 'None', light: 'Light', moderate:
 export const CONTROLS_COPY = {
   label: 'Scene controls',
   close: 'Close',
-  sections: { facts: 'Home facts', systems: 'Systems', modify: 'Modify', benefits: 'Benefits' },
-  factsMissing: (count: number) => `Home facts, ${count} missing`,
+  sections: { facts: 'Property facts', systems: 'Areas', modify: 'Modify', benefits: 'Benefits' },
+  factsMissing: (count: number) => `Property facts, ${count} missing`,
   toggleName: (build: boolean) => build ? 'Showing the Tri Pros build; tap to show today' : 'Showing today; tap to show the Tri Pros build',
   facts: {
     tabs: { main: 'Main home', household: 'Household', area: 'Area', lot: 'Lot' } satisfies Record<FactsTab, string>,
@@ -210,7 +222,7 @@ export const CONTROLS_COPY = {
     },
   },
   systems: {
-    title: 'Systems',
+    title: 'Areas',
     yearBuilt: 'Year built',
     setsToday: 'Sets today’s materials',
     showing: { existing: 'Showing today', proposed: 'Showing the build' } satisfies Record<TradeSceneInputs['view'], string>,
@@ -252,7 +264,7 @@ export const CONTROLS_COPY = {
     placeholder: { wide: 'Search a change: tile, attic fan, 4 ton…', phone: 'Search a change' },
     search: 'Search a change',
     clear: 'Clear search',
-    groupTags: { facts: 'Home facts', area: 'Area', systems: 'Systems', existing: 'Today', proposed: 'Build', bills: 'Bills' } as const satisfies Record<SlotGroup, string>,
+    groupTags: { facts: 'Property facts', area: 'Area', systems: 'Areas', existing: 'Today', proposed: 'Build', bills: 'Bills' } as const satisfies Record<SlotGroup, string>,
     enter: 'Enter',
     noResults: (query: string) => `Nothing matches “${query}”. Try a material, a system or a value: tile, attic fan, 4 ton.`,
     matches: (count: number) => `${count} changes match`,
@@ -281,11 +293,11 @@ export const BENEFITS_COPY = {
     area: 'Area',
     missing: 'missing',
     missingNote: 'Until it is set the bills use the inland defaults.',
-    setNote: 'From Home facts → Area; change it there.',
+    setNote: 'From Property facts → Area; change it there.',
     billName: (bill: string) => `${bill} bill a month`,
     repairsName: (material: string) => `${material} repairs a year`,
     tags: { working: 'Working number', typed: 'Typed' },
-    foot: 'Working numbers are the team\'s, not yet sourced; a typed figure wins. A material\'s condition is set in Systems.',
+    foot: 'Working numbers are the team\'s, not yet sourced; a typed figure wins. A material\'s condition is set in Areas.',
   },
   savings: {
     clause: (bill: string, claim: string) => `${bill.toLowerCase()} ${claim}`,
@@ -329,7 +341,7 @@ export const BENEFITS_COPY = {
   },
   empty: {
     title: 'Nothing picked for the build yet',
-    body: 'Pick upgrades in Modify or Systems, and every benefit they bring appears here.',
+    body: 'Pick upgrades in Modify or Areas, and every benefit they bring appears here.',
     openModify: 'Open Modify',
   },
   futures: {

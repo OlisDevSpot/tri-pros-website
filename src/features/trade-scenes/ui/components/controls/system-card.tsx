@@ -1,7 +1,7 @@
 'use client'
 
 import type { CSSProperties } from 'react'
-import type { HomeSystemId, TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { HomeSystemId, TradeSceneInputs, YardId } from '@/features/trade-scenes/types'
 
 import { XIcon } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
@@ -9,13 +9,17 @@ import { useLayoutEffect, useRef } from 'react'
 import { flushSync } from 'react-dom'
 
 import { CONTROLS_CLASSES } from '@/features/trade-scenes/constants/controls-classes'
-import { CONTROLS_COPY, HOME_SYSTEM_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
-import { HOME_SYSTEM_ICONS, YEAR_BUILT_ICON } from '@/features/trade-scenes/constants/scene-control-icons'
+import { CONTROLS_COPY, HOME_SYSTEM_LABELS, YARD_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
+import { HOME_SYSTEM_IDS } from '@/features/trade-scenes/constants/home-systems'
+import { HOME_SYSTEM_ICONS, YARD_ICON, YEAR_BUILT_ICON } from '@/features/trade-scenes/constants/scene-control-icons'
 import { CONTROLS_EASE, SCENE_LAYOUT } from '@/features/trade-scenes/constants/scene-layout'
+import { YARD_IDS } from '@/features/trade-scenes/constants/yards'
+import { useLayoutEditorStore } from '@/features/trade-scenes/contexts/layout-editor-context'
 import { useSceneControls } from '@/features/trade-scenes/contexts/scene-controls-context'
 import { useSceneVisibleArea } from '@/features/trade-scenes/contexts/scene-visible-area-context'
 import { useSystemCardBottom } from '@/features/trade-scenes/contexts/system-card-bottom-context'
 import { SystemCardBody } from '@/features/trade-scenes/ui/components/controls/system-card-body'
+import { YardCardBody } from '@/features/trade-scenes/ui/components/controls/yard-card-body'
 import { YearBuiltCardBody } from '@/features/trade-scenes/ui/components/controls/year-built-card-body'
 import { focusFell } from '@/features/trade-scenes/ui/lib/leave-look-inside'
 import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-context'
@@ -23,45 +27,50 @@ import { Button } from '@/shared/components/ui/button'
 import { cn } from '@/shared/lib/utils'
 
 interface SystemCardProps {
-  focus: HomeSystemId | 'year-built'
+  // A yard is the Lot group's, and only where the lot is data.
+  focus: HomeSystemId | 'year-built' | YardId
 }
 
 // Mounted once per focus, so a pick inside never replays its rise while a new system does. Beside the system on a wide
 // stage, clear of the dock. A narrower stage has no room beside it, so the card spans the top (clear of the dock, which
 // the phone has no width to spare for) and the camera frames the system below it, by its measured bottom, since its
 // height follows its chips. Either way it stops short of what it must leave in sight (the rail, or the system below it),
-// and its body scrolls.
+// and its body scrolls. A yard takes the same card: its rows are the yard's systems.
 export function SystemCard({ focus }: SystemCardProps) {
   const { focusSystem } = useSceneControls()
   const { shape, stage, stageElement } = useSceneVisibleArea()
   const { setBottom } = useSystemCardBottom()
+  const editor = useLayoutEditorStore()
   const view = useSceneInputs((state: TradeSceneInputs) => state.view)
   const reduceMotion = useReducedMotion()
   const card = useRef<HTMLElement>(null)
   const portrait = shape === 'portrait'
   const topStrip = shape !== 'landscape'
   const yearBuilt = focus === 'year-built'
-  const title = yearBuilt ? CONTROLS_COPY.systems.yearBuilt : HOME_SYSTEM_LABELS[focus]
-  const Icon = yearBuilt ? YEAR_BUILT_ICON : HOME_SYSTEM_ICONS[focus]
+  const system = HOME_SYSTEM_IDS.find(id => id === focus) ?? null
+  const yard = YARD_IDS.find(id => id === focus) ?? null
+  const title = system !== null ? HOME_SYSTEM_LABELS[system] : yard !== null ? YARD_LABELS[yard] : CONTROLS_COPY.systems.yearBuilt
+  const Icon = system !== null ? HOME_SYSTEM_ICONS[system] : yard !== null ? YARD_ICON : YEAR_BUILT_ICON
   const { controls, dock, systemCard } = SCENE_LAYOUT
   const besideDock = dock.width + dock.gap + systemCard.dockGap
   const placement: CSSProperties = topStrip
     ? { top: systemCard.portraitTop, left: systemCard.portraitSide, right: portrait ? systemCard.portraitSide : besideDock, maxHeight: Math.round(stage.height * systemCard.topShare) }
     : { top: systemCard.top, right: besideDock, width: systemCard.width, maxHeight: stage.height - systemCard.top - controls.railBottom.wide - controls.railHeight - systemCard.visibleGap }
 
-  // The x leaves with the card, so its focus goes to the system's rail chip.
+  // The x leaves with the card, so its focus goes to the system's or the yard's rail chip.
   const letGo = () => {
     const held = document.activeElement
     // eslint-disable-next-line react-dom/no-flush-sync -- the card leaves only once this write renders
-    flushSync(() => focusSystem(null))
+    flushSync(() => yard === null ? focusSystem(null) : editor?.setState({ yard: null, selected: null }))
     if (focusFell(held)) {
       stageElement!.querySelector<HTMLElement>(`[data-rail-chip="${focus}"]`)!.focus()
     }
   }
 
-  // Year built holds no camera view, so it leaves the visible area alone.
+  // Year built and a yard hold no camera view, so they leave the visible area alone.
+  const framed = system !== null
   useLayoutEffect(() => {
-    if (yearBuilt) {
+    if (!framed) {
       return
     }
     const element = card.current!
@@ -73,7 +82,7 @@ export function SystemCard({ focus }: SystemCardProps) {
       observer.disconnect()
       setBottom(null)
     }
-  }, [yearBuilt, setBottom])
+  }, [framed, setBottom])
 
   return (
     <motion.section
@@ -100,7 +109,7 @@ export function SystemCard({ focus }: SystemCardProps) {
         </Button>
       </div>
       <div className="grid min-h-0 content-start gap-2.5 overflow-y-auto overscroll-contain px-3.5 pt-3 pb-3.5">
-        {yearBuilt ? <YearBuiltCardBody /> : <SystemCardBody system={focus} />}
+        {system !== null ? <SystemCardBody system={system} /> : yard !== null ? <YardCardBody yard={yard} /> : <YearBuiltCardBody />}
       </div>
     </motion.section>
   )

@@ -11,4 +11,9 @@ export const LAYOUT_EDITOR_LOOK = {
   // A fence stands on its own line, so a band on the grade lies inside it, under a wall's cap: the fence's trace and
   // highlight draw over the scene instead, after every part of it (the fade sheets and the heat arrows included).
   fenceOverlayOrder: 20,
+  // The yard held in Areas, dashed so it never reads as a region's outline.
+  yard: '#ffffff',
+  yardDash: 0.6,
+  yardGap: 0.35,
+  yardLift: 0.05,
 } as const
