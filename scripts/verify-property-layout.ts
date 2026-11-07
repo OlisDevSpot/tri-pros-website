@@ -13,6 +13,7 @@ import { LAYOUT_EDITOR_COPY } from '@/features/trade-scenes/constants/layout-edi
 import { DEFAULT_LAYOUT } from '@/features/trade-scenes/constants/layout-fixtures'
 import { FEET_PER_METRE, FENCE_MESH_TAP_SHARE, LAYOUT_TILE, LINE_TAP_SHARE } from '@/features/trade-scenes/constants/layout-grid'
 import { LAYOUT_URL_MAX, propertyLayoutParser } from '@/features/trade-scenes/constants/property-layout-query-parsers'
+import { YARD_IDS } from '@/features/trade-scenes/constants/yards'
 import { applyFenceStroke, applyStroke, commitLayout, createLayoutEditor, pushUndo } from '@/features/trade-scenes/lib/create-layout-editor'
 import { fenceCellIndex, fenceCellMask, fenceMapSizes, isFrontYardCell } from '@/features/trade-scenes/lib/fence-cells'
 import { fenceKindAt } from '@/features/trade-scenes/lib/fence-kind-at'
@@ -33,6 +34,7 @@ import { resolvePropertyLayout } from '@/features/trade-scenes/lib/resolve-prope
 import { retilePropertyLayout } from '@/features/trade-scenes/lib/retile-property-layout'
 import { tileAt, vertexAt, worldRectOf } from '@/features/trade-scenes/lib/tile-at'
 import { metresOf, tilesOf } from '@/features/trade-scenes/lib/tile-units'
+import { presentYards, yardLotLineCells, yardMap, yardOfTile, yardTileIndices } from '@/features/trade-scenes/lib/yards'
 import { LAYOUT_MAX_TILES_PER_SIDE, LAYOUT_MAX_WIRE_TILE } from '@/features/trade-scenes/schemas/property-layout'
 import { createSceneCamera, setSceneCameraDrawing } from '@/shared/components/scene/lib/create-scene-camera'
 import { createSceneInputs } from '@/shared/components/scene/lib/create-scene-inputs'
@@ -993,5 +995,30 @@ assert.ok(fenceTaps.includes('onClick') && fenceTaps.includes('event.delta') && 
 assert.ok(lotFile.includes('useFenceTapHandlers'), 'the lot\'s fence meshes take taps in draw mode')
 assert.ok([fenceTaps, drawHandlers].every(file => file.includes('fenceLineNear(') && !file.includes('fenceLineAt(')), 'a mesh tap and a ground tap find their fence line through the one shared rule')
 assert.ok(editorPanel.includes('<FenceCard') && editorPanel.includes('<LotPerimeterFields'), 'the panel mounts the fence card and the perimeter fields')
+
+{
+  const fenceMask = cellMask
+  assert.equal(yardOfTile(main, 0, 0), 'front-yard')
+  assert.equal(yardOfTile(main, 0, main.r0 - 1), 'front-yard')
+  assert.equal(yardOfTile(main, 0, main.r0), 'left-side-yard')
+  assert.equal(yardOfTile(main, main.c0 + main.cols, main.r0), 'right-side-yard')
+  assert.equal(yardOfTile(main, 0, main.r0 + main.rows), 'back-yard')
+  const yards = yardMap(DEFAULT_LAYOUT)
+  assert.equal(yards[main.r0 * lot.cols + main.c0], -1, 'a tile under the house is in no yard')
+  assert.deepEqual(presentYards(yards), YARD_IDS)
+  assert.equal(YARD_IDS.reduce((n, yard) => n + yardTileIndices(yards, yard).length, 0), yards.filter(v => v !== -1).length)
+  // The front yard's lot lines: the whole front line, and the side lines only as far back as the house face.
+  const frontCells = yardLotLineCells(lot, yards, 'front-yard')
+  assert.equal(frontCells.find(c => c.axis === 'across')!.indices.length, lot.cols)
+  assert.equal(frontCells.find(c => c.axis === 'along')!.indices.length, main.r0 * 2)
+  assert.ok(yardLotLineCells(lot, yards, 'back-yard').every(c => c.indices.every(i => fenceMask[c.axis][i] === 0)), 'no lot-line cell is ever masked')
+  // Review focus 1: a house built to the left lot line leaves no left side yard.
+  const flush = { ...DEFAULT_LAYOUT, house: { ...DEFAULT_LAYOUT.house, masses: DEFAULT_LAYOUT.house.masses.map(m => m.role === 'main' ? { ...m, cols: m.cols + m.c0, c0: 0 } : m) } }
+  assert.ok(!presentYards(yardMap(flush)).includes('left-side-yard'))
+  for (const id of GROUND_MATERIAL_IDS) {
+    assert.equal(GROUND_MATERIALS[id].wears, id !== 'dirt' && id !== 'pool')
+    assert.equal(GROUND_MATERIALS[id].system, id === 'pool' ? null : ['concrete', 'pavers', 'asphalt'].includes(id) ? 'hardscaping' : 'landscaping')
+  }
+}
 
 console.log('verify-property-layout: ok')

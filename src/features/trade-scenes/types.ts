@@ -12,6 +12,7 @@ import type { DOCK_FOLDS } from '@/features/trade-scenes/constants/scene-dock'
 import type { SCENE_LOAD_PHASES } from '@/features/trade-scenes/constants/scene-load'
 import type { PANE_LOOKS } from '@/features/trade-scenes/constants/system-part-looks'
 import type { SYSTEM_PARTS } from '@/features/trade-scenes/constants/system-parts'
+import type { AREA_GROUP_IDS, GROUND_SYSTEM_IDS, YARD_IDS, YARD_SYSTEM_IDS } from '@/features/trade-scenes/constants/yards'
 import type { OfferBlockedReason, PartOffer } from '@/features/trade-scenes/lib/part-offers'
 import type { RibbonStyle } from '@/shared/components/scene/constants/ribbon-styles'
 import type { ThermalSeason, ThermalStyle } from '@/shared/components/scene/constants/thermal-palettes'
@@ -761,6 +762,10 @@ export type LayoutSource = 'default' | 'drafted' | 'edited'
 export interface PropertyLayout { version: 1, tile: number, lot: LotLayout, house: HouseLayout, source: LayoutSource, draft?: DraftProvenance }
 export type GroundMaterialId = typeof GROUND_MATERIAL_IDS[number]
 export type FenceKindId = typeof FENCE_KIND_IDS[number]
+export type YardId = typeof YARD_IDS[number]
+export type AreaGroupId = typeof AREA_GROUP_IDS[number]
+export type GroundSystemId = typeof GROUND_SYSTEM_IDS[number]
+export type YardSystemId = typeof YARD_SYSTEM_IDS[number]
 // A stretch of cells on one grid line whose (existing, proposed) pair is equal: the regions' rule on cells.
 export interface FenceLine extends LineRange { id: string, existing: FenceKindId | null, proposed: FenceKindId | null, perimeter: boolean, frontYard: boolean }
 export type GroundLayer = TradeSceneInputs['view']
@@ -784,7 +789,7 @@ export interface FenceBoxes {
   chainPosts: readonly BoxSpec[]
   chainMesh: readonly BoxSpec[]
 }
-export interface ResolvedLayout { layout: PropertyLayout, origin: LotOrigin, bounds: LotBounds, groundRows: readonly (readonly [number, number])[], heightAt: (z: number) => number, mask: Uint8Array, regions: readonly LotRegion[], fenceMask: FenceMap, fences: readonly FenceLine[], main: WorldRect, garage: WorldRect | null, boxes: LayoutLotBoxes, fenceBoxes: Record<GroundLayer, FenceBoxes> }
+export interface ResolvedLayout { layout: PropertyLayout, origin: LotOrigin, bounds: LotBounds, groundRows: readonly (readonly [number, number])[], heightAt: (z: number) => number, mask: Uint8Array, yards: Int8Array, regions: readonly LotRegion[], fenceMask: FenceMap, fences: readonly FenceLine[], main: WorldRect, garage: WorldRect | null, boxes: LayoutLotBoxes, fenceBoxes: Record<GroundLayer, FenceBoxes> }
 // A shown system part as its system's list and its pins name it.
 export type SystemPartRow = ResolvedPart & { id: SystemPartId, listed?: false }
 

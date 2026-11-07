@@ -10,6 +10,7 @@ import { lotRegions } from '@/features/trade-scenes/lib/lot-regions'
 import { massMask } from '@/features/trade-scenes/lib/mass-mask'
 import { worldRectOf } from '@/features/trade-scenes/lib/tile-at'
 import { metresOf } from '@/features/trade-scenes/lib/tile-units'
+import { yardMap } from '@/features/trade-scenes/lib/yards'
 
 function mainMassOf(layout: PropertyLayout): Mass {
   const main = layout.house.masses.find(mass => mass.role === 'main')
@@ -46,6 +47,7 @@ export function resolvePropertyLayout(layout: PropertyLayout): ResolvedLayout {
     groundRows,
     heightAt,
     mask,
+    yards: yardMap(layout),
     regions: lotRegions(layout.lot, mask),
     fenceMask,
     fences,
