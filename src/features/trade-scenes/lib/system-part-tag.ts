@@ -1,10 +1,19 @@
-import type { SystemPartId, SystemPartTagData } from '@/features/trade-scenes/types'
+import type { SystemLit, SystemPartId, SystemPartTagData } from '@/features/trade-scenes/types'
+
+import { WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
 
 interface SystemPartTagOptions {
   overFront?: boolean
 }
 
 type SystemPartTag = Readonly<SystemPartTagData & { scenePart: SystemPartId }>
+
+interface WallSkin {
+  bare: boolean
+  color: string
+  tag: SystemPartTag
+  finish: SystemPartTag
+}
 
 const TAGS = new Map<string, SystemPartTag>()
 
@@ -18,4 +27,14 @@ export function systemPartTag(id: SystemPartId, { overFront = false }: SystemPar
     TAGS.set(key, tag)
   }
   return tag
+}
+
+// Every body surface the paint coats (the walls, the gables, the parapets, the raised foundation's skirt, the garage) is the
+// wall's skin, and its finish and its paint share that one face: with the finish picked up close it shows its bare base coat
+// under the finish's tag, otherwise the paint's colour under the paint's. The paint's wear marks are the finish's story, so
+// they go under `finish`, lit on the bare coat and dimmed under a Paint pick.
+export function wallSkin(lit: SystemLit | null, paintColor: string): WallSkin {
+  const finish = systemPartTag(lit?.shown.has('siding') ? 'siding' : 'stucco')
+  const bare = lit?.system === 'walls' && lit.emphasized === finish.scenePart
+  return { bare, color: bare ? WEAR_LOOKS.paint.peeling.bareStucco : paintColor, tag: bare ? finish : systemPartTag('paint'), finish }
 }

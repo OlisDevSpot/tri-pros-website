@@ -18,7 +18,7 @@ import { peelingMarks } from '@/features/trade-scenes/lib/paint-peeling'
 import { paintedSurfaceStains, roofPeeling, surfaceStainLists } from '@/features/trade-scenes/lib/painted-surface-stains'
 import { wornShare, wornValue } from '@/features/trade-scenes/lib/part-state'
 import { parapetCracks } from '@/features/trade-scenes/lib/roof-cracks'
-import { systemPartTag } from '@/features/trade-scenes/lib/system-part-tag'
+import { systemPartTag, wallSkin } from '@/features/trade-scenes/lib/system-part-tag'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { AtticSteps } from '@/features/trade-scenes/ui/components/home-kit/attic-steps'
 import { CutawayRotStains } from '@/features/trade-scenes/ui/components/home-kit/cutaway-rot-stains'
@@ -107,6 +107,7 @@ export function LowSlopeRoof({ covering, deck, underlayment, gutter, paint, ther
       complete: [{ boxes: cracks.complete, color: crackColor }, ...peelingMarks(peeling.complete, look.bareStucco)],
     }
   }, [cracks, peeling])
+  const skin = wallSkin(lit, paint.color)
   const colours = COVERING_COLORS[covering.material ?? 'membrane'] ?? COVERING_COLORS.membrane
   const membrane = wornColor(colours.new, colours.worn, covering.wear)
   const membraneRoughness = wornValue(0.75, 0.95, covering.wear)
@@ -127,9 +128,13 @@ export function LowSlopeRoof({ covering, deck, underlayment, gutter, paint, ther
       {/* The parapets are the walls carried up, so they read as the walls do. */}
       <group userData={thermalTag('exterior')}>
         {/* Square: a rounded edge on a square wall top leaves a groove all round. */}
-        <MergedBoxes boxes={PARAPETS} color={paint.color} castShadow receiveShadow />
-        <TintedMarks lists={marks.kept} thermal={thermal} />
-        <PaintStains lists={stains.kept} thermal={thermal} />
+        <group userData={skin.tag}>
+          <MergedBoxes boxes={PARAPETS} color={skin.color} castShadow receiveShadow />
+        </group>
+        <group userData={skin.finish}>
+          <TintedMarks lists={marks.kept} thermal={thermal} />
+          <PaintStains lists={stains.kept} thermal={thermal} />
+        </group>
         {/* The trim is painted with the walls, so the walls light it; the roof's Look inside ghosts it as before. */}
         <group userData={systemPartTag('eaves-trim')}>
           <MergedBoxes boxes={COPING} color={paint.trim} radius={0.015} roughness={0.7} />
@@ -161,10 +166,14 @@ export function LowSlopeRoof({ covering, deck, underlayment, gutter, paint, ther
           </group>
         </group>
         <group userData={thermalTag('exterior')}>
-          <MergedBoxes boxes={COMPLETE_PARAPETS} color={paint.color} castShadow receiveShadow />
-          <MergedBoxes boxes={PARAPET_CORNERS} color={paint.color} castShadow receiveShadow />
-          <TintedMarks lists={marks.complete} thermal={thermal} />
-          <PaintStains lists={stains.complete} thermal={thermal} />
+          <group userData={skin.tag}>
+            <MergedBoxes boxes={COMPLETE_PARAPETS} color={skin.color} castShadow receiveShadow />
+            <MergedBoxes boxes={PARAPET_CORNERS} color={skin.color} castShadow receiveShadow />
+          </group>
+          <group userData={skin.finish}>
+            <TintedMarks lists={marks.complete} thermal={thermal} />
+            <PaintStains lists={stains.complete} thermal={thermal} />
+          </group>
           <group userData={systemPartTag('eaves-trim')}>
             <MergedBoxes boxes={COMPLETE_COPING} color={paint.trim} radius={0.015} roughness={0.7} />
           </group>

@@ -18,7 +18,7 @@ import { peelingMarks } from '@/features/trade-scenes/lib/paint-peeling'
 import { paintedSurfaceStains, roofPeeling, surfaceStainLists } from '@/features/trade-scenes/lib/painted-surface-stains'
 import { wornShare } from '@/features/trade-scenes/lib/part-state'
 import { gableCracks } from '@/features/trade-scenes/lib/roof-cracks'
-import { systemPartTag } from '@/features/trade-scenes/lib/system-part-tag'
+import { systemPartTag, wallSkin } from '@/features/trade-scenes/lib/system-part-tag'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { GableVent } from '@/features/trade-scenes/ui/components/home-kit/gable-vent'
 import { GableVentBackings } from '@/features/trade-scenes/ui/components/home-kit/gable-vent-backings'
@@ -91,6 +91,7 @@ export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeV
     }
   }, [cracks, peeling])
   const gable = useOwnedGeometry(gableGeometry, [])
+  const skin = wallSkin(lit, paint.color)
   const coveringColours = COVERING_COLORS[covering.material ?? 'shingle'] ?? COVERING_COLORS.shingle
   const coveringColour = wornColor(shingleTone ?? coveringColours.new, coveringColours.worn, covering.wear)
   const vented = ridgeVent.material !== null
@@ -116,19 +117,27 @@ export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeV
   return (
     <group>
       <group userData={thermalTag(LEFT_GABLE_ZONE)}>
-        <mesh geometry={gable} position={[-L, 0, 0]} castShadow receiveShadow>
-          <meshStandardMaterial color={paint.color} roughness={0.9} />
-        </mesh>
-        <TintedMarks lists={marks.left} thermal={thermal} />
-        <PaintStains lists={stains.left} thermal={thermal} />
+        <group userData={skin.tag}>
+          <mesh geometry={gable} position={[-L, 0, 0]} castShadow receiveShadow>
+            <meshStandardMaterial color={skin.color} roughness={0.9} />
+          </mesh>
+        </group>
+        <group userData={skin.finish}>
+          <TintedMarks lists={marks.left} thermal={thermal} />
+          <PaintStains lists={stains.left} thermal={thermal} />
+        </group>
         <GableVent side={-1} />
       </group>
       <group userData={thermalTag(RIGHT_GABLE_ZONE)}>
-        <mesh geometry={gable} position={[L - T, 0, 0]} castShadow receiveShadow>
-          <meshStandardMaterial color={paint.color} roughness={0.9} />
-        </mesh>
-        <TintedMarks lists={marks.right} thermal={thermal} />
-        <PaintStains lists={stains.right} thermal={thermal} />
+        <group userData={skin.tag}>
+          <mesh geometry={gable} position={[L - T, 0, 0]} castShadow receiveShadow>
+            <meshStandardMaterial color={skin.color} roughness={0.9} />
+          </mesh>
+        </group>
+        <group userData={skin.finish}>
+          <TintedMarks lists={marks.right} thermal={thermal} />
+          <PaintStains lists={stains.right} thermal={thermal} />
+        </group>
         <GableVent side={1} />
       </group>
       <GableVentBackings />

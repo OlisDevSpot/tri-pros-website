@@ -23,8 +23,8 @@ export const LOOK_INSIDE_SYSTEM_IDS = ['roof', 'attic', 'windows', 'walls', 'hea
 export const HOUSE_OPENING_SYSTEM_IDS = ['attic', 'heating-cooling'] as const satisfies readonly HomeSystemId[]
 
 // The systems whose parts stand in the front wall, which only the Complete house draws, so the house stays closed while one
-// is in focus, whatever home view the rep picked.
-export const HOUSE_CLOSING_SYSTEM_IDS = ['windows'] as const satisfies readonly HomeSystemId[]
+// is in focus, whatever home view the rep picked: the window its Look inside opens, and the walls' whole painted skin.
+export const HOUSE_CLOSING_SYSTEM_IDS = ['windows', 'walls'] as const satisfies readonly HomeSystemId[]
 
 export const HOME_SPOT_IDS = ['roof', 'window', 'wall', 'equipment'] as const
 

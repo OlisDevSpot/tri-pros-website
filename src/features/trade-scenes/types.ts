@@ -725,8 +725,7 @@ export type SystemPieceId = PieceIdOf<(typeof SYSTEM_PARTS)[number]>
 // What a group whose meshes draw one system part carries in its `userData`; untagged groups carry none.
 export interface SystemPartTagData {
   scenePart?: SystemPartId
-  // Lit with its part even where it stands on what only the Complete house draws: the door frame and the framed window on the
-  // faded front wall.
+  // Lit with its part even where it stands on what only the Complete house draws: the framed window on the faded front wall.
   overFront?: true
 }
 

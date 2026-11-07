@@ -4,7 +4,6 @@ import type { RoofForm } from '@/shared/modules/construction/core/constants/roof
 
 import { COVERING_BASE, HOUSE, LOW_SLOPE, LOW_SLOPE_ROOF_Y, RAFTER_ORIGIN_Y, RIDGE_Y, SLOPE_LENGTH, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { LOOK_INSIDE_WINDOW } from '@/features/trade-scenes/constants/look-inside'
-import { houseHeldClosed } from '@/features/trade-scenes/lib/house-open'
 
 type HomeAnchorId = 'roof' | 'attic' | 'under-floor'
 
@@ -119,8 +118,8 @@ const OPENED_WINDOW_READING: [number, number, number] = LOOK_INSIDE_WINDOW.wall.
   ? [OPENED_WINDOW_ALONG, HOUSE.floorY + OPENED_WINDOW_SPOT.rise, OPENED_WINDOW_INSIDE]
   : [OPENED_WINDOW_INSIDE, HOUSE.floorY + OPENED_WINDOW_SPOT.rise, OPENED_WINDOW_ALONG]
 
-// Where each reading stands with this system in focus: the whole home's, but on the opened window while the windows hold
-// the house closed.
+// Where each reading stands with this system in focus: the whole home's, but on the opened window while the windows are in
+// focus. The walls hold the house closed too, but open no window, so they keep the whole home's.
 export function readingAnchors(form: RoofForm, cameraFocus: HomeSystemId | null): Record<ReadingId, [number, number, number]> {
-  return houseHeldClosed(cameraFocus) ? { ...READING_ANCHORS[form], window: OPENED_WINDOW_READING } : READING_ANCHORS[form]
+  return cameraFocus === 'windows' ? { ...READING_ANCHORS[form], window: OPENED_WINDOW_READING } : READING_ANCHORS[form]
 }

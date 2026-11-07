@@ -1,10 +1,10 @@
-import type { HomeSystemId, StageShape, SystemPartId } from '@/features/trade-scenes/types'
+import type { HomeSystemId, StageShape, SystemPartId, Vec3 } from '@/features/trade-scenes/types'
 import type { CameraFraming } from '@/shared/components/scene/types'
 import type { HVACType } from '@/shared/modules/construction/core/constants/enums'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 
 import { HOME_ANCHORS, READING_ANCHORS } from '@/features/trade-scenes/constants/home-anchors'
-import { ATTIC_FAN_SPOT, EQUIPMENT, HOME_FRAMINGS, HOUSE, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
+import { ATTIC_FAN_SPOT, EQUIPMENT, FASCIA_CENTRE, FRONT_WALL, HOME_FRAMINGS, HOUSE, LOW_SLOPE, PARAPET_TOP, RAFTER_ORIGIN_Y, ROOF_HALF_LENGTH, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { LOOK_INSIDE_WALL, LOOK_INSIDE_WINDOW } from '@/features/trade-scenes/constants/look-inside'
 import { liftedFraming } from '@/features/trade-scenes/lib/lifted-framing'
 import { packageUnitPlacement } from '@/features/trade-scenes/lib/package-unit-placement'
@@ -139,3 +139,19 @@ export function partLookInsideView(system: HomeSystemId, part: SystemPartId, for
 // While a system part is emphasised the camera's target moves this share of the way to it, and the camera closes in by
 // this factor. Working numbers.
 export const PART_EMPHASIS_FRAMING = { share: 0.8, dolly: 0.78 } as const
+
+// The walls' view looks at the left wall, which leaves the eaves at its top edge, so the Eaves & trim pick leans toward them:
+// toward the front eave's fascia `along` it from where the left rake meets it, or on a flat roof toward the front coping as far
+// from the left wall. The wall has no pins, so these points drive the lean alone. Working numbers, set by screenshot.
+const EAVES_LEAN = { along: 0.6 } as const
+// The fascia's centre turned out of its slope's frame onto the front eave.
+const [FASCIA_ALONG, FASCIA_UP] = FASCIA_CENTRE
+const [SIN, COS] = [Math.sin(HOUSE.pitch), Math.cos(HOUSE.pitch)]
+export const WALL_LEAN_POINTS: Record<RoofForm, Partial<Record<SystemPartId, Vec3>>> = {
+  'pitched': {
+    'eaves-trim': [-ROOF_HALF_LENGTH + EAVES_LEAN.along, RAFTER_ORIGIN_Y + FASCIA_ALONG * SIN + FASCIA_UP * COS, HOUSE.halfDepth - (FASCIA_ALONG * COS - FASCIA_UP * SIN)],
+  },
+  'low-slope': {
+    'eaves-trim': [-HOUSE.halfLength + EAVES_LEAN.along, PARAPET_TOP + LOW_SLOPE.coping / 2, FRONT_WALL.line],
+  },
+}

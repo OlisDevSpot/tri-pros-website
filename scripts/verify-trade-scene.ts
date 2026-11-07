@@ -147,7 +147,7 @@ import { systemMaterialIds } from '@/features/trade-scenes/lib/system-material-i
 import { systemOfPart } from '@/features/trade-scenes/lib/system-of-part'
 import { systemPartFocus } from '@/features/trade-scenes/lib/system-part-focus'
 import { systemPartOpacity } from '@/features/trade-scenes/lib/system-part-opacity'
-import { systemPartTag } from '@/features/trade-scenes/lib/system-part-tag'
+import { systemPartTag, wallSkin } from '@/features/trade-scenes/lib/system-part-tag'
 import { systemPartRows, systemPartsShown, systemStory } from '@/features/trade-scenes/lib/system-parts-shown'
 import { canLookInside, systemsAtSpot } from '@/features/trade-scenes/lib/systems-at-spot'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
@@ -931,6 +931,7 @@ assert.equal(houseOpen({ homeView: 'complete', cameraFocus: null }), false, 'lea
 assert.equal(houseOpen({ homeView: 'partly-open', cameraFocus: null }), true, 'the rep\'s own Partly open stays')
 assert.equal(houseOpen({ homeView: 'partly-open', cameraFocus: 'windows' }), false, 'the windows in focus hold a Partly open house closed, so the front window stands in its wall')
 assert.equal(houseOpen({ homeView: 'complete', cameraFocus: 'windows' }), false, 'and keep a Complete house closed')
+assert.equal(houseOpen({ homeView: 'partly-open', cameraFocus: 'walls' }), false, 'the walls in focus hold a Partly open house closed, so the whole skin the paint coats stands, the front too')
 assert.equal(houseOpen({ homeView: 'partly-open', cameraFocus: 'attic' }), true, 'the attic in focus keeps a Partly open house open')
 assert.equal(houseOpen({ homeView: 'partly-open', cameraFocus: 'heating-cooling' }), true, 'so does heating & cooling')
 assert.equal(houseOpen({ homeView: 'partly-open', cameraFocus: 'roof' }), true, 'any other system follows the rep\'s Partly open')
@@ -2892,7 +2893,8 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
 // The gables, the parapets and the wall draw their stains from one layout, each on the same shares, so the halves line up.
 {
   const kit = (file: string) => readFileSync(join('src/features/trade-scenes/ui/components/home-kit', file), 'utf8')
-  const groupsOf = (source: string, marker: string) => source.split(marker).slice(1).map(part => part.slice(0, part.indexOf('</group>')))
+  // A gable's zone group holds its skin and its marks, each in a tag group of its own, and closes on its vent.
+  const groupsOf = (source: string, marker: string) => source.split(marker).slice(1).map(part => part.slice(0, part.indexOf('<GableVent ')))
   const gableSource = kit('gable-roof.tsx')
   const lowSlopeSource = kit('low-slope-roof.tsx')
   const shellSource = kit('house-shell.tsx')
@@ -3437,6 +3439,8 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     return [
       ...[...code.matchAll(/systemPartTag\(([^)]*)\)/g)].flatMap(match => [...match[1]!.matchAll(/'([\w-]+)'/g)].map(id => id[1]!)),
       ...[...code.matchAll(/<AtticSteps part="([\w-]+)"/g)].map(match => match[1]!),
+      // The wall's skin takes its paint's tag, or its finish's while the finish is picked.
+      ...(/wallSkin\(/.test(code) ? ['paint', 'stucco', 'siding'] : []),
     ]
   }))
   // Pieces are drawn on their whole part, and tag themselves where they step open: the window's by id, the duct's by name.
@@ -3455,6 +3459,28 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     assert.match(readFileSync(join(kitDir, file), 'utf8'), /userData=\{systemPartTag\(id, LOOK_INSIDE_WINDOW_TAG\)\}/, `${file}: each piece tags itself, over the front`)
   }
   assert.ok([...kitTagged].every(id => upClose.some(entry => entry.id === id)), `the house tags only system parts shown up close: ${[...kitTagged].join(', ')}`)
+  // Every surface the paint coats is the walls' own: the body reads its colour through the wall's skin and sits under the
+  // skin's tag, the trim reads the trim colour under the Eaves & trim tag. The nearest tag above a piece is the one it takes.
+  for (const file of readdirSync(kitDir)) {
+    const code = readFileSync(join(kitDir, file), 'utf8')
+    assert.ok(!/color=\{(?:paint\.color|wallColor)\}/.test(code), `${file}: the body's colour is read through the wall's skin, with its tag`)
+    const open: string[] = []
+    for (const match of code.matchAll(/<group\b([^>]*?)(\/?)>|<\/group>|color=\{(paint\.trim|trimColor|skin\.color)\}/g)) {
+      if (match[0] === '</group>') {
+        open.pop()
+      }
+      else if (match[3] === undefined) {
+        if (match[2] !== '/') {
+          open.push(match[1]!)
+        }
+      }
+      else {
+        const tag = [...open].reverse().find(attrs => /userData=\{(?:systemPartTag\(|skin\.tag\})/.test(attrs))
+        const expected = match[3] === 'skin.color' ? 'userData={skin.tag}' : 'userData={systemPartTag(\'eaves-trim\')}'
+        assert.ok(tag?.includes(expected), `${file}: ${match[3]} is drawn under ${expected}, not ${tag ?? 'no tag'}`)
+      }
+    }
+  }
 }
 
 // Look inside: up close is a step into the system in focus, on the one house and the one card.
@@ -3856,9 +3882,45 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     assert.deepEqual(listedRows(systemPartRows('walls', unpaintedHome)).map(row => row.id), ['stucco'], 'an unpainted wall lists only its stucco')
     assert.equal(systemLit('walls', systemPartRows('walls', stuccoHome), 'eaves-trim').emphasized, 'eaves-trim', 'a wall row can be picked')
     assert.equal(systemPartRows('walls', repaintedScene).find(row => row.id === 'eaves-trim')!.condition, 'installed', 'the trim is repainted with the wall')
-    const walled = systemLit('walls', systemPartRows('walls', stuccoHome), 'eaves-trim')
-    assert.equal(systemPartOpacity(systemPartTag('eaves-trim', { overFront: true }), true, walled, LOOK_INSIDE.ghostOpacity), 1, 'the door frame lights over the faded front')
-    assert.equal(systemPartOpacity(systemPartTag('eaves-trim'), true, walled, LOOK_INSIDE.ghostOpacity), LOOK_INSIDE.ghostOpacity, 'any other piece only the Complete house draws still ghosts')
+    // Everything the paint coats is the wall's: up close nothing on it needs seeing past, so the pieces only the Complete
+    // house draws (the front face, the near eave, the front skirt) light with the rest. Each is tested as the Complete-only one.
+    const wallRows = systemPartRows('walls', stuccoHome)
+    const ghost = LOOK_INSIDE.ghostOpacity
+    const onTheFront = (id: SystemPartId, lit: SystemLit) => systemPartOpacity(systemPartTag(id), true, lit, ghost)
+    for (const id of ['paint', 'eaves-trim'] as const) {
+      assert.equal(onTheFront(id, systemLit('walls', wallRows, null)), 1, `the walls light every painted surface, the front and gables too: ${id}`)
+    }
+    assert.equal(onTheFront('paint', systemLit('roof', systemPartRows('roof', stuccoHome), null)), ghost, 'other systems still see past the front: the paint')
+    assert.equal(onTheFront('covering', systemLit('roof', systemPartRows('roof', stuccoHome), null)), ghost, 'other systems still see past the front: the roof\'s own')
+    assert.equal(onTheFront('frame', systemLit('windows', systemPartRows('windows', stuccoHome), null)), ghost, 'other systems still see past the front: a window the view does not open')
+    const trimPicked = systemLit('walls', wallRows, 'eaves-trim')
+    const stuccoPicked = systemLit('walls', wallRows, 'stucco')
+    const paintPicked = systemLit('walls', wallRows, 'paint')
+    const body = (lit: SystemLit | null) => wallSkin(lit, '#ffffff')
+    assert.deepEqual([onTheFront(body(trimPicked).tag.scenePart, trimPicked), onTheFront('eaves-trim', trimPicked)], [LOOK_INSIDE.dimmedOpacity, 1], 'Eaves & trim: the body dims, the trim lights')
+    assert.deepEqual([onTheFront(body(stuccoPicked).tag.scenePart, stuccoPicked), onTheFront('eaves-trim', stuccoPicked)], [1, LOOK_INSIDE.dimmedOpacity], 'Stucco: the body lights, the trim dims')
+    assert.deepEqual([onTheFront(body(paintPicked).tag.scenePart, paintPicked), onTheFront('eaves-trim', paintPicked)], [1, LOOK_INSIDE.dimmedOpacity], 'Paint: the body lights, the trim dims')
+    assert.deepEqual(body(stuccoPicked), { bare: true, color: WEAR_LOOKS.paint.peeling.bareStucco, tag: systemPartTag('stucco'), finish: systemPartTag('stucco') }, 'Stucco: the body shows its bare base coat, tagged with the finish')
+    assert.deepEqual(body(systemLit('walls', systemPartRows('walls', sidingHome), 'siding')).tag, systemPartTag('siding'), 'Siding: the body is tagged with the siding')
+    for (const lit of [paintPicked, trimPicked, systemLit('walls', wallRows, null), null]) {
+      assert.deepEqual(body(lit), { bare: false, color: '#ffffff', tag: systemPartTag('paint'), finish: systemPartTag('stucco') }, `${lit?.emphasized ?? 'no system'}: the body keeps its coat, tagged with the paint`)
+    }
+    assert.equal(body(systemLit('roof', systemPartRows('roof', stuccoHome), null)).bare, false, 'another system never bares the wall')
+
+    // The walls' camera leans to the eaves on the Eaves & trim pick, and only there; the point drives the lean, never a pin.
+    for (const form of ['pitched', 'low-slope'] as const) {
+      const point = leanPoint('walls', form, 'eaves-trim', 0, wallShown, NO_RUN)
+      assert.ok(point !== null, `${form}: the Eaves & trim pick leans`)
+      const [x, y, z] = point
+      const onTheEaves = form === 'pitched'
+        ? z > HOUSE.halfDepth && z < HOUSE.halfDepth + HOUSE.eaveOverhang + 0.1 && y > WALL_TOP_Y - HOUSE.eaveOverhang * Math.tan(HOUSE.pitch) && y < RAFTER_ORIGIN_Y && x >= -ROOF_HALF_LENGTH && x < 0
+        : z > HOUSE.halfDepth - HOUSE.wallThickness && z < HOUSE.halfDepth + 0.1 && y > WALL_TOP_Y && y < PARAPET_TOP + 0.2 && x >= -HOUSE.halfLength && x < 0
+      assert.ok(onTheEaves, `${form}: it leans to the eaves on the left wall's side: ${point.join(', ')}`)
+      for (const id of ['stucco', 'paint'] as const) {
+        assert.equal(leanPoint('walls', form, id, 0, wallShown, NO_RUN), null, `${form} ${id}: no lean`)
+      }
+      assert.equal(systemPartFocus('walls', form, 'eaves-trim', 0, wallShown, NO_RUN), null, `${form}: the trim has no pin`)
+    }
     const sidingShown = systemLit('walls', systemPartRows('walls', sidingHome), null).shown
     assert.equal(systemPartRows('walls', sidingHome).find(row => row.id === 'siding')!.label, SYSTEM_PART_LABELS.siding, 'the siding reads its own label')
     const insulatedShown = systemLit('walls', systemPartRows('walls', insulatedHome), null).shown
