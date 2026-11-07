@@ -9,7 +9,7 @@ import { useMemo } from 'react'
 import { BoxGeometry, ExtrudeGeometry, Shape } from 'three'
 
 import { ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
-import { EAVE_RUN, FASCIA_CENTRE, HOUSE, RADIANT_BARRIER_FACES, RAFTER_ORIGIN_Y, RAFTER_PROFILE, SLOPE_LENGTH } from '@/features/trade-scenes/constants/home-geometry'
+import { DECK_CENTRE, DECK_END, DECK_LENGTH, EAVE_RUN, FASCIA_CENTRE, HOUSE, RADIANT_BARRIER_FACES, RAFTER_ORIGIN_Y, RAFTER_PROFILE, SLOPE_LENGTH } from '@/features/trade-scenes/constants/home-geometry'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import { PAINT_WEAR_SHARE, PEELING_SEEDS } from '@/features/trade-scenes/constants/paint-wear'
 import { WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
@@ -54,9 +54,6 @@ interface RoofSlopeProps {
 const NO_STEPS: ReadonlyMap<SystemPartId, number> = new Map()
 
 const { deckThickness: DECK, rafterWidth, underlaymentThickness, pitch } = HOUSE
-const DECK_END = SLOPE_LENGTH + DECK * Math.tan(pitch)
-const DECK_LENGTH = DECK_END + EAVE_RUN
-const DECK_CENTRE = (DECK_END - EAVE_RUN) / 2
 const { board: BOARD, fascia: FASCIA, rake: RAKE } = ROOF_TRIM
 // The foil runs along the rafters' undersides from where they clear the wall plate (a working number) to where the two
 // slopes' undersides meet under the ridge.
@@ -185,11 +182,11 @@ export function RoofSlope({ face, zFrom, zTo, layout, covering, deck, underlayme
             {fasciaRot.length > 0 && <CutawayRotStains boxes={fasciaRot} thermal={thermal} color={WEAR_LOOKS.fascia.rot} />}
           </group>
           {trimmedEnds.map(end => (
-            <Slab key={end} size={[DECK_LENGTH, RAKE.height, RAKE.thickness]} position={[DECK_CENTRE, DECK - RAKE.height / 2 + 0.03, end === 'from' ? zFrom - RAKE.thickness / 2 : zTo + RAKE.thickness / 2]} color={paint.trim} roughness={0.7} />
+            <Slab key={end} size={[DECK_LENGTH, RAKE.height, RAKE.thickness]} position={[DECK_CENTRE, DECK - RAKE.height / 2 + RAKE.proud, end === 'from' ? zFrom - RAKE.thickness / 2 : zTo + RAKE.thickness / 2]} color={paint.trim} roughness={0.7} />
           ))}
         </group>
-        {/* It laps the fascia, so every run that has a fascia carries it, not only the run that steps open. */}
-        <DripEdge zFrom={zFrom} zTo={zTo} dripEdge={dripEdge} />
+        {/* It laps the fascia and the rakes, so every run that has them carries it, not only the run that steps open. */}
+        <DripEdge zFrom={zFrom} zTo={zTo} ends={trimmedEnds} dripEdge={dripEdge} covering={covering} shingleTone={shingleTone} />
         {children}
       </group>
     </group>
