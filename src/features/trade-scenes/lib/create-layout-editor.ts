@@ -1,12 +1,16 @@
 import type { StoreApi } from 'zustand/vanilla'
 import type { FenceAxis, FenceKindId, FenceMap, GridVertex, GroundMaterialId, LineRange, LotLayout, PropertyLayout, TileRect, TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { Wear } from '@/shared/modules/construction/core/constants/enums'
 
 import { FENCE_KIND_INDEX, FENCE_NONE } from '@/features/trade-scenes/constants/fence-kinds'
-import { GROUND_MATERIAL_INDEX, PROPOSED_KEEP } from '@/features/trade-scenes/constants/ground-materials'
+import { DEFAULT_GROUND_WEAR, GROUND_BASE, GROUND_MATERIAL_INDEX, GROUND_MATERIALS, GROUND_WEAR_INDEX, GROUND_WEAR_NONE, PROPOSED_KEEP } from '@/features/trade-scenes/constants/ground-materials'
+import { YARD_IDS } from '@/features/trade-scenes/constants/yards'
 import { fenceCellMask } from '@/features/trade-scenes/lib/fence-cells'
+import { groundMaterialAt } from '@/features/trade-scenes/lib/ground-material-at'
 import { massMask } from '@/features/trade-scenes/lib/mass-mask'
 import { paintFenceCells, paintFenceList } from '@/features/trade-scenes/lib/paint-fence'
-import { paintList, paintTiles } from '@/features/trade-scenes/lib/paint-tiles'
+import { paintList } from '@/features/trade-scenes/lib/paint-tiles'
+import { yardMap } from '@/features/trade-scenes/lib/yards'
 import { createSceneInputs } from '@/shared/components/scene/lib/create-scene-inputs'
 
 export type EditorTool = 'ground' | 'fence'
@@ -15,7 +19,8 @@ export type EditorSelection = { type: 'region', id: string } | { type: 'fence', 
 export type EditorStroke = { tool: 'ground', from: readonly [col: number, row: number], to: readonly [col: number, row: number] } | { tool: 'fence', from: GridVertex, to: GridVertex }
 
 // A null layer is No change: the stroke leaves it alone. The proposed Keep paints 0, which shows the existing ground.
-export interface GroundBrush { existing: GroundMaterialId | null, proposed: GroundMaterialId | typeof PROPOSED_KEEP | null }
+// Base paints each tile its own yard's base; a wear with no existing material sets the wear alone, where the ground wears.
+export interface GroundBrush { existing: GroundMaterialId | typeof GROUND_BASE | null, proposed: GroundMaterialId | typeof PROPOSED_KEEP | null, wear?: Wear }
 // As the ground brush: a null layer is No change; None erases what stands today, Keep erases what the build adds.
 export interface FenceBrush { existing: FenceKindId | typeof FENCE_NONE | null, proposed: FenceKindId | typeof PROPOSED_KEEP | null }
 
@@ -39,17 +44,60 @@ function edited(layout: PropertyLayout, lot: LotLayout): PropertyLayout {
   return { ...layout, lot, source: 'edited' }
 }
 
+function targetTiles(lot: LotLayout, target: TileRect | readonly number[]): readonly number[] {
+  if (!('c0' in target)) {
+    return target.filter(i => i >= 0 && i < lot.cols * lot.rows)
+  }
+  const tiles: number[] = []
+  for (let r = Math.max(0, target.r0); r < Math.min(lot.rows, target.r0 + target.rows); r++) {
+    for (let c = Math.max(0, target.c0); c < Math.min(lot.cols, target.c0 + target.cols); c++) {
+      tiles.push(r * lot.cols + c)
+    }
+  }
+  return tiles
+}
+
 // The same layout back when nothing changes, so a stroke that paints nothing leaves no undo step and no URL write.
 export function applyStroke(layout: PropertyLayout, target: TileRect | readonly number[], brush: GroundBrush): PropertyLayout {
   const { lot } = layout
   const mask = massMask(layout)
-  const paint = (map: Uint8Array, value: number) => 'c0' in target ? paintTiles(map, lot.cols, lot.rows, target, value, mask) : paintList(map, target, value, mask)
-  const existing = brush.existing === null ? lot.existing : paint(lot.existing, GROUND_MATERIAL_INDEX[brush.existing])
-  const proposed = brush.proposed === null ? lot.proposed : paint(lot.proposed, brush.proposed === PROPOSED_KEEP ? PROPOSED_KEEP : GROUND_MATERIAL_INDEX[brush.proposed])
-  if (existing === lot.existing && proposed === lot.proposed) {
+  const tiles = targetTiles(lot, target).filter(i => mask[i] !== 1)
+  const yards = brush.existing === GROUND_BASE ? yardMap(layout) : null
+  const wearIndex = (wear: Wear | null) => wear === null ? GROUND_WEAR_NONE : GROUND_WEAR_INDEX[wear]
+  let existing = lot.existing
+  let wear = lot.wear
+  for (const i of tiles) {
+    let material = existing[i]
+    let level = wear[i]
+    if (brush.existing === GROUND_BASE) {
+      const base = lot.bases[YARD_IDS[yards![i]]]
+      material = GROUND_MATERIAL_INDEX[base.material]
+      level = GROUND_MATERIALS[base.material].wears ? wearIndex(base.wear) : GROUND_WEAR_NONE
+    }
+    else if (brush.existing !== null) {
+      material = GROUND_MATERIAL_INDEX[brush.existing]
+      level = GROUND_MATERIALS[brush.existing].wears ? wearIndex(brush.wear ?? DEFAULT_GROUND_WEAR) : GROUND_WEAR_NONE
+    }
+    else if (brush.wear !== undefined) {
+      const current = groundMaterialAt(material)
+      if (current && GROUND_MATERIALS[current].wears) {
+        level = wearIndex(brush.wear)
+      }
+    }
+    if (material !== existing[i]) {
+      existing = existing === lot.existing ? existing.slice() : existing
+      existing[i] = material
+    }
+    if (level !== wear[i]) {
+      wear = wear === lot.wear ? wear.slice() : wear
+      wear[i] = level
+    }
+  }
+  const proposed = brush.proposed === null ? lot.proposed : paintList(lot.proposed, tiles, brush.proposed === PROPOSED_KEEP ? PROPOSED_KEEP : GROUND_MATERIAL_INDEX[brush.proposed])
+  if (existing === lot.existing && wear === lot.wear && proposed === lot.proposed) {
     return layout
   }
-  return edited(layout, { ...lot, existing, proposed })
+  return edited(layout, { ...lot, existing, wear, proposed })
 }
 
 // Same layout back when nothing changes. A LineRange target paints a traced length; an index list repaints a line's cells.

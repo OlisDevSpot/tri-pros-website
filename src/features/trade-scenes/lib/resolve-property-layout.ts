@@ -40,6 +40,7 @@ export function resolvePropertyLayout(layout: PropertyLayout): ResolvedLayout {
   const fenceMask = fenceCellMask(layout.lot, mask)
   const fences = lotFenceLines(layout, fenceMask)
   const garage = layout.house.masses.find(mass => mass.role === 'garage')
+  const yards = yardMap(layout)
   return {
     layout,
     origin,
@@ -47,8 +48,8 @@ export function resolvePropertyLayout(layout: PropertyLayout): ResolvedLayout {
     groundRows,
     heightAt,
     mask,
-    yards: yardMap(layout),
-    regions: lotRegions(layout.lot, mask),
+    yards,
+    regions: lotRegions(layout.lot, mask, yards),
     fenceMask,
     fences,
     main: worldRectOf(origin, mainMassOf(layout)),

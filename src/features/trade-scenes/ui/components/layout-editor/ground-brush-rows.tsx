@@ -2,7 +2,7 @@
 
 import type { GroundLayer } from '@/features/trade-scenes/types'
 
-import { GROUND_MATERIAL_IDS, GROUND_MATERIALS } from '@/features/trade-scenes/constants/ground-materials'
+import { GROUND_BASE, GROUND_MATERIAL_IDS, GROUND_MATERIALS } from '@/features/trade-scenes/constants/ground-materials'
 import { LAYOUT_EDITOR_COPY } from '@/features/trade-scenes/constants/layout-editor-copy'
 import { useLayoutEditor, useLayoutEditorApi } from '@/features/trade-scenes/contexts/layout-editor-context'
 import { BrushRows } from '@/features/trade-scenes/ui/components/layout-editor/brush-rows'
@@ -30,7 +30,7 @@ export function GroundBrushRows({ narrow }: GroundBrushRowsProps) {
       labelOf={id => GROUND_MATERIALS[id].label}
       existing={{
         ids: EXISTING_IDS,
-        value: brush.existing ?? BRUSH_ROW_VALUES.noChange,
+        value: brush.existing === null || brush.existing === GROUND_BASE ? BRUSH_ROW_VALUES.noChange : brush.existing,
         onChange: value => editor.setState(state => ({ brush: { ...state.brush, existing: value === BRUSH_ROW_VALUES.noChange ? null : value } })),
         extras: EXISTING_EXTRAS,
       }}

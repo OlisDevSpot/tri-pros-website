@@ -13,6 +13,7 @@ import { applyStroke, commitLayout } from '@/features/trade-scenes/lib/create-la
 import { formatFeet, formatSquareFeet } from '@/features/trade-scenes/lib/format-feet'
 import { lotRegions, regionAreaM2, regionAt, regionPerimeterM, regionTileIndices } from '@/features/trade-scenes/lib/lot-regions'
 import { massMask } from '@/features/trade-scenes/lib/mass-mask'
+import { yardMap } from '@/features/trade-scenes/lib/yards'
 import { useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inputs-context'
 import { Button } from '@/shared/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/components/ui/select'
@@ -29,7 +30,8 @@ const PROPOSED_IDS = materialsFor('proposed')
 function regionSelectionAt(layout: PropertyLayout, tile: number): EditorSelection | null {
   const { lot } = layout
   const mask = massMask(layout)
-  const id = regionAt(lotRegions(lot, mask), lot, mask, tile % lot.cols, Math.floor(tile / lot.cols))?.id
+  const yards = yardMap(layout)
+  const id = regionAt(lotRegions(lot, mask, yards), lot, mask, yards, tile % lot.cols, Math.floor(tile / lot.cols))?.id
   return id ? { type: 'region', id } : null
 }
 
@@ -48,7 +50,7 @@ export function RegionCard() {
 
   // The brush names only the changed layer, so the other keeps what each tile had.
   const repaint = (brush: GroundBrush) => {
-    const indices = regionTileIndices(resolved.regions, resolved.layout.lot, resolved.mask, region.id)
+    const indices = regionTileIndices(resolved.regions, resolved.layout.lot, resolved.mask, resolved.yards, region.id)
     const next = applyStroke(resolved.layout, indices, brush)
     commitLayout(inputs, editor, next)
     editor.setState({ selected: regionSelectionAt(next, Number(region.id)) })

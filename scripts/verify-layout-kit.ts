@@ -3,6 +3,7 @@ import type { LotLayout, LotOrigin } from '@/features/trade-scenes/types'
 import assert from 'node:assert/strict'
 
 import { LAYOUT_TILE } from '@/features/trade-scenes/constants/layout-grid'
+import { YARD_IDS } from '@/features/trade-scenes/constants/yards'
 import { emptyFenceMap } from '@/features/trade-scenes/lib/fence-cells'
 import { pickLayer } from '@/features/trade-scenes/lib/pick-layer'
 import { fenceBandGeometry } from '@/features/trade-scenes/ui/lib/fence-band-geometry'
@@ -27,6 +28,8 @@ function lotOf(existing: number[], proposed: number[] = existing.map(() => 0)): 
     existing: Uint8Array.from(existing),
     proposed: Uint8Array.from(proposed),
     fence: { existing: emptyFenceMap({ cols: COLS, rows: ROWS }), proposed: emptyFenceMap({ cols: COLS, rows: ROWS }) },
+    wear: new Uint8Array(COLS * ROWS),
+    bases: Object.fromEntries(YARD_IDS.map(yard => [yard, { material: 'sod', wear: 'good' }])) as LotLayout['bases'],
     grade: { padEndRow: 0, walkDrop: 0, streetDrop: 0 },
   }
 }

@@ -1,9 +1,13 @@
 import type { PropertyLayoutWire } from '@/features/trade-scenes/schemas/property-layout'
-import type { FenceMap, GroundLayer, PropertyLayout, TileRect } from '@/features/trade-scenes/types'
+import type { FenceMap, GroundLayer, GroundMaterialId, PropertyLayout, TileRect, YardBase, YardId } from '@/features/trade-scenes/types'
 import { FENCE_KIND_INDEX, FENCE_KINDS_BY_LAYER } from '@/features/trade-scenes/constants/fence-kinds'
-import { GROUND_MATERIAL_IDS } from '@/features/trade-scenes/constants/ground-materials'
+import { DEFAULT_GROUND_WEAR, GROUND_MATERIAL_IDS, GROUND_MATERIAL_INDEX, GROUND_MATERIALS, GROUND_MATERIALS_BY_LAYER, GROUND_WEAR_INDEX, GROUND_WEAR_NONE } from '@/features/trade-scenes/constants/ground-materials'
+import { YARD_IDS } from '@/features/trade-scenes/constants/yards'
 import { fenceMapSizes } from '@/features/trade-scenes/lib/fence-cells'
+import { groundMaterialAt } from '@/features/trade-scenes/lib/ground-material-at'
+import { groundWearAt } from '@/features/trade-scenes/lib/ground-wear-at'
 import { retilePropertyLayout } from '@/features/trade-scenes/lib/retile-property-layout'
+import { yardMap } from '@/features/trade-scenes/lib/yards'
 import { LAYOUT_MAX_TILES_PER_SIDE, propertyLayoutWireSchema } from '@/features/trade-scenes/schemas/property-layout'
 
 function encodeRuns(map: Uint8Array): string {
@@ -48,6 +52,48 @@ function decodeFenceMap(wire: { across: string, along: string }, sizes: { across
   return { across, along }
 }
 
+const WEAR_LEVELS = GROUND_WEAR_INDEX.failing
+
+// A pool is not a base: nothing is built on it, and a build-only material is not on the lot today.
+function baseOf(material: number, wear: number): YardBase | null {
+  const id = groundMaterialAt(material)
+  if (!id || id === 'pool' || !GROUND_MATERIALS_BY_LAYER.existing.includes(id) || wear > WEAR_LEVELS) {
+    return null
+  }
+  return { material: id, wear: GROUND_MATERIALS[id].wears ? groundWearAt(wear) : null }
+}
+
+function wearOfMaterial(value: number): number {
+  const id = groundMaterialAt(value)
+  return id && GROUND_MATERIALS[id].wears ? GROUND_WEAR_INDEX[DEFAULT_GROUND_WEAR] : GROUND_WEAR_NONE
+}
+
+// An old link carried neither: every wearing tile reads Good, and a yard's base is what most of it is made of.
+function withDefaultWear(layout: PropertyLayout): PropertyLayout {
+  const { lot } = layout
+  const yards = yardMap(layout)
+  const wear = lot.existing.map(wearOfMaterial)
+  const bases = Object.fromEntries(YARD_IDS.map((yard, y) => {
+    const counts = new Map<string, number>()
+    lot.existing.forEach((value, i) => {
+      const id = groundMaterialAt(value)
+      if (yards[i] === y && id && id !== 'pool') {
+        counts.set(id, (counts.get(id) ?? 0) + 1)
+      }
+    })
+    let material: GroundMaterialId = 'sod'
+    let most = 0
+    for (const id of GROUND_MATERIAL_IDS) {
+      if ((counts.get(id) ?? 0) > most) {
+        material = id
+        most = counts.get(id)!
+      }
+    }
+    return [yard, { material, wear: GROUND_MATERIALS[material].wears ? DEFAULT_GROUND_WEAR : null }]
+  })) as Record<YardId, YardBase>
+  return { ...layout, lot: { ...lot, wear, bases } }
+}
+
 function overlaps(a: TileRect, b: TileRect) {
   return a.c0 < b.c0 + b.cols && b.c0 < a.c0 + a.cols && a.r0 < b.r0 + b.rows && b.r0 < a.r0 + a.rows
 }
@@ -63,13 +109,15 @@ function massesAreValid(layout: PropertyLayout): boolean {
 export function encodePropertyLayout(layout: PropertyLayout): string {
   const { lot, house } = layout
   const wire: PropertyLayoutWire = {
-    _v: 2,
+    _v: 3,
     t: layout.tile,
     lot: {
       c: lot.cols,
       r: lot.rows,
       existing: encodeRuns(lot.existing),
       proposed: encodeRuns(lot.proposed),
+      wear: encodeRuns(lot.wear),
+      bases: Object.fromEntries(YARD_IDS.map(yard => [yard, { m: GROUND_MATERIAL_INDEX[lot.bases[yard].material], w: lot.bases[yard].wear ? GROUND_WEAR_INDEX[lot.bases[yard].wear!] : GROUND_WEAR_NONE }])) as Record<YardId, { m: number, w: number }>,
       fence: {
         existing: { across: encodeRuns(lot.fence.existing.across), along: encodeRuns(lot.fence.existing.along) },
         proposed: { across: encodeRuns(lot.fence.proposed.across), along: encodeRuns(lot.fence.proposed.along) },
@@ -105,6 +153,19 @@ export function decodePropertyLayout(text: string, tile: number): PropertyLayout
     if (existing.some(v => v >= limit) || proposed.some(v => v >= limit)) {
       return null
     }
+    const wear = parsed.data._v === 3 ? decodeRuns(lot.wear ?? '', total) : new Uint8Array(total)
+    if (!wear || wear.some(v => v > WEAR_LEVELS)) {
+      return null
+    }
+    const bases = {} as Record<YardId, YardBase>
+    for (const yard of YARD_IDS) {
+      const wire = lot.bases?.[yard]
+      const base = parsed.data._v === 2 ? { material: 'sod' as const, wear: null } : wire && baseOf(wire.m, wire.w)
+      if (!base) {
+        return null
+      }
+      bases[yard] = base
+    }
     const fenceSizes = fenceMapSizes({ cols: lot.c, rows: lot.r })
     const existingFence = decodeFenceMap(lot.fence.existing, fenceSizes, 'existing')
     const proposedFence = decodeFenceMap(lot.fence.proposed, fenceSizes, 'proposed')
@@ -114,7 +175,7 @@ export function decodePropertyLayout(text: string, tile: number): PropertyLayout
     const layout: PropertyLayout = {
       version: 1,
       tile: parsed.data.t,
-      lot: { cols: lot.c, rows: lot.r, existing, proposed, fence: { existing: existingFence, proposed: proposedFence }, grade: lot.grade },
+      lot: { cols: lot.c, rows: lot.r, existing, proposed, wear, bases, fence: { existing: existingFence, proposed: proposedFence }, grade: lot.grade },
       house,
       source: parsed.data.source,
       ...(parsed.data.draft ? { draft: parsed.data.draft } : {}),
@@ -122,12 +183,13 @@ export function decodePropertyLayout(text: string, tile: number): PropertyLayout
     if (!massesAreValid(layout)) {
       return null
     }
+    const filled = parsed.data._v === 3 ? layout : withDefaultWear(layout)
     // The wire cap bounds the grid as sent; a coarse wire tile re-tiled to a fine one multiplies it, so check the grid that will be built.
     const scale = layout.tile / tile
     if (Math.max(1, Math.round(lot.c * scale)) > LAYOUT_MAX_TILES_PER_SIDE || Math.max(1, Math.round(lot.r * scale)) > LAYOUT_MAX_TILES_PER_SIDE) {
       return null
     }
-    const retiled = retilePropertyLayout(layout, tile)
+    const retiled = retilePropertyLayout(filled, tile)
     return massesAreValid(retiled) ? retiled : null
   }
   catch {

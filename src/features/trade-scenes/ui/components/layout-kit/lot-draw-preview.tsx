@@ -8,7 +8,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 
 import { FENCE_KINDS, FENCE_NONE } from '@/features/trade-scenes/constants/fence-kinds'
-import { GROUND_MATERIALS, PROPOSED_KEEP } from '@/features/trade-scenes/constants/ground-materials'
+import { GROUND_BASE, GROUND_MATERIALS, PROPOSED_KEEP } from '@/features/trade-scenes/constants/ground-materials'
 import { LAYOUT_EDITOR_LOOK } from '@/features/trade-scenes/constants/layout-editor-look'
 import { useLayoutEditor, useLayoutEditorApi } from '@/features/trade-scenes/contexts/layout-editor-context'
 import { lineRangeBetween } from '@/features/trade-scenes/lib/fence-stroke'
@@ -24,7 +24,7 @@ interface LotDrawPreviewProps {
 const LIFT = 0.05
 
 function brushColor({ existing, proposed }: GroundBrush): string {
-  if (existing !== null) {
+  if (existing !== null && existing !== GROUND_BASE) {
     return GROUND_MATERIALS[existing].look.color
   }
   return proposed !== null && proposed !== PROPOSED_KEEP ? GROUND_MATERIALS[proposed].look.color : LAYOUT_EDITOR_LOOK.previewNeutral

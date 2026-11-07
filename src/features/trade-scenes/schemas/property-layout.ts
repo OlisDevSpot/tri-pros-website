@@ -1,5 +1,6 @@
 import type { LayoutSource, Mass, MassRole, RoofShape, RoomStandIn } from '@/features/trade-scenes/types'
 import { z } from 'zod'
+import { YARD_IDS } from '@/features/trade-scenes/constants/yards'
 import { foundationTypes } from '@/shared/modules/construction/core/constants/enums'
 
 const roofShapes = ['gable', 'hip', 'flat'] as const satisfies readonly RoofShape[]
@@ -57,13 +58,15 @@ const draftSchema = z.object({
 })
 
 export const propertyLayoutWireSchema = z.object({
-  _v: z.literal(2),
+  _v: z.union([z.literal(2), z.literal(3)]),
   t: z.number().min(LAYOUT_MIN_WIRE_TILE).max(LAYOUT_MAX_WIRE_TILE),
   lot: z.object({
     c: count.max(LAYOUT_MAX_TILES_PER_SIDE),
     r: count.max(LAYOUT_MAX_TILES_PER_SIDE),
     existing: z.string(),
     proposed: z.string(),
+    wear: z.string().optional(),
+    bases: z.record(z.enum(YARD_IDS), z.object({ m: index, w: index })).optional(),
     fence: z.object({ existing: fenceMapSchema, proposed: fenceMapSchema }),
     grade: z.object({ padEndRow: index, walkDrop: z.number(), streetDrop: z.number() }),
   }),

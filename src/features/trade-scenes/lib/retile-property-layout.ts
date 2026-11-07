@@ -65,6 +65,7 @@ export function retilePropertyLayout(layout: PropertyLayout, tile: number): Prop
       rows,
       existing: resample(layout.lot.existing, layout.lot.cols, layout.lot.rows, cols, rows, scale),
       proposed: resample(layout.lot.proposed, layout.lot.cols, layout.lot.rows, cols, rows, scale),
+      wear: resample(layout.lot.wear, layout.lot.cols, layout.lot.rows, cols, rows, scale),
       fence: { existing: fenceMap(layout.lot.fence.existing), proposed: fenceMap(layout.lot.fence.proposed) },
       grade: { ...layout.lot.grade, padEndRow: scaled(layout.lot.grade.padEndRow, rows) },
     },

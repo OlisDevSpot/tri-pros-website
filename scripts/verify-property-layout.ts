@@ -1,9 +1,9 @@
-import type { BoxSpec, FenceAxis, FenceBoxes, FenceKindId, GroundLayer, LineRange } from '@/features/trade-scenes/types'
+import type { BoxSpec, FenceAxis, FenceBoxes, FenceKindId, GroundLayer, LineRange, PropertyLayout } from '@/features/trade-scenes/types'
 import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { FENCE_KIND_IDS, FENCE_KIND_INDEX, FENCE_KINDS, FENCE_NONE } from '@/features/trade-scenes/constants/fence-kinds'
-import { GROUND_MATERIAL_IDS, GROUND_MATERIAL_INDEX, GROUND_MATERIALS, PROPOSED_KEEP } from '@/features/trade-scenes/constants/ground-materials'
+import { GROUND_BASE, GROUND_MATERIAL_IDS, GROUND_MATERIAL_INDEX, GROUND_MATERIALS, GROUND_WEAR_INDEX, GROUND_WEAR_NONE, PROPOSED_KEEP } from '@/features/trade-scenes/constants/ground-materials'
 import { HOUSE } from '@/features/trade-scenes/constants/home-geometry'
 import { GARAGE, GRADE, GROUND_ROWS, LOT, LOT_PALETTE, MULCH_BEDS, STREET_BAND, WALK } from '@/features/trade-scenes/constants/home-lot'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
@@ -272,7 +272,8 @@ const smallProposed = paintTiles(new Uint8Array(24), 6, 4, { c0: 3, r0: 2, cols:
 const smallLot = { ...DEFAULT_LAYOUT.lot, cols: 6, rows: 4, existing: smallExisting, proposed: smallProposed }
 const smallMask = new Uint8Array(24)
 smallMask[18] = 1
-const small = lotRegions(smallLot, smallMask)
+const smallYards = new Int8Array(24).fill(0)
+const small = lotRegions(smallLot, smallMask, smallYards)
 assert.equal(small.length, 4, 'the 6 x 4 lot has four regions')
 assert.equal(small.filter(r => r.existing === 'mulch').length, 2, 'two separate mulch blocks are two regions')
 assert.equal(small.filter(r => r.existing === 'sod').length, 2, 'a different proposed splits the sod')
@@ -281,7 +282,7 @@ for (let i = 1; i < small.length; i++) {
   const [a, b] = [small[i - 1].bbox, small[i].bbox]
   assert.ok(a.r0 < b.r0 || (a.r0 === b.r0 && a.c0 <= b.c0), 'regions are ordered by bbox row, then column')
 }
-const at = (c: number, r: number) => regionAt(small, smallLot, smallMask, c, r)
+const at = (c: number, r: number) => regionAt(small, smallLot, smallMask, smallYards, c, r)
 assert.deepEqual([at(1, 1)?.id, at(1, 1)?.existing, at(1, 1)?.proposed, at(1, 1)?.tiles], ['0', 'mulch', null, 4], 'the left mulch block')
 assert.deepEqual([at(5, 0)?.id, at(5, 0)?.existing, at(5, 0)?.tiles], ['4', 'mulch', 4], 'the right mulch block')
 assert.deepEqual([at(2, 1)?.id, at(2, 1)?.existing, at(2, 1)?.proposed, at(2, 1)?.tiles], ['2', 'sod', null, 9], 'the sod touching the mulch is its own region')
@@ -292,29 +293,28 @@ assert.equal(at(0, 3), null, 'a masked tile has no region')
 assert.equal(at(5, 3), null, 'an unset tile has no region')
 assert.equal(at(6, 0), null, 'a tile off the grid has no region')
 for (const region of small) {
-  const indices = regionTileIndices(small, smallLot, smallMask, region.id)
+  const indices = regionTileIndices(small, smallLot, smallMask, smallYards, region.id)
   assert.equal(indices.length, region.tiles, `region ${region.id}: one index per tile`)
-  assert.ok(indices.every(i => regionAt(small, smallLot, smallMask, i % 6, Math.floor(i / 6)) === region), `region ${region.id}: every index maps back to it`)
+  assert.ok(indices.every(i => regionAt(small, smallLot, smallMask, smallYards, i % 6, Math.floor(i / 6)) === region), `region ${region.id}: every index maps back to it`)
 }
-assert.deepEqual(regionTileIndices(small, smallLot, smallMask, 'nope'), [], 'an unknown region has no tiles')
+assert.deepEqual(regionTileIndices(small, smallLot, smallMask, smallYards, 'nope'), [], 'an unknown region has no tiles')
 
 const block = regionRings(new Set([0, 1, 4, 5, 8, 9]), 4)
-const blockRegion = { id: '0', existing: 'sod' as const, proposed: null, tiles: 6, rings: block, bbox: { c0: 0, r0: 0, cols: 2, rows: 3 } }
+const blockRegion = { id: '0', existing: 'sod' as const, proposed: null, wear: 'good' as const, yard: 'front-yard' as const, base: true, tiles: 6, rings: block, bbox: { c0: 0, r0: 0, cols: 2, rows: 3 } }
 near(regionPerimeterM(blockRegion, LAYOUT_TILE), 10 * LAYOUT_TILE, 1e-9, 'a 2 x 3 block has a ten-tile perimeter')
 near(regionAreaM2(blockRegion, LAYOUT_TILE), 6 * LAYOUT_TILE * LAYOUT_TILE, 1e-9, 'a 2 x 3 block has six tiles of area')
 
 assert.equal(mask.filter(v => v === 1).length, main.cols * main.rows + garage.cols * garage.rows, 'the mass mask covers both masses')
-const regions = lotRegions(lot, mask)
+const regions = lotRegions(lot, mask, yardMap(layout))
 const sodRegions = regions.filter(r => r.existing === 'sod').sort((a, b) => b.tiles - a.tiles)
-assert.equal(sodRegions.length, 2, 'the lawn and the island between the walk and the driveway')
-assert.ok(sodRegions[0].tiles >= 1400, `the lawn holds ${sodRegions[0].tiles} tiles`)
-assert.ok(sodRegions[1].tiles <= 100, `the island holds ${sodRegions[1].tiles} tiles`)
+assert.equal(sodRegions.filter(r => r.yard === 'back-yard').length, 1, 'the back yard\'s sod is one region')
+assert.equal(sodRegions.find(r => r.yard === 'back-yard')!.tiles, yardTileIndices(yardMap(layout), 'back-yard').length, 'the back yard\'s sod is one region of the whole yard')
 for (const region of regions) {
   assert.equal(region.rings.length, 1, `${region.existing} region ${region.id} encloses no hole`)
 }
 const concreteRegions = regions.filter(r => r.existing === 'concrete').sort((a, b) => b.tiles - a.tiles)
 assert.equal(concreteRegions.length, 2, 'the driveway and the walk')
-assert.equal(regions.filter(r => r.existing === 'mulch').length, 3, 'three mulch beds')
+assert.equal(regions.filter(r => r.existing === 'mulch').length, 4, 'three mulch beds, the left side bed split in two at the front yard line')
 const driveway = concreteRegions[0]
 assert.equal(driveway.bbox.cols, tilesOf(GARAGE.x1 - GARAGE.x0 - 0.3, LAYOUT_TILE), 'the driveway is the garage width less its margins')
 near(regionAreaM2(driveway, LAYOUT_TILE), (GARAGE.x1 - GARAGE.x0 - 0.3) * (LOT.front - GARAGE.z1), 2 * LAYOUT_TILE * (LOT.front - GARAGE.z1), 'the driveway area')
@@ -403,7 +403,7 @@ reject('chain link on the build map is rejected: the build row does not offer it
 reject('a payload without fences is rejected', (w) => {
   delete w.lot.fence
 })
-assert.equal(wire._v, 2, 'the wire is version 2')
+assert.equal(wire._v, 3, 'the wire is version 3')
 assert.ok(!('edges' in wire.lot) && !('gates' in wire.lot), 'the wire carries neither of version 1\'s fence lists')
 console.log(`  default layout URL length: ${encoded.length} of ${LAYOUT_URL_MAX}`)
 assert.ok(encoded.length < 2000, 'the default lot\'s link stays short (1,292 before fences; the along map is line-major so a lot line is one run)')
@@ -527,7 +527,7 @@ assert.deepEqual(Array.from(lot.proposed), proposedBefore, 'a stroke never mutat
 const turfedResolved = resolvePropertyLayout(turfed)
 const turfRegion = turfedResolved.regions.find(r => r.proposed === 'turf')
 assert.ok(turfRegion, 'the turf stroke makes a turf region')
-const turfTiles = regionTileIndices(turfedResolved.regions, turfed.lot, turfedResolved.mask, turfRegion.id)
+const turfTiles = regionTileIndices(turfedResolved.regions, turfed.lot, turfedResolved.mask, turfedResolved.yards, turfRegion.id)
 assert.ok(turfTiles.length > 0, 'the turf region has tiles')
 const kept = applyStroke(turfed, turfTiles, { existing: null, proposed: PROPOSED_KEEP })
 assert.equal(kept.source, 'edited', 'a region stroke is an edit')
@@ -1019,6 +1019,64 @@ assert.ok(editorPanel.includes('<FenceCard') && editorPanel.includes('<LotPerime
     assert.equal(GROUND_MATERIALS[id].wears, id !== 'dirt' && id !== 'pool')
     assert.equal(GROUND_MATERIALS[id].system, id === 'pool' ? null : ['concrete', 'pavers', 'asphalt'].includes(id) ? 'hardscaping' : 'landscaping')
   }
+  const good = GROUND_WEAR_INDEX.good
+  assert.ok(DEFAULT_LAYOUT.lot.wear.every((w, i) => w === (yards[i] === -1 ? w : good)), 'every yard tile of the default lot is Good')
+  assert.deepEqual(DEFAULT_LAYOUT.lot.bases['back-yard'], { material: 'sod', wear: 'good' })
+  // Regions stop at the yard line, and say which yard and whether they are base.
+  const yardRegions = lotRegions(lot, mask, yards)
+  for (const region of yardRegions) {
+    const tiles = regionTileIndices(yardRegions, lot, mask, yards, region.id)
+    assert.ok(tiles.every(i => YARD_IDS[yards[i]] === region.yard), `region ${region.id} sits in one yard`)
+  }
+  assert.ok(yardRegions.some(r => r.existing === 'sod' && r.base && r.yard === 'back-yard'))
+  assert.ok(yardRegions.filter(r => r.existing === 'mulch').every(r => !r.base && r.wear === 'good'))
+  assert.equal(yardRegions.filter(r => r.existing === 'mulch').reduce((n, r) => n + r.tiles, 0), lot.existing.filter((v, i) => v === GROUND_MATERIAL_INDEX.mulch && yards[i] !== -1).length, 'splitting a bed at the yard line loses no tile')
+  // Wear splits a region; dirt carries none.
+  const back = yardTileIndices(yards, 'back-yard')
+  const worn = applyStroke(DEFAULT_LAYOUT, back.slice(0, 2), { existing: null, proposed: null, wear: 'worn' })
+  assert.equal(worn.lot.wear[back[0]], GROUND_WEAR_INDEX.worn)
+  assert.equal(lotRegions(worn.lot, mask, yards).filter(r => r.yard === 'back-yard' && r.existing === 'sod').length, 2)
+  const dirt = applyStroke(DEFAULT_LAYOUT, back.slice(0, 2), { existing: 'dirt', proposed: null })
+  assert.equal(dirt.lot.wear[back[0]], GROUND_WEAR_NONE)
+  assert.equal(applyStroke(dirt, back.slice(0, 2), { existing: null, proposed: null, wear: 'worn' }), dirt, 'wear on dirt changes nothing')
+  // Back to base across two yards writes each tile its own yard's base.
+  const twoBases = { ...dirt, lot: { ...dirt.lot, bases: { ...dirt.lot.bases, 'left-side-yard': { material: 'concrete', wear: 'fair' } } } } as PropertyLayout
+  const left = yardTileIndices(yards, 'left-side-yard')
+  const erased = applyStroke(twoBases, [back[0], left[0]], { existing: GROUND_BASE, proposed: null })
+  assert.equal(erased.lot.existing[back[0]], GROUND_MATERIAL_INDEX.sod)
+  assert.equal(erased.lot.existing[left[0]], GROUND_MATERIAL_INDEX.concrete)
+  assert.equal(erased.lot.wear[left[0]], GROUND_WEAR_INDEX.fair)
+  // Wire v3 round trip, and a v2 link.
+  const text = encodePropertyLayout(worn)
+  assert.equal(JSON.parse(text)._v, 3)
+  assert.deepEqual(decodePropertyLayout(text, worn.tile), worn)
+  const asV2 = (layout: PropertyLayout) => {
+    const w = JSON.parse(encodePropertyLayout(layout))
+    w._v = 2
+    delete w.lot.wear
+    delete w.lot.bases
+    return JSON.stringify(w)
+  }
+  const v2 = JSON.parse(encodePropertyLayout(dirt))
+  v2._v = 2
+  delete v2.lot.wear
+  delete v2.lot.bases
+  const old = decodePropertyLayout(JSON.stringify(v2), dirt.tile)!
+  assert.deepEqual(old.lot.existing, dirt.lot.existing)
+  assert.deepEqual(old.lot.proposed, dirt.lot.proposed)
+  assert.deepEqual(old.lot.fence, dirt.lot.fence)
+  assert.equal(old.lot.wear[back[2]], good)
+  assert.equal(old.lot.wear[back[0]], GROUND_WEAR_NONE, 'old dirt carries no wear')
+  assert.deepEqual(old.lot.bases['back-yard'], { material: 'sod', wear: 'good' })
+  assert.deepEqual(decodePropertyLayout(encodePropertyLayout(old), old.tile), old)
+  assert.deepEqual(decodePropertyLayout(asV2(DEFAULT_LAYOUT), DEFAULT_LAYOUT.tile), DEFAULT_LAYOUT, 'an old link to the default lot is the default lot')
+  const pooled = applyStroke(DEFAULT_LAYOUT, back, { existing: 'pool', proposed: null })
+  assert.deepEqual(decodePropertyLayout(asV2(pooled), pooled.tile)!.lot.bases['back-yard'], { material: 'sod', wear: 'good' }, 'pool is never a base')
+  const badBase = JSON.parse(text)
+  badBase.lot.bases['back-yard'].m = GROUND_MATERIAL_INDEX.pool
+  assert.equal(decodePropertyLayout(JSON.stringify(badBase), worn.tile), null, 'a pool base is refused')
+  // Re-tile carries wear.
+  assert.equal(retilePropertyLayout(worn, worn.tile / 2).lot.wear.length, worn.lot.wear.length * 4)
 }
 
 console.log('verify-property-layout: ok')

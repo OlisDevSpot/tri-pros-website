@@ -178,7 +178,7 @@ export function useLotDrawHandlers(resolved: ResolvedLayout): GroundHandlers | n
     }
     const { from, to } = stroke
     const regionUnder = (tile: readonly [number, number] | null): EditorSelection | null => {
-      const id = tile && regionAt(resolved.regions, resolved.layout.lot, resolved.mask, tile[0], tile[1])?.id
+      const id = tile && regionAt(resolved.regions, resolved.layout.lot, resolved.mask, resolved.yards, tile[0], tile[1])?.id
       return id ? { type: 'region', id } : null
     }
     if (from[0] === to[0] && from[1] === to[1]) {

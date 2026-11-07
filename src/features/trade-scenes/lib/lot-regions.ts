@@ -1,17 +1,19 @@
 import type { LotLayout, LotRegion } from '@/features/trade-scenes/types'
+import { YARD_IDS } from '@/features/trade-scenes/constants/yards'
 import { groundMaterialAt } from '@/features/trade-scenes/lib/ground-material-at'
+import { groundWearAt } from '@/features/trade-scenes/lib/ground-wear-at'
 import { regionRings } from '@/features/trade-scenes/lib/region-rings'
 
 function inRegion(lot: LotLayout, mask: Uint8Array, i: number): boolean {
   return lot.existing[i] !== 0 && mask[i] !== 1
 }
 
-function sameRegion(lot: LotLayout, a: number, b: number): boolean {
-  return lot.existing[a] === lot.existing[b] && lot.proposed[a] === lot.proposed[b]
+function sameRegion(lot: LotLayout, yards: Int8Array, a: number, b: number): boolean {
+  return lot.existing[a] === lot.existing[b] && lot.proposed[a] === lot.proposed[b] && lot.wear[a] === lot.wear[b] && yards[a] === yards[b]
 }
 
 // The seed is claimed unchecked: callers pass one that is already in a region.
-function component(lot: LotLayout, mask: Uint8Array, seed: number, claimed: Uint8Array): number[] {
+function component(lot: LotLayout, mask: Uint8Array, yards: Int8Array, seed: number, claimed: Uint8Array): number[] {
   const { cols, rows } = lot
   const found = [seed]
   claimed[seed] = 1
@@ -21,7 +23,7 @@ function component(lot: LotLayout, mask: Uint8Array, seed: number, claimed: Uint
     const r = Math.floor(i / cols)
     for (const [nc, nr] of [[c - 1, r], [c + 1, r], [c, r - 1], [c, r + 1]]) {
       const j = nr * cols + nc
-      if (nc >= 0 && nc < cols && nr >= 0 && nr < rows && !claimed[j] && inRegion(lot, mask, j) && sameRegion(lot, i, j)) {
+      if (nc >= 0 && nc < cols && nr >= 0 && nr < rows && !claimed[j] && inRegion(lot, mask, j) && sameRegion(lot, yards, i, j)) {
         claimed[j] = 1
         found.push(j)
       }
@@ -30,7 +32,7 @@ function component(lot: LotLayout, mask: Uint8Array, seed: number, claimed: Uint
   return found
 }
 
-export function lotRegions(lot: LotLayout, mask: Uint8Array): readonly LotRegion[] {
+export function lotRegions(lot: LotLayout, mask: Uint8Array, yards: Int8Array): readonly LotRegion[] {
   const { cols } = lot
   const claimed = new Uint8Array(cols * lot.rows)
   const regions: LotRegion[] = []
@@ -38,7 +40,7 @@ export function lotRegions(lot: LotLayout, mask: Uint8Array): readonly LotRegion
     if (claimed[seed] || !inRegion(lot, mask, seed)) {
       continue
     }
-    const tiles = component(lot, mask, seed, claimed)
+    const tiles = component(lot, mask, yards, seed, claimed)
     let [c0, r0, c1, r1] = [cols, lot.rows, 0, 0]
     for (const i of tiles) {
       const c = i % cols
@@ -48,10 +50,17 @@ export function lotRegions(lot: LotLayout, mask: Uint8Array): readonly LotRegion
       c1 = Math.max(c1, c + 1)
       r1 = Math.max(r1, r + 1)
     }
+    const existing = groundMaterialAt(lot.existing[seed])
+    const wear = groundWearAt(lot.wear[seed])
+    const yard = YARD_IDS[yards[seed]]
+    const base = lot.bases[yard]
     regions.push({
       id: `${seed}`,
-      existing: groundMaterialAt(lot.existing[seed]),
+      existing,
       proposed: groundMaterialAt(lot.proposed[seed]),
+      wear,
+      yard,
+      base: existing === base.material && wear === base.wear,
       tiles: tiles.length,
       rings: regionRings(new Set(tiles), cols),
       bbox: { c0, r0, cols: c1 - c0, rows: r1 - r0 },
@@ -63,7 +72,7 @@ export function lotRegions(lot: LotLayout, mask: Uint8Array): readonly LotRegion
 const componentMaps = new WeakMap<readonly LotRegion[], Int32Array>()
 
 // Tile index to the position of its region in `regions`, -1 for none; built once per regions instance.
-function componentMap(regions: readonly LotRegion[], lot: LotLayout, mask: Uint8Array): Int32Array {
+function componentMap(regions: readonly LotRegion[], lot: LotLayout, mask: Uint8Array, yards: Int8Array): Int32Array {
   const cached = componentMaps.get(regions)
   if (cached) {
     return cached
@@ -71,7 +80,7 @@ function componentMap(regions: readonly LotRegion[], lot: LotLayout, mask: Uint8
   const map = new Int32Array(lot.cols * lot.rows).fill(-1)
   const claimed = new Uint8Array(map.length)
   regions.forEach((region, n) => {
-    for (const i of component(lot, mask, Number(region.id), claimed)) {
+    for (const i of component(lot, mask, yards, Number(region.id), claimed)) {
       map[i] = n
     }
   })
@@ -79,20 +88,20 @@ function componentMap(regions: readonly LotRegion[], lot: LotLayout, mask: Uint8
   return map
 }
 
-export function regionAt(regions: readonly LotRegion[], lot: LotLayout, mask: Uint8Array, col: number, row: number): LotRegion | null {
+export function regionAt(regions: readonly LotRegion[], lot: LotLayout, mask: Uint8Array, yards: Int8Array, col: number, row: number): LotRegion | null {
   if (col < 0 || col >= lot.cols || row < 0 || row >= lot.rows) {
     return null
   }
-  return regions[componentMap(regions, lot, mask)[row * lot.cols + col]] ?? null
+  return regions[componentMap(regions, lot, mask, yards)[row * lot.cols + col]] ?? null
 }
 
-export function regionTileIndices(regions: readonly LotRegion[], lot: LotLayout, mask: Uint8Array, id: string): readonly number[] {
+export function regionTileIndices(regions: readonly LotRegion[], lot: LotLayout, mask: Uint8Array, yards: Int8Array, id: string): readonly number[] {
   const n = regions.findIndex(region => region.id === id)
   if (n === -1) {
     return []
   }
   const indices: number[] = []
-  componentMap(regions, lot, mask).forEach((owner, i) => {
+  componentMap(regions, lot, mask, yards).forEach((owner, i) => {
     if (owner === n) {
       indices.push(i)
     }

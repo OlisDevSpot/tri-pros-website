@@ -1,8 +1,9 @@
-import type { LineRange, PropertyLayout, RoomStandIn, TileRect } from '@/features/trade-scenes/types'
+import type { LineRange, LotLayout, PropertyLayout, RoomStandIn, TileRect } from '@/features/trade-scenes/types'
 import { FENCE_KIND_INDEX } from '@/features/trade-scenes/constants/fence-kinds'
-import { GROUND_MATERIAL_INDEX } from '@/features/trade-scenes/constants/ground-materials'
+import { DEFAULT_GROUND_WEAR, GROUND_MATERIAL_INDEX, GROUND_WEAR_INDEX } from '@/features/trade-scenes/constants/ground-materials'
 import { HOUSE, PARTITIONS_X } from '@/features/trade-scenes/constants/home-geometry'
 import { GARAGE, GRADE, LOT, MULCH_BEDS, WALK } from '@/features/trade-scenes/constants/home-lot'
+import { YARD_IDS } from '@/features/trade-scenes/constants/yards'
 import { emptyFenceMap, fenceCellMask } from '@/features/trade-scenes/lib/fence-cells'
 import { paintFenceCells } from '@/features/trade-scenes/lib/paint-fence'
 import { paintTiles } from '@/features/trade-scenes/lib/paint-tiles'
@@ -61,6 +62,8 @@ export function defaultLayout(tile: number): PropertyLayout {
       rows,
       existing,
       proposed: new Uint8Array(cols * rows),
+      wear: new Uint8Array(cols * rows).fill(GROUND_WEAR_INDEX[DEFAULT_GROUND_WEAR]),
+      bases: Object.fromEntries(YARD_IDS.map(yard => [yard, { material: 'sod', wear: DEFAULT_GROUND_WEAR }])) as LotLayout['bases'],
       fence: { existing: existingFence, proposed: emptyFenceMap(grid) },
       grade: { padEndRow: tilesOf(LOT.front - GRADE.padEnd, tile), walkDrop: -GRADE.walk, streetDrop: -GRADE.street },
     },

@@ -1,6 +1,8 @@
 import type { GroundLayer, GroundMaterialId, GroundSystemId } from '@/features/trade-scenes/types'
+import type { Wear } from '@/shared/modules/construction/core/constants/enums'
 import { LOT_PALETTE } from '@/features/trade-scenes/constants/home-lot'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
+import { wears } from '@/shared/modules/construction/core/constants/enums'
 
 export const GROUND_MATERIAL_IDS = ['sod', 'dirt', 'concrete', 'asphalt', 'pavers', 'gravel', 'mulch', 'turf', 'pool', 'dg', 'river-rock'] as const
 
@@ -40,3 +42,11 @@ export const GROUND_MATERIAL_INDEX = Object.fromEntries(
 ) as Record<GroundMaterialId, number>
 
 export const PROPOSED_KEEP = 0
+
+export const GROUND_WEAR_NONE = 0
+export const DEFAULT_GROUND_WEAR: Wear = 'good'
+export const GROUND_BASE = 'base'
+
+export const GROUND_WEAR_INDEX = Object.fromEntries(
+  wears.map((wear, i) => [wear, i + 1]),
+) as Record<Wear, number>
