@@ -17,6 +17,7 @@ import { framingGrid } from '@/features/trade-scenes/lib/home-roof-layout'
 import { fasciaPeeling, peelingMarks } from '@/features/trade-scenes/lib/paint-peeling'
 import { systemPartTag } from '@/features/trade-scenes/lib/system-part-tag'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
+import { DripEdge } from '@/features/trade-scenes/ui/components/home-kit/drip-edge'
 import { RoofCovering } from '@/features/trade-scenes/ui/components/home-kit/roof-covering'
 import { TintedMarks } from '@/features/trade-scenes/ui/components/home-kit/tinted-marks'
 import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
@@ -35,6 +36,7 @@ interface RoofSlopeProps {
   deck: PartState
   underlayment: PartState
   radiantBarrier: PartState
+  dripEdge: PartState
   shingleTone: string | null
   /** Trim the ends that are real roof edges; a cut edge stays raw so its parts read in section. */
   trimmedEnds: readonly ('from' | 'to')[]
@@ -76,7 +78,7 @@ function extrudedRafter(): ExtrudeGeometry {
 
 // One side of the gable in the slope's own frame: x runs eave to ridge, y is the roof normal, z runs along the ridge.
 // The front slope's z points along +x in the world and the back slope's along −x, so both share one drawing.
-export function RoofSlope({ face, zFrom, zTo, layout, covering, deck, underlayment, radiantBarrier, shingleTone, trimmedEnds, paint, thermal, steps = NO_STEPS, children }: RoofSlopeProps) {
+export function RoofSlope({ face, zFrom, zTo, layout, covering, deck, underlayment, radiantBarrier, dripEdge, shingleTone, trimmedEnds, paint, thermal, steps = NO_STEPS, children }: RoofSlopeProps) {
   const run = zTo - zFrom
   const layoutFrom = layout?.[0] ?? zFrom
   const layoutTo = layout?.[1] ?? zTo
@@ -170,6 +172,8 @@ export function RoofSlope({ face, zFrom, zTo, layout, covering, deck, underlayme
         <group position={[FASCIA_CENTRE[0], FASCIA_CENTRE[1], 0]} rotation={[0, 0, -pitch]}>
           <TintedMarks lists={fasciaMarks} thermal={thermal} />
         </group>
+        {/* It laps the fascia, so every run that has a fascia carries it, not only the run that steps open. */}
+        <DripEdge zFrom={zFrom} zTo={zTo} dripEdge={dripEdge} />
         {children}
         {trimmedEnds.map(end => (
           <Slab key={end} size={[DECK_LENGTH, RAKE.height, RAKE.thickness]} position={[DECK_CENTRE, DECK - RAKE.height / 2 + 0.03, end === 'from' ? zFrom - RAKE.thickness / 2 : zTo + RAKE.thickness / 2]} color={paint.trim} roughness={0.7} />

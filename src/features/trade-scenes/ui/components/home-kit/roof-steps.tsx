@@ -8,7 +8,6 @@ import { useMemo } from 'react'
 import { HOUSE, ROOF_HALF_LENGTH } from '@/features/trade-scenes/constants/home-geometry'
 import { useStepPeel } from '@/features/trade-scenes/hooks/use-step-peel'
 import { stepStarts } from '@/features/trade-scenes/lib/step-cut-back'
-import { DripEdge } from '@/features/trade-scenes/ui/components/home-kit/drip-edge'
 import { EaveMembrane } from '@/features/trade-scenes/ui/components/home-kit/eave-membrane'
 import { RoofSlope } from '@/features/trade-scenes/ui/components/home-kit/roof-slope'
 
@@ -47,13 +46,13 @@ export function RoofSteps({ covering, deck, underlayment, radiantBarrier, dripEd
       deck={deck}
       underlayment={underlayment}
       radiantBarrier={radiantBarrier}
+      dripEdge={dripEdge}
       shingleTone={shingleTone}
       paint={paint}
       thermal={thermal}
       steps={steps}
     >
       <EaveMembrane zFrom={steps.get('ice-and-water') ?? HOUSE.cutX} zTo={ROOF_HALF_LENGTH} iceAndWater={iceAndWater} />
-      <DripEdge zFrom={HOUSE.cutX} zTo={ROOF_HALF_LENGTH} dripEdge={dripEdge} />
     </RoofSlope>
   )
 }
