@@ -10,6 +10,7 @@ import { PROPOSED_KEEP } from '@/features/trade-scenes/constants/ground-material
 import { CONTROLS_COPY, LOT_COPY, WEAR_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { NO_CHANGE_CHOICE } from '@/features/trade-scenes/constants/scene-controls'
 import { WEAR_TONES } from '@/features/trade-scenes/constants/wear-tones'
+import { ConditionMenuGroup } from '@/features/trade-scenes/ui/components/controls/condition-menu-group'
 import { ControlsChip } from '@/features/trade-scenes/ui/components/controls/controls-chip'
 import { ValueMenu } from '@/features/trade-scenes/ui/components/controls/value-menu'
 import { WearScale } from '@/features/trade-scenes/ui/components/panel/wear-scale'
@@ -48,18 +49,9 @@ export function LotPickChip<T extends string>({ id, keyLabel, label, options, va
   const choices: readonly { value: T | typeof NO_CHANGE_CHOICE, label: string, group?: string }[] = keep ? [...options, { value: NO_CHANGE_CHOICE, label: LOT_COPY.keep }] : options
   const picked = value === null ? (keep ? NO_CHANGE_CHOICE : null) : value === 'mixed' ? null : value
   const condition = !proposed && wear && (
-    <>
-      <div data-menu-header className={CONTROLS_CLASSES.menuHeader}>
-        {wearText === null ? CONTROLS_COPY.systems.condition : `${CONTROLS_COPY.systems.condition}${CONTROLS_COPY.systems.valueJoin}${wearText}`}
-      </div>
-      {/* The dots keep their own bottom margin for the card's tray; the menu's row already pads them. A container has no
-          width of its own to give the menu, so its floor is the dots' row: a menu of short names still holds all five. */}
-      <div className={CONTROLS_CLASSES.menuRow}>
-        <div className="grid w-full min-w-50 gap-2 @container [&>[data-slot=radio-group]]:mb-0">
-          <WearScale value={wear.value === 'mixed' ? null : wear.value} name={ground} label={step => LOT_COPY.wearDot(ground, WEAR_LABELS[step])} onPick={wear.onPick} />
-        </div>
-      </div>
-    </>
+    <ConditionMenuGroup wear={wear.value}>
+      <WearScale value={wear.value === 'mixed' ? null : wear.value} name={ground} label={step => LOT_COPY.wearDot(ground, WEAR_LABELS[step])} onPick={wear.onPick} />
+    </ConditionMenuGroup>
   )
 
   return (

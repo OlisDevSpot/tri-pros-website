@@ -1,11 +1,11 @@
 'use client'
 
-import type { FenceKindId, GroundMaterialId, GroundSystemId, LotSide, PropertyLayout, TradeSceneInputs, YardId } from '@/features/trade-scenes/types'
+import type { FenceKindId, GroundMaterialId, GroundSystemId, PropertyLayout, TradeSceneInputs, YardId } from '@/features/trade-scenes/types'
 
 import { FENCE_KINDS } from '@/features/trade-scenes/constants/fence-kinds'
 import { GROUND_MATERIALS, GROUND_MATERIALS_BY_LAYER, PROPOSED_KEEP } from '@/features/trade-scenes/constants/ground-materials'
 import { CONTROLS_COPY, YARD_SYSTEM_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
-import { GROUND_SYSTEM_IDS } from '@/features/trade-scenes/constants/yards'
+import { GROUND_SYSTEM_IDS, YARD_LOT_SIDES } from '@/features/trade-scenes/constants/yards'
 import { useLayoutEditorApi } from '@/features/trade-scenes/contexts/layout-editor-context'
 import { useResolvedLayout } from '@/features/trade-scenes/contexts/resolved-layout-context'
 import { commitLayout } from '@/features/trade-scenes/lib/create-layout-editor'
@@ -30,8 +30,6 @@ export function YardCardBody({ yard }: YardCardBodyProps) {
   const editor = useLayoutEditorApi()
   const { layout, yards } = useResolvedLayout()
   const { lot } = layout
-  // The front yard's 42 in cap is its alone; every other yard's lot lines take the standing kinds.
-  const side: LotSide = yard === 'front-yard' ? 'front' : 'back'
   const commit = (write: (current: PropertyLayout) => PropertyLayout) => commitLayout(inputs, editor, write(inputs.getState().layout))
   const ground = GROUND_SYSTEM_IDS.flatMap((system) => {
     const today = yardGroundToday(lot, yards, yard, system)
@@ -41,7 +39,7 @@ export function YardCardBody({ yard }: YardCardBodyProps) {
   const materialsOf = (system: GroundSystemId, layer: 'existing' | 'proposed') => GROUND_MATERIALS_BY_LAYER[layer]
     .filter(id => GROUND_MATERIALS[id].system === system)
     .map(id => ({ value: id, label: groundLabel(id) }))
-  const kindsOf = (layer: 'existing' | 'proposed') => perimeterKindsFor(side, layer).map(id => ({ value: id, label: fenceLabel(id) }))
+  const kindsOf = (layer: 'existing' | 'proposed') => perimeterKindsFor(YARD_LOT_SIDES[yard], layer).map(id => ({ value: id, label: fenceLabel(id) }))
 
   return (
     <>

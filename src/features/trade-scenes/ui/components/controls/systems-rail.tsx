@@ -19,6 +19,7 @@ import { currentYear } from '@/features/trade-scenes/lib/current-year'
 import { upgradeRowState } from '@/features/trade-scenes/lib/upgrade-row-state'
 import { upgradeRows } from '@/features/trade-scenes/lib/upgrade-rows'
 import { AreaGroupSwitch } from '@/features/trade-scenes/ui/components/controls/area-group-switch'
+import { RailChip } from '@/features/trade-scenes/ui/components/controls/rail-chip'
 import { YardRailChips } from '@/features/trade-scenes/ui/components/controls/yard-rail-chips'
 import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-context'
 import { toneClasses } from '@/shared/constants/status-tones'
@@ -92,18 +93,14 @@ export function SystemsRail({ id }: SystemsRailProps) {
                 </Toolbar.Button>
                 <Toolbar.Separator className="mx-0.5 h-5.5 w-px shrink-0 bg-border" />
                 {HOME_SYSTEM_IDS.map(system => (
-                  <Toolbar.Button
+                  <RailChip
                     key={system}
-                    data-rail-chip={system}
-                    // The dot is drawn only; the name says it.
-                    aria-label={changed.includes(system) ? CONTROLS_COPY.systems.changedByBuild(HOME_SYSTEM_LABELS[system]) : undefined}
-                    aria-pressed={focus === system}
-                    onClick={() => focusSystem(system)}
-                    className={CONTROLS_CLASSES.railChip}
-                  >
-                    {changed.includes(system) && <span aria-hidden data-build-dot className="size-1.5 shrink-0 rounded-full bg-primary" />}
-                    {HOME_SYSTEM_LABELS[system]}
-                  </Toolbar.Button>
+                    id={system}
+                    label={HOME_SYSTEM_LABELS[system]}
+                    changed={changed.includes(system)}
+                    pressed={focus === system}
+                    onPress={() => focusSystem(system)}
+                  />
                 ))}
               </>
             )}
