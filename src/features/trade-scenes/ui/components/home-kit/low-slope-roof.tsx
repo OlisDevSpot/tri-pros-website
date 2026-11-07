@@ -1,7 +1,7 @@
 'use client'
 
 import type { PartState } from '@/features/trade-scenes/lib/part-state'
-import type { BoxSpec, PaintLook, SystemLit } from '@/features/trade-scenes/types'
+import type { BoxSpec, HouseWall, PaintLook, SystemLit } from '@/features/trade-scenes/types'
 
 import { useMemo } from 'react'
 
@@ -12,6 +12,7 @@ import { COVERING_COLORS, HOME_PALETTE } from '@/features/trade-scenes/constants
 import { PAINT_WEAR_SHARE } from '@/features/trade-scenes/constants/paint-wear'
 import { WEAR_AMOUNT, WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
 import { downspoutBoxes } from '@/features/trade-scenes/lib/downspout-boxes'
+import { FASCIA_RUNS, fasciaRotBoxes, fasciaRotSpots } from '@/features/trade-scenes/lib/fascia-rot-spots'
 import { lowSlopeRoofBoxes } from '@/features/trade-scenes/lib/low-slope-roof-boxes'
 import { peelingMarks } from '@/features/trade-scenes/lib/paint-peeling'
 import { paintedSurfaceStains, roofPeeling, surfaceStainLists } from '@/features/trade-scenes/lib/painted-surface-stains'
@@ -20,6 +21,7 @@ import { parapetCracks } from '@/features/trade-scenes/lib/roof-cracks'
 import { systemPartTag } from '@/features/trade-scenes/lib/system-part-tag'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { AtticSteps } from '@/features/trade-scenes/ui/components/home-kit/attic-steps'
+import { CutawayRotStains } from '@/features/trade-scenes/ui/components/home-kit/cutaway-rot-stains'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
 import { PaintStains } from '@/features/trade-scenes/ui/components/home-kit/paint-stains'
 import { TintedMarks } from '@/features/trade-scenes/ui/components/home-kit/tinted-marks'
@@ -82,6 +84,10 @@ const PATCHES: BoxSpec[] = FLAT_ROOF_PATCHES.map(([x, z, size]) => ({ size: [siz
 
 const DRAINS = downspoutBoxes('low-slope')
 
+const [FASCIA_RUN] = FASCIA_RUNS['low-slope']
+const [{ size: FASCIA_SIZE, position: FASCIA_AT }] = FRONT_FASCIA
+const FASCIA_BOARD: HouseWall = { run: 'x', line: FASCIA_AT[2], outward: 1, from: FASCIA_RUN.from, to: FASCIA_RUN.to, openings: [] }
+
 export function LowSlopeRoof({ covering, deck, underlayment, gutter, paint, thermal, lit }: LowSlopeRoofProps) {
   const crackShare = PAINT_WEAR_SHARE[paint.paintWear.cracks]
   const stainShare = PAINT_WEAR_SHARE[paint.paintWear.stains]
@@ -108,6 +114,8 @@ export function LowSlopeRoof({ covering, deck, underlayment, gutter, paint, ther
   const gutterColour = wornColor(HOME_PALETTE.gutter, HOME_PALETTE.gutterWorn, gutter.wear)
   const patches = useMemo(() => (covering.wear >= WEAR_AMOUNT.worn ? PATCHES : []), [covering.wear])
   const underlaymentColour = underlayment.material === 'synthetic' ? HOME_PALETTE.synthetic : HOME_PALETTE.felt
+  const rotLevel = paint.paintWear['fascia-rot']
+  const fasciaRot = useMemo(() => fasciaRotBoxes(fasciaRotSpots(rotLevel, FASCIA_RUNS['low-slope']), FASCIA_BOARD, FASCIA_SIZE[2] / 2, [FASCIA_AT[1] - FASCIA_SIZE[1] / 2, FASCIA_AT[1] + FASCIA_SIZE[1] / 2]), [rotLevel])
 
   return (
     <group>
@@ -130,6 +138,7 @@ export function LowSlopeRoof({ covering, deck, underlayment, gutter, paint, ther
       <group userData={thermalTag('exterior')}>
         <group userData={systemPartTag('eaves-trim')}>
           <MergedBoxes boxes={FRONT_FASCIA} color={paint.trim} radius={0.015} roughness={0.7} />
+          {fasciaRot.length > 0 && <CutawayRotStains boxes={fasciaRot} thermal={thermal} color={WEAR_LOOKS.fascia.rot} />}
         </group>
       </group>
       <group userData={HOME_FADE_TAGS.complete}>

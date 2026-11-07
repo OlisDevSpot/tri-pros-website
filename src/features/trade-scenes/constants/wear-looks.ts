@@ -99,6 +99,8 @@ export const WEAR_LOOKS = {
       fasciaTopShare: 0.25,
     },
   },
+  // Rot at the fascia's board ends, a soft darkening through the trim's paint. A working colour, set by screenshot.
+  fascia: { rot: '#3a2c20' },
   condenser: {
     dust: '#b3a58b',
     // Share of the dust tone each case colour takes at Worn.

@@ -203,7 +203,7 @@ export const PAINT_COLOR_COPY = {
   fanDeck: 'See the full Cool Life fan deck',
 } as const
 
-export const PAINT_WEAR_LABELS = { cracks: 'Cracks', stains: 'Stains', peeling: 'Peeling' } as const satisfies Record<PaintWearKind, string>
+export const PAINT_WEAR_LABELS = { 'cracks': 'Cracks', 'stains': 'Stains', 'peeling': 'Peeling', 'fascia-rot': 'Fascia rot' } as const satisfies Record<PaintWearKind, string>
 export const PAINT_WEAR_LEVEL_LABELS = { none: 'None', light: 'Light', moderate: 'Moderate', heavy: 'Heavy' } as const satisfies Record<PaintWearLevel, string>
 
 // Placeholder copy until the owner's copy pass.
@@ -441,6 +441,12 @@ export const SYSTEM_PART_DETAILS = {
   'low-e': 'The coating that gives the gas-filled glass its darker, more opaque look: harder to see inside, so more privacy.',
   'screen': 'Comes with every new window.',
 } as const satisfies Partial<Record<SystemPieceId, string>>
+
+// The Eaves & trim row's line once picked, while the home's fascia has rot.
+export const EAVES_TRIM_DETAILS = {
+  rot: 'Rotted fascia ends. Water gets behind the paint and softens the wood.',
+  replaced: 'Rotted fascia cut out and replaced with new boards.',
+} as const
 
 // Placeholder copy until the owner's copy pass.
 export const LOOK_INSIDE_COPY = { open: 'Look inside', close: 'Back to the system' } as const

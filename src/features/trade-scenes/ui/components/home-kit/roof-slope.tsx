@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react'
 import type { PartState } from '@/features/trade-scenes/lib/part-state'
-import type { PaintLook, SystemPartId } from '@/features/trade-scenes/types'
+import type { HouseWall, PaintLook, SystemPartId } from '@/features/trade-scenes/types'
 import type { PieceLayout } from '@/shared/components/scene/types'
 
 import { useMemo } from 'react'
@@ -13,10 +13,12 @@ import { EAVE_RUN, FASCIA_CENTRE, HOUSE, RADIANT_BARRIER_FACES, RAFTER_ORIGIN_Y,
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import { PAINT_WEAR_SHARE, PEELING_SEEDS } from '@/features/trade-scenes/constants/paint-wear'
 import { WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
+import { FASCIA_RUNS, fasciaRotBoxes, fasciaRotSpots, fasciaRotWithin } from '@/features/trade-scenes/lib/fascia-rot-spots'
 import { framingGrid } from '@/features/trade-scenes/lib/home-roof-layout'
 import { fasciaPeeling, peelingMarks } from '@/features/trade-scenes/lib/paint-peeling'
 import { systemPartTag } from '@/features/trade-scenes/lib/system-part-tag'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
+import { CutawayRotStains } from '@/features/trade-scenes/ui/components/home-kit/cutaway-rot-stains'
 import { DripEdge } from '@/features/trade-scenes/ui/components/home-kit/drip-edge'
 import { RoofCovering } from '@/features/trade-scenes/ui/components/home-kit/roof-covering'
 import { TintedMarks } from '@/features/trade-scenes/ui/components/home-kit/tinted-marks'
@@ -116,6 +118,13 @@ export function RoofSlope({ face, zFrom, zTo, layout, covering, deck, underlayme
   const peelingShare = PAINT_WEAR_SHARE[paint.paintWear.peeling]
   // Each part of a slope peels its own run, so the near slope's Complete part takes its patches with it.
   const fasciaMarks = useMemo(() => peelingMarks([fasciaPeeling([zFrom, zTo], peelingShare, PEELING_SEEDS.fascia[face])], WEAR_LOOKS.paint.peeling.bareWood), [zFrom, zTo, peelingShare, face])
+  const rotLevel = paint.paintWear['fascia-rot']
+  // The home's rot is placed once over every eave, so each part of a slope draws only the spots on its own run.
+  const fasciaRot = useMemo(() => {
+    const board: HouseWall = { run: 'z', line: 0, outward: -1, from: zFrom, to: zTo, openings: [] }
+    const spots = fasciaRotWithin(fasciaRotSpots(rotLevel, FASCIA_RUNS.pitched), face, [zFrom, zTo])
+    return fasciaRotBoxes(spots, board, FASCIA.thickness / 2, [-FASCIA.height / 2, FASCIA.height / 2])
+  }, [rotLevel, face, zFrom, zTo])
 
   return (
     <group position={[0, RAFTER_ORIGIN_Y, face === 'front' ? HOUSE.halfDepth : -HOUSE.halfDepth]} rotation={[0, face === 'front' ? Math.PI / 2 : -Math.PI / 2, 0]}>
@@ -173,6 +182,7 @@ export function RoofSlope({ face, zFrom, zTo, layout, covering, deck, underlayme
           <Slab size={[FASCIA.thickness, FASCIA.height, run]} position={[FASCIA_CENTRE[0], FASCIA_CENTRE[1], zMid]} rotation={[0, 0, -pitch]} color={paint.trim} roughness={0.7} />
           <group position={[FASCIA_CENTRE[0], FASCIA_CENTRE[1], 0]} rotation={[0, 0, -pitch]}>
             <TintedMarks lists={fasciaMarks} thermal={thermal} />
+            {fasciaRot.length > 0 && <CutawayRotStains boxes={fasciaRot} thermal={thermal} color={WEAR_LOOKS.fascia.rot} />}
           </group>
           {trimmedEnds.map(end => (
             <Slab key={end} size={[DECK_LENGTH, RAKE.height, RAKE.thickness]} position={[DECK_CENTRE, DECK - RAKE.height / 2 + 0.03, end === 'from' ? zFrom - RAKE.thickness / 2 : zTo + RAKE.thickness / 2]} color={paint.trim} roughness={0.7} />

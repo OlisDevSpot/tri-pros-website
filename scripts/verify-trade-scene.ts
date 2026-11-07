@@ -1,7 +1,7 @@
 import type { ShaderMaterial } from 'three'
 import type { RemodelRoiFormValues } from '@/features/calculators/remodel-roi-calculator/schemas/form'
 import type { HomePaintKey } from '@/features/trade-scenes/constants/home-thermal-zones'
-import type { ArrowLane, BenefitsState, BoxSpec, CeilingOpening, CompleteWallLane, CutawaySteps, CutawaySystemId, HomeReadings, HomeShell, HomeSystemId, HouseWall, PeelingBoxes, RoofHeatLane, SceneChange, SceneResolveInputs, StainBox, SurfaceStains, SystemLit, SystemPart, SystemPartId, TradeSceneInputs, Vec3, WallHeatLane } from '@/features/trade-scenes/types'
+import type { ArrowLane, BenefitsState, BoxSpec, CeilingOpening, CompleteWallLane, CutawaySteps, CutawaySystemId, FasciaRotSpot, HomeReadings, HomeShell, HomeSystemId, HouseWall, PeelingBoxes, RoofHeatLane, SceneChange, SceneResolveInputs, StainBox, SurfaceStains, SystemLit, SystemPart, SystemPartId, TradeSceneInputs, Vec3, WallHeatLane } from '@/features/trade-scenes/types'
 import type { CameraFraming } from '@/shared/components/scene/types'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
@@ -35,13 +35,13 @@ import { LEAK } from '@/features/trade-scenes/constants/home-life'
 import { GARAGE, LOT } from '@/features/trade-scenes/constants/home-lot'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import * as HOME_SCENE_COPY from '@/features/trade-scenes/constants/home-scene-copy'
-import { CONTROLS_COPY, EFFICIENCY_UPGRADE_LABELS, PAINT_COLOR_COPY, PART_COPY, SYSTEM_PART_DETAILS, SYSTEM_PART_LABELS, SYSTEM_PIN_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
+import { CONTROLS_COPY, EAVES_TRIM_DETAILS, EFFICIENCY_UPGRADE_LABELS, PAINT_COLOR_COPY, PART_COPY, SYSTEM_PART_DETAILS, SYSTEM_PART_LABELS, SYSTEM_PIN_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
 import { BUILD_ROW_PART_IDS, HOME_SYSTEMS, LOOK_INSIDE_SYSTEM_IDS, SPOT_OF } from '@/features/trade-scenes/constants/home-systems'
 import { CRAWL_AIR } from '@/features/trade-scenes/constants/home-temperatures'
 import { HOME_PAINT_KEYS } from '@/features/trade-scenes/constants/home-thermal-zones'
 import { ATTIC_DUST, CUTAWAY_FLOW, CUTAWAY_ROT, DUCT_PIN_RISE, LOOK_INSIDE, LOOK_INSIDE_DUCT_RUN, LOOK_INSIDE_WALL, LOOK_INSIDE_WINDOW, PART_PIECES, STEP_DEPTHS, WINDOW_LANE_ALONG, WINDOW_SPREAD } from '@/features/trade-scenes/constants/look-inside'
-import { PAINT_WEAR_SHARE, PAINT_WEAR_START, PEELING_SEEDS, STAIN_SEEDS } from '@/features/trade-scenes/constants/paint-wear'
+import { FASCIA_ROT, PAINT_WEAR_SHARE, PAINT_WEAR_START, PEELING_SEEDS, STAIN_SEEDS } from '@/features/trade-scenes/constants/paint-wear'
 import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-categories'
 import { HOME_VIEWS, LEAVE_LOOK_INSIDE, NO_CHANGE_CHOICE, SCENE_WEATHERS } from '@/features/trade-scenes/constants/scene-controls'
 import { SCOPE_VERBS } from '@/features/trade-scenes/constants/scope-verbs'
@@ -73,9 +73,11 @@ import { downspoutBoxes } from '@/features/trade-scenes/lib/downspout-boxes'
 import { ductRunPoints, openedDuctRun } from '@/features/trade-scenes/lib/duct-run-points'
 import { ductStrapBoxes } from '@/features/trade-scenes/lib/duct-strap-boxes'
 import { ductsHang } from '@/features/trade-scenes/lib/ducts-hang'
+import { eavesTrimDetail } from '@/features/trade-scenes/lib/eaves-trim-detail'
 import { efficiencyUpgradePatch } from '@/features/trade-scenes/lib/efficiency-upgrade-patch'
 import { eraCodeLine } from '@/features/trade-scenes/lib/era-code-line'
 import { escapeStep } from '@/features/trade-scenes/lib/escape-step'
+import { fasciaRotSpots, fasciaRotWithin } from '@/features/trade-scenes/lib/fascia-rot-spots'
 import { foamCollarsShown } from '@/features/trade-scenes/lib/foam-collars-shown'
 import { FOUNDATION_FRONT_WALL, FOUNDATION_WALLS, RAISED_GROUND_STRETCH } from '@/features/trade-scenes/lib/foundation-walls'
 import { framingTowardPart, partOffset } from '@/features/trade-scenes/lib/framing-toward-part'
@@ -188,7 +190,7 @@ import { CLIMATE_PRESETS, CLIMATES, THERMAL_SCALE_F } from '@/shared/modules/con
 import { CONSTRUCTION_GROWTH_RATE_PERCENT } from '@/shared/modules/construction/core/constants/construction-growth-rate'
 import { COOL_LIFE_COLORS, COOL_LIFE_FAMILIES, COOL_LIFE_FAN_DECK_URL, COOL_LIFE_QUICK_COLOR_IDS, PAINT_COMBOS } from '@/shared/modules/construction/core/constants/cool-life-colors'
 import { EFFICIENCY_UPGRADE_IDS } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
-import { INSULATION_LEVEL_LABELS, insulationLevels, roofTypes, wears } from '@/shared/modules/construction/core/constants/enums'
+import { INSULATION_LEVEL_LABELS, insulationLevels, paintWearLevels, roofTypes, wears } from '@/shared/modules/construction/core/constants/enums'
 import { HOME_MATERIAL_IDS } from '@/shared/modules/construction/core/constants/home-material-ids'
 import { HOME_MATERIAL_FACTS_UNSET, HOME_MATERIALS } from '@/shared/modules/construction/core/constants/home-materials'
 import { OWENS_CORNING_SHINGLES } from '@/shared/modules/construction/core/constants/owens-corning-shingles'
@@ -1789,12 +1791,59 @@ for (const foundation of ['slab', 'raised'] as const) {
   assert.equal(paintLook({ material: 'cool', wear: 0 }, PAINT_WEAR_START.worn, { body: '#f4eedf', trim: '#474848' }).color, '#f4eedf', 'a fresh coat shows its colour as picked, Cool Life or not')
   const hexes = { body: HOME_PALETTE.stucco, trim: HOME_PALETTE.trim }
   assert.equal(paintLook({ material: 'standard', wear: 0.75 }, PAINT_WEAR_START.worn, hexes).wear, 0.75)
-  assert.deepEqual(paintLook({ material: 'standard', wear: 0 }, { cracks: 'heavy', stains: 'heavy', peeling: 'heavy' }, hexes).paintWear, { cracks: 'none', stains: 'none', peeling: 'none' }, 'new or installed paint shows no paint wear, whatever was recorded')
+  assert.deepEqual(paintLook({ material: 'standard', wear: 0 }, { 'cracks': 'heavy', 'stains': 'heavy', 'peeling': 'heavy', 'fascia-rot': 'none' }, hexes).paintWear, PAINT_WEAR_START.new, 'new or installed paint shows no paint wear, whatever was recorded')
+  const repaintedRot = paintLook({ material: 'standard', wear: 0 }, { ...PAINT_WEAR_START.worn, 'fascia-rot': 'heavy' }, hexes).paintWear
+  assert.equal(repaintedRot['fascia-rot'], 'heavy', 'a repaint leaves the rot')
+  assert.deepEqual({ ...repaintedRot, 'fascia-rot': 'none' }, PAINT_WEAR_START.new, 'a repaint clears every other kind')
   assert.deepEqual(paintLook({ material: 'standard', wear: 0.75 }, PAINT_WEAR_START.worn, hexes).paintWear, PAINT_WEAR_START.worn, 'worn paint shows the levels it is given')
   for (const file of ['roof-slope.tsx', 'low-slope-roof.tsx', 'garage.tsx', 'house-shell.tsx']) {
     assert.ok(!readFileSync(join('src/features/trade-scenes/ui/components/home-kit', file), 'utf8').includes('HOME_PALETTE.trim'), `${file} reads the painted trim from the paint look`)
   }
   assert.ok(!('paintCool' in HOME_PALETTE), 'the palette has no Cool Life paint colour of its own')
+}
+
+// Fascia rot at the board ends.
+{
+  const runs = [{ face: 'front', from: -ROOF_HALF_LENGTH, to: ROOF_HALF_LENGTH }, { face: 'back', from: -ROOF_HALF_LENGTH, to: ROOF_HALF_LENGTH }] as const
+  const oneBoard = [{ face: 'front', from: 0, to: 3 }] as const
+  const endsOf = (set: readonly { from: number, to: number }[]) => set.reduce((sum, run) => sum + 1 + Math.ceil((run.to - run.from) / FASCIA_ROT.boardLength), 0)
+  const ends = endsOf(runs)
+  assert.ok(ends >= 6 && endsOf(oneBoard) < 6, 'the fixtures have many ends and few')
+  const atEnds = (spots: readonly FasciaRotSpot[]) => spots.filter(spot => !spot.bottom)
+  assert.deepEqual(fasciaRotSpots('none', runs), [], 'no rot, no spots')
+  assert.equal(fasciaRotSpots('light', runs).length, 1, 'light rot is one board end')
+  assert.equal(fasciaRotSpots('moderate', oneBoard).length, 2, 'moderate rot is two ends where there are few')
+  assert.equal(fasciaRotSpots('moderate', runs).length, 3, 'moderate rot is three ends where there are many')
+  const heavy = fasciaRotSpots('heavy', runs)
+  const heavyEnds = atEnds(heavy)
+  const bottoms = heavy.filter(spot => spot.bottom)
+  assert.equal(heavyEnds.length, Math.ceil(0.75 * ends), 'heavy rot is most of the ends')
+  const touches = (end: FasciaRotSpot, board: FasciaRotSpot) => end.face === board.face && [board.along[0], board.along[1]].some(at => end.along[0] <= at && at <= end.along[1])
+  assert.ok(bottoms.every(board => heavyEnds.some(end => touches(end, board))), 'a bottom spot runs along a board with a rotted end')
+  assert.ok(heavyEnds.every(end => bottoms.some(board => touches(end, board))), 'every board with a rotted end rots along its bottom')
+  assert.equal(new Set(bottoms.map(board => `${board.face}${board.along.join()}`)).size, bottoms.length, 'one bottom spot to a board')
+  assert.ok(atEnds(fasciaRotSpots('moderate', runs)).every(spot => heavyEnds.some(end => end.face === spot.face && end.along[0] === spot.along[0])), 'more rot keeps the ends less rot had')
+  for (const level of paintWearLevels) {
+    for (const set of [runs, oneBoard]) {
+      for (const spot of fasciaRotSpots(level, set)) {
+        const run = set.find(candidate => candidate.face === spot.face)!
+        assert.ok(run.from <= spot.along[0] && spot.along[0] < spot.along[1] && spot.along[1] <= run.to, `a ${level} spot lies inside its run`)
+      }
+    }
+    assert.deepEqual(fasciaRotSpots(level, runs), fasciaRotSpots(level, runs), 'the same call gives the same spots')
+  }
+  const front = heavy.filter(spot => spot.face === 'front')
+  const parts = [...fasciaRotWithin(heavy, 'front', [-ROOF_HALF_LENGTH, HOUSE.cutX]), ...fasciaRotWithin(heavy, 'front', [HOUSE.cutX, ROOF_HALF_LENGTH])]
+  const across = front.filter(spot => spot.along[0] < HOUSE.cutX && HOUSE.cutX < spot.along[1])
+  assert.ok(across.length > 0, 'a spot crosses the cut')
+  assert.equal(parts.length, front.length + across.length, 'a spot across the cut is drawn in two pieces, every other in one')
+  for (const spot of front) {
+    const pieces = parts.filter(piece => piece.bottom === spot.bottom && spot.along[0] <= piece.along[0] && piece.along[1] <= spot.along[1])
+    assert.deepEqual([Math.min(...pieces.map(piece => piece.along[0])), Math.max(...pieces.map(piece => piece.along[1]))], spot.along, 'the rot stays put whichever part draws it')
+  }
+  assert.deepEqual(fasciaRotWithin(heavy, 'front', [-ROOF_HALF_LENGTH, ROOF_HALF_LENGTH]), front, 'the whole run draws every spot on its face')
+  assert.equal(eavesTrimDetail('none', false), '', 'trim with no rot has no line of its own')
+  assert.equal(eavesTrimDetail('light', false), EAVES_TRIM_DETAILS.rot, 'rotted trim says so')
 }
 
 // The front cracks keep off the door. Seed 5, the house's own, never reaches it, so this seed's last crack runs onto the door

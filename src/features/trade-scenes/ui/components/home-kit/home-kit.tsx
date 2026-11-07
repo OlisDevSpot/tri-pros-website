@@ -314,7 +314,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
         {/* Ghosted with the house only while the walls are up close. Tagged as a ghost root only then, so its thermal paint
             parts from the yard's, which the ghost would otherwise dim with it, and from the house's in every other view. */}
         <group ref={garage} onClick={partTap} userData={garageLit === null ? NO_TAG : HOME_GHOST_TAG}>
-          <Garage form={roofForm} wallColor={paint.color} trimColor={paint.trim} roofTone={garageRoofTone} />
+          <Garage form={roofForm} wallColor={paint.color} trimColor={paint.trim} roofTone={garageRoofTone} fasciaRot={paint.paintWear['fascia-rot']} thermal={thermal} />
         </group>
       </group>
       {/* On the ground whatever the foundation, ghosted with the house. */}

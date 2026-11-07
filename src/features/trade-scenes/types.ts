@@ -817,3 +817,18 @@ export interface PaintHexes {
   body: string
   trim: string
 }
+
+// One eave fascia's run, measured along its own board as `fasciaPeeling` measures it: the house's two eaves in their slope's
+// frame, the garage's along x.
+export interface FasciaRun {
+  face: 'front' | 'back' | 'garage'
+  from: number
+  to: number
+}
+
+// Rot on a fascia: at a board end, the full board's height, or along a board's bottom edge (`bottom`).
+export interface FasciaRotSpot {
+  face: FasciaRun['face']
+  along: readonly [number, number]
+  bottom: boolean
+}
