@@ -12,14 +12,14 @@ import { SCENE_VIEW_LABELS } from '@/features/trade-scenes/constants/home-scene-
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
 import { LAYOUT_EDITOR_COPY } from '@/features/trade-scenes/constants/layout-editor-copy'
 import { DEFAULT_LAYOUT } from '@/features/trade-scenes/constants/layout-fixtures'
-import { FEET_PER_METRE, FENCE_MESH_TAP_SHARE, LAYOUT_TILE, LINE_TAP_SHARE } from '@/features/trade-scenes/constants/layout-grid'
+import { FEET_PER_METRE, FENCE_MESH_TAP_SHARE, LAYOUT_TILE, LINE_TAP_SHARE, MAGNET_TILES } from '@/features/trade-scenes/constants/layout-grid'
 import { LAYOUT_URL_MAX, propertyLayoutParser } from '@/features/trade-scenes/constants/property-layout-query-parsers'
 import { YARD_IDS } from '@/features/trade-scenes/constants/yards'
 import { applyFenceStroke, applyStroke, commitLayout, createLayoutEditor, endDrawing, pushUndo, startDrawing, undoLayout } from '@/features/trade-scenes/lib/create-layout-editor'
 import { drawOffer, drawPickFor, fenceBrushFor, fenceStrokeBrush, groundBrushFor, groundStrokeBrush } from '@/features/trade-scenes/lib/draw-brush'
 import { fenceCellIndex, fenceCellMask, fenceMapSizes, isFrontYardCell } from '@/features/trade-scenes/lib/fence-cells'
 import { fenceKindAt } from '@/features/trade-scenes/lib/fence-kind-at'
-import { fenceLineNear, lineRangeBetween } from '@/features/trade-scenes/lib/fence-stroke'
+import { fenceLineNear, lineRangeBetween, magnetVertex, vertexAlong } from '@/features/trade-scenes/lib/fence-stroke'
 import { formatFeet, formatSquareFeet } from '@/features/trade-scenes/lib/format-feet'
 import { groundMaterialAt } from '@/features/trade-scenes/lib/ground-material-at'
 import { decodePropertyLayout, encodePropertyLayout } from '@/features/trade-scenes/lib/layout-codec'
@@ -33,7 +33,7 @@ import { paintFenceCells, paintFenceList } from '@/features/trade-scenes/lib/pai
 import { paintTiles, rectBetween } from '@/features/trade-scenes/lib/paint-tiles'
 import { perimeterKindsFor } from '@/features/trade-scenes/lib/perimeter-kinds'
 import { regionRings } from '@/features/trade-scenes/lib/region-rings'
-import { resolvePropertyLayout } from '@/features/trade-scenes/lib/resolve-property-layout'
+import { lotOrigin, resolvePropertyLayout } from '@/features/trade-scenes/lib/resolve-property-layout'
 import { retilePropertyLayout } from '@/features/trade-scenes/lib/retile-property-layout'
 import { tileAt, vertexAt, worldRectOf } from '@/features/trade-scenes/lib/tile-at'
 import { metresOf, tilesOf } from '@/features/trade-scenes/lib/tile-units'
@@ -1205,6 +1205,21 @@ assert.deepEqual(fenceMeasurers, ['src/features/trade-scenes/ui/components/contr
   assert.ok(!editorPanel.includes('LayoutModeToggle') && !editorPanel.includes('BrushPicker'), 'the lab panel keeps Undo, Reset and Copy link')
   assert.ok(['layout-mode-toggle.tsx', 'brush-picker.tsx', 'brush-rows.tsx', 'fence-brush-rows.tsx', 'ground-brush-rows.tsx'].every(name => !existsSync(`${editorDir}/${name}`)) && !existsSync('src/features/trade-scenes/ui/lib/brush-row-values.ts'), 'the brush rows and the mode toggle are gone')
   assert.ok(labView.includes('endDrawing(editor)') && !labView.includes('mode: state.mode'), 'D only ends drawing')
+  const lotOrig = lotOrigin(DEFAULT_LAYOUT)
+  const worldAt = (col: number, row: number) => [lotOrig.originX + col * DEFAULT_LAYOUT.tile, lotOrig.frontZ - row * DEFAULT_LAYOUT.tile] as const
+  const mid = Math.floor(lot.rows / 2)
+  // On the lot line, just inside it, just outside it on the neighbour's ground, and on the far face of a wall standing on it.
+  for (const col of [0, 0.9, -0.9, 0.4]) {
+    assert.deepEqual(magnetVertex(lotOrig, lot, ...worldAt(col, mid + 0.2), MAGNET_TILES), { vertex: [0, mid], lock: { axis: 'along', line: 0 } })
+  }
+  assert.equal(magnetVertex(lotOrig, lot, ...worldAt(1.2, mid), MAGNET_TILES), null, 'further inside, the nearest grid line draws as before')
+  assert.equal(magnetVertex(lotOrig, lot, ...worldAt(-1.2, mid), MAGNET_TILES), null)
+  assert.deepEqual(magnetVertex(lotOrig, lot, ...worldAt(lot.cols + 0.5, mid), MAGNET_TILES)!.lock, { axis: 'along', line: lot.cols })
+  assert.deepEqual(magnetVertex(lotOrig, lot, ...worldAt(3, lot.rows - 0.3), MAGNET_TILES)!.lock, { axis: 'across', line: lot.rows })
+  assert.deepEqual(magnetVertex(lotOrig, lot, ...worldAt(0.3, 0.3), MAGNET_TILES)!.lock, { axis: 'across', line: 0 }, 'a corner tie goes to the front line')
+  // The drag runs along the locked line however far the finger strays.
+  assert.deepEqual(vertexAlong(lotOrig, lot, { axis: 'along', line: 0 }, ...worldAt(4, mid + 5.4)), [0, mid + 5])
+  assert.deepEqual(vertexAlong(lotOrig, lot, { axis: 'along', line: 0 }, ...worldAt(4, lot.rows + 9)), [0, lot.rows])
 }
 
 console.log('verify-property-layout: ok')

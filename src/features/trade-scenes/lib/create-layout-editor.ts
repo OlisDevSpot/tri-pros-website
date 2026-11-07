@@ -16,8 +16,10 @@ import { createSceneInputs } from '@/shared/components/scene/lib/create-scene-in
 
 export type EditorTool = 'ground' | 'fence'
 export type EditorSelection = { type: 'region', id: string } | { type: 'fence', id: string }
+// A fence stroke pressed near a lot line holds that line: its drag runs along it.
+export interface LineLock { axis: FenceAxis, line: number }
 // A ground stroke runs between two tiles; a fence stroke between two grid vertices.
-export type EditorStroke = { tool: 'ground', from: readonly [col: number, row: number], to: readonly [col: number, row: number] } | { tool: 'fence', from: GridVertex, to: GridVertex }
+export type EditorStroke = { tool: 'ground', from: readonly [col: number, row: number], to: readonly [col: number, row: number] } | { tool: 'fence', from: GridVertex, to: GridVertex, lock: LineLock | null }
 
 // A null layer is No change: the stroke leaves it alone. The proposed Keep paints 0, which shows the existing ground.
 // Base paints each tile its own yard's base; a wear with no existing material sets the wear alone, where the ground wears.

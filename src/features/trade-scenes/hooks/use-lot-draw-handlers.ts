@@ -9,10 +9,11 @@ import type { GroundHandlers } from '@/features/trade-scenes/ui/components/layou
 import { useThree } from '@react-three/fiber'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 
+import { MAGNET_TILES } from '@/features/trade-scenes/constants/layout-grid'
 import { useLayoutEditor, useLayoutEditorApi } from '@/features/trade-scenes/contexts/layout-editor-context'
 import { applyFenceStroke, applyStroke, commitLayout } from '@/features/trade-scenes/lib/create-layout-editor'
 import { fenceStrokeBrush, groundStrokeBrush } from '@/features/trade-scenes/lib/draw-brush'
-import { lineRangeBetween } from '@/features/trade-scenes/lib/fence-stroke'
+import { lineRangeBetween, magnetVertex, vertexAlong } from '@/features/trade-scenes/lib/fence-stroke'
 import { rectBetween } from '@/features/trade-scenes/lib/paint-tiles'
 import { tileAt, vertexAt } from '@/features/trade-scenes/lib/tile-at'
 import { isNearestSolidHit } from '@/features/trade-scenes/ui/lib/nearest-solid-hit'
@@ -71,6 +72,16 @@ export function useLotDrawHandlers(resolved: ResolvedLayout): GroundHandlers | n
     }
   }, [mode, closeStroke])
 
+  const fenceStrokeAt = useCallback((x: number, z: number): EditorStroke | null => {
+    const { origin, layout } = resolved
+    const magnet = magnetVertex(origin, layout.lot, x, z, MAGNET_TILES)
+    if (magnet) {
+      return { tool: 'fence', from: magnet.vertex, to: magnet.vertex, lock: magnet.lock }
+    }
+    const vertex = vertexAt(origin, layout.lot, x, z)
+    return vertex && { tool: 'fence', from: vertex, to: vertex, lock: null }
+  }, [resolved])
+
   const onPointerDown = useCallback((event: ThreeEvent<PointerEvent>) => {
     if (!event.isPrimary || event.button !== 0 || open.current || held.current) {
       return
@@ -80,8 +91,7 @@ export function useLotDrawHandlers(resolved: ResolvedLayout): GroundHandlers | n
       return
     }
     const tile = tileAt(resolved.origin, resolved.layout.lot, event.point.x, event.point.z)
-    const vertex = vertexAt(resolved.origin, resolved.layout.lot, event.point.x, event.point.z)
-    const stroke: EditorStroke | null = tool === 'fence' ? vertex && { tool, from: vertex, to: vertex } : tile && { tool, from: tile, to: tile }
+    const stroke = tool === 'fence' ? fenceStrokeAt(event.point.x, event.point.z) : tile && { tool, from: tile, to: tile } satisfies EditorStroke
     if (!stroke) {
       return
     }
@@ -131,7 +141,7 @@ export function useLotDrawHandlers(resolved: ResolvedLayout): GroundHandlers | n
     }
     editor.setState({ stroke })
     invalidate()
-  }, [resolved, tool, scene, raycaster, editor, invalidate, closeStroke])
+  }, [resolved, tool, scene, raycaster, editor, invalidate, closeStroke, fenceStrokeAt])
 
   const onPointerMove = useCallback((event: ThreeEvent<PointerEvent>) => {
     const active = open.current
@@ -143,8 +153,11 @@ export function useLotDrawHandlers(resolved: ResolvedLayout): GroundHandlers | n
     if (event.point === active.downPoint) {
       return
     }
-    const at = stroke.tool === 'fence' ? vertexAt : tileAt
-    const to = at(resolved.origin, resolved.layout.lot, event.point.x, event.point.z)
+    const { origin, layout } = resolved
+    const { x, z } = event.point
+    const to = stroke.tool === 'ground'
+      ? tileAt(origin, layout.lot, x, z)
+      : stroke.lock ? vertexAlong(origin, layout.lot, stroke.lock, x, z) : vertexAt(origin, layout.lot, x, z)
     if (!to || (to[0] === stroke.to[0] && to[1] === stroke.to[1])) {
       return
     }

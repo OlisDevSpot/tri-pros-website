@@ -1,3 +1,4 @@
+import type { LineLock } from '@/features/trade-scenes/lib/create-layout-editor'
 import type { FenceLine, GridVertex, LineRange, LotLayout, LotOrigin } from '@/features/trade-scenes/types'
 import { fenceLineAt } from '@/features/trade-scenes/lib/lot-fences'
 
@@ -36,4 +37,28 @@ export function fenceLineNear(origin: LotOrigin, lot: Grid, lines: readonly Fenc
     }
   }
   return null
+}
+
+export function vertexAlong(origin: LotOrigin, lot: Grid, lock: LineLock, x: number, z: number): GridVertex {
+  const { originX, frontZ, tile } = origin
+  const col = (x - originX) / tile
+  const row = (frontZ - z) / tile
+  return lock.axis === 'across' ? [clamp(Math.round(col), lot.cols), lock.line] : [lock.line, clamp(Math.round(row), lot.rows)]
+}
+
+// The four lot lines are tried; a point is in reach of one within `withinTiles` either side of it and that far past
+// either end of it. The nearest wins and the front or back line (across) wins a tie, so a corner press is stable.
+export function magnetVertex(origin: LotOrigin, lot: Grid, x: number, z: number, withinTiles: number): { vertex: GridVertex, lock: LineLock } | null {
+  const { originX, frontZ, tile } = origin
+  const col = (x - originX) / tile
+  const row = (frontZ - z) / tile
+  const lines: { lock: LineLock, off: number, along: number, length: number }[] = [
+    { lock: { axis: 'across', line: 0 }, off: Math.abs(row), along: col, length: lot.cols },
+    { lock: { axis: 'across', line: lot.rows }, off: Math.abs(row - lot.rows), along: col, length: lot.cols },
+    { lock: { axis: 'along', line: 0 }, off: Math.abs(col), along: row, length: lot.rows },
+    { lock: { axis: 'along', line: lot.cols }, off: Math.abs(col - lot.cols), along: row, length: lot.rows },
+  ]
+  const reach = lines.filter(l => l.off <= withinTiles && l.along >= -withinTiles && l.along <= l.length + withinTiles)
+  const nearest = reach.reduce<(typeof reach)[number] | null>((best, l) => best === null || l.off < best.off ? l : best, null)
+  return nearest && { vertex: vertexAlong(origin, lot, nearest.lock, x, z), lock: nearest.lock }
 }

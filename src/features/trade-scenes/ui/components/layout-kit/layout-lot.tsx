@@ -16,6 +16,7 @@ import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merg
 import { Neighbours } from '@/features/trade-scenes/ui/components/home-kit/neighbours'
 import { LayoutFenceHighlight } from '@/features/trade-scenes/ui/components/layout-kit/layout-fence-highlight'
 import { LayoutGround } from '@/features/trade-scenes/ui/components/layout-kit/layout-ground'
+import { LayoutMagnetBand } from '@/features/trade-scenes/ui/components/layout-kit/layout-magnet-band'
 import { LayoutRegionOutlines } from '@/features/trade-scenes/ui/components/layout-kit/layout-region-outlines'
 import { LayoutRegions } from '@/features/trade-scenes/ui/components/layout-kit/layout-regions'
 import { LayoutTileGrid } from '@/features/trade-scenes/ui/components/layout-kit/layout-tile-grid'
@@ -66,6 +67,7 @@ export function LayoutLot({ ground }: LayoutLotProps) {
   // Drawing and the yard taps never run together: one is draw mode's, the other orbit mode's.
   const handlers = draws ?? taps?.ground ?? null
   const mode = useLayoutEditor(state => state.mode)
+  const tool = useLayoutEditor(state => state.tool)
   const selected = useLayoutEditor(state => state.selected)
   const yard = useLayoutEditor(state => state.yard)
   const camera = useSceneCameraApi()
@@ -95,11 +97,12 @@ export function LayoutLot({ ground }: LayoutLotProps) {
         </>
       )}
       {mode === 'draw' && <LotDrawPreview resolved={resolved} />}
+      {mode === 'draw' && tool === 'fence' && <LayoutMagnetBand resolved={resolved} />}
       <MergedBoxes boxes={boxes.asphalt} color={LOT_PALETTE.asphalt} roughness={0.95} receiveShadow />
       <MergedBoxes boxes={boxes.concrete} color={HOME_PALETTE.path} roughness={0.9} castShadow receiveShadow />
-      {/* R3F raycasts a handler group's descendants, so the walls and boards take a yard tap and the pieces that ignore
+      {/* A fence press on a wall standing on the lot line starts a stroke too. R3F raycasts a handler group's descendants, so the walls and boards take a yard tap and the pieces that ignore
           taps pass it on to what stands behind them. */}
-      <group {...taps?.fence}>
+      <group {...(draws && tool === 'fence' ? draws : taps?.fence)}>
         {FENCE_BOX_LISTS.map(list => fence[list].length > 0 && <MergedBoxes key={list} boxes={fence[list]} {...FENCE_BOX_LOOKS[list]} />)}
       </group>
     </group>
