@@ -3486,7 +3486,19 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   for (const form of ['pitched', 'low-slope'] as const) {
     assert.deepEqual(spotPinPoint('roof', form, null), HOME_ANCHORS[form].roof.position, `${form}: the roof's pin stands where its view looks`)
     assert.deepEqual(spotPinPoint('attic', form, null), HOME_ANCHORS[form].attic.position, `${form}: so does the attic's`)
-    assert.deepEqual(spotPinPoint('windows', form, null), systemPartFocus('windows', form, 'glazing', 0, [], NO_RUN), `${form}: the window's on the glass its view frames`)
+    assert.deepEqual(spotPinPoint('windows', form, null), systemPartFocus('windows', form, 'glazing', 0, [], NO_RUN), `${form}: the window's on its glass`)
+    // The whole home's window reading and spot pin show in every home view, so they stand on a window every view draws, never
+    // on the Complete-only front; the windows' own view still frames the front window its Look inside opens.
+    const onWindow = (point: Vec3, walls: readonly HouseWall[]) => walls.some(wall => wall.openings.some((opening) => {
+      const [across, along] = wall.run === 'x' ? [point[2], point[0]] : [point[0], point[2]]
+      return Math.abs(across - wall.line) <= HOUSE.wallThickness / 2 + 1e-9 && Math.abs(along - opening.along) <= opening.width / 2 && point[1] >= HOUSE.floorY + opening.sill && point[1] <= HOUSE.floorY + opening.head
+    }))
+    const drawnAlways = Object.values(HOUSE_WALLS) as readonly HouseWall[]
+    assert.ok(onWindow(READING_ANCHORS[form].window, drawnAlways) && onWindow(spotPinPoint('windows', form, null), drawnAlways), `${form}: the whole-home window marks stand on a window every view draws`)
+    for (const shape of ['landscape', 'narrow', 'portrait'] as const) {
+      const { target } = SYSTEM_CAMERA_VIEWS.windows(form, shape, 0, { type: 'central', scale: 1 })
+      assert.ok(onWindow(target, [LOOK_INSIDE_WINDOW.wall]) && Math.abs(target[0] - LOOK_INSIDE_WINDOW.opening.along) <= LOOK_INSIDE_WINDOW.opening.width / 2, `${form} ${shape}: the windows' view aims at the front window`)
+    }
     const [cx, cy, cz] = systemPartFocus('heating-cooling', form, 'condenser', 0, [], NO_RUN)!
     const [condenserX, condenserY, condenserZ] = spotPinPoint('heating-cooling', form, 'central')
     assert.ok(condenserX === cx && condenserZ === cz && condenserY > cy, `${form}: heating & cooling's stands over the condenser`)

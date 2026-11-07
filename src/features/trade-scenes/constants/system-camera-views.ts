@@ -5,7 +5,7 @@ import type { RoofForm } from '@/shared/modules/construction/core/constants/roof
 
 import { HOME_ANCHORS, READING_ANCHORS } from '@/features/trade-scenes/constants/home-anchors'
 import { ATTIC_FAN_SPOT, EQUIPMENT, HOME_FRAMINGS, HOUSE, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
-import { LOOK_INSIDE_WALL } from '@/features/trade-scenes/constants/look-inside'
+import { LOOK_INSIDE_WALL, LOOK_INSIDE_WINDOW } from '@/features/trade-scenes/constants/look-inside'
 import { liftedFraming } from '@/features/trade-scenes/lib/lifted-framing'
 import { packageUnitPlacement } from '@/features/trade-scenes/lib/package-unit-placement'
 
@@ -39,6 +39,14 @@ function overTheRidgeViewOf(target: readonly [number, number, number], shape: St
   return liftedFraming({ position: [x + dx * across, y + distance * Math.sin(OVER_THE_RIDGE), z + dz * across], target: [x, y, z], fov: SYSTEM_VIEW_FOV }, lift)
 }
 
+// The windows' view looks at the window that comes apart up close, on its lower pane at its inside face, where the arrows
+// cross it; the whole home's window reading and spot stay on a window every home view draws. Working numbers, set by screenshot.
+const WINDOW_VIEW_TARGET: readonly [number, number, number] = (() => {
+  const { wall, opening } = LOOK_INSIDE_WINDOW
+  const [y, across] = [HOUSE.floorY + 1.15, wall.line - wall.outward * HOUSE.wallThickness / 2]
+  return wall.run === 'x' ? [opening.along, y, across] : [across, y, opening.along]
+})()
+
 // What heating & cooling needs to find the home's outdoor equipment: the system, and the size it is drawn at.
 interface HomeHvac {
   type: HVACType | null
@@ -51,7 +59,7 @@ interface HomeHvac {
 export const SYSTEM_CAMERA_VIEWS: Record<HomeSystemId, (form: RoofForm, shape: StageShape, lift: number, hvac: HomeHvac) => CameraFraming> = {
   'roof': (form, shape, lift) => viewOf(HOME_ANCHORS[form].roof.position, shape, lift),
   'attic': (form, shape, lift) => viewOf(HOME_ANCHORS[form].attic.position, shape, lift),
-  'windows': (form, shape, lift) => viewOf(READING_ANCHORS[form].window, shape, lift),
+  'windows': (_form, shape, lift) => viewOf(WINDOW_VIEW_TARGET, shape, lift),
   'walls': (form, shape, lift) => viewOf(READING_ANCHORS[form]['exterior-wall'], shape, lift),
   'heating-cooling': (form, shape, lift, { type, scale }) => type === 'package-unit'
     ? (form === 'low-slope' ? viewOf : overTheRidgeViewOf)(packageUnitPlacement(form === 'low-slope', scale).position, shape, lift)

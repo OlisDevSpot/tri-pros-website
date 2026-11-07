@@ -2,7 +2,7 @@ import type { HomeSystemId, SystemPartId, Vec3, WindowPieceId } from '@/features
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 
 import { CEILING_OPENING_LOOK } from '@/features/trade-scenes/constants/home-details'
-import { ATTIC_FAN_SPOT, CEILING_OPENINGS, COVERING_BASE, EQUIPMENT, GUTTER_BACK, GUTTER_Y, HOUSE, LOW_SLOPE, LOW_SLOPE_DECK_Y, LOW_SLOPE_ROOF_Y, RAFTER_ORIGIN_Y, RIDGE_Y, SLOPE_LENGTH, WALL_TOP_Y, WINDOW_FRAMES } from '@/features/trade-scenes/constants/home-geometry'
+import { ATTIC_FAN_SPOT, CEILING_OPENINGS, COVERING_BASE, EQUIPMENT, GUTTER_BACK, GUTTER_Y, HOUSE, HOUSE_WALLS, LOW_SLOPE, LOW_SLOPE_DECK_Y, LOW_SLOPE_ROOF_Y, RAFTER_ORIGIN_Y, RIDGE_Y, SLOPE_LENGTH, WALL_TOP_Y, WINDOW_FRAMES } from '@/features/trade-scenes/constants/home-geometry'
 import { LEAK } from '@/features/trade-scenes/constants/home-life'
 import { ATTIC_HEAT_LINE, DUCT_PIN_RISE, LOOK_INSIDE_WINDOW, PART_PIECES, STEP_DEPTHS } from '@/features/trade-scenes/constants/look-inside'
 import { WINDOW_SEAL_LOOKS } from '@/features/trade-scenes/constants/system-part-looks'
@@ -74,10 +74,12 @@ const WINDOW_POINTS: Partial<Record<SystemPartId, Vec3>> = {
 const PIECE_PIN_RISE: Record<WindowPieceId, number> = { 'pane': 0.35, 'inner-pane': 0.25, 'argon': 0.45, 'air-gap': 0.45, 'low-e': 0.65, 'outer-pane': 0.85, 'screen': 1.05 }
 const PIECE_PIN_ALONG = WINDOW.along - 0.2
 
+// The left wall's window, which every home view draws: the whole home's window spot stands on its glass.
+const SPOT_WINDOW = HOUSE_WALLS.left.openings[0]
 // Where each system part sits on the house at rest, before the foundation lifts it: the whole window glass, which its spot
 // points at, and the equipment. Working numbers, set by eye.
 const SHARED_POINTS: Partial<Record<SystemPartId, Vec3>> = {
-  'glazing': onWindowWall(WINDOW.along + 0.25, WINDOW.sill + 0.75, WINDOW.face),
+  'glazing': [-HOUSE.halfLength, HOUSE.floorY + SPOT_WINDOW.sill + 0.75, SPOT_WINDOW.along + 0.25],
   'condenser': [EQUIPMENT.condenser.position[0], 0.55, EQUIPMENT.condenser.position[2]],
   'refrigerant-lines': [-HOUSE.halfLength - 0.15, 0.4, EQUIPMENT.condenser.position[2] + 0.5],
   'air-handler': EQUIPMENT.plenum.position,
