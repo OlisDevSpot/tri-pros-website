@@ -4099,6 +4099,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     const dustCut = atticDustPatches('blown-r30', false, true, dustFrom)
     assert.ok(dustCut.every(patch => patch.position[0] >= dustFrom), 'the bare strip shows its gaps, the blanket its dirt')
     assert.equal(dustCut.length, dustOpenings.filter(opening => opening.at[0] >= dustFrom).length, 'the bare strip shows its gaps, the blanket its dirt')
+    assert.ok(dustCut.length > 0, 'the blanket shows dirt over a gap it covers')
     assert.deepEqual(atticDustPatches(null, false, true, null), [], 'no blanket, no dust on it')
     const leakShown = shownOf('roof', leaking)
     const leakStarts = stepStarts('roof', leakShown, 1)

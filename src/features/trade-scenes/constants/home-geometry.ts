@@ -262,6 +262,8 @@ export const CEILING_OPENINGS: readonly CeilingOpening[] = [
   { kind: 'can', at: [-4.4, -2.2], radius: 0.09 },
   { kind: 'can', at: [1.2, -2.3], radius: 0.09 },
   { kind: 'can', at: [2.9, -2.2], radius: 0.09 },
+  // The one can past the bare strip, under the kept blanket, so the dust over it shows up close. A working position, set by screenshot.
+  { kind: 'can', at: [4.1, -1.9], radius: 0.09 },
   { kind: 'pipe', at: [2.9, -0.6], radius: 0.04 },
   { kind: 'pipe', at: [-3.15, -2.7], radius: 0.04 },
 ]
