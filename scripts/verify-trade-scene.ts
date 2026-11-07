@@ -3387,12 +3387,13 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   }))
   // Pieces are drawn on their whole part, and tag themselves where they step open: the window's by id, the duct's by name.
   const upClose = SYSTEM_PARTS.filter(entry => entry.systems.some(system => (LOOK_INSIDE_SYSTEM_IDS as readonly HomeSystemId[]).includes(system)))
-  // The wall is looked inside whole: the house tags its paint, the skin it draws, and none of the parts within it.
-  const inTheWall = (entry: (typeof upClose)[number]) => (entry.systems as readonly HomeSystemId[]).includes('walls') && entry.id !== 'paint'
+  // The wall is looked inside whole: the house tags its paint and the pieces it draws on the wall's parts (its finish, its
+  // trim), and none of the parts within it.
+  const inTheWall = (entry: (typeof upClose)[number]) => (entry.systems as readonly HomeSystemId[]).includes('walls') && entry.id === entry.part && entry.id !== 'paint'
   for (const { id } of upClose.filter(entry => entry.id === entry.part && !inTheWall(entry))) {
     assert.ok(kitTagged.has(id), `${id}: the house tags it`)
   }
-  assert.ok(kitTagged.has('paint') && !upClose.some(entry => inTheWall(entry) && kitTagged.has(entry.id)), 'the wall is tagged by its paint alone')
+  assert.ok(kitTagged.has('paint') && kitTagged.has('eaves-trim') && !upClose.some(entry => inTheWall(entry) && kitTagged.has(entry.id)), 'the wall is tagged by its paint and its pieces alone')
   for (const id of PART_PIECES['duct-runs']) {
     assert.ok(kitTagged.has(id), `${id}: the opened duct tags it`)
   }
@@ -3753,21 +3754,30 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     }
   }
 
-  // The wall is looked inside whole: the card lists its system parts outside in, with no peel and no pins; a siding home
-  // lists its siding in place of the stucco's coats.
+  // The wall is looked inside whole: the card lists what the house draws of it, inside out (its stucco or siding, its eaves
+  // and trim, its paint), with no peel and no pins; each row can be picked.
   {
     const stuccoHome = at({ property: profile({}) })
     const wallAssembly = stuccoHome.assemblies['exterior-wall']!
     const sidingHome = { ...stuccoHome, assemblies: { ...stuccoHome.assemblies, 'exterior-wall': { ...wallAssembly, form: 'siding', parts: wallAssembly.parts.filter(part => !['lath', 'scratch-coat', 'brown-coat'].includes(part.id)).map(part => part.id === 'finish' ? { ...part, material: 'siding' } : part) } } }
     const filled: Record<string, string> = { 'cavity-insulation': 'batts-r13', 'sheathing': 'plywood' }
     const insulatedHome = { ...stuccoHome, assemblies: { ...stuccoHome.assemblies, 'exterior-wall': { ...wallAssembly, parts: wallAssembly.parts.map(part => part.id in filled ? { ...part, material: filled[part.id]!, condition: 'retained' as const } : part) } } }
+    const unpaintedHome = { ...stuccoHome, assemblies: { ...stuccoHome.assemblies, 'exterior-wall': { ...wallAssembly, parts: wallAssembly.parts.map(part => part.id === 'paint' ? { ...part, material: null, condition: 'absent' as const } : part) } } }
+    const repaintedScene = at({ property: profile({}), view: 'proposed', proposedScopeIds: [SCOPE_IDS.waterBasedRepaint] })
     const wallShown = systemLit('walls', systemPartRows('walls', stuccoHome), null).shown
-    assert.deepEqual([...wallShown].slice(0, 2), ['paint', 'finish'], 'the paint lists outermost')
-    assert.ok(systemPartRows('walls', sidingHome).some(row => row.id === 'siding') && !systemPartRows('walls', sidingHome).some(row => ['lath', 'scratch-coat', 'brown-coat', 'finish'].includes(row.id)), 'siding shows its siding in place of the coats')
+    const paintLabel = wallAssembly.parts.find(part => part.id === 'paint')!.label
+    assert.deepEqual(listedRows(systemPartRows('walls', stuccoHome)).map(row => row.id), ['stucco', 'eaves-trim', 'paint'], 'the wall lists its stucco, its eaves and trim, its paint')
+    assert.deepEqual(listedRows(systemPartRows('walls', sidingHome)).map(row => row.id), ['siding', 'eaves-trim', 'paint'], 'a siding home lists its siding first')
+    assert.deepEqual(listedRows(systemPartRows('walls', stuccoHome)).map(row => row.label), ['Stucco', 'Eaves & trim', paintLabel], 'each reads its own name')
+    assert.deepEqual(listedRows(systemPartRows('walls', unpaintedHome)).map(row => row.id), ['stucco'], 'an unpainted wall lists only its stucco')
+    assert.equal(systemLit('walls', systemPartRows('walls', stuccoHome), 'eaves-trim').emphasized, 'eaves-trim', 'a wall row can be picked')
+    assert.equal(systemPartRows('walls', repaintedScene).find(row => row.id === 'eaves-trim')!.condition, 'installed', 'the trim is repainted with the wall')
+    const walled = systemLit('walls', systemPartRows('walls', stuccoHome), 'eaves-trim')
+    assert.equal(systemPartOpacity(systemPartTag('eaves-trim', { overFront: true }), true, walled, LOOK_INSIDE.ghostOpacity), 1, 'the door frame lights over the faded front')
+    assert.equal(systemPartOpacity(systemPartTag('eaves-trim'), true, walled, LOOK_INSIDE.ghostOpacity), LOOK_INSIDE.ghostOpacity, 'any other piece only the Complete house draws still ghosts')
     const sidingShown = systemLit('walls', systemPartRows('walls', sidingHome), null).shown
     assert.equal(systemPartRows('walls', sidingHome).find(row => row.id === 'siding')!.label, SYSTEM_PART_LABELS.siding, 'the siding reads its own label')
     const insulatedShown = systemLit('walls', systemPartRows('walls', insulatedHome), null).shown
-    assert.deepEqual([...insulatedShown], ['paint', 'finish', 'brown-coat', 'scratch-coat', 'lath', 'weather-barrier', 'sheathing', 'cavity-insulation', 'studs', 'drywall'], 'the walls list outside in')
     assert.equal(peels('walls'), false, 'the wall has no peel to drag')
     for (const [label, shown] of [['stucco', wallShown], ['siding', sidingShown], ['insulated', insulatedShown]] as const) {
       for (const id of shown) {

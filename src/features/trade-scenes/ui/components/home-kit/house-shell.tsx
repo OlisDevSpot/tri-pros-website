@@ -2,9 +2,10 @@
 
 import type { ThreeEvent } from '@react-three/fiber'
 import type { PartState } from '@/features/trade-scenes/lib/part-state'
-import type { HouseWall, PaintLook, StainBoxes, SystemLit, WallOpening } from '@/features/trade-scenes/types'
+import type { BoxSpec, HouseWall, PaintLook, StainBoxes, SystemLit, WallOpening } from '@/features/trade-scenes/types'
 import type { GlassLook } from '@/features/trade-scenes/ui/lib/glass-look'
 import type { WallSkinSpec } from '@/features/trade-scenes/ui/lib/wall-skin-geometry'
+import type { PaintWearLevel } from '@/shared/modules/construction/core/constants/enums'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 import type { WindowFrameColorId } from '@/shared/modules/construction/core/constants/window-frame-colors'
 
@@ -43,6 +44,8 @@ interface HouseShellProps {
   // The build's vinyl frame takes this colour; a home's own frame ignores it.
   windowFrameColor: WindowFrameColorId
   paint: PaintLook
+  // The existing cracks a paint job fills: the Stucco pick shows them patched on the bare base coat.
+  patchedCracks: PaintWearLevel
   roofForm: RoofForm
   windowGlow: number
   thermal: boolean
@@ -94,7 +97,21 @@ const FRONT_STUCCO: WallSkinSpec[] = [{
 }]
 const FRONT_ZONE = facesSummerSun(0, FRONT_WALL.outward) ? 'sunlit' : null
 
-export function HouseShell({ glazing, glass: glassLook, frame: framePart, windowFrameColor, paint, roofForm, windowGlow, thermal, lit, onWindowTap, onWallTap }: HouseShellProps) {
+// A crack's width lies along its wall: across x on a wall that runs in x, across z on one that runs in z.
+function widened(wall: HouseWall, { size: [x, y, z], ...placing }: BoxSpec, width: number): BoxSpec {
+  return { ...placing, size: wall.run === 'x' ? [width, y, z] : [x, y, width] }
+}
+
+// Each wall's cracks at a share of the Worn look, on their own seeds; a patch fills the same crack, wider.
+function wallCracks(share: number, patchWidth?: number) {
+  const crack = (wall: HouseWall, seed: number, openings = wall.openings) => {
+    const boxes = stuccoCracks({ wall, face: HOUSE.wallThickness / 2, floorY: HOUSE.floorY, top: WALL_TOP_Y, perWall: WEAR_LOOKS.paint.crackCount, seed, share, openings })
+    return patchWidth === undefined ? boxes : boxes.map(box => widened(wall, box, patchWidth))
+  }
+  return { sides: WALLS.flatMap((wall, index) => crack(wall, 11 + index)), front: crack(FRONT_WALL, 5, FRONT_OPENINGS) }
+}
+
+export function HouseShell({ glazing, glass: glassLook, frame: framePart, windowFrameColor, paint, patchedCracks, roofForm, windowGlow, thermal, lit, onWindowTap, onWallTap }: HouseShellProps) {
   // Unknown glazing draws as single: the common case in the homes we visit, and the one the work changes.
   const double = glazing.material === 'double-pane'
   const frame = WINDOW_FRAMES[double ? 'double' : 'single']
@@ -117,7 +134,13 @@ export function HouseShell({ glazing, glass: glassLook, frame: framePart, window
     return { ...windowsIn(WALLS), front: windowsIn([FRONT_WALL]) }
   }, [frame, up])
 
-  const stucco = paint.color
+  // The wall's finish row and its paint share one face: picked, the finish shows its bare base coat with its marks.
+  const emphasized = lit?.system === 'walls' ? lit.emphasized : null
+  const finishRow = lit?.shown.has('siding') ? 'siding' : 'stucco'
+  const bare = emphasized === finishRow
+  const stucco = bare ? WEAR_LOOKS.paint.peeling.bareStucco : paint.color
+  const skinTag = systemPartTag(bare ? finishRow : 'paint')
+  const finishTag = systemPartTag(finishRow)
   const frameLook = windowFrameLook(framePart, double, windowFrameColor)
   const twoTone = frameLook.outside !== frameLook.inside
   const crackShare = PAINT_WEAR_SHARE[paint.paintWear.cracks]
@@ -125,10 +148,9 @@ export function HouseShell({ glazing, glass: glassLook, frame: framePart, window
   const fadeShare = wornShare(paint.wear)
   const peelingShare = PAINT_WEAR_SHARE[paint.paintWear.peeling]
   // Each kind is placed on its own level, so a change to one leaves the others' placing alone.
-  const cracks = useMemo(() => {
-    const crack = (wall: HouseWall, seed: number, openings = wall.openings) => stuccoCracks({ wall, face: HOUSE.wallThickness / 2, floorY: HOUSE.floorY, top: WALL_TOP_Y, perWall: WEAR_LOOKS.paint.crackCount, seed, share: crackShare, openings })
-    return { sides: WALLS.flatMap((wall, index) => crack(wall, 11 + index)), front: crack(FRONT_WALL, 5, FRONT_OPENINGS) }
-  }, [crackShare])
+  const cracks = useMemo(() => wallCracks(crackShare), [crackShare])
+  const patchShare = bare ? PAINT_WEAR_SHARE[patchedCracks] : 0
+  const patches = useMemo(() => wallCracks(patchShare, WEAR_LOOKS.paint.patch.width), [patchShare])
   // The sills' dirt is the same at every level but None.
   const dirty = stainShare > 0
   const dirt = useMemo(() => {
@@ -141,18 +163,19 @@ export function HouseShell({ glazing, glass: glassLook, frame: framePart, window
     door: doorFramePeeling(peelingShare, PEELING_SEEDS.door),
   }), [peelingShare])
   const marks = useMemo(() => {
-    const { crackColor, sillDirt: dirtColor, peeling: look } = WEAR_LOOKS.paint
+    const { crackColor, sillDirt: dirtColor, peeling: look, patch } = WEAR_LOOKS.paint
     return {
-      sides: [{ boxes: cracks.sides, color: crackColor }, { boxes: dirt.sides, color: dirtColor }, ...peelingMarks(peeling.sides, look.bareStucco)],
-      // The door frame stands in the front wall's fade group, so its peeling joins the wall's one draw.
+      sides: [{ boxes: cracks.sides, color: crackColor }, { boxes: patches.sides, color: patch.color }, { boxes: dirt.sides, color: dirtColor }, ...peelingMarks(peeling.sides, look.bareStucco)],
       front: [
         { boxes: cracks.front, color: crackColor },
+        { boxes: patches.front, color: patch.color },
         { boxes: dirt.front, color: dirtColor },
         ...peelingMarks([peeling.front], look.bareStucco),
-        ...peelingMarks([peeling.door], look.bareWood),
       ],
+      // The door frame is trim, so its peeling lights and dims with the frame rather than with the wall's marks.
+      door: peelingMarks([peeling.door], look.bareWood),
     }
-  }, [cracks, dirt, peeling])
+  }, [cracks, patches, dirt, peeling])
   const stains = useMemo(() => {
     const look = WEAR_LOOKS.paint
     const splash = (walls: readonly HouseWall[], openings?: readonly WallOpening[]): StainBoxes[] => [
@@ -169,13 +192,18 @@ export function HouseShell({ glazing, glass: glassLook, frame: framePart, window
 
   return (
     <group>
-      <group onClick={onWallTap} userData={systemPartTag('paint')}>
-        <group userData={thermalTag('sunlit')}>
-          <WallSkin skins={SUNLIT_STUCCO} color={stucco} castShadow receiveShadow />
+      <group onClick={onWallTap}>
+        <group userData={skinTag}>
+          <group userData={thermalTag('sunlit')}>
+            <WallSkin skins={SUNLIT_STUCCO} color={stucco} castShadow receiveShadow />
+          </group>
+          <WallSkin skins={SHADED_STUCCO} color={stucco} castShadow receiveShadow />
         </group>
-        <WallSkin skins={SHADED_STUCCO} color={stucco} castShadow receiveShadow />
-        <TintedMarks lists={marks.sides} thermal={thermal} />
-        <PaintStains lists={stains.sides} thermal={thermal} />
+        {/* The damage is the finish's story: it stays lit on the bare wall, and dims under a Paint pick. */}
+        <group userData={finishTag}>
+          <TintedMarks lists={marks.sides} thermal={thermal} />
+          <PaintStains lists={stains.sides} thermal={thermal} />
+        </group>
       </group>
       {/* On a raised home the wall's foot stands on the painted skirt, which carries the band at grade instead. */}
       <group userData={HOME_FADE_TAGS.slab}>
@@ -200,18 +228,25 @@ export function HouseShell({ glazing, glass: glassLook, frame: framePart, window
         </group>
       </group>
       <group userData={HOME_FADE_TAGS.complete}>
-        <group onClick={onWallTap} userData={systemPartTag('paint')}>
-          <group userData={thermalTag('sunlit')}>
-            <MergedBoxes boxes={SUNLIT_CORNERS} color={stucco} castShadow receiveShadow />
+        <group onClick={onWallTap}>
+          <group userData={skinTag}>
+            <group userData={thermalTag('sunlit')}>
+              <MergedBoxes boxes={SUNLIT_CORNERS} color={stucco} castShadow receiveShadow />
+            </group>
+            <MergedBoxes boxes={SHADED_CORNERS} color={stucco} castShadow receiveShadow />
+            <group userData={thermalTag(FRONT_ZONE)}>
+              <WallSkin skins={FRONT_STUCCO} color={stucco} castShadow receiveShadow />
+              <MergedBoxes boxes={FRONT_DOOR_BOXES.leaf} color={HOME_PALETTE.door} radius={0.008} roughness={0.6} castShadow />
+            </group>
           </group>
-          <MergedBoxes boxes={SHADED_CORNERS} color={stucco} castShadow receiveShadow />
-          <group userData={thermalTag(FRONT_ZONE)}>
-            <WallSkin skins={FRONT_STUCCO} color={stucco} castShadow receiveShadow />
-            <MergedBoxes boxes={FRONT_DOOR_BOXES.leaf} color={HOME_PALETTE.door} radius={0.008} roughness={0.6} castShadow />
+          <group userData={systemPartTag('eaves-trim', { overFront: true })}>
+            <MergedBoxes boxes={FRONT_DOOR_BOXES.frame} color={paint.trim} radius={0.01} roughness={0.7} />
+            <TintedMarks lists={marks.door} thermal={thermal} />
           </group>
-          <MergedBoxes boxes={FRONT_DOOR_BOXES.frame} color={paint.trim} radius={0.01} roughness={0.7} />
-          <TintedMarks lists={marks.front} thermal={thermal} />
-          <PaintStains lists={stains.front} thermal={thermal} />
+          <group userData={finishTag}>
+            <TintedMarks lists={marks.front} thermal={thermal} />
+            <PaintStains lists={stains.front} thermal={thermal} />
+          </group>
         </group>
         <group userData={HOME_FADE_TAGS.slab}>
           <PaintStains lists={stains.frontSplash} thermal={thermal} />

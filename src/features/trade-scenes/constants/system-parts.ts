@@ -5,6 +5,7 @@ const doublePane = (part: ResolvedPart) => part.material === 'double-pane'
 export const newDoublePane = (part: ResolvedPart) => doublePane(part) && part.condition === 'installed'
 // Argon and the Low-E coating come with the new window; the home's own double-pane is drawn with a plain air gap.
 const oldDoublePane = (part: ResolvedPart) => doublePane(part) && (part.condition === 'retained' || part.condition === 'worn')
+const stuccoFinish = (part: ResolvedPart) => part.material === 'stucco-finish'
 
 // Each system's parts inside out; the stepped cutaway reads the roof's and the attic's reversed, outermost first.
 export const SYSTEM_PARTS = [
@@ -48,18 +49,23 @@ export const SYSTEM_PARTS = [
   { id: 'blanket', assembly: 'hvac-attic', part: 'duct-runs', systems: ['heating-cooling'] },
   { id: 'core', assembly: 'hvac-attic', part: 'duct-runs', systems: ['heating-cooling'] },
 
-  { id: 'paint', assembly: 'exterior-wall', part: 'paint', systems: ['walls'] },
+  // The wall's construction parts stay whole entries, so the wall's lanes still see them, but the card lists only what the
+  // house draws of the wall: its stucco or siding, its eaves and trim, and its paint.
+  { id: 'drywall', assembly: 'exterior-wall', part: 'drywall', systems: ['walls'], listed: false },
+  { id: 'studs', assembly: 'exterior-wall', part: 'studs', systems: ['walls'], listed: false },
+  { id: 'cavity-insulation', assembly: 'exterior-wall', part: 'cavity-insulation', systems: ['walls'], listed: false },
+  { id: 'sheathing', assembly: 'exterior-wall', part: 'sheathing', systems: ['walls'], listed: false },
+  { id: 'weather-barrier', assembly: 'exterior-wall', part: 'weather-barrier', systems: ['walls'], listed: false },
+  { id: 'lath', assembly: 'exterior-wall', part: 'lath', systems: ['walls'], listed: false },
+  { id: 'scratch-coat', assembly: 'exterior-wall', part: 'scratch-coat', systems: ['walls'], listed: false },
+  { id: 'brown-coat', assembly: 'exterior-wall', part: 'brown-coat', systems: ['walls'], listed: false },
+  { id: 'finish', assembly: 'exterior-wall', part: 'finish', systems: ['walls'], drawnFor: stuccoFinish, listed: false },
   // The wall's finish is its stucco finish coat, or the siding a siding home wears in its place.
-  { id: 'finish', assembly: 'exterior-wall', part: 'finish', systems: ['walls'], drawnFor: part => part.material === 'stucco-finish' },
+  { id: 'stucco', assembly: 'exterior-wall', part: 'finish', systems: ['walls'], drawnFor: stuccoFinish },
   { id: 'siding', assembly: 'exterior-wall', part: 'finish', systems: ['walls'], drawnFor: part => part.material === 'siding' },
-  { id: 'brown-coat', assembly: 'exterior-wall', part: 'brown-coat', systems: ['walls'] },
-  { id: 'scratch-coat', assembly: 'exterior-wall', part: 'scratch-coat', systems: ['walls'] },
-  { id: 'lath', assembly: 'exterior-wall', part: 'lath', systems: ['walls'] },
-  { id: 'weather-barrier', assembly: 'exterior-wall', part: 'weather-barrier', systems: ['walls'] },
-  { id: 'sheathing', assembly: 'exterior-wall', part: 'sheathing', systems: ['walls'] },
-  { id: 'cavity-insulation', assembly: 'exterior-wall', part: 'cavity-insulation', systems: ['walls'] },
-  { id: 'studs', assembly: 'exterior-wall', part: 'studs', systems: ['walls'] },
-  { id: 'drywall', assembly: 'exterior-wall', part: 'drywall', systems: ['walls'] },
+  // The house has no trim part of its own: its trim is painted with the walls, so it reads New with a paint job.
+  { id: 'eaves-trim', assembly: 'exterior-wall', part: 'paint', systems: ['walls'] },
+  { id: 'paint', assembly: 'exterior-wall', part: 'paint', systems: ['walls'] },
 
   { id: 'subfloor', assembly: 'crawl-space', part: 'subfloor', systems: ['foundation'] },
   { id: 'floor-insulation', assembly: 'crawl-space', part: 'floor-insulation', systems: ['foundation'] },

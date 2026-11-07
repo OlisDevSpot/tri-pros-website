@@ -167,17 +167,20 @@ export function RoofSlope({ face, zFrom, zTo, layout, covering, deck, underlayme
           </group>
         </group>
 
-        {/* Plumb in the world, so it is turned back against the pitch. */}
-        <Slab size={[FASCIA.thickness, FASCIA.height, run]} position={[FASCIA_CENTRE[0], FASCIA_CENTRE[1], zMid]} rotation={[0, 0, -pitch]} color={paint.trim} roughness={0.7} />
-        <group position={[FASCIA_CENTRE[0], FASCIA_CENTRE[1], 0]} rotation={[0, 0, -pitch]}>
-          <TintedMarks lists={fasciaMarks} thermal={thermal} />
+        {/* The trim is painted with the walls, so the walls light it; the roof's Look inside ghosts it as before. */}
+        <group userData={systemPartTag('eaves-trim')}>
+          {/* Plumb in the world, so it is turned back against the pitch. */}
+          <Slab size={[FASCIA.thickness, FASCIA.height, run]} position={[FASCIA_CENTRE[0], FASCIA_CENTRE[1], zMid]} rotation={[0, 0, -pitch]} color={paint.trim} roughness={0.7} />
+          <group position={[FASCIA_CENTRE[0], FASCIA_CENTRE[1], 0]} rotation={[0, 0, -pitch]}>
+            <TintedMarks lists={fasciaMarks} thermal={thermal} />
+          </group>
+          {trimmedEnds.map(end => (
+            <Slab key={end} size={[DECK_LENGTH, RAKE.height, RAKE.thickness]} position={[DECK_CENTRE, DECK - RAKE.height / 2 + 0.03, end === 'from' ? zFrom - RAKE.thickness / 2 : zTo + RAKE.thickness / 2]} color={paint.trim} roughness={0.7} />
+          ))}
         </group>
         {/* It laps the fascia, so every run that has a fascia carries it, not only the run that steps open. */}
         <DripEdge zFrom={zFrom} zTo={zTo} dripEdge={dripEdge} />
         {children}
-        {trimmedEnds.map(end => (
-          <Slab key={end} size={[DECK_LENGTH, RAKE.height, RAKE.thickness]} position={[DECK_CENTRE, DECK - RAKE.height / 2 + 0.03, end === 'from' ? zFrom - RAKE.thickness / 2 : zTo + RAKE.thickness / 2]} color={paint.trim} roughness={0.7} />
-        ))}
       </group>
     </group>
   )

@@ -94,6 +94,7 @@ const NO_OPENINGS: readonly CeilingOpening[] = []
 const NO_PART_PAINT: Readonly<Partial<Record<SystemPartId, PartPaint>>> = {}
 const RAISED_SHARE = { min: HOME_FLOOR_Y.slab, max: HOME_FLOOR_Y.raised } as const
 const HOUSE_TAG = Object.freeze({ ...thermalTag('exterior'), ...HOME_GHOST_TAG })
+const NO_TAG = Object.freeze({})
 
 // The system part a mesh draws, from the nearest group tagged with one.
 function scenePartOf(object: Object3D): SystemPartId | null {
@@ -112,6 +113,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
   const house = useRef<Group>(null)
   const ground = useRef<Group>(null)
   const groundLevel = useRef<Group>(null)
+  const garage = useRef<Group>(null)
   const attic = useRef<Group>(null)
   const ducts = useRef<Group>(null)
   const rooms = useRef<Group>(null)
@@ -147,6 +149,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
   }
   const cutawaySystem = held !== null && isCutawaySystem(held.system) ? held.system : null
   const faceSystem = held !== null && isCutawayFaceSystem(held.system) ? held.system : null
+  const garageLit = held?.system === 'walls' ? held : null
 
   const fadeHome = useCallback(() => {
     if (house.current) {
@@ -155,8 +158,12 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
     if (groundLevel.current) {
       applyGhost(groundLevel.current, ghost.current, levels.current, sheets, held)
     }
+    // Solid again at once when another system takes over from the walls, since no ease brings it back then.
+    if (garage.current) {
+      applyGhost(garage.current, garageLit === null ? 1 : ghost.current, levels.current, sheets, garageLit)
+    }
     settleFadeSheets(sheets)
-  }, [sheets, held])
+  }, [sheets, held, garageLit])
 
   // A settled Complete house draws nothing it cannot show: no window looks into the attic, and under the thermal camera the
   // paint turns the glass solid, so the rooms and everyone in them go out of sight too. Group flags, so they never fight
@@ -218,10 +225,17 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
   }
   const wakeHouse = useSceneScan(house, scanHome)
   const wakeGround = useSceneScan(groundLevel, scanHome)
+  const wakeGarage = useSceneScan(garage, (root) => {
+    if (garageLit !== null && ghost.current < 1) {
+      applyGhost(root, ghost.current, levels.current, sheets, garageLit)
+    }
+    return false
+  })
   const wakeGhost = useCallback(() => {
     wakeHouse()
     wakeGround()
-  }, [wakeHouse, wakeGround])
+    wakeGarage()
+  }, [wakeHouse, wakeGround, wakeGarage])
   // The thermal camera swaps materials in and out under the fades: whichever it hands the meshes takes the current fade at
   // once, including originals put back after the fade has moved on without them. A new lit system needs no ease to show.
   useEffect(() => {
@@ -245,7 +259,9 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
   const covering = coveringPart.material
   const windowParts = targets.assemblies.windows?.parts ?? NO_PARTS
   const wallParts = targets.assemblies['exterior-wall']?.parts ?? NO_PARTS
-  const paint = paintLook(partState(wallParts, 'paint'), paintWearInForce(targets.home['exterior-paint'], homeMaterials.paintWear), paintHexes(homeMaterials, wallParts.find(part => part.id === 'paint')?.condition === 'installed'))
+  const repainted = wallParts.find(part => part.id === 'paint')?.condition === 'installed'
+  const paintWear = paintWearInForce(targets.home['exterior-paint'], homeMaterials.paintWear)
+  const paint = paintLook(partState(wallParts, 'paint'), paintWear, paintHexes(homeMaterials, repainted))
   const garageRoofTone = coveringTone(covering, roofForm === 'low-slope' ? 'membrane' : 'shingle', coveringPart.wear, installedShingleTone(parts, homeMaterials.shingleColor))
   // The resolver leaves the attic's ducts out for a home whose system has none.
   const ducted = targets.assemblies['hvac-attic'] !== undefined
@@ -295,7 +311,11 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
       <primitive object={sheets.layer} />
       <group userData={thermalTag('exterior')}>
         <Lot ground={sky.ground} />
-        <Garage form={roofForm} wallColor={paint.color} trimColor={paint.trim} roofTone={garageRoofTone} />
+        {/* Ghosted with the house only while the walls are up close. Tagged as a ghost root only then, so its thermal paint
+            parts from the yard's, which the ghost would otherwise dim with it, and from the house's in every other view. */}
+        <group ref={garage} onClick={partTap} userData={garageLit === null ? NO_TAG : HOME_GHOST_TAG}>
+          <Garage form={roofForm} wallColor={paint.color} trimColor={paint.trim} roofTone={garageRoofTone} />
+        </group>
       </group>
       {/* On the ground whatever the foundation, ghosted with the house. */}
       <group ref={groundLevel} onClick={partTap} userData={HOME_GHOST_TAG}>
@@ -322,6 +342,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
             frame={partState(windowParts, 'frame')}
             windowFrameColor={homeMaterials.windowFrameColor}
             paint={paint}
+            patchedCracks={repainted ? paintWear.cracks : 'none'}
             roofForm={roofForm}
             windowGlow={sky.windowGlow}
             thermal={thermal}

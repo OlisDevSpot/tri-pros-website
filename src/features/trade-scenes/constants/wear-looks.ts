@@ -16,6 +16,9 @@ export const WEAR_LOOKS = {
     chalk: '#d2c9b6',
     crackCount: 7,
     crackColor: '#8d7f6a',
+    // A crack the repaint filled, shown on the bare base coat: a smear of patching compound wider than the hairline and
+    // lighter than the coat around it. Working numbers, set by screenshot.
+    patch: { width: 0.035, color: '#9a9284' },
     // The stains, all working numbers. Each alpha is a list's strength at Moderate, scaled by its level's share; sizes are
     // metres on the wall.
     splashColor: '#7d5f3f',
