@@ -415,6 +415,7 @@ export const REQUIRED_UPGRADE_COPY = {
 
 // The pieces a construction part opens into up close; a whole system part reads its resolved part's label.
 export const SYSTEM_PART_LABELS = {
+  'ceiling-joists': 'Ceiling joists',
   'pane': 'Single-pane glass',
   'screen': 'Screen',
   'outer-pane': 'Outer pane',

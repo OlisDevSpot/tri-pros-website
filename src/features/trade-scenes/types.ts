@@ -711,6 +711,7 @@ export interface SystemPart<Id extends string = SystemPartId> {
   systems: readonly HomeSystemId[]
   story?: Partial<Record<HomeSystemId, SystemPartStory>>
   drawnFor?: (part: ResolvedPart) => boolean
+  roofForms?: readonly RoofForm[]
   // Shown and lit, but the card and the pins leave it out: its pieces say what it is.
   listed?: false
 }

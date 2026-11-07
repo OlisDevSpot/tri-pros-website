@@ -6,24 +6,26 @@ export const newDoublePane = (part: ResolvedPart) => doublePane(part) && part.co
 // Argon and the Low-E coating come with the new window; the home's own double-pane is drawn with a plain air gap.
 const oldDoublePane = (part: ResolvedPart) => doublePane(part) && (part.condition === 'retained' || part.condition === 'worn')
 
-// In step order within each system: the order a stepped cutaway opens them.
+// Each system's parts inside out; the stepped cutaway reads the roof's and the attic's reversed, outermost first.
 export const SYSTEM_PARTS = [
-  { id: 'covering', assembly: 'roof-attic', part: 'covering', systems: ['roof'] },
-  { id: 'underlayment', assembly: 'roof-attic', part: 'underlayment', systems: ['roof'] },
-  { id: 'ice-and-water', assembly: 'roof-attic', part: 'ice-and-water', systems: ['roof'] },
-  { id: 'drip-edge', assembly: 'roof-attic', part: 'drip-edge', systems: ['roof'] },
-  { id: 'deck', assembly: 'roof-attic', part: 'deck', systems: ['roof'] },
+  // The roof lights it where a leak comes through; the attic where its gaps let air through.
+  { id: 'ceiling', assembly: 'roof-attic', part: 'ceiling', systems: ['roof', 'attic'], story: { roof: 'leak', attic: 'air-gaps' } },
+
   { id: 'rafters', assembly: 'roof-attic', part: 'rafters', systems: ['roof'] },
+  { id: 'deck', assembly: 'roof-attic', part: 'deck', systems: ['roof'] },
+  { id: 'drip-edge', assembly: 'roof-attic', part: 'drip-edge', systems: ['roof'] },
+  { id: 'ice-and-water', assembly: 'roof-attic', part: 'ice-and-water', systems: ['roof'] },
+  { id: 'underlayment', assembly: 'roof-attic', part: 'underlayment', systems: ['roof'] },
+  { id: 'covering', assembly: 'roof-attic', part: 'covering', systems: ['roof'] },
   { id: 'ridge-vent', assembly: 'roof-attic', part: 'ridge-vent', systems: ['roof'] },
   { id: 'gutter', assembly: 'roof-attic', part: 'gutter', systems: ['roof'] },
 
+  { id: 'air-sealing', assembly: 'roof-attic', part: 'air-sealing', systems: ['attic'] },
+  // Under a flat roof the joists are the roof's rafters, so they have no row of their own.
+  { id: 'ceiling-joists', assembly: 'roof-attic', part: 'ceiling', systems: ['attic'], roofForms: ['pitched'] },
+  { id: 'attic-insulation', assembly: 'roof-attic', part: 'attic-insulation', systems: ['attic'] },
   { id: 'radiant-barrier', assembly: 'roof-attic', part: 'radiant-barrier', systems: ['attic'] },
   { id: 'attic-fan', assembly: 'roof-attic', part: 'attic-fan', systems: ['attic'] },
-  { id: 'attic-insulation', assembly: 'roof-attic', part: 'attic-insulation', systems: ['attic'] },
-  { id: 'air-sealing', assembly: 'roof-attic', part: 'air-sealing', systems: ['attic'] },
-
-  // The roof lights it where a leak comes through; the attic where its gaps let air through.
-  { id: 'ceiling', assembly: 'roof-attic', part: 'ceiling', systems: ['roof', 'attic'], story: { roof: 'leak', attic: 'air-gaps' } },
 
   { id: 'frame', assembly: 'windows', part: 'frame', systems: ['windows'] },
   { id: 'glazing', assembly: 'windows', part: 'glazing', systems: ['windows'], listed: false },

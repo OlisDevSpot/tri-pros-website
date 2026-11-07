@@ -479,6 +479,7 @@ const YEAR = 2026
 const at = (patch: Partial<TradeSceneInputs>) => resolveScene(inputs(patch), cuts, YEAR)
 // The pins of a system with no duct piece showing never read the opened run.
 const NO_RUN: Vec3[] = []
+const shownOf = (system: HomeSystemId, scene: ReturnType<typeof at>) => systemLit(system, systemPartRows(system, scene), null).shown
 const allHome = at({ property: profile({ foundationType: 'raised', hvacType: 'central' }) })
 assert.deepEqual(Object.keys(allHome.assemblies).sort(), ['crawl-space', 'exterior-wall', 'hvac-attic', 'roof-attic', 'windows'], 'every assembly that applies, never the yard')
 assert.equal(at({ property: profile({ hvacType: 'wall-mounted', foundationType: 'slab' }) }).assemblies['hvac-attic'], undefined)
@@ -3219,7 +3220,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     }
   }
   assert.ok(SYSTEM_PARTS.every(entry => homeAssemblies.includes(entry.assembly) && ASSEMBLIES[entry.assembly].parts.some(part => part.id === entry.part)), 'every system part sits on a construction part of the home, never the yard')
-  assert.ok(SYSTEM_PARTS.every(entry => entry.id === entry.part || wholeParts.some(whole => whole.assembly === entry.assembly && whole.part === entry.part && whole.systems.join() === entry.systems.join())), 'a piece belongs to its whole part\'s system')
+  assert.ok(SYSTEM_PARTS.every(entry => entry.id === entry.part || wholeParts.some(whole => whole.assembly === entry.assembly && whole.part === entry.part && entry.systems.every(system => (whole.systems as readonly HomeSystemId[]).includes(system)))), 'a piece belongs to one of its whole part\'s systems')
   assert.equal(new Set(SYSTEM_PARTS.map(entry => entry.id)).size, SYSTEM_PARTS.length, 'system part ids are unique')
   assert.deepEqual(SYSTEM_PARTS.find(entry => entry.id === 'ceiling'), { id: 'ceiling', assembly: 'roof-attic', part: 'ceiling', systems: ['roof', 'attic'], story: { roof: 'leak', attic: 'air-gaps' } })
   for (const { id, rows } of HOME_SYSTEMS) {
@@ -3816,7 +3817,6 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     const heat = built.heat!
     const flows = heatLaneFlows(heat)
     assert.ok(bounceArrowLane([[0, 0, 0], [0, 1, 0]], flows.windowBounce) !== null && bounceArrowLane([[0, 0, 0], [0, 1, 0]], flows.wallBounce) !== null, 'inland summer: both bounces clear a whole arrow')
-    const shownOf = (system: 'windows' | 'walls', scene: ReturnType<typeof at>) => systemLit(system, systemPartRows(system, scene), null).shown
     const windowLanes = (parts: readonly ResolvedPart[], shown: ReadonlySet<SystemPartId>, season: 'summer' | 'winter', peel: number) => cutawayFaceHeatLanes({ system: 'windows', parts, shown, peel }, heat, season)
     const wallLanes = (scene: ReturnType<typeof at>, season: 'summer' | 'winter') => cutawayFaceHeatLanes({ system: 'walls', shown: shownOf('walls', scene) }, heat, season)
     const newWindowParts = built.assemblies.windows!.parts
@@ -3982,7 +3982,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     }
     return INSIDE_END
   }
-  const NEVER_STEPS = ['drip-edge', 'gutter', 'ridge-vent', 'attic-fan', 'radiant-barrier']
+  const NEVER_STEPS = ['drip-edge', 'gutter', 'ridge-vent', 'attic-fan', 'radiant-barrier', 'ceiling-joists']
   const stepHomes = [
     { property: profile({ roofType: 'shingle', hvacType: 'central' }), build: [...FULL_BUILD, SCOPE_IDS.airSealing, SCOPE_IDS.atticFan, GUTTERS] },
     { property: profile({ roofType: 'flat', hvacType: 'package-unit' }), build: [TORCH_DOWN, REDECK, ATTIC_REPLACEMENT] },
@@ -4000,7 +4000,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
           const peel = openPeel(system, system === 'attic' ? 0 : 1)
           const starts = stepStarts(system, shown, peel)
           const order = stepOrder(shown)
-          assert.deepEqual([...starts.keys()], order, `${label}: the steps run in the order the card lists them`)
+          assert.deepEqual([...starts.keys()], [...shown].filter(id => starts.has(id)).reverse(), `${label}: the steps run against the card's order, the outermost cut back furthest`)
           for (const id of shown) {
             assert.equal(starts.has(id), !NEVER_STEPS.includes(id), `${label}: ${id} ${NEVER_STEPS.includes(id) ? 'stays whole' : 'has a step'}`)
           }
@@ -4066,6 +4066,31 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   }
   assert.ok(stepped.ceiling.roof > 0 && stepped.ceiling.attic > 0 && stepped.sealedStrips > 0 && stepped.sealedBoots > 0 && stepped.floorCrossings > 10 && stepped.steps > 30, `the sweep reaches the ceiling in both systems (${JSON.stringify(stepped)})`)
   assert.deepEqual(stepStarts('windows', ['frame', 'glazing'], 1).size, 0, 'only the roof and the attic step open on the house')
+  {
+    const leaking = at({ property: profile({ roofType: 'shingle', hvacType: 'central' }), weather: 'rain' })
+    const dry = at({ property: profile({ roofType: 'shingle', hvacType: 'central' }) })
+    const unsealedGable = dry
+    const flatScene = at({ property: profile({ roofType: 'flat', hvacType: 'package-unit' }) })
+    assert.ok(leaking.leak.reachesInside > 0 && dry.leak.reachesInside === 0)
+    const roofIds = ['ceiling', 'rafters', 'deck', 'drip-edge', 'ice-and-water', 'underlayment', 'covering', 'ridge-vent', 'gutter']
+    assert.deepEqual(listedRows(systemPartRows('roof', leaking)).map(row => row.id), roofIds.filter(id => systemPartRows('roof', leaking).some(row => row.id === id)), 'the roof lists inside out, the ceiling first while rain gets in')
+    assert.equal(listedRows(systemPartRows('roof', dry))[0]!.id, 'rafters', 'with no rain inside, the rafters are pin 1')
+    assert.deepEqual(stepOrder(roofIds as SystemPartId[]), ['covering', 'underlayment', 'ice-and-water', 'deck', 'rafters', 'ceiling'], 'the cut still opens outside in')
+    assert.deepEqual(stepOrder(['ceiling', 'ceiling-joists', 'attic-insulation', 'radiant-barrier', 'attic-fan']), ['attic-insulation', 'ceiling'], 'the open attic steps its blanket over its ceiling')
+    assert.deepEqual(stepOrder(['air-sealing', 'ceiling-joists', 'attic-insulation', 'radiant-barrier', 'attic-fan']), ['attic-insulation', 'air-sealing'], 'the sealed attic steps its blanket over its air sealing')
+    const atticIds = ['ceiling', 'ceiling-joists', 'attic-insulation', 'radiant-barrier', 'attic-fan']
+    assert.deepEqual(listedRows(systemPartRows('attic', unsealedGable)).map(row => row.id), atticIds.filter(id => systemPartRows('attic', unsealedGable).some(row => row.id === id)), 'the attic lists inside out')
+    assert.equal(systemPartRows('attic', unsealedGable).find(row => row.id === 'ceiling-joists')!.label, 'Ceiling joists')
+    assert.ok(!systemPartRows('attic', flatScene).some(row => row.id === 'ceiling-joists'), 'a flat roof\'s joists are its rafters, with no row of their own')
+    assert.ok(systemPartFocus('attic', 'pitched', 'ceiling-joists', 1, shownOf('attic', unsealedGable), NO_RUN) !== null, 'the joists have a pin')
+    const leakShown = shownOf('roof', leaking)
+    const leakStarts = stepStarts('roof', leakShown, 1)
+    const leakOrder = ['covering', 'underlayment', 'ice-and-water', 'deck', 'rafters', 'ceiling'].filter(id => leakStarts.has(id as SystemPartId))
+    assert.ok(leakOrder.length >= 5 && leakOrder.at(-1) === 'ceiling', 'the leaking roof steps its covering down to its ceiling')
+    leakOrder.forEach((id, index) => {
+      assert.ok(Math.abs(leakStarts.get(id as SystemPartId)! - (HOUSE.cutX + (leakOrder.length - 1 - index) * STEP_DEPTHS.roof)) < 1e-9, `${id} steps where it did, with rain inside`)
+    })
+  }
   for (const [label, scopes] of [['existing', []], ['top off and air sealing', [SCOPE_IDS.atticInsulationTopOff, SCOPE_IDS.airSealing]], ['air sealing only', [SCOPE_IDS.airSealing]], ['radiant barrier', [RADIANT_BARRIER]]] as const) {
     const scene = at({ property: profile({ roofType: 'shingle', hvacType: 'central' }), view: scopes.length > 0 ? 'proposed' : 'existing', proposedScopeIds: [...scopes], bills: BILLS })
     const shown = systemPartsShown('attic', partsByAssembly(scene), systemStory(scene)).map(entry => entry.id)

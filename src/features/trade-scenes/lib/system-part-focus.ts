@@ -6,6 +6,7 @@ import { ATTIC_FAN_SPOT, CEILING_OPENINGS, COVERING_BASE, EQUIPMENT, GUTTER_BACK
 import { LEAK } from '@/features/trade-scenes/constants/home-life'
 import { ATTIC_HEAT_LINE, DUCT_PIN_RISE, LOOK_INSIDE_WINDOW, PART_PIECES, STEP_DEPTHS } from '@/features/trade-scenes/constants/look-inside'
 import { WINDOW_SEAL_LOOKS } from '@/features/trade-scenes/constants/system-part-looks'
+import { atticJoistBoxes } from '@/features/trade-scenes/lib/attic-joist-boxes'
 import { packageUnitPlacement } from '@/features/trade-scenes/lib/package-unit-placement'
 import { stepBottom, stepCentre, stepCutBack, stepStarts } from '@/features/trade-scenes/lib/step-cut-back'
 
@@ -36,6 +37,13 @@ const SEALED_CAN = CEILING_OPENINGS.filter(opening => opening.kind === 'can').re
 // the ceiling's reading; the foil's this far past where the heat meets it on the back slope, clear of the arrows; the air
 // sealing's this far over the can's foam, so the pin leaves the foam round it in sight. Working numbers, set by a dark shot.
 const ATTIC_PIN = { blanketAside: 0.7, blanketRise: 0.12, blanketBack: 0.6, ceilingBack: 0.3, ceilingAside: 0, foilAside: 0.45, sealRise: 0.25 } as const
+// The ceiling joist nearest the strip, pointed at on its top this far behind the kept cut edge, clear of the ceiling's and the
+// blanket's pins. A working number, set by a dark shot.
+const JOIST_BACK = 1.2
+const JOIST_POINT: Vec3 = (() => {
+  const joist = atticJoistBoxes(false).open.reduce((best, box) => Math.abs(box.position[0] - BY_THE_CUT) < Math.abs(best.position[0] - BY_THE_CUT) ? box : best)
+  return [joist.position[0], joist.position[1] + joist.size[1] / 2, HOUSE.atticFrontZ - JOIST_BACK]
+})()
 // Under either roof the blanket lies on the attic floor, on the span the open house keeps.
 const BLANKET_POINT: Vec3 = [BY_THE_CUT + ATTIC_PIN.blanketAside, WALL_TOP_Y + ATTIC_PIN.blanketRise, HOUSE.atticFrontZ - ATTIC_PIN.blanketBack]
 
@@ -75,6 +83,7 @@ const ROOF_POINTS: Record<RoofForm, Partial<Record<SystemPartId, Vec3>>> = {
     'gutter': [HOUSE.cutX, GUTTER_Y, HOUSE.halfDepth + GUTTER_BACK],
     'radiant-barrier': slopePoint(ON_THE_BLANKET + ATTIC_PIN.foilAside, ATTIC_HEAT_LINE.along - ATTIC_HEAT_LINE.barrierAlong, -HOUSE.rafterDepth - 0.01, true),
     'attic-insulation': BLANKET_POINT,
+    'ceiling-joists': JOIST_POINT,
     'air-sealing': [SEALED_CAN.at[0], WALL_TOP_Y + CEILING_OPENING_LOOK.collar.height + ATTIC_PIN.sealRise, SEALED_CAN.at[1]],
     'attic-fan': ATTIC_FAN_SPOT.position,
     'package-unit': packageUnitPlacement(false, 1).position,

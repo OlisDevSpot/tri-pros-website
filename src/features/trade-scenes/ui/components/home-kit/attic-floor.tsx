@@ -52,7 +52,7 @@ export function AtticFloor({ lowSlope, insulation, over, lit }: AtticFloorProps)
   const insulationColour = wornColor(HOME_PALETTE.insulationNew, HOME_PALETTE.insulationWorn, insulation.wear)
   // Under a flat roof the joists carry the roof, so they are its rafters; under a gable they are the ceiling's framing, the
   // drywall hanging from them.
-  const joists = lowSlope ? 'rafters' : 'ceiling'
+  const joists = lowSlope ? 'rafters' : 'ceiling-joists'
 
   return (
     <group userData={JOIST_TAG}>

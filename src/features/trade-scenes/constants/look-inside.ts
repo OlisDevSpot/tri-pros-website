@@ -31,7 +31,7 @@ export const FULLY_OPEN_SYSTEMS: ReadonlySet<HomeSystemId> = new Set(FULLY_OPEN_
 // Beside the edge parts, these sit off the run a stepped cutaway opens: the ridge vent along the ridge, the attic fan on its
 // gable end, the radiant barrier on the rafters, a plane apart from the attic floor's steps, so it never hides them. They
 // stay whole where they stand.
-export const UNSTEPPED_SYSTEM_PARTS = ['ridge-vent', 'attic-fan', 'radiant-barrier'] as const satisfies readonly SystemPartId[]
+export const UNSTEPPED_SYSTEM_PARTS = ['ridge-vent', 'attic-fan', 'radiant-barrier', 'ceiling-joists'] as const satisfies readonly SystemPartId[]
 
 // The window the windows view frames, which opens through its face into its system parts up close: each piece cut back from
 // the end toward the camera, a step further than the one behind it.
@@ -170,6 +170,7 @@ export const PART_PAINT_FACES: Partial<Record<SystemPartId, PartPaintFaces>> = {
   'air-sealing': { inner: 'ceiling', outer: 'attic' },
   'attic-insulation': { inner: 'ceiling', outer: 'attic' },
   'rafters': { inner: 'attic', outer: 'attic' },
+  'ceiling-joists': { inner: 'attic', outer: 'attic' },
   'radiant-barrier': { inner: 'attic', outer: 'attic' },
   'attic-fan': { inner: 'attic', outer: 'attic' },
 }
