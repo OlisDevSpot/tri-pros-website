@@ -71,7 +71,7 @@ export function LayoutLot({ ground }: LayoutLotProps) {
         <LotPlants />
         <Neighbours />
       </group>
-      <LayoutRegions lot={resolved.layout.lot} resolved={resolved} layer={layer} />
+      <LayoutRegions lot={resolved.layout.lot} resolved={resolved} layer={layer} ground={ground} />
       {yard !== null && <LayoutYardOutline resolved={resolved} yard={yard} />}
       {mode === 'draw' && (
         <>

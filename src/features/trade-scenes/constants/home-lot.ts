@@ -91,4 +91,9 @@ export const LOT_PALETTE = {
   iron: '#2a2a2c',
   galvanised: '#9ea3a6',
   chainMesh: '#b7bcbf',
+  dryGrass: '#a59a5c',
+  bareSoil: '#7d6247',
+  stain: '#5c564d',
+  crack: '#3a3733',
+  fade: '#b5ad9e',
 } as const

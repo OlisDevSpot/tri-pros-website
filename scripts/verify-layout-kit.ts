@@ -1,11 +1,17 @@
 import type { BufferGeometry } from 'three'
-import type { LotLayout, LotOrigin } from '@/features/trade-scenes/types'
+import type { GroundLayer, LotLayout, LotOrigin, PropertyLayout } from '@/features/trade-scenes/types'
 import assert from 'node:assert/strict'
 
+import { GROUND_MATERIAL_IDS, GROUND_MATERIAL_INDEX, GROUND_MATERIALS, GROUND_WEAR_INDEX } from '@/features/trade-scenes/constants/ground-materials'
+import { DEFAULT_LAYOUT } from '@/features/trade-scenes/constants/layout-fixtures'
 import { LAYOUT_TILE } from '@/features/trade-scenes/constants/layout-grid'
 import { YARD_IDS } from '@/features/trade-scenes/constants/yards'
+import { applyStroke } from '@/features/trade-scenes/lib/create-layout-editor'
 import { emptyFenceMap } from '@/features/trade-scenes/lib/fence-cells'
+import { massMask } from '@/features/trade-scenes/lib/mass-mask'
 import { pickLayer } from '@/features/trade-scenes/lib/pick-layer'
+import { groundStripKeys, shownGround } from '@/features/trade-scenes/lib/shown-ground'
+import { yardMap, yardTileIndices } from '@/features/trade-scenes/lib/yards'
 import { fenceBandGeometry } from '@/features/trade-scenes/ui/lib/fence-band-geometry'
 import { regionStripGeometry } from '@/features/trade-scenes/ui/lib/region-strip-geometry'
 
@@ -116,5 +122,22 @@ for (let v = 0; v < bandPositions.count; v++) {
 }
 const acrossBand = fenceBandGeometry({ axis: 'across', line: 2, from: 1, to: 3 }, origin, flat, 0.12, 0)
 assert.equal(quadsOf(acrossBand), 2)
+
+{
+  const keysOf = (layout: PropertyLayout, layer: GroundLayer) => groundStripKeys(layout.lot, layer, massMask(layout)).map(k => `${k.material}:${k.wear}`).sort()
+  assert.deepEqual(keysOf(DEFAULT_LAYOUT, 'existing'), ['concrete:good', 'mulch:good'], 'the default lot mounts the strips it mounts today')
+  const lawn = yardTileIndices(yardMap(DEFAULT_LAYOUT), 'back-yard')
+  const wornSod = applyStroke(DEFAULT_LAYOUT, lawn.slice(0, 3), { existing: null, proposed: null, wear: 'worn' })
+  assert.ok(keysOf(wornSod, 'existing').includes('sod:worn'))
+  const fresh = applyStroke(DEFAULT_LAYOUT, lawn.slice(0, 3), { existing: null, proposed: null, wear: 'new' })
+  assert.deepEqual(keysOf(fresh, 'existing'), keysOf(DEFAULT_LAYOUT, 'existing'), 'New draws as Good')
+  // The build keeps a worn lawn worn and draws what it installs as New.
+  const turfed = applyStroke(wornSod, lawn.slice(0, 1), { existing: null, proposed: 'turf' })
+  assert.deepEqual(shownGround(turfed.lot, 'proposed', lawn[0]), { material: GROUND_MATERIAL_INDEX.turf, wear: GROUND_WEAR_INDEX.new })
+  assert.deepEqual(shownGround(turfed.lot, 'proposed', lawn[1]), { material: GROUND_MATERIAL_INDEX.sod, wear: GROUND_WEAR_INDEX.worn })
+  for (const id of GROUND_MATERIAL_IDS) {
+    assert.equal(GROUND_MATERIALS[id].wearLook === null, !GROUND_MATERIALS[id].wears)
+  }
+}
 
 console.log('verify-layout-kit: ok')
