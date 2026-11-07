@@ -45,7 +45,8 @@ export function PaintColorList({ label, value, onPick }: PaintColorListProps) {
         <>
           {FAMILIES.map(family => (
             <div key={family.id} className="grid gap-2">
-              <span className={CONTROLS_CLASSES.capsLabel}>{family.name}</span>
+              {/* Not in caps: under the part's caps label, so the next part's label still stands out down the open list. */}
+              <span className="text-xs font-bold text-muted-foreground">{family.name}</span>
               <ColorSwatches label={`${label}${CONTROLS_COPY.systems.valueJoin}${family.name}`} colors={family.colors} value={value} onPick={onPick} />
             </div>
           ))}
