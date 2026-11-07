@@ -3403,13 +3403,15 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
 // Look inside: up close is a step into the system in focus, on the one house and the one card.
 {
   // Escape steps back one layer a press, the innermost first; a window owns its own.
-  const bare = { menu: false, lookInside: false, focus: null, open: null, pins: false, yard: false, thing: false } as const
+  const bare = { menu: false, drawing: false, lookInside: false, focus: null, open: null, pins: false, yard: false, thing: false } as const
   assert.equal(escapeStep({ ...bare, menu: true, lookInside: true, open: 'systems', focus: 'roof' }), 'menu', 'an open menu goes first')
   assert.equal(escapeStep({ ...bare, lookInside: true, open: 'systems', focus: 'roof' }), 'look-inside', 'up close goes before the system')
   assert.equal(escapeStep({ ...bare, open: 'systems', focus: 'roof' }), 'focus')
   assert.equal(escapeStep({ ...bare, open: 'systems' }), 'systems', 'Systems with no system in focus')
   assert.equal(escapeStep({ ...bare, open: 'systems', yard: true, thing: true }), 'thing', 'the focused thing goes before the yard')
   assert.equal(escapeStep({ ...bare, open: 'systems', yard: true }), 'yard', 'the yard goes before Areas')
+  assert.equal(escapeStep({ ...bare, open: 'systems', drawing: true, yard: true, thing: true }), 'drawing', 'drawing goes before the thing')
+  assert.equal(escapeStep({ ...bare, open: 'systems', drawing: true, menu: true }), 'menu', 'a menu on the draw bar goes before drawing')
   assert.equal(escapeStep({ ...bare, open: 'systems', pins: true }), 'systems', 'pins count only with nothing open')
   assert.equal(escapeStep({ ...bare, pins: true }), 'pins', 'the pins at a spot, over the bare scene')
   assert.equal(escapeStep({ ...bare, open: 'modify', pins: true }), null, 'a window owns its Escape')

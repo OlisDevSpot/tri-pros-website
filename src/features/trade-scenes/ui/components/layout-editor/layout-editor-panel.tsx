@@ -12,14 +12,11 @@ import { LAYOUT_URL_MAX } from '@/features/trade-scenes/constants/property-layou
 import { SCENE_LAYOUT } from '@/features/trade-scenes/constants/scene-layout'
 import { useLayoutEditor, useLayoutEditorApi } from '@/features/trade-scenes/contexts/layout-editor-context'
 import { useResolvedLayout } from '@/features/trade-scenes/contexts/resolved-layout-context'
-import { commitLayout } from '@/features/trade-scenes/lib/create-layout-editor'
+import { commitLayout, undoLayout } from '@/features/trade-scenes/lib/create-layout-editor'
 import { encodePropertyLayout } from '@/features/trade-scenes/lib/layout-codec'
-import { BrushPicker } from '@/features/trade-scenes/ui/components/layout-editor/brush-picker'
-import { LayoutModeToggle } from '@/features/trade-scenes/ui/components/layout-editor/layout-mode-toggle'
 import { useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inputs-context'
 import { Button } from '@/shared/components/ui/button'
 import { Card } from '@/shared/components/ui/card'
-import { Separator } from '@/shared/components/ui/separator'
 import { cn } from '@/shared/lib/utils'
 
 // Docked above the Controls' bottom band, which stands this high on a narrow stage.
@@ -39,17 +36,6 @@ export function LayoutEditorPanel({ narrow }: LayoutEditorPanelProps) {
   const [copiedLayout, setCopiedLayout] = useState<PropertyLayout | null>(null)
   const tooLong = useMemo(() => encodePropertyLayout(layout).length > LAYOUT_URL_MAX, [layout])
   const copy = LAYOUT_EDITOR_COPY.layout
-
-  const undo = () => {
-    const { undo: stack } = editor.getState()
-    const previous = stack.at(-1)
-    if (!previous) {
-      return
-    }
-    // The focused thing may not stand in the layout stepped back to.
-    editor.setState({ undo: stack.slice(0, -1), selected: null })
-    inputs.setState({ layout: previous })
-  }
 
   const reset = () => {
     editor.setState({ selected: null })
@@ -72,14 +58,10 @@ export function LayoutEditorPanel({ narrow }: LayoutEditorPanelProps) {
       style={narrow ? { bottom: NARROW_BOTTOM } : undefined}
     >
       <h2 className="text-base font-bold text-foreground">{PROPERTY_LAYOUT_LAB_COPY.title}</h2>
-      <LayoutModeToggle />
-      <Separator />
-      <BrushPicker narrow={narrow} />
-      <Separator />
       <section className="grid gap-2">
         <h3 className={CONTROLS_CLASSES.capsLabel}>{copy.title}</h3>
         <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" size="sm" disabled={undoDepth === 0} onClick={undo}>{copy.undo}</Button>
+          <Button variant="secondary" size="sm" disabled={undoDepth === 0} onClick={() => undoLayout(inputs, editor)}>{copy.undo}</Button>
           <Button variant="secondary" size="sm" onClick={reset}>{copy.reset}</Button>
           <Button variant="secondary" size="sm" disabled={tooLong} onClick={() => void copyLink()}>
             {copiedLayout === layout ? copy.copied : copy.copyLink}

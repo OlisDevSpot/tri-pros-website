@@ -1,4 +1,5 @@
 import type { StoreApi } from 'zustand/vanilla'
+import type { DRAW_ERASE } from '@/features/trade-scenes/constants/draw-pick'
 import type { FenceAxis, FenceKindId, FenceMap, GridVertex, GroundMaterialId, LineRange, LotLayout, PropertyLayout, TileRect, TradeSceneInputs, YardId } from '@/features/trade-scenes/types'
 import type { Wear } from '@/shared/modules/construction/core/constants/enums'
 
@@ -23,12 +24,13 @@ export type EditorStroke = { tool: 'ground', from: readonly [col: number, row: n
 export interface GroundBrush { existing: GroundMaterialId | typeof GROUND_BASE | null, proposed: GroundMaterialId | typeof PROPOSED_KEEP | null, wear?: Wear }
 // As the ground brush: a null layer is No change; None erases what stands today, Keep erases what the build adds.
 export interface FenceBrush { existing: FenceKindId | typeof FENCE_NONE | null, proposed: FenceKindId | typeof PROPOSED_KEEP | null }
+// What the draw bar holds for each tool. Kept across a flip of the view, so it is read through the offer of the layer shown.
+export interface DrawPick { ground: GroundMaterialId | typeof DRAW_ERASE, fence: FenceKindId | typeof DRAW_ERASE }
 
 export interface LayoutEditorState {
   mode: 'orbit' | 'draw'
   tool: EditorTool
-  brush: GroundBrush
-  fenceBrush: FenceBrush
+  pick: DrawPick
   selected: EditorSelection | null
   stroke: EditorStroke | null
   undo: readonly PropertyLayout[]
@@ -39,7 +41,7 @@ export interface LayoutEditorState {
 const UNDO_DEPTH = 10
 
 export function createLayoutEditor(): StoreApi<LayoutEditorState> {
-  return createSceneInputs<LayoutEditorState>({ mode: 'orbit', tool: 'ground', brush: { existing: null, proposed: null }, fenceBrush: { existing: null, proposed: null }, selected: null, stroke: null, undo: [], yard: null })
+  return createSceneInputs<LayoutEditorState>({ mode: 'orbit', tool: 'ground', pick: { ground: 'concrete', fence: 'woodFence' }, yard: null, selected: null, stroke: null, undo: [] })
 }
 
 function edited(layout: PropertyLayout, lot: LotLayout): PropertyLayout {
@@ -127,4 +129,29 @@ export function commitLayout(inputs: StoreApi<TradeSceneInputs>, editor: StoreAp
   }
   editor.setState(state => ({ undo: pushUndo(state.undo, previous) }))
   inputs.setState({ layout: next })
+}
+
+// Draw mode owns the camera until it ends. A pick from the bar while drawing comes this way too.
+export function startDrawing(editor: StoreApi<LayoutEditorState>, tool: 'ground', pick?: DrawPick['ground']): void
+export function startDrawing(editor: StoreApi<LayoutEditorState>, tool: 'fence', pick?: DrawPick['fence']): void
+export function startDrawing(editor: StoreApi<LayoutEditorState>, tool: EditorTool, pick?: DrawPick[EditorTool]): void {
+  editor.setState(state => ({ mode: 'draw', tool, pick: pick === undefined ? state.pick : { ...state.pick, [tool]: pick }, selected: null, stroke: null }))
+}
+
+export function endDrawing(editor: StoreApi<LayoutEditorState>): void {
+  if (editor.getState().mode === 'orbit') {
+    return
+  }
+  editor.setState({ mode: 'orbit', stroke: null })
+}
+
+export function undoLayout(inputs: StoreApi<TradeSceneInputs>, editor: StoreApi<LayoutEditorState>): void {
+  const { undo } = editor.getState()
+  const previous = undo.at(-1)
+  if (!previous) {
+    return
+  }
+  // The focused thing may not stand in the layout stepped back to.
+  editor.setState({ undo: undo.slice(0, -1), selected: null })
+  inputs.setState({ layout: previous })
 }

@@ -2,19 +2,21 @@
 
 import type { BufferGeometry, Mesh } from 'three'
 import type { EditorStroke, FenceBrush, GroundBrush, LayoutEditorState } from '@/features/trade-scenes/lib/create-layout-editor'
-import type { GridVertex, LineRange, LotLayout, ResolvedLayout, TileRect } from '@/features/trade-scenes/types'
+import type { GridVertex, GroundLayer, LineRange, LotLayout, ResolvedLayout, TileRect, TradeSceneInputs } from '@/features/trade-scenes/types'
 
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 
-import { FENCE_KINDS, FENCE_NONE } from '@/features/trade-scenes/constants/fence-kinds'
-import { GROUND_BASE, GROUND_MATERIALS, PROPOSED_KEEP } from '@/features/trade-scenes/constants/ground-materials'
+import { FENCE_KINDS, FENCE_KINDS_BY_LAYER, FENCE_NONE } from '@/features/trade-scenes/constants/fence-kinds'
+import { GROUND_BASE, GROUND_MATERIALS, GROUND_MATERIALS_BY_LAYER, PROPOSED_KEEP } from '@/features/trade-scenes/constants/ground-materials'
 import { LAYOUT_EDITOR_LOOK } from '@/features/trade-scenes/constants/layout-editor-look'
 import { useLayoutEditor, useLayoutEditorApi } from '@/features/trade-scenes/contexts/layout-editor-context'
+import { drawPickFor, fenceBrushFor, groundBrushFor } from '@/features/trade-scenes/lib/draw-brush'
 import { lineRangeBetween } from '@/features/trade-scenes/lib/fence-stroke'
 import { rectBetween } from '@/features/trade-scenes/lib/paint-tiles'
 import { fenceBandGeometry } from '@/features/trade-scenes/ui/lib/fence-band-geometry'
 import { regionStripGeometry } from '@/features/trade-scenes/ui/lib/region-strip-geometry'
+import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-context'
 import { ignoreRaycast } from '@/shared/components/scene/lib/ignore-raycast'
 
 interface LotDrawPreviewProps {
@@ -23,6 +25,7 @@ interface LotDrawPreviewProps {
 
 const LIFT = 0.05
 
+// Base and Keep erase, so they show no material's colour.
 function brushColor({ existing, proposed }: GroundBrush): string {
   if (existing !== null && existing !== GROUND_BASE) {
     return GROUND_MATERIALS[existing].look.color
@@ -38,8 +41,11 @@ function fenceBrushColor({ existing, proposed }: FenceBrush): string {
   return proposed !== null && proposed !== PROPOSED_KEEP ? FENCE_KINDS[proposed].look.color : LAYOUT_EDITOR_LOOK.previewNeutral
 }
 
-function strokeColor(state: LayoutEditorState): string {
-  return state.tool === 'fence' ? fenceBrushColor(state.fenceBrush) : brushColor(state.brush)
+// The colour of what the stroke will write: the pick as the stroke reads it, through the offer of the layer shown.
+function strokeColor({ tool, pick }: LayoutEditorState, view: GroundLayer): string {
+  return tool === 'fence'
+    ? fenceBrushColor(fenceBrushFor(drawPickFor(pick.fence, FENCE_KINDS_BY_LAYER[view]), view))
+    : brushColor(groundBrushFor(drawPickFor(pick.ground, GROUND_MATERIALS_BY_LAYER[view]), view))
 }
 
 function inRect(cols: number, rect: TileRect): (i: number) => boolean {
@@ -71,7 +77,8 @@ function strokeGeometry(stroke: EditorStroke, resolved: ResolvedLayout): BufferG
 export function LotDrawPreview({ resolved }: LotDrawPreviewProps) {
   const editor = useLayoutEditorApi()
   const open = useLayoutEditor(state => state.stroke !== null)
-  const color = useLayoutEditor(strokeColor)
+  const view = useSceneInputs((state: TradeSceneInputs) => state.view)
+  const color = useLayoutEditor(state => strokeColor(state, view))
   const fenceTrace = useLayoutEditor(state => state.stroke?.tool === 'fence')
   const invalidate = useThree(state => state.invalidate)
   const mesh = useRef<Mesh>(null)

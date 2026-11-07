@@ -2,6 +2,8 @@
 
 import type { FenceBoxes, TradeSceneInputs, WeatherSky } from '@/features/trade-scenes/types'
 
+import { useEffect } from 'react'
+
 import { LOT_PALETTE } from '@/features/trade-scenes/constants/home-lot'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import { BLUEPRINT_OMIT_TAG } from '@/features/trade-scenes/constants/scene-load'
@@ -19,7 +21,9 @@ import { LayoutRegions } from '@/features/trade-scenes/ui/components/layout-kit/
 import { LayoutTileGrid } from '@/features/trade-scenes/ui/components/layout-kit/layout-tile-grid'
 import { LayoutYardOutline } from '@/features/trade-scenes/ui/components/layout-kit/layout-yard-outline'
 import { LotDrawPreview } from '@/features/trade-scenes/ui/components/layout-kit/lot-draw-preview'
+import { useSceneCameraApi } from '@/shared/components/scene/contexts/scene-camera-context'
 import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-context'
+import { setSceneCameraDrawing } from '@/shared/components/scene/lib/create-scene-camera'
 
 interface LayoutLotProps {
   ground: WeatherSky['ground']
@@ -64,7 +68,15 @@ export function LayoutLot({ ground }: LayoutLotProps) {
   const mode = useLayoutEditor(state => state.mode)
   const selected = useLayoutEditor(state => state.selected)
   const yard = useLayoutEditor(state => state.yard)
+  const camera = useSceneCameraApi()
   const { boxes } = resolved
+
+  // Draw mode holds the whole camera still, a press that misses the ground included, so no finger turns the lot away from
+  // a stroke; the flag stops the orbit, the pan, the pinch, the wheel and the double-tap together.
+  useEffect(() => {
+    setSceneCameraDrawing(camera, mode === 'draw')
+    return () => setSceneCameraDrawing(camera, false)
+  }, [camera, mode])
   const fence = resolved.fenceBoxes[layer]
   return (
     <group>

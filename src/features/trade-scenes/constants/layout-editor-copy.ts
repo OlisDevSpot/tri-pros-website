@@ -1,45 +1,13 @@
-// The two layers' names are the view switch's labels, read from SCENE_VIEW_LABELS where they show.
+// The two layers' names are the view switch's labels, read from SCENE_VIEW_LABELS where they show. Keep what is there is
+// LOT_COPY's, as the yard card's build menus say it.
 export const LAYOUT_EDITOR_COPY = {
-  mode: {
-    title: 'Mode',
-    orbit: 'Orbit',
-    draw: 'Draw',
-    hint: 'Press D to switch',
-  },
-  tool: {
-    title: 'Tool',
-    ground: 'Ground',
-    fence: 'Fence',
-    hint: 'One drag draws one straight length; a corner is two drags.',
-  },
-  brush: {
-    title: 'Brush',
-    hint: 'A stroke paints both rows at once; No change leaves that layer alone.',
-    keep: 'Keep',
-    noChange: 'No change',
-  },
-  region: {
-    title: 'Region',
-    perimeter: 'Perimeter',
-    area: 'Area',
-    clear: 'Clear',
-  },
-  fenceLine: {
-    title: 'Fence',
-    length: 'Length',
-    side: 'Side',
-    interior: 'Inside the lot',
-    clear: 'Clear',
-    none: 'None',
-  },
-  fences: {
-    title: 'Fences',
-    front: 'Front',
-    back: 'Back',
-    left: 'Left',
-    right: 'Right',
-    none: 'None',
-    mixed: 'Mixed',
+  draw: {
+    drawing: 'Drawing',
+    done: 'Done',
+    backToBase: 'Back to base',
+    noFence: 'No fence',
+    hintGround: 'Drag across the ground',
+    hintFence: 'Drag along a line',
   },
   layout: {
     title: 'Layout',

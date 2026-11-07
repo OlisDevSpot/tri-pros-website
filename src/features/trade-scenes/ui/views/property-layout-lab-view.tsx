@@ -16,7 +16,7 @@ import { LayoutEditorProvider } from '@/features/trade-scenes/contexts/layout-ed
 import { LotSlotContext } from '@/features/trade-scenes/contexts/lot-slot-context'
 import { ResolvedLayoutProvider } from '@/features/trade-scenes/contexts/resolved-layout-context'
 import { useStageSize } from '@/features/trade-scenes/hooks/use-stage-size'
-import { createLayoutEditor } from '@/features/trade-scenes/lib/create-layout-editor'
+import { createLayoutEditor, endDrawing } from '@/features/trade-scenes/lib/create-layout-editor'
 import { encodePropertyLayout } from '@/features/trade-scenes/lib/layout-codec'
 import { LayoutEditorPanel } from '@/features/trade-scenes/ui/components/layout-editor/layout-editor-panel'
 import { TradeSceneView } from '@/features/trade-scenes/ui/views/trade-scene-view'
@@ -56,7 +56,8 @@ export function PropertyLayoutLabView() {
     }
   }), [store])
 
-  // The lab's own listener: the shortcut registry's actions run in the working scene, which has no draw mode.
+  // The lab's own listener: the shortcut registry's actions run in the working scene, which has no draw mode. D only ends
+  // drawing: drawing starts from a yard card, with a thing to draw chosen.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null
@@ -64,7 +65,7 @@ export function PropertyLayoutLabView() {
       if (typing || event.repeat || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || event.key.toLowerCase() !== 'd') {
         return
       }
-      editor.setState(state => ({ mode: state.mode === 'draw' ? 'orbit' : 'draw' }))
+      endDrawing(editor)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)

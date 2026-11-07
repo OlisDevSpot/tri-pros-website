@@ -188,6 +188,9 @@ export const LOT_COPY = {
   removeFence: 'Remove fence',
   removeFenceHint: 'Gone from today and the build.',
   wholeYard: 'Whole yard',
+  drawRegion: 'Draw a region',
+  drawFence: 'Draw a fence',
+  drawHint: 'Part of the yard gets its own ground or its own fence.',
   // A fence between two yards stands inside the lot, not inside a yard.
   inside: 'Inside the lot',
 } as const

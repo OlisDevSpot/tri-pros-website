@@ -13,6 +13,7 @@ import { useSceneControls } from '@/features/trade-scenes/contexts/scene-control
 import { useSceneLoadApi } from '@/features/trade-scenes/contexts/scene-load-context'
 import { useKeysInUse } from '@/features/trade-scenes/hooks/use-keys-in-use'
 import { pressHomeView } from '@/features/trade-scenes/lib/controls-press'
+import { endDrawing } from '@/features/trade-scenes/lib/create-layout-editor'
 import { escapeStep } from '@/features/trade-scenes/lib/escape-step'
 import { focusFell, leaveLookInside } from '@/features/trade-scenes/ui/lib/leave-look-inside'
 import { useSceneCameraApi } from '@/shared/components/scene/contexts/scene-camera-context'
@@ -56,7 +57,7 @@ export function useSceneShortcuts(stageRef: RefObject<HTMLElement | null>, openS
       // Areas is no Radix layer, so its Escape is ours; a window's is its dialog's, and a menu's its popover's, which
       // take it first. A press with no layer of ours to step back is left to whatever else listens for it.
       const step = action === 'wholeHome'
-        ? escapeStep({ menu: stage.querySelector('[data-value-menu]') !== null, lookInside: state.lookInside, focus, open, pins: state.tappedSpot !== null, yard: (lot?.yard ?? null) !== null, thing: (lot?.selected ?? null) !== null })
+        ? escapeStep({ menu: stage.querySelector('[data-value-menu]') !== null, drawing: lot?.mode === 'draw', lookInside: state.lookInside, focus, open, pins: state.tappedSpot !== null, yard: (lot?.yard ?? null) !== null, thing: (lot?.selected ?? null) !== null })
         : null
       if (action === 'wholeHome' && step === null) {
         return
@@ -97,11 +98,18 @@ export function useSceneShortcuts(stageRef: RefObject<HTMLElement | null>, openS
           openSection('modify')
           return
         case 'wholeHome': {
-          // One layer a press: up close, the thing in focus, the yard or the system in focus, then Areas, or over the bare
-          // scene the pins at a spot. Focus the layer took with it goes to the way back in: Look inside, the yard's or the
-          // system's rail chip, then the Areas button. A menu's popover closes itself.
+          // One layer a press: drawing, up close, the thing in focus, the yard or the system in focus, then Areas, or over
+          // the bare scene the pins at a spot. Focus the layer took with it goes to the way back in: the yard card's draw
+          // button, Look inside, the yard's or the system's rail chip, then the Areas button. A menu's popover closes itself.
           const held = document.activeElement
-          if (step === 'look-inside') {
+          if (step === 'drawing') {
+            // eslint-disable-next-line react-dom/no-flush-sync -- the yard card is back only once this write renders
+            flushSync(() => endDrawing(editor!))
+            if (focusFell(held)) {
+              stage.querySelector<HTMLElement>(`[data-yard-draw="${lot!.tool}"]`)?.focus()
+            }
+          }
+          else if (step === 'look-inside') {
             leaveLookInside(store, stage)
           }
           else if (step === 'thing') {

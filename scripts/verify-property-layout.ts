@@ -2,8 +2,9 @@ import type { BoxSpec, FenceAxis, FenceBoxes, FenceKindId, GroundLayer, LineRang
 import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { FENCE_KIND_IDS, FENCE_KIND_INDEX, FENCE_KINDS, FENCE_NONE } from '@/features/trade-scenes/constants/fence-kinds'
-import { GROUND_BASE, GROUND_MATERIAL_IDS, GROUND_MATERIAL_INDEX, GROUND_MATERIALS, GROUND_WEAR_INDEX, GROUND_WEAR_NONE, PROPOSED_KEEP } from '@/features/trade-scenes/constants/ground-materials'
+import { DRAW_ERASE } from '@/features/trade-scenes/constants/draw-pick'
+import { FENCE_KIND_IDS, FENCE_KIND_INDEX, FENCE_KINDS, FENCE_KINDS_BY_LAYER, FENCE_NONE } from '@/features/trade-scenes/constants/fence-kinds'
+import { GROUND_BASE, GROUND_MATERIAL_IDS, GROUND_MATERIAL_INDEX, GROUND_MATERIALS, GROUND_MATERIALS_BY_LAYER, GROUND_WEAR_INDEX, GROUND_WEAR_NONE, PROPOSED_KEEP } from '@/features/trade-scenes/constants/ground-materials'
 import { HOUSE } from '@/features/trade-scenes/constants/home-geometry'
 import { GARAGE, GRADE, GROUND_ROWS, LOT, LOT_PALETTE, MULCH_BEDS, STREET_BAND, WALK } from '@/features/trade-scenes/constants/home-lot'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
@@ -14,7 +15,8 @@ import { DEFAULT_LAYOUT } from '@/features/trade-scenes/constants/layout-fixture
 import { FEET_PER_METRE, FENCE_MESH_TAP_SHARE, LAYOUT_TILE, LINE_TAP_SHARE } from '@/features/trade-scenes/constants/layout-grid'
 import { LAYOUT_URL_MAX, propertyLayoutParser } from '@/features/trade-scenes/constants/property-layout-query-parsers'
 import { YARD_IDS } from '@/features/trade-scenes/constants/yards'
-import { applyFenceStroke, applyStroke, commitLayout, createLayoutEditor, pushUndo } from '@/features/trade-scenes/lib/create-layout-editor'
+import { applyFenceStroke, applyStroke, commitLayout, createLayoutEditor, endDrawing, pushUndo, startDrawing, undoLayout } from '@/features/trade-scenes/lib/create-layout-editor'
+import { drawPickFor, fenceBrushFor, groundBrushFor } from '@/features/trade-scenes/lib/draw-brush'
 import { fenceCellIndex, fenceCellMask, fenceMapSizes, isFrontYardCell } from '@/features/trade-scenes/lib/fence-cells'
 import { fenceKindAt } from '@/features/trade-scenes/lib/fence-kind-at'
 import { fenceLineNear, lineRangeBetween } from '@/features/trade-scenes/lib/fence-stroke'
@@ -559,7 +561,7 @@ assert.ok(massTiles > 0, 'the mass check covers mass tiles')
 assert.ok(overMass.lot.existing.includes(GROUND_MATERIAL_INDEX.pool), 'the stroke around the house still paints the ring outside it')
 
 const editor = createLayoutEditor()
-assert.deepEqual(editor.getState(), { mode: 'orbit', tool: 'ground', brush: { existing: null, proposed: null }, fenceBrush: { existing: null, proposed: null }, selected: null, stroke: null, undo: [], yard: null }, 'the editor opens in orbit with an empty brush and no stroke')
+assert.deepEqual(editor.getState(), { mode: 'orbit', tool: 'ground', pick: { ground: 'concrete', fence: 'woodFence' }, yard: null, selected: null, stroke: null, undo: [] }, 'the editor opens in orbit with a pick for each tool and no stroke')
 assert.notEqual(createLayoutEditor(), editor, 'each editor is its own store')
 const history = Array.from({ length: 11 }, () => ({ ...layout }))
 const undo = history.reduce<readonly typeof layout[]>((stack, each) => pushUndo(stack, each), [])
@@ -669,9 +671,9 @@ assert.deepEqual(editor.getState().undo, [layout], 'a commit pushes the previous
 const camera = createSceneCamera()
 assert.equal(camera.getState().drawing, false, 'the camera opens not drawing')
 setSceneCameraDrawing(camera, true)
-assert.equal(camera.getState().drawing, true, 'a stroke marks the camera drawing')
+assert.equal(camera.getState().drawing, true, 'draw mode marks the camera drawing')
 setSceneCameraDrawing(camera, false)
-assert.equal(camera.getState().drawing, false, 'the stroke\'s end clears it')
+assert.equal(camera.getState().drawing, false, 'leaving draw mode clears it')
 const rig = readFileSync('src/shared/components/scene/ui/camera-rig.tsx', 'utf8')
 assert.ok(rig.includes('useSceneTaps({ enabled: enabled && !drawing'), 'the rig\'s taps stop while drawing')
 assert.ok(rig.includes('useCameraWheel({ enabled: enabled && !drawing'), 'the rig\'s wheel stops while drawing')
@@ -946,7 +948,7 @@ assert.deepEqual(misnamed, [], 'the lab goes by the glossary name')
 
 assert.equal(formatFeet(3.6576), '12 ft', 'twelve feet, rounded')
 assert.equal(formatSquareFeet(115.2), '1,240 sq ft', 'square feet, grouped')
-assert.deepEqual(Object.keys(LAYOUT_EDITOR_COPY).sort(), ['brush', 'fenceLine', 'fences', 'layout', 'mode', 'region', 'tool'], 'the panel\'s copy has its seven sections')
+assert.deepEqual(Object.keys(LAYOUT_EDITOR_COPY).sort(), ['draw', 'layout'], 'the draw bar\'s and the panel\'s copy')
 const viewLabels: readonly string[] = Object.values(SCENE_VIEW_LABELS)
 let copyChecked = 0
 for (const [section, lines] of Object.entries(LAYOUT_EDITOR_COPY)) {
@@ -973,16 +975,6 @@ assert.ok(!/\bfixed\b/.test(editorPanel) && !/\bfixed\b/.test(labView), 'the pan
 assert.ok(editorPanel.includes('\'dark absolute'), 'the panel carries the stage\'s scoped dark')
 assert.ok(!editorPanel.includes('useMediaQuery'), 'the panel\'s shape comes from the stage\'s width, not the viewport')
 assert.ok(labView.includes('useStageSize(frame)') && labView.includes('className="relative h-full"'), 'the lab view measures the box the panel and the stage share')
-for (const file of ['brush-rows.tsx', 'ground-brush-rows.tsx', 'fence-brush-rows.tsx']) {
-  assert.ok(existsSync(`${editorDir}/${file}`), `${file} exists`)
-}
-const brushRows = readFileSync(`${editorDir}/brush-rows.tsx`, 'utf8')
-assert.ok(brushRows.includes('SCENE_VIEW_LABELS.existing') && brushRows.includes('SCENE_VIEW_LABELS.proposed'), 'the shared rows read the view labels')
-const fenceRows = readFileSync(`${editorDir}/fence-brush-rows.tsx`, 'utf8')
-assert.ok(fenceRows.includes('<BrushRows') && fenceRows.includes('FENCE_KINDS[') && fenceRows.includes('FENCE_NONE') && !/'(?:Wood|Vinyl|Composite|Wrought|Chain|Block|Low) /.test(fenceRows), 'the fence rows render the shared rows with the kinds\' labels and None, never their own copy')
-assert.ok(readFileSync(`${editorDir}/ground-brush-rows.tsx`, 'utf8').includes('<BrushRows'), 'the ground rows render the shared rows')
-const brushPickerNow = readFileSync(`${editorDir}/brush-picker.tsx`, 'utf8')
-assert.ok(brushPickerNow.includes('GroundBrushRows') && brushPickerNow.includes('FenceBrushRows') && brushPickerNow.includes('LAYOUT_EDITOR_COPY.tool'), 'the brush picker switches the rows by tool')
 const fenceMeasurers = filesUnder('src/features/trade-scenes').filter(path => /\bfenceLengthM\b/.test(readFileSync(path, 'utf8'))).sort()
 assert.deepEqual(fenceMeasurers, ['src/features/trade-scenes/ui/components/controls/yard-focus-body.tsx', 'src/features/trade-scenes/lib/lot-fences.ts'].sort(), 'a fence line\'s length is shown, never passed on')
 
@@ -1142,7 +1134,7 @@ assert.deepEqual(fenceMeasurers, ['src/features/trade-scenes/ui/components/contr
   // The scene's two tap handlers and the focused card.
   const lotTaps = readFileSync('src/features/trade-scenes/hooks/use-lot-tap-handlers.ts', 'utf8')
   assert.ok(lotTaps.includes('isNearestSolidHit(') && !lotTaps.includes('intersectObjects('), 'a lot tap counts only where the ground or the fence is the nearest solid hit')
-  assert.ok([lotTaps, drawHandlers].every(file => file.includes('fenceLineNear(') && !file.includes('fenceLineAt(')), 'a mesh tap and a ground tap find their fence line through the one shared rule')
+  assert.ok(lotTaps.includes('fenceLineNear(') && !lotTaps.includes('fenceLineAt('), 'a mesh tap and a ground tap find their fence line through the one shared rule')
   assert.ok(lotTaps.includes('FENCE_MESH_TAP_SHARE') && lotTaps.includes('LINE_TAP_SHARE') && lotTaps.includes('event.stopPropagation()'), 'the fence\'s tap is the fence\'s, never the ground\'s under it')
   assert.ok(lotTaps.includes('claimTap()') && lotTaps.includes('onClick') && !lotTaps.includes('onPointerDown'), 'a tap claims itself on the click')
   assert.ok(lotTaps.includes('event.delta > SCENE_MOTION.tapSlopPx'), 'a dragged click is not a tap: R3F runs onClick however far the press travelled')
@@ -1154,7 +1146,57 @@ assert.deepEqual(fenceMeasurers, ['src/features/trade-scenes/ui/components/contr
   assert.ok(focusBody.includes('data-yard-focus={selected.type}') && focusBody.includes('removeRegion(') && focusBody.includes('removeFenceLine(') && focusBody.includes('regionSelectionAt(') && focusBody.includes('fenceSelectionAt('), 'the focused card removes its thing and follows it after each write')
   assert.ok(focusBody.includes('variant="destructive"') && focusBody.includes('LOT_COPY.wholeYard'), 'Remove is destructive; Whole yard returns to the yard')
   assert.ok(readFileSync('src/features/trade-scenes/ui/components/controls/yard-card-body.tsx', 'utf8').includes('<YardFocusBody'), 'the yard card focuses on a tapped thing')
-  assert.ok((editorPanel.match(/selected: null/g) ?? []).length >= 2, 'the panel\'s Undo and Reset let the focused thing go')
+  assert.ok(editorPanel.includes('undoLayout(') && editorPanel.includes('selected: null'), 'the panel\'s Undo and Reset let the focused thing go')
+  // Drawing starts from a yard card and is steered from the bar; the brush is the bar's pick, read for the view shown.
+  assert.deepEqual(groundBrushFor('pavers', 'existing'), { existing: 'pavers', proposed: null })
+  assert.deepEqual(groundBrushFor(DRAW_ERASE, 'existing'), { existing: GROUND_BASE, proposed: null })
+  assert.deepEqual(groundBrushFor('pavers', 'proposed'), { existing: null, proposed: 'pavers' })
+  assert.deepEqual(groundBrushFor(DRAW_ERASE, 'proposed'), { existing: null, proposed: PROPOSED_KEEP })
+  assert.deepEqual(fenceBrushFor('vinylFence', 'existing'), { existing: 'vinylFence', proposed: null })
+  assert.deepEqual(fenceBrushFor(DRAW_ERASE, 'existing'), { existing: FENCE_NONE, proposed: null })
+  assert.deepEqual(fenceBrushFor('vinylFence', 'proposed'), { existing: null, proposed: 'vinylFence' })
+  assert.deepEqual(fenceBrushFor(DRAW_ERASE, 'proposed'), { existing: null, proposed: PROPOSED_KEEP })
+  // Review focus 5.
+  assert.ok(!GROUND_MATERIALS_BY_LAYER.proposed.includes('sod') && !FENCE_KINDS_BY_LAYER.proposed.includes('chainLink'))
+  assert.equal(drawPickFor('sod', GROUND_MATERIALS_BY_LAYER.proposed), GROUND_MATERIALS_BY_LAYER.proposed[0])
+  assert.equal(drawPickFor('chainLink', FENCE_KINDS_BY_LAYER.proposed), FENCE_KINDS_BY_LAYER.proposed[0])
+  assert.equal(drawPickFor(DRAW_ERASE, GROUND_MATERIALS_BY_LAYER.proposed), DRAW_ERASE)
+  assert.equal(drawPickFor('pavers', GROUND_MATERIALS_BY_LAYER.proposed), 'pavers', 'an offered pick stands')
+  assert.ok(FENCE_KINDS_BY_LAYER.existing.some(id => FENCE_KINDS[id].gate), 'gates are drawn from the bar')
+  const drawStore = createLayoutEditor()
+  startDrawing(drawStore, 'fence', 'vinylFence')
+  assert.deepEqual([drawStore.getState().mode, drawStore.getState().tool, drawStore.getState().pick.fence], ['draw', 'fence', 'vinylFence'])
+  endDrawing(drawStore)
+  assert.equal(drawStore.getState().mode, 'orbit')
+  assert.equal(endDrawing(drawStore), undefined)
+  assert.equal(drawStore.getState().undo.length, 0, 'ending drawing writes no layout')
+  drawStore.setState({ selected: { type: 'region', id: '7' }, stroke: { tool: 'ground', from: [1, 1], to: [2, 2] } })
+  startDrawing(drawStore, 'ground')
+  assert.deepEqual([drawStore.getState().tool, drawStore.getState().pick, drawStore.getState().selected, drawStore.getState().stroke], ['ground', { ground: 'concrete', fence: 'vinylFence' }, null, null], 'a start with no pick keeps the last one and lets the focused thing and any stroke go')
+  drawStore.setState({ stroke: { tool: 'ground', from: [1, 1], to: [2, 2] } })
+  endDrawing(drawStore)
+  assert.equal(drawStore.getState().stroke, null, 'Done drops an open stroke')
+  const drawInputs = createSceneInputs({ ...HOME_SCENE_DEFAULTS, layout })
+  const drawnOnce = applyStroke(layout, { c0: 1, r0: 1, cols: 2, rows: 2 }, groundBrushFor('pavers', 'existing'))
+  assert.notEqual(drawnOnce, layout)
+  commitLayout(drawInputs, drawStore, drawnOnce)
+  drawStore.setState({ selected: { type: 'region', id: '7' } })
+  undoLayout(drawInputs, drawStore)
+  assert.deepEqual([drawInputs.getState().layout, drawStore.getState().undo.length, drawStore.getState().selected], [layout, 0, null], 'Undo steps back one layout and lets the focused thing go')
+  undoLayout(drawInputs, drawStore)
+  assert.equal(drawInputs.getState().layout, layout, 'Undo with nothing to undo changes nothing')
+  // Draw mode holds the whole camera; a stroke no longer touches the flag, and a press that never left its tile is no tap.
+  const lotSource = readFileSync('src/features/trade-scenes/ui/components/layout-kit/layout-lot.tsx', 'utf8')
+  assert.ok(lotSource.includes('setSceneCameraDrawing(camera, mode === \'draw\')'), 'the lot hands draw mode the camera')
+  const strokeSource = readFileSync('src/features/trade-scenes/hooks/use-lot-draw-handlers.ts', 'utf8')
+  assert.ok(!strokeSource.includes('setSceneCameraDrawing(') && !strokeSource.includes('selected:') && strokeSource.includes('drawPickFor('), 'the stroke paints the bar\'s pick and neither moves the camera flag nor selects')
+  const areasSource = readFileSync('src/features/trade-scenes/ui/components/controls/lot-areas-section.tsx', 'utf8')
+  assert.ok(areasSource.includes('endDrawing(editor)') && areasSource.includes('<DrawBar') && areasSource.includes('useSceneTapAway(!drawing'), 'leaving Lot or Areas ends drawing; drawing shows the bar and keeps a tap on the scene from closing Areas')
+  const barSource = readFileSync('src/features/trade-scenes/ui/components/controls/draw-bar.tsx', 'utf8')
+  assert.ok(barSource.includes('data-draw-bar') && barSource.includes('undoLayout(') && barSource.includes('LAYOUT_EDITOR_COPY.layout.undo') && barSource.includes('LOT_COPY.keep'), 'the bar\'s Undo and Keep are the panel\'s and the card\'s words')
+  assert.ok(!editorPanel.includes('LayoutModeToggle') && !editorPanel.includes('BrushPicker'), 'the lab panel keeps Undo, Reset and Copy link')
+  assert.ok(['layout-mode-toggle.tsx', 'brush-picker.tsx', 'brush-rows.tsx', 'fence-brush-rows.tsx', 'ground-brush-rows.tsx'].every(name => !existsSync(`${editorDir}/${name}`)) && !existsSync('src/features/trade-scenes/ui/lib/brush-row-values.ts'), 'the brush rows and the mode toggle are gone')
+  assert.ok(labView.includes('endDrawing(editor)') && !labView.includes('mode: state.mode'), 'D only ends drawing')
 }
 
 console.log('verify-property-layout: ok')
