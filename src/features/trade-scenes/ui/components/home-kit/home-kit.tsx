@@ -47,6 +47,7 @@ import { ComfortProps } from '@/features/trade-scenes/ui/components/home-kit/com
 import { CondenserUnit } from '@/features/trade-scenes/ui/components/home-kit/condenser-unit'
 import { CutawayFaceFlows } from '@/features/trade-scenes/ui/components/home-kit/cutaway-face-flows'
 import { CutawayFlows } from '@/features/trade-scenes/ui/components/home-kit/cutaway-flows'
+import { CutawayRotMarks } from '@/features/trade-scenes/ui/components/home-kit/cutaway-rot-marks'
 import { Foundation } from '@/features/trade-scenes/ui/components/home-kit/foundation'
 import { Garage } from '@/features/trade-scenes/ui/components/home-kit/garage'
 import { HomeEquipment } from '@/features/trade-scenes/ui/components/home-kit/home-equipment'
@@ -368,6 +369,9 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
             <Rooms roomLight={sky.roomLight} lit={held} />
           </group>
           <HouseRoof form={form} parts={parts} onTap={spotTap('roof')} attic={attic} behindParapet={behindParapet} shingleColor={homeMaterials.shingleColor} paint={paint} fasciaBoards={fasciaBoards} thermal={thermal} atticFanRunning={heat?.atticFanRunning ?? false} burst={burst} ducted={ducted} dusty={dusty} lit={held} />
+          {cutawaySystem !== null && held !== null && (
+            <CutawayRotMarks form={roofForm} parts={parts} water={roof?.water ?? null} weather={weather} system={cutawaySystem} lit={held} thermal={thermal} />
+          )}
           <group onClick={packageUnitTap}>
             <HomeEquipment
               hvacType={property.hvacType}

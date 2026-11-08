@@ -129,6 +129,7 @@ import { repairsRows } from '@/features/trade-scenes/lib/repairs-rows'
 import { resolveScene } from '@/features/trade-scenes/lib/resolve-scene'
 import { gableCracks, LEFT_PARAPET_CUT, parapetCracks } from '@/features/trade-scenes/lib/roof-cracks'
 import { roofUndersideY } from '@/features/trade-scenes/lib/roof-underside'
+import { rotMarkGroups } from '@/features/trade-scenes/lib/rot-mark-groups'
 import { rotStainBoxes } from '@/features/trade-scenes/lib/rot-stain-boxes'
 import { sceneBurstKey } from '@/features/trade-scenes/lib/scene-burst-key'
 import { sceneChangeSlots } from '@/features/trade-scenes/lib/scene-change-slots'
@@ -4668,10 +4669,31 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
       assert.ok(keptDeck.every(spot => spot.woodReplaced === true), `${label} peel ${peel}: under a roof-off build the spots are wood replaced`)
       assert.deepEqual(newDeck, [], `${label} peel ${peel}: an installed deck has no spots`)
       const deckRun = label === 'gable' ? SLOPE_LENGTH + EAVE_RUN : 2 * HOUSE.halfDepth - HOUSE.wallThickness
-      const strip = STEP_DEPTHS.roof * peel * deckRun
-      const spotArea = oldDeck.reduce((sum, spot) => sum + spot.size[0] * spot.size[1], 0)
-      assert.ok(spotArea <= CUTAWAY_ROT.deck.share * strip + 1e-9, `${label} peel ${peel}: the spots stay within the deck's share of the strip`)
-      const areaSides = [CUTAWAY_ROT.deck.size[0] * STEP_DEPTHS.roof * peel, CUTAWAY_ROT.deck.size[1] * deckRun]
+      const sheetSpecs = CUTAWAY_ROT.deck.sheets
+      const areaSides = sheetSpecs.map(({ across, up }) => [(across[1] - across[0]) * STEP_DEPTHS.roof * peel, (up[1] - up[0]) * deckRun])
+      if (label === 'gable') {
+        assert.ok(sheetSpecs.every(({ up }) => (up[1] - up[0]) * deckRun >= 0.8 && (up[1] - up[0]) * deckRun <= 1.2), `${label}: each sheet runs 0.8 to 1.2 m up the slope`)
+      }
+      if (peel === 1) {
+        const widths = sheetSpecs.map(({ across }) => (across[1] - across[0]) * STEP_DEPTHS.roof)
+        const lengths = sheetSpecs.map(({ up }) => (up[1] - up[0]) * deckRun)
+        const starts = sheetSpecs.map(({ across, up }) => [across[0] * STEP_DEPTHS.roof, up[0] * deckRun])
+        const apart = (a: number, b: number) => Math.abs(a - b) > 0.01
+        for (let first = 0; first < sheetSpecs.length; first++) {
+          for (let second = first + 1; second < sheetSpecs.length; second++) {
+            assert.ok(apart(widths[first], widths[second]) && apart(lengths[first], lengths[second]) && (apart(starts[first][0], starts[second][0]) && apart(starts[first][1], starts[second][1])), `${label}: the sheets are staggered, none the same`)
+          }
+        }
+        assert.ok(sheetSpecs.some(({ across }) => across[1] > 1) && sheetSpecs.some(({ across }) => across[1] - across[0] < 0.8), `${label}: one sheet runs on under the next step and one spans only part of the strip`)
+      }
+      assert.equal(sheetSpecs.length, 3, `${label}: the deck has 3 sheets`)
+      assert.equal(oldDeck.length, peel > 0 ? 3 : 0, `${label} peel ${peel}: the old deck's rot sits in 3 places`)
+      assert.equal(keptDeck.length, peel > 0 ? 3 : 0, `${label} peel ${peel}: the build's sheets sit in the same 3 places`)
+      const deckGroups = rotMarkGroups([...rot, ...oldDeck, ...keptDeck])
+      assert.deepEqual(deckGroups.map(group => group.partId), peel > 0 || rot.length > 0 ? ['deck'] : [], `${label} peel ${peel}: every deck stain and every new sheet lands in the deck group`)
+      assert.equal(deckGroups.flatMap(group => group.spots).length, rot.length + oldDeck.length + keptDeck.length, `${label} peel ${peel}: none of them is left out of a group`)
+      const rafters = systemLit('roof', systemPartRows('roof', leak.scene), 'rafters')
+      assert.equal(systemPartOpacity(systemPartTag('deck'), false, rafters, LOOK_INSIDE.ghostOpacity), LOOK_INSIDE.dimmedOpacity, `${label}: a Rafters pick fades the sheets with the deck`)
       const [seamList, sheetList] = woodReplacedBoxes(keptDeck)
       assert.deepEqual(woodReplacedBoxes(oldDeck).flatMap(list => list.boxes), [], `${label} peel ${peel}: the old deck's areas carry no replaced sheet`)
       const stains = rotStainBoxes([oldDeck])
@@ -4684,7 +4706,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
         const seam = seamList.boxes[index]
         const tilt = label === 'gable' ? HOUSE.pitch : 0
         assert.deepEqual(sheet.rotation, [tilt, 0, 0], `${label} peel ${peel}: a replaced sheet's edges run along the strip and up the slope`)
-        assert.ok(Math.abs(sheet.size[0] - areaSides[0]) < 1e-9 && Math.abs(sheet.size[2] - areaSides[1]) < 1e-9, `${label} peel ${peel}: a replaced sheet is the rot area's rectangle (${sheet.size[0]} x ${sheet.size[2]})`)
+        assert.ok(Math.abs(sheet.size[0] - areaSides[index][0]) < 1e-9 && Math.abs(sheet.size[2] - areaSides[index][1]) < 1e-9, `${label} peel ${peel}: a replaced sheet is the rot area's rectangle (${sheet.size[0]} x ${sheet.size[2]})`)
         assert.ok(Math.abs(seam.size[0] - sheet.size[0] - 2 * CUTAWAY_ROT.seam) < 1e-9 && Math.abs(seam.size[2] - sheet.size[2] - 2 * CUTAWAY_ROT.seam) < 1e-9 && seam.size[1] < sheet.size[1], `${label} peel ${peel}: its seam shows round it, a hair under its face`)
         assert.deepEqual(seam.position, sheet.position, `${label} peel ${peel}: the seam sits under its own sheet`)
       })

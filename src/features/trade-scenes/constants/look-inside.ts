@@ -153,13 +153,15 @@ export const CUTAWAY_ROT = {
   },
   // How far a replaced sheet's darker seam shows round it, on each side. A working number, set by screenshot.
   seam: 0.015,
-  // The old deck's own rot, on its step whatever the weather: each spot is [along the strip, up the slope], both as fractions of the
-  // strip the step shows and of the run it spans; `size` is a spot's [width along the strip, length up the slope] as the same fractions,
-  // and the spots together stay within `share` of the strip. Working numbers, set by screenshot.
+  // The old deck's own rot, on its step whatever the weather, as three differently sized rectangles. Each is `across` the strip the
+  // step shows and `up` the run it spans, both as fractions: `across` may pass 1 to run on under the next step. Working numbers,
+  // set by screenshot.
   deck: {
-    spots: [[0.3, 0.3], [0.68, 0.42], [0.42, 0.75], [0.7, 0.88], [0.3, 0.95]],
-    size: [0.42, 0.05],
-    share: 0.15,
+    sheets: [
+      { across: [0.06, 0.72], up: [0.2, 0.39] },
+      { across: [0.28, 1.3], up: [0.45, 0.68] },
+      { across: [0.12, 0.9], up: [0.74, 0.915] },
+    ],
   },
 } as const
 
