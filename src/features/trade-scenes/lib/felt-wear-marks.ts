@@ -1,3 +1,4 @@
+import type { PartState } from '@/features/trade-scenes/lib/part-state'
 import type { BoxSpec, CutawayCrossing, CutawaySteps, TintedBoxes } from '@/features/trade-scenes/types'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 import type { ResolvedPart, Weather } from '@/shared/modules/construction/core/types'
@@ -6,6 +7,7 @@ import { HOUSE } from '@/features/trade-scenes/constants/home-geometry'
 import { CUTAWAY_ROT } from '@/features/trade-scenes/constants/look-inside'
 import { FELT_WEAR } from '@/features/trade-scenes/constants/wear-looks'
 import { cutawayCrossings } from '@/features/trade-scenes/lib/cutaway-rain-path'
+import { partState } from '@/features/trade-scenes/lib/part-state'
 import { seededRandom } from '@/features/trade-scenes/lib/seeded-random'
 
 export interface FeltArea {
@@ -15,6 +17,12 @@ export interface FeltArea {
 
 export interface FeltMark extends FeltArea {
   kind: 'crack' | 'tear' | 'hole'
+}
+
+// Felt the build did not lay: a retained or worn underlayment is dried out, an installed one is new. One rule for the felt's
+// look and its rain hole.
+export function isAgedFelt(underlayment: PartState): boolean {
+  return underlayment.material === 'felt' && underlayment.wear > 0
 }
 
 const between = (random: () => number, [low, high]: readonly [number, number]) => low + (high - low) * random()
@@ -77,8 +85,8 @@ interface FeltPlane {
 }
 
 // Working numbers, set by screenshot: how far a crack or tear stands over the felt's top, and how thick it is.
-const MARK_LIFT = 0.001
-const MARK_THICKNESS = 0.003
+const MARK_LIFT = 0.0003
+const MARK_THICKNESS = 0.0015
 
 // The marks as three tinted lists on the felt: a hole is cut through its thickness and shows the deck's colour.
 export function feltMarkLists(marks: readonly FeltMark[], plane: FeltPlane): TintedBoxes[] {
@@ -105,8 +113,7 @@ const { pitch } = HOUSE
 // Where the rain gets through the old felt in Rain, up close on the roof: a patch of the felt's thickness centred on the
 // rain's crossing, so the water reads as passing down through it. Synthetic underlayment, or no rain, has none.
 export function feltRainHole(form: RoofForm, parts: readonly ResolvedPart[], steps: CutawaySteps, weather: Weather): BoxSpec | null {
-  const felt = parts.find(part => part.id === 'underlayment')
-  if (weather !== 'rain' || steps.system !== 'roof' || steps.peel <= 0 || !felt || felt.material !== 'felt' || felt.condition === 'installed') {
+  if (weather !== 'rain' || steps.system !== 'roof' || steps.peel <= 0 || !isAgedFelt(partState(parts, 'underlayment'))) {
     return null
   }
   const crossing: CutawayCrossing | undefined = cutawayCrossings(form, parts, steps, 'rain').find(candidate => candidate.partId === 'underlayment')

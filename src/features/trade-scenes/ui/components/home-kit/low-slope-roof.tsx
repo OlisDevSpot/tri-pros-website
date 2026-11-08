@@ -16,7 +16,7 @@ import { FELT_WEAR, WEAR_AMOUNT, WEAR_LOOKS } from '@/features/trade-scenes/cons
 import { downspoutBoxes } from '@/features/trade-scenes/lib/downspout-boxes'
 import { fasciaBoardFrame, fasciaNewLengths, fasciaReplacedBoxes, fasciaRotLeft } from '@/features/trade-scenes/lib/fascia-replaced-boxes'
 import { FASCIA_RUNS, fasciaRotBoxes, fasciaRotSpots } from '@/features/trade-scenes/lib/fascia-rot-spots'
-import { feltMarkLists, feltMarksWithin, feltWearMarks } from '@/features/trade-scenes/lib/felt-wear-marks'
+import { feltMarkLists, feltMarksWithin, feltWearMarks, isAgedFelt } from '@/features/trade-scenes/lib/felt-wear-marks'
 import { lowSlopeRoofBoxes } from '@/features/trade-scenes/lib/low-slope-roof-boxes'
 import { peelingMarks } from '@/features/trade-scenes/lib/paint-peeling'
 import { paintedSurfaceStains, roofPeeling, surfaceStainLists } from '@/features/trade-scenes/lib/painted-surface-stains'
@@ -134,7 +134,7 @@ export function LowSlopeRoof({ covering, deck, underlayment, gutter, paint, fasc
   const deckColour = wornColor(HOME_PALETTE.plywood, HOME_PALETTE.plywoodWorn, deck.wear)
   const gutterColour = wornColor(HOME_PALETTE.gutter, HOME_PALETTE.gutterWorn, gutter.wear)
   const patches = useMemo(() => (covering.wear >= WEAR_AMOUNT.worn ? PATCHES : []), [covering.wear])
-  const aged = underlayment.material === 'felt'
+  const aged = isAgedFelt(underlayment)
   const underlaymentColour = underlayment.material === 'synthetic' ? HOME_PALETTE.synthetic : aged ? HOME_PALETTE.feltAged : HOME_PALETTE.felt
   const feltLists = useMemo(() => {
     const plane = { top: MEMBRANE_Y + UNDERLAYMENT_THICKNESS, thickness: UNDERLAYMENT_THICKNESS, upAxis: 2, holeColour: deckColour, crackColour: FELT_WEAR.crackColor, tearColour: FELT_WEAR.tearColor } as const

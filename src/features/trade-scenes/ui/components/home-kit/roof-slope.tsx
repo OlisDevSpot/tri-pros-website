@@ -15,7 +15,7 @@ import { PAINT_WEAR_SHARE, PEELING_SEEDS } from '@/features/trade-scenes/constan
 import { FELT_WEAR, WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
 import { fasciaNewLengths, fasciaReplacedBoxes, fasciaRotLeft } from '@/features/trade-scenes/lib/fascia-replaced-boxes'
 import { FASCIA_RUNS, fasciaRotBoxes, fasciaRotSpots, fasciaRotWithin } from '@/features/trade-scenes/lib/fascia-rot-spots'
-import { feltMarkLists, feltMarksWithin, feltWearMarks } from '@/features/trade-scenes/lib/felt-wear-marks'
+import { feltMarkLists, feltMarksWithin, feltWearMarks, isAgedFelt } from '@/features/trade-scenes/lib/felt-wear-marks'
 import { framingGrid } from '@/features/trade-scenes/lib/home-roof-layout'
 import { fasciaPeeling, peelingMarks } from '@/features/trade-scenes/lib/paint-peeling'
 import { systemPartTag } from '@/features/trade-scenes/lib/system-part-tag'
@@ -112,7 +112,7 @@ export function RoofSlope({ face, zFrom, zTo, layout, covering, deck, underlayme
 
   const spaced = deck.material === 'spaced-boards'
   const deckColour = wornColor(HOME_PALETTE.plywood, HOME_PALETTE.plywoodWorn, deck.wear)
-  const aged = underlayment.material === 'felt'
+  const aged = isAgedFelt(underlayment)
   const underlaymentColour = underlayment.material === 'synthetic' ? HOME_PALETTE.synthetic : aged ? HOME_PALETTE.feltAged : HOME_PALETTE.felt
   const holeColour = spaced ? HOME_PALETTE.boardsWorn : deckColour
   // Placed once over the whole slope and cut to the run showing, so the parts of a slope agree on every crack.

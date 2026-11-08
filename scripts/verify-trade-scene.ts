@@ -79,7 +79,7 @@ import { eraCodeLine } from '@/features/trade-scenes/lib/era-code-line'
 import { escapeStep } from '@/features/trade-scenes/lib/escape-step'
 import { fasciaNewLengths, fasciaReplacedBoxes, fasciaRotLeft } from '@/features/trade-scenes/lib/fascia-replaced-boxes'
 import { FASCIA_RUNS, fasciaRotSpots, fasciaRotWithin } from '@/features/trade-scenes/lib/fascia-rot-spots'
-import { feltRainHole, feltWearMarks } from '@/features/trade-scenes/lib/felt-wear-marks'
+import { feltRainHole, feltWearMarks, isAgedFelt } from '@/features/trade-scenes/lib/felt-wear-marks'
 import { foamCollarsShown } from '@/features/trade-scenes/lib/foam-collars-shown'
 import { FOUNDATION_FRONT_WALL, FOUNDATION_WALLS, RAISED_GROUND_STRETCH } from '@/features/trade-scenes/lib/foundation-walls'
 import { framingTowardPart, partOffset } from '@/features/trade-scenes/lib/framing-toward-part'
@@ -5090,6 +5090,10 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
       assert.equal(synthetic.parts.find(part => part.id === 'underlayment')?.material, 'synthetic', 'the tear-off lays synthetic')
       assert.equal(feltRainHole(synthetic.form, synthetic.parts, synthetic.steps, 'rain'), null, 'synthetic underlayment has no hole')
     }
+    assert.ok(isAgedFelt(partState(leaking.parts, 'underlayment')), `${label}: the existing felt is aged`)
+    const laid = leaking.parts.map(part => part.id === 'underlayment' ? { ...part, condition: 'installed' as const } : part)
+    assert.ok(!isAgedFelt(partState(laid, 'underlayment')), `${label}: felt the build laid is not aged`)
+    assert.equal(feltRainHole(leaking.form, laid, leaking.steps, 'rain'), null, `${label}: and has no hole`)
     const attic = feltSteps(property, 'rain', 'attic', 1)
     assert.equal(feltRainHole(attic.form, attic.parts, attic.steps, 'rain'), null, `${label}: only the roof up close shows the hole`)
   }
