@@ -1,7 +1,7 @@
 import type { ShaderMaterial } from 'three'
 import type { RemodelRoiFormValues } from '@/features/calculators/remodel-roi-calculator/schemas/form'
 import type { HomePaintKey } from '@/features/trade-scenes/constants/home-thermal-zones'
-import type { ArrowLane, BenefitsState, BoxSpec, CeilingOpening, CompleteWallLane, CutawaySteps, CutawaySystemId, FasciaRotSpot, HomeReadings, HomeShell, HomeSystemId, HouseWall, PeelingBoxes, RoofHeatLane, SceneChange, SceneResolveInputs, StainBox, SurfaceStains, SystemLit, SystemPart, SystemPartId, TradeSceneInputs, Vec3, WallHeatLane } from '@/features/trade-scenes/types'
+import type { ArrowLane, BenefitsState, BoxSpec, CeilingOpening, CompleteWallLane, CutawaySteps, CutawaySystemId, FasciaRotSpot, FasciaRun, HomeReadings, HomeShell, HomeSystemId, HouseWall, PeelingBoxes, RoofHeatLane, SceneChange, SceneResolveInputs, StainBox, SurfaceStains, SystemLit, SystemPart, SystemPartId, TradeSceneInputs, Vec3, WallHeatLane } from '@/features/trade-scenes/types'
 import type { CameraFraming } from '@/shared/components/scene/types'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
@@ -77,7 +77,7 @@ import { eavesTrimDetail } from '@/features/trade-scenes/lib/eaves-trim-detail'
 import { efficiencyUpgradePatch } from '@/features/trade-scenes/lib/efficiency-upgrade-patch'
 import { eraCodeLine } from '@/features/trade-scenes/lib/era-code-line'
 import { escapeStep } from '@/features/trade-scenes/lib/escape-step'
-import { fasciaReplacedBoxes, fasciaRotLeft } from '@/features/trade-scenes/lib/fascia-replaced-boxes'
+import { fasciaNewLengths, fasciaReplacedBoxes, fasciaRotLeft } from '@/features/trade-scenes/lib/fascia-replaced-boxes'
 import { FASCIA_RUNS, fasciaRotSpots, fasciaRotWithin } from '@/features/trade-scenes/lib/fascia-rot-spots'
 import { foamCollarsShown } from '@/features/trade-scenes/lib/foam-collars-shown'
 import { FOUNDATION_FRONT_WALL, FOUNDATION_WALLS, RAISED_GROUND_STRETCH } from '@/features/trade-scenes/lib/foundation-walls'
@@ -4945,54 +4945,81 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   assert.equal(fasciaBoardsColor(true, true, '#474848'), '#474848', 'the new boards take the picked trim')
   assert.equal(fasciaBoardsColor(false, true, '#474848'), null, 'no replacement, no new boards')
 
-  // The new lengths: one to a rotted end, over the board's full height, cut to its run.
+  // The new lengths: a rotted end cut out, a board rotted along its bottom replaced whole.
   const runs = FASCIA_RUNS.pitched
-  const heavy = fasciaRotSpots('heavy', runs)
-  const ends = heavy.filter(spot => !spot.bottom)
+  const flatRuns = FASCIA_RUNS['low-slope']
+  const spanOf = (box: BoxSpec) => [box.position[2] - box.size[2] / 2, box.position[2] + box.size[2] / 2] as const
+  const runOf = (set: readonly FasciaRun[], face: FasciaRun['face']) => set.find(run => run.face === face)!
+  for (const [set, level] of [[runs, 'light'], [runs, 'moderate'], [flatRuns, 'light'], [flatRuns, 'moderate']] as const) {
+    const spots = fasciaRotSpots(level, set)
+    const lengths = fasciaNewLengths(spots, set)
+    assert.equal(lengths.length, spots.length, `${level} rot: one length to each rotted end`)
+    for (const length of lengths) {
+      const run = runOf(set, length.face)
+      near(length.along[1] - length.along[0], FASCIA_ROT.newLength, 1e-9, `a ${level} ${length.face} length is one cut-out piece`)
+      assert.ok(run.from <= length.along[0] && length.along[1] <= run.to, `a ${level} ${length.face} length stays on its run`)
+      assert.ok(length.along[1] - length.along[0] < run.to - run.from, `${level} rot leaves the ${length.face} run part old`)
+      assert.ok(spots.some(spot => spot.face === length.face && length.along[0] <= spot.along[0] && spot.along[1] <= length.along[1]), 'a length takes its rot')
+    }
+    assert.deepEqual(fasciaRotLeft(spots, lengths), [], `no ${level} rot shows once the fascia is replaced`)
+  }
+  const [joint] = fasciaNewLengths(fasciaRotSpots('light', runs), runs)
+  const lightSpot = fasciaRotSpots('light', runs)[0]!
+  near((joint!.along[0] + joint!.along[1]) / 2, (lightSpot.along[0] + lightSpot.along[1]) / 2, 1e-9, 'a rotted joint is cut out with both its sides in one piece')
+  const [seams, boards] = fasciaReplacedBoxes(fasciaRotWithin([joint!], 'front', [-ROOF_HALF_LENGTH, ROOF_HALF_LENGTH]), [-ROOF_HALF_LENGTH, ROOF_HALF_LENGTH], '#474848')
   const { height: H, thickness: T } = ROOF_TRIM.fascia
-  const alongOf = (box: BoxSpec) => [box.position[2] - box.size[2] / 2, box.position[2] + box.size[2] / 2] as const
-  const [seams, boards] = fasciaReplacedBoxes(heavy, runs, '#474848')
   assert.equal(boards.color, '#474848')
   assert.equal(seams.color, HOME_PALETTE.woodSeam, 'the seams read as the deck\'s do')
-  assert.equal(boards.boxes.length, ends.length, 'one new length to a rotted end')
-  assert.equal(seams.boxes.length, ends.length, 'and one seam under it')
-  ends.forEach((spot, index) => {
-    const run = runs.find(candidate => candidate.face === spot.face)!
-    const centre = (spot.along[0] + spot.along[1]) / 2
-    const [from, to] = alongOf(boards.boxes[index]!)
-    near(from, Math.max(run.from, centre - FASCIA_ROT.newLength / 2), 1e-9, `the ${spot.face} length starts where its rot asks, or at its run's end`)
-    near(to, Math.min(run.to, centre + FASCIA_ROT.newLength / 2), 1e-9, `the ${spot.face} length ends where its rot asks, or at its run's end`)
-    const board = boards.boxes[index]!
-    const seam = seams.boxes[index]!
-    assert.ok(board.size[1] > H && board.size[0] > T, 'a new length stands over the old board\'s full height and both its faces')
-    assert.ok(seam.size[1] > H && seam.size[1] < board.size[1] && seam.size[0] > T && seam.size[0] < board.size[0], 'its seam lies between the old board and the new one')
-    const [seamFrom, seamTo] = alongOf(seam)
-    near(seamFrom, Math.max(run.from, from - FASCIA_ROT.seam), 1e-9, 'the seam shows past the new length\'s start, never past its run')
-    near(seamTo, Math.min(run.to, to + FASCIA_ROT.seam), 1e-9, 'the seam shows past the new length\'s end, never past its run')
-  })
-  assert.deepEqual(fasciaReplacedBoxes(heavy.filter(spot => spot.bottom), runs, '#474848').map(list => list.boxes.length), [0, 0], 'a bottom spot has no length of its own')
+  assert.deepEqual([boards.boxes.length, seams.boxes.length], [1, 1], 'one new piece and one seam under it')
+  assert.deepEqual(spanOf(boards.boxes[0]!), joint!.along, 'the piece runs the length it was given')
+  near(spanOf(seams.boxes[0]!)[0], joint!.along[0] - FASCIA_ROT.seam, 1e-9, 'the seam shows past the piece\'s start')
+  near(spanOf(seams.boxes[0]!)[1], joint!.along[1] + FASCIA_ROT.seam, 1e-9, 'and past its end')
+  assert.ok(boards.boxes[0]!.size[1] > H && boards.boxes[0]!.size[0] > T, 'a new piece stands over the old board\'s full height and both its faces')
+  assert.ok(seams.boxes[0]!.size[1] > H && seams.boxes[0]!.size[1] < boards.boxes[0]!.size[1] && seams.boxes[0]!.size[0] > T && seams.boxes[0]!.size[0] < boards.boxes[0]!.size[0], 'its seam lies between the old board and the new one')
+  const [flatEnd] = fasciaNewLengths(fasciaRotSpots('light', flatRuns), flatRuns)
+  const flatRun = runOf(flatRuns, 'front')
+  assert.equal(flatEnd!.along[0], flatRun.from, 'a rotted run end is cut out from the end')
+  near(spanOf(fasciaReplacedBoxes([flatEnd!], [flatRun.from, flatRun.to], '#474848')[0].boxes[0]!)[0], flatRun.from, 1e-9, 'its seam never shows past the run')
+  // Heavy: every board rotted along its bottom is new over its whole length, and no seam falls inside the new boards.
+  const heavy = fasciaRotSpots('heavy', runs)
+  const heavyLengths = fasciaNewLengths(heavy, runs)
+  for (const bottom of heavy.filter(spot => spot.bottom)) {
+    assert.ok(heavyLengths.some(length => length.face === bottom.face && length.along[0] <= bottom.along[0] && bottom.along[1] <= length.along[1]), `a ${bottom.face} board rotted along its bottom is replaced whole`)
+  }
   for (const face of ['front', 'back', 'garage'] as const) {
-    const lengths = fasciaReplacedBoxes(heavy.filter(spot => spot.face === face), runs, '#474848')[1].boxes.map(alongOf)
-    for (const bottom of heavy.filter(spot => spot.bottom && spot.face === face)) {
-      assert.ok(lengths.some(([from, to]) => from <= bottom.along[0] + 1e-9 && bottom.along[1] <= to + 1e-9), `the ${face} lengths take the rot along the bottom of each board too`)
+    const pieces = heavyLengths.filter(length => length.face === face)
+    assert.ok(pieces.every((piece, index) => index === 0 || pieces[index - 1]!.along[1] < piece.along[0]), `the ${face} new boards are pieces apart, so no seam falls inside one`)
+  }
+  assert.deepEqual(fasciaRotLeft(heavy, heavyLengths), [], 'no heavy rot shows once the fascia is replaced')
+  const garageRun = runOf(runs, 'garage')
+  const garageLengths = fasciaRotWithin(fasciaNewLengths(fasciaRotSpots('moderate', runs), runs), 'garage', [garageRun.from, garageRun.to])
+  assert.ok(garageLengths.length > 0 && garageLengths.every(({ along }) => garageRun.from <= along[0] && along[1] <= garageRun.to), 'a garage spot gets its boards on the garage\'s face')
+  // The front slope is drawn in two parts that meet at the cut: their pieces join into the whole run's, with no seam at the cut.
+  const frontLengths = fasciaNewLengths(heavy, runs)
+  const partBoxes = (range: readonly [number, number]) => fasciaReplacedBoxes(fasciaRotWithin(frontLengths, 'front', range), range, '#474848')
+  const total = (set: readonly BoxSpec[]) => set.reduce((sum, box) => sum + box.size[2], 0)
+  const split = [partBoxes([-ROOF_HALF_LENGTH, HOUSE.cutX]), partBoxes([HOUSE.cutX, ROOF_HALF_LENGTH])]
+  near(total(split.flatMap(([, part]) => part.boxes)), total(partBoxes([-ROOF_HALF_LENGTH, ROOF_HALF_LENGTH])[1].boxes), 1e-9, 'a piece across the cut is drawn half in each part')
+  assert.ok(split[0]![1].boxes.some(box => Math.abs(spanOf(box)[1] - HOUSE.cutX) < 1e-9), 'a piece runs up to the cut')
+  assert.ok(split[0]![0].boxes.every(box => spanOf(box)[1] <= HOUSE.cutX + 1e-9) && split[1]![0].boxes.every(box => spanOf(box)[0] >= HOUSE.cutX - 1e-9), 'no seam shows at the cut')
+
+  // A flat roof's front fascia sits just behind the closed front parapet, so its marks hide while the house is closed.
+  const lowSlopeSource = readFileSync('src/features/trade-scenes/ui/components/home-kit/low-slope-roof.tsx', 'utf8')
+  const behindStart = lowSlopeSource.indexOf('<group ref={behindParapet}>')
+  assert.ok(behindStart > 0, 'the flat fascia\'s marks have their own group')
+  let depth = 0
+  let behindEnd = behindStart
+  for (const match of lowSlopeSource.slice(behindStart).matchAll(/<group\b[^>]*?(\/?)>|<\/group>/g)) {
+    depth += match[0] === '</group>' ? -1 : match[1] === '/' ? 0 : 1
+    if (depth === 0) {
+      behindEnd = behindStart + match.index! + match[0].length
+      break
     }
   }
-  assert.deepEqual(fasciaRotLeft(heavy, runs), [], 'no rot shows once the fascia is replaced')
-  assert.deepEqual(fasciaRotLeft(fasciaRotSpots('light', runs), runs), [], 'nor light rot')
-  const garageRun = runs.find(run => run.face === 'garage')!
-  const garageSpots = heavy.filter(spot => spot.face === 'garage')
-  assert.ok(garageSpots.length > 0, 'the garage\'s eave has rot at heavy')
-  const garageLengths = fasciaReplacedBoxes(garageSpots, runs, '#474848')[1].boxes.map(alongOf)
-  assert.equal(garageLengths.length, garageSpots.filter(spot => !spot.bottom).length)
-  assert.ok(garageLengths.every(([from, to]) => garageRun.from <= from && to <= garageRun.to), 'a garage spot gets its boards on the garage\'s face')
-  assert.equal(fasciaReplacedBoxes(garageSpots, runs.filter(run => run.face !== 'garage'), '#474848')[1].boxes.length, 0, 'and never on the house\'s')
-  // The front slope is drawn in two parts that meet at the cut: their lengths join into the whole run's.
-  const frontRun = (from: number, to: number) => [{ face: 'front', from, to }] as const
-  const frontLength = (set: readonly (readonly [number, number])[]) => set.reduce((sum, [from, to]) => sum + to - from, 0)
-  const whole = fasciaReplacedBoxes(heavy, frontRun(-ROOF_HALF_LENGTH, ROOF_HALF_LENGTH), '#474848')[1].boxes.map(alongOf)
-  const split = [...fasciaReplacedBoxes(heavy, frontRun(-ROOF_HALF_LENGTH, HOUSE.cutX), '#474848')[1].boxes, ...fasciaReplacedBoxes(heavy, frontRun(HOUSE.cutX, ROOF_HALF_LENGTH), '#474848')[1].boxes].map(alongOf)
-  near(frontLength(split), frontLength(whole), 1e-9, 'a length across the cut is drawn half in each part')
-  assert.ok(split.some(([, to]) => Math.abs(to - HOUSE.cutX) < 1e-9), 'a length runs up to the cut')
+  const behind = lowSlopeSource.slice(behindStart, behindEnd)
+  assert.ok(behind.includes('<CutawayRotStains') && behind.includes('lists={newBoards}'), 'the rot and the new boards both sit in it')
+  assert.equal(lowSlopeSource.split('<CutawayRotStains').length, 2, 'and no other rot is drawn on the flat roof')
+  assert.ok(readFileSync('src/features/trade-scenes/ui/components/home-kit/home-kit.tsx', 'utf8').includes('parapetMarks.current.visible = !sealed.current'), 'the closed house hides them')
 
   // The card.
   assert.equal(eavesTrimDetail('moderate', true), EAVES_TRIM_DETAILS.replaced, 'the replaced fascia says so')

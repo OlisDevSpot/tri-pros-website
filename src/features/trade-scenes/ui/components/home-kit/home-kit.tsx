@@ -116,6 +116,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
   const groundLevel = useRef<Group>(null)
   const garage = useRef<Group>(null)
   const attic = useRef<Group>(null)
+  const parapetMarks = useRef<Group | null>(null)
   const ducts = useRef<Group>(null)
   const rooms = useRef<Group>(null)
   const roomLife = useRef<Group>(null)
@@ -176,6 +177,9 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
     if (attic.current) {
       attic.current.visible = !sealed.current || system === 'attic'
     }
+    if (parapetMarks.current) {
+      parapetMarks.current.visible = !sealed.current
+    }
     if (ducts.current) {
       ducts.current.visible = !sealed.current || system === 'heating-cooling'
     }
@@ -186,6 +190,14 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
       roomLife.current.visible = roomsShown
     }
   }, [held])
+  // A flat roof's front fascia marks stand proud of a fascia that sits just behind the closed front parapet, so they show only
+  // once the house is open or up close. A roof that mounts on a closed house takes that at once.
+  const behindParapet = useCallback((group: Group | null) => {
+    parapetMarks.current = group
+    if (group) {
+      group.visible = !sealed.current
+    }
+  }, [])
 
   useEased([lit !== null ? LOOK_INSIDE.ghostOpacity : 1, floorY, open ? 1 : 0], ([opacity, easedFloorY, opened]) => {
     ghost.current = opacity
@@ -355,7 +367,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
           <group ref={rooms}>
             <Rooms roomLight={sky.roomLight} lit={held} />
           </group>
-          <HouseRoof form={form} parts={parts} onTap={spotTap('roof')} attic={attic} shingleColor={homeMaterials.shingleColor} paint={paint} fasciaBoards={fasciaBoards} thermal={thermal} atticFanRunning={heat?.atticFanRunning ?? false} burst={burst} ducted={ducted} dusty={dusty} lit={held} />
+          <HouseRoof form={form} parts={parts} onTap={spotTap('roof')} attic={attic} behindParapet={behindParapet} shingleColor={homeMaterials.shingleColor} paint={paint} fasciaBoards={fasciaBoards} thermal={thermal} atticFanRunning={heat?.atticFanRunning ?? false} burst={burst} ducted={ducted} dusty={dusty} lit={held} />
           <group onClick={packageUnitTap}>
             <HomeEquipment
               hvacType={property.hvacType}

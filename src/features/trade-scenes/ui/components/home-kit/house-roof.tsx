@@ -27,6 +27,8 @@ interface HouseRoofProps {
   onTap: (event: ThreeEvent<MouseEvent>) => void
   // Holds the attic floor, which the home hides whenever nothing can see into the attic.
   attic: Ref<Group>
+  // Holds a flat roof's front fascia marks, which the home hides while the closed front parapet covers them.
+  behindParapet: Ref<Group>
   shingleColor: ShingleColorId | null
   paint: PaintLook
   // The new fascia boards' colour where the build replaced the rotted fascia; null where it did not.
@@ -44,7 +46,7 @@ interface HouseRoofProps {
 }
 
 // The form and every part come from the resolved roof, never the profile: metal arrives here already drawn as its nearest covering.
-export function HouseRoof({ form, parts, onTap, attic, shingleColor, paint, fasciaBoards, thermal, atticFanRunning, burst, ducted, dusty, lit }: HouseRoofProps) {
+export function HouseRoof({ form, parts, onTap, attic, behindParapet, shingleColor, paint, fasciaBoards, thermal, atticFanRunning, burst, ducted, dusty, lit }: HouseRoofProps) {
   const lowSlope = form === 'low-slope'
   const covering = partState(parts, 'covering')
   const deck = partState(parts, 'deck')
@@ -71,7 +73,7 @@ export function HouseRoof({ form, parts, onTap, attic, shingleColor, paint, fasc
       </group>
       <VentPipeStubs lowSlope={lowSlope} covering={covering.material} />
       {lowSlope
-        ? <LowSlopeRoof covering={covering} deck={deck} underlayment={underlayment} gutter={gutter} paint={paint} fasciaBoards={fasciaBoards} thermal={thermal} lit={lit} />
+        ? <LowSlopeRoof covering={covering} deck={deck} underlayment={underlayment} gutter={gutter} paint={paint} fasciaBoards={fasciaBoards} behindParapet={behindParapet} thermal={thermal} lit={lit} />
         : (
             <GableRoof
               covering={covering}

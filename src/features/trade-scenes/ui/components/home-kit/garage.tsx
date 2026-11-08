@@ -7,7 +7,7 @@ import type { RoofForm } from '@/shared/modules/construction/core/constants/roof
 import { useMemo } from 'react'
 
 import { WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
-import { fasciaBoardFrame, fasciaReplacedBoxes, fasciaRotLeft } from '@/features/trade-scenes/lib/fascia-replaced-boxes'
+import { fasciaBoardFrame, fasciaNewLengths, fasciaReplacedBoxes, fasciaRotLeft } from '@/features/trade-scenes/lib/fascia-replaced-boxes'
 import { FASCIA_RUNS, fasciaRotBoxes, fasciaRotSpots, fasciaRotWithin } from '@/features/trade-scenes/lib/fascia-rot-spots'
 import { GARAGE_BOXES } from '@/features/trade-scenes/lib/garage-boxes'
 import { systemPartTag, wallSkin } from '@/features/trade-scenes/lib/system-part-tag'
@@ -40,6 +40,7 @@ const DOOR_COLORS = { door: '#64676b', mouldings: '#46494d', fields: '#6a6d71', 
 const FASCIA_RUN = FASCIA_RUNS.pitched.find(run => run.face === 'garage')!
 const [{ size: FASCIA_SIZE, position: FASCIA_AT }] = GARAGE_BOXES.pitched.fascia
 const FASCIA_BOARD: HouseWall = { run: 'x', line: FASCIA_AT[2], outward: 1, from: FASCIA_RUN.from, to: FASCIA_RUN.to, openings: [] }
+const GARAGE_RANGE = [FASCIA_RUN.from, FASCIA_RUN.to] as const
 const NEW_BOARDS_FRAME = fasciaBoardFrame(GARAGE_BOXES.pitched.fascia[0])
 
 // Drawn outside the house group, so the fades and the foundation's lift never reach it. The ghost reaches it only while the
@@ -50,12 +51,13 @@ export function Garage({ form, wallColor, trimColor, roofTone, fasciaRot, fascia
   const boxes = GARAGE_BOXES[form]
   const flat = form === 'low-slope'
   const rotSpots = useMemo(() => fasciaRotSpots(fasciaRot, FASCIA_RUNS[form]), [fasciaRot, form])
-  // Only the garage's own lengths: the spots on the house's eaves find no run here.
-  const newBoards = useMemo(() => fasciaBoards === null ? null : fasciaReplacedBoxes(rotSpots, [FASCIA_RUN], fasciaBoards), [fasciaBoards, rotSpots])
+  const replaced = fasciaBoards !== null
+  const lengths = useMemo(() => fasciaNewLengths(replaced ? rotSpots : [], FASCIA_RUNS[form]), [replaced, rotSpots, form])
+  const newBoards = useMemo(() => fasciaBoards === null ? null : fasciaReplacedBoxes(fasciaRotWithin(lengths, 'garage', GARAGE_RANGE), GARAGE_RANGE, fasciaBoards), [fasciaBoards, lengths])
   const rot = useMemo(() => {
-    const spots = fasciaRotWithin(newBoards === null ? rotSpots : fasciaRotLeft(rotSpots, FASCIA_RUNS[form]), 'garage', [FASCIA_BOARD.from, FASCIA_BOARD.to])
+    const spots = fasciaRotWithin(fasciaRotLeft(rotSpots, lengths), 'garage', GARAGE_RANGE)
     return fasciaRotBoxes(spots, FASCIA_BOARD, FASCIA_SIZE[2] / 2, [FASCIA_AT[1] - FASCIA_SIZE[1] / 2, FASCIA_AT[1] + FASCIA_SIZE[1] / 2])
-  }, [rotSpots, newBoards, form])
+  }, [rotSpots, lengths])
   return (
     <group>
       <group userData={skin.tag}>
