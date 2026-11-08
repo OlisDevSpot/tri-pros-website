@@ -1,7 +1,7 @@
 import type { ShaderMaterial } from 'three'
 import type { RemodelRoiFormValues } from '@/features/calculators/remodel-roi-calculator/schemas/form'
 import type { HomePaintKey } from '@/features/trade-scenes/constants/home-thermal-zones'
-import type { ArrowLane, BenefitsState, BoxSpec, CeilingOpening, CompleteWallLane, CutawaySteps, CutawaySystemId, FasciaRotSpot, FasciaRun, HomeReadings, HomeShell, HomeSystemId, HouseWall, PeelingBoxes, RoofHeatLane, SceneChange, SceneResolveInputs, StainBox, SurfaceStains, SystemLit, SystemPart, SystemPartId, TradeSceneInputs, Vec3, WallHeatLane } from '@/features/trade-scenes/types'
+import type { ArrowLane, BenefitsState, BoxSpec, CeilingOpening, CompleteWallLane, CutawaySteps, CutawaySystemId, FasciaRotSpot, FasciaRun, HomeReadings, HomeShell, HomeSystemId, HouseWall, PeelingBoxes, RoofHeatLane, SceneChange, SceneResolveInputs, StainBox, SurfaceStains, SystemLit, SystemPart, SystemPartId, SystemPartTagData, TradeSceneInputs, Vec3, WallHeatLane } from '@/features/trade-scenes/types'
 import type { CameraFraming } from '@/shared/components/scene/types'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
@@ -13,7 +13,7 @@ import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
-import { BoxGeometry, Color, Euler, Group, Mesh, MeshStandardMaterial, SRGBColorSpace, Vector3 } from 'three'
+import { BoxGeometry, Color, Euler, FrontSide, Group, Mesh, MeshStandardMaterial, SRGBColorSpace, Vector3 } from 'three'
 
 import { REMODEL_ROI_CONFIG_DEFAULTS } from '@/features/calculators/remodel-roi-calculator/constants/config-defaults'
 import { createRemodelRoiDefaults, createTradePicks } from '@/features/calculators/remodel-roi-calculator/constants/form-defaults'
@@ -176,7 +176,7 @@ import { glassLook } from '@/features/trade-scenes/ui/lib/glass-look'
 import { paintChalk } from '@/features/trade-scenes/ui/lib/paint-chalk'
 import { paintLook } from '@/features/trade-scenes/ui/lib/paint-look'
 import { riseFadeGroup } from '@/features/trade-scenes/ui/lib/rise-fade-group'
-import { createThermalPaintSet, paintThermal, restoreThermalPaint, tintThermalPaint } from '@/features/trade-scenes/ui/lib/thermal-paint-set'
+import { createThermalPaintSet, paintThermal, restoreThermalPaint, thermalSurfaceId, tintThermalPaint } from '@/features/trade-scenes/ui/lib/thermal-paint-set'
 import { mergeStainBoxes, tintVertices } from '@/features/trade-scenes/ui/lib/vertex-tinted-geometry'
 import { wallSkinGeometry } from '@/features/trade-scenes/ui/lib/wall-skin-geometry'
 import { watchSubtree } from '@/features/trade-scenes/ui/lib/watch-subtree'
@@ -3429,11 +3429,12 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     const base = mesh.material.userData.ghostBase as { opacity: number, transparent: boolean, depthWrite: boolean }
     assert.deepEqual([mesh.material.opacity, mesh.material.transparent, mesh.material.depthWrite, mesh.visible], [base.opacity, base.transparent, base.depthWrite, true], 'leaving up close puts every material back')
   }
-  // The thermal paint still reads the part through the nested tag: a soaked deck paints the same as its untagged twin.
-  const litPaint = createThermalPaintSet(Object.fromEntries(HOME_PAINT_KEYS.map(key => [key, 0.5])) as Record<HomePaintKey, number>)
+  // The thermal paint still reads the part through the nested tag: a soaked deck paints as soaked as its untagged twin.
+  const litPaint = createThermalPaintSet(Object.fromEntries(HOME_PAINT_KEYS.map(key => [key, key === 'soaked' ? 0.9 : 0.5])) as Record<HomePaintKey, number>)
   paintThermal(litScene, litPaint, new Set(['deck']))
-  assert.equal(deckMesh.material, soakedTwin.material, 'tagOf finds the thermal part above a system part tag')
-  assert.notEqual(deckMesh.material, coveringMesh.material, 'and the soak reaches only the deck')
+  const paintedAt = (mesh: Mesh) => (mesh.material as ShaderMaterial).uniforms.uInner.value as number
+  assert.deepEqual([paintedAt(deckMesh), paintedAt(soakedTwin)], [0.9, 0.9], 'tagOf finds the thermal part above a system part tag')
+  assert.equal(paintedAt(coveringMesh), 0.5, 'and the soak reaches only the deck')
   restoreThermalPaint(litPaint)
 
   // Every whole system part the house draws carries a tag in the home kit.
@@ -3911,6 +3912,44 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
       assert.deepEqual(body(lit), { bare: false, color: '#ffffff', tag: systemPartTag('paint'), finish: systemPartTag('stucco') }, `${lit?.emphasized ?? 'no system'}: the body keeps its coat, tagged with the paint`)
     }
     assert.equal(body(systemLit('roof', systemPartRows('roof', stuccoHome), null)).bare, false, 'another system never bares the wall')
+
+    // Under Thermal the ghost writes each mesh's opacity onto its paint, so a lit piece on a ghosted piece's surface would read
+    // as whichever was walked last: the front face, lit, before the door leaf, ghosted, in the same zone and fades.
+    const thermalPieces: readonly SystemPartTagData[] = [systemPartTag('paint'), systemPartTag('stucco'), systemPartTag('siding'), systemPartTag('eaves-trim'), {}, systemPartTag('frame'), systemPartTag('frame', LOOK_INSIDE_WINDOW_TAG), systemPartTag('covering')]
+    const wallLits = [systemLit('walls', wallRows, null), trimPicked, stuccoPicked, paintPicked]
+    const wallsTag = (tag: SystemPartTagData) => tag.scenePart !== undefined && wallShown.has(tag.scenePart)
+    for (const [index, one] of thermalPieces.entries()) {
+      for (const other of thermalPieces.slice(index + 1)) {
+        const apart = (wallsTag(one) && wallsTag(other))
+          || wallLits.some(lit => [true, false].some(completeOnly => systemPartOpacity(one, completeOnly, lit, ghost) !== systemPartOpacity(other, completeOnly, lit, ghost)))
+        if (apart) {
+          assert.notEqual(thermalSurfaceId('exterior', 0, FrontSide, one), thermalSurfaceId('exterior', 0, FrontSide, other), `under Thermal, a lit piece never shares its glow with a ghosted one: ${one.scenePart ?? 'untagged'}${one.overFront ? ' over the front' : ''} and ${other.scenePart ?? 'untagged'}${other.overFront ? ' over the front' : ''}`)
+        }
+      }
+    }
+    const thermalHouse = new Group()
+    thermalHouse.userData = { ...thermalTag('exterior'), ...HOME_GHOST_TAG }
+    const thermalFront = new Group()
+    thermalFront.userData = HOME_FADE_TAGS.complete
+    const faceGroup = new Group()
+    faceGroup.userData = systemPartTag('paint')
+    const trimGroup = new Group()
+    trimGroup.userData = systemPartTag('eaves-trim')
+    const face = new Mesh(new BoxGeometry(), new MeshStandardMaterial())
+    const trim = new Mesh(new BoxGeometry(), new MeshStandardMaterial())
+    const leaf = new Mesh(new BoxGeometry(), new MeshStandardMaterial())
+    faceGroup.add(face)
+    trimGroup.add(trim)
+    thermalFront.add(faceGroup, trimGroup, leaf)
+    thermalHouse.add(thermalFront)
+    const wallsPaint = createThermalPaintSet(Object.fromEntries(HOME_PAINT_KEYS.map(key => [key, 0.5])) as Record<HomePaintKey, number>)
+    paintThermal(thermalHouse, wallsPaint, new Set())
+    for (const [lit, faceOpacity, trimOpacity] of [[systemLit('walls', wallRows, null), 1, 1], [trimPicked, LOOK_INSIDE.dimmedOpacity, 1], [paintPicked, 1, LOOK_INSIDE.dimmedOpacity]] as const) {
+      applyGhost(thermalHouse, ghost, HOME_FADES_SHOWN, undefined, lit)
+      const read = [face, trim, leaf].map(mesh => mesh.material.opacity)
+      assert.deepEqual(read, [faceOpacity, trimOpacity, ghost], `under Thermal, a lit piece never shares its glow with a ghosted one (${lit.emphasized ?? 'no pick'}): ${read.join(', ')}`)
+    }
+    restoreThermalPaint(wallsPaint)
 
     // The walls' camera leans to the eaves on the Eaves & trim pick, and only there; the point drives the lean, never a pin.
     for (const form of ['pitched', 'low-slope'] as const) {
@@ -4788,7 +4827,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     const ramp = home.lit.material as ShaderMaterial
     home.watch(home.lit)
     assert.ok(ramp !== zone && ramp.uniforms.uInner.value === 0.2 && ramp.uniforms.uOuter.value === 0.9, 'the ramp runs from the inner face to the outer')
-    assert.equal(home.other.material, set.surfaces.values().next().value!.material, 'the rest keeps its zone')
+    assert.equal(home.other.material, set.surfaces.get(thermalSurfaceId('roof', 0, FrontSide, {}))!.material, 'the rest keeps its zone')
     tintThermalPaint(set, paintKeys(), {})
     paintThermal(home.root, set, new Set())
     assert.equal(home.lit.material, zone, 'leaving puts the part back on its zone')
