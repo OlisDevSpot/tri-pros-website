@@ -48,7 +48,7 @@ import { SCOPE_VERBS } from '@/features/trade-scenes/constants/scope-verbs'
 import { lookInsideView, partLookInsideView, SYSTEM_CAMERA_VIEWS } from '@/features/trade-scenes/constants/system-camera-views'
 import { DUCT_WRAP_LOOKS, FRAME_LOOKS, ORIGINAL_FRAME_LOOK, PANE_LOOKS, SCREEN_STANDOFF } from '@/features/trade-scenes/constants/system-part-looks'
 import { SYSTEM_PARTS } from '@/features/trade-scenes/constants/system-parts'
-import { WEAR_AMOUNT, WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
+import { FELT_WEAR, WEAR_AMOUNT, WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
 import { createTapClaim } from '@/features/trade-scenes/contexts/scene-tap-claim-context'
 import { applySceneChange } from '@/features/trade-scenes/lib/apply-scene-change'
 import { arrowStations } from '@/features/trade-scenes/lib/arrow-stations'
@@ -79,6 +79,7 @@ import { eraCodeLine } from '@/features/trade-scenes/lib/era-code-line'
 import { escapeStep } from '@/features/trade-scenes/lib/escape-step'
 import { fasciaNewLengths, fasciaReplacedBoxes, fasciaRotLeft } from '@/features/trade-scenes/lib/fascia-replaced-boxes'
 import { FASCIA_RUNS, fasciaRotSpots, fasciaRotWithin } from '@/features/trade-scenes/lib/fascia-rot-spots'
+import { feltRainHole, feltWearMarks } from '@/features/trade-scenes/lib/felt-wear-marks'
 import { foamCollarsShown } from '@/features/trade-scenes/lib/foam-collars-shown'
 import { FOUNDATION_FRONT_WALL, FOUNDATION_WALLS, RAISED_GROUND_STRETCH } from '@/features/trade-scenes/lib/foundation-walls'
 import { framingTowardPart, partOffset } from '@/features/trade-scenes/lib/framing-toward-part'
@@ -5045,6 +5046,53 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
 
   // The card.
   assert.equal(eavesTrimDetail('moderate', true), EAVES_TRIM_DETAILS.replaced, 'the replaced fascia says so')
+}
+
+// The old felt reads dried out, cracked and torn, and the rain gets through its hole.
+{
+  const area = { up: [-1.2, 5.1], along: [-6, 6] } as const
+  const marks = feltWearMarks(area, 7)
+  assert.deepEqual(marks, feltWearMarks(area, 7), 'the felt\'s marks are the same every time')
+  assert.notDeepEqual(marks, feltWearMarks(area, 8), 'and another seed draws another felt')
+  assert.ok(marks.every(mark => mark.up[0] >= area.up[0] && mark.up[1] <= area.up[1] && mark.along[0] >= area.along[0] && mark.along[1] <= area.along[1] && mark.up[0] < mark.up[1] && mark.along[0] < mark.along[1]), 'every mark lies inside the area')
+  const laps: number[] = []
+  for (let up = area.up[0] + FELT_WEAR.course; up < area.up[1]; up += FELT_WEAR.course) {
+    laps.push(up)
+  }
+  assert.ok(laps.length >= 3, 'the area holds several laps')
+  for (const lap of laps) {
+    assert.ok(marks.some(mark => mark.kind === 'tear' && mark.up[0] <= lap && mark.up[1] >= lap), `a tear runs along the lap at ${lap.toFixed(2)} m`)
+  }
+  assert.equal(marks.filter(mark => mark.kind === 'hole').length, FELT_WEAR.holes, 'the felt has its holes')
+  assert.ok(marks.filter(mark => mark.kind === 'crack').length > 0, 'and its cracks')
+  assert.ok(marks.filter(mark => mark.kind === 'crack').every(mark => Math.min(mark.up[1] - mark.up[0], mark.along[1] - mark.along[0]) <= 0.03), 'a crack is thin')
+
+  const flatFelt = profile({ yearBuilt: '1950-1978', roofType: 'flat', insulationLevel: 'r11' })
+  const feltSteps = (property: PropertyProfile, weather: Weather, system: CutawaySystemId, peel: number, extra: Partial<TradeSceneInputs> = {}) => {
+    const scene = resolveScene(inputs({ property, weather, ...extra }), cuts)
+    const target = roofAttic(scene)
+    const byAssembly = Object.fromEntries(Object.entries(scene.assemblies).map(([id, assembly]) => [id, assembly.parts]))
+    const steps: CutawaySteps = { system, shown: new Set(systemPartsShown(system, byAssembly, systemStory(scene)).map(entry => entry.id)), peel }
+    return { form: homeRoofForm(target.form), parts: target.parts, steps }
+  }
+  for (const [label, property] of [['gable', shingleR11], ['flat', flatFelt]] as const) {
+    const leaking = feltSteps(property, 'rain', 'roof', 1)
+    const hole = feltRainHole(leaking.form, leaking.parts, leaking.steps, 'rain')
+    const tread = cutawayCrossings(leaking.form, leaking.parts, leaking.steps, 'rain').find(crossing => crossing.partId === 'underlayment')!.tread
+    assert.ok(hole !== null, `${label}: in rain the felt has a hole where the water goes through`)
+    assert.ok(Math.abs(hole!.position[0] - tread[0]) < 1e-9 && Math.hypot(hole!.position[1] - tread[1], hole!.position[2] - tread[2]) < 0.05, `${label}: the hole is centred on the rain\'s crossing`)
+    for (const weather of ['normal', 'summer', 'winter'] as const) {
+      const dry = feltSteps(property, weather, 'roof', 1)
+      assert.equal(feltRainHole(dry.form, dry.parts, dry.steps, weather), null, `${label} ${weather}: no rain, no hole`)
+    }
+    if (label === 'gable') {
+      const synthetic = feltSteps(property, 'rain', 'roof', 1, { view: 'proposed', proposedScopeIds: [TEAR_OFF] })
+      assert.equal(synthetic.parts.find(part => part.id === 'underlayment')?.material, 'synthetic', 'the tear-off lays synthetic')
+      assert.equal(feltRainHole(synthetic.form, synthetic.parts, synthetic.steps, 'rain'), null, 'synthetic underlayment has no hole')
+    }
+    const attic = feltSteps(property, 'rain', 'attic', 1)
+    assert.equal(feltRainHole(attic.form, attic.parts, attic.steps, 'rain'), null, `${label}: only the roof up close shows the hole`)
+  }
 }
 
 console.log('verify-trade-scene: ok')

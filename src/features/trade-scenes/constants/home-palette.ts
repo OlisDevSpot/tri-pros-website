@@ -23,6 +23,8 @@ export const HOME_PALETTE = {
   primer: '#f2f0ea',
   boardsWorn: '#94764f',
   felt: '#34302c',
+  // Felt dried out by years of attic heat: grey-brown in place of fresh black. A working colour, set by screenshot.
+  feltAged: '#6a6259',
   synthetic: '#8ea3b5',
   foil: '#dfe3e6',
   insulationWorn: '#d8b98c',

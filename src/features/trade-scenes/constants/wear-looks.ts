@@ -1,5 +1,23 @@
 import type { Wear } from '@/shared/modules/construction/core/constants/enums'
 
+// The old felt underlayment, dried out and brittle. All working numbers, set by screenshot; sizes are metres on the felt.
+// `course` is the exposure of one roll before the next laps over it.
+export const FELT_WEAR = {
+  course: 0.9,
+  holes: 24,
+  holeSize: [0.14, 0.3],
+  cracks: 90,
+  crackWidth: 0.012,
+  crackLength: [0.25, 0.7],
+  tearsPerLap: [3, 5],
+  tearLength: [0.5, 1.6],
+  tearWidth: [0.04, 0.09],
+  crackColor: '#26221e',
+  tearColor: '#8d8377',
+  // The rain's hole is a patch this wide, square, centred where the water crosses the felt.
+  rainHole: 0.3,
+} as const
+
 export const WEAR_AMOUNT = { new: 0, good: 0.25, fair: 0.5, worn: 0.75, failing: 1 } satisfies Record<Wear, number>
 
 // Hand-tuned working numbers, set by eye against the scene. Colours are the Worn look; Failing goes a third past them. Strengths

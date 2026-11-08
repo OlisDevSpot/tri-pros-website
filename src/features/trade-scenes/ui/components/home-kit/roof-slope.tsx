@@ -9,12 +9,13 @@ import { useMemo } from 'react'
 import { BoxGeometry, ExtrudeGeometry, Shape } from 'three'
 
 import { ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
-import { DECK_CENTRE, DECK_END, DECK_LENGTH, EAVE_RUN, FASCIA_CENTRE, HOUSE, RADIANT_BARRIER_FACES, RAFTER_ORIGIN_Y, RAFTER_PROFILE, SLOPE_LENGTH } from '@/features/trade-scenes/constants/home-geometry'
+import { DECK_CENTRE, DECK_END, DECK_LENGTH, EAVE_RUN, FASCIA_CENTRE, HOUSE, RADIANT_BARRIER_FACES, RAFTER_ORIGIN_Y, RAFTER_PROFILE, ROOF_HALF_LENGTH, SLOPE_LENGTH } from '@/features/trade-scenes/constants/home-geometry'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import { PAINT_WEAR_SHARE, PEELING_SEEDS } from '@/features/trade-scenes/constants/paint-wear'
-import { WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
+import { FELT_WEAR, WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
 import { fasciaNewLengths, fasciaReplacedBoxes, fasciaRotLeft } from '@/features/trade-scenes/lib/fascia-replaced-boxes'
 import { FASCIA_RUNS, fasciaRotBoxes, fasciaRotSpots, fasciaRotWithin } from '@/features/trade-scenes/lib/fascia-rot-spots'
+import { feltMarkLists, feltMarksWithin, feltWearMarks } from '@/features/trade-scenes/lib/felt-wear-marks'
 import { framingGrid } from '@/features/trade-scenes/lib/home-roof-layout'
 import { fasciaPeeling, peelingMarks } from '@/features/trade-scenes/lib/paint-peeling'
 import { systemPartTag } from '@/features/trade-scenes/lib/system-part-tag'
@@ -111,7 +112,15 @@ export function RoofSlope({ face, zFrom, zTo, layout, covering, deck, underlayme
 
   const spaced = deck.material === 'spaced-boards'
   const deckColour = wornColor(HOME_PALETTE.plywood, HOME_PALETTE.plywoodWorn, deck.wear)
-  const underlaymentColour = underlayment.material === 'synthetic' ? HOME_PALETTE.synthetic : HOME_PALETTE.felt
+  const aged = underlayment.material === 'felt'
+  const underlaymentColour = underlayment.material === 'synthetic' ? HOME_PALETTE.synthetic : aged ? HOME_PALETTE.feltAged : HOME_PALETTE.felt
+  const holeColour = spaced ? HOME_PALETTE.boardsWorn : deckColour
+  // Placed once over the whole slope and cut to the run showing, so the parts of a slope agree on every crack.
+  const feltMarks = useMemo(() => aged ? feltWearMarks({ up: [-EAVE_RUN, DECK_END], along: [-ROOF_HALF_LENGTH, ROOF_HALF_LENGTH] }, face === 'front' ? 31 : 47) : [], [aged, face])
+  const feltLists = useMemo(() => feltMarkLists(
+    feltMarksWithin(feltMarks, { up: [-EAVE_RUN, DECK_END], along: [underlaymentFrom, zTo] }),
+    { top: DECK + underlaymentThickness, thickness: underlaymentThickness, upAxis: 0, holeColour, crackColour: FELT_WEAR.crackColor, tearColour: FELT_WEAR.tearColor },
+  ), [feltMarks, underlaymentFrom, zTo, holeColour])
   // The foil hangs under the rafters inside the walls; the overhang is outside the attic.
   const foilFrom = Math.max(from('radiant-barrier'), -HOUSE.halfLength + HOUSE.wallThickness)
   const foilTo = Math.min(zTo, HOUSE.halfLength - HOUSE.wallThickness)
@@ -177,6 +186,7 @@ export function RoofSlope({ face, zFrom, zTo, layout, covering, deck, underlayme
               <group position={[0, 0, (underlaymentFrom + zTo) / 2]} scale={[1, 1, zTo - underlaymentFrom]}>
                 <Slab size={[DECK_LENGTH, underlaymentThickness, 1]} position={[DECK_CENTRE, DECK + underlaymentThickness / 2, 0]} color={underlaymentColour} roughness={1} />
               </group>
+              {aged && <TintedMarks lists={feltLists} thermal={thermal} />}
             </group>
           </group>
         )}
