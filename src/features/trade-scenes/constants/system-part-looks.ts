@@ -26,7 +26,7 @@ export const PANE_LOOKS = {
   'pane': { thickness: 0.008 },
   'outer-pane': { thickness: 0.008 },
   'screen': { thickness: 0.004, color: '#1d1f20', opacity: 0.42 },
-  'low-e': { thickness: 0.002, color: '#86b59c', opacity: 0.3 },
+  'low-e': { thickness: 0.002, color: '#86b59c', opacity: 0.45 },
   'argon': { thickness: 0.036, color: '#a9a4ef', opacity: 0.16 },
   'air-gap': { thickness: 0.036, color: '#e6e3da', opacity: 0.06 },
   'inner-pane': { thickness: 0.008 },
