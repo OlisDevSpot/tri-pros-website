@@ -24,7 +24,7 @@ import { FRONT_STAIN_WALL, paintedSurfaceStains, STAIN_WALLS, surfaceStainLists 
 import { wornShare } from '@/features/trade-scenes/lib/part-state'
 import { sillDirt, splashBand } from '@/features/trade-scenes/lib/stain-boxes'
 import { stuccoCracks } from '@/features/trade-scenes/lib/stucco-cracks'
-import { systemPartTag, wallSkin } from '@/features/trade-scenes/lib/system-part-tag'
+import { systemPartTag } from '@/features/trade-scenes/lib/system-part-tag'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { windowBoxes } from '@/features/trade-scenes/lib/window-boxes'
 import { FramedWindowFrame } from '@/features/trade-scenes/ui/components/home-kit/framed-window-frame'
@@ -34,6 +34,7 @@ import { TintedMarks } from '@/features/trade-scenes/ui/components/home-kit/tint
 import { WallSkin } from '@/features/trade-scenes/ui/components/home-kit/wall-skin'
 import { WindowPanes } from '@/features/trade-scenes/ui/components/home-kit/window-panes'
 import { WindowSeals } from '@/features/trade-scenes/ui/components/home-kit/window-seals'
+import { wallSkinLook } from '@/features/trade-scenes/ui/lib/wall-skin-look'
 import { windowFrameLook } from '@/features/trade-scenes/ui/lib/window-frame-look'
 
 interface HouseShellProps {
@@ -118,8 +119,8 @@ export function HouseShell({ glazing, glass: glassLook, frame: framePart, window
   const opened = lit !== null && lit.system === 'windows' ? lit : null
   const up = opened !== null
   const { frames, outside, inside, glass, front } = useMemo(() => {
-    const windowsIn = (walls: readonly HouseWall[]) => {
-      const parts = walls.flatMap(wall => wall.openings.map(opening => ({ opening, ...windowBoxes(wall, opening, frame, HOUSE.floorY, HOUSE.wallThickness) })))
+    const partsIn = (walls: readonly HouseWall[]) => walls.flatMap(wall => wall.openings.map(opening => ({ opening, ...windowBoxes(wall, opening, frame, HOUSE.floorY, HOUSE.wallThickness) })))
+    const windowsIn = (parts: ReturnType<typeof partsIn>) => {
       // Up close the framed window's frame is drawn on its own, so the pull can move it out whole.
       const framed = parts.filter(part => !up || part.opening !== LOOK_INSIDE_WINDOW.opening)
       return {
@@ -127,14 +128,20 @@ export function HouseShell({ glazing, glass: glassLook, frame: framePart, window
         outside: framed.flatMap(part => part.outside),
         inside: framed.flatMap(part => part.inside),
         glass: parts.flatMap(part => part.glass),
-        // Up close the framed window's glazing is drawn as its system parts instead.
-        unframedGlass: parts.filter(part => part.opening !== LOOK_INSIDE_WINDOW.opening).flatMap(part => part.glass),
       }
     }
-    return { ...windowsIn(WALLS), front: windowsIn([FRONT_WALL]) }
+    const frontParts = partsIn([FRONT_WALL])
+    return {
+      ...windowsIn(partsIn(WALLS)),
+      front: {
+        ...windowsIn(frontParts),
+        // Up close the framed window's glazing is drawn as its system parts instead.
+        unframedGlass: frontParts.filter(part => part.opening !== LOOK_INSIDE_WINDOW.opening).flatMap(part => part.glass),
+      },
+    }
   }, [frame, up])
 
-  const skin = wallSkin(lit, paint.color)
+  const skin = wallSkinLook(lit, paint.color)
   const frameLook = windowFrameLook(framePart, double, windowFrameColor)
   const twoTone = frameLook.outside !== frameLook.inside
   const crackShare = PAINT_WEAR_SHARE[paint.paintWear.cracks]
@@ -159,17 +166,17 @@ export function HouseShell({ glazing, glass: glassLook, frame: framePart, window
   const marks = useMemo(() => {
     const { crackColor, sillDirt: dirtColor, peeling: look, patch } = WEAR_LOOKS.paint
     return {
-      sides: [{ boxes: cracks.sides, color: crackColor }, { boxes: patches.sides, color: patch.color }, { boxes: dirt.sides, color: dirtColor }, ...peelingMarks(peeling.sides, look.bareStucco)],
+      sides: [{ boxes: cracks.sides, color: crackColor }, { boxes: patches.sides, color: patch.color }, { boxes: dirt.sides, color: dirtColor }, ...peelingMarks(peeling.sides, skin.peeled)],
       front: [
         { boxes: cracks.front, color: crackColor },
         { boxes: patches.front, color: patch.color },
         { boxes: dirt.front, color: dirtColor },
-        ...peelingMarks([peeling.front], look.bareStucco),
+        ...peelingMarks([peeling.front], skin.peeled),
       ],
       // The door frame is trim, so its peeling lights and dims with the frame rather than with the wall's marks.
       door: peelingMarks([peeling.door], look.bareWood),
     }
-  }, [cracks, patches, dirt, peeling])
+  }, [cracks, patches, dirt, peeling, skin.peeled])
   const stains = useMemo(() => {
     const look = WEAR_LOOKS.paint
     const splash = (walls: readonly HouseWall[], openings?: readonly WallOpening[]): StainBoxes[] => [

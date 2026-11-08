@@ -150,7 +150,7 @@ import { systemMaterialIds } from '@/features/trade-scenes/lib/system-material-i
 import { systemOfPart } from '@/features/trade-scenes/lib/system-of-part'
 import { systemPartFocus } from '@/features/trade-scenes/lib/system-part-focus'
 import { systemPartOpacity } from '@/features/trade-scenes/lib/system-part-opacity'
-import { systemPartTag, wallSkin } from '@/features/trade-scenes/lib/system-part-tag'
+import { systemPartTag } from '@/features/trade-scenes/lib/system-part-tag'
 import { systemPartRows, systemPartsShown, systemStory } from '@/features/trade-scenes/lib/system-parts-shown'
 import { canLookInside, systemsAtSpot } from '@/features/trade-scenes/lib/systems-at-spot'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
@@ -179,6 +179,7 @@ import { riseFadeGroup } from '@/features/trade-scenes/ui/lib/rise-fade-group'
 import { createThermalPaintSet, paintThermal, restoreThermalPaint, thermalSurfaceId, tintThermalPaint } from '@/features/trade-scenes/ui/lib/thermal-paint-set'
 import { mergeStainBoxes, tintVertices } from '@/features/trade-scenes/ui/lib/vertex-tinted-geometry'
 import { wallSkinGeometry } from '@/features/trade-scenes/ui/lib/wall-skin-geometry'
+import { wallSkinLook } from '@/features/trade-scenes/ui/lib/wall-skin-look'
 import { watchSubtree } from '@/features/trade-scenes/ui/lib/watch-subtree'
 import { windowFrameLook } from '@/features/trade-scenes/ui/lib/window-frame-look'
 import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
@@ -3446,7 +3447,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
       ...[...code.matchAll(/systemPartTag\(([^)]*)\)/g)].flatMap(match => [...match[1]!.matchAll(/'([\w-]+)'/g)].map(id => id[1]!)),
       ...[...code.matchAll(/<AtticSteps part="([\w-]+)"/g)].map(match => match[1]!),
       // The wall's skin takes its paint's tag, or its finish's while the finish is picked.
-      ...(/wallSkin\(/.test(code) ? ['paint', 'stucco', 'siding'] : []),
+      ...(/wallSkinLook\(/.test(code) ? ['paint', 'stucco', 'siding'] : []),
     ]
   }))
   // Pieces are drawn on their whole part, and tag themselves where they step open: the window's by id, the duct's by name.
@@ -3902,14 +3903,15 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     const trimPicked = systemLit('walls', wallRows, 'eaves-trim')
     const stuccoPicked = systemLit('walls', wallRows, 'stucco')
     const paintPicked = systemLit('walls', wallRows, 'paint')
-    const body = (lit: SystemLit | null) => wallSkin(lit, '#ffffff')
+    const body = (lit: SystemLit | null) => wallSkinLook(lit, '#ffffff')
     assert.deepEqual([onTheFront(body(trimPicked).tag.scenePart, trimPicked), onTheFront('eaves-trim', trimPicked)], [LOOK_INSIDE.dimmedOpacity, 1], 'Eaves & trim: the body dims, the trim lights')
     assert.deepEqual([onTheFront(body(stuccoPicked).tag.scenePart, stuccoPicked), onTheFront('eaves-trim', stuccoPicked)], [1, LOOK_INSIDE.dimmedOpacity], 'Stucco: the body lights, the trim dims')
     assert.deepEqual([onTheFront(body(paintPicked).tag.scenePart, paintPicked), onTheFront('eaves-trim', paintPicked)], [1, LOOK_INSIDE.dimmedOpacity], 'Paint: the body lights, the trim dims')
-    assert.deepEqual(body(stuccoPicked), { bare: true, color: WEAR_LOOKS.paint.peeling.bareStucco, tag: systemPartTag('stucco'), finish: systemPartTag('stucco') }, 'Stucco: the body shows its bare base coat, tagged with the finish')
+    assert.deepEqual(body(stuccoPicked), { bare: true, color: WEAR_LOOKS.paint.peeling.bareStucco, tag: systemPartTag('stucco'), finish: systemPartTag('stucco'), peeled: WEAR_LOOKS.paint.peeling.bareOnCoat }, 'Stucco: the body shows its bare base coat, tagged with the finish')
+    assert.notEqual(body(stuccoPicked).peeled, body(stuccoPicked).color, 'Stucco: the peeling\'s bare patches still read on the bare coat')
     assert.deepEqual(body(systemLit('walls', systemPartRows('walls', sidingHome), 'siding')).tag, systemPartTag('siding'), 'Siding: the body is tagged with the siding')
     for (const lit of [paintPicked, trimPicked, systemLit('walls', wallRows, null), null]) {
-      assert.deepEqual(body(lit), { bare: false, color: '#ffffff', tag: systemPartTag('paint'), finish: systemPartTag('stucco') }, `${lit?.emphasized ?? 'no system'}: the body keeps its coat, tagged with the paint`)
+      assert.deepEqual(body(lit), { bare: false, color: '#ffffff', tag: systemPartTag('paint'), finish: systemPartTag('stucco'), peeled: WEAR_LOOKS.paint.peeling.bareStucco }, `${lit?.emphasized ?? 'no system'}: the body keeps its coat, tagged with the paint`)
     }
     assert.equal(body(systemLit('roof', systemPartRows('roof', stuccoHome), null)).bare, false, 'another system never bares the wall')
 
@@ -4982,7 +4984,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
 {
   const ID = FASCIA_REPLACEMENT_SCOPE_ID
   assert.equal(NOT_DRAWN[ID], undefined, 'the fascia replacement is drawn')
-  assert.equal(SCOPE_INSTALLS[ID], undefined, 'the fascia repair moves no part and no figure')
+  assert.equal(SCOPE_INSTALLS[ID], undefined, 'the fascia replacement moves no part and no figure')
 
   // Resolving: the build says whether it replaces the fascia, and nothing else moves.
   const repaint = [SCOPE_IDS.waterBasedRepaint]
@@ -4990,9 +4992,9 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   assert.equal(fasciaBuild('proposed', [...repaint, ID]).fasciaReplaced, true, 'the build replaces the fascia')
   assert.equal(fasciaBuild('existing', [...repaint, ID]).fasciaReplaced, false, 'the home as it stands keeps its old fascia')
   assert.equal(fasciaBuild('proposed', repaint).fasciaReplaced, false, 'a repaint alone replaces no fascia')
-  assert.deepEqual(fasciaBuild('proposed', [...repaint, ID]).savings, fasciaBuild('proposed', repaint).savings, 'the repair saves nothing')
+  assert.deepEqual(fasciaBuild('proposed', [...repaint, ID]).savings, fasciaBuild('proposed', repaint).savings, 'the replacement saves nothing')
   const fasciaFacts = { property: regularHome, materials: HOME_MATERIAL_FACTS_UNSET, year: YEAR }
-  assert.deepEqual(upgradeRows(fasciaFacts, [...repaint, ID], []), upgradeRows(fasciaFacts, repaint, []), 'the repair adds no Upgrades row')
+  assert.deepEqual(upgradeRows(fasciaFacts, [...repaint, ID], []), upgradeRows(fasciaFacts, repaint, []), 'the replacement adds no Upgrades row')
 
   // The switch: offered while the rot is set, listed with why while it is not.
   const rotted = inputs({ property: regularHome, homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, wear: { 'exterior-paint': 'worn' }, paintWear: { 'fascia-rot': 'light' } } })

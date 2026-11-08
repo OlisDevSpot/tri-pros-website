@@ -19,12 +19,12 @@ import { peelingMarks, wallPeeling } from '@/features/trade-scenes/lib/paint-pee
 import { wornShare } from '@/features/trade-scenes/lib/part-state'
 import { fadeBlotches, splashBand } from '@/features/trade-scenes/lib/stain-boxes'
 import { stuccoCracks } from '@/features/trade-scenes/lib/stucco-cracks'
-import { wallSkin } from '@/features/trade-scenes/lib/system-part-tag'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { CrawlInsulation } from '@/features/trade-scenes/ui/components/home-kit/crawl-insulation'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
 import { PaintStains } from '@/features/trade-scenes/ui/components/home-kit/paint-stains'
 import { TintedMarks } from '@/features/trade-scenes/ui/components/home-kit/tinted-marks'
+import { wallSkinLook } from '@/features/trade-scenes/ui/lib/wall-skin-look'
 
 interface FoundationProps {
   // Spans grade to the floor's underside; the kit sets its height and stretch to the foundation's floor.
@@ -71,7 +71,7 @@ const STEPS: BoxSpec[] = Array.from({ length: FRONT_STEPS.risers }, (_, index) =
 // Both foundations are always mounted; their fades show one. What stands on grade sits in the ground frame and grows or folds
 // with the floor; the framing, piers and vents hang under the floor at fixed depths.
 export function Foundation({ ground, floorInsulation, paint, thermal, lit }: FoundationProps) {
-  const skin = wallSkin(lit, paint.color)
+  const skin = wallSkinLook(lit, paint.color)
   const crackShare = PAINT_WEAR_SHARE[paint.paintWear.cracks]
   const cracks = useMemo(() => {
     const crack = (wall: HouseWall, seed: number) => [{
@@ -88,10 +88,10 @@ export function Foundation({ ground, floorInsulation, paint, thermal, lit }: Fou
     const peel = (walls: readonly { wall: HouseWall, peelingSeed: number }[]) => walls.map(({ wall, peelingSeed }) => wallPeeling(wall, 0, 0, peelingShare, peelingSeed, wall.openings, RAISED_GROUND_STRETCH, UNDER_FLOOR))
     return { kept: peel(SKIRT_STAIN_WALLS), front: peel([FRONT_SKIRT_STAIN_WALL]) }
   }, [peelingShare])
-  const marks = useMemo(() => {
-    const { bareStucco } = WEAR_LOOKS.paint.peeling
-    return { kept: [...cracks.kept, ...peelingMarks(peeling.kept, bareStucco)], front: [...cracks.front, ...peelingMarks(peeling.front, bareStucco)] }
-  }, [cracks, peeling])
+  const marks = useMemo(() => ({
+    kept: [...cracks.kept, ...peelingMarks(peeling.kept, skin.peeled)],
+    front: [...cracks.front, ...peelingMarks(peeling.front, skin.peeled)],
+  }), [cracks, peeling, skin.peeled])
   const stainShare = PAINT_WEAR_SHARE[paint.paintWear.stains]
   const fadeShare = wornShare(paint.wear)
   const stains = useMemo(() => {

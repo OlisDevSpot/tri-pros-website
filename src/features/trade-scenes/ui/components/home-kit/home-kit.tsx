@@ -178,7 +178,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
       attic.current.visible = !sealed.current || system === 'attic'
     }
     if (parapetMarks.current) {
-      parapetMarks.current.visible = !sealed.current
+      parapetMarks.current.visible = !sealed.current && system !== 'walls'
     }
     if (ducts.current) {
       ducts.current.visible = !sealed.current || system === 'heating-cooling'
@@ -191,13 +191,14 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
     }
   }, [held])
   // A flat roof's front fascia marks stand proud of a fascia that sits just behind the closed front parapet, so they show only
-  // once the house is open or up close. A roof that mounts on a closed house takes that at once.
+  // once the house is open or up close. The walls up close hold the house closed and light the parapet whole, so the marks stay
+  // hidden then too. A roof that mounts on a closed house takes that at once.
   const behindParapet = useCallback((group: Group | null) => {
     parapetMarks.current = group
     if (group) {
-      group.visible = !sealed.current
+      group.visible = !sealed.current && held?.system !== 'walls'
     }
-  }, [])
+  }, [held])
 
   useEased([lit !== null ? LOOK_INSIDE.ghostOpacity : 1, floorY, open ? 1 : 0], ([opacity, easedFloorY, opened]) => {
     ghost.current = opacity

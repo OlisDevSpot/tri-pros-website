@@ -38,12 +38,13 @@ export const PAIRED_PANE_OPACITY = 0.8
 // How far the screen stands off the outer pane, outward, in metres. A working number.
 export const SCREEN_STANDOFF = 0.03
 
-// What the seals and the flashing are drawn as round the window up close: each bead's or band's width on the wall, its
-// thickness off the face it lies on, and its colour new and at the Worn look. Working numbers, set by eye.
+// What the seals and the flashing are drawn as round the window up close, with their colour new and at the Worn look: each
+// seal bead's width on the wall and its thickness off the frame's face; the flashing's `thickness` is its lining band's width
+// inside the opening. Working numbers, set by eye.
 export const WINDOW_SEAL_LOOKS = {
   seals: { width: 0.02, thickness: 0.01, color: '#8f8d87', worn: '#5f564a' },
-  flashing: { width: 0.07, thickness: 0.003, color: '#2f3134', worn: '#4b453d' },
-} as const satisfies Record<Extract<SystemPartId, 'seals' | 'flashing'>, { width: number, thickness: number, color: string, worn: string }>
+  flashing: { thickness: 0.003, color: '#2f3134', worn: '#4b453d' },
+} as const satisfies Record<Extract<SystemPartId, 'seals' | 'flashing'>, { thickness: number, color: string, worn: string }> & { seals: { width: number } }
 
 // A duct's make-up as shares of the run's drawn radius, inside out: the core on its coil, the insulation blanket round it,
 // the jacket outside, adding up to the whole radius so the jacket stands where the house draws the run. The rating is the

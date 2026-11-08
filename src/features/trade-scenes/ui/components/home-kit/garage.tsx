@@ -10,11 +10,12 @@ import { WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
 import { fasciaBoardFrame, fasciaNewLengths, fasciaReplacedBoxes, fasciaRotLeft } from '@/features/trade-scenes/lib/fascia-replaced-boxes'
 import { FASCIA_RUNS, fasciaRotBoxes, fasciaRotSpots, fasciaRotWithin } from '@/features/trade-scenes/lib/fascia-rot-spots'
 import { GARAGE_BOXES } from '@/features/trade-scenes/lib/garage-boxes'
-import { systemPartTag, wallSkin } from '@/features/trade-scenes/lib/system-part-tag'
+import { systemPartTag } from '@/features/trade-scenes/lib/system-part-tag'
 import { CutawayRotStains } from '@/features/trade-scenes/ui/components/home-kit/cutaway-rot-stains'
 import { GarageGableEnd } from '@/features/trade-scenes/ui/components/home-kit/garage-gable-end'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
 import { TintedMarks } from '@/features/trade-scenes/ui/components/home-kit/tinted-marks'
+import { wallSkinLook } from '@/features/trade-scenes/ui/lib/wall-skin-look'
 
 interface GarageProps {
   form: RoofForm
@@ -47,7 +48,7 @@ const NEW_BOARDS_FRAME = fasciaBoardFrame(GARAGE_BOXES.pitched.fascia[0])
 // walls are up close: its body is painted with the house and its trim and fascia are the house's trim, so they light with
 // the wall's picks while its door and roof fade. Every other system stands in the house alone, so it stays solid there.
 export function Garage({ form, wallColor, trimColor, roofTone, fasciaRot, fasciaBoards, thermal, lit }: GarageProps) {
-  const skin = wallSkin(lit, wallColor)
+  const skin = wallSkinLook(lit, wallColor)
   const boxes = GARAGE_BOXES[form]
   const flat = form === 'low-slope'
   const rotSpots = useMemo(() => fasciaRotSpots(fasciaRot, FASCIA_RUNS[form]), [fasciaRot, form])

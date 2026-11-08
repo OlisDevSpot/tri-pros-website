@@ -93,6 +93,7 @@ export function RoofSlope({ face, zFrom, zTo, layout, covering, deck, underlayme
   const deckRun = zTo - deckFrom
   const deckMid = (deckFrom + zTo) / 2
   const underlaymentFrom = from('underlayment')
+  const coveringFrom = from('covering')
 
   const rafterGeometry = useOwnedGeometry(extrudedRafter, [])
   const boardGeometry = useOwnedGeometry(() => new BoxGeometry(BOARD.width, BOARD.thickness, 1), [])
@@ -115,12 +116,13 @@ export function RoofSlope({ face, zFrom, zTo, layout, covering, deck, underlayme
   const aged = isAgedFelt(underlayment)
   const underlaymentColour = underlayment.material === 'synthetic' ? HOME_PALETTE.synthetic : aged ? HOME_PALETTE.feltAged : HOME_PALETTE.felt
   const holeColour = spaced ? HOME_PALETTE.boardsWorn : deckColour
-  // Placed once over the whole slope and cut to the run showing, so the parts of a slope agree on every crack.
+  // Placed once over the whole slope, so the parts of a slope agree on every crack, and cut to the felt's top the covering
+  // has stepped back off: anywhere else the covering lies over it. The cut follows the steps, so a peel redraws them.
   const feltMarks = useMemo(() => aged ? feltWearMarks({ up: [-EAVE_RUN, DECK_END], along: [-ROOF_HALF_LENGTH, ROOF_HALF_LENGTH] }, face === 'front' ? 31 : 47) : [], [aged, face])
   const feltLists = useMemo(() => feltMarkLists(
-    feltMarksWithin(feltMarks, { up: [-EAVE_RUN, DECK_END], along: [underlaymentFrom, zTo] }),
+    feltMarksWithin(feltMarks, { up: [-EAVE_RUN, DECK_END], along: [underlaymentFrom, coveringFrom] }),
     { top: DECK + underlaymentThickness, thickness: underlaymentThickness, upAxis: 0, holeColour, crackColour: FELT_WEAR.crackColor, tearColour: FELT_WEAR.tearColor },
-  ), [feltMarks, underlaymentFrom, zTo, holeColour])
+  ), [feltMarks, underlaymentFrom, coveringFrom, holeColour])
   // The foil hangs under the rafters inside the walls; the overhang is outside the attic.
   const foilFrom = Math.max(from('radiant-barrier'), -HOUSE.halfLength + HOUSE.wallThickness)
   const foilTo = Math.min(zTo, HOUSE.halfLength - HOUSE.wallThickness)
@@ -135,8 +137,8 @@ export function RoofSlope({ face, zFrom, zTo, layout, covering, deck, underlayme
   // the old paint with the old wood, so it peels nowhere.
   const fasciaMarks = useMemo(() => {
     const peeling = fasciaPeeling([zFrom, zTo], peelingShare, PEELING_SEEDS.fascia[face])
-    const lengths = newBoards?.[1].boxes ?? []
-    const old = (box: BoxSpec) => !lengths.some(length => Math.abs(box.position[2] - length.position[2]) < length.size[2] / 2)
+    const newPieces = newBoards?.[1].boxes ?? []
+    const old = (box: BoxSpec) => !newPieces.some(piece => Math.abs(box.position[2] - piece.position[2]) < piece.size[2] / 2)
     return peelingMarks([{ bare: peeling.bare.filter(old), lifted: peeling.lifted.filter(old) }], WEAR_LOOKS.paint.peeling.bareWood)
   }, [zFrom, zTo, peelingShare, face, newBoards])
   // The home's rot is placed once over every eave, so each part of a slope draws only the spots on its own run.
@@ -193,7 +195,7 @@ export function RoofSlope({ face, zFrom, zTo, layout, covering, deck, underlayme
 
         <group userData={thermalTag(null, 'covering')}>
           <group userData={systemPartTag('covering')}>
-            <RoofCovering material={covering.material} wear={covering.wear} zFrom={from('covering')} zTo={zTo} layout={coveringLayout} seed={face === 'front' ? 7 : 19} newTone={shingleTone} />
+            <RoofCovering material={covering.material} wear={covering.wear} zFrom={coveringFrom} zTo={zTo} layout={coveringLayout} seed={face === 'front' ? 7 : 19} newTone={shingleTone} />
           </group>
         </group>
 

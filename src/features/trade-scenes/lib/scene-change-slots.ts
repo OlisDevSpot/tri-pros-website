@@ -15,7 +15,7 @@ import { NO_CHANGE_CHOICE } from '@/features/trade-scenes/constants/scene-contro
 import { SCOPE_VERBS } from '@/features/trade-scenes/constants/scope-verbs'
 import { requiredUpgrades } from '@/features/trade-scenes/lib/keep-pick-options'
 import { existingDuctChoices, hasAcUnit, roofTypeChoices, showsEquipment } from '@/features/trade-scenes/lib/material-option-choices'
-import { paintWearInForce } from '@/features/trade-scenes/lib/paint-wear-in-force'
+import { fasciaRotInForce } from '@/features/trade-scenes/lib/paint-wear-in-force'
 import { upgradeRowState } from '@/features/trade-scenes/lib/upgrade-row-state'
 import { upgradeRows } from '@/features/trade-scenes/lib/upgrade-rows'
 import { customerAgeGroups, householdTypes, yearBuiltRanges } from '@/shared/constants/enums/customers'
@@ -132,7 +132,7 @@ export function sceneChangeSlots(state: TradeSceneInputs, targets: SceneTargets,
     change: value => ({ kind: 'install-style', style: 'batts', on: value === 'on' }),
   })
   // The fascia replacement fixes only rot the rep has set, so it is switchable only then; Modify lists it either way.
-  const rot = paintWearInForce(targets.home['exterior-paint'], state.homeMaterials.paintWear)['fascia-rot'] !== 'none'
+  const rot = fasciaRotInForce(targets.home, state.homeMaterials.paintWear) !== 'none'
   const fasciaSlot = slot({
     id: 'replace:fascia',
     group: 'proposed',

@@ -18,16 +18,16 @@ interface CutawayFaceFlowsProps {
   windowParts: readonly ResolvedPart[]
   heat: HomeHeat | null
   weather: Weather
-  // The system up close, held while it leaves, so the window's arrows ride its steps shut with it.
+  // The system up close, held while it leaves, so the window's arrows ride its pull home with it.
   lit: SystemLit
   thermal: boolean
   // 1 while looking inside, easing to 0 as the house comes back.
   fade: RefObject<number>
 }
 
-// The home's heat through the window's steps or the whole wall up close, Thermal on or off; the readings stay where the
-// whole home pins them. It reads the peel itself, so a drag redraws only the arrows; the wall has no steps, so its arrows
-// never redraw for the peel.
+// The home's heat through the window pulled apart or the whole wall up close, Thermal on or off. The readings are no part
+// of it: `readingAnchors` places them, the window's on the opened window. It reads the pull itself, so a drag redraws only
+// the arrows; the wall has no pull, so its arrows never redraw for it.
 export function CutawayFaceFlows({ system, windowParts, heat, weather, lit, thermal, fade }: CutawayFaceFlowsProps) {
   const peel = useStepPeel(lit)
   const windowPeel = system === 'windows' ? peel : 0

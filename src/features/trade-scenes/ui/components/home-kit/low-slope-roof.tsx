@@ -22,13 +22,14 @@ import { peelingMarks } from '@/features/trade-scenes/lib/paint-peeling'
 import { paintedSurfaceStains, roofPeeling, surfaceStainLists } from '@/features/trade-scenes/lib/painted-surface-stains'
 import { wornShare, wornValue } from '@/features/trade-scenes/lib/part-state'
 import { parapetCracks } from '@/features/trade-scenes/lib/roof-cracks'
-import { systemPartTag, wallSkin } from '@/features/trade-scenes/lib/system-part-tag'
+import { systemPartTag } from '@/features/trade-scenes/lib/system-part-tag'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { AtticSteps } from '@/features/trade-scenes/ui/components/home-kit/attic-steps'
 import { CutawayRotStains } from '@/features/trade-scenes/ui/components/home-kit/cutaway-rot-stains'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
 import { PaintStains } from '@/features/trade-scenes/ui/components/home-kit/paint-stains'
 import { TintedMarks } from '@/features/trade-scenes/ui/components/home-kit/tinted-marks'
+import { wallSkinLook } from '@/features/trade-scenes/ui/lib/wall-skin-look'
 import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
 
 interface LowSlopeRoofProps {
@@ -84,16 +85,13 @@ const UNDERLAYMENT_THICKNESS = 0.006
 const sheetUnder = (boxes: readonly BoxSpec[]): BoxSpec[] => boxes.map(({ size, position }) => ({ size: [size[0], UNDERLAYMENT_THICKNESS, size[2]], position: [position[0], MEMBRANE_Y + UNDERLAYMENT_THICKNESS / 2, position[2]] }))
 const UNDERLAYMENT = sheetUnder(MEMBRANE_BOXES)
 const COMPLETE_UNDERLAYMENT = sheetUnder(COMPLETE_MEMBRANE)
-// The old felt's marks, placed once over the whole roof and cut to each underlayment box, so the kept and the complete halves agree.
+// The old felt's marks, placed once over the whole roof and cut to the kept underlayment past the cut: the membrane lies over
+// the felt everywhere else, so that is the only top of it a step ever bares.
 const FELT_MARKS = feltWearMarks({ up: [-D + T, D], along: [-L + T, L - T] }, 23)
-function feltMarksOn(boxes: readonly BoxSpec[]) {
-  return boxes.flatMap(box => feltMarksWithin(FELT_MARKS, {
-    up: [box.position[2] - box.size[2] / 2, box.position[2] + box.size[2] / 2],
-    along: [box.position[0] - box.size[0] / 2, box.position[0] + box.size[0] / 2],
-  }))
-}
-const KEPT_FELT_MARKS = feltMarksOn(UNDERLAYMENT)
-const COMPLETE_FELT_MARKS = feltMarksOn(COMPLETE_UNDERLAYMENT)
+const KEPT_FELT_MARKS = UNDERLAYMENT.flatMap(box => feltMarksWithin(FELT_MARKS, {
+  up: [box.position[2] - box.size[2] / 2, box.position[2] + box.size[2] / 2],
+  along: [Math.max(box.position[0] - box.size[0] / 2, cutX), box.position[0] + box.size[0] / 2],
+}))
 const DECK_TAG = thermalTag(null, 'deck')
 const COVERING_TAG = thermalTag(null, 'covering')
 const UNDERLAYMENT_TAG = thermalTag(null, 'underlayment')
@@ -120,14 +118,14 @@ export function LowSlopeRoof({ covering, deck, underlayment, gutter, paint, fasc
     return { kept: surfaceStainLists(kept, stainShare, fadeShare), complete: surfaceStainLists(complete, stainShare, fadeShare) }
   }, [stainShare, fadeShare])
   const peeling = useMemo(() => roofPeeling('low-slope', peelingShare).parapets, [peelingShare])
+  const skin = wallSkinLook(lit, paint.color)
   const marks = useMemo(() => {
-    const { crackColor, peeling: look } = WEAR_LOOKS.paint
+    const { crackColor } = WEAR_LOOKS.paint
     return {
-      kept: [{ boxes: cracks.kept, color: crackColor }, ...peelingMarks(peeling.kept, look.bareStucco)],
-      complete: [{ boxes: cracks.complete, color: crackColor }, ...peelingMarks(peeling.complete, look.bareStucco)],
+      kept: [{ boxes: cracks.kept, color: crackColor }, ...peelingMarks(peeling.kept, skin.peeled)],
+      complete: [{ boxes: cracks.complete, color: crackColor }, ...peelingMarks(peeling.complete, skin.peeled)],
     }
-  }, [cracks, peeling])
-  const skin = wallSkin(lit, paint.color)
+  }, [cracks, peeling, skin.peeled])
   const colours = COVERING_COLORS[covering.material ?? 'membrane'] ?? COVERING_COLORS.membrane
   const membrane = wornColor(colours.new, colours.worn, covering.wear)
   const membraneRoughness = wornValue(0.75, 0.95, covering.wear)
@@ -138,8 +136,10 @@ export function LowSlopeRoof({ covering, deck, underlayment, gutter, paint, fasc
   const underlaymentColour = underlayment.material === 'synthetic' ? HOME_PALETTE.synthetic : aged ? HOME_PALETTE.feltAged : HOME_PALETTE.felt
   const feltLists = useMemo(() => {
     const plane = { top: MEMBRANE_Y + UNDERLAYMENT_THICKNESS, thickness: UNDERLAYMENT_THICKNESS, upAxis: 2, holeColour: deckColour, crackColour: FELT_WEAR.crackColor, tearColour: FELT_WEAR.tearColor } as const
-    return aged ? { kept: feltMarkLists(KEPT_FELT_MARKS, plane), complete: feltMarkLists(COMPLETE_FELT_MARKS, plane) } : { kept: [], complete: [] }
+    return aged ? feltMarkLists(KEPT_FELT_MARKS, plane) : []
   }, [aged, deckColour])
+  // The felt's top shows only where the roof up close steps its membrane back.
+  const feltBared = lit?.system === 'roof'
   const rotLevel = paint.paintWear['fascia-rot']
   const rotSpots = useMemo(() => fasciaRotSpots(rotLevel, FASCIA_RUNS['low-slope']), [rotLevel])
   const replaced = fasciaBoards !== null
@@ -151,7 +151,7 @@ export function LowSlopeRoof({ covering, deck, underlayment, gutter, paint, fasc
     <group>
       <AtticSteps part="deck" lit={lit} thermal={DECK_TAG} boxes={DECK_BOXES} color={deckColour} castShadow />
       {underlayment.material !== null && <AtticSteps part="underlayment" lit={lit} thermal={UNDERLAYMENT_TAG} boxes={UNDERLAYMENT} color={underlaymentColour} roughness={1} />}
-      {feltLists.kept.map(list => list.boxes.length > 0 && <AtticSteps key={list.color} part="underlayment" lit={lit} thermal={UNDERLAYMENT_TAG} boxes={list.boxes} color={list.color} roughness={1} />)}
+      {feltBared && feltLists.map(list => list.boxes.length > 0 && <AtticSteps key={list.color} part="underlayment" lit={lit} thermal={UNDERLAYMENT_TAG} boxes={list.boxes} color={list.color} roughness={1} />)}
       <AtticSteps part="covering" lit={lit} thermal={COVERING_TAG} boxes={MEMBRANE_BOXES} color={membrane} roughness={membraneRoughness} />
       <AtticSteps part="covering" lit={lit} thermal={COVERING_TAG} boxes={SEAMS} color={membrane} roughness={1} />
       {patches.length > 0 && <AtticSteps part="covering" lit={lit} thermal={COVERING_TAG} boxes={patches} color={HOME_PALETTE.felt} radius={0.002} roughness={1} />}
@@ -194,7 +194,6 @@ export function LowSlopeRoof({ covering, deck, underlayment, gutter, paint, fasc
           <group userData={UNDERLAYMENT_TAG}>
             <group userData={systemPartTag('underlayment')}>
               <MergedBoxes boxes={COMPLETE_UNDERLAYMENT} color={underlaymentColour} roughness={1} />
-              {feltLists.complete.map(list => list.boxes.length > 0 && <MergedBoxes key={list.color} boxes={list.boxes} color={list.color} roughness={1} />)}
             </group>
           </group>
         )}

@@ -179,7 +179,8 @@ export interface SceneTargets {
   home: ResolvedHomeMaterials
   residents: ResidentSpec[]
   savings: SceneSavings
-  // The build cuts the rotted fascia ends out and sets in new board lengths.
+  // The build replaces the rotted fascia: a new length over each rotted end, and a whole board where the rot has run along
+  // its bottom edge.
   fasciaReplaced: boolean
 }
 

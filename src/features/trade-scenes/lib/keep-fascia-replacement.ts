@@ -1,6 +1,6 @@
 import type { TradeSceneInputs } from '@/features/trade-scenes/types'
 
-import { paintWearInForce } from '@/features/trade-scenes/lib/paint-wear-in-force'
+import { fasciaRotInForce } from '@/features/trade-scenes/lib/paint-wear-in-force'
 import { FASCIA_REPLACEMENT_SCOPE_ID } from '@/shared/modules/construction/core/constants/fascia-replacement'
 import { resolveHomeMaterials } from '@/shared/modules/construction/core/lib/resolve-home-materials'
 
@@ -8,6 +8,6 @@ import { resolveHomeMaterials } from '@/shared/modules/construction/core/lib/res
 // no switch is left on that the card no longer shows.
 export function keepFasciaReplacement(state: TradeSceneInputs, year: number): string[] {
   const home = resolveHomeMaterials({ property: state.property, materials: state.homeMaterials, year })
-  const rot = paintWearInForce(home['exterior-paint'], state.homeMaterials.paintWear)['fascia-rot']
+  const rot = fasciaRotInForce(home, state.homeMaterials.paintWear)
   return rot === 'none' ? state.proposedScopeIds.filter(id => id !== FASCIA_REPLACEMENT_SCOPE_ID) : state.proposedScopeIds
 }

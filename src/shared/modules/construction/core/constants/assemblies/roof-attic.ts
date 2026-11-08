@@ -20,7 +20,7 @@ export const ROOF_ATTIC = {
   forms: ['pitched', 'low-slope'],
   parts: [
     { id: 'ceiling', group: 'attic', role: 'structure', materials: {
-      drywall: { copy: { label: 'Ceiling', detail: 'Ceiling joists and drywall. The line between the attic and the living room.' }, thermal: { rValue: 0.5 } },
+      drywall: { copy: { label: 'Ceiling', detail: 'The drywall ceiling. The line between the attic and the living room.' }, thermal: { rValue: 0.5 } },
     } },
     { id: 'air-sealing', group: 'attic', role: 'seal', forms: ATTIC_ONLY, absentCopy: { label: 'Open gaps', detail: 'Light fixtures, pipes and wiring leave holes that let attic air pour into the house.' }, materials: {
       sealed: { copy: { label: 'Air sealing', detail: 'Every gap into the living space foamed or caulked shut before insulation goes down.' } },

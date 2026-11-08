@@ -100,7 +100,7 @@ export function applySceneChange(state: TradeSceneInputs, change: SceneChange, y
   return {
     ...patch,
     ...keepLookInside(next),
-    proposedScopeIds: unchangedAsBefore(state.proposedScopeIds, keepFasciaReplacement({ ...next, ...options }, year)),
+    proposedScopeIds: unchangedAsBefore(state.proposedScopeIds, keepFasciaReplacement(next, year)),
     efficiencyUpgrades: unchangedAsBefore(state.efficiencyUpgrades, options.efficiencyUpgrades),
     installStyles: unchangedAsBefore(state.installStyles, options.installStyles),
   }

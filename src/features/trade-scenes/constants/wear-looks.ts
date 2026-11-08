@@ -77,6 +77,9 @@ export const WEAR_LOOKS = {
       // The grey base coat where the stucco's paint has gone, the weathered grey-brown wood of the trim's, and the paint still
       // lifting off a patch's rim, its edge catching the light.
       bareStucco: '#6e675c',
+      // On the Stucco pick the whole wall shows that base coat, so the patches the paint has left take a darker tone of it to
+      // still read. A working number, set by screenshot.
+      bareOnCoat: '#4f4a42',
       bareWood: '#5e5243',
       flake: '#e9dcc5',
       // On a wall: clusters of a few ragged patches round one spot, at the foot, under a sill or at an end. A wall shorter than

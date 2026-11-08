@@ -18,7 +18,7 @@ import { peelingMarks } from '@/features/trade-scenes/lib/paint-peeling'
 import { paintedSurfaceStains, roofPeeling, surfaceStainLists } from '@/features/trade-scenes/lib/painted-surface-stains'
 import { wornShare } from '@/features/trade-scenes/lib/part-state'
 import { gableCracks } from '@/features/trade-scenes/lib/roof-cracks'
-import { systemPartTag, wallSkin } from '@/features/trade-scenes/lib/system-part-tag'
+import { systemPartTag } from '@/features/trade-scenes/lib/system-part-tag'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { GableVent } from '@/features/trade-scenes/ui/components/home-kit/gable-vent'
 import { GableVentBackings } from '@/features/trade-scenes/ui/components/home-kit/gable-vent-backings'
@@ -27,6 +27,7 @@ import { PaintStains } from '@/features/trade-scenes/ui/components/home-kit/pain
 import { RoofSlope } from '@/features/trade-scenes/ui/components/home-kit/roof-slope'
 import { RoofSteps } from '@/features/trade-scenes/ui/components/home-kit/roof-steps'
 import { TintedMarks } from '@/features/trade-scenes/ui/components/home-kit/tinted-marks'
+import { wallSkinLook } from '@/features/trade-scenes/ui/lib/wall-skin-look'
 import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
 import { useOwnedGeometry } from '@/shared/components/scene/hooks/use-owned-geometry'
 
@@ -85,15 +86,15 @@ export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeV
     return { left: surfaceStainLists(left, stainShare, fadeShare), right: surfaceStainLists(right, stainShare, fadeShare) }
   }, [stainShare, fadeShare])
   const peeling = useMemo(() => roofPeeling('pitched', peelingShare).gables, [peelingShare])
+  const skin = wallSkinLook(lit, paint.color)
   const marks = useMemo(() => {
-    const { crackColor, peeling: look } = WEAR_LOOKS.paint
+    const { crackColor } = WEAR_LOOKS.paint
     return {
-      left: [{ boxes: cracks.left, color: crackColor }, ...peelingMarks([peeling.left], look.bareStucco)],
-      right: [{ boxes: cracks.right, color: crackColor }, ...peelingMarks([peeling.right], look.bareStucco)],
+      left: [{ boxes: cracks.left, color: crackColor }, ...peelingMarks([peeling.left], skin.peeled)],
+      right: [{ boxes: cracks.right, color: crackColor }, ...peelingMarks([peeling.right], skin.peeled)],
     }
-  }, [cracks, peeling])
+  }, [cracks, peeling, skin.peeled])
   const gable = useOwnedGeometry(gableGeometry, [])
-  const skin = wallSkin(lit, paint.color)
   const coveringColours = COVERING_COLORS[covering.material ?? 'shingle'] ?? COVERING_COLORS.shingle
   const coveringColour = wornColor(shingleTone ?? coveringColours.new, coveringColours.worn, covering.wear)
   const vented = ridgeVent.material !== null

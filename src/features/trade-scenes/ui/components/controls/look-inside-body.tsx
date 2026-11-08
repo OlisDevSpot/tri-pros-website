@@ -6,7 +6,7 @@ import { useEmphasizePart } from '@/features/trade-scenes/hooks/use-emphasize-pa
 import { useSceneTargets } from '@/features/trade-scenes/hooks/use-scene-targets'
 import { eavesTrimDetail } from '@/features/trade-scenes/lib/eaves-trim-detail'
 import { listedRows } from '@/features/trade-scenes/lib/listed-rows'
-import { paintWearInForce } from '@/features/trade-scenes/lib/paint-wear-in-force'
+import { fasciaRotInForce } from '@/features/trade-scenes/lib/paint-wear-in-force'
 import { peels } from '@/features/trade-scenes/lib/peels'
 import { systemPartRows } from '@/features/trade-scenes/lib/system-parts-shown'
 import { PartList } from '@/features/trade-scenes/ui/components/panel/part-list'
@@ -23,7 +23,7 @@ export function LookInsideBody({ system }: LookInsideBodyProps) {
   const emphasized = useSceneInputs((state: TradeSceneInputs) => state.emphasizedPart)
   const emphasize = useEmphasizePart()
   const recordedPaintWear = useSceneInputs((state: TradeSceneInputs) => state.homeMaterials.paintWear)
-  const rotInForce = paintWearInForce(targets.home['exterior-paint'], recordedPaintWear)['fascia-rot']
+  const rotInForce = fasciaRotInForce(targets.home, recordedPaintWear)
   const rows = listedRows(systemPartRows(system, targets)).map(row => row.id === 'eaves-trim' ? { ...row, detail: eavesTrimDetail(rotInForce, targets.fasciaReplaced) } : row)
   return (
     <div className="grid gap-3 border-t border-border pt-3">

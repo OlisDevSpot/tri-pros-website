@@ -30,9 +30,9 @@ function rotStainTexture(): CanvasTexture {
   return texture
 }
 
-// The rot still in the wood, as see-through water stains lying on its faces, in one draw. Their strength rides in the vertex
-// colour and the material matches the paint stains', so they share its program. They step aside under the Thermal lens and stay
-// out of the blueprint, as the paint stains do, and a tap passes through them to the part.
+// See-through stains lying on a part's faces, in one draw: the rot still in the wood, the fascia's rot, the attic's dust. Their
+// strength rides in the vertex colour and the material matches the paint stains', so they share its program. They step aside
+// under the Thermal lens and stay out of the blueprint, as the paint stains do, and a tap passes through them to the part.
 export function CutawayRotStains({ boxes, thermal, color = CUTAWAY_FLOW_COLORS.rot, alpha = CUTAWAY_ROT.stain.alpha }: CutawayRotStainsProps) {
   const geometry = useOwnedGeometry(() => tintVertices(mergeBoxes(boxes), color, 0, 1, alpha), [boxes, color, alpha])
   return (
