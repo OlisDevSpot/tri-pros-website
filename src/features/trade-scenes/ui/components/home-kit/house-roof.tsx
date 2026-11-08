@@ -29,6 +29,8 @@ interface HouseRoofProps {
   attic: Ref<Group>
   shingleColor: ShingleColorId | null
   paint: PaintLook
+  // The new fascia boards' colour where the build replaced the rotted fascia; null where it did not.
+  fasciaBoards: string | null
   thermal: boolean
   atticFanRunning: boolean
   burst: SceneBurst
@@ -42,7 +44,7 @@ interface HouseRoofProps {
 }
 
 // The form and every part come from the resolved roof, never the profile: metal arrives here already drawn as its nearest covering.
-export function HouseRoof({ form, parts, onTap, attic, shingleColor, paint, thermal, atticFanRunning, burst, ducted, dusty, lit }: HouseRoofProps) {
+export function HouseRoof({ form, parts, onTap, attic, shingleColor, paint, fasciaBoards, thermal, atticFanRunning, burst, ducted, dusty, lit }: HouseRoofProps) {
   const lowSlope = form === 'low-slope'
   const covering = partState(parts, 'covering')
   const deck = partState(parts, 'deck')
@@ -69,7 +71,7 @@ export function HouseRoof({ form, parts, onTap, attic, shingleColor, paint, ther
       </group>
       <VentPipeStubs lowSlope={lowSlope} covering={covering.material} />
       {lowSlope
-        ? <LowSlopeRoof covering={covering} deck={deck} underlayment={underlayment} gutter={gutter} paint={paint} thermal={thermal} lit={lit} />
+        ? <LowSlopeRoof covering={covering} deck={deck} underlayment={underlayment} gutter={gutter} paint={paint} fasciaBoards={fasciaBoards} thermal={thermal} lit={lit} />
         : (
             <GableRoof
               covering={covering}
@@ -82,6 +84,7 @@ export function HouseRoof({ form, parts, onTap, attic, shingleColor, paint, ther
               iceAndWater={partState(parts, 'ice-and-water')}
               shingleTone={installedShingleTone(parts, shingleColor)}
               paint={paint}
+              fasciaBoards={fasciaBoards}
               thermal={thermal}
               lit={lit}
             />

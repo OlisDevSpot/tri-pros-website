@@ -21,6 +21,7 @@ export const HOME_VIEW_LABELS = { 'complete': 'Complete', 'partly-open': 'Partly
 // Placeholder copy until the owner's copy pass.
 export const PANEL_COPY = {
   efficiencyUpgradeHints: { 'cool-roof': 'Preview a shingle or flat roof to add a cool roof.', 'r8-ducts': 'Preview new ducts to step up to R-8.', 'cool-paint': 'Preview a repaint to add Cool Life paint.', 'r38-insulation': 'Preview insulation to step up to R-38.' },
+  fasciaReplacementHint: 'Set fascia rot to offer this.',
 } as const
 
 export const DOCK_COPY = {
@@ -244,6 +245,7 @@ export const CONTROLS_COPY = {
     useCode: 'Use code',
     noCrawlSpace: 'Slab, no crawl space',
     foundationFirst: 'Set the foundation first',
+    fasciaReplacement: 'Replace rotted fascia',
     // A rail chip's name where its dot shows.
     changedByBuild: (system: string) => `${system}, changed by the build`,
     // By part: what a build chip says before a pick, and once picked, from the picked way's verb.

@@ -14,11 +14,16 @@ export const PAINT_WEAR_START = {
 // Fascia rot at the board ends. A spot at an end is `endWidth` along the board and runs its full height; heavy rot also runs a
 // strip `bottomHeight` tall along the bottom edge of each board with a rotted end. A board joint falls every `boardLength` from
 // the run's start. Working numbers, set by screenshot; `seed` keeps the rotted ends in place.
+// A replacement sets in `newLength` of new board centred on each rotted end: two board lengths, so it takes both boards that
+// meet at a rotted joint, and the rot along their bottom edges with them. Its seam shows `seam` past each end. Working numbers,
+// set by screenshot.
 export const FASCIA_ROT = {
   endWidth: 0.35,
   bottomHeight: 0.07,
   boardLength: 3.66,
   seed: 186,
+  newLength: 7.32,
+  seam: 0.012,
 } as const
 
 // A share of the Worn look, the scale wornShare returns. Moderate is the Worn look and heavy is the Failing look. The light share is a

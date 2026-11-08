@@ -24,7 +24,7 @@ export function LookInsideBody({ system }: LookInsideBodyProps) {
   const emphasize = useEmphasizePart()
   const recordedPaintWear = useSceneInputs((state: TradeSceneInputs) => state.homeMaterials.paintWear)
   const rotInForce = paintWearInForce(targets.home['exterior-paint'], recordedPaintWear)['fascia-rot']
-  const rows = listedRows(systemPartRows(system, targets)).map(row => row.id === 'eaves-trim' ? { ...row, detail: eavesTrimDetail(rotInForce, false) } : row)
+  const rows = listedRows(systemPartRows(system, targets)).map(row => row.id === 'eaves-trim' ? { ...row, detail: eavesTrimDetail(rotInForce, targets.fasciaReplaced) } : row)
   return (
     <div className="grid gap-3 border-t border-border pt-3">
       {peels(system) && <PeelControl system={system} />}

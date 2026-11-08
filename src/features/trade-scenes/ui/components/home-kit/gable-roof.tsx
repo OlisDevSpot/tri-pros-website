@@ -41,6 +41,8 @@ interface GableRoofProps {
   iceAndWater: PartState
   shingleTone: string | null
   paint: PaintLook
+  // The new fascia boards' colour where the build replaced the rotted fascia; null where it did not.
+  fasciaBoards: string | null
   thermal: boolean
   lit: SystemLit | null
 }
@@ -71,7 +73,7 @@ function gableGeometry(): ExtrudeGeometry {
   return geometry
 }
 
-export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeVent, gutter, dripEdge, iceAndWater, shingleTone, paint, thermal, lit }: GableRoofProps) {
+export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeVent, gutter, dripEdge, iceAndWater, shingleTone, paint, fasciaBoards, thermal, lit }: GableRoofProps) {
   const crackShare = PAINT_WEAR_SHARE[paint.paintWear.cracks]
   const stainShare = PAINT_WEAR_SHARE[paint.paintWear.stains]
   const fadeShare = wornShare(paint.wear)
@@ -142,8 +144,8 @@ export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeV
       </group>
       <GableVentBackings />
 
-      <RoofSlope face="back" zFrom={-ROOF_HALF_LENGTH} zTo={ROOF_HALF_LENGTH} trimmedEnds={BACK_ENDS} covering={covering} deck={deck} underlayment={underlayment} radiantBarrier={radiantBarrier} dripEdge={dripEdge} shingleTone={shingleTone} paint={paint} thermal={thermal} />
-      <RoofSteps covering={covering} deck={deck} underlayment={underlayment} radiantBarrier={radiantBarrier} dripEdge={dripEdge} iceAndWater={iceAndWater} shingleTone={shingleTone} layout={NEAR_SLOPE_LAYOUT} paint={paint} thermal={thermal} lit={lit} />
+      <RoofSlope face="back" zFrom={-ROOF_HALF_LENGTH} zTo={ROOF_HALF_LENGTH} trimmedEnds={BACK_ENDS} covering={covering} deck={deck} underlayment={underlayment} radiantBarrier={radiantBarrier} dripEdge={dripEdge} shingleTone={shingleTone} paint={paint} fasciaBoards={fasciaBoards} thermal={thermal} />
+      <RoofSteps covering={covering} deck={deck} underlayment={underlayment} radiantBarrier={radiantBarrier} dripEdge={dripEdge} iceAndWater={iceAndWater} shingleTone={shingleTone} layout={NEAR_SLOPE_LAYOUT} paint={paint} fasciaBoards={fasciaBoards} thermal={thermal} lit={lit} />
 
       <group userData={thermalTag(null, vented ? 'ridge-vent' : 'covering')}>
         <group userData={systemPartTag(vented ? 'ridge-vent' : 'covering')}>
@@ -160,7 +162,7 @@ export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeV
 
       {/* The props say z, but along the ridge the near slope runs in x. */}
       <group userData={HOME_FADE_TAGS.complete}>
-        <RoofSlope face="front" zFrom={-ROOF_HALF_LENGTH} zTo={HOUSE.cutX} layout={NEAR_SLOPE_LAYOUT} trimmedEnds={COMPLETE_ENDS} covering={covering} deck={deck} underlayment={underlayment} radiantBarrier={radiantBarrier} dripEdge={dripEdge} shingleTone={shingleTone} paint={paint} thermal={thermal} />
+        <RoofSlope face="front" zFrom={-ROOF_HALF_LENGTH} zTo={HOUSE.cutX} layout={NEAR_SLOPE_LAYOUT} trimmedEnds={COMPLETE_ENDS} covering={covering} deck={deck} underlayment={underlayment} radiantBarrier={radiantBarrier} dripEdge={dripEdge} shingleTone={shingleTone} paint={paint} fasciaBoards={fasciaBoards} thermal={thermal} />
         {completeGutter.length > 0 && (
           <group userData={thermalTag(null, 'gutter')}>
             <group userData={systemPartTag('gutter')}>

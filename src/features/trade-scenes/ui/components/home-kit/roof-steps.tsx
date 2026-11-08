@@ -21,6 +21,8 @@ interface RoofStepsProps {
   shingleTone: string | null
   layout: readonly [number, number]
   paint: PaintLook
+  // The new fascia boards' colour where the build replaced the rotted fascia; null where it did not.
+  fasciaBoards: string | null
   thermal: boolean
   // The system up close; the roof steps its system parts open here. The attic's radiant barrier stays whole on the rafters.
   lit: SystemLit | null
@@ -32,7 +34,7 @@ const NO_STEPS: ReadonlyMap<SystemPartId, number> = new Map()
 // The near slope's run every home view keeps, from the cut to its end. Up close on the roof it steps open as the peel
 // asks: each system part starts a step further from the cut than the one under it. It reads the peel itself, so a
 // drag redraws only this run.
-export function RoofSteps({ covering, deck, underlayment, radiantBarrier, dripEdge, iceAndWater, shingleTone, layout, paint, thermal, lit }: RoofStepsProps) {
+export function RoofSteps({ covering, deck, underlayment, radiantBarrier, dripEdge, iceAndWater, shingleTone, layout, paint, fasciaBoards, thermal, lit }: RoofStepsProps) {
   const peel = useStepPeel(lit)
   const steps = useMemo(() => lit === null ? NO_STEPS : stepStarts(lit.system, lit.shown, peel), [lit, peel])
   return (
@@ -49,6 +51,7 @@ export function RoofSteps({ covering, deck, underlayment, radiantBarrier, dripEd
       dripEdge={dripEdge}
       shingleTone={shingleTone}
       paint={paint}
+      fasciaBoards={fasciaBoards}
       thermal={thermal}
       steps={steps}
     >

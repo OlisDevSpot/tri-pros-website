@@ -19,6 +19,8 @@ export const HOME_PALETTE = {
   woodReplaced: '#e8cfa0',
   // The cut round a replaced sheet, a shade under the old deck, so the sheet reads as set in. A working colour, set by eye.
   woodSeam: '#7d6445',
+  // New fascia boards primed white, as a build with no paint job leaves them. A working colour, set by screenshot.
+  primer: '#f2f0ea',
   boardsWorn: '#94764f',
   felt: '#34302c',
   synthetic: '#8ea3b5',

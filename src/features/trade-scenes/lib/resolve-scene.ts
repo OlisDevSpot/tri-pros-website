@@ -15,6 +15,7 @@ import { sceneSavings } from '@/features/trade-scenes/lib/scene-savings'
 import { ASSEMBLIES } from '@/shared/modules/construction/core/constants/assemblies'
 import { ASSEMBLY_IDS } from '@/shared/modules/construction/core/constants/assembly-ids'
 import { CLIMATE_PRESETS } from '@/shared/modules/construction/core/constants/climate-presets'
+import { FASCIA_REPLACEMENT_SCOPE_ID } from '@/shared/modules/construction/core/constants/fascia-replacement'
 import { HOME_MATERIAL_FACTS_UNSET } from '@/shared/modules/construction/core/constants/home-materials'
 import { relativeWaterFlow } from '@/shared/modules/construction/core/lib/relative-water-flow'
 import { resolveAssembly } from '@/shared/modules/construction/core/lib/resolve-assembly'
@@ -113,5 +114,6 @@ export function resolveScene(inputs: SceneResolveInputs, cuts: TradeBillCuts, ye
     home,
     residents: castResidents(inputs.household),
     savings,
+    fasciaReplaced: inputs.view === 'proposed' && inputs.proposedScopeIds.includes(FASCIA_REPLACEMENT_SCOPE_ID),
   }
 }

@@ -65,6 +65,7 @@ import { applyGhost } from '@/features/trade-scenes/ui/lib/apply-ghost'
 import { applyHomeFloor } from '@/features/trade-scenes/ui/lib/apply-home-floor'
 import { coveringTone } from '@/features/trade-scenes/ui/lib/covering-tone'
 import { createFadeSheets, settleFadeSheets } from '@/features/trade-scenes/ui/lib/fade-sheets'
+import { fasciaBoardsColor } from '@/features/trade-scenes/ui/lib/fascia-boards-color'
 import { glassLook } from '@/features/trade-scenes/ui/lib/glass-look'
 import { paintLook } from '@/features/trade-scenes/ui/lib/paint-look'
 import { riseFadeGroup } from '@/features/trade-scenes/ui/lib/rise-fade-group'
@@ -262,6 +263,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
   const repainted = wallParts.find(part => part.id === 'paint')?.condition === 'installed'
   const paintWear = paintWearInForce(targets.home['exterior-paint'], homeMaterials.paintWear)
   const paint = paintLook(partState(wallParts, 'paint'), paintWear, paintHexes(homeMaterials, repainted))
+  const fasciaBoards = fasciaBoardsColor(targets.fasciaReplaced, repainted, paint.trim)
   const garageRoofTone = coveringTone(covering, roofForm === 'low-slope' ? 'membrane' : 'shingle', coveringPart.wear, installedShingleTone(parts, homeMaterials.shingleColor))
   // The resolver leaves the attic's ducts out for a home whose system has none.
   const ducted = targets.assemblies['hvac-attic'] !== undefined
@@ -314,7 +316,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
         {/* Ghosted with the house only while the walls are up close. Tagged as a ghost root only then, so its thermal paint
             parts from the yard's, which the ghost would otherwise dim with it, and from the house's in every other view. */}
         <group ref={garage} onClick={partTap} userData={garageLit === null ? NO_TAG : HOME_GHOST_TAG}>
-          <Garage form={roofForm} wallColor={paint.color} trimColor={paint.trim} roofTone={garageRoofTone} fasciaRot={paint.paintWear['fascia-rot']} thermal={thermal} lit={garageLit} />
+          <Garage form={roofForm} wallColor={paint.color} trimColor={paint.trim} roofTone={garageRoofTone} fasciaRot={paint.paintWear['fascia-rot']} fasciaBoards={fasciaBoards} thermal={thermal} lit={garageLit} />
         </group>
       </group>
       {/* On the ground whatever the foundation, ghosted with the house. */}
@@ -353,7 +355,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
           <group ref={rooms}>
             <Rooms roomLight={sky.roomLight} lit={held} />
           </group>
-          <HouseRoof form={form} parts={parts} onTap={spotTap('roof')} attic={attic} shingleColor={homeMaterials.shingleColor} paint={paint} thermal={thermal} atticFanRunning={heat?.atticFanRunning ?? false} burst={burst} ducted={ducted} dusty={dusty} lit={held} />
+          <HouseRoof form={form} parts={parts} onTap={spotTap('roof')} attic={attic} shingleColor={homeMaterials.shingleColor} paint={paint} fasciaBoards={fasciaBoards} thermal={thermal} atticFanRunning={heat?.atticFanRunning ?? false} burst={burst} ducted={ducted} dusty={dusty} lit={held} />
           <group onClick={packageUnitTap}>
             <HomeEquipment
               hvacType={property.hvacType}

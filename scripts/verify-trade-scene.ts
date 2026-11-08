@@ -35,7 +35,7 @@ import { LEAK } from '@/features/trade-scenes/constants/home-life'
 import { GARAGE, LOT } from '@/features/trade-scenes/constants/home-lot'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import * as HOME_SCENE_COPY from '@/features/trade-scenes/constants/home-scene-copy'
-import { CONTROLS_COPY, EAVES_TRIM_DETAILS, EFFICIENCY_UPGRADE_LABELS, PAINT_COLOR_COPY, PART_COPY, SYSTEM_PART_DETAILS, SYSTEM_PART_LABELS, SYSTEM_PIN_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
+import { CONTROLS_COPY, EAVES_TRIM_DETAILS, EFFICIENCY_UPGRADE_LABELS, PAINT_COLOR_COPY, PANEL_COPY, PART_COPY, SYSTEM_PART_DETAILS, SYSTEM_PART_LABELS, SYSTEM_PIN_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
 import { BUILD_ROW_PART_IDS, HOME_SYSTEMS, LOOK_INSIDE_SYSTEM_IDS, SPOT_OF } from '@/features/trade-scenes/constants/home-systems'
 import { CRAWL_AIR } from '@/features/trade-scenes/constants/home-temperatures'
@@ -77,7 +77,8 @@ import { eavesTrimDetail } from '@/features/trade-scenes/lib/eaves-trim-detail'
 import { efficiencyUpgradePatch } from '@/features/trade-scenes/lib/efficiency-upgrade-patch'
 import { eraCodeLine } from '@/features/trade-scenes/lib/era-code-line'
 import { escapeStep } from '@/features/trade-scenes/lib/escape-step'
-import { fasciaRotSpots, fasciaRotWithin } from '@/features/trade-scenes/lib/fascia-rot-spots'
+import { fasciaReplacedBoxes, fasciaRotLeft } from '@/features/trade-scenes/lib/fascia-replaced-boxes'
+import { FASCIA_RUNS, fasciaRotSpots, fasciaRotWithin } from '@/features/trade-scenes/lib/fascia-rot-spots'
 import { foamCollarsShown } from '@/features/trade-scenes/lib/foam-collars-shown'
 import { FOUNDATION_FRONT_WALL, FOUNDATION_WALLS, RAISED_GROUND_STRETCH } from '@/features/trade-scenes/lib/foundation-walls'
 import { framingTowardPart, partOffset } from '@/features/trade-scenes/lib/framing-toward-part'
@@ -168,6 +169,7 @@ import { applyGhost } from '@/features/trade-scenes/ui/lib/apply-ghost'
 import { applyHomeFloor } from '@/features/trade-scenes/ui/lib/apply-home-floor'
 import { STAIN_CELL_U } from '@/features/trade-scenes/ui/lib/create-stain-atlas'
 import { createFadeSheets, markFadeSheet, settleFadeSheets } from '@/features/trade-scenes/ui/lib/fade-sheets'
+import { fasciaBoardsColor } from '@/features/trade-scenes/ui/lib/fascia-boards-color'
 import { glassLook } from '@/features/trade-scenes/ui/lib/glass-look'
 import { paintChalk } from '@/features/trade-scenes/ui/lib/paint-chalk'
 import { paintLook } from '@/features/trade-scenes/ui/lib/paint-look'
@@ -191,6 +193,7 @@ import { CONSTRUCTION_GROWTH_RATE_PERCENT } from '@/shared/modules/construction/
 import { COOL_LIFE_COLORS, COOL_LIFE_FAMILIES, COOL_LIFE_FAN_DECK_URL, COOL_LIFE_QUICK_COLOR_IDS, PAINT_COMBOS } from '@/shared/modules/construction/core/constants/cool-life-colors'
 import { EFFICIENCY_UPGRADE_IDS } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
 import { INSULATION_LEVEL_LABELS, insulationLevels, paintWearLevels, roofTypes, wears } from '@/shared/modules/construction/core/constants/enums'
+import { FASCIA_REPLACEMENT_SCOPE_ID } from '@/shared/modules/construction/core/constants/fascia-replacement'
 import { HOME_MATERIAL_IDS } from '@/shared/modules/construction/core/constants/home-material-ids'
 import { HOME_MATERIAL_FACTS_UNSET, HOME_MATERIALS } from '@/shared/modules/construction/core/constants/home-materials'
 import { OWENS_CORNING_SHINGLES } from '@/shared/modules/construction/core/constants/owens-corning-shingles'
@@ -4884,6 +4887,115 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   const fromTan = Math.abs(hueDegrees(wornBody(tan)) - hueDegrees(tan))
   const fromChalk = Math.abs(hueDegrees(wornBody(tan)) - hueDegrees(WEAR_LOOKS.paint.chalk))
   assert.ok(fromTan <= 4 && fromTan < fromChalk, `worn Tailored Tan keeps its own hue (${fromTan.toFixed(1)}° from tan, ${fromChalk.toFixed(1)}° from the chalk)`)
+}
+
+// Replace rotted fascia: a scope that installs no part, switched on the Walls card, drawn as new board lengths where the rot was.
+{
+  const ID = FASCIA_REPLACEMENT_SCOPE_ID
+  assert.equal(NOT_DRAWN[ID], undefined, 'the fascia replacement is drawn')
+  assert.equal(SCOPE_INSTALLS[ID], undefined, 'the fascia repair moves no part and no figure')
+
+  // Resolving: the build says whether it replaces the fascia, and nothing else moves.
+  const repaint = [SCOPE_IDS.waterBasedRepaint]
+  const fasciaBuild = (view: TradeSceneInputs['view'], ids: string[]) => at({ property: regularHome, view, proposedScopeIds: ids, efficiencyUpgrades: [], bills: BILLS })
+  assert.equal(fasciaBuild('proposed', [...repaint, ID]).fasciaReplaced, true, 'the build replaces the fascia')
+  assert.equal(fasciaBuild('existing', [...repaint, ID]).fasciaReplaced, false, 'the home as it stands keeps its old fascia')
+  assert.equal(fasciaBuild('proposed', repaint).fasciaReplaced, false, 'a repaint alone replaces no fascia')
+  assert.deepEqual(fasciaBuild('proposed', [...repaint, ID]).savings, fasciaBuild('proposed', repaint).savings, 'the repair saves nothing')
+  const fasciaFacts = { property: regularHome, materials: HOME_MATERIAL_FACTS_UNSET, year: YEAR }
+  assert.deepEqual(upgradeRows(fasciaFacts, [...repaint, ID], []), upgradeRows(fasciaFacts, repaint, []), 'the repair adds no Upgrades row')
+
+  // The switch: offered while the rot is set, listed with why while it is not.
+  const rotted = inputs({ property: regularHome, homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, wear: { 'exterior-paint': 'worn' }, paintWear: { 'fascia-rot': 'light' } } })
+  const sound = inputs({ property: regularHome, homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, wear: { 'exterior-paint': 'worn' } } })
+  const fasciaSlotOf = (state: TradeSceneInputs) => slotsOf(state).find(slot => slot.id === 'replace:fascia')!
+  const offered = fasciaSlotOf(rotted)
+  assert.equal(offered.group, 'proposed')
+  assert.equal(offered.name, 'Replace rotted fascia')
+  assert.deepEqual(offered.options.map(option => option.value), ['on', 'off'], 'the switch turns on and off')
+  assert.equal(offered.current, 'off')
+  assert.equal(offered.unavailable, null)
+  const withheld = fasciaSlotOf(sound)
+  assert.deepEqual([withheld.options, withheld.current, withheld.unavailable], [[], null, PANEL_COPY.fasciaReplacementHint], 'with no rot the switch says why')
+  assert.equal(PANEL_COPY.fasciaReplacementHint, 'Set fascia rot to offer this.')
+  assert.ok(searchSceneChanges(slotsOf(sound), 'fascia').some(result => result.slot.id === 'replace:fascia'), 'Modify finds the switch while the rot is None')
+  const on = applyAll(rotted, [offered.change('on')])
+  assert.ok(on.proposedScopeIds.includes(ID), 'switching it on adds the scope')
+  assert.equal(on.view, 'existing', 'a pick never flips the scene to the build')
+  assert.equal(fasciaSlotOf(on).current, 'on')
+  assert.ok(!applyAll(on, [fasciaSlotOf(on).change('off')]).proposedScopeIds.includes(ID), 'switching it off takes the scope out')
+  const draws = { ...on, homeMaterials: { ...on.homeMaterials, shingleColor: 'dark-brown' } } as const
+  assert.equal(applySceneChange(draws, { kind: 'fact', patch: { shingleColor: 'mojave' } }, YEAR).proposedScopeIds, draws.proposedScopeIds, 'a draw-only change hands back the same picks')
+
+  // The pick follows its rot.
+  const recorded = on.homeMaterials.paintWear
+  assert.ok(!applyAll(on, [{ kind: 'fact', patch: { paintWear: { ...recorded, 'fascia-rot': 'none' } } }]).proposedScopeIds.includes(ID), 'the replacement goes with its rot')
+  assert.ok(!applyAll(on, [{ kind: 'era-guess', id: 'exterior-paint' }]).proposedScopeIds.includes(ID), 'back to the era guess, the rot and the replacement go')
+  assert.ok(!applyAll(on, [{ kind: 'wear', id: 'exterior-paint', wear: 'new' }]).proposedScopeIds.includes(ID), 'paint rated New has no rot to replace')
+  assert.ok(applyAll(on, [{ kind: 'option', field: 'exteriorPaint', value: 'cool' }]).proposedScopeIds.includes(ID), 'a paint option change keeps the replacement')
+  const paintOffer = upgradeRows({ property: on.property, materials: on.homeMaterials, year: YEAR }, on.proposedScopeIds, on.efficiencyUpgrades).flatMap(system => system.rows).find(row => row.offer.partId === 'paint')!.offer
+  const repaints: string[] = [SCOPE_IDS.waterBasedRepaint, SCOPE_IDS.coolLifeRepaint]
+  const withRepaint = applyAll(on, [{ kind: 'scope', offer: paintOffer, scopeId: SCOPE_IDS.waterBasedRepaint }])
+  assert.ok(withRepaint.proposedScopeIds.some(id => repaints.includes(id)) && withRepaint.proposedScopeIds.includes(ID), 'the repaint and the replacement go in together')
+  const withoutRepaint = applyAll(withRepaint, [{ kind: 'scope', offer: paintOffer, scopeId: null }])
+  assert.ok(!withoutRepaint.proposedScopeIds.some(id => repaints.includes(id)) && withoutRepaint.proposedScopeIds.includes(ID), 'taking the repaint out keeps the replacement')
+  assert.equal(fasciaBoardsColor(true, false, '#474848'), HOME_PALETTE.primer, 'with no paint job the new boards are primed')
+
+  // The new boards' colour.
+  assert.equal(fasciaBoardsColor(true, true, '#474848'), '#474848', 'the new boards take the picked trim')
+  assert.equal(fasciaBoardsColor(false, true, '#474848'), null, 'no replacement, no new boards')
+
+  // The new lengths: one to a rotted end, over the board's full height, cut to its run.
+  const runs = FASCIA_RUNS.pitched
+  const heavy = fasciaRotSpots('heavy', runs)
+  const ends = heavy.filter(spot => !spot.bottom)
+  const { height: H, thickness: T } = ROOF_TRIM.fascia
+  const alongOf = (box: BoxSpec) => [box.position[2] - box.size[2] / 2, box.position[2] + box.size[2] / 2] as const
+  const [seams, boards] = fasciaReplacedBoxes(heavy, runs, '#474848')
+  assert.equal(boards.color, '#474848')
+  assert.equal(seams.color, HOME_PALETTE.woodSeam, 'the seams read as the deck\'s do')
+  assert.equal(boards.boxes.length, ends.length, 'one new length to a rotted end')
+  assert.equal(seams.boxes.length, ends.length, 'and one seam under it')
+  ends.forEach((spot, index) => {
+    const run = runs.find(candidate => candidate.face === spot.face)!
+    const centre = (spot.along[0] + spot.along[1]) / 2
+    const [from, to] = alongOf(boards.boxes[index]!)
+    near(from, Math.max(run.from, centre - FASCIA_ROT.newLength / 2), 1e-9, `the ${spot.face} length starts where its rot asks, or at its run's end`)
+    near(to, Math.min(run.to, centre + FASCIA_ROT.newLength / 2), 1e-9, `the ${spot.face} length ends where its rot asks, or at its run's end`)
+    const board = boards.boxes[index]!
+    const seam = seams.boxes[index]!
+    assert.ok(board.size[1] > H && board.size[0] > T, 'a new length stands over the old board\'s full height and both its faces')
+    assert.ok(seam.size[1] > H && seam.size[1] < board.size[1] && seam.size[0] > T && seam.size[0] < board.size[0], 'its seam lies between the old board and the new one')
+    const [seamFrom, seamTo] = alongOf(seam)
+    near(seamFrom, Math.max(run.from, from - FASCIA_ROT.seam), 1e-9, 'the seam shows past the new length\'s start, never past its run')
+    near(seamTo, Math.min(run.to, to + FASCIA_ROT.seam), 1e-9, 'the seam shows past the new length\'s end, never past its run')
+  })
+  assert.deepEqual(fasciaReplacedBoxes(heavy.filter(spot => spot.bottom), runs, '#474848').map(list => list.boxes.length), [0, 0], 'a bottom spot has no length of its own')
+  for (const face of ['front', 'back', 'garage'] as const) {
+    const lengths = fasciaReplacedBoxes(heavy.filter(spot => spot.face === face), runs, '#474848')[1].boxes.map(alongOf)
+    for (const bottom of heavy.filter(spot => spot.bottom && spot.face === face)) {
+      assert.ok(lengths.some(([from, to]) => from <= bottom.along[0] + 1e-9 && bottom.along[1] <= to + 1e-9), `the ${face} lengths take the rot along the bottom of each board too`)
+    }
+  }
+  assert.deepEqual(fasciaRotLeft(heavy, runs), [], 'no rot shows once the fascia is replaced')
+  assert.deepEqual(fasciaRotLeft(fasciaRotSpots('light', runs), runs), [], 'nor light rot')
+  const garageRun = runs.find(run => run.face === 'garage')!
+  const garageSpots = heavy.filter(spot => spot.face === 'garage')
+  assert.ok(garageSpots.length > 0, 'the garage\'s eave has rot at heavy')
+  const garageLengths = fasciaReplacedBoxes(garageSpots, runs, '#474848')[1].boxes.map(alongOf)
+  assert.equal(garageLengths.length, garageSpots.filter(spot => !spot.bottom).length)
+  assert.ok(garageLengths.every(([from, to]) => garageRun.from <= from && to <= garageRun.to), 'a garage spot gets its boards on the garage\'s face')
+  assert.equal(fasciaReplacedBoxes(garageSpots, runs.filter(run => run.face !== 'garage'), '#474848')[1].boxes.length, 0, 'and never on the house\'s')
+  // The front slope is drawn in two parts that meet at the cut: their lengths join into the whole run's.
+  const frontRun = (from: number, to: number) => [{ face: 'front', from, to }] as const
+  const frontLength = (set: readonly (readonly [number, number])[]) => set.reduce((sum, [from, to]) => sum + to - from, 0)
+  const whole = fasciaReplacedBoxes(heavy, frontRun(-ROOF_HALF_LENGTH, ROOF_HALF_LENGTH), '#474848')[1].boxes.map(alongOf)
+  const split = [...fasciaReplacedBoxes(heavy, frontRun(-ROOF_HALF_LENGTH, HOUSE.cutX), '#474848')[1].boxes, ...fasciaReplacedBoxes(heavy, frontRun(HOUSE.cutX, ROOF_HALF_LENGTH), '#474848')[1].boxes].map(alongOf)
+  near(frontLength(split), frontLength(whole), 1e-9, 'a length across the cut is drawn half in each part')
+  assert.ok(split.some(([, to]) => Math.abs(to - HOUSE.cutX) < 1e-9), 'a length runs up to the cut')
+
+  // The card.
+  assert.equal(eavesTrimDetail('moderate', true), EAVES_TRIM_DETAILS.replaced, 'the replaced fascia says so')
 }
 
 console.log('verify-trade-scene: ok')

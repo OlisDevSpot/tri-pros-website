@@ -179,6 +179,8 @@ export interface SceneTargets {
   home: ResolvedHomeMaterials
   residents: ResidentSpec[]
   savings: SceneSavings
+  // The build cuts the rotted fascia ends out and sets in new board lengths.
+  fasciaReplaced: boolean
 }
 
 // What the home kit reads from the scene inputs: a narrower slice than the whole inputs, so a peel drag never redraws the house.
@@ -549,6 +551,7 @@ export type SceneChange
     | { kind: 'climate', climate: Climate }
     | { kind: 'bill', category: SavingsCategory, now: number | null }
     | { kind: 'repairs', trade: TradeSlug, perYear: number | null }
+    | { kind: 'fascia-replacement', on: boolean }
 
 export type SlotGroup = 'facts' | 'area' | 'systems' | 'existing' | 'proposed' | 'bills'
 
@@ -660,7 +663,7 @@ export type BuildRowPartId = typeof BUILD_ROW_PART_IDS[number]
 export type SceneChangeSlotId
   = | 'household' | 'age-group' | 'foundation' | 'roof-form' | 'year-built' | 'climate'
     | HomeMaterialId | 'gutters' | 'hvac-components' | 'ac-tons' | `wear:${HomeMaterialId}`
-    | `build:${BuildRowPartId}` | `upgrade:${EfficiencyUpgradeId}` | `style:${InstallStyleId}` | `bill:${SavingsCategory}`
+    | `build:${BuildRowPartId}` | `upgrade:${EfficiencyUpgradeId}` | `style:${InstallStyleId}` | `bill:${SavingsCategory}` | 'replace:fascia'
 
 // What the Benefits window has picked: one dot, a whole system row, or a whole kind column.
 export type BenefitSelection

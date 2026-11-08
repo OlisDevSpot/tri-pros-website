@@ -103,11 +103,18 @@ export function SystemCardBody({ system }: SystemCardBodyProps) {
       const on = battsSlot.current === 'on'
       return battsSlot.unavailable === null && <ProposedChip key={battsSlot.id} id={battsSlot.id} kind="toggle" text={battsSlot.name} on={on} onToggle={() => applyChange(battsSlot.change(on ? 'off' : 'on'))} />
     }
+    // The fascia replacement sits beside the repaint, the one row on the walls, and only while the rep has set rot to replace.
+    const fasciaReplacement = () => {
+      const fasciaSlot = slotOf('replace:fascia')!
+      const on = fasciaSlot.current === 'on'
+      return fasciaSlot.unavailable === null && <ProposedChip key={fasciaSlot.id} id={fasciaSlot.id} kind="toggle" text={fasciaSlot.name} on={on} onToggle={() => applyChange(fasciaSlot.change(on ? 'off' : 'on'))} />
+    }
     // A row that holds an upgrade always lists its slot, taken or not yet; the cool roof and Cool Life move into a pick's
     // details once one is made. The R-8 and R-38 steps, Cool Life paint and batts come only with the chip beside them, which
     // already says why.
     return [
       ...chips,
+      row.part === 'paint' && fasciaReplacement(),
       holdsCoolRoof && kind === null && <UpgradeSwitch key="upgrade:cool-roof" slot={slotOf('upgrade:cool-roof')!} upgrade="cool-roof" saysWhy />,
       holdsR8 && <UpgradeSwitch key="upgrade:r8-ducts" slot={slotOf('upgrade:r8-ducts')!} upgrade="r8-ducts" saysWhy={false} />,
       holdsCoolPaint && kind === null && <UpgradeSwitch key="upgrade:cool-paint" slot={slotOf('upgrade:cool-paint')!} upgrade="cool-paint" saysWhy={false} />,
