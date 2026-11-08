@@ -11,7 +11,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-look'
 import { AC_SCALE } from '@/features/trade-scenes/constants/home-equipment-sizes'
-import { HOME_FADES_SHOWN, HOME_GHOST_TAG } from '@/features/trade-scenes/constants/home-fades'
+import { HOME_FADES_SHOWN, HOME_GARAGE_TAG, HOME_GHOST_TAG } from '@/features/trade-scenes/constants/home-fades'
 import { HOME_FLOOR_Y, HOME_OPENING_RISE } from '@/features/trade-scenes/constants/home-geometry'
 import { LEAK } from '@/features/trade-scenes/constants/home-life'
 import { RAIN_PRESET_WEATHER } from '@/features/trade-scenes/constants/home-temperatures'
@@ -96,7 +96,6 @@ const NO_OPENINGS: readonly CeilingOpening[] = []
 const NO_PART_PAINT: Readonly<Partial<Record<SystemPartId, PartPaint>>> = {}
 const RAISED_SHARE = { min: HOME_FLOOR_Y.slab, max: HOME_FLOOR_Y.raised } as const
 const HOUSE_TAG = Object.freeze({ ...thermalTag('exterior'), ...HOME_GHOST_TAG })
-const NO_TAG = Object.freeze({})
 
 // The system part a mesh draws, from the nearest group tagged with one.
 function scenePartOf(object: Object3D): SystemPartId | null {
@@ -326,9 +325,9 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
       <primitive object={sheets.layer} />
       <group userData={thermalTag('exterior')}>
         <Lot ground={sky.ground} />
-        {/* Ghosted with the house only while the walls are up close. Tagged as a ghost root only then, so its thermal paint
-            parts from the yard's, which the ghost would otherwise dim with it, and from the house's in every other view. */}
-        <group ref={garage} onClick={partTap} userData={garageLit === null ? NO_TAG : HOME_GHOST_TAG}>
+        {/* Ghosted with the house only while the walls are up close. Its mark never changes, so its meshes keep their own
+            thermal paint whichever view is up and the ghost never reaches the yard's. */}
+        <group ref={garage} onClick={partTap} userData={HOME_GARAGE_TAG}>
           <Garage form={roofForm} wallColor={paint.color} trimColor={paint.trim} roofTone={garageRoofTone} fasciaRot={paint.paintWear['fascia-rot']} fasciaBoards={fasciaBoards} thermal={thermal} lit={garageLit} />
         </group>
       </group>

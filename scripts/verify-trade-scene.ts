@@ -27,7 +27,7 @@ import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-lo
 import { CRAWL_FRAMING, HOME_ANCHORS, INSIDE_READING_IDS, READING_ANCHORS, READING_CALLOUTS, READING_IDS, readingAnchors } from '@/features/trade-scenes/constants/home-anchors'
 import { CEILING_OPENING_LOOK, FOUNDATION, FRONT_STEPS, GABLE_VENT, METER_BOX, ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
 import { AC_SCALE, PACKAGE_UNIT } from '@/features/trade-scenes/constants/home-equipment-sizes'
-import { FADE_SHEET_ORDER, HOME_FADE_TAGS, HOME_FADES_SHOWN, HOME_GHOST_TAG } from '@/features/trade-scenes/constants/home-fades'
+import { FADE_SHEET_ORDER, HOME_FADE_TAGS, HOME_FADES_SHOWN, HOME_GARAGE_TAG, HOME_GHOST_TAG } from '@/features/trade-scenes/constants/home-fades'
 import { ATTIC_FAN_SPOT, ATTIC_JOIST_XS, ATTIC_SPANS, BACK_INNER, CEILING_OPENINGS, COVERING_BASE, COVERING_EAVE_X, CRAWL_SKIRT_BOXES, CRAWL_VENT_BOXES, DEEPEST_INSULATION, DOWNSPOUTS, EAVE_RUN, EQUIPMENT, FASCIA_CENTRE, FLOOR_FRAMING, FRONT_CORNERS, FRONT_CRAWL_SKIRT_BOXES, FRONT_CRAWL_VENT_BOXES, FRONT_DOOR, FRONT_OPENINGS, FRONT_WALL, FRONT_WALL_PROUD, GABLE_VENT_Y, GUTTER_BACK, GUTTER_Y, HOME_FLOOR_Y, HOME_FRAMINGS, HOME_GHOST_OPACITY, HOME_ORBIT, HOUSE, HOUSE_WALLS, INSULATION_DEPTH, JOIST_DECK_GAP, LOW_SLOPE_DECK_Y, LOW_SLOPE_ROOF_Y, PARAPET_TOP, PIERS, RADIANT_BARRIER_FACES, RAFTER_ORIGIN_Y, RAFTER_PROFILE, REGISTER_BOOT_TOP, RIDGE_Y, ROOF_HALF_LENGTH, SIDE_SKIN_FROM, SLOPE_LENGTH, WALL_TOP_Y, WINDOW_FRAMES } from '@/features/trade-scenes/constants/home-geometry'
 import { HEAT_ARROW_SCALE, HEAT_FLOW_STOPPED, METER_LEVEL, PART_HEAT_EFFECTS, STARTING_HOME_HEAT } from '@/features/trade-scenes/constants/home-heat-figures'
 import { ATTIC_FAN_LANE, CEILING_LEAK_LANE, CUTAWAY_FACE_FLOW_KEY, faceBounceTo, HOME_COMPLETE_ROOF_HEAT_LANES, HOME_COMPLETE_WALL_HEAT_LANES, HOME_COMPLETE_WINDOW_HEAT_LANES, HOME_ROOF_HEAT_LANES, HOME_WALL_HEAT_LANES, HOME_WINDOW_HEAT_LANES, LANE_STANDOFF, OPEN_LANE_REACH, wallPoint } from '@/features/trade-scenes/constants/home-heat-lanes'
@@ -3950,6 +3950,33 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
       assert.deepEqual(read, [faceOpacity, trimOpacity, ghost], `under Thermal, a lit piece never shares its glow with a ghosted one (${lit.emphasized ?? 'no pick'}): ${read.join(', ')}`)
     }
     restoreThermalPaint(wallsPaint)
+    // The garage joins the walls' ghost and nothing else's, so its thermal paint is its own: the ghost entering and leaving
+    // the walls never reaches the yard's paint, and another system's ghost on the house never reaches the garage's.
+    const plainMesh = () => new Mesh(new BoxGeometry(), new MeshStandardMaterial())
+    const tagged = (userData: object, ...children: (Group | Mesh)[]) => {
+      const group = new Group()
+      group.userData = userData
+      group.add(...children)
+      return group
+    }
+    const yard = plainMesh()
+    const garageDoor = plainMesh()
+    const garageBody = plainMesh()
+    const housePaint = plainMesh()
+    const garageRoot = tagged(HOME_GARAGE_TAG, garageDoor, tagged(systemPartTag('paint'), garageBody))
+    const houseRoot = tagged({ ...thermalTag('exterior'), ...HOME_GHOST_TAG }, tagged(systemPartTag('paint'), housePaint))
+    const lotScene = tagged({}, tagged(thermalTag('exterior'), yard, garageRoot), houseRoot)
+    const lotPaint = createThermalPaintSet(Object.fromEntries(HOME_PAINT_KEYS.map(key => [key, 0.5])) as Record<HomePaintKey, number>)
+    paintThermal(lotScene, lotPaint, new Set())
+    applyGhost(garageRoot, ghost, HOME_FADES_SHOWN, undefined, systemLit('walls', wallRows, null))
+    assert.deepEqual([yard, garageDoor, garageBody].map(mesh => mesh.material.opacity), [1, ghost, 1], 'entering the walls ghosts the garage\'s door, never the yard')
+    applyGhost(garageRoot, 1, HOME_FADES_SHOWN, undefined, null)
+    assert.deepEqual([yard, garageDoor, garageBody].flatMap(mesh => [mesh.material.opacity, mesh.material.transparent]), [1, false, 1, false, 1, false], 'leaving the walls leaves the yard whole')
+    applyGhost(houseRoot, ghost, HOME_FADES_SHOWN, undefined, systemLit('roof', systemPartRows('roof', stuccoHome), null))
+    applyGhost(garageRoot, 1, HOME_FADES_SHOWN, undefined, null)
+    assert.deepEqual([housePaint, garageBody].map(mesh => mesh.material.opacity), [ghost, 1], 'another system ghosts the house\'s paint and leaves the garage\'s solid')
+    restoreThermalPaint(lotPaint)
+    assert.ok(/<group ref=\{garage\} onClick=\{partTap\} userData=\{HOME_GARAGE_TAG\}>/.test(readFileSync('src/features/trade-scenes/ui/components/home-kit/home-kit.tsx', 'utf8')), 'the garage always carries its own thermal mark, so its meshes never move between paints')
 
     // The walls' camera leans to the eaves on the Eaves & trim pick, and only there; the point drives the lean, never a pin.
     for (const form of ['pitched', 'low-slope'] as const) {

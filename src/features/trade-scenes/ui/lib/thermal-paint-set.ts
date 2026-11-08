@@ -21,7 +21,7 @@ interface ResolvedTag {
   part: string | null
   /** The nearest system part tag above the mesh, or none. */
   partTag: SystemPartTagData
-  /** One bit per fade-tagged group above the mesh, in `HOME_FADES` order, and one more for a root the ghost fades. */
+  /** One bit per fade-tagged group above the mesh, in `HOME_FADES` order, one more for a root the ghost fades, and one for the garage. */
   fades: number
 }
 
@@ -49,7 +49,8 @@ const UP = new Vector3(0, 1, 0)
 const KEY_INDEX = new Map<HomePaintKey, number>(HOME_PAINT_KEYS.map((key, index) => [key, index]))
 const FADE_BIT = new Map<HomeFade, number>(HOME_FADES.map((fade, index) => [fade, 1 << index]))
 const GHOST_BIT = 1 << HOME_FADES.length
-const EVERY_FADE = (GHOST_BIT << 1) - 1
+const GARAGE_BIT = GHOST_BIT << 1
+const EVERY_FADE = (GARAGE_BIT << 1) - 1
 const PART_INDEX = new Map<SystemPartId, number>([...new Set(SYSTEM_PARTS.map(entry => entry.id))].map((id, index) => [id, index]))
 const NO_PART: SystemPartTagData = {}
 // One record every mesh's tag is read into, so a scan allocates nothing per mesh.
@@ -78,6 +79,9 @@ function tagOf(object: Object3D, root: Object3D): ResolvedTag {
     }
     if (node.userData.homeGhost === true) {
       TAG.fades |= GHOST_BIT
+    }
+    if (node.userData.homeGarage === true) {
+      TAG.fades |= GARAGE_BIT
     }
   }
   return TAG
