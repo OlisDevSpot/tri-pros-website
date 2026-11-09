@@ -8,9 +8,11 @@ import { CustomerBrandSection } from '@/features/agent-settings/ui/components/cu
 import { HeadshotUpload } from '@/features/agent-settings/ui/components/headshot-upload'
 import { IdentityContactSection } from '@/features/agent-settings/ui/components/identity-contact-section'
 import { IntegrationsSection } from '@/features/agent-settings/ui/components/integrations-section'
+import { OfficeTvsSection } from '@/features/agent-settings/ui/components/office-tvs-section'
 import { ProfileHeaderCard } from '@/features/agent-settings/ui/components/profile-header-card'
 import { PageBar } from '@/shared/components/page-bar'
 import { LoadingState } from '@/shared/components/states/loading-state'
+import { Can } from '@/shared/domains/permissions/ui/can'
 import { useTRPC } from '@/trpc/helpers'
 
 export function SettingsView() {
@@ -41,6 +43,9 @@ export function SettingsView() {
           <IntegrationsSection />
           <CompanyInfoSection />
         </div>
+        <Can permission={['manage', 'all']}>
+          <OfficeTvsSection />
+        </Can>
       </div>
     </div>
   )
