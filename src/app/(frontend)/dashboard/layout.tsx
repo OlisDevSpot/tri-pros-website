@@ -1,5 +1,6 @@
 import { getSessionCookie } from 'better-auth/cookies'
 import { cookies, headers } from 'next/headers'
+import { redirect } from 'next/navigation'
 import { Suspense } from 'react'
 
 import { AppSidebarSkeleton } from '@/features/agent-dashboard/ui/components/app-sidebar-skeleton'
@@ -15,6 +16,8 @@ import { readTablePreferences } from '@/shared/components/data-table/lib/read-ta
 import { TablePreferencesProvider } from '@/shared/components/data-table/ui/table-preferences-provider'
 import { GlobalDialogs } from '@/shared/components/dialogs/modals/global-dialogs'
 import { SidebarInset, SidebarProvider } from '@/shared/components/ui/sidebar'
+import { ROOTS } from '@/shared/config/roots'
+import { OFFICE_TV_COOKIE } from '@/shared/domains/office-tv/constants/office-tv'
 import { PwaInstallPrompt } from '@/shared/domains/pwa/ui/pwa-install-prompt'
 import { PwaLaunchReady } from '@/shared/domains/pwa/ui/pwa-launch-ready'
 import { ServiceWorkerRegistrar } from '@/shared/domains/pwa/ui/service-worker-registrar'
@@ -27,6 +30,10 @@ import { ServiceWorkerRegistrar } from '@/shared/domains/pwa/ui/service-worker-r
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [cookieStore, requestHeaders] = await Promise.all([cookies(), headers()])
   const hasSessionCookie = getSessionCookie(requestHeaders) !== null
+  const tvMode = cookieStore.get(OFFICE_TV_COOKIE)?.value === '1'
+  if (tvMode && !hasSessionCookie) {
+    redirect(ROOTS.officeTv.root())
+  }
 
   const sidebarCookie = cookieStore.get('sidebar_state')
   const defaultOpen = sidebarCookie ? sidebarCookie.value === 'true' : true
@@ -34,34 +41,34 @@ export default async function DashboardLayout({ children }: { children: React.Re
   return (
     <>
       {/* Above the sidebar and the template so it is the first paint of a meeting. */}
-      {hasSessionCookie && <MeetingSplashMount />}
-      <GlobalDialogs />
-      <PwaInstallPrompt />
-      <PwaLaunchReady />
+      {hasSessionCookie && !tvMode && <MeetingSplashMount />}
+      {!tvMode && <GlobalDialogs />}
+      {!tvMode && <PwaInstallPrompt />}
+      {!tvMode && <PwaLaunchReady />}
       <ServiceWorkerRegistrar />
       <TablePreferencesProvider initial={readTablePreferences(cookieStore.getAll())}>
         <SidebarProvider defaultOpen={defaultOpen} data-no-gutter-stable>
-          {hasSessionCookie && (
+          {hasSessionCookie && !tvMode && (
             <SidebarSessionBoundary fallback={<AppSidebarSkeleton />}>
               <DashboardSessionSidebar />
             </SidebarSessionBoundary>
           )}
           <SidebarInset className="h-full min-w-0 overflow-hidden bg-background">
-            <div className="flex flex-1 min-h-0 flex-col pt-[env(safe-area-inset-top)]">
+            <div className="flex flex-1 min-h-0 flex-col pt-[env(safe-area-inset-top)]" data-tv={tvMode ? '' : undefined}>
               {hasSessionCookie
                 ? (
                     <Suspense fallback={<DashboardContentSkeleton />}>
-                      <DashboardSessionContent>{children}</DashboardSessionContent>
+                      <DashboardSessionContent tvMode={tvMode}>{children}</DashboardSessionContent>
                     </Suspense>
                   )
                 : <DashboardSignIn />}
             </div>
-            {hasSessionCookie && (
+            {hasSessionCookie && !tvMode && (
               <Suspense>
                 <DashboardSessionMobileNav />
               </Suspense>
             )}
-            {hasSessionCookie && (
+            {hasSessionCookie && !tvMode && (
               <Suspense>
                 <DashboardSessionOverlays />
               </Suspense>

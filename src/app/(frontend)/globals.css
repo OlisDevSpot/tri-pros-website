@@ -1495,3 +1495,10 @@
   animation: none;
   mix-blend-mode: normal;
 }
+
+/* Tailwind sizes are rem, so only the root font scales them; :has() reads TV mode off the dashboard
+   layout's marker because the frontend layout's <html> must stay cookie-free. The value is tuned on
+   the wall. Breakpoints don't move: media-query rem is the initial 16px. */
+html:has([data-tv]) {
+  font-size: 125%;
+}

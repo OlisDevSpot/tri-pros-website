@@ -1,3 +1,4 @@
+import { isTvModeDocument } from '@/shared/domains/office-tv/lib/tv-mode-cookies'
 import { PWA_SW_DISABLED_KEY } from '@/shared/domains/pwa/constants/storage-keys'
 import { isStandalonePWA } from '@/shared/domains/pwa/lib/device'
 
@@ -12,6 +13,10 @@ let pending: Promise<ServiceWorkerRegistration | null> | undefined
 function isSwitchedOff(): boolean {
   // eslint-disable-next-line node/prefer-global/process
   if (process.env.NEXT_PUBLIC_SW_DISABLED === '1') {
+    return true
+  }
+  // A kiosk gains nothing from offline caching, and a stale worker is what keeps a TV on an old deploy.
+  if (isTvModeDocument()) {
     return true
   }
   try {
