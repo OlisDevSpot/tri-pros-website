@@ -83,7 +83,7 @@ Each business rule behind an analytics number is one named export; change the ru
 | **Not applicable** | Filtering or grouping by closer, outcome or meeting order makes leads not applicable; by outcome or meeting order, sales too — shown as such, never as an unfiltered number | `inapplicableStages` · `src/features/analytics/lib/analytics-rules.ts` |
 | **Unknown city / zip** | Website-intake placeholders count as unknown | `UNKNOWN_PLACE_VALUES` · `src/features/analytics/lib/analytics-rules.ts` |
 | **Bankable** | A project's money is net, at risk (on hold) or cancelled | `projectBankability` · `src/shared/modules/projects/core/lib/bankability.ts` |
-| **Setter** | The appointment setter: the user, often a dispatcher, who booked the meeting. One per meeting; a super-admin can change it. The one term in code, schema, docs and UI; never "closed by", "closer" or "created by" | `meetings.setBy` · picked on the add-meeting form, else the meeting's creator; a meeting the system books gets the office account; never empty for new rows (nullable only for rows that predate it); kept by a duplicate and a reschedule; only super-admins change it |
+| **Setter** | The appointment setter: the user, often a dispatcher, who booked the meeting. One per meeting; a super-admin can change it. The one term in code, schema, docs and UI; never "closed by", "closer" or "created by" | `meetings.setBy` · picked on the add-meeting form, else the meeting's creator; a meeting the system books gets the main admin account; never empty for new rows (nullable only for rows that predate it); kept by a duplicate and a reschedule; only super-admins change it |
 | **Closer** | Any participant of the meeting (the reps who sit it, never the setter); per-closer totals overlap by design; a meeting (and its sale) with no closer groups under an unassigned row | `MeetingFact.closerIds` · `src/shared/entities/meetings/dal/server/analytics-facts.ts` |
 | **Business month** | Calendar month in Pacific time, never UTC | `businessMonthKey`, `businessMonthWindow` · `src/shared/lib/business-time.ts` |
 | **Spend** | Dollars a lead source cost in one business month, typed in on the Analytics Spend tab; a blank month is "not entered", never $0 | `leadSourceMonthlySpendTable` · `src/shared/db/schema/lead-source-monthly-spend.ts` |
@@ -92,6 +92,15 @@ Each business rule behind an analytics number is one named export; change the ru
 | **Cost per stage** | Spend ÷ leads, booked leads, sits or new sales; revenue ÷ spend is "revenue per $1". Shown for the total, per source or per month, when nothing but source narrows the view; n/a when the source filter includes leads with no source, and on the no-source row. The unfiltered total divides by every lead, no-source leads included | `ANALYTICS_COSTS`, `notApplicableReasons` · `src/features/analytics/lib/analytics-rules.ts` |
 | **Merged duplicates** | Extra customer records folded into one person's lead | `mergedRecordCount` · `src/features/analytics/lib/analytics-rules.ts` |
 | **Funnel** | The marketing funnels only (see Funnel terms) — the analytics chain is the lead chain | — |
+
+## Accounts and Office TV terms
+
+- **Main admin account** — the `info@` system user (`SYSTEM_OWNER_EMAIL`): the setter of meetings the system books, and a recipient of visit-message alerts (owner, 2026-11-03). _Avoid_: office account.
+- **Office TV** — a wall TV running our kiosk app (`tri-pros-display`) and showing a dashboard page. _Avoid_: display, screen, kiosk (the kiosk is the Android app, not the TV).
+- **Office TV account** — the one shared, read-only user every Office TV signs in as; role `office-tv`, granted only `read AnalyticsReport`. _Avoid_: TV user, display account.
+- **TV mode** — the dashboard shell without staff chrome, refreshing itself in office hours; switched on by the `office_tv` cookie, while the role decides what it can read. _Avoid_: kiosk mode, display mode.
+- **TV home** — the page an Office TV shows (`OFFICE_TV_HOME`). Must be a page `read AnalyticsReport` admits.
+- **Pair / Unpair** — sign an Office TV in with the code it shows, or sign it out, from Settings → Office TVs. _Avoid_: turn off (the set stays on), approve, revoke.
 
 ## Presentation terms
 
