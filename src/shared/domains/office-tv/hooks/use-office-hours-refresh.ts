@@ -12,9 +12,11 @@ export function useOfficeHoursRefresh(open: boolean) {
     if (!open) {
       return
     }
-    const timer = setInterval(() => {
+    const refresh = () => {
       void queryClient.refetchQueries({ type: 'active' })
-    }, 60_000)
+    }
+    refresh()
+    const timer = setInterval(refresh, 60_000)
     return () => clearInterval(timer)
   }, [open, queryClient])
 }

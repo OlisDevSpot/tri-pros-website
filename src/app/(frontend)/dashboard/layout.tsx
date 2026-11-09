@@ -18,6 +18,7 @@ import { GlobalDialogs } from '@/shared/components/dialogs/modals/global-dialogs
 import { SidebarInset, SidebarProvider } from '@/shared/components/ui/sidebar'
 import { ROOTS } from '@/shared/config/roots'
 import { OFFICE_TV_COOKIE } from '@/shared/domains/office-tv/constants/office-tv'
+import { OfficeTvErrorBoundary } from '@/shared/domains/office-tv/ui/office-tv-error-boundary'
 import { OfficeTvRuntime } from '@/shared/domains/office-tv/ui/office-tv-runtime'
 import { PwaInstallPrompt } from '@/shared/domains/pwa/ui/pwa-install-prompt'
 import { PwaLaunchReady } from '@/shared/domains/pwa/ui/pwa-launch-ready'
@@ -60,7 +61,13 @@ export default async function DashboardLayout({ children }: { children: React.Re
               {hasSessionCookie
                 ? (
                     <Suspense fallback={<DashboardContentSkeleton />}>
-                      <DashboardSessionContent tvMode={tvMode}>{children}</DashboardSessionContent>
+                      {tvMode
+                        ? (
+                            <OfficeTvErrorBoundary>
+                              <DashboardSessionContent tvMode>{children}</DashboardSessionContent>
+                            </OfficeTvErrorBoundary>
+                          )
+                        : <DashboardSessionContent tvMode={false}>{children}</DashboardSessionContent>}
                     </Suspense>
                   )
                 : <DashboardSignIn />}

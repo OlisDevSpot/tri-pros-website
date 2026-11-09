@@ -6,8 +6,12 @@ import {
   OFFICE_TV_SENT_COOKIE_MAX_AGE,
 } from '@/shared/domains/office-tv/constants/office-tv'
 
-export function enterTvMode(): void {
+export function writeTvModeCookie(): void {
   document.cookie = `${OFFICE_TV_COOKIE}=1; path=/; max-age=${OFFICE_TV_COOKIE_MAX_AGE}; samesite=lax`
+}
+
+export function enterTvMode(): void {
+  writeTvModeCookie()
   document.cookie = `${OFFICE_TV_SENT_COOKIE}=1; path=/; max-age=${OFFICE_TV_SENT_COOKIE_MAX_AGE}; samesite=lax`
   // A full load, so the layout reads the cookie on the server.
   window.location.replace(OFFICE_TV_HOME)
