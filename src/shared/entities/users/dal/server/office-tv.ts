@@ -5,7 +5,6 @@ import { and, eq, gt } from 'drizzle-orm'
 import { OFFICE_TV_EMAIL } from '@/shared/constants/system-users'
 import { dalDbOperation } from '@/shared/dal/server/lib/helpers'
 import { db } from '@/shared/db'
-import { isUniqueViolation } from '@/shared/db/lib/pg-errors'
 import { deviceCode } from '@/shared/db/schema'
 import { auth } from '@/shared/domains/auth/server'
 import { OFFICE_TV_CLIENT_ID } from '@/shared/domains/office-tv/constants/office-tv'
@@ -44,21 +43,21 @@ export async function ensureOfficeTvAccountId(): Promise<DalReturn<string>> {
       return withOfficeTvRole(existing.user)
     }
 
+    let createdId: string
     try {
       const created = await internal.createUser({ email: OFFICE_TV_EMAIL, name: 'Office TV', emailVerified: false })
-      await internal.updateUser(created.id, { role: 'office-tv' })
-      return created.id
+      createdId = created.id
     }
     catch (err) {
-      if (!isUniqueViolation(err)) {
-        throw err
-      }
+      // The driver wraps the unique violation, so the error is not inspected: a row being there is the only fact that matters.
       const raced = await internal.findUserByEmail(OFFICE_TV_EMAIL)
       if (!raced?.user) {
         throw err
       }
       return withOfficeTvRole(raced.user)
     }
+    await internal.updateUser(createdId, { role: 'office-tv' })
+    return createdId
   })
 }
 
