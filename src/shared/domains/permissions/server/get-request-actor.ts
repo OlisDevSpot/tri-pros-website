@@ -22,7 +22,9 @@ interface RequestActor {
 // share one session read and one ability build. In a route handler React's `cache` does not
 // memoize, and tRPC's adapter already builds its context once per HTTP batch.
 export const getRequestActor = cache(async (): Promise<RequestActor> => {
-  const session = await auth.api.getSession({ headers: await headers() })
+  // No `nextCookies()` plugin: a renewal here would update the row but drop the cookie, so only
+  // `/api/auth/get-session` may renew.
+  const session = await auth.api.getSession({ headers: await headers(), query: { disableRefresh: true } })
   const ability = defineAbilitiesFor(session ? { id: session.user.id, role: session.user.role } : null)
   return { session, actor: { ability, userId: session?.user.id ?? null } }
 })

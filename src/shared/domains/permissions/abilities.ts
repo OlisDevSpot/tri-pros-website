@@ -30,6 +30,7 @@ import { agentRules } from './rules/agent'
 import { assertRules } from './rules/check-rules'
 import { dispatcherRules } from './rules/dispatcher'
 import { homeownerRules } from './rules/homeowner'
+import { officeTvRules } from './rules/office-tv'
 import { superAdminRules } from './rules/super-admin'
 import { userRules } from './rules/user'
 import 'server-only'
@@ -76,6 +77,8 @@ export function rulesForUser({ id, role }: PermissionUser): PermissionRule[] {
       return agentRules(id)
     case 'dispatcher':
       return dispatcherRules(id)
+    case 'office-tv':
+      return officeTvRules()
     case 'homeowner':
       return homeownerRules()
     case 'user':

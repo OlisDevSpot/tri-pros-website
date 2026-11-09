@@ -14,6 +14,8 @@ export interface SubjectsWithoutSpec {
   LeadsPool: 'read'
   /** Feature gate: see and send a meeting's visit messages. */
   VisitMessages: 'read' | 'update'
+  /** Named for the report so the July analytics engine never rides along on this grant. */
+  AnalyticsReport: 'read'
   User: 'read'
   Activity: CrudAction
 }
