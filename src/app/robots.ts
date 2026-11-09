@@ -14,6 +14,7 @@ export default function robots(): MetadataRoute.Robots {
           '/dev',
           '/intake',
           '/launch',
+          '/office-tv',
           '/proposal-flow',
           '/tests',
         ],
