@@ -18,6 +18,7 @@ import { GlobalDialogs } from '@/shared/components/dialogs/modals/global-dialogs
 import { SidebarInset, SidebarProvider } from '@/shared/components/ui/sidebar'
 import { ROOTS } from '@/shared/config/roots'
 import { OFFICE_TV_COOKIE } from '@/shared/domains/office-tv/constants/office-tv'
+import { OfficeTvRuntime } from '@/shared/domains/office-tv/ui/office-tv-runtime'
 import { PwaInstallPrompt } from '@/shared/domains/pwa/ui/pwa-install-prompt'
 import { PwaLaunchReady } from '@/shared/domains/pwa/ui/pwa-launch-ready'
 import { ServiceWorkerRegistrar } from '@/shared/domains/pwa/ui/service-worker-registrar'
@@ -46,6 +47,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       {!tvMode && <PwaInstallPrompt />}
       {!tvMode && <PwaLaunchReady />}
       <ServiceWorkerRegistrar />
+      {tvMode && <OfficeTvRuntime />}
       <TablePreferencesProvider initial={readTablePreferences(cookieStore.getAll())}>
         <SidebarProvider defaultOpen={defaultOpen} data-no-gutter-stable>
           {hasSessionCookie && !tvMode && (

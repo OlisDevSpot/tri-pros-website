@@ -33,6 +33,8 @@ const envSchema = z.object({
   // it answers "am I the deployed prod site?" in a way a laptop can't fake by
   // accident. NODE_ENV answers only "optimized build or dev build?".
   VERCEL_ENV: z.enum(['development', 'preview', 'production']).optional(),
+  // The deployed build's commit; the Office TV compares it with the SHA its own bundle was built from.
+  VERCEL_GIT_COMMIT_SHA: z.string().optional(),
   // Dev-only: gates /api/dev/playwright-session (OAuth-bypass login for the
   // Playwright MCP browser). Optional so production builds never require it;
   // the route refuses unless this is set AND matches.
