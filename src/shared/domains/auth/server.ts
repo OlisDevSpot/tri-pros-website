@@ -1,11 +1,14 @@
 import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
-import { openAPI } from 'better-auth/plugins'
-import { APP_HOSTS } from '@/shared/config/roots'
+import { createAuthMiddleware } from 'better-auth/api'
+import { setSessionCookie } from 'better-auth/cookies'
+import { deviceAuthorization, openAPI } from 'better-auth/plugins'
+import { APP_HOSTS, ROOTS } from '@/shared/config/roots'
 import env from '@/shared/config/server-env'
 import { userRoles } from '@/shared/constants/enums'
 import { db } from '@/shared/db'
 import * as schema from '@/shared/db/schema'
+import { OFFICE_TV_CLIENT_ID } from '@/shared/domains/office-tv/constants/office-tv'
 
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
@@ -101,8 +104,23 @@ export const auth = betterAuth({
       maxAge: 300, // 5 minutes — reduces DB hits for repeated get-session calls
     },
   },
+  // Approval goes only through officeTvs.pair, so nobody can pair a device to their own account; GET /device would also answer whether a code exists.
+  disabledPaths: ['/device', '/device/approve', '/device/deny'],
+  hooks: {
+    // The device plugin creates the session on /device/token but sets no cookie there.
+    after: createAuthMiddleware(async (ctx) => {
+      if (ctx.path === '/device/token' && ctx.context.newSession) {
+        await setSessionCookie(ctx, ctx.context.newSession)
+      }
+    }),
+  },
   plugins: [
     openAPI(),
+    deviceAuthorization({
+      // Relative on purpose: it resolves per request host, so prod, preview and the tunnel each get their own.
+      verificationUri: ROOTS.dashboard.settings(),
+      validateClient: clientId => clientId === OFFICE_TV_CLIENT_ID,
+    }),
   ],
   advanced: {
     // Cookie domain auto-derives from the resolved request host (per docs).

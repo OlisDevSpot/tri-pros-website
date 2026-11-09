@@ -1,5 +1,5 @@
 import type { auth } from './server'
-import { genericOAuthClient, inferAdditionalFields, organizationClient } from 'better-auth/client/plugins'
+import { deviceAuthorizationClient, genericOAuthClient, inferAdditionalFields, organizationClient } from 'better-auth/client/plugins'
 import { createAuthClient } from 'better-auth/react'
 
 export const {
@@ -12,11 +12,14 @@ export const {
   getAccessToken,
   listAccounts,
   unlinkAccount,
+  device,
+  getSession,
 } = createAuthClient({
   plugins: [
     organizationClient(),
     inferAdditionalFields<typeof auth>(),
     genericOAuthClient(),
+    deviceAuthorizationClient(),
   ],
   fetchOptions: {
     credentials: 'include',
