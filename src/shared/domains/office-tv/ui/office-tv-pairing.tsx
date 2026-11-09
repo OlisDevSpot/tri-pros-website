@@ -12,6 +12,11 @@ const DEVICE_GRANT = 'urn:ietf:params:oauth:grant-type:device_code'
 const DEFAULT_INTERVAL_S = 5
 const MAX_RETRY_MS = 30_000
 
+// better-fetch rejects on a dropped connection; treat it like an error with no OAuth name.
+function thrown() {
+  return { data: null, error: { error: undefined } }
+}
+
 export function OfficeTvPairing() {
   const [userCode, setUserCode] = useState<string | null>(null)
 
@@ -24,7 +29,7 @@ export function OfficeTvPairing() {
 
     async function request(retryMs = 2000) {
       setUserCode(null)
-      const { data, error } = await device.code({ client_id: OFFICE_TV_CLIENT_ID })
+      const { data, error } = await device.code({ client_id: OFFICE_TV_CLIENT_ID }).catch(thrown)
       if (cancelled) {
         return
       }
@@ -43,7 +48,7 @@ export function OfficeTvPairing() {
           grant_type: DEVICE_GRANT,
           device_code: deviceCode,
           client_id: OFFICE_TV_CLIENT_ID,
-        })
+        }).catch(thrown)
         if (cancelled) {
           return
         }
