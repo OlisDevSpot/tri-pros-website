@@ -14,6 +14,7 @@ import { SpendGrid } from '@/features/analytics/ui/components/spend/spend-grid'
 import { PageBar } from '@/shared/components/page-bar'
 import { Tabs, TabsContent } from '@/shared/components/ui/tabs'
 import { useHydrationParityCheck } from '@/shared/dal/client/hooks/use-hydration-parity-check'
+import { Can } from '@/shared/domains/permissions/ui/can'
 import { useTRPC } from '@/trpc/helpers'
 
 export function AnalyticsView() {
@@ -55,17 +56,19 @@ export function AnalyticsView() {
             <ReportTabContent tab={tab} report={report.data} isError={report.isError} stale={report.isPlaceholderData} onRetry={() => void report.refetch()} />
           </TabsContent>
         ))}
-        <TabsContent value="projects">
-          <ProjectsPlaceholder />
-        </TabsContent>
-        <TabsContent value="spend">
-          <SpendGrid
-            months={report.data?.spendGridMonths}
-            missing={report.data?.spendMissing ?? []}
-            isError={report.isError && !report.data}
-            onRetry={() => void report.refetch()}
-          />
-        </TabsContent>
+        <Can permission={['manage', 'all']}>
+          <TabsContent value="projects">
+            <ProjectsPlaceholder />
+          </TabsContent>
+          <TabsContent value="spend">
+            <SpendGrid
+              months={report.data?.spendGridMonths}
+              missing={report.data?.spendMissing ?? []}
+              isError={report.isError && !report.data}
+              onRetry={() => void report.refetch()}
+            />
+          </TabsContent>
+        </Can>
       </div>
     </Tabs>
   )

@@ -18,10 +18,10 @@ interface Props {
 }
 
 export default async function AnalyticsPage({ searchParams }: Props) {
-  const authState = await protectDashboardPage()
+  const authState = await protectDashboardPage({ admit: ['read', 'AnalyticsReport'] })
 
-  // Super-admin only. Agents cannot see this page.
-  if (authState.status === 'authenticated' && authState.actor.ability.cannot('manage', 'all')) {
+  // Agents bounce; super-admins and the Office TV account pass.
+  if (authState.status === 'authenticated' && authState.actor.ability.cannot('read', 'AnalyticsReport')) {
     redirect(ROOTS.dashboard.root)
   }
 
@@ -29,7 +29,6 @@ export default async function AnalyticsPage({ searchParams }: Props) {
     prefetch(trpc.analyticsRouter.report.queryOptions(toReportInput(await loadAnalyticsSearchParams(searchParams))))
     // The names that label the report's rows, so the first paint never shows a placeholder for them.
     prefetch(trpc.analyticsRouter.filterOptions.queryOptions())
-    prefetch(trpc.meetingsRouter.reads.getInternalUsers.queryOptions())
   }
 
   return (

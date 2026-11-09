@@ -106,6 +106,10 @@ const APP_ROOTS = {
     calculators: () => '/dashboard/calculators',
     tradeScene: () => '/dashboard/trade-scene',
   },
+  officeTv: {
+    root: () => '/office-tv',
+    leave: () => '/office-tv/leave',
+  },
   pwa: {
     /** The static shell document the installed app's launch is served from; it soft-navigates to the dashboard. */
     shell: '/launch',

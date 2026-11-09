@@ -616,7 +616,7 @@ console.log('14. Report ✓')
   assert.deepEqual(filterUpdate('order', ['first', 'x']), { order: ['first'] }, 'so is a meeting order')
   assert.deepEqual(filterUpdate('city', ['Irvine']), { city: ['Irvine'] }, 'free-text keys pass through')
 
-  const fields = buildFilterFields({ leadSources: [{ id: SOURCE, name: 'Angi', archived: true }], cities: ['Irvine'], zips: [] }, [])
+  const fields = buildFilterFields({ leadSources: [{ id: SOURCE, name: 'Angi', archived: true }], cities: ['Irvine'], zips: [], closers: [] }, [])
   assert.deepEqual(fields.map(f => f.key), ['source', 'city', 'zip', 'closer', 'outcome', 'order'], 'one field per filter key, in order')
   assert.deepEqual(fields[0].definition.options.map(o => o.label), ['Angi (archived)', 'Unknown source'], 'archived sources are named as such; unknown is always a choice')
 
