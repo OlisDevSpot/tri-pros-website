@@ -42,7 +42,7 @@ export const readsRouter = createTRPCRouter({
         throw new TRPCError({ code: 'FORBIDDEN', message: 'You do not have permission to assign meeting owners' })
       }
       if (input?.purpose === 'setter') {
-        // The office account is a candidate: it books intake and ingested meetings, and is the default setter for those.
+        // The main admin account is a candidate: it books intake and ingested meetings, and is the default setter for those.
         return dalToTrpc(await listUsersByRoles(SETTER_ROLES))
       }
       return dalToTrpc(await listUsersByRoles(PARTICIPANT_ROLES))

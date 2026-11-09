@@ -142,6 +142,7 @@ Runtime source of truth for trades, scopes/add-ons, SOW templates, and pain poin
 | `homeowner` | Views own proposal via token |
 | `agent` | Full sales + dashboard. Auto-assigned for `@triprosremodeling.com` signups. |
 | `dispatcher` | Internal lead-qualifier: books meetings (they land unassigned), reads the leads pool. Usually the **setter**. |
+| `office-tv` | Shared read-only account every Office TV signs in as. Granted only `read AnalyticsReport`. |
 | `super-admin` | System admin. Can delete, manage all. |
 
 ## Features (Application Modules)
@@ -289,6 +290,6 @@ Terms for talking about values computable from other stored data. Canonical rule
 ## Flagged ambiguities
 
 - **"User"** is overloaded. Resolution: **two distinct concepts.**
-  - The **User auth role** (`user` | `homeowner` | `agent` | `super-admin`) is a permission tier — see _User Roles_.
+  - The **User auth role** (`user` | `homeowner` | `agent` | `super-admin` | `dispatcher` | `office-tv`) is a permission tier — see _User Roles_.
   - The **User business entity** (forthcoming) is a staff member's profile record acted upon by super-admins — see _Core Entities_.
   Code in `entities/users/` refers to the entity. Code referencing a session/role refers to the auth concept.

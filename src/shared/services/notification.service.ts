@@ -21,7 +21,7 @@ function buildCustomerLabel(customer: { name: string | null, address: string | n
   return customer.address ? `${name}, ${customer.address}` : name
 }
 
-// Every visit-message alert goes to the meeting's participants and the office account.
+// Every visit-message alert goes to the meeting's participants and the main admin account.
 async function visitRecipientIds(meetingId: string | null): Promise<string[]> {
   const systemOwnerId = await getSystemOwnerId()
   const participants = meetingId ? (await getParticipantsForMeeting(meetingId)).map(p => p.userId) : []

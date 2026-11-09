@@ -59,7 +59,7 @@ export const meetingCrud = createCrudDal(meetingServerSpec, () => ({
           throw new ThrowableDalError({ type: 'not-found' })
         }
         // Unpicked: whoever books the meeting set it. Bookings nobody made in the app (intake, lead ingestion,
-        // system-made replacements) have no user, so the office account stands in as their setter.
+        // system-made replacements) have no user, so the main admin account stands in as their setter.
         const setBy = input.setBy ?? userId ?? await getSystemOwnerId()
         await assertSetterIsInternal(setBy)
         // The token is generated above the user check: intake and reschedule create with no user.
