@@ -15,6 +15,7 @@ import { landingRouter } from './landing.router'
 import { leadSourcesRouter } from './lead-sources.router'
 import { meetingFlowRouter } from './meeting-flow.router'
 import { meetingsRouter } from './meetings.router'
+import { officeTvsRouter } from './office-tvs.router'
 import { permissionsRouter } from './permissions.router'
 import { projectsRouter } from './projects.router'
 import { proposalsRouter } from './proposals.router'
@@ -39,6 +40,7 @@ export const appRouter = createTRPCRouter({
   leadSourcesRouter,
   meetingFlowRouter,
   meetingsRouter,
+  officeTvsRouter,
   permissionsRouter,
   customerPipelinesRouter,
   proposalsRouter,
