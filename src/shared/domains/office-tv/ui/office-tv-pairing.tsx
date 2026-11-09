@@ -31,13 +31,17 @@ export function OfficeTvPairing() {
     if (!pausedUntil) {
       return
     }
+    let timer: ReturnType<typeof setTimeout> | undefined
     const resume = () => {
+      clearTimeout(timer)
       setPausedUntil(null)
       setSession(n => n + 1)
     }
+    timer = setTimeout(resume, Math.max(pausedUntil.getTime() - Date.now(), 0))
     window.addEventListener('keydown', resume)
     window.addEventListener('click', resume)
     return () => {
+      clearTimeout(timer)
       window.removeEventListener('keydown', resume)
       window.removeEventListener('click', resume)
     }
@@ -128,6 +132,8 @@ export function OfficeTvPairing() {
       <Link
         href={ROOTS.officeTv.leave()}
         prefetch={false}
+        // A D-pad arrow would focus the only focusable element and Enter would then leave TV mode; touch and mouse still work.
+        tabIndex={-1}
         className="absolute right-4 bottom-4 text-sm text-muted-foreground/70 underline-offset-4 hover:underline"
       >
         Not a TV? Leave
