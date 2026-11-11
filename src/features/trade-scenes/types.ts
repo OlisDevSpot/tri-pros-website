@@ -544,7 +544,7 @@ export type SceneChange
     | { kind: 'option', field: ReplaceableField, value: string | null }
     | { kind: 'era-guess', id: HomeMaterialId }
     | { kind: 'era-code' }
-    | { kind: 'fact', patch: Partial<Pick<HomeMaterialFacts, 'gutters' | DrawingOnlyMaterialFact>> }
+    | { kind: 'fact', patch: Partial<Pick<HomeMaterialFacts, 'gutters' | 'gutterWear' | DrawingOnlyMaterialFact>> }
     | { kind: 'scope', offer: PartOffer, scopeId: ScopeId | null }
     | { kind: 'efficiency-upgrade', upgrade: EfficiencyUpgradeId, on: boolean }
     | { kind: 'install-style', style: InstallStyleId, on: boolean }
@@ -814,7 +814,7 @@ export interface FaceLegPoints {
 }
 
 // The home material facts that only draw: no scope, part, material or figure reads them, so a change never re-resolves the scene.
-export type DrawingOnlyMaterialFact = 'acTons' | 'shingleColor' | 'paintWear' | 'existingPaintColors' | 'proposedPaintColors' | 'windowFrameColor'
+export type DrawingOnlyMaterialFact = 'acTons' | 'shingleColor' | 'paintWear' | 'existingPaintColors' | 'proposedPaintColors' | 'windowFrameColor' | 'existingGutterColor' | 'proposedGutterColor'
 
 // The two hexes the house's paint draws: the body of the walls and the trim round them.
 export interface PaintHexes {

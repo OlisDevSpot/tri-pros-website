@@ -198,6 +198,7 @@ import { COOL_LIFE_COLORS, COOL_LIFE_FAMILIES, COOL_LIFE_FAN_DECK_URL, COOL_LIFE
 import { EFFICIENCY_UPGRADE_IDS } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
 import { INSULATION_LEVEL_LABELS, insulationLevels, paintWearLevels, roofTypes, wears } from '@/shared/modules/construction/core/constants/enums'
 import { FASCIA_REPLACEMENT_SCOPE_ID } from '@/shared/modules/construction/core/constants/fascia-replacement'
+import { GUTTER_COLORS } from '@/shared/modules/construction/core/constants/gutter-colors'
 import { HOME_MATERIAL_IDS } from '@/shared/modules/construction/core/constants/home-material-ids'
 import { HOME_MATERIAL_FACTS_UNSET, HOME_MATERIALS } from '@/shared/modules/construction/core/constants/home-materials'
 import { OWENS_CORNING_SHINGLES } from '@/shared/modules/construction/core/constants/owens-corning-shingles'
@@ -562,12 +563,43 @@ const shallowEqual = (a: object, b: object) => Object.keys(a).length === Object.
 const select = (patch: Partial<HomeMaterialFacts>) => selectResolveInputs({ ...HOME_SCENE_DEFAULTS, homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, ...patch } })
 assert.ok(shallowEqual(select({ acTons: '3' }), select({ acTons: '5', shingleColor: 'dark-brown', paintWear: { stains: 'heavy' }, existingPaintColors: { body: 'cotton-ball', trim: null }, proposedPaintColors: { body: 'deep-space', trim: 'sugar-dust', combo: 'dark-light' }, windowFrameColor: 'black' })), 'no colour pick re-resolves the scene')
 assert.ok(!shallowEqual(select({ wear: { roof: 'good' } }), select({ wear: { roof: 'worn' } })), 'a wear change does')
-type DrawingOnlyKey = 'acTons' | 'shingleColor' | 'paintWear' | 'existingPaintColors' | 'proposedPaintColors' | 'windowFrameColor'
+type DrawingOnlyKey = 'acTons' | 'shingleColor' | 'paintWear' | 'existingPaintColors' | 'proposedPaintColors' | 'windowFrameColor' | 'existingGutterColor' | 'proposedGutterColor'
 // One property per key, each `never` when the resolver's inputs carry it, so a key left in fails the assignment.
-const drawingOnly: { [K in DrawingOnlyKey]: K extends keyof SceneResolveInputs['homeMaterials'] ? never : true } = { acTons: true, shingleColor: true, paintWear: true, existingPaintColors: true, proposedPaintColors: true, windowFrameColor: true }
+const drawingOnly: { [K in DrawingOnlyKey]: K extends keyof SceneResolveInputs['homeMaterials'] ? never : true } = { acTons: true, shingleColor: true, paintWear: true, existingPaintColors: true, proposedPaintColors: true, windowFrameColor: true, existingGutterColor: true, proposedGutterColor: true }
 assert.ok(Object.values(drawingOnly).every(Boolean))
 const cameraFocusIsDrawingOnly: 'cameraFocus' extends keyof SceneResolveInputs ? never : true = true
 assert.ok(cameraFocusIsDrawingOnly)
+const gutterWearIsAnInput: 'gutterWear' extends keyof SceneResolveInputs['homeMaterials'] ? true : never = true
+assert.ok(gutterWearIsAnInput)
+assert.ok(shallowEqual(select({ existingGutterColor: 'white' }), select({ existingGutterColor: 'black', proposedGutterColor: 'clay' })), 'no gutter colour pick re-resolves the scene')
+assert.ok(!shallowEqual(select({ gutterWear: 'good' }), select({ gutterWear: 'failing' })), 'a gutter wear change does')
+const gutterOf = (scene: ReturnType<typeof at>) => scene.assemblies['roof-attic']!.parts.find(part => part.id === 'gutter')!
+const gutterHome = (gutters: HomeMaterialFacts['gutters'], gutterWear: HomeMaterialFacts['gutterWear'], roof?: Wear) => ({ ...HOME_MATERIAL_FACTS_UNSET, gutters, gutterWear, wear: roof === undefined ? {} : { roof } })
+const gutterScene = (patch: Partial<TradeSceneInputs>, gutters: HomeMaterialFacts['gutters'], gutterWear: HomeMaterialFacts['gutterWear'] = null, roof?: Wear) => at({ property: sixtiesSingle, homeMaterials: gutterHome(gutters, gutterWear, roof), ...patch })
+assert.equal(gutterOf(gutterScene({}, null)).condition, 'absent', 'a home with gutters not set has none')
+assert.equal(gutterOf(gutterScene({}, null)).material, null, 'a home with gutters not set has none')
+assert.deepEqual(gutterScene({ bills: BILLS }, null).savings, gutterScene({ bills: BILLS }, 'none').savings, 'not set reads as no gutters')
+assert.deepEqual(gutterScene({}, null).assemblies['roof-attic']!.parts, gutterScene({}, 'none').assemblies['roof-attic']!.parts, 'not set reads as no gutters')
+assert.equal(gutterOf(gutterScene({}, 'present', null, 'fair')).wear, 'fair', 'unset, the gutter follows the roof')
+assert.equal(gutterOf(gutterScene({}, 'present', 'failing', 'good')).wear, 'failing', 'a set gutter keeps its condition when the roof\'s changes')
+assert.equal(gutterOf(gutterScene({}, 'present', 'failing', 'new')).wear, 'failing', 'a set gutter keeps its condition when the roof\'s changes')
+assert.equal(gutterOf(gutterScene({}, 'present', 'new')).condition, 'retained', 'a Good gutter reads as Gutters, whichever way it got there')
+assert.equal(gutterOf(gutterScene({}, 'present', 'good')).condition, 'retained', 'a Good gutter reads as Gutters, whichever way it got there')
+assert.equal(gutterOf(gutterScene({}, 'present', 'fair')).condition, 'worn', 'a Fair gutter is worn')
+assert.equal(gutterOf(gutterScene({}, 'present', null, 'good')).condition, 'retained', 'a Good gutter reads as Gutters, whichever way it got there')
+for (const wear of wears) {
+  const rain: Partial<TradeSceneInputs> = { view: 'proposed', weather: 'rain', proposedScopeIds: [SCOPE_IDS.roofTearOff], bills: BILLS }
+  const unsetWear = gutterScene(rain, 'present')
+  const set = gutterScene(rain, 'present', wear)
+  assert.deepEqual(set.savings, unsetWear.savings, `${wear}: the gutter's condition moves no saving`)
+  assert.deepEqual(set.leak, unsetWear.leak, `${wear}: the gutter's condition moves no water`)
+  const inside: Partial<TradeSceneInputs> = { ...rain, cameraFocus: 'roof', lookInside: true }
+  assert.deepEqual(gutterScene(inside, 'present', wear).assemblies['roof-attic']!.water, gutterScene(inside, 'present').assemblies['roof-attic']!.water, `${wear}: the gutter's condition moves no water up close`)
+  const build: Partial<TradeSceneInputs> = { view: 'proposed', proposedScopeIds: [SCOPE_IDS.roofTearOff, SCOPE_IDS.gutters], bills: BILLS }
+  assert.deepEqual(gutterScene(build, 'present', wear).savings, gutterScene(build, null, wear).savings, `${wear}: a tear-off with Gutters saves the same whether or not the home has gutters`)
+}
+assert.equal(gutterOf(gutterScene({ view: 'proposed', proposedScopeIds: [SCOPE_IDS.roofTearOff] }, null)).condition, 'absent', 'a tear-off adds no gutters')
+assert.equal(gutterOf(gutterScene({ view: 'proposed', proposedScopeIds: [SCOPE_IDS.gutters] }, null)).condition, 'installed', 'the Gutters build adds them')
 const sheetMesh = new Mesh(new BoxGeometry(1, 1, 1), new MeshStandardMaterial())
 sheetMesh.renderOrder = 1
 const sheets = createFadeSheets()
@@ -1713,6 +1745,9 @@ for (const combo of PAINT_COMBOS) {
 }
 for (const [id, frame] of Object.entries(WINDOW_FRAME_COLORS)) {
   coreCopy.push([`WINDOW_FRAME_COLORS.${id}`, frame.name])
+}
+for (const color of GUTTER_COLORS) {
+  coreCopy.push([`GUTTER_COLORS.${color.id}`, color.name])
 }
 assert.equal(new Set(COOL_LIFE_COLORS.map(color => color.id)).size, COOL_LIFE_COLORS.length, 'Cool Life ids are unique')
 assert.ok(COOL_LIFE_COLORS.length >= 38 && COOL_LIFE_COLORS.length <= 45, 'about 40 colours in the fuller list')
@@ -4554,6 +4589,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
       property: home.property,
       weather,
       climate,
+      homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, gutters: 'present' },
       ...(build ? { view: 'proposed', proposedScopeIds: [home.roof, ATTIC_REPLACEMENT, RADIANT_BARRIER, ...extra], efficiencyUpgrades: ['cool-roof'] } : {}),
     }), cuts)
     const heatCase = (weather: HeatWeather, build: boolean, system: CutawaySystemId, peel: number, climate: Climate = 'inland', extra: string[] = []) => {
