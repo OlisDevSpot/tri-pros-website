@@ -51,9 +51,6 @@ export function SystemCardBody({ system }: SystemCardBodyProps) {
   const details = (kind: WorkDetailsKind) => (
     <WorkDetails kind={kind} upgrade={kind === 'vinyl-frame' || kind === 'gutter' ? null : slotOf(kind === 'paint' ? 'upgrade:cool-paint' : 'upgrade:cool-roof') ?? null} />
   )
-  // A toggle's details go last in the row, on a line of their own, so a chip a pick unlocks stays beside the chip that
-  // unlocked it. Keyed by the system: Cool Life swaps the repaint's scope, and the panel must not remount with it.
-  const panels: ReactNode[] = []
 
   const proposed = rows.flatMap((row): ReactNode[] => {
     const id = `build:${row.part}` as const
@@ -66,22 +63,11 @@ export function SystemCardBody({ system }: SystemCardBodyProps) {
     const slot = slotOf(id)!
     const { picked, holdsCoolRoof, holdsR8, holdsCoolPaint, holdsR38, holdsBatts } = upgradeRowState(row, picks, state.efficiencyUpgrades)
     const kind = workDetailsKind(picked)
-    if (kind !== null && row.scopeIds.length === 1) {
-      panels.push(<div key={`details:${system}:${row.part}`} className={CONTROLS_CLASSES.detailsPanel}>{details(kind)}</div>)
-    }
+    // Work with something to choose is chosen inside its menu, one way or several, so every such row reads as the roof's does.
+    const menu = row.scopeIds.length > 1 || row.scopeIds.some(scopeId => workDetailsKind(scopeId) !== null)
     const chips: ReactNode[] = [
-      row.scopeIds.length === 1
+      menu
         ? (
-            <ProposedChip
-              key={id}
-              id={id}
-              kind="toggle"
-              text={slot.current === NO_CHANGE_CHOICE ? words.add : words.short(slot.options.find(option => option.value === slot.current)!.label)}
-              on={slot.current !== NO_CHANGE_CHOICE}
-              onToggle={() => applyChange(slot.change(slot.current === NO_CHANGE_CHOICE ? row.scopeIds[0] : NO_CHANGE_CHOICE))}
-            />
-          )
-        : (
             <ProposedChip
               key={id}
               id={id}
@@ -94,6 +80,16 @@ export function SystemCardBody({ system }: SystemCardBodyProps) {
               // Inside the menu the colours line up with its header, and the line pill, which wraps at the menu's width,
               // keeps a radius that reads at two rows.
               extra={kind !== null && <div className="px-1.5 pb-1.5 [&_[data-slot=toggle-group]]:rounded-[18px]">{details(kind)}</div>}
+            />
+          )
+        : (
+            <ProposedChip
+              key={id}
+              id={id}
+              kind="toggle"
+              text={slot.current === NO_CHANGE_CHOICE ? words.add : words.short(slot.options.find(option => option.value === slot.current)!.label)}
+              on={slot.current !== NO_CHANGE_CHOICE}
+              onToggle={() => applyChange(slot.change(slot.current === NO_CHANGE_CHOICE ? row.scopeIds[0] : NO_CHANGE_CHOICE))}
             />
           ),
     ]
@@ -155,7 +151,7 @@ export function SystemCardBody({ system }: SystemCardBodyProps) {
   return (
     <>
       {sideRow('existing', existing.length === 0 ? note(CONTROLS_COPY.systems.noCrawlSpace) : existing)}
-      {sideRow('proposed', rows.length === 0 ? note(CONTROLS_COPY.systems.noneOnSlab) : [...proposed, ...panels])}
+      {sideRow('proposed', rows.length === 0 ? note(CONTROLS_COPY.systems.noneOnSlab) : proposed)}
       <LookInsideButton system={system} />
       {state.lookInside && <LookInsideBody system={system} />}
     </>
