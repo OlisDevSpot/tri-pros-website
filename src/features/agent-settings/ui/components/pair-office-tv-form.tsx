@@ -53,6 +53,11 @@ export function PairOfficeTvForm({ initialCode, onPaired }: PairOfficeTvFormProp
           id="office-tv-code"
           maxLength={OFFICE_TV_CODE_LENGTH}
           pattern={OFFICE_TV_CODE_PATTERN}
+          // input-otp defaults to a numeric keypad; TV codes are letters and digits.
+          inputMode="text"
+          autoCapitalize="characters"
+          autoCorrect="off"
+          spellCheck={false}
           pasteTransformer={normalizeUserCode}
           value={code}
           onChange={(value) => {
