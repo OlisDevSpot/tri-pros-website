@@ -79,7 +79,7 @@ export function LayoutRegions({ lot, resolved, layer, ground }: LayoutRegionsPro
       const wearValue = wear === null ? 0 : GROUND_WEAR_INDEX[wear]
       const picks = (i: number) => {
         const shown = shownGround(lot, layer, i)
-        return shown.material === value && drawnWear(material, shown.wear) === wearValue && drawnAppearance(material, shown.appearance) === appearance
+        return shown.material === value && drawnWear(material, shown.wear) === wearValue && drawnAppearance(material, wear, shown.appearance) === appearance
       }
       const raise = GROUND_MATERIALS[material].wearLook === 'lawn' ? WORN_LAWN_RAISE : GROUND_MATERIALS[material].look.raise
       return { key: `${material}:${wear}:${appearance}`, material, wear, appearance, geometry: regionStripGeometry(lot, origin, heightAt, mask, picks, raise), draw: groundDraw(material, wear, appearance) }

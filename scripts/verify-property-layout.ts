@@ -1295,14 +1295,21 @@ assert.deepEqual(fenceMeasurers, ['src/features/trade-scenes/ui/components/contr
   assert.ok(YARD_IDS.every(yard => fromV2.lot.bases[yard].appearance === 0), 'old_links_read_default: a v2 base reads appearance 0')
 
   const pastTheList = packAppearance(0, 15)
-  const stale = applyStroke(DEFAULT_LAYOUT, back.slice(0, 2), { existing: 'gravel', proposed: null, appearanceExisting: pastTheList })
+  assert.equal(applyStroke(DEFAULT_LAYOUT, back.slice(0, 2), { existing: 'gravel', proposed: null, appearanceExisting: pastTheList }).lot.appearance.existing[back[0]], 0, 'a stroke stores an appearance as its material reads it')
+  const gravelPatch = applyStroke(DEFAULT_LAYOUT, back.slice(0, 2), { existing: 'gravel', proposed: null })
+  const staleExisting = gravelPatch.lot.appearance.existing.slice()
+  staleExisting[back[0]] = pastTheList
+  staleExisting[back[1]] = pastTheList
+  const stale: PropertyLayout = { ...gravelPatch, lot: { ...gravelPatch.lot, appearance: { ...gravelPatch.lot.appearance, existing: staleExisting } } }
   const opened = decodePropertyLayout(encodePropertyLayout(stale), stale.tile)
   assert.ok(opened, 'an_appearance_past_the_list_still_opens')
   assert.equal(opened.lot.appearance.existing[back[0]], pastTheList, 'an_appearance_past_the_list_still_opens: the byte is kept')
   assert.deepEqual(groundDraw('gravel', 'good', pastTheList), groundDraw('gravel', 'good', 0), 'an_appearance_past_the_list_still_opens: it draws Natural')
   assert.equal(groundDraw('gravel', 'good', pastTheList)?.mapTint, null)
-  assert.equal(drawnAppearance('gravel', pastTheList), 0, 'an_appearance_past_the_list_still_opens: it draws as Natural does')
-  assert.equal(drawnAppearance('dirt', white), 0, 'a material without appearances draws one look')
+  assert.equal(drawnAppearance('gravel', 'good', pastTheList), 0, 'an_appearance_past_the_list_still_opens: it draws as Natural does')
+  assert.equal(drawnAppearance('dirt', null, white), 0, 'a material without appearances draws one look')
+  assert.equal(drawnAppearance('asphalt', 'good', packAppearance(0, 2)), packAppearance(0, 2))
+  assert.equal(drawnAppearance('asphalt', 'worn', packAppearance(0, 2)), 0, 'worn asphalt keeps its texture\'s own colours')
 
   const fine = retilePropertyLayout(looked, looked.tile / 2)
   assert.ok(fine.lot.existing.includes(gravelIndex))
@@ -1319,6 +1326,14 @@ assert.deepEqual(fenceMeasurers, ['src/features/trade-scenes/ui/components/contr
   assert.deepEqual(gravelKeys.map(key => [key.wear, key.appearance]), [['good', white], ['good', tan]], 'strips_split_on_appearance')
   const dirtLooks = applyStroke(applyStroke(twoGravels, back.slice(20, 22), { existing: 'dirt', proposed: null, appearanceExisting: white }), back.slice(30, 32), { existing: 'dirt', proposed: null })
   assert.deepEqual(groundStripKeys(dirtLooks.lot, 'existing', mask).filter(key => key.material === 'dirt').map(key => key.appearance), [0], 'strips_split_on_appearance: dirt has one look')
+  assert.equal(dirtLooks.lot.appearance.existing[back[20]], 0, 'a material with one look stores none')
+  const wornAsphalt = applyStroke(applyStroke(DEFAULT_LAYOUT, back.slice(0, 2), { existing: 'asphalt', proposed: null, wear: 'worn', appearanceExisting: packAppearance(0, 1) }), back.slice(10, 12), { existing: 'asphalt', proposed: null, wear: 'worn', appearanceExisting: packAppearance(0, 3) })
+  assert.equal(wornAsphalt.lot.appearance.existing[back[0]], packAppearance(0, 1), 'a colour on worn asphalt is kept for when it is made good')
+  assert.equal(groundStripKeys(wornAsphalt.lot, 'existing', mask).filter(key => key.material === 'asphalt').length, 1, 'worn asphalt of two colours is one strip')
+  const sodLook = applyStroke(DEFAULT_LAYOUT, back.slice(0, 4), { existing: null, proposed: null, appearanceExisting: white })
+  assert.equal(sodLook, DEFAULT_LAYOUT, 'an appearance on sod changes nothing')
+  const backRegions = lotRegions(sodLook.lot, mask, yards).filter(r => r.yard === 'back-yard')
+  assert.ok(backRegions.length === 1 && backRegions[0].base, 'the back yard stays one base region')
 
   const today = applyStroke(DEFAULT_LAYOUT, back.slice(0, 4), { existing: 'gravel', proposed: null, appearanceExisting: white })
   const partBuilt = applyStroke(today, back.slice(0, 2), { existing: null, proposed: 'pavers', appearanceProposed: mossBlend })
@@ -1373,10 +1388,20 @@ assert.deepEqual(fenceMeasurers, ['src/features/trade-scenes/ui/components/contr
   assert.deepEqual(yardGroundToday(toned.lot, yards, 'back-yard', 'landscaping'), { material: 'gravel', wear: 'good', appearance: white })
   assert.equal(toned.lot.bases['back-yard'].appearance, white, 'a yard pick of the base system colours the base')
   assert.equal(setYardGround(toned, 'back-yard', 'landscaping', { material: 'mulch' }).lot.bases['back-yard'].appearance, 0, 'a new base material starts at its first look')
+  assert.equal(setYardBase(DEFAULT_LAYOUT, 'back-yard', { appearance: white }), DEFAULT_LAYOUT, 'a sod base takes no appearance')
+  const red = packAppearance(0, 2)
+  const gravelAndMulch = applyStroke(setYardBase(DEFAULT_LAYOUT, 'back-yard', { material: 'gravel', appearance: white }), back.slice(10, 14), { existing: 'mulch', proposed: null, appearanceExisting: red })
+  assert.equal(yardGroundToday(gravelAndMulch.lot, yards, 'back-yard', 'landscaping')?.material, 'mixed')
+  const mixedPick = setYardGround(gravelAndMulch, 'back-yard', 'landscaping', { appearance: tan })
+  assert.deepEqual(mixedPick.lot.appearance, gravelAndMulch.lot.appearance, 'an appearance over gravel and mulch changes neither')
+  assert.equal(mixedPick.lot.bases['back-yard'].appearance, white)
+  const mixedBuild = applyStroke(applyStroke(DEFAULT_LAYOUT, back, { existing: null, proposed: 'gravel' }), back.slice(0, 4), { existing: null, proposed: 'pavers' })
+  assert.equal(setYardBuild(mixedBuild, 'back-yard', 'landscaping', { appearance: tan }), mixedBuild, 'an appearance over a mixed build changes nothing')
+  assert.equal(setYardGround(gravelAndMulch, 'back-yard', 'landscaping', { material: 'gravel', appearance: tan }).lot.appearance.existing[back[10]], tan, 'a material with its appearance applies over a mix')
 
   const twoLooks = applyStroke(partBuilt, back.slice(10, 14), { existing: 'gravel', proposed: null, appearanceExisting: tan })
   const link = encodePropertyLayout(twoLooks)
-  assert.ok(link.length < LAYOUT_URL_MAX, `the_link_stays_short: ${link.length} of ${LAYOUT_URL_MAX}`)
+  assert.ok(link.length < 2000, `the_link_stays_short: ${link.length} characters`)
 }
 
 console.log('verify-property-layout: ok')

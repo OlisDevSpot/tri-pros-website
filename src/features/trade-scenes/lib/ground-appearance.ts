@@ -17,18 +17,27 @@ export function wornTextureSet(material: GroundMaterialId, wear: Wear | null): T
 
 export const packAppearance = (pattern: number, color: number): number => pattern << 4 | color
 
-// An index past the end of an edited list reads as the default. A colour index belongs to its pattern, so a pattern that no
-// longer exists takes its default colour too.
-export function readAppearance(material: GroundMaterialId, appearance: number): { pattern: GroundPattern, color: GroundColor } | null {
+// The byte an appearance reads as; null for a material with one look. An index past the end of an edited list reads as the
+// default. A colour index belongs to its pattern, so a pattern that no longer exists takes its default colour too.
+export function canonicalAppearance(material: GroundMaterialId, appearance: number): number | null {
   const patterns = PATTERNS[material]
   if (patterns === undefined) {
     return null
   }
   const pattern = patterns[appearance >> 4]
   if (pattern === undefined) {
-    return { pattern: patterns[0], color: patterns[0].colors[0] }
+    return 0
   }
-  return { pattern, color: pattern.colors[appearance & 15] ?? pattern.colors[0] }
+  return pattern.colors[appearance & 15] === undefined ? packAppearance(appearance >> 4, 0) : appearance
+}
+
+export function readAppearance(material: GroundMaterialId, appearance: number): { pattern: GroundPattern, color: GroundColor } | null {
+  const canonical = canonicalAppearance(material, appearance)
+  if (canonical === null) {
+    return null
+  }
+  const pattern = PATTERNS[material]![canonical >> 4]
+  return { pattern, color: pattern.colors[canonical & 15] }
 }
 
 // Worn asphalt keeps the worn texture's own colours, so it offers none.

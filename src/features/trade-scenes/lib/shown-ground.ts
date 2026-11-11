@@ -1,10 +1,8 @@
-import type { GroundPattern } from '@/features/trade-scenes/constants/ground-appearances'
 import type { GroundLayer, GroundMaterialId, LotLayout } from '@/features/trade-scenes/types'
 import type { Wear } from '@/shared/modules/construction/core/constants/enums'
 
-import { GROUND_APPEARANCES } from '@/features/trade-scenes/constants/ground-appearances'
 import { GROUND_MATERIALS, GROUND_WEAR_INDEX, PROPOSED_KEEP } from '@/features/trade-scenes/constants/ground-materials'
-import { packAppearance } from '@/features/trade-scenes/lib/ground-appearance'
+import { canonicalAppearance, wornTextureSet } from '@/features/trade-scenes/lib/ground-appearance'
 import { groundMaterialAt } from '@/features/trade-scenes/lib/ground-material-at'
 import { groundWearAt } from '@/features/trade-scenes/lib/ground-wear-at'
 
@@ -13,8 +11,6 @@ export interface GroundStripKey {
   wear: Wear | null
   appearance: number
 }
-
-const PATTERNS: Partial<Record<GroundMaterialId, readonly GroundPattern[]>> = GROUND_APPEARANCES
 
 // One more than the highest wear index, so material, wear and an appearance byte pack into one sortable number.
 const WEAR_SLOTS = GROUND_WEAR_INDEX.failing + 1
@@ -33,13 +29,10 @@ export function drawnWear(id: GroundMaterialId, wear: number): number {
   return GROUND_MATERIALS[id].wears ? Math.max(wear, GROUND_WEAR_INDEX.good) : 0
 }
 
-// A byte the material's list cannot name draws as the look it falls back to, so a stale byte never splits a strip.
-export function drawnAppearance(id: GroundMaterialId, appearance: number): number {
-  const pattern = PATTERNS[id]?.[appearance >> 4]
-  if (pattern === undefined) {
-    return 0
-  }
-  return pattern.colors[appearance & 15] === undefined ? packAppearance(appearance >> 4, 0) : appearance
+// A byte the material's list cannot name draws as the look it falls back to, and a worn texture keeps its own colours, so
+// neither a stale byte nor a colour under worn asphalt splits a strip.
+export function drawnAppearance(id: GroundMaterialId, wear: Wear | null, appearance: number): number {
+  return wornTextureSet(id, wear) === null ? canonicalAppearance(id, appearance) ?? 0 : 0
 }
 
 // Sod at Good is left out: the ground strip is the lawn.
@@ -58,7 +51,7 @@ export function groundStripKeys(lot: LotLayout, layer: GroundLayer, mask: Uint8A
     if (id === 'sod' && wear === GROUND_WEAR_INDEX.good) {
       continue
     }
-    keys.add((shown.material * WEAR_SLOTS + wear) * APPEARANCE_SLOTS + drawnAppearance(id, shown.appearance))
+    keys.add((shown.material * WEAR_SLOTS + wear) * APPEARANCE_SLOTS + drawnAppearance(id, groundWearAt(wear), shown.appearance))
   }
   return [...keys].sort((a, b) => a - b).map(key => ({
     material: groundMaterialAt(Math.floor(key / (WEAR_SLOTS * APPEARANCE_SLOTS)))!,

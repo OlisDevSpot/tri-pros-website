@@ -6,6 +6,7 @@ import { YARD_IDS } from '@/features/trade-scenes/constants/yards'
 import { applyFenceStroke, applyStroke } from '@/features/trade-scenes/lib/create-layout-editor'
 import { fenceCellIndex, fenceCellTiles, fenceGridOf } from '@/features/trade-scenes/lib/fence-cells'
 import { fenceKindAt } from '@/features/trade-scenes/lib/fence-kind-at'
+import { canonicalAppearance } from '@/features/trade-scenes/lib/ground-appearance'
 import { groundMaterialAt } from '@/features/trade-scenes/lib/ground-material-at'
 import { groundWearAt } from '@/features/trade-scenes/lib/ground-wear-at'
 import { fenceLineCells } from '@/features/trade-scenes/lib/lot-fences'
@@ -56,16 +57,22 @@ function baseWith(base: YardBase, patch: GroundPatch): YardBase {
   return {
     material,
     wear: GROUND_MATERIALS[material].wears ? patch.wear ?? base.wear ?? DEFAULT_GROUND_WEAR : null,
-    appearance: patch.appearance ?? (material === base.material ? base.appearance : 0),
+    appearance: canonicalAppearance(material, patch.appearance ?? (material === base.material ? base.appearance : 0)) ?? 0,
   }
 }
 
-export function setYardGround(layout: PropertyLayout, yard: YardId, system: GroundSystemId, patch: GroundPatch): PropertyLayout {
+// An appearance is an index into one material's list, so over a mix of materials it names nothing.
+function appearanceFor<P extends { material?: unknown, appearance?: number }>(patch: P, current: { material: unknown } | null): P {
+  return patch.material === undefined && current?.material === 'mixed' ? { ...patch, appearance: undefined } : patch
+}
+
+export function setYardGround(layout: PropertyLayout, yard: YardId, system: GroundSystemId, asked: GroundPatch): PropertyLayout {
   const { lot } = layout
   const yards = yardMap(layout)
   if (yardTileIndices(yards, yard).length === 0) {
     return layout
   }
+  const patch = appearanceFor(asked, yardGroundToday(lot, yards, yard, system))
   const tiles = yardSystemTiles(lot, yards, yard, system)
   const byWear = new Map<number, number[]>()
   for (const tile of tiles) {
@@ -95,8 +102,10 @@ export function setYardBase(layout: PropertyLayout, yard: YardId, patch: GroundP
   return withBase(painted, yard, base)
 }
 
-export function setYardBuild(layout: PropertyLayout, yard: YardId, system: GroundSystemId, patch: { material?: GroundMaterialId | typeof PROPOSED_KEEP, appearance?: number }): PropertyLayout {
-  return applyStroke(layout, yardSystemTiles(layout.lot, yardMap(layout), yard, system), { existing: null, proposed: patch.material ?? null, appearanceProposed: patch.appearance })
+export function setYardBuild(layout: PropertyLayout, yard: YardId, system: GroundSystemId, asked: { material?: GroundMaterialId | typeof PROPOSED_KEEP, appearance?: number }): PropertyLayout {
+  const yards = yardMap(layout)
+  const patch = appearanceFor(asked, yardGroundBuild(layout.lot, yards, yard, system))
+  return applyStroke(layout, yardSystemTiles(layout.lot, yards, yard, system), { existing: null, proposed: patch.material ?? null, appearanceProposed: patch.appearance })
 }
 
 function withBase(layout: PropertyLayout, yard: YardId, base: YardBase): PropertyLayout {

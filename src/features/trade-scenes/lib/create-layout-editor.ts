@@ -7,6 +7,7 @@ import { FENCE_KIND_INDEX, FENCE_NONE } from '@/features/trade-scenes/constants/
 import { DEFAULT_GROUND_WEAR, GROUND_BASE, GROUND_MATERIAL_INDEX, GROUND_MATERIALS, GROUND_WEAR_INDEX, GROUND_WEAR_NONE, PROPOSED_KEEP } from '@/features/trade-scenes/constants/ground-materials'
 import { YARD_IDS } from '@/features/trade-scenes/constants/yards'
 import { fenceCellMask } from '@/features/trade-scenes/lib/fence-cells'
+import { canonicalAppearance } from '@/features/trade-scenes/lib/ground-appearance'
 import { groundMaterialAt } from '@/features/trade-scenes/lib/ground-material-at'
 import { massMask } from '@/features/trade-scenes/lib/mass-mask'
 import { paintFenceCells, paintFenceList } from '@/features/trade-scenes/lib/paint-fence'
@@ -23,7 +24,8 @@ export type EditorStroke = { tool: 'ground', from: readonly [col: number, row: n
 // A null layer is No change: the stroke leaves it alone. The proposed Keep paints 0, which shows the existing ground.
 // Base paints each tile its own yard's base; a wear with no existing material sets the wear alone, where the ground wears.
 // A tile given a new material on a layer takes the brush's appearance for that layer, or its first; an appearance with no
-// material recolours the layer only where it holds a material, so ground the build keeps takes none.
+// material recolours the layer only where it holds a material, so ground the build keeps takes none. Every appearance is
+// stored as its material reads it, so a material with one look always holds 0.
 export interface GroundBrush { existing: GroundMaterialId | typeof GROUND_BASE | null, proposed: GroundMaterialId | typeof PROPOSED_KEEP | null, wear?: Wear, appearanceExisting?: number, appearanceProposed?: number }
 // As the ground brush: a null layer is No change; None erases what stands today, Keep erases what the build adds.
 export interface FenceBrush { existing: FenceKindId | typeof FENCE_NONE | null, proposed: FenceKindId | typeof PROPOSED_KEEP | null }
@@ -64,6 +66,12 @@ function targetTiles(lot: LotLayout, target: TileRect | readonly number[]): read
   return tiles
 }
 
+// Wear is left out: a colour picked on worn asphalt must come back when the asphalt is made good again.
+function storedAppearance(material: number, appearance: number): number {
+  const id = groundMaterialAt(material)
+  return id === null ? 0 : canonicalAppearance(id, appearance) ?? 0
+}
+
 // The first change copies the map, so a map the stroke leaves alone keeps its identity for the no-change check.
 function written(map: Uint8Array, original: Uint8Array, i: number, value: number): Uint8Array {
   if (map[i] === value) {
@@ -92,12 +100,12 @@ export function applyStroke(layout: PropertyLayout, target: TileRect | readonly 
       const base = lot.bases[YARD_IDS[yards![i]]]
       material = GROUND_MATERIAL_INDEX[base.material]
       level = GROUND_MATERIALS[base.material].wears ? wearIndex(base.wear) : GROUND_WEAR_NONE
-      look = base.appearance
+      look = storedAppearance(material, base.appearance)
     }
     else if (brush.existing !== null) {
       material = GROUND_MATERIAL_INDEX[brush.existing]
       level = GROUND_MATERIALS[brush.existing].wears ? wearIndex(brush.wear ?? DEFAULT_GROUND_WEAR) : GROUND_WEAR_NONE
-      look = brush.appearanceExisting ?? (material === existing[i] ? look : 0)
+      look = storedAppearance(material, brush.appearanceExisting ?? (material === existing[i] ? look : 0))
     }
     else {
       const current = groundMaterialAt(material)
@@ -105,17 +113,17 @@ export function applyStroke(layout: PropertyLayout, target: TileRect | readonly 
         level = wearIndex(brush.wear)
       }
       if (brush.appearanceExisting !== undefined && current) {
-        look = brush.appearanceExisting
+        look = storedAppearance(material, brush.appearanceExisting)
       }
     }
     let built = proposed[i]
     let builtLook = lookBuild[i]
     if (build !== null) {
-      builtLook = build === PROPOSED_KEEP ? 0 : brush.appearanceProposed ?? (build === built ? builtLook : 0)
+      builtLook = storedAppearance(build, brush.appearanceProposed ?? (build === built ? builtLook : 0))
       built = build
     }
     else if (brush.appearanceProposed !== undefined && built !== PROPOSED_KEEP) {
-      builtLook = brush.appearanceProposed
+      builtLook = storedAppearance(built, brush.appearanceProposed)
     }
     existing = written(existing, lot.existing, i, material)
     wear = written(wear, lot.wear, i, level)
