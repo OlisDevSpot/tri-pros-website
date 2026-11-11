@@ -1,7 +1,11 @@
 import type { BufferGeometry } from 'three'
 import assert from 'node:assert/strict'
+import { Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, ShaderMaterial, Texture } from 'three'
 
+import { HOME_PAINT_KEYS } from '@/features/trade-scenes/constants/home-thermal-zones'
+import { SOLID_MAP_KEY } from '@/features/trade-scenes/constants/material-textures'
 import { mergeBoxes } from '@/features/trade-scenes/ui/lib/merge-boxes'
+import { createThermalPaintSet, paintThermal } from '@/features/trade-scenes/ui/lib/thermal-paint-set'
 
 function uvOf(geometry: BufferGeometry, keep: (nx: number, ny: number, nz: number) => boolean) {
   const normal = geometry.getAttribute('normal')
@@ -38,5 +42,22 @@ assert.ok(roundedTop.count > 0 && roundedTop.u[1] - roundedTop.u[0] <= 1 + 1e-4,
 
 const unchanged = uvOf(mergeBoxes([{ size: [3, 0.1, 2], position: [10, 0, 5] }]), top)
 assert.ok(near(unchanged.u[0], 0) && near(unchanged.u[1], 1) && near(unchanged.v[0], 0) && near(unchanged.v[1], 1), 'the_default_is_unchanged')
+
+function thermalMaterialOf(solid: boolean) {
+  const material = new MeshStandardMaterial({ transparent: true, map: new Texture() })
+  if (solid) {
+    material.userData[SOLID_MAP_KEY] = true
+  }
+  const group = new Group()
+  group.userData.thermalZone = 'exterior'
+  const mesh = new Mesh(undefined, material)
+  group.add(mesh)
+  const values = Object.fromEntries(HOME_PAINT_KEYS.map((key, index) => [key, index / HOME_PAINT_KEYS.length])) as Parameters<typeof createThermalPaintSet>[0]
+  paintThermal(group, createThermalPaintSet(values), new Set())
+  return mesh.material
+}
+
+assert.ok(thermalMaterialOf(true) instanceof ShaderMaterial, 'a_ghosted_textured_wall_paints_solid')
+assert.ok(thermalMaterialOf(false) instanceof MeshBasicMaterial, 'a_real_decal_keeps_its_shape')
 
 console.log('verify-material-textures: ok')
