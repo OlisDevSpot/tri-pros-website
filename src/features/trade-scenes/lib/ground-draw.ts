@@ -54,8 +54,8 @@ export function lotTextureRequests(lot: LotLayout): readonly { set: TextureSetId
   const unmasked = new Uint8Array(lot.cols * lot.rows)
   const requests = new Map<string, { set: TextureSetId, map: TextureMapChoice }>()
   for (const layer of LAYERS) {
-    for (const { material, wear } of groundStripKeys(lot, layer, unmasked)) {
-      const draw = groundDraw(material, wear, 0)
+    for (const { material, wear, appearance } of groundStripKeys(lot, layer, unmasked)) {
+      const draw = groundDraw(material, wear, appearance)
       if (draw !== null) {
         requests.set(`${draw.set}/${typeof draw.map === 'string' ? draw.map : draw.map.blend}`, { set: draw.set, map: draw.map })
       }

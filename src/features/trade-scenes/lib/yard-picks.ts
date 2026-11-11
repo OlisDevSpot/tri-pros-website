@@ -28,31 +28,39 @@ export function yardSystemTiles(lot: LotLayout, yards: Int8Array, yard: YardId, 
   })
 }
 
-export function yardGroundToday(lot: LotLayout, yards: Int8Array, yard: YardId, system: GroundSystemId): { material: GroundMaterialId | Mixed, wear: Wear | Mixed | null } | null {
+export function yardGroundToday(lot: LotLayout, yards: Int8Array, yard: YardId, system: GroundSystemId): { material: GroundMaterialId | Mixed, wear: Wear | Mixed | null, appearance: number | Mixed } | null {
   const tiles = yardSystemTiles(lot, yards, yard, system)
   if (tiles.length === 0) {
     return null
   }
   const material = oneOrMixed(tiles.map(tile => groundMaterialAt(lot.existing[tile])!))
   const worn = tiles.filter(tile => lot.wear[tile] !== GROUND_WEAR_NONE).map(tile => groundWearAt(lot.wear[tile]))
-  return { material, wear: worn.length === 0 ? null : oneOrMixed(worn) }
+  return { material, wear: worn.length === 0 ? null : oneOrMixed(worn), appearance: oneOrMixed(tiles.map(tile => lot.appearance.existing[tile])) }
 }
 
-export function yardGroundBuild(lot: LotLayout, yards: Int8Array, yard: YardId, system: GroundSystemId): GroundMaterialId | Mixed | null {
+export function yardGroundBuild(lot: LotLayout, yards: Int8Array, yard: YardId, system: GroundSystemId): { material: GroundMaterialId | Mixed, appearance: number | Mixed } | null {
   const tiles = yardSystemTiles(lot, yards, yard, system)
   if (tiles.every(tile => lot.proposed[tile] === PROPOSED_KEEP)) {
     return null
   }
   const value = oneOrMixed(tiles.map(tile => lot.proposed[tile]))
-  return value === 'mixed' ? value : groundMaterialAt(value)
+  // Not every tile keeps, so one shared value is a material.
+  return { material: value === 'mixed' ? value : groundMaterialAt(value)!, appearance: oneOrMixed(tiles.map(tile => lot.appearance.proposed[tile])) }
 }
 
-function baseWith(base: YardBase, patch: { material?: GroundMaterialId, wear?: Wear }): YardBase {
+interface GroundPatch { material?: GroundMaterialId, wear?: Wear, appearance?: number }
+
+// A new material starts at its first look unless the patch names one.
+function baseWith(base: YardBase, patch: GroundPatch): YardBase {
   const material = patch.material ?? base.material
-  return { material, wear: GROUND_MATERIALS[material].wears ? patch.wear ?? base.wear ?? DEFAULT_GROUND_WEAR : null }
+  return {
+    material,
+    wear: GROUND_MATERIALS[material].wears ? patch.wear ?? base.wear ?? DEFAULT_GROUND_WEAR : null,
+    appearance: patch.appearance ?? (material === base.material ? base.appearance : 0),
+  }
 }
 
-export function setYardGround(layout: PropertyLayout, yard: YardId, system: GroundSystemId, patch: { material?: GroundMaterialId, wear?: Wear }): PropertyLayout {
+export function setYardGround(layout: PropertyLayout, yard: YardId, system: GroundSystemId, patch: GroundPatch): PropertyLayout {
   const { lot } = layout
   const yards = yardMap(layout)
   if (yardTileIndices(yards, yard).length === 0) {
@@ -65,7 +73,7 @@ export function setYardGround(layout: PropertyLayout, yard: YardId, system: Grou
   }
   let next = layout
   for (const [level, group] of byWear) {
-    next = applyStroke(next, group, { existing: patch.material ?? null, proposed: null, wear: patch.wear ?? groundWearAt(level) ?? undefined })
+    next = applyStroke(next, group, { existing: patch.material ?? null, proposed: null, wear: patch.wear ?? groundWearAt(level) ?? undefined, appearanceExisting: patch.appearance })
   }
   const base = lot.bases[yard]
   if (GROUND_MATERIALS[base.material].system !== system) {
@@ -74,7 +82,7 @@ export function setYardGround(layout: PropertyLayout, yard: YardId, system: Grou
   return withBase(next, yard, baseWith(base, patch))
 }
 
-export function setYardBase(layout: PropertyLayout, yard: YardId, patch: { material?: GroundMaterialId, wear?: Wear }): PropertyLayout {
+export function setYardBase(layout: PropertyLayout, yard: YardId, patch: GroundPatch): PropertyLayout {
   const { lot } = layout
   const old = lot.bases[yard]
   const base = baseWith(old, patch)
@@ -82,18 +90,18 @@ export function setYardBase(layout: PropertyLayout, yard: YardId, patch: { mater
   if (yardTiles.length === 0) {
     return layout
   }
-  const tiles = yardTiles.filter(tile => lot.existing[tile] === GROUND_MATERIAL_INDEX[old.material] && lot.wear[tile] === wearIndexOf(old.wear))
-  const painted = applyStroke(layout, tiles, { existing: base.material, proposed: null, wear: base.wear ?? undefined })
+  const tiles = yardTiles.filter(tile => lot.existing[tile] === GROUND_MATERIAL_INDEX[old.material] && lot.wear[tile] === wearIndexOf(old.wear) && lot.appearance.existing[tile] === old.appearance)
+  const painted = applyStroke(layout, tiles, { existing: base.material, proposed: null, wear: base.wear ?? undefined, appearanceExisting: base.appearance })
   return withBase(painted, yard, base)
 }
 
-export function setYardBuild(layout: PropertyLayout, yard: YardId, system: GroundSystemId, material: GroundMaterialId | typeof PROPOSED_KEEP): PropertyLayout {
-  return applyStroke(layout, yardSystemTiles(layout.lot, yardMap(layout), yard, system), { existing: null, proposed: material })
+export function setYardBuild(layout: PropertyLayout, yard: YardId, system: GroundSystemId, patch: { material?: GroundMaterialId | typeof PROPOSED_KEEP, appearance?: number }): PropertyLayout {
+  return applyStroke(layout, yardSystemTiles(layout.lot, yardMap(layout), yard, system), { existing: null, proposed: patch.material ?? null, appearanceProposed: patch.appearance })
 }
 
 function withBase(layout: PropertyLayout, yard: YardId, base: YardBase): PropertyLayout {
   const old = layout.lot.bases[yard]
-  if (old.material === base.material && old.wear === base.wear) {
+  if (old.material === base.material && old.wear === base.wear && old.appearance === base.appearance) {
     return layout
   }
   return { ...layout, lot: { ...layout.lot, bases: { ...layout.lot.bases, [yard]: base } }, source: 'edited' }

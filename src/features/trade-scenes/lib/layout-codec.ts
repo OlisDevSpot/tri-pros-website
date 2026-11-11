@@ -55,12 +55,12 @@ function decodeFenceMap(wire: { across: string, along: string }, sizes: { across
 const WEAR_LEVELS = GROUND_WEAR_INDEX.failing
 
 // A pool is not a base: nothing is built on it, and a build-only material is not on the lot today.
-function baseOf(material: number, wear: number): YardBase | null {
+function baseOf(material: number, wear: number, appearance: number): YardBase | null {
   const id = groundMaterialAt(material)
   if (!id || id === 'pool' || !GROUND_MATERIALS_BY_LAYER.existing.includes(id) || wear > WEAR_LEVELS) {
     return null
   }
-  return { material: id, wear: GROUND_MATERIALS[id].wears ? groundWearAt(wear) : null }
+  return { material: id, wear: GROUND_MATERIALS[id].wears ? groundWearAt(wear) : null, appearance }
 }
 
 function wearOfMaterial(value: number): number {
@@ -89,7 +89,7 @@ function withDefaultWear(layout: PropertyLayout): PropertyLayout {
         most = counts.get(id)!
       }
     }
-    return [yard, { material, wear: GROUND_MATERIALS[material].wears ? DEFAULT_GROUND_WEAR : null }]
+    return [yard, { material, wear: GROUND_MATERIALS[material].wears ? DEFAULT_GROUND_WEAR : null, appearance: 0 }]
   })) as Record<YardId, YardBase>
   return { ...layout, lot: { ...lot, wear, bases } }
 }
@@ -109,7 +109,7 @@ function massesAreValid(layout: PropertyLayout): boolean {
 export function encodePropertyLayout(layout: PropertyLayout): string {
   const { lot, house } = layout
   const wire: PropertyLayoutWire = {
-    _v: 3,
+    _v: 4,
     t: layout.tile,
     lot: {
       c: lot.cols,
@@ -117,7 +117,8 @@ export function encodePropertyLayout(layout: PropertyLayout): string {
       existing: encodeRuns(lot.existing),
       proposed: encodeRuns(lot.proposed),
       wear: encodeRuns(lot.wear),
-      bases: Object.fromEntries(YARD_IDS.map(yard => [yard, { m: GROUND_MATERIAL_INDEX[lot.bases[yard].material], w: lot.bases[yard].wear ? GROUND_WEAR_INDEX[lot.bases[yard].wear!] : GROUND_WEAR_NONE }])) as Record<YardId, { m: number, w: number }>,
+      appearance: { existing: encodeRuns(lot.appearance.existing), proposed: encodeRuns(lot.appearance.proposed) },
+      bases: Object.fromEntries(YARD_IDS.map(yard => [yard, { m: GROUND_MATERIAL_INDEX[lot.bases[yard].material], w: lot.bases[yard].wear ? GROUND_WEAR_INDEX[lot.bases[yard].wear!] : GROUND_WEAR_NONE, a: lot.bases[yard].appearance }])) as Record<YardId, { m: number, w: number, a: number }>,
       fence: {
         existing: { across: encodeRuns(lot.fence.existing.across), along: encodeRuns(lot.fence.existing.along) },
         proposed: { across: encodeRuns(lot.fence.proposed.across), along: encodeRuns(lot.fence.proposed.along) },
@@ -153,14 +154,20 @@ export function decodePropertyLayout(text: string, tile: number): PropertyLayout
     if (existing.some(v => v >= limit) || proposed.some(v => v >= limit)) {
       return null
     }
-    const wear = parsed.data._v === 3 ? decodeRuns(lot.wear ?? '', total) : new Uint8Array(total)
+    const wear = parsed.data._v >= 3 ? decodeRuns(lot.wear ?? '', total) : new Uint8Array(total)
     if (!wear || wear.some(v => v > WEAR_LEVELS)) {
+      return null
+    }
+    // A byte past a material's list is no reject: the list may have shrunk since the link was made, and it draws as the first look.
+    const appearanceExisting = lot.appearance ? decodeRuns(lot.appearance.existing, total) : new Uint8Array(total)
+    const appearanceProposed = lot.appearance ? decodeRuns(lot.appearance.proposed, total) : new Uint8Array(total)
+    if (!appearanceExisting || !appearanceProposed) {
       return null
     }
     const bases = {} as Record<YardId, YardBase>
     for (const yard of YARD_IDS) {
       const wire = lot.bases?.[yard]
-      const base = parsed.data._v === 2 ? { material: 'sod' as const, wear: null } : wire && baseOf(wire.m, wire.w)
+      const base = parsed.data._v === 2 ? { material: 'sod' as const, wear: null, appearance: 0 } : wire && baseOf(wire.m, wire.w, wire.a ?? 0)
       if (!base) {
         return null
       }
@@ -175,7 +182,7 @@ export function decodePropertyLayout(text: string, tile: number): PropertyLayout
     const layout: PropertyLayout = {
       version: 1,
       tile: parsed.data.t,
-      lot: { cols: lot.c, rows: lot.r, existing, proposed, wear, bases, fence: { existing: existingFence, proposed: proposedFence }, grade: lot.grade },
+      lot: { cols: lot.c, rows: lot.r, existing, proposed, wear, appearance: { existing: appearanceExisting, proposed: appearanceProposed }, bases, fence: { existing: existingFence, proposed: proposedFence }, grade: lot.grade },
       house,
       source: parsed.data.source,
       ...(parsed.data.draft ? { draft: parsed.data.draft } : {}),
@@ -183,7 +190,7 @@ export function decodePropertyLayout(text: string, tile: number): PropertyLayout
     if (!massesAreValid(layout)) {
       return null
     }
-    const filled = parsed.data._v === 3 ? layout : withDefaultWear(layout)
+    const filled = parsed.data._v >= 3 ? layout : withDefaultWear(layout)
     // The wire cap bounds the grid as sent; a coarse wire tile re-tiled to a fine one multiplies it, so check the grid that will be built.
     const scale = layout.tile / tile
     if (Math.max(1, Math.round(lot.c * scale)) > LAYOUT_MAX_TILES_PER_SIDE || Math.max(1, Math.round(lot.r * scale)) > LAYOUT_MAX_TILES_PER_SIDE) {

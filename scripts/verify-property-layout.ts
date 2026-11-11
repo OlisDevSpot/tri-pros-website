@@ -22,6 +22,8 @@ import { fenceCellIndex, fenceCellMask, fenceMapSizes, isFrontYardCell } from '@
 import { fenceKindAt } from '@/features/trade-scenes/lib/fence-kind-at'
 import { fenceLineNear, lineRangeBetween, magnetVertex, vertexAlong } from '@/features/trade-scenes/lib/fence-stroke'
 import { formatFeet, formatSquareFeet } from '@/features/trade-scenes/lib/format-feet'
+import { packAppearance } from '@/features/trade-scenes/lib/ground-appearance'
+import { groundDraw, lotTextureRequests } from '@/features/trade-scenes/lib/ground-draw'
 import { groundMaterialAt } from '@/features/trade-scenes/lib/ground-material-at'
 import { decodePropertyLayout, encodePropertyLayout } from '@/features/trade-scenes/lib/layout-codec'
 import { boards, padToFront, WALL_CAP, WALL_T } from '@/features/trade-scenes/lib/lot-box-parts'
@@ -37,6 +39,7 @@ import { regionRings } from '@/features/trade-scenes/lib/region-rings'
 import { lotOrigin, resolvePropertyLayout } from '@/features/trade-scenes/lib/resolve-property-layout'
 import { retilePropertyLayout } from '@/features/trade-scenes/lib/retile-property-layout'
 import { regionSelectionAt } from '@/features/trade-scenes/lib/selection-at'
+import { drawnAppearance, groundStripKeys, shownGround } from '@/features/trade-scenes/lib/shown-ground'
 import { tileAt, vertexAt, worldRectOf } from '@/features/trade-scenes/lib/tile-at'
 import { metresOf, tilesOf } from '@/features/trade-scenes/lib/tile-units'
 import { removeFenceLine, removeRegion, setYardBase, setYardBuild, setYardFence, setYardGround, yardBuildChanges, yardFence, yardGroundBuild, yardGroundToday } from '@/features/trade-scenes/lib/yard-picks'
@@ -306,7 +309,7 @@ for (const region of small) {
 assert.deepEqual(regionTileIndices(small, smallLot, smallMask, smallYards, 'nope'), [], 'an unknown region has no tiles')
 
 const block = regionRings(new Set([0, 1, 4, 5, 8, 9]), 4)
-const blockRegion = { id: '0', existing: 'sod' as const, proposed: null, wear: 'good' as const, yard: 'front-yard' as const, base: true, tiles: 6, rings: block, bbox: { c0: 0, r0: 0, cols: 2, rows: 3 } }
+const blockRegion = { id: '0', existing: 'sod' as const, proposed: null, wear: 'good' as const, appearanceExisting: 0, appearanceProposed: 0, yard: 'front-yard' as const, base: true, tiles: 6, rings: block, bbox: { c0: 0, r0: 0, cols: 2, rows: 3 } }
 near(regionAreaM2(blockRegion, LAYOUT_TILE), 6 * LAYOUT_TILE * LAYOUT_TILE, 1e-9, 'a 2 x 3 block has six tiles of area')
 
 assert.equal(mask.filter(v => v === 1).length, main.cols * main.rows + garage.cols * garage.rows, 'the mass mask covers both masses')
@@ -408,7 +411,7 @@ reject('chain link on the build map is rejected: the build row does not offer it
 reject('a payload without fences is rejected', (w) => {
   delete w.lot.fence
 })
-assert.equal(wire._v, 3, 'the wire is version 3')
+assert.equal(wire._v, 4, 'the wire is version 4')
 assert.ok(!('edges' in wire.lot) && !('gates' in wire.lot), 'the wire carries neither of version 1\'s fence lists')
 console.log(`  default layout URL length: ${encoded.length} of ${LAYOUT_URL_MAX}`)
 assert.ok(encoded.length < 2000, 'the default lot\'s link stays short (1,292 before fences; the along map is line-major so a lot line is one run)')
@@ -1012,7 +1015,7 @@ assert.deepEqual(fenceMeasurers, ['src/features/trade-scenes/ui/components/contr
   }
   const good = GROUND_WEAR_INDEX.good
   assert.ok(DEFAULT_LAYOUT.lot.wear.every((w, i) => w === (yards[i] === -1 ? w : good)), 'every yard tile of the default lot is Good')
-  assert.deepEqual(DEFAULT_LAYOUT.lot.bases['back-yard'], { material: 'sod', wear: 'good' })
+  assert.deepEqual(DEFAULT_LAYOUT.lot.bases['back-yard'], { material: 'sod', wear: 'good', appearance: 0 })
   // Regions stop at the yard line, and say which yard and whether they are base.
   const yardRegions = lotRegions(lot, mask, yards)
   for (const region of yardRegions) {
@@ -1031,56 +1034,58 @@ assert.deepEqual(fenceMeasurers, ['src/features/trade-scenes/ui/components/contr
   assert.equal(dirt.lot.wear[back[0]], GROUND_WEAR_NONE)
   assert.equal(applyStroke(dirt, back.slice(0, 2), { existing: null, proposed: null, wear: 'worn' }), dirt, 'wear on dirt changes nothing')
   // Back to base across two yards writes each tile its own yard's base.
-  const twoBases = { ...dirt, lot: { ...dirt.lot, bases: { ...dirt.lot.bases, 'left-side-yard': { material: 'concrete', wear: 'fair' } } } } as PropertyLayout
+  const twoBases = { ...dirt, lot: { ...dirt.lot, bases: { ...dirt.lot.bases, 'left-side-yard': { material: 'concrete', wear: 'fair', appearance: 0 } } } } as PropertyLayout
   const left = yardTileIndices(yards, 'left-side-yard')
   const erased = applyStroke(twoBases, [back[0], left[0]], { existing: GROUND_BASE, proposed: null })
   assert.equal(erased.lot.existing[back[0]], GROUND_MATERIAL_INDEX.sod)
   assert.equal(erased.lot.existing[left[0]], GROUND_MATERIAL_INDEX.concrete)
   assert.equal(erased.lot.wear[left[0]], GROUND_WEAR_INDEX.fair)
-  // Wire v3 round trip, and a v2 link.
+  // Wire round trip, and a v2 link.
   const text = encodePropertyLayout(worn)
-  assert.equal(JSON.parse(text)._v, 3)
+  assert.equal(JSON.parse(text)._v, 4)
   assert.deepEqual(decodePropertyLayout(text, worn.tile), worn)
   const asV2 = (layout: PropertyLayout) => {
     const w = JSON.parse(encodePropertyLayout(layout))
     w._v = 2
     delete w.lot.wear
     delete w.lot.bases
+    delete w.lot.appearance
     return JSON.stringify(w)
   }
   const v2 = JSON.parse(encodePropertyLayout(dirt))
   v2._v = 2
   delete v2.lot.wear
   delete v2.lot.bases
+  delete v2.lot.appearance
   const old = decodePropertyLayout(JSON.stringify(v2), dirt.tile)!
   assert.deepEqual(old.lot.existing, dirt.lot.existing)
   assert.deepEqual(old.lot.proposed, dirt.lot.proposed)
   assert.deepEqual(old.lot.fence, dirt.lot.fence)
   assert.equal(old.lot.wear[back[2]], good)
   assert.equal(old.lot.wear[back[0]], GROUND_WEAR_NONE, 'old dirt carries no wear')
-  assert.deepEqual(old.lot.bases['back-yard'], { material: 'sod', wear: 'good' })
+  assert.deepEqual(old.lot.bases['back-yard'], { material: 'sod', wear: 'good', appearance: 0 })
   assert.deepEqual(decodePropertyLayout(encodePropertyLayout(old), old.tile), old)
   assert.deepEqual(decodePropertyLayout(asV2(DEFAULT_LAYOUT), DEFAULT_LAYOUT.tile), DEFAULT_LAYOUT, 'an old link to the default lot is the default lot')
   const pooled = applyStroke(DEFAULT_LAYOUT, back, { existing: 'pool', proposed: null })
-  assert.deepEqual(decodePropertyLayout(asV2(pooled), pooled.tile)!.lot.bases['back-yard'], { material: 'sod', wear: 'good' }, 'pool is never a base')
+  assert.deepEqual(decodePropertyLayout(asV2(pooled), pooled.tile)!.lot.bases['back-yard'], { material: 'sod', wear: 'good', appearance: 0 }, 'pool is never a base')
   const badBase = JSON.parse(text)
   badBase.lot.bases['back-yard'].m = GROUND_MATERIAL_INDEX.pool
   assert.equal(decodePropertyLayout(JSON.stringify(badBase), worn.tile), null, 'a pool base is refused')
   // Re-tile carries wear.
   assert.equal(retilePropertyLayout(worn, worn.tile / 2).lot.wear.length, worn.lot.wear.length * 4)
   // A yard chip acts on the whole yard's share of a system, base included.
-  const turf = setYardBuild(DEFAULT_LAYOUT, 'back-yard', 'landscaping', 'turf')
-  assert.equal(yardGroundBuild(turf.lot, yards, 'back-yard', 'landscaping'), 'turf')
+  const turf = setYardBuild(DEFAULT_LAYOUT, 'back-yard', 'landscaping', { material: 'turf' })
+  assert.deepEqual(yardGroundBuild(turf.lot, yards, 'back-yard', 'landscaping'), { material: 'turf', appearance: 0 })
   assert.equal(yardGroundBuild(turf.lot, yards, 'front-yard', 'landscaping'), null, 'a back yard pick leaves the front yard alone')
-  assert.deepEqual(yardGroundToday(DEFAULT_LAYOUT.lot, yards, 'front-yard', 'landscaping'), { material: 'mixed', wear: 'good' }, 'lawn and mulch')
-  assert.deepEqual(yardGroundToday(DEFAULT_LAYOUT.lot, yards, 'front-yard', 'hardscaping'), { material: 'concrete', wear: 'good' })
+  assert.deepEqual(yardGroundToday(DEFAULT_LAYOUT.lot, yards, 'front-yard', 'landscaping'), { material: 'mixed', wear: 'good', appearance: 0 }, 'lawn and mulch')
+  assert.deepEqual(yardGroundToday(DEFAULT_LAYOUT.lot, yards, 'front-yard', 'hardscaping'), { material: 'concrete', wear: 'good', appearance: 0 })
   assert.equal(yardGroundToday(DEFAULT_LAYOUT.lot, yards, 'back-yard', 'hardscaping'), null)
   assert.ok(yardBuildChanges(turf, yards, 'back-yard') && !yardBuildChanges(turf, yards, 'front-yard'))
   const halfPavers = applyStroke(DEFAULT_LAYOUT, back.slice(0, 4), { existing: null, proposed: 'pavers' })
-  assert.equal(yardGroundBuild(halfPavers.lot, yards, 'back-yard', 'landscaping'), 'mixed')
-  assert.equal(yardGroundBuild(applyStroke(DEFAULT_LAYOUT, back, { existing: null, proposed: 'pavers' }).lot, yards, 'back-yard', 'landscaping'), 'pavers')
+  assert.deepEqual(yardGroundBuild(halfPavers.lot, yards, 'back-yard', 'landscaping'), { material: 'mixed', appearance: 0 })
+  assert.deepEqual(yardGroundBuild(applyStroke(DEFAULT_LAYOUT, back, { existing: null, proposed: 'pavers' }).lot, yards, 'back-yard', 'landscaping'), { material: 'pavers', appearance: 0 })
   const wornLawn = setYardGround(DEFAULT_LAYOUT, 'back-yard', 'landscaping', { wear: 'worn' })
-  assert.deepEqual(wornLawn.lot.bases['back-yard'], { material: 'sod', wear: 'worn' })
+  assert.deepEqual(wornLawn.lot.bases['back-yard'], { material: 'sod', wear: 'worn', appearance: 0 })
   assert.ok(lotRegions(wornLawn.lot, mask, yards).filter(r => r.yard === 'back-yard').every(r => r.base))
   const patio = applyStroke(DEFAULT_LAYOUT, back.slice(0, 4), { existing: 'concrete', proposed: null, wear: 'fair' })
   const gravel = setYardBase(patio, 'back-yard', { material: 'gravel' })
@@ -1092,7 +1097,7 @@ assert.deepEqual(fenceMeasurers, ['src/features/trade-scenes/ui/components/contr
   const pavedBack = applyStroke(DEFAULT_LAYOUT, back, { existing: 'pavers', proposed: null })
   const stored = setYardBase(pavedBack, 'back-yard', { material: 'dirt' })
   assert.deepEqual(stored.lot.existing, pavedBack.lot.existing, 'a yard wholly drawn over repaints nothing')
-  assert.deepEqual(stored.lot.bases['back-yard'], { material: 'dirt', wear: null })
+  assert.deepEqual(stored.lot.bases['back-yard'], { material: 'dirt', wear: null, appearance: 0 })
   const built = applyStroke(patio, back.slice(0, 4), { existing: null, proposed: 'pavers' })
   const removed = removeRegion(built, back.slice(0, 4))
   assert.equal(removed.lot.existing[back[0]], GROUND_MATERIAL_INDEX.sod)
@@ -1118,7 +1123,7 @@ assert.deepEqual(fenceMeasurers, ['src/features/trade-scenes/ui/components/contr
   const fenceLine = lotFenceLines(vinyl, fenceMask).find(l => l.proposed === 'vinylFence')!
   const gone = removeFenceLine(vinyl, fenceLine)
   assert.ok(fenceLineCells(fenceLine, lot).every(i => gone.lot.fence.existing[fenceLine.axis][i] === 0 && gone.lot.fence.proposed[fenceLine.axis][i] === 0))
-  assert.equal(setYardBuild(flush, 'left-side-yard', 'landscaping', 'turf'), flush)
+  assert.equal(setYardBuild(flush, 'left-side-yard', 'landscaping', { material: 'turf' }), flush)
   assert.equal(setYardFence(flush, 'left-side-yard', 'existing', 'woodFence'), flush)
   assert.equal(setYardBase(flush, 'left-side-yard', { material: 'gravel' }), flush)
   assert.equal(setYardGround(flush, 'left-side-yard', 'landscaping', { wear: 'worn' }), flush)
@@ -1237,6 +1242,141 @@ assert.deepEqual(fenceMeasurers, ['src/features/trade-scenes/ui/components/contr
   // The drag runs along the locked line however far the finger strays.
   assert.deepEqual(vertexAlong(lotOrig, lot, { axis: 'along', line: 0 }, ...worldAt(4, mid + 5.4)), [0, mid + 5])
   assert.deepEqual(vertexAlong(lotOrig, lot, { axis: 'along', line: 0 }, ...worldAt(4, lot.rows + 9)), [0, lot.rows])
+}
+
+{
+  const yards = yardMap(DEFAULT_LAYOUT)
+  const mask = massMask(DEFAULT_LAYOUT)
+  const back = yardTileIndices(yards, 'back-yard')
+  assert.equal(back[3] - back[0], 3, 'the first four back yard tiles run along one row')
+  const white = packAppearance(0, 1)
+  const tan = packAppearance(0, 3)
+  const buff = packAppearance(0, 4)
+  const mossBlend = packAppearance(0, 3)
+  const herringboneSand = packAppearance(2, 2)
+  const gravelIndex = GROUND_MATERIAL_INDEX.gravel
+  const zeros = (layout: PropertyLayout) => new Uint8Array(layout.lot.cols * layout.lot.rows)
+
+  const graveled = applyStroke(DEFAULT_LAYOUT, back.slice(0, 4), { existing: 'gravel', proposed: 'pavers', wear: 'worn', appearanceExisting: white, appearanceProposed: herringboneSand })
+  const looked = setYardBase(graveled, 'left-side-yard', { material: 'gravel', appearance: tan })
+  const text = encodePropertyLayout(looked)
+  assert.equal(JSON.parse(text)._v, 4, 'an_appearance_round_trips: the wire is version 4')
+  const back4 = decodePropertyLayout(text, looked.tile)!
+  assert.deepEqual(back4.lot.appearance, looked.lot.appearance, 'an_appearance_round_trips: both layers')
+  assert.deepEqual(back4.lot.wear, looked.lot.wear, 'an_appearance_round_trips: every tile keeps its wear')
+  assert.equal(back4.lot.bases['left-side-yard'].appearance, tan, 'an_appearance_round_trips: a base keeps its appearance')
+  assert.deepEqual(back4, looked, 'an_appearance_round_trips: the whole layout')
+  assert.equal(looked.lot.appearance.existing[back[0]], white)
+  assert.equal(looked.lot.appearance.proposed[back[0]], herringboneSand)
+
+  const asOld = (layout: PropertyLayout, version: 2 | 3) => {
+    const w = JSON.parse(encodePropertyLayout(layout))
+    w._v = version
+    delete w.lot.appearance
+    if (version === 2) {
+      delete w.lot.wear
+      delete w.lot.bases
+    }
+    else {
+      for (const yard of YARD_IDS) {
+        delete w.lot.bases[yard].a
+      }
+    }
+    return JSON.stringify(w)
+  }
+  const fromV3 = decodePropertyLayout(asOld(looked, 3), looked.tile)!
+  assert.deepEqual(fromV3.lot.wear, looked.lot.wear, 'old_links_read_default: a v3 link keeps its wear')
+  assert.deepEqual(fromV3.lot.appearance, { existing: zeros(looked), proposed: zeros(looked) }, 'old_links_read_default: a v3 link reads no appearance')
+  assert.ok(YARD_IDS.every(yard => fromV3.lot.bases[yard].appearance === 0), 'old_links_read_default: a v3 base reads appearance 0')
+  assert.equal(fromV3.lot.bases['left-side-yard'].material, 'gravel')
+  const fromV2 = decodePropertyLayout(asOld(looked, 2), looked.tile)!
+  assert.equal(fromV2.lot.wear[back[0]], GROUND_WEAR_INDEX.good, 'old_links_read_default: a v2 link reads Good')
+  assert.deepEqual(fromV2.lot.appearance, { existing: zeros(looked), proposed: zeros(looked) }, 'old_links_read_default: a v2 link reads no appearance')
+  assert.ok(YARD_IDS.every(yard => fromV2.lot.bases[yard].appearance === 0), 'old_links_read_default: a v2 base reads appearance 0')
+
+  const pastTheList = packAppearance(0, 15)
+  const stale = applyStroke(DEFAULT_LAYOUT, back.slice(0, 2), { existing: 'gravel', proposed: null, appearanceExisting: pastTheList })
+  const opened = decodePropertyLayout(encodePropertyLayout(stale), stale.tile)
+  assert.ok(opened, 'an_appearance_past_the_list_still_opens')
+  assert.equal(opened.lot.appearance.existing[back[0]], pastTheList, 'an_appearance_past_the_list_still_opens: the byte is kept')
+  assert.deepEqual(groundDraw('gravel', 'good', pastTheList), groundDraw('gravel', 'good', 0), 'an_appearance_past_the_list_still_opens: it draws Natural')
+  assert.equal(groundDraw('gravel', 'good', pastTheList)?.mapTint, null)
+  assert.equal(drawnAppearance('gravel', pastTheList), 0, 'an_appearance_past_the_list_still_opens: it draws as Natural does')
+  assert.equal(drawnAppearance('dirt', white), 0, 'a material without appearances draws one look')
+
+  const fine = retilePropertyLayout(looked, looked.tile / 2)
+  assert.ok(fine.lot.existing.includes(gravelIndex))
+  for (let i = 0; i < fine.lot.existing.length; i++) {
+    const col = i % fine.lot.cols
+    const row = Math.floor(i / fine.lot.cols)
+    const source = Math.min(looked.lot.rows - 1, Math.floor(row / 2)) * looked.lot.cols + Math.min(looked.lot.cols - 1, Math.floor(col / 2))
+    assert.equal(fine.lot.appearance.existing[i], looked.lot.appearance.existing[source], `retile_keeps_appearance: existing at ${i}`)
+    assert.equal(fine.lot.appearance.proposed[i], looked.lot.appearance.proposed[source], `retile_keeps_appearance: proposed at ${i}`)
+  }
+
+  const twoGravels = applyStroke(applyStroke(DEFAULT_LAYOUT, back.slice(0, 2), { existing: 'gravel', proposed: null, appearanceExisting: white }), back.slice(10, 12), { existing: 'gravel', proposed: null, appearanceExisting: tan })
+  const gravelKeys = groundStripKeys(twoGravels.lot, 'existing', mask).filter(key => key.material === 'gravel')
+  assert.deepEqual(gravelKeys.map(key => [key.wear, key.appearance]), [['good', white], ['good', tan]], 'strips_split_on_appearance')
+  const dirtLooks = applyStroke(applyStroke(twoGravels, back.slice(20, 22), { existing: 'dirt', proposed: null, appearanceExisting: white }), back.slice(30, 32), { existing: 'dirt', proposed: null })
+  assert.deepEqual(groundStripKeys(dirtLooks.lot, 'existing', mask).filter(key => key.material === 'dirt').map(key => key.appearance), [0], 'strips_split_on_appearance: dirt has one look')
+
+  const today = applyStroke(DEFAULT_LAYOUT, back.slice(0, 4), { existing: 'gravel', proposed: null, appearanceExisting: white })
+  const partBuilt = applyStroke(today, back.slice(0, 2), { existing: null, proposed: 'pavers', appearanceProposed: mossBlend })
+  assert.equal(shownGround(partBuilt.lot, 'proposed', back[3]).appearance, white, 'kept_ground_shows_today')
+  assert.equal(shownGround(partBuilt.lot, 'proposed', back[0]).appearance, mossBlend, 'kept_ground_shows_today: a built tile shows the build')
+  assert.equal(shownGround(partBuilt.lot, 'existing', back[0]).appearance, white)
+  const requests = lotTextureRequests(partBuilt.lot)
+  assert.ok(requests.some(request => request.set === 'pavers-courtyard' && typeof request.map !== 'string' && request.map.blend === 'gray-moss-charcoal'), 'a blend shown only on the build is held through a toggle')
+
+  const rebuilt = applyStroke(partBuilt, back.slice(0, 4), { existing: null, proposed: null, appearanceProposed: buff })
+  assert.equal(rebuilt.lot.appearance.existing, partBuilt.lot.appearance.existing, 'a_build_pick_leaves_today_alone')
+  assert.equal(rebuilt.lot.appearance.proposed[back[0]], buff, 'a_build_pick_leaves_today_alone: the build takes it')
+  assert.equal(rebuilt.lot.appearance.proposed[back[3]], 0, 'a_build_pick_leaves_today_alone: ground the build keeps takes none')
+  assert.equal(applyStroke(partBuilt, back.slice(2, 4), { existing: null, proposed: null, appearanceProposed: buff }), partBuilt, 'a build pick on kept ground changes nothing')
+  const viaYard = setYardBuild(partBuilt, 'back-yard', 'landscaping', { appearance: buff })
+  assert.equal(viaYard.lot.appearance.existing, partBuilt.lot.appearance.existing, 'a_build_pick_leaves_today_alone: through the yard card')
+  assert.deepEqual(yardGroundBuild(setYardBuild(today, 'back-yard', 'landscaping', { material: 'pavers', appearance: mossBlend }).lot, yards, 'back-yard', 'landscaping'), { material: 'pavers', appearance: mossBlend })
+
+  assert.equal(applyStroke(today, back.slice(0, 2), { existing: 'concrete', proposed: null }).lot.appearance.existing[back[0]], 0, 'changing_material_clears_its_color')
+  assert.equal(applyStroke(today, back.slice(0, 2), { existing: 'gravel', proposed: null }), today, 'changing_material_clears_its_color: the same material keeps it')
+  assert.equal(applyStroke(partBuilt, back.slice(0, 2), { existing: null, proposed: 'turf' }).lot.appearance.proposed[back[0]], 0, 'changing_material_clears_its_color: on the build too')
+  assert.equal(applyStroke(partBuilt, back.slice(0, 2), { existing: null, proposed: PROPOSED_KEEP }).lot.appearance.proposed[back[0]], 0, 'Keep clears the build\'s colour')
+
+  const undoInputs = createSceneInputs({ ...HOME_SCENE_DEFAULTS, layout: today })
+  const undoEditor = createLayoutEditor()
+  commitLayout(undoInputs, undoEditor, applyStroke(today, back.slice(0, 2), { existing: 'mulch', proposed: null, appearanceExisting: packAppearance(0, 2) }))
+  assert.equal(undoInputs.getState().layout.lot.existing[back[0]], GROUND_MATERIAL_INDEX.mulch)
+  undoLayout(undoInputs, undoEditor)
+  const undone = undoInputs.getState().layout.lot
+  assert.deepEqual([undone.existing[back[0]], undone.appearance.existing[back[0]]], [gravelIndex, white], 'undo_restores_material_and_appearance')
+
+  assert.equal(lotRegions(today.lot, mask, yards).filter(r => r.existing === 'gravel').length, 1)
+  const twoTones = applyStroke(today, back.slice(2, 4), { existing: null, proposed: null, appearanceExisting: tan })
+  const twoToneRegions = lotRegions(twoTones.lot, mask, yards).filter(r => r.existing === 'gravel')
+  assert.deepEqual(twoToneRegions.map(r => r.appearanceExisting).sort(), [white, tan].sort(), 'regions_split_on_appearance')
+
+  const gravelBack = setYardBase(DEFAULT_LAYOUT, 'back-yard', { material: 'gravel', appearance: white })
+  assert.deepEqual(gravelBack.lot.bases['back-yard'], { material: 'gravel', wear: 'good', appearance: white })
+  assert.equal(gravelBack.lot.appearance.existing[back[10]], white)
+  const patch = applyStroke(gravelBack, back.slice(0, 2), { existing: null, proposed: null, appearanceExisting: tan })
+  const rebased = setYardBase(patch, 'back-yard', { appearance: buff })
+  assert.equal(rebased.lot.bases['back-yard'].appearance, buff, 'a_base_keeps_its_appearance')
+  assert.equal(rebased.lot.appearance.existing[back[10]], buff, 'a_base_keeps_its_appearance: base tiles follow')
+  assert.equal(rebased.lot.appearance.existing[back[0]], tan, 'a_base_keeps_its_appearance: a region of another colour is left alone')
+  assert.ok(lotRegions(rebased.lot, mask, yards).some(r => r.yard === 'back-yard' && r.base && r.appearanceExisting === buff))
+  assert.ok(lotRegions(rebased.lot, mask, yards).some(r => r.yard === 'back-yard' && !r.base && r.appearanceExisting === tan), 'a colour unlike the base is no base')
+  const restored = removeRegion(rebased, back.slice(0, 2))
+  assert.equal(restored.lot.appearance.existing[back[0]], buff, 'a_base_keeps_its_appearance: removeRegion restores the base\'s appearance')
+  assert.equal(setYardBase(rebased, 'back-yard', { appearance: buff }), rebased, 'the same base back changes nothing')
+  assert.deepEqual(yardGroundToday(rebased.lot, yards, 'back-yard', 'landscaping'), { material: 'gravel', wear: 'good', appearance: 'mixed' })
+  const toned = setYardGround(rebased, 'back-yard', 'landscaping', { appearance: white })
+  assert.deepEqual(yardGroundToday(toned.lot, yards, 'back-yard', 'landscaping'), { material: 'gravel', wear: 'good', appearance: white })
+  assert.equal(toned.lot.bases['back-yard'].appearance, white, 'a yard pick of the base system colours the base')
+  assert.equal(setYardGround(toned, 'back-yard', 'landscaping', { material: 'mulch' }).lot.bases['back-yard'].appearance, 0, 'a new base material starts at its first look')
+
+  const twoLooks = applyStroke(partBuilt, back.slice(10, 14), { existing: 'gravel', proposed: null, appearanceExisting: tan })
+  const link = encodePropertyLayout(twoLooks)
+  assert.ok(link.length < LAYOUT_URL_MAX, `the_link_stays_short: ${link.length} of ${LAYOUT_URL_MAX}`)
 }
 
 console.log('verify-property-layout: ok')

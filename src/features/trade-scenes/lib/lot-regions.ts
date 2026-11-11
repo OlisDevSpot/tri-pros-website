@@ -9,7 +9,9 @@ function inRegion(lot: LotLayout, mask: Uint8Array, i: number): boolean {
 }
 
 function sameRegion(lot: LotLayout, yards: Int8Array, a: number, b: number): boolean {
-  return lot.existing[a] === lot.existing[b] && lot.proposed[a] === lot.proposed[b] && lot.wear[a] === lot.wear[b] && yards[a] === yards[b]
+  const { appearance } = lot
+  return lot.existing[a] === lot.existing[b] && lot.proposed[a] === lot.proposed[b] && lot.wear[a] === lot.wear[b]
+    && appearance.existing[a] === appearance.existing[b] && appearance.proposed[a] === appearance.proposed[b] && yards[a] === yards[b]
 }
 
 // The seed is claimed unchecked: callers pass one that is already in a region.
@@ -52,6 +54,7 @@ export function lotRegions(lot: LotLayout, mask: Uint8Array, yards: Int8Array): 
     }
     const existing = groundMaterialAt(lot.existing[seed])
     const wear = groundWearAt(lot.wear[seed])
+    const appearanceExisting = lot.appearance.existing[seed]
     const yard = YARD_IDS[yards[seed]]
     const base = lot.bases[yard]
     regions.push({
@@ -59,8 +62,10 @@ export function lotRegions(lot: LotLayout, mask: Uint8Array, yards: Int8Array): 
       existing,
       proposed: groundMaterialAt(lot.proposed[seed]),
       wear,
+      appearanceExisting,
+      appearanceProposed: lot.appearance.proposed[seed],
       yard,
-      base: existing === base.material && wear === base.wear,
+      base: existing === base.material && wear === base.wear && appearanceExisting === base.appearance,
       tiles: tiles.length,
       rings: regionRings(new Set(tiles), cols),
       bbox: { c0, r0, cols: c1 - c0, rows: r1 - r0 },

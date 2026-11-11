@@ -95,12 +95,12 @@ export function YardCardBody({ yard }: YardCardBodyProps) {
                   keyLabel={YARD_SYSTEM_LABELS[system]}
                   label={YARD_SYSTEM_LABELS[system]}
                   options={materialsOf(system, 'proposed')}
-                  value={today.build}
+                  value={today.build?.material ?? null}
                   labelOf={groundLabel}
                   proposed
                   addText={YARD_SYSTEM_LABELS[system]}
                   keep
-                  onPick={material => commit(current => setYardBuild(current, yard, system, material))}
+                  onPick={material => commit(current => setYardBuild(current, yard, system, { material }))}
                 />
               )
             : (

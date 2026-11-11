@@ -10,7 +10,6 @@ import { fenceCellMask } from '@/features/trade-scenes/lib/fence-cells'
 import { groundMaterialAt } from '@/features/trade-scenes/lib/ground-material-at'
 import { massMask } from '@/features/trade-scenes/lib/mass-mask'
 import { paintFenceCells, paintFenceList } from '@/features/trade-scenes/lib/paint-fence'
-import { paintList } from '@/features/trade-scenes/lib/paint-tiles'
 import { yardMap } from '@/features/trade-scenes/lib/yards'
 import { createSceneInputs } from '@/shared/components/scene/lib/create-scene-inputs'
 
@@ -23,7 +22,9 @@ export type EditorStroke = { tool: 'ground', from: readonly [col: number, row: n
 
 // A null layer is No change: the stroke leaves it alone. The proposed Keep paints 0, which shows the existing ground.
 // Base paints each tile its own yard's base; a wear with no existing material sets the wear alone, where the ground wears.
-export interface GroundBrush { existing: GroundMaterialId | typeof GROUND_BASE | null, proposed: GroundMaterialId | typeof PROPOSED_KEEP | null, wear?: Wear }
+// A tile given a new material on a layer takes the brush's appearance for that layer, or its first; an appearance with no
+// material recolours the layer only where it holds a material, so ground the build keeps takes none.
+export interface GroundBrush { existing: GroundMaterialId | typeof GROUND_BASE | null, proposed: GroundMaterialId | typeof PROPOSED_KEEP | null, wear?: Wear, appearanceExisting?: number, appearanceProposed?: number }
 // As the ground brush: a null layer is No change; None erases what stands today, Keep erases what the build adds.
 export interface FenceBrush { existing: FenceKindId | typeof FENCE_NONE | null, proposed: FenceKindId | typeof PROPOSED_KEEP | null }
 // What the draw bar holds for each tool. Kept across a flip of the view, so it is read through the offer of the layer shown.
@@ -63,6 +64,16 @@ function targetTiles(lot: LotLayout, target: TileRect | readonly number[]): read
   return tiles
 }
 
+// The first change copies the map, so a map the stroke leaves alone keeps its identity for the no-change check.
+function written(map: Uint8Array, original: Uint8Array, i: number, value: number): Uint8Array {
+  if (map[i] === value) {
+    return map
+  }
+  const next = map === original ? map.slice() : map
+  next[i] = value
+  return next
+}
+
 // The same layout back when nothing changes, so a stroke that paints nothing leaves no undo step and no URL write.
 export function applyStroke(layout: PropertyLayout, target: TileRect | readonly number[], brush: GroundBrush): PropertyLayout {
   const { lot } = layout
@@ -70,40 +81,53 @@ export function applyStroke(layout: PropertyLayout, target: TileRect | readonly 
   const tiles = targetTiles(lot, target).filter(i => mask[i] !== 1)
   const yards = brush.existing === GROUND_BASE ? yardMap(layout) : null
   const wearIndex = (wear: Wear | null) => wear === null ? GROUND_WEAR_NONE : GROUND_WEAR_INDEX[wear]
-  let existing = lot.existing
-  let wear = lot.wear
+  const build = brush.proposed === null ? null : brush.proposed === PROPOSED_KEEP ? PROPOSED_KEEP : GROUND_MATERIAL_INDEX[brush.proposed]
+  let { existing, wear, proposed } = lot
+  let { existing: lookToday, proposed: lookBuild } = lot.appearance
   for (const i of tiles) {
     let material = existing[i]
     let level = wear[i]
+    let look = lookToday[i]
     if (brush.existing === GROUND_BASE) {
       const base = lot.bases[YARD_IDS[yards![i]]]
       material = GROUND_MATERIAL_INDEX[base.material]
       level = GROUND_MATERIALS[base.material].wears ? wearIndex(base.wear) : GROUND_WEAR_NONE
+      look = base.appearance
     }
     else if (brush.existing !== null) {
       material = GROUND_MATERIAL_INDEX[brush.existing]
       level = GROUND_MATERIALS[brush.existing].wears ? wearIndex(brush.wear ?? DEFAULT_GROUND_WEAR) : GROUND_WEAR_NONE
+      look = brush.appearanceExisting ?? (material === existing[i] ? look : 0)
     }
-    else if (brush.wear !== undefined) {
+    else {
       const current = groundMaterialAt(material)
-      if (current && GROUND_MATERIALS[current].wears) {
+      if (brush.wear !== undefined && current && GROUND_MATERIALS[current].wears) {
         level = wearIndex(brush.wear)
       }
+      if (brush.appearanceExisting !== undefined && current) {
+        look = brush.appearanceExisting
+      }
     }
-    if (material !== existing[i]) {
-      existing = existing === lot.existing ? existing.slice() : existing
-      existing[i] = material
+    let built = proposed[i]
+    let builtLook = lookBuild[i]
+    if (build !== null) {
+      builtLook = build === PROPOSED_KEEP ? 0 : brush.appearanceProposed ?? (build === built ? builtLook : 0)
+      built = build
     }
-    if (level !== wear[i]) {
-      wear = wear === lot.wear ? wear.slice() : wear
-      wear[i] = level
+    else if (brush.appearanceProposed !== undefined && built !== PROPOSED_KEEP) {
+      builtLook = brush.appearanceProposed
     }
+    existing = written(existing, lot.existing, i, material)
+    wear = written(wear, lot.wear, i, level)
+    lookToday = written(lookToday, lot.appearance.existing, i, look)
+    proposed = written(proposed, lot.proposed, i, built)
+    lookBuild = written(lookBuild, lot.appearance.proposed, i, builtLook)
   }
-  const proposed = brush.proposed === null ? lot.proposed : paintList(lot.proposed, tiles, brush.proposed === PROPOSED_KEEP ? PROPOSED_KEEP : GROUND_MATERIAL_INDEX[brush.proposed])
-  if (existing === lot.existing && wear === lot.wear && proposed === lot.proposed) {
+  const appearance = lookToday === lot.appearance.existing && lookBuild === lot.appearance.proposed ? lot.appearance : { existing: lookToday, proposed: lookBuild }
+  if (existing === lot.existing && wear === lot.wear && proposed === lot.proposed && appearance === lot.appearance) {
     return layout
   }
-  return edited(layout, { ...lot, existing, wear, proposed })
+  return edited(layout, { ...lot, existing, wear, proposed, appearance })
 }
 
 // Same layout back when nothing changes. A LineRange target paints a traced length; an index list repaints a line's cells.

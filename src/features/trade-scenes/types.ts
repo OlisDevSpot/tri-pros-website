@@ -773,8 +773,9 @@ export interface FenceLayers { existing: FenceMap, proposed: FenceMap }
 export interface LineRange { axis: FenceAxis, line: number, from: number, to: number }
 // A corner of the grid, 0..cols by 0..rows inclusive: where fence lines cross, never a tile.
 export type GridVertex = readonly [col: number, row: number]
-export interface YardBase { material: GroundMaterialId, wear: Wear | null }
-export interface LotLayout { cols: number, rows: number, existing: Uint8Array, proposed: Uint8Array, wear: Uint8Array, bases: Record<YardId, YardBase>, fence: FenceLayers, grade: LotGrade }
+// `appearance` packs a pattern and a colour of the material's own looks; a byte past its list reads as its first look.
+export interface YardBase { material: GroundMaterialId, wear: Wear | null, appearance: number }
+export interface LotLayout { cols: number, rows: number, existing: Uint8Array, proposed: Uint8Array, wear: Uint8Array, appearance: { existing: Uint8Array, proposed: Uint8Array }, bases: Record<YardId, YardBase>, fence: FenceLayers, grade: LotGrade }
 export interface RoomStandIn { massId: string, kind: 'living' | 'kitchen' | 'bed' | 'bath', span: TileRect, story: 1 | 2 }
 export interface HouseLayout { masses: readonly Mass[], roof: RoofShape, foundation: FoundationType, rooms: readonly RoomStandIn[] }
 export interface DraftProvenance { address: string, imageryDate: string | null, sources: readonly string[], confidence: number }
@@ -789,7 +790,7 @@ export type YardSystemId = typeof YARD_SYSTEM_IDS[number]
 // A stretch of cells on one grid line whose (existing, proposed) pair is equal: the regions' rule on cells.
 export interface FenceLine extends LineRange { id: string, existing: FenceKindId | null, proposed: FenceKindId | null, perimeter: boolean, frontYard: boolean }
 export type GroundLayer = TradeSceneInputs['view']
-export interface LotRegion { id: string, existing: GroundMaterialId | null, proposed: GroundMaterialId | null, wear: Wear | null, yard: YardId, base: boolean, tiles: number, rings: readonly (readonly [number, number])[][], bbox: TileRect }
+export interface LotRegion { id: string, existing: GroundMaterialId | null, proposed: GroundMaterialId | null, wear: Wear | null, appearanceExisting: number, appearanceProposed: number, yard: YardId, base: boolean, tiles: number, rings: readonly (readonly [number, number])[][], bbox: TileRect }
 // Not "frame": that word is the presentation's. Tile (0, 0) is the street-side left corner; rows run away from the street.
 export interface LotOrigin { originX: number, frontZ: number, tile: number }
 export interface WorldRect { x0: number, x1: number, z0: number, z1: number }

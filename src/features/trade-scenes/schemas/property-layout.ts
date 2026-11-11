@@ -58,7 +58,7 @@ const draftSchema = z.object({
 })
 
 export const propertyLayoutWireSchema = z.object({
-  _v: z.union([z.literal(2), z.literal(3)]),
+  _v: z.union([z.literal(2), z.literal(3), z.literal(4)]),
   t: z.number().min(LAYOUT_MIN_WIRE_TILE).max(LAYOUT_MAX_WIRE_TILE),
   lot: z.object({
     c: count.max(LAYOUT_MAX_TILES_PER_SIDE),
@@ -66,7 +66,8 @@ export const propertyLayoutWireSchema = z.object({
     existing: z.string(),
     proposed: z.string(),
     wear: z.string().optional(),
-    bases: z.record(z.enum(YARD_IDS), z.object({ m: index, w: index })).optional(),
+    appearance: z.object({ existing: z.string(), proposed: z.string() }).optional(),
+    bases: z.record(z.enum(YARD_IDS), z.object({ m: index, w: index, a: index.max(255).optional() })).optional(),
     fence: z.object({ existing: fenceMapSchema, proposed: fenceMapSchema }),
     grade: z.object({ padEndRow: index, walkDrop: z.number(), streetDrop: z.number() }),
   }),

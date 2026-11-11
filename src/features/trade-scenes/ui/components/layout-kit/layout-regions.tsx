@@ -14,7 +14,7 @@ import { GROUND_WEAR_LOOKS, WORN_LAWN_RAISE } from '@/features/trade-scenes/cons
 import { LOT_PALETTE } from '@/features/trade-scenes/constants/home-lot'
 import { WEAR_AMOUNT } from '@/features/trade-scenes/constants/wear-looks'
 import { groundDraw, isWornStep } from '@/features/trade-scenes/lib/ground-draw'
-import { drawnWear, groundStripKeys, shownGround } from '@/features/trade-scenes/lib/shown-ground'
+import { drawnAppearance, drawnWear, groundStripKeys, shownGround } from '@/features/trade-scenes/lib/shown-ground'
 import { wearShift } from '@/features/trade-scenes/lib/wear-shift'
 import { TexturedMaterial } from '@/features/trade-scenes/ui/components/home-kit/textured-material'
 import { createWearMarksTexture } from '@/features/trade-scenes/ui/lib/create-wear-marks-texture'
@@ -74,15 +74,15 @@ function texturedLook(material: GroundMaterialId, wear: Wear | null, ground: Wea
 export function LayoutRegions({ lot, resolved, layer, ground }: LayoutRegionsProps) {
   const strips = useMemo<RegionStrip[]>(() => {
     const { origin, heightAt, mask } = resolved
-    return groundStripKeys(lot, layer, mask).map(({ material, wear }) => {
+    return groundStripKeys(lot, layer, mask).map(({ material, wear, appearance }) => {
       const value = GROUND_MATERIAL_INDEX[material]
       const wearValue = wear === null ? 0 : GROUND_WEAR_INDEX[wear]
       const picks = (i: number) => {
         const shown = shownGround(lot, layer, i)
-        return shown.material === value && drawnWear(material, shown.wear) === wearValue
+        return shown.material === value && drawnWear(material, shown.wear) === wearValue && drawnAppearance(material, shown.appearance) === appearance
       }
       const raise = GROUND_MATERIALS[material].wearLook === 'lawn' ? WORN_LAWN_RAISE : GROUND_MATERIALS[material].look.raise
-      return { key: `${material}:${wear}`, material, wear, geometry: regionStripGeometry(lot, origin, heightAt, mask, picks, raise), draw: groundDraw(material, wear, 0) }
+      return { key: `${material}:${wear}:${appearance}`, material, wear, appearance, geometry: regionStripGeometry(lot, origin, heightAt, mask, picks, raise), draw: groundDraw(material, wear, appearance) }
     })
   }, [lot, resolved, layer])
   // R3F leaves a geometry passed as a prop alone, so every strip of a superseded set is disposed here.

@@ -35,7 +35,8 @@ function lotOf(existing: number[], proposed: number[] = existing.map(() => 0)): 
     proposed: Uint8Array.from(proposed),
     fence: { existing: emptyFenceMap({ cols: COLS, rows: ROWS }), proposed: emptyFenceMap({ cols: COLS, rows: ROWS }) },
     wear: new Uint8Array(COLS * ROWS),
-    bases: Object.fromEntries(YARD_IDS.map(yard => [yard, { material: 'sod', wear: 'good' }])) as LotLayout['bases'],
+    appearance: { existing: new Uint8Array(COLS * ROWS), proposed: new Uint8Array(COLS * ROWS) },
+    bases: Object.fromEntries(YARD_IDS.map(yard => [yard, { material: 'sod', wear: 'good', appearance: 0 }])) as LotLayout['bases'],
     grade: { padEndRow: 0, walkDrop: 0, streetDrop: 0 },
   }
 }
@@ -133,8 +134,8 @@ assert.equal(quadsOf(acrossBand), 2)
   assert.deepEqual(keysOf(fresh, 'existing'), keysOf(DEFAULT_LAYOUT, 'existing'), 'New draws as Good')
   // The build keeps a worn lawn worn and draws what it installs as New.
   const turfed = applyStroke(wornSod, lawn.slice(0, 1), { existing: null, proposed: 'turf' })
-  assert.deepEqual(shownGround(turfed.lot, 'proposed', lawn[0]), { material: GROUND_MATERIAL_INDEX.turf, wear: GROUND_WEAR_INDEX.new })
-  assert.deepEqual(shownGround(turfed.lot, 'proposed', lawn[1]), { material: GROUND_MATERIAL_INDEX.sod, wear: GROUND_WEAR_INDEX.worn })
+  assert.deepEqual(shownGround(turfed.lot, 'proposed', lawn[0]), { material: GROUND_MATERIAL_INDEX.turf, wear: GROUND_WEAR_INDEX.new, appearance: 0 })
+  assert.deepEqual(shownGround(turfed.lot, 'proposed', lawn[1]), { material: GROUND_MATERIAL_INDEX.sod, wear: GROUND_WEAR_INDEX.worn, appearance: 0 })
   for (const id of GROUND_MATERIAL_IDS) {
     assert.equal(GROUND_MATERIALS[id].wearLook === null, !GROUND_MATERIALS[id].wears)
   }
