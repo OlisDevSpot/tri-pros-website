@@ -7,6 +7,7 @@ import { Color, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, ShaderLib,
 import { GROUND_MATERIAL_INDEX, GROUND_MATERIALS, GROUND_WEAR_INDEX } from '@/features/trade-scenes/constants/ground-materials'
 import { GROUND_WEAR_LOOKS } from '@/features/trade-scenes/constants/ground-wear-looks'
 import { ATTIC_JOIST_XS, ATTIC_SPANS, HOUSE, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
+import { LOT_PALETTE } from '@/features/trade-scenes/constants/home-lot'
 import { HOME_PAINT_KEYS } from '@/features/trade-scenes/constants/home-thermal-zones'
 import { DEFAULT_LAYOUT } from '@/features/trade-scenes/constants/layout-fixtures'
 import { SOLID_MAP_KEY, STUCCO_TEXTURE, TEXTURE_SETS } from '@/features/trade-scenes/constants/material-textures'
@@ -17,6 +18,7 @@ import { groundDraw, lotTextureRequests } from '@/features/trade-scenes/lib/grou
 import { roofUndersideY } from '@/features/trade-scenes/lib/roof-underside'
 import { nextTextureBinding } from '@/features/trade-scenes/lib/texture-binding'
 import { textureMapUrls } from '@/features/trade-scenes/lib/texture-map-urls'
+import { wearShift } from '@/features/trade-scenes/lib/wear-shift'
 import { groundStripGeometry } from '@/features/trade-scenes/ui/lib/ground-strip-geometry'
 import { mergeBoxes } from '@/features/trade-scenes/ui/lib/merge-boxes'
 import { patchTexturedShader } from '@/features/trade-scenes/ui/lib/patch-textured-material'
@@ -24,6 +26,7 @@ import { readyLoader } from '@/features/trade-scenes/ui/lib/ready-loader'
 import { createTextureStore } from '@/features/trade-scenes/ui/lib/texture-store'
 import { createThermalPaintSet, paintThermal } from '@/features/trade-scenes/ui/lib/thermal-paint-set'
 import { wallSkinLook } from '@/features/trade-scenes/ui/lib/wall-skin-look'
+import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
 
 function uvOf(geometry: BufferGeometry, keep: (nx: number, ny: number, nz: number) => boolean) {
   const normal = geometry.getAttribute('normal')
@@ -340,6 +343,13 @@ for (const [file, sites] of Object.entries(bodySites)) {
   const { lawn, paving } = GROUND_WEAR_LOOKS
   assert.ok(lawn.failing.marks > lawn.worn.marks, 'failing_is_worse_than_worn: lawn bare soil')
   assert.ok(paving.failing.marks > paving.worn.marks && paving.failing.breaks > paving.worn.breaks, 'failing_is_worse_than_worn: paving cracks and breaks')
+
+  const fading = groundDraw('mulch', 'failing', 0)?.shade
+  const mulch = GROUND_MATERIALS.mulch.look.color
+  assert.ok(fading !== null && fading !== undefined && wearShift(mulch, wornColor(mulch, LOT_PALETTE[fading.tint], fading.amount)).every(channel => channel > 1), 'worn_mulch_fades_lighter')
+  const shift = new Color().setRGB(...wearShift(mulch, wornColor(mulch, LOT_PALETTE.fade, 0.3)))
+  const fresh = new Color(mulch)
+  assert.equal(`#${fresh.multiply(shift).getHexString()}`, wornColor(mulch, LOT_PALETTE.fade, 0.3), 'worn_mulch_fades_lighter: the shift lands today\'s worn colour at the mean')
 
   const tiles = DEFAULT_LAYOUT.lot.cols * DEFAULT_LAYOUT.lot.rows
   const lot = {

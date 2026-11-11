@@ -15,6 +15,7 @@ import { LOT_PALETTE } from '@/features/trade-scenes/constants/home-lot'
 import { WEAR_AMOUNT } from '@/features/trade-scenes/constants/wear-looks'
 import { groundDraw, isWornStep } from '@/features/trade-scenes/lib/ground-draw'
 import { drawnWear, groundStripKeys, shownGround } from '@/features/trade-scenes/lib/shown-ground'
+import { wearShift } from '@/features/trade-scenes/lib/wear-shift'
 import { TexturedMaterial } from '@/features/trade-scenes/ui/components/home-kit/textured-material'
 import { createWearMarksTexture } from '@/features/trade-scenes/ui/lib/create-wear-marks-texture'
 import { regionStripGeometry } from '@/features/trade-scenes/ui/lib/region-strip-geometry'
@@ -50,9 +51,9 @@ function flatLook(material: GroundMaterialId, wear: Wear | null) {
   return { color: wornColor(look.color, LOT_PALETTE[tint], mix * WEAR_AMOUNT.worn), roughness: look.roughness }
 }
 
-// `color` is what shows until the map arrives, so it is never the bare white an own map's tint can be. A tinted region
-// takes the wear shift on its tint; one in the texture's own colours takes it as a multiplier on them. Sod lies under the
-// weather's tint, as the lawn around it does.
+// `color` is what shows until the map arrives, so it is never a bare multiplier. A tinted region takes the wear shift on its
+// tint; one in the texture's own colours takes it as a factor that lands today's flat shift at the material's mean colour.
+// Sod lies under the weather's tint, as the lawn around it does.
 function texturedLook(material: GroundMaterialId, wear: Wear | null, ground: WeatherSky['ground'], draw: GroundDraw) {
   const { look, wearLook } = GROUND_MATERIALS[material]
   const shaded = (from: string) => draw.shade === null ? from : wornColor(from, LOT_PALETTE[draw.shade.tint], draw.shade.amount)
@@ -61,11 +62,11 @@ function texturedLook(material: GroundMaterialId, wear: Wear | null, ground: Wea
     const tint = shaded(draw.mapTint)
     return { set, map, color: tint, mapTint: tint, roughness: look.roughness }
   }
-  const shade = draw.shade === null ? undefined : shaded('#ffffff')
+  const shift = draw.shade === null ? null : new Color().setRGB(...wearShift(look.color, shaded(look.color)))
   if (wearLook === 'lawn') {
-    return { set, map, color: multiplied(look.color, ground.color), mapTint: shade === undefined ? ground.color : multiplied(ground.color, shade), roughness: ground.roughness }
+    return { set, map, color: multiplied(look.color, ground.color), mapTint: shift === null ? ground.color : new Color(ground.color).multiply(shift), roughness: ground.roughness }
   }
-  return { set, map, color: flatLook(material, wear).color, mapTint: shade, roughness: look.roughness }
+  return { set, map, color: flatLook(material, wear).color, mapTint: shift ?? undefined, roughness: look.roughness }
 }
 
 // Sod at Good is the ground strip itself, so only the other ground lies on it. A double-tap passes through the strips to
@@ -87,6 +88,13 @@ export function LayoutRegions({ lot, resolved, layer, ground }: LayoutRegionsPro
   // R3F leaves a geometry passed as a prop alone, so every strip of a superseded set is disposed here.
   useEffect(() => () => strips.forEach(strip => strip.geometry.dispose()), [strips])
 
+  // Made once per strip set and weather, so a render hands each material the same tint and its tint effect stays still.
+  const { color: groundColor, roughness: groundRoughness } = ground
+  const looks = useMemo(() => new Map(strips.map(({ key, material, wear, draw }) => [
+    key,
+    draw === null ? null : texturedLook(material, wear, { color: groundColor, roughness: groundRoughness }, draw),
+  ])), [strips, groundColor, groundRoughness])
+
   // Keyed on the set of overlays the strips need, so a stroke that keeps the same wear steps redraws no canvas.
   const wanted = [...new Set(strips.map(marksKey).filter(key => key !== null))].join('|')
   const overlays = useMemo(() => {
@@ -106,14 +114,15 @@ export function LayoutRegions({ lot, resolved, layer, ground }: LayoutRegionsPro
     <group>
       {strips.map((strip) => {
         const { key, material, wear, geometry, draw } = strip
+        const textured = looks.get(key)
         const marks = overlays.get(marksKey(strip) ?? '')
         const lawn = draw?.marks === 'lawn'
         return (
           <Fragment key={key}>
             <mesh geometry={geometry} receiveShadow raycast={ignoreRaycast}>
-              {draw === null
-                ? <meshStandardMaterial {...flatLook(material, wear)} />
-                : <TexturedMaterial {...texturedLook(material, wear, ground, draw)} />}
+              {textured
+                ? <TexturedMaterial {...textured} />
+                : <meshStandardMaterial {...flatLook(material, wear)} />}
             </mesh>
             {marks !== undefined && (
               <mesh geometry={geometry} receiveShadow raycast={ignoreRaycast}>
