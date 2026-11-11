@@ -4,7 +4,7 @@ import type { ResolvedPart, WaterFlow } from '@/shared/modules/construction/core
 
 import { COVERING_BASE, DOWNSPOUTS, EAVE_RUN, GUTTER_OUT, GUTTER_Y, HOUSE, LOW_SLOPE_DECK_Y, LOW_SLOPE_ROOF_Y, RADIANT_BARRIER_FACES, RAFTER_ORIGIN_Y, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { LEAK } from '@/features/trade-scenes/constants/home-life'
-import { ATTIC_HEAT_LINE, CUTAWAY_COVERING_RISE, CUTAWAY_FLOW, CUTAWAY_ROT, ROTTING_SYSTEM_PARTS } from '@/features/trade-scenes/constants/look-inside'
+import { ATTIC_HEAT_LINE, CUTAWAY_COVERING_RISE, CUTAWAY_FLOW, CUTAWAY_ROT, ROTTING_SYSTEM_PARTS, STEP_CUTS } from '@/features/trade-scenes/constants/look-inside'
 import { atticInsulationTop } from '@/features/trade-scenes/lib/attic-insulation-boxes'
 import { gutterFlow } from '@/features/trade-scenes/lib/gutter-flow'
 import { drawnGutterWear } from '@/features/trade-scenes/lib/part-state'
@@ -77,14 +77,14 @@ export function cutawayCrossings(form: RoofForm, parts: readonly ResolvedPart[],
   const line = LINE_PARTS.flatMap(id => parts.filter(isLinePart).filter(part => part.id === id))
   const ownStart = (id: SystemPartId) => id === bottom ? undefined : starts.get(id)
   const own = line.map(part => ownStart(part.id))
-  const first = own.find(x => x !== undefined) ?? HOUSE.cutX
+  const first = own.find(x => x !== undefined) ?? STEP_CUTS[steps.system]
   const xs: number[] = []
   own.forEach((x, index) => xs.push(x ?? (index === 0 ? first : xs[index - 1])))
 
   const crossings: CutawayCrossing[] = []
   const lowSlopeZ = attic ? ATTIC_HEAT_LINE.lowSlopeZ : CUTAWAY_FLOW.lowSlopeZ
   const floorTop = attic ? line.find(part => FLOOR_PARTS.has(part.id))! : undefined
-  const floorX = floorTop && stepCentre('attic', starts.get(floorTop.id) ?? HOUSE.cutX, steps.peel)
+  const floorX = floorTop && stepCentre('attic', starts.get(floorTop.id) ?? STEP_CUTS[steps.system], steps.peel)
   let dropZ: number = lowSlope ? lowSlopeZ : D
   line.forEach((part, index) => {
     const start = own[index]

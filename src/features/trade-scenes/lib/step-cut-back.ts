@@ -1,8 +1,8 @@
 import type { BoxSpec, HomeSystemId, SystemPart, SystemPartId } from '@/features/trade-scenes/types'
 
-import { HOUSE } from '@/features/trade-scenes/constants/home-geometry'
-import { STEP_DEPTHS, UNSTEPPED_SYSTEM_PARTS } from '@/features/trade-scenes/constants/look-inside'
+import { STEP_CUTS, STEP_DEPTHS, UNSTEPPED_SYSTEM_PARTS } from '@/features/trade-scenes/constants/look-inside'
 import { SYSTEM_PARTS } from '@/features/trade-scenes/constants/system-parts'
+import { isCutawaySystem } from '@/features/trade-scenes/lib/is-cutaway-system'
 import { ASSEMBLIES } from '@/shared/modules/construction/core/constants/assemblies'
 
 const ENTRIES = new Map((SYSTEM_PARTS as readonly SystemPart<string>[]).map(entry => [entry.id as SystemPartId, entry]))
@@ -31,14 +31,14 @@ export function stepBottom(shown: Iterable<SystemPartId>): SystemPartId | undefi
   return stepOrder(shown).at(-1)
 }
 
-// Where each stepped part starts along the house, from the near slope's cut toward its kept end. Only the roof and the attic
-// step open on the house itself.
+// Where each stepped part starts along the house, from its system's own cut toward the right gable. Only the roof and the
+// attic step open on the house itself.
 export function stepStarts(system: HomeSystemId, shown: Iterable<SystemPartId>, peel: number): ReadonlyMap<SystemPartId, number> {
-  if (system !== 'roof' && system !== 'attic') {
+  if (!isCutawaySystem(system)) {
     return new Map()
   }
   const order = stepOrder(shown)
-  return new Map(order.map((id, index) => [id, HOUSE.cutX + stepCutBack(index, order.length, peel, STEP_DEPTHS[system])]))
+  return new Map(order.map((id, index) => [id, STEP_CUTS[system] + stepCutBack(index, order.length, peel, STEP_DEPTHS[system])]))
 }
 
 // The middle of the strip a stepped part shows before the part above it starts.

@@ -5,7 +5,7 @@ import type { RoofForm } from '@/shared/modules/construction/core/constants/roof
 
 import { HOME_ANCHORS, READING_ANCHORS } from '@/features/trade-scenes/constants/home-anchors'
 import { ATTIC_FAN_SPOT, EQUIPMENT, FASCIA_CENTRE, FRONT_WALL, HOME_FRAMINGS, HOUSE, LOW_SLOPE, PARAPET_TOP, RAFTER_ORIGIN_Y, ROOF_HALF_LENGTH, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
-import { LOOK_INSIDE_WALL, LOOK_INSIDE_WINDOW } from '@/features/trade-scenes/constants/look-inside'
+import { LOOK_INSIDE_WALL, LOOK_INSIDE_WINDOW, STEP_CUTS } from '@/features/trade-scenes/constants/look-inside'
 import { liftedFraming } from '@/features/trade-scenes/lib/lifted-framing'
 import { packageUnitPlacement } from '@/features/trade-scenes/lib/package-unit-placement'
 
@@ -71,10 +71,12 @@ export const SYSTEM_CAMERA_VIEWS: Record<HomeSystemId, (form: RoofForm, shape: S
 // where a tall stage's further view would leave its parts too small), `turn` swings the bearing toward the left gable
 // (radians, about the target's vertical) and `elevation` sets the angle above level in place of the view's own; `target`,
 // where given, is looked at in place of the view's. The roof comes straight in. The attic holds the house
-// open, so up close it comes in low through the lifted near slope over the cut, under the back slope, and looks across the
-// steps its floor opens on the span the open house keeps: the bare strip by the cut with the light can, the duct boot and
-// the vent pipe on it, each in its foam once sealed, and the blanket's step just past them, with the heat coming down onto
-// it. The condenser's pad is between the house and the lot's left wall, so up close swings in front of it and looks down
+// open, so up close it stands at the attic's left end, in the lifted near slope just inside the gable wall, comes in low
+// under the back slope and looks along the attic toward the right gable: the bare strip in the left-end bay with the light
+// can, the duct boot and the vent pipe on it, each in its foam once sealed, and the blanket running on from its step to the
+// far gable, with the heat coming down onto that step. The gable wall leaves it little room to stand further left, so it
+// looks along the attic on a diagonal, and it swings no further left than lets its sight to the heat pass clear of the
+// boot. The condenser's pad is between the house and the lot's left wall, so up close swings in front of it and looks down
 // the side yard from inside the wall. Working numbers, set by eye.
 interface LookInsideView {
   distance: number | Readonly<Record<StageShape, number>>
@@ -86,7 +88,7 @@ interface LookInsideView {
 const LOOK_INSIDE_VIEWS: Record<HomeSystemId | 'condenser-pad', LookInsideView> = {
   'roof': { distance: 0.62, turn: 0, elevation: null },
   // A tall stage comes nearer, so the steps, the can and their pins read on a phone. Working numbers, set by a dark shot.
-  'attic': { distance: { landscape: 0.36, narrow: 0.36, portrait: 0.25 }, turn: 0.45, elevation: 0.3, target: [HOUSE.cutX + 0.9, WALL_TOP_Y, HOUSE.atticFrontZ - 1.4] },
+  'attic': { distance: { landscape: 0.36, narrow: 0.36, portrait: 0.25 }, turn: 0.08, elevation: 0.4, target: [STEP_CUTS.attic + 0.4, WALL_TOP_Y, HOUSE.atticFrontZ - 1.4] },
   // The front window faces the home's own view nearly square, so pulled apart its parts would stack toward the camera: up
   // close swings round from the front yard toward the door, so the wall's outward normal runs across the view and the
   // window spreads sideways, from the flashing at the wall to the screen, and stays in frame. It comes about as near as the

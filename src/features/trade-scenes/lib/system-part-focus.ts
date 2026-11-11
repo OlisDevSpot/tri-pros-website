@@ -4,7 +4,7 @@ import type { RoofForm } from '@/shared/modules/construction/core/constants/roof
 import { CEILING_OPENING_LOOK } from '@/features/trade-scenes/constants/home-details'
 import { ATTIC_FAN_SPOT, COVERING_BASE, EQUIPMENT, GUTTER_BACK, GUTTER_Y, HOUSE, HOUSE_WALLS, LOW_SLOPE, LOW_SLOPE_DECK_Y, LOW_SLOPE_ROOF_Y, RAFTER_ORIGIN_Y, RIDGE_Y, SLOPE_LENGTH, WALL_TOP_Y, WINDOW_FRAMES } from '@/features/trade-scenes/constants/home-geometry'
 import { LEAK } from '@/features/trade-scenes/constants/home-life'
-import { ATTIC_HEAT_LINE, DUCT_PIN_RISE, LOOK_INSIDE_WINDOW, PART_PIECES, STEP_DEPTHS } from '@/features/trade-scenes/constants/look-inside'
+import { ATTIC_HEAT_LINE, DUCT_PIN_RISE, LOOK_INSIDE_WINDOW, PART_PIECES, STEP_CUTS, STEP_DEPTHS } from '@/features/trade-scenes/constants/look-inside'
 import { WINDOW_SEAL_LOOKS } from '@/features/trade-scenes/constants/system-part-looks'
 import { atticJoistBoxes } from '@/features/trade-scenes/lib/attic-joist-boxes'
 import { ceilingOpenings } from '@/features/trade-scenes/lib/ceiling-openings'
@@ -39,11 +39,11 @@ const WINDOW_ACROSS = WINDOW_WALL.run === 'z' ? 0 : 2
 // A point on the window's wall, `along` it, at `y`, standing at `across` on the axis across it.
 const onWindowWall = (along: number, y: number, across: number): Vec3 => WINDOW_WALL.run === 'x' ? [along, y, across] : [across, y, along]
 const ductC = EQUIPMENT.ductRuns[2]
-// Up close the attic is looked at by the cut, round the strip its floor's bottom step shows bare, where the parts that keep
-// their place are pointed at.
-const BY_THE_CUT = stepCentre('attic', HOUSE.cutX, 1)
+// Up close the attic is looked at from its left end, round the strip its floor's bottom step shows bare there, where the
+// parts that keep their place are pointed at.
+const BY_THE_CUT = stepCentre('attic', STEP_CUTS.attic, 1)
 // The heat comes down onto the blanket's step, the step over the bare strip, through the foil on its way.
-const ON_THE_BLANKET = stepCentre('attic', HOUSE.cutX + STEP_DEPTHS.attic, 1)
+const ON_THE_BLANKET = stepCentre('attic', STEP_CUTS.attic + STEP_DEPTHS.attic, 1)
 // The ceiling is pointed at the opening nearest the middle of that strip, where its foam or its dust shows. A boot is drawn
 // only with ducts, so the pick is from the openings every home has.
 const STRIP_OPENING = ceilingOpenings(false).reduce((best, opening) => Math.abs(opening.at[0] - BY_THE_CUT) < Math.abs(best.at[0] - BY_THE_CUT) ? opening : best)

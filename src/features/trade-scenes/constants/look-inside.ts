@@ -1,7 +1,7 @@
-import type { HomeSystemId, PartPaintFaces, SystemPartId, Vec3 } from '@/features/trade-scenes/types'
+import type { CutawaySystemId, HomeSystemId, PartPaintFaces, SystemPartId, Vec3 } from '@/features/trade-scenes/types'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 
-import { FRONT_WALL, HOME_GHOST_OPACITY, HOUSE_WALLS } from '@/features/trade-scenes/constants/home-geometry'
+import { FRONT_WALL, HOME_GHOST_OPACITY, HOUSE, HOUSE_WALLS } from '@/features/trade-scenes/constants/home-geometry'
 import { SYSTEM_PARTS } from '@/features/trade-scenes/constants/system-parts'
 
 export const LOOK_INSIDE = {
@@ -13,14 +13,20 @@ export const LOOK_INSIDE = {
 } as const
 
 // How far each system part is cut back past the one under it, fully peeled, in metres. Working numbers. The attic's is
-// one joist bay past the cut, so the blanket's step edge stands out in plain view, and the strip its air sealing shows holds
-// the light can, the duct boot and the vent pipe in that bay, each with its foam clear of the step. The wall is looked
-// inside whole and the window pulls apart, so neither steps.
+// one joist bay, the bay at its left end, so the blanket's step edge stands out in plain view and the bare strip holds the
+// light can, the duct boot and the vent pipe, each with its foam clear of the step. The wall is looked inside whole and the
+// window pulls apart, so neither steps.
 export const STEP_DEPTHS = {
   'roof': 0.45,
   'attic': 0.8,
   'heating-cooling': 0.25,
 } as const satisfies Record<'roof' | 'attic' | 'heating-cooling', number>
+
+// Where each stepped system opens along the house, its bottom step's start. The roof opens at the kitchen wall, where the
+// open house lifts its near slope. The attic opens at its left end, over the joist bay its can, boot and vent pipe share, so
+// the strip shows each with its foam clear of the step and the blanket runs solid from there to the right gable. The
+// attic's is a working number, set by screenshot.
+export const STEP_CUTS = { roof: HOUSE.cutX, attic: -4.65 } as const satisfies Record<CutawaySystemId, number>
 
 // These stand fully stepped open up close, with no peel to drag.
 export const FULLY_OPEN_SYSTEM_IDS = ['attic'] as const satisfies readonly (keyof typeof STEP_DEPTHS)[]

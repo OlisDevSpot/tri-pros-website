@@ -40,7 +40,7 @@ import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scen
 import { BUILD_ROW_PART_IDS, HOME_SYSTEMS, LOOK_INSIDE_SYSTEM_IDS, SPOT_OF } from '@/features/trade-scenes/constants/home-systems'
 import { CRAWL_AIR } from '@/features/trade-scenes/constants/home-temperatures'
 import { HOME_PAINT_KEYS } from '@/features/trade-scenes/constants/home-thermal-zones'
-import { ATTIC_DUST, CUTAWAY_FLOW, CUTAWAY_ROT, DUCT_PIN_RISE, LOOK_INSIDE, LOOK_INSIDE_DUCT_RUN, LOOK_INSIDE_WALL, LOOK_INSIDE_WINDOW, LOOK_INSIDE_WINDOW_TAG, PART_PIECES, STEP_DEPTHS, WINDOW_LANE_ALONG, WINDOW_SPREAD } from '@/features/trade-scenes/constants/look-inside'
+import { ATTIC_DUST, CUTAWAY_FLOW, CUTAWAY_ROT, DUCT_PIN_RISE, LOOK_INSIDE, LOOK_INSIDE_DUCT_RUN, LOOK_INSIDE_WALL, LOOK_INSIDE_WINDOW, LOOK_INSIDE_WINDOW_TAG, PART_PIECES, STEP_CUTS, STEP_DEPTHS, WINDOW_LANE_ALONG, WINDOW_SPREAD } from '@/features/trade-scenes/constants/look-inside'
 import { FASCIA_ROT, PAINT_WEAR_SHARE, PAINT_WEAR_START, PEELING_SEEDS, STAIN_SEEDS } from '@/features/trade-scenes/constants/paint-wear'
 import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-categories'
 import { HOME_VIEWS, LEAVE_LOOK_INSIDE, NO_CHANGE_CHOICE, SCENE_WEATHERS } from '@/features/trade-scenes/constants/scene-controls'
@@ -4405,7 +4405,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
           }
           for (const [id, start] of starts) {
             assert.ok(shown.includes(id), `${label}: ${id} steps only while it shows`)
-            assert.ok(start >= HOUSE.cutX, `${label}: ${id} steps on the kept side of the cut`)
+            assert.ok(start >= STEP_CUTS[system], `${label}: ${id} steps on the kept side of the cut`)
             const point = systemPartFocus(system, form, id, peel, shown, NO_RUN)
             if (id === stepBottom(shown)) {
               assert.deepEqual(point, systemPartFocus(system, form, id, 0, [], NO_RUN), `${label}: the bottom step, ${id}, keeps the spot its story is told at`)
@@ -4415,8 +4415,8 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
             }
           }
           if (order.length > 0) {
-            assert.equal(starts.get(order[order.length - 1]), HOUSE.cutX, `${label}: the bottom step stays at the cut`)
-            assert.equal(starts.get(order[0]), HOUSE.cutX + (order.length - 1) * STEP_DEPTHS[system], `${label}: the top step is cut back furthest`)
+            assert.equal(starts.get(order[order.length - 1]), STEP_CUTS[system], `${label}: the bottom step stays at the cut`)
+            assert.equal(starts.get(order[0]), STEP_CUTS[system] + (order.length - 1) * STEP_DEPTHS[system], `${label}: the top step is cut back furthest`)
           }
           assert.equal(starts.has('ceiling'), shown.includes('ceiling'), `${label}: the ceiling steps only while its story holds`)
           if (starts.has('ceiling')) {
@@ -4436,7 +4436,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
             for (const crossing of floor) {
               const start = starts.get(crossing.partId)
               const xs = [crossing.outer[0], crossing.inner[0], crossing.tread[0]]
-              const [from, to] = start === undefined || crossing.partId === bottom ? [HOUSE.cutX, drawnEnd(form, crossing.partId)] : [start, Math.min(start + STEP_DEPTHS.attic, drawnEnd(form, crossing.partId))]
+              const [from, to] = start === undefined || crossing.partId === bottom ? [STEP_CUTS.attic, drawnEnd(form, crossing.partId)] : [start, Math.min(start + STEP_DEPTHS.attic, drawnEnd(form, crossing.partId))]
               assert.ok(xs.every(x => x > from && x < to), `${label}: the heat crosses the ${crossing.partId} on its strip (${xs[0].toFixed(2)} in ${from.toFixed(2)}..${to.toFixed(2)})`)
               assert.ok([...starts].every(([id, over]) => id === bottom || !floor.some(other => other.partId === id) || xs[0] > over), `${label}: the heat crosses the ${crossing.partId} under every step drawn over it`)
               assert.ok(crossing.outer[2] < HOUSE.atticFrontZ, `${label}: the heat crosses the ${crossing.partId} on the span the open house keeps`)
@@ -4450,6 +4450,24 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   }
   assert.ok(stepped.ceiling.roof > 0 && stepped.ceiling.attic > 0 && stepped.floorCrossings > 10 && stepped.steps > 30, `the sweep reaches the ceiling in both systems (${JSON.stringify(stepped)})`)
   assert.deepEqual(stepStarts('windows', ['frame', 'glazing'], 1).size, 0, 'only the roof and the attic step open on the house')
+  {
+    assert.equal(STEP_CUTS.roof, HOUSE.cutX, 'the roof still opens at the kitchen wall')
+    const unsealed = shownOf('attic', at({ property: profile({ roofType: 'shingle', hvacType: 'central' }) }))
+    const blanketFrom = stepStarts('attic', unsealed, 1).get('attic-insulation')!
+    const reach = 2 * CEILING_OPENING_LOOK.collar.reach
+    const rafterWidth = HOUSE.rafterWidth
+    const rafterXs = framingGrid(-HOUSE.halfLength + rafterWidth, HOUSE.halfLength - rafterWidth, HOUSE.framingSpacing)
+    // The air sealing story is told round the openings the bare strip shows: a can, a pipe and, with ducts, a boot, each
+    // with its foam clear of both of the strip's edges.
+    for (const ducted of [true, false]) {
+      const inStrip = (kind: CeilingOpening['kind']) => ceilingOpenings(ducted).some(opening => opening.kind === kind && opening.at[1] < HOUSE.atticFrontZ && opening.at[0] - opening.radius - reach >= STEP_CUTS.attic && opening.at[0] + opening.radius + reach <= blanketFrom)
+      assert.ok(inStrip('can') && inStrip('pipe') && (inStrip('boot') || !ducted), `ducted ${ducted}: the bare strip holds the openings`)
+    }
+    const bathStack = CEILING_OPENINGS.find(opening => opening.kind === 'pipe' && opening.at[0] < 0)!
+    assert.ok(ATTIC_JOIST_XS.every(x => Math.abs(x - bathStack.at[0]) >= bathStack.radius + reach + HOUSE.joistWidth / 2), 'the moved vent pipe stands in a joist bay, clear of its foam')
+    assert.ok(rafterXs.every(x => Math.abs(x - bathStack.at[0]) >= bathStack.radius + rafterWidth / 2 + 0.05), 'and leaves through the back slope between two rafters')
+    assert.ok(HOUSE.halfLength - HOUSE.wallThickness - blanketFrom > 3 * (HOUSE.halfLength - HOUSE.wallThickness - (HOUSE.cutX + STEP_DEPTHS.attic)), 'the blanket shows over more than three times the run it did')
+  }
   {
     const leaking = at({ property: profile({ roofType: 'shingle', hvacType: 'central' }), weather: 'rain' })
     const dry = at({ property: profile({ roofType: 'shingle', hvacType: 'central' }) })
