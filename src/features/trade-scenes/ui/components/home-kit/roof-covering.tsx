@@ -14,6 +14,7 @@ import { piecesInSpan } from '@/features/trade-scenes/lib/pieces-in-span'
 import { layoutShakes } from '@/features/trade-scenes/lib/shake-layout'
 import { layoutShingles } from '@/features/trade-scenes/lib/shingle-layout'
 import { layoutTiles } from '@/features/trade-scenes/lib/tile-layout'
+import { TexturedMaterial } from '@/features/trade-scenes/ui/components/home-kit/textured-material'
 import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
 import { useOwnedGeometry } from '@/shared/components/scene/hooks/use-owned-geometry'
 import { InstancedPieces } from '@/shared/components/scene/ui/instanced-pieces'
@@ -78,7 +79,9 @@ export function RoofCovering({ material, wear, zFrom, zTo, layout, seed, newTone
           stretchToWidth={!tile}
           roughness={wornValue(0.8, 0.95, wear)}
           doubleSided={tile}
-        />
+        >
+          {course === 'shingle' ? <TexturedMaterial set="shingle" map="grey" color="#ffffff" roughness={wornValue(0.8, 0.95, wear)} /> : undefined}
+        </InstancedPieces>
       ))}
     </group>
   )

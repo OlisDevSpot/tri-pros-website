@@ -244,4 +244,10 @@ for (const [file, sites] of Object.entries(bodySites)) {
   assert.equal(flatParts.length, 0, `every_body_site_passes_the_skin_texture: ${file} textures a trim, fascia or door line`)
 }
 
+{
+  const roof = homeKit('roof-covering').join('\n')
+  const shingleChild = roof.match(/course === 'shingle' \? (<TexturedMaterial[^>]*\/>) : undefined/)
+  assert.ok(shingleChild !== null && /set="shingle"/.test(shingleChild[1]) && (roof.match(/<TexturedMaterial/g) ?? []).length === 1, 'shingles_take_the_grit')
+}
+
 console.log('verify-material-textures: ok')
