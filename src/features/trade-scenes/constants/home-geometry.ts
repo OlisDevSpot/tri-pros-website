@@ -69,6 +69,8 @@ export const RAFTER_PROFILE = rafterProfile(EAVE_RUN, SLOPE_LENGTH, HOUSE.rafter
 export const FASCIA_CENTRE = eaveFasciaCentre(EAVE_RUN, HOUSE.pitch, ROOF_TRIM.fascia, COVERING_BASE - ROOF_TRIM.fascia.thickness * Math.sin(HOUSE.pitch))
 // How far out from the wall line the gutter's back lip hangs, on the fascia's face.
 export const GUTTER_BACK = HOUSE.eaveOverhang + ROOF_TRIM.fascia.thickness + ROOF_TRIM.gutter.standoff
+// The gable's eave gutters' centre line, out from the house's middle.
+export const GUTTER_OUT = HOUSE.halfDepth + GUTTER_BACK + ROOF_TRIM.gutter.size / 2
 // Where the covering's first course starts, in a slope's own frame: it laps this far past the gutter's back lip, the way
 // shingles run out over a drip edge, so no gap shows between the roof and the gutter from above. A working number, tuned
 // by eye.

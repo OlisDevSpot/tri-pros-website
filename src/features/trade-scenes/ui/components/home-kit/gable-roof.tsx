@@ -6,14 +6,14 @@ import type { DrawnGutter, PaintLook, SystemLit } from '@/features/trade-scenes/
 import { useMemo } from 'react'
 import { ExtrudeGeometry, Shape } from 'three'
 
-import { ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
 import { HOME_FADE_TAGS } from '@/features/trade-scenes/constants/home-fades'
-import { COVERING_BASE, GUTTER_BACK, GUTTER_Y, HOUSE, RAFTER_ORIGIN_Y, RIDGE_Y, ROOF_HALF_LENGTH, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
+import { COVERING_BASE, HOUSE, RAFTER_ORIGIN_Y, RIDGE_Y, ROOF_HALF_LENGTH, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { COVERING_COLORS, HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import { PAINT_WEAR_SHARE } from '@/features/trade-scenes/constants/paint-wear'
 import { WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
-import { downspoutBoxes } from '@/features/trade-scenes/lib/downspout-boxes'
 import { facesSummerSun } from '@/features/trade-scenes/lib/faces-summer-sun'
+import { gableGutterBoxes } from '@/features/trade-scenes/lib/gable-gutter-boxes'
+import { gutterMarks } from '@/features/trade-scenes/lib/gutter-marks'
 import { peelingMarks } from '@/features/trade-scenes/lib/paint-peeling'
 import { paintedSurfaceStains, roofPeeling, surfaceStainLists } from '@/features/trade-scenes/lib/painted-surface-stains'
 import { wornShare } from '@/features/trade-scenes/lib/part-state'
@@ -50,8 +50,6 @@ interface GableRoofProps {
 }
 
 const { halfLength: L, halfDepth: D, wallThickness: T, pitch } = HOUSE
-const GUTTER = { size: ROOF_TRIM.gutter.size, out: D + GUTTER_BACK + ROOF_TRIM.gutter.size / 2, y: GUTTER_Y }
-const DOWNSPOUT_BOXES = downspoutBoxes('pitched')
 // Both parts of the near slope lay their covering from the same end, so its courses run on across the cut unbroken.
 const NEAR_SLOPE_LAYOUT = [-ROOF_HALF_LENGTH, ROOF_HALF_LENGTH] as const
 // Module-level, so the drip edge's merged geometry is built once rather than on every render.
@@ -105,18 +103,8 @@ export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeV
     position: [0, RIDGE_Y + (COVERING_BASE + 0.04) / Math.cos(pitch), 0] as const,
   }], [vented])
 
-  // The back gutter runs the whole eave; the front one only where the near slope is kept.
-  const hasGutter = gutter !== null
-  const gutters = useMemo(() => !hasGutter
-    ? []
-    : [
-        { size: [ROOF_HALF_LENGTH * 2, GUTTER.size, GUTTER.size] as const, position: [0, GUTTER.y, -GUTTER.out] as const },
-        { size: [ROOF_HALF_LENGTH - HOUSE.cutX, GUTTER.size, GUTTER.size] as const, position: [(ROOF_HALF_LENGTH + HOUSE.cutX) / 2, GUTTER.y, GUTTER.out] as const },
-        ...DOWNSPOUT_BOXES,
-      ], [hasGutter])
-  const completeGutter = useMemo(() => !hasGutter
-    ? []
-    : [{ size: [ROOF_HALF_LENGTH + HOUSE.cutX, GUTTER.size, GUTTER.size] as const, position: [(HOUSE.cutX - ROOF_HALF_LENGTH) / 2, GUTTER.y, GUTTER.out] as const }], [hasGutter])
+  const gutterWear = gutter?.wear ?? null
+  const gutters = useMemo(() => gutterWear === null ? null : { boxes: gableGutterBoxes(gutterWear), marks: gutterMarks(gutterWear) }, [gutterWear])
   const gutterMaterial = useMemo(() => gutter === null ? null : gutterLook(gutter.hex, gutter.wear), [gutter])
 
   return (
@@ -155,10 +143,12 @@ export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeV
           <MergedBoxes boxes={ridge} color={vented ? HOME_PALETTE.ridgeVent : coveringColour} radius={0.025} roughness={0.85} />
         </group>
       </group>
-      {gutters.length > 0 && (
+      {gutters !== null && gutterMaterial !== null && (
         <group userData={thermalTag(null, 'gutter')}>
           <group userData={systemPartTag('gutter')}>
-            <MergedBoxes boxes={gutters} color={gutterMaterial!.color} radius={0.03} roughness={gutterMaterial!.roughness} castShadow />
+            <MergedBoxes boxes={gutters.boxes.kept} color={gutterMaterial.color} radius={0.03} roughness={gutterMaterial.roughness} castShadow />
+            <TintedMarks lists={gutters.marks.kept} thermal={thermal} />
+            <PaintStains lists={gutters.marks.stains} thermal={thermal} />
           </group>
         </group>
       )}
@@ -166,10 +156,11 @@ export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeV
       {/* The props say z, but along the ridge the near slope runs in x. */}
       <group userData={HOME_FADE_TAGS.complete}>
         <RoofSlope face="front" zFrom={-ROOF_HALF_LENGTH} zTo={HOUSE.cutX} layout={NEAR_SLOPE_LAYOUT} trimmedEnds={COMPLETE_ENDS} covering={covering} deck={deck} underlayment={underlayment} radiantBarrier={radiantBarrier} dripEdge={dripEdge} shingleTone={shingleTone} paint={paint} fasciaBoards={fasciaBoards} thermal={thermal} />
-        {completeGutter.length > 0 && (
+        {gutters !== null && gutterMaterial !== null && (
           <group userData={thermalTag(null, 'gutter')}>
             <group userData={systemPartTag('gutter')}>
-              <MergedBoxes boxes={completeGutter} color={gutterMaterial!.color} radius={0.03} roughness={gutterMaterial!.roughness} castShadow />
+              <MergedBoxes boxes={gutters.boxes.complete} color={gutterMaterial.color} radius={0.03} roughness={gutterMaterial.roughness} castShadow />
+              <TintedMarks lists={gutters.marks.complete} thermal={thermal} />
             </group>
           </group>
         )}

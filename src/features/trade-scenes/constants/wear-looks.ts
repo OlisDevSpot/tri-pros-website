@@ -143,6 +143,16 @@ export const WEAR_LOOKS = {
     grime: '#6f675b',
     grimeShare: 0.52,
     roughness: { new: 0.45, worn: 0.75 },
+    // Dirt run down the front runs' outer face, more of them each step. A working number, set by shot.
+    streaks: { color: '#4d463d', count: { new: 0, good: 0, fair: 3, worn: 8, failing: 12 }, width: 0.012 },
+    // How far the kept front run's middle hangs, in metres. A working number, set by shot.
+    sag: { worn: 0.04, failing: 0.07 },
+    // At Failing the kept front run's rake end comes off its hangers: this long, this far down and out, rolled forward this many
+    // radians. A working number, set by shot.
+    pulled: { length: 1.2, drop: 0.18, out: 0.06, tilt: 0.2 },
+    // The water that spills behind the pulled end, stained down the fascia and the wall: its strength and its width in metres.
+    // A working number, set by shot.
+    overflow: { alpha: 0.6, width: 0.9 },
   },
   crawlBattSag: 0.07,
 } as const

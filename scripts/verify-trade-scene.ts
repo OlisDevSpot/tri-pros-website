@@ -28,7 +28,7 @@ import { CRAWL_FRAMING, HOME_ANCHORS, INSIDE_READING_IDS, READING_ANCHORS, READI
 import { CEILING_OPENING_LOOK, FOUNDATION, FRONT_STEPS, GABLE_VENT, METER_BOX, ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
 import { AC_SCALE, PACKAGE_UNIT } from '@/features/trade-scenes/constants/home-equipment-sizes'
 import { FADE_SHEET_ORDER, HOME_FADE_TAGS, HOME_FADES_SHOWN, HOME_GARAGE_TAG, HOME_GHOST_TAG } from '@/features/trade-scenes/constants/home-fades'
-import { ATTIC_FAN_SPOT, ATTIC_JOIST_XS, ATTIC_SPANS, BACK_INNER, CEILING_OPENINGS, COVERING_BASE, COVERING_EAVE_X, CRAWL_SKIRT_BOXES, CRAWL_VENT_BOXES, DEEPEST_INSULATION, DOWNSPOUTS, EAVE_RUN, EQUIPMENT, FASCIA_CENTRE, FLOOR_FRAMING, FRONT_CORNERS, FRONT_CRAWL_SKIRT_BOXES, FRONT_CRAWL_VENT_BOXES, FRONT_DOOR, FRONT_OPENINGS, FRONT_WALL, FRONT_WALL_PROUD, GABLE_VENT_Y, GUTTER_BACK, GUTTER_Y, HOME_FLOOR_Y, HOME_FRAMINGS, HOME_GHOST_OPACITY, HOME_ORBIT, HOUSE, HOUSE_WALLS, INSULATION_DEPTH, JOIST_DECK_GAP, LOW_SLOPE_DECK_Y, LOW_SLOPE_ROOF_Y, PARAPET_TOP, PIERS, RADIANT_BARRIER_FACES, RAFTER_ORIGIN_Y, RAFTER_PROFILE, REGISTER_BOOT_TOP, RIDGE_Y, ROOF_HALF_LENGTH, SIDE_SKIN_FROM, SLOPE_LENGTH, WALL_TOP_Y, WINDOW_FRAMES } from '@/features/trade-scenes/constants/home-geometry'
+import { ATTIC_FAN_SPOT, ATTIC_JOIST_XS, ATTIC_SPANS, BACK_INNER, CEILING_OPENINGS, COVERING_BASE, COVERING_EAVE_X, CRAWL_SKIRT_BOXES, CRAWL_VENT_BOXES, DEEPEST_INSULATION, DOWNSPOUTS, EAVE_RUN, EQUIPMENT, FASCIA_CENTRE, FLOOR_FRAMING, FRONT_CORNERS, FRONT_CRAWL_SKIRT_BOXES, FRONT_CRAWL_VENT_BOXES, FRONT_DOOR, FRONT_OPENINGS, FRONT_WALL, FRONT_WALL_PROUD, GABLE_VENT_Y, GUTTER_BACK, GUTTER_OUT, GUTTER_Y, HOME_FLOOR_Y, HOME_FRAMINGS, HOME_GHOST_OPACITY, HOME_ORBIT, HOUSE, HOUSE_WALLS, INSULATION_DEPTH, JOIST_DECK_GAP, LOW_SLOPE_DECK_Y, LOW_SLOPE_ROOF_Y, PARAPET_TOP, PIERS, RADIANT_BARRIER_FACES, RAFTER_ORIGIN_Y, RAFTER_PROFILE, REGISTER_BOOT_TOP, RIDGE_Y, ROOF_HALF_LENGTH, SIDE_SKIN_FROM, SLOPE_LENGTH, WALL_TOP_Y, WINDOW_FRAMES } from '@/features/trade-scenes/constants/home-geometry'
 import { HEAT_ARROW_SCALE, HEAT_FLOW_STOPPED, METER_LEVEL, PART_HEAT_EFFECTS, STARTING_HOME_HEAT } from '@/features/trade-scenes/constants/home-heat-figures'
 import { ATTIC_FAN_LANE, CEILING_LEAK_LANE, CUTAWAY_FACE_FLOW_KEY, faceBounceTo, HOME_COMPLETE_ROOF_HEAT_LANES, HOME_COMPLETE_WALL_HEAT_LANES, HOME_COMPLETE_WINDOW_HEAT_LANES, HOME_ROOF_HEAT_LANES, HOME_WALL_HEAT_LANES, HOME_WINDOW_HEAT_LANES, LANE_STANDOFF, OPEN_LANE_REACH, wallPoint } from '@/features/trade-scenes/constants/home-heat-lanes'
 import { LEAK } from '@/features/trade-scenes/constants/home-life'
@@ -86,9 +86,11 @@ import { FOUNDATION_FRONT_WALL, FOUNDATION_WALLS, RAISED_GROUND_STRETCH } from '
 import { framingTowardPart, partOffset } from '@/features/trade-scenes/lib/framing-toward-part'
 import { FRONT_DOOR_BOXES } from '@/features/trade-scenes/lib/front-door-boxes'
 import { futureYear } from '@/features/trade-scenes/lib/future-year'
+import { gableGutterBoxes } from '@/features/trade-scenes/lib/gable-gutter-boxes'
 import { gableVentBoxes, homeGableVent } from '@/features/trade-scenes/lib/gable-vent-boxes'
 import { GARAGE_BOXES } from '@/features/trade-scenes/lib/garage-boxes'
 import { gutterHex } from '@/features/trade-scenes/lib/gutter-hex'
+import { gutterMarks, gutterWallStains } from '@/features/trade-scenes/lib/gutter-marks'
 import { bounceArrowLane, heatArrowLane } from '@/features/trade-scenes/lib/heat-arrow-lane'
 import { heatLaneFlows } from '@/features/trade-scenes/lib/heat-lane-flows'
 import { homeFadeNeeded } from '@/features/trade-scenes/lib/home-fade-needed'
@@ -5255,6 +5257,57 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   assert.equal(gutterLook(hexOf('clay'), 'good').color, hexOf('clay'), 'a good gutter draws as new')
   assert.ok(gutterLook(hexOf('clay'), 'new').roughness < gutterLook(hexOf('clay'), 'worn').roughness, 'a gutter roughens as it wears')
   assert.ok(gutterLook(hexOf('clay'), 'worn').roughness < gutterLook(hexOf('clay'), 'failing').roughness, 'a failing gutter is rougher than a worn one')
+}
+
+{
+  const look = WEAR_LOOKS.gutter
+  const front = (boxes: readonly BoxSpec[]) => boxes.filter(box => box.position[2] > 0)
+  assert.deepEqual(gableGutterBoxes('good'), gableGutterBoxes('new'), 'a good gutter draws exactly as a new one')
+  assert.deepEqual(gutterMarks('good'), gutterMarks('new'), 'a good gutter draws exactly as a new one')
+  const fresh = gableGutterBoxes('new')
+  assert.equal(fresh.kept.length, 2 + downspoutBoxes('pitched').length, 'a new gutter keeps the back run, one front run and the downspouts')
+  assert.equal(fresh.complete.length, 1, 'and the complete house draws one front run')
+
+  const worn = front(gableGutterBoxes('worn').kept)
+  assert.equal(worn.length, 3, 'a worn gutter\'s kept front run sags in three segments')
+  near(worn[1]!.position[1], GUTTER_Y - 0.04, 1e-9, 'a worn gutter\'s middle segment sags 4 cm')
+  const hanging = front(gableGutterBoxes('failing').kept).filter(box => box.position[1] + box.size[1] / 2 <= GUTTER_Y + ROOF_TRIM.gutter.size / 2 - look.pulled.drop + 1e-9 && box.position[2] >= GUTTER_OUT + look.pulled.out - 1e-9)
+  assert.ok(hanging.length > 0, 'a failing gutter\'s rake end hangs down off the fascia and out from it')
+  for (const wear of ['worn', 'failing'] as const) {
+    for (const box of front(gableGutterBoxes(wear).kept)) {
+      assert.ok(box.position[0] - box.size[0] / 2 >= HOUSE.cutX - 1e-6, `${wear}: the sag and the pull stay on the kept side of the cut`)
+    }
+  }
+
+  const outward = (box: BoxSpec) => new Vector3(0, 0, 1).applyEuler(new Euler(...(box.rotation ?? [0, 0, 0])))
+  for (const wear of wears) {
+    const boxes = gableGutterBoxes(wear)
+    const marks = gutterMarks(wear)
+    const runs = [{ segments: front(boxes.kept), streaks: marks.kept.flatMap(list => list.boxes) }, { segments: boxes.complete, streaks: marks.complete.flatMap(list => list.boxes) }]
+    assert.equal(runs.reduce((sum, run) => sum + run.streaks.length, 0), look.streaks.count[wear], `${wear}: the gutter draws its count of streaks`)
+    for (const { segments, streaks } of runs) {
+      for (const streak of streaks) {
+        const on = segments.some((segment) => {
+          const [from, to] = [segment.position[0] - segment.size[0] / 2, segment.position[0] + segment.size[0] / 2]
+          const off = new Vector3(...streak.position).sub(new Vector3(...segment.position)).dot(outward(segment)) - segment.size[2] / 2
+          return streak.position[0] - streak.size[0] / 2 >= from && streak.position[0] + streak.size[0] / 2 <= to && off > 0 && off <= 0.01
+        })
+        assert.ok(on, `${wear}: the streak at x ${streak.position[0].toFixed(2)} lies on the outer face of the segment under it`)
+      }
+    }
+
+    const { stains } = marks
+    const wall = gutterWallStains(wear)
+    if (wear !== 'failing') {
+      assert.deepEqual(stains, [], `${wear}: the gutter stains nothing below Failing`)
+      assert.deepEqual(wall, [], `${wear}: the gutter stains nothing below Failing`)
+      continue
+    }
+    assert.ok(stains.length === 1 && stains[0]!.boxes.length === 1, 'a failing gutter stains the fascia under its pulled end')
+    assert.ok(wall.length === 1 && wall[0]!.boxes.length === 1, 'and the wall under it')
+    const [stain] = wall[0]!.boxes
+    assert.ok(stain!.position[0] + stain!.size[0] / 2 <= FRONT_STAIN_WALL.to + 1e-9, 'the wall\'s overflow stain ends at or before the wall\'s end')
+  }
 }
 
 console.log('verify-trade-scene: ok')

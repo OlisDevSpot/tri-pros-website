@@ -2,8 +2,7 @@ import type { CutawayCrossing, CutawayRainPath, CutawayRotSpot, CutawaySteps, Sy
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 import type { ResolvedPart, WaterFlow } from '@/shared/modules/construction/core/types'
 
-import { ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
-import { COVERING_BASE, DOWNSPOUTS, EAVE_RUN, GUTTER_BACK, GUTTER_Y, HOUSE, LOW_SLOPE_DECK_Y, LOW_SLOPE_ROOF_Y, RADIANT_BARRIER_FACES, RAFTER_ORIGIN_Y, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
+import { COVERING_BASE, DOWNSPOUTS, EAVE_RUN, GUTTER_OUT, GUTTER_Y, HOUSE, LOW_SLOPE_DECK_Y, LOW_SLOPE_ROOF_Y, RADIANT_BARRIER_FACES, RAFTER_ORIGIN_Y, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { LEAK } from '@/features/trade-scenes/constants/home-life'
 import { ATTIC_HEAT_LINE, CUTAWAY_COVERING_RISE, CUTAWAY_FLOW, CUTAWAY_ROT, ROTTING_SYSTEM_PARTS } from '@/features/trade-scenes/constants/look-inside'
 import { atticInsulationTop } from '@/features/trade-scenes/lib/attic-insulation-boxes'
@@ -18,7 +17,6 @@ type LinePart = typeof LINE_PARTS[number]
 const FLOOR_PARTS: ReadonlySet<string> = new Set(['attic-insulation', 'ceiling'])
 const CEILING_Y = WALL_TOP_Y - HOUSE.ceilingThickness
 const MEMBRANE_Y = LOW_SLOPE_DECK_Y + DECK
-const GUTTER_OUT = D + GUTTER_BACK + ROOF_TRIM.gutter.size / 2
 // Working numbers, set by eye. A flat roof's water gathers this far in from its back parapet, and leaves by its scupper
 // this far over the membrane and inside the parapet's face, falling this far down the downspout before it leaves sight.
 // On a gable it runs down to this far short of the eave's edge before it goes over. It shows this far under the ceiling

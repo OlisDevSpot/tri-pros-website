@@ -3,7 +3,7 @@
 import type { ThreeEvent } from '@react-three/fiber'
 import type { RefObject } from 'react'
 import type { Group, Object3D } from 'three'
-import type { CeilingOpening, HomeFade, HomeKitInputs, HomeSpotId, PartPaint, SceneTargets, SystemLit, SystemPartId, SystemPartTagData } from '@/features/trade-scenes/types'
+import type { CeilingOpening, HomeFade, HomeKitInputs, HomeSpotId, PartPaint, SceneTargets, StainBoxes, SystemLit, SystemPartId, SystemPartTagData } from '@/features/trade-scenes/types'
 import type { ResolvedPart } from '@/shared/modules/construction/core/types'
 
 import { useThree } from '@react-three/fiber'
@@ -27,6 +27,7 @@ import { atticInsulationTop } from '@/features/trade-scenes/lib/attic-insulation
 import { ceilingOpenings } from '@/features/trade-scenes/lib/ceiling-openings'
 import { openedDuctRun } from '@/features/trade-scenes/lib/duct-run-points'
 import { gutterHex } from '@/features/trade-scenes/lib/gutter-hex'
+import { gutterWallStains } from '@/features/trade-scenes/lib/gutter-marks'
 import { hasOutdoorUnit } from '@/features/trade-scenes/lib/has-outdoor-unit'
 import { homeFadeNeeded } from '@/features/trade-scenes/lib/home-fade-needed'
 import { homeFloorY } from '@/features/trade-scenes/lib/home-floor-y'
@@ -39,7 +40,7 @@ import { isCutawayFaceSystem, isCutawaySystem } from '@/features/trade-scenes/li
 import { paintHexes } from '@/features/trade-scenes/lib/paint-hexes'
 import { paintWearInForce } from '@/features/trade-scenes/lib/paint-wear-in-force'
 import { partPaintTemperatures } from '@/features/trade-scenes/lib/part-paint-temperatures'
-import { partState } from '@/features/trade-scenes/lib/part-state'
+import { drawnGutterWear, partState } from '@/features/trade-scenes/lib/part-state'
 import { residentAct } from '@/features/trade-scenes/lib/resident-act'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { HeatArrows } from '@/features/trade-scenes/ui/components/heat-arrows'
@@ -94,6 +95,7 @@ interface HomeKitProps {
 
 const NO_PARTS: readonly ResolvedPart[] = []
 const NO_OPENINGS: readonly CeilingOpening[] = []
+const NO_STAINS: readonly StainBoxes[] = []
 const NO_PART_PAINT: Readonly<Partial<Record<SystemPartId, PartPaint>>> = {}
 const RAISED_SHARE = { min: HOME_FLOOR_Y.slab, max: HOME_FLOOR_Y.raised } as const
 const HOUSE_TAG = Object.freeze({ ...thermalTag('exterior'), ...HOME_GHOST_TAG })
@@ -287,6 +289,9 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
   const hvacParts = targets.assemblies['hvac-attic']?.parts ?? NO_PARTS
   const floorInsulation = partState(targets.assemblies['crawl-space']?.parts ?? NO_PARTS, 'floor-insulation')
   const gutterColour = gutterHex(homeMaterials, parts.find(part => part.id === 'gutter')?.condition === 'installed')
+  // Only the gable's gutter wears into the wall; a flat roof's takes its colour and tone alone.
+  const wallGutterWear = roofForm === 'pitched' ? drawnGutterWear(parts) : null
+  const wallStains = useMemo(() => wallGutterWear === null ? NO_STAINS : gutterWallStains(wallGutterWear), [wallGutterWear])
   const acScale = homeMaterials.acTons === null ? 1 : AC_SCALE[homeMaterials.acTons]
   const airSealed = partState(parts, 'air-sealing').material !== null
   const dusty = parts.find(part => part.id === 'air-sealing')?.condition === 'absent'
@@ -364,6 +369,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
             paint={paint}
             patchedCracks={repainted ? paintWear.cracks : 'none'}
             roofForm={roofForm}
+            gutterWallStains={wallStains}
             windowGlow={sky.windowGlow}
             thermal={thermal}
             lit={held}

@@ -48,6 +48,9 @@ interface HouseShellProps {
   // The existing cracks a paint job fills: the Stucco pick shows them patched on the bare base coat.
   patchedCracks: PaintWearLevel
   roofForm: RoofForm
+  // What a failing gutter spills down the front wall, drawn with the wall's own stains since the wall draws only on the Complete
+  // house. The caller memoizes it: a new array rebuilds the stains.
+  gutterWallStains: readonly StainBoxes[]
   windowGlow: number
   thermal: boolean
   // The system up close, held while its steps ease shut; windows opens the window its view frames into its system parts.
@@ -112,7 +115,7 @@ function wallCracks(share: number, patchWidth?: number) {
   return { sides: WALLS.flatMap((wall, index) => crack(wall, 11 + index)), front: crack(FRONT_WALL, 5, FRONT_OPENINGS) }
 }
 
-export function HouseShell({ glazing, glass: glassLook, frame: framePart, windowFrameColor, paint, patchedCracks, roofForm, windowGlow, thermal, lit, onWindowTap, onWallTap }: HouseShellProps) {
+export function HouseShell({ glazing, glass: glassLook, frame: framePart, windowFrameColor, paint, patchedCracks, roofForm, gutterWallStains, windowGlow, thermal, lit, onWindowTap, onWallTap }: HouseShellProps) {
   // Unknown glazing draws as single: the common case in the homes we visit, and the one the work changes.
   const double = glazing.material === 'double-pane'
   const frame = WINDOW_FRAMES[double ? 'double' : 'single']
@@ -185,11 +188,11 @@ export function HouseShell({ glazing, glass: glassLook, frame: framePart, window
     const { sides, front } = paintedSurfaceStains(roofForm, stainShare, fadeShare).walls
     return {
       sides: surfaceStainLists(sides, stainShare, fadeShare),
-      front: surfaceStainLists(front, stainShare, fadeShare),
+      front: [...surfaceStainLists(front, stainShare, fadeShare), ...gutterWallStains],
       sidesSplash: splash(STAIN_WALLS.map(({ wall }) => wall)),
       frontSplash: splash([FRONT_STAIN_WALL], FRONT_OPENINGS),
     }
-  }, [roofForm, stainShare, fadeShare])
+  }, [roofForm, stainShare, fadeShare, gutterWallStains])
 
   return (
     <group>
