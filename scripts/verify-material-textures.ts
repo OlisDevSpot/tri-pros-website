@@ -365,7 +365,7 @@ for (const [file, sites] of Object.entries(bodySites)) {
 
 {
   assert.deepEqual(CONCRETE_TEXTURE, { set: 'concrete', map: 'own' }, 'every_concrete_part_wears_the_concrete_map')
-  const concreteSites: [string, RegExp][] = [['home-kit/foundation', /boxes=\{STEPS\}/], ['home-kit/condenser-unit', /boxes=\{PAD\}/], ['home-kit/lot', /boxes=\{LOT_BOXES\.concrete\}/], ['layout-kit/layout-lot', /boxes=\{boxes\.concrete\}/]]
+  const concreteSites: [string, RegExp][] = [['home-kit/foundation', /boxes=\{STEPS\}/], ['home-kit/foundation', /boxes=\{SLAB\}/], ['home-kit/foundation', /boxes=\{STOOP\}/], ['home-kit/condenser-unit', /boxes=\{PAD\}/], ['home-kit/lot', /boxes=\{LOT_BOXES\.concrete\}/], ['layout-kit/layout-lot', /boxes=\{boxes\.concrete\}/]]
   for (const [file, site] of concreteSites) {
     const line = readFileSync(`src/features/trade-scenes/ui/components/${file}.tsx`, 'utf8').split('\n').find(candidate => site.test(candidate))
     assert.ok(line?.includes('texture={CONCRETE_TEXTURE}'), `every_concrete_part_wears_the_concrete_map: ${file}`)

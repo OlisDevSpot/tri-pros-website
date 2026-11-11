@@ -1,12 +1,9 @@
 import type { BoxSpec } from '@/features/trade-scenes/types'
 
-import { HOUSE } from '@/features/trade-scenes/constants/home-geometry'
 import { LOT, STREET_BAND } from '@/features/trade-scenes/constants/home-lot'
 
 export const SLAB = 0.04
 export const STREET_SPAN = 90
-// The stoop stands taller than the walk so a slab home still steps up onto it.
-export const STOOP: BoxSpec = { size: [1.9, 0.14, 0.9], position: [-0.6, 0.07, HOUSE.halfDepth + 0.45] }
 export const WALL_H = LOT.wall.height
 export const WALL_T = LOT.wall.thickness
 export const WALL_CAP = { height: LOT.wall.capHeight, width: LOT.wall.capWidth }

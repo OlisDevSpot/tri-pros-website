@@ -7,7 +7,7 @@ import type { BoxSpec, HouseWall, PaintLook, StainBoxes, SystemLit } from '@/fea
 
 import { useMemo } from 'react'
 
-import { FOUNDATION, FRONT_STEPS } from '@/features/trade-scenes/constants/home-details'
+import { FOUNDATION, FRONT_STEPS, FRONT_STOOP } from '@/features/trade-scenes/constants/home-details'
 import { HOME_FADE_TAGS } from '@/features/trade-scenes/constants/home-fades'
 import { CRAWL_SKIRT_BOXES, CRAWL_VENT_BOXES, FLOOR_FRAMING, FRONT_CRAWL_SKIRT_BOXES, FRONT_CRAWL_VENT_BOXES, FRONT_DOOR, HOUSE, PIERS } from '@/features/trade-scenes/constants/home-geometry'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
@@ -15,7 +15,7 @@ import { CONCRETE_TEXTURE } from '@/features/trade-scenes/constants/material-tex
 import { PAINT_WEAR_SHARE, PEELING_SEEDS } from '@/features/trade-scenes/constants/paint-wear'
 import { WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
 import { facesSummerSun } from '@/features/trade-scenes/lib/faces-summer-sun'
-import { FOUNDATION_FRONT_WALL, FOUNDATION_WALLS, RAISED_GROUND_STRETCH } from '@/features/trade-scenes/lib/foundation-walls'
+import { FOUNDATION_FRONT_WALL, FOUNDATION_WALLS, RAISED_GROUND_STRETCH, SLAB_GROUND_STRETCH } from '@/features/trade-scenes/lib/foundation-walls'
 import { peelingMarks, wallPeeling } from '@/features/trade-scenes/lib/paint-peeling'
 import { wornShare } from '@/features/trade-scenes/lib/part-state'
 import { fadeBlotches, splashBand } from '@/features/trade-scenes/lib/stain-boxes'
@@ -59,6 +59,10 @@ const FRONT_SKIRT_STAIN_WALL = { wall: { ...FOUNDATION_FRONT_WALL, from: -L, to:
 const sunlit = (wall: HouseWall) => facesSummerSun(wall.run === 'z' ? wall.outward : 0, wall.run === 'x' ? wall.outward : 0)
 
 const SLAB: BoxSpec[] = [{ size: [L * 2 - SLAB_SETBACK * 2, UNDER_FLOOR, D * 2 - SLAB_SETBACK * 2], position: [0, UNDER_FLOOR / 2, 0] }]
+
+// Drawn taller by the slab's fold, so it stands its own height at a slab home's floor.
+const STOOP_HEIGHT = FRONT_STOOP.height / SLAB_GROUND_STRETCH
+const STOOP: BoxSpec[] = [{ size: [FRONT_STOOP.width, STOOP_HEIGHT, FRONT_STOOP.depth], position: [FRONT_DOOR.along, STOOP_HEIGHT / 2, D + FRONT_STOOP.depth / 2] }]
 
 const CRAWL_GROUND: BoxSpec[] = [{ size: [L * 2 - T * 2, FOUNDATION.crawlGround.thickness, D * 2 - T * 2], position: [0, FOUNDATION.crawlGround.y, 0] }]
 
@@ -110,7 +114,8 @@ export function Foundation({ ground, floorInsulation, paint, stucco, thermal, li
     <group>
       <group ref={ground}>
         <group userData={HOME_FADE_TAGS.slab}>
-          <MergedBoxes boxes={SLAB} color={HOME_PALETTE.concrete} radius={0.02} castShadow receiveShadow />
+          <MergedBoxes boxes={SLAB} color={HOME_PALETTE.concrete} texture={CONCRETE_TEXTURE} radius={0.02} castShadow receiveShadow />
+          <MergedBoxes boxes={STOOP} color={HOME_PALETTE.path} texture={CONCRETE_TEXTURE} roughness={0.9} castShadow receiveShadow />
         </group>
         <group userData={HOME_FADE_TAGS.raised}>
           <group userData={skin.tag}>

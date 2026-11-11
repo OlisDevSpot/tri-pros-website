@@ -39,6 +39,9 @@ export const GABLE_VENT = { width: 0.7, height: 0.45, rise: 0.85, frame: 0.05, s
 // Working numbers, tuned at the owner's review.
 export const FRONT_STEPS = { risers: 4, tread: 0.28, width: 1.3 } as const
 
+// A slab home's front door opens onto a stoop, one step up from the walk; a raised home's steps stand in its place.
+export const FRONT_STOOP = { width: 1.9, depth: 0.9, height: 0.14 } as const
+
 // A worn flat roof's blisters and patched spots, where water has sat: [x, z, size].
 export const FLAT_ROOF_PATCHES = [
   [-4.2, -2.6, 0.9],

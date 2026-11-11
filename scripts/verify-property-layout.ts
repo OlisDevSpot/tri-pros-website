@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { DRAW_ERASE } from '@/features/trade-scenes/constants/draw-pick'
 import { FENCE_KIND_IDS, FENCE_KIND_INDEX, FENCE_KINDS, FENCE_KINDS_BY_LAYER, FENCE_NONE } from '@/features/trade-scenes/constants/fence-kinds'
 import { GROUND_BASE, GROUND_MATERIAL_IDS, GROUND_MATERIAL_INDEX, GROUND_MATERIALS, GROUND_MATERIALS_BY_LAYER, GROUND_WEAR_INDEX, GROUND_WEAR_NONE, PROPOSED_KEEP } from '@/features/trade-scenes/constants/ground-materials'
+import { FRONT_STOOP } from '@/features/trade-scenes/constants/home-details'
 import { HOUSE } from '@/features/trade-scenes/constants/home-geometry'
 import { GARAGE, GRADE, GROUND_ROWS, LOT, LOT_PALETTE, MULCH_BEDS, STREET_BAND, WALK } from '@/features/trade-scenes/constants/home-lot'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
@@ -748,7 +749,7 @@ for (const list of ['vinylParts', 'compositeBoards', 'compositePosts', 'ironwork
   assert.equal(fenceBoxes[list].length, 0, `the default lot builds no ${list}`)
 }
 
-assert.equal(boxes.concrete.length, 8, 'six street boxes, the apron and the stoop')
+assert.equal(boxes.concrete.length, 7, 'six street boxes and the apron')
 assert.equal(boxes.asphalt.length, 1, 'one street of asphalt')
 const shift = bounds.front - LOT.front
 const sceneStreet = LOT_BOXES.concrete.filter(b => b.size[0] > 100)
@@ -760,9 +761,8 @@ for (const [i, was] of [...sceneStreet, ...LOT_BOXES.asphalt].entries()) {
   near(now.position[1], was.position[1], 1e-9, `street box ${i} y`)
   near(now.position[2], was.position[2] + shift, 1e-9, `street box ${i} z, moved with the front`)
 }
-const stoop = LOT_BOXES.concrete.find(b => b.size[1] === 0.14)
-assert.ok(stoop, 'the scene has a stoop')
-assert.deepEqual(boxes.concrete.filter(b => b.size[1] === 0.14), [stoop], 'the stoop is the scene\'s')
+// The stoop belongs to the slab foundation, so neither lot draws one under a raised home's steps.
+assert.ok(![...LOT_BOXES.concrete, ...boxes.concrete].some(b => b.size[1] === FRONT_STOOP.height), 'neither lot draws the stoop')
 let runStart = -1
 let runLength = 0
 for (let c = 0; c <= lot.cols; c++) {

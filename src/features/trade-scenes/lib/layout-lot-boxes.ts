@@ -1,7 +1,7 @@
 import type { BoxSpec, LayoutLotBoxes, LotBounds, LotOrigin, PropertyLayout } from '@/features/trade-scenes/types'
 import { GROUND_MATERIAL_INDEX } from '@/features/trade-scenes/constants/ground-materials'
 import { GRADE, STREET_BAND } from '@/features/trade-scenes/constants/home-lot'
-import { SLAB, STOOP, streetBand } from '@/features/trade-scenes/lib/lot-box-parts'
+import { SLAB, streetBand } from '@/features/trade-scenes/lib/lot-box-parts'
 import { metresOf } from '@/features/trade-scenes/lib/tile-units'
 
 const APRON_MIN_TILES = 4
@@ -36,7 +36,7 @@ export function layoutLotBoxes(layout: PropertyLayout, origin: LotOrigin, bounds
   }
 
   return {
-    concrete: [...aprons.concrete, STOOP, ...street.concrete],
+    concrete: [...aprons.concrete, ...street.concrete],
     asphalt: [...street.asphalt, ...aprons.asphalt],
   }
 }

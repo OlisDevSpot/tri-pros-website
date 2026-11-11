@@ -1,8 +1,9 @@
 import type { BoxSpec, LotBoxes } from '@/features/trade-scenes/types'
 
+import { FRONT_STOOP } from '@/features/trade-scenes/constants/home-details'
 import { HOUSE } from '@/features/trade-scenes/constants/home-geometry'
 import { GARAGE, GRADE, LOT, MULCH_BEDS, STREET_BAND, STREET_Z, WALK } from '@/features/trade-scenes/constants/home-lot'
-import { boards, capsOf, padToFront, run, SLAB, STOOP, STREET_SPAN, streetBand } from '@/features/trade-scenes/lib/lot-box-parts'
+import { boards, capsOf, padToFront, run, SLAB, STREET_SPAN, streetBand } from '@/features/trade-scenes/lib/lot-box-parts'
 import { lotHeightAt } from '@/features/trade-scenes/lib/lot-height-at'
 
 const H = LOT.wall.height
@@ -14,7 +15,8 @@ function fromPadToSidewalk(x0: number, x1: number, zStart: number, thickness: nu
 
 const DRIVE = { x0: GARAGE.x0 + 0.15, x1: GARAGE.x1 - 0.15 }
 const JOINT = 0.03
-const STOOP_Z = HOUSE.halfDepth + 0.9
+// The walk starts at the stoop's front edge; a raised home's steps run out over its first stretch.
+const STOOP_Z = HOUSE.halfDepth + FRONT_STOOP.depth
 
 export function lotBoxes(): LotBoxes {
   // The cap rides on the wall, so together they stay inside the 42 in limit.
@@ -43,7 +45,6 @@ export function lotBoxes(): LotBoxes {
     ...fromPadToSidewalk(DRIVE.x0, DRIVE.x1, GARAGE.z1, SLAB),
     { size: [DRIVE.x1 - DRIVE.x0 + 1.2, SLAB, STREET_Z.curb + GRADE.curb - LOT.front], position: [(DRIVE.x0 + DRIVE.x1) / 2, GRADE.walk + SLAB / 2, (LOT.front + STREET_Z.curb + GRADE.curb) / 2] },
     ...fromPadToSidewalk(WALK.x0, WALK.x1, STOOP_Z, SLAB),
-    STOOP,
     ...street.concrete,
   ]
 
