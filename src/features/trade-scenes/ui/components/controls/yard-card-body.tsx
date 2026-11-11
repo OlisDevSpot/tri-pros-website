@@ -10,6 +10,7 @@ import { GROUND_SYSTEM_IDS, YARD_LOT_SIDES } from '@/features/trade-scenes/const
 import { useLayoutEditor, useLayoutEditorApi } from '@/features/trade-scenes/contexts/layout-editor-context'
 import { useResolvedLayout } from '@/features/trade-scenes/contexts/resolved-layout-context'
 import { commitLayout, startDrawing } from '@/features/trade-scenes/lib/create-layout-editor'
+import { hasAppearances } from '@/features/trade-scenes/lib/ground-appearance'
 import { fenceLabel, fenceOptions, groundLabel, groundOptions, systemMaterials } from '@/features/trade-scenes/lib/lot-options'
 import { perimeterKindsFor } from '@/features/trade-scenes/lib/perimeter-kinds'
 import { setYardBuild, setYardFence, setYardGround, yardFence, yardGroundBuild, yardGroundToday } from '@/features/trade-scenes/lib/yard-picks'
@@ -65,7 +66,7 @@ export function YardCardBody({ yard }: YardCardBodyProps) {
             options={materialsOf(system, 'existing')}
             value={today.material}
             labelOf={groundLabel}
-            extra={today.material !== 'mixed' && (
+            extra={today.material !== 'mixed' && hasAppearances(today.material, today.wear === 'mixed' ? null : today.wear) && (
               <GroundAppearancePicks
                 material={today.material}
                 wear={today.wear === 'mixed' ? null : today.wear}
@@ -106,7 +107,7 @@ export function YardCardBody({ yard }: YardCardBodyProps) {
                   options={materialsOf(system, 'proposed')}
                   value={today.build?.material ?? null}
                   labelOf={groundLabel}
-                  extra={today.build !== null && today.build.material !== 'mixed' && (
+                  extra={today.build !== null && today.build.material !== 'mixed' && hasAppearances(today.build.material, null) && (
                     <GroundAppearancePicks
                       material={today.build.material}
                       wear={null}

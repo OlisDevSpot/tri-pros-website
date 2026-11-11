@@ -13,6 +13,7 @@ import { useLayoutEditorApi } from '@/features/trade-scenes/contexts/layout-edit
 import { useResolvedLayout } from '@/features/trade-scenes/contexts/resolved-layout-context'
 import { applyFenceStroke, applyStroke, commitLayout } from '@/features/trade-scenes/lib/create-layout-editor'
 import { formatFeet, formatSquareFeet } from '@/features/trade-scenes/lib/format-feet'
+import { hasAppearances } from '@/features/trade-scenes/lib/ground-appearance'
 import { fenceLengthM, fenceLineCells, perimeterSideOf } from '@/features/trade-scenes/lib/lot-fences'
 import { fenceLabel, fenceOptions, groundLabel, groundOptions } from '@/features/trade-scenes/lib/lot-options'
 import { regionAreaM2, regionTileIndices } from '@/features/trade-scenes/lib/lot-regions'
@@ -71,7 +72,7 @@ export function YardFocusBody({ yard, selected }: YardFocusBodyProps) {
           options={groundOptions(GROUND_MATERIALS_BY_LAYER.existing)}
           value={material}
           labelOf={groundLabel}
-          extra={(
+          extra={hasAppearances(material, region.wear) && (
             <GroundAppearancePicks
               material={material}
               wear={region.wear}
@@ -96,7 +97,7 @@ export function YardFocusBody({ yard, selected }: YardFocusBodyProps) {
           options={groundOptions(GROUND_MATERIALS_BY_LAYER.proposed)}
           value={region.proposed}
           labelOf={groundLabel}
-          extra={region.proposed !== null && (
+          extra={region.proposed !== null && hasAppearances(region.proposed, null) && (
             <GroundAppearancePicks
               material={region.proposed}
               wear={null}

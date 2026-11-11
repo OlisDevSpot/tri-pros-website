@@ -44,3 +44,5 @@ export function readAppearance(material: GroundMaterialId, appearance: number): 
 export function appearanceOptions(material: GroundMaterialId, wear: Wear | null): readonly GroundPattern[] | null {
   return wornTextureSet(material, wear) === null ? PATTERNS[material] ?? null : null
 }
+
+export const hasAppearances = (material: GroundMaterialId, wear: Wear | null): boolean => appearanceOptions(material, wear) !== null
