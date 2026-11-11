@@ -184,7 +184,6 @@ export const CUTAWAY_READINGS = {
 // listed faces the attic inside and the roof's reading outside.
 export const PART_PAINT_FACES: Partial<Record<SystemPartId, PartPaintFaces>> = {
   'ceiling': { inner: 'ceiling', outer: 'attic' },
-  'air-sealing': { inner: 'ceiling', outer: 'attic' },
   'attic-insulation': { inner: 'ceiling', outer: 'attic' },
   'rafters': { inner: 'attic', outer: 'attic' },
   'ceiling-joists': { inner: 'attic', outer: 'attic' },

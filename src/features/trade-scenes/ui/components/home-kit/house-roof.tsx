@@ -11,8 +11,6 @@ import type { ResolvedPart, ShingleColorId } from '@/shared/modules/construction
 import { useMemo } from 'react'
 
 import { ATTIC_FAN_SPOT } from '@/features/trade-scenes/constants/home-geometry'
-import { foamCollarsShown } from '@/features/trade-scenes/lib/foam-collars-shown'
-import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { installedShingleTone } from '@/features/trade-scenes/lib/installed-shingle-tone'
 import { drawnGutterWear, partState } from '@/features/trade-scenes/lib/part-state'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
@@ -63,7 +61,9 @@ export function HouseRoof({ form, parts, onTap, attic, behindParapet, shingleCol
   const insulation = partState(parts, 'attic-insulation')
   const over = parts.find(part => part.id === 'attic-insulation')?.over ?? null
   const underlayment = partState(parts, 'underlayment')
-  const collars = foamCollarsShown(homeRoofForm(form), partState(parts, 'air-sealing').material, insulation.material)
+  // Foam closes the openings before any insulation goes down; the cutaway shows it where the blanket is cut back. A flat
+  // roof never resolves an air sealing part.
+  const collars = partState(parts, 'air-sealing').material === 'sealed'
 
   return (
     <group onClick={onTap} userData={thermalTag('roof')}>

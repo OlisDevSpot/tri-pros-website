@@ -442,6 +442,9 @@ export const SYSTEM_PART_LABELS = {
   'eaves-trim': 'Eaves & trim',
 } as const satisfies Record<SystemPieceId, string>
 
+// The attic names its ceiling by whether its openings are sealed; the roof keeps the part's own label.
+export const ATTIC_CEILING_LABELS = { leaking: 'Ceiling leakage', sealed: 'Ceiling air sealed' } as const
+
 // A piece's own line under its name once picked; a piece with none shows no line.
 export const SYSTEM_PART_DETAILS = {
   'low-e': 'The coating that gives the gas-filled glass its darker, more opaque look: harder to see inside, so more privacy.',

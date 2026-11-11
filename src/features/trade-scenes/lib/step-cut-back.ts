@@ -26,7 +26,7 @@ export function stepOrder(shown: Iterable<SystemPartId>): SystemPartId[] {
 }
 
 // The bottom step never moves, so nothing above it is cut back to show it: it stays whole on both sides of the cut, where
-// the story it is lit for (a leak through the ceiling, the gaps round the openings) lies.
+// the story it is lit for (a leak through the ceiling, or the openings the air sealing closes) lies.
 export function stepBottom(shown: Iterable<SystemPartId>): SystemPartId | undefined {
   return stepOrder(shown).at(-1)
 }

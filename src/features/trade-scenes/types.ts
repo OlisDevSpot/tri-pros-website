@@ -709,7 +709,7 @@ export interface HomeSpotContext {
 }
 
 // What a shared system part is lit for in each of its systems.
-export type SystemPartStory = 'leak' | 'air-gaps'
+export type SystemPartStory = 'leak' | 'sealing'
 
 // A whole construction part (its id is the part's) or a piece drawn on one, which names and steps open but never moves a
 // figure; membership is its own list because the part's group drives the heat math.
