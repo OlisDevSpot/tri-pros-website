@@ -4916,10 +4916,10 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   assert.equal(off.homeMaterials?.shingleColor, 'dark-brown', 'the switch carries the colour to its twin')
   const standardParts = roofAttic(at({ ...coolOff, efficiencyUpgrades: [] })).parts
   const coolParts = roofAttic(at(coolOff)).parts
-  assert.equal(installedShingleTone(standardParts, 'dark-brown'), '#685347', 'a standard shingle takes the standard colour')
+  assert.equal(installedShingleTone(standardParts, 'dark-brown'), '#6A5548', 'a standard shingle takes the standard colour')
   assert.equal(installedShingleTone(standardParts, 'forest-brown'), null, 'a standard shingle never draws a cool colour')
   assert.equal(installedShingleTone(coolParts, 'dark-brown'), null, 'a cool shingle never draws a standard colour')
-  assert.equal(installedShingleTone(coolParts, 'forest-brown'), '#685347')
+  assert.equal(installedShingleTone(coolParts, 'forest-brown'), '#6A5548')
 }
 
 // A scope pick never touches the colours, on or off.
