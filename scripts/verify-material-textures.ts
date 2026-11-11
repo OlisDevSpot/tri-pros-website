@@ -4,14 +4,16 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { Color, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, ShaderLib, ShaderMaterial, Texture, UniformsUtils } from 'three'
 
+import { GROUND_MATERIALS } from '@/features/trade-scenes/constants/ground-materials'
 import { ATTIC_JOIST_XS, ATTIC_SPANS, HOUSE, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { HOME_PAINT_KEYS } from '@/features/trade-scenes/constants/home-thermal-zones'
-import { SOLID_MAP_KEY, STUCCO_TEXTURE } from '@/features/trade-scenes/constants/material-textures'
+import { SOLID_MAP_KEY, STUCCO_TEXTURE, TEXTURE_SETS } from '@/features/trade-scenes/constants/material-textures'
 import { isStuccoFinish } from '@/features/trade-scenes/constants/system-parts'
 import { atticInsulationBoxes, atticInsulationTop, insulationTextureSet } from '@/features/trade-scenes/lib/attic-insulation-boxes'
 import { roofUndersideY } from '@/features/trade-scenes/lib/roof-underside'
 import { nextTextureBinding } from '@/features/trade-scenes/lib/texture-binding'
 import { textureMapUrls } from '@/features/trade-scenes/lib/texture-map-urls'
+import { groundStripGeometry } from '@/features/trade-scenes/ui/lib/ground-strip-geometry'
 import { mergeBoxes } from '@/features/trade-scenes/ui/lib/merge-boxes'
 import { patchTexturedShader } from '@/features/trade-scenes/ui/lib/patch-textured-material'
 import { readyLoader } from '@/features/trade-scenes/ui/lib/ready-loader'
@@ -271,6 +273,29 @@ for (const [file, sites] of Object.entries(bodySites)) {
   const blown = atticInsulationBoxes('blown-r38', false, ATTIC_SPANS.open)
   assert.ok(blown.every(box => box.size[0] > HOUSE.halfLength), 'shallow_batts_are_unchanged: blown still runs across the joists')
   assert.ok(insulationTextureSet('batts-r38') === 'fiber-batt' && insulationTextureSet('blown-r38') === 'fiber-blown', 'insulation_picks_its_texture_set')
+}
+
+{
+  const uv = groundStripGeometry([[-3, 0], [5, 0]], 7, 1).getAttribute('uv')
+  const position = groundStripGeometry([[-3, 0], [5, 0]], 7, 1).getAttribute('position')
+  assert.ok(uv.count > 0 && Array.from({ length: uv.count }, (_, i) => i).every(i => uv.getX(i) === position.getX(i) && uv.getY(i) === position.getZ(i)), 'the_lawn_maps_in_metres')
+}
+
+{
+  const flatLines = (file: string, pattern: RegExp) => readFileSync(`src/features/trade-scenes/ui/components/${file}.tsx`, 'utf8').split('\n').filter(line => pattern.test(line))
+  for (const [file, pattern] of [['home-kit/lot', /concreteJoints|blockWalls|wallCaps|fenceBoards|fenceRails/], ['layout-kit/layout-lot', /wallCaps|fenceBoards|fenceRails/]] as const) {
+    const lines = flatLines(file, pattern)
+    assert.ok(lines.length > 0 && lines.every(line => !/texture/.test(line)), `joints_and_fences_stay_flat: ${file}`)
+  }
+}
+
+{
+  for (const [id, material] of Object.entries(GROUND_MATERIALS)) {
+    const set = material.look.texture
+    assert.ok(set === undefined || set in TEXTURE_SETS, `every_textured_material_names_a_set: ${id}`)
+  }
+  const named = Object.entries(GROUND_MATERIALS).filter(([, material]) => material.look.texture !== undefined).map(([id, material]) => `${id}:${material.look.texture}`).sort()
+  assert.deepEqual(named, ['asphalt:asphalt', 'concrete:concrete', 'gravel:gravel', 'mulch:mulch', 'pavers:pavers-courtyard', 'sod:sod-healthy', 'turf:turf'], 'every_textured_material_names_a_set: the set per material')
 }
 
 console.log('verify-material-textures: ok')
