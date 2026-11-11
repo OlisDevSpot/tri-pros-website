@@ -4,6 +4,7 @@ import { Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, ShaderMaterial, T
 
 import { HOME_PAINT_KEYS } from '@/features/trade-scenes/constants/home-thermal-zones'
 import { SOLID_MAP_KEY } from '@/features/trade-scenes/constants/material-textures'
+import { textureMapUrls } from '@/features/trade-scenes/lib/texture-map-urls'
 import { mergeBoxes } from '@/features/trade-scenes/ui/lib/merge-boxes'
 import { createThermalPaintSet, paintThermal } from '@/features/trade-scenes/ui/lib/thermal-paint-set'
 
@@ -59,5 +60,11 @@ function thermalMaterialOf(solid: boolean) {
 
 assert.ok(thermalMaterialOf(true) instanceof ShaderMaterial, 'a_ghosted_textured_wall_paints_solid')
 assert.ok(thermalMaterialOf(false) instanceof MeshBasicMaterial, 'a_real_decal_keeps_its_shape')
+
+const gravel = textureMapUrls('gravel', 'own')
+assert.ok(gravel.color === '/scenes/textures/gravel/c.ktx2' && gravel.sibling === '/scenes/textures/gravel/g.ktx2', 'an_own_map_names_its_grey_sibling')
+const tuscan = textureMapUrls('pavers-courtyard', { blend: 'tuscan' })
+assert.ok(tuscan.color === '/scenes/textures/pavers-courtyard/c-tuscan.ktx2' && tuscan.sibling === null && tuscan.normal === '/scenes/textures/pavers-courtyard/n.ktx2', 'a_blend_names_its_own_file')
+assert.equal(textureMapUrls('stucco', 'grey').sibling, null, 'a_grey_only_set_has_no_sibling')
 
 console.log('verify-material-textures: ok')

@@ -7,6 +7,7 @@ import type { BUILD_ROW_PART_IDS, HOME_SPOT_IDS, HOME_SYSTEM_IDS } from '@/featu
 import type { LookDevView, MaterialTreatment } from '@/features/trade-scenes/constants/look-dev-options'
 import type { FULLY_OPEN_SYSTEM_IDS, PULLED_APART_SYSTEM_IDS, STEP_DEPTHS } from '@/features/trade-scenes/constants/look-inside'
 import type { PLANT_SPECIES } from '@/features/trade-scenes/constants/lot-plants'
+import type { TEXTURE_SET_IDS } from '@/features/trade-scenes/constants/material-textures'
 import type { HOME_VIEWS } from '@/features/trade-scenes/constants/scene-controls'
 import type { DOCK_FOLDS } from '@/features/trade-scenes/constants/scene-dock'
 import type { SCENE_LOAD_PHASES } from '@/features/trade-scenes/constants/scene-load'
@@ -43,6 +44,10 @@ export interface LookDevOptions {
 }
 
 export type SurfaceTexture = 'grain' | 'grit' | 'fiber' | 'smooth'
+
+export type TextureSetId = typeof TEXTURE_SET_IDS[number]
+
+export type TextureMapChoice = 'own' | 'grey' | { blend: string }
 
 export interface SectionLayer {
   id: string
