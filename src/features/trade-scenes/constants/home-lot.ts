@@ -57,15 +57,16 @@ export const MULCH_BEDS: readonly { x0: number, x1: number, z0: number, z1: numb
 // The houses across the street sit on a pad of their own, the same rise up from their sidewalk.
 export const FAR_RISE = 4.5
 
-// The ground's cross-section along z; x runs flat.
+// The ground's cross-section along z; x runs flat. It steps down to the street just behind each curb's face, so the
+// curb hides the step.
 export const GROUND_ROWS: readonly (readonly [z: number, y: number])[] = [
   [-140, 0],
   [GRADE.padEnd, 0],
   [LOT.front, GRADE.walk],
-  [STREET_Z.curb + GRADE.curb, GRADE.walk],
-  [STREET_Z.curb + GRADE.curb + 0.01, GRADE.street],
-  [STREET_Z.farCurb - GRADE.curb - 0.01, GRADE.street],
-  [STREET_Z.farCurb - GRADE.curb, GRADE.walk],
+  [STREET_Z.curb + GRADE.curb - 0.01, GRADE.walk],
+  [STREET_Z.curb + GRADE.curb, GRADE.street],
+  [STREET_Z.farCurb - GRADE.curb, GRADE.street],
+  [STREET_Z.farCurb - GRADE.curb + 0.01, GRADE.walk],
   [STREET_Z.farSidewalk[1], GRADE.walk],
   [STREET_Z.farSidewalk[1] + FAR_RISE, 0],
   [140, 0],

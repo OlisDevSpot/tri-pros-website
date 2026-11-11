@@ -691,6 +691,15 @@ near(resolved.heightAt(bounds.front - 1e-9), GRADE.walk, 0.02, 'the front yard f
 const curbZ = bounds.front + STREET_BAND.sidewalk + STREET_BAND.parkway
 assert.equal(resolved.heightAt(curbZ + STREET_BAND.street / 2), GRADE.street, 'the street\'s middle sits at the street grade')
 assert.equal(resolved.groundRows.length, GROUND_ROWS.length, 'the same ground rows as the scene')
+resolved.groundRows.forEach(([z, y], i) => {
+  const prev = resolved.groundRows[i - 1]
+  if (!prev || (y === GRADE.street) === (prev[1] === GRADE.street) || (prev[1] !== GRADE.walk && y !== GRADE.walk)) {
+    return
+  }
+  const nearSide = z < curbZ + STREET_BAND.street / 2
+  const [inner, outer] = nearSide ? [curbZ, curbZ + GRADE.curb] : [curbZ + STREET_BAND.street - GRADE.curb, curbZ + STREET_BAND.street]
+  assert.ok(prev[0] >= inner - 1e-9 && z <= outer + 1e-9, `the layout ground's step at row ${i} lies within the curb`)
+})
 
 const T = LOT.wall.thickness
 const padEnd = bounds.front - metresOf(lot.grade.padEndRow, tile)
