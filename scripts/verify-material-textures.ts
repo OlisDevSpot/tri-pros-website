@@ -4,9 +4,12 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { Color, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, ShaderLib, ShaderMaterial, Texture, UniformsUtils } from 'three'
 
+import { ATTIC_JOIST_XS, ATTIC_SPANS, HOUSE, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { HOME_PAINT_KEYS } from '@/features/trade-scenes/constants/home-thermal-zones'
 import { SOLID_MAP_KEY, STUCCO_TEXTURE } from '@/features/trade-scenes/constants/material-textures'
 import { isStuccoFinish } from '@/features/trade-scenes/constants/system-parts'
+import { atticInsulationBoxes, atticInsulationTop, insulationTextureSet } from '@/features/trade-scenes/lib/attic-insulation-boxes'
+import { roofUndersideY } from '@/features/trade-scenes/lib/roof-underside'
 import { nextTextureBinding } from '@/features/trade-scenes/lib/texture-binding'
 import { textureMapUrls } from '@/features/trade-scenes/lib/texture-map-urls'
 import { mergeBoxes } from '@/features/trade-scenes/ui/lib/merge-boxes'
@@ -248,6 +251,26 @@ for (const [file, sites] of Object.entries(bodySites)) {
   const roof = homeKit('roof-covering').join('\n')
   const shingleChild = roof.match(/course === 'shingle' \? (<TexturedMaterial[^>]*\/>) : undefined/)
   assert.ok(shingleChild !== null && /set="shingle"/.test(shingleChild[1]) && (roof.match(/<TexturedMaterial/g) ?? []).length === 1, 'shingles_take_the_grit')
+}
+
+{
+  const deep = atticInsulationBoxes('batts-r38', false, ATTIC_SPANS.open)
+  const gaps = ATTIC_JOIST_XS.slice(1).map((x, index) => [ATTIC_JOIST_XS[index], x] as const)
+  assert.ok(deep.every(({ size, position }) => gaps.some(([from, to]) => position[0] - size[0] / 2 >= from && position[0] + size[0] / 2 <= to)), 'deep_batts_are_one_panel_per_bay')
+  const tops = deep.map(({ size, position }) => position[1] + size[1] / 2)
+  assert.ok(Math.abs(Math.max(...tops) - (WALL_TOP_Y + 0.31)) < 1e-9, 'deep_batts_stand_above_the_joists')
+  const byWall = [...deep].sort((a, b) => Math.abs(a.position[2]) - Math.abs(b.position[2]))
+  const topOf = ({ size, position }: (typeof deep)[number]) => position[1] + size[1] / 2
+  assert.ok(topOf(byWall[byWall.length - 1]) < topOf(byWall[0]), 'deep_batts_step_down_at_the_eaves: the wall end is lower')
+  assert.ok(byWall.every((box, index) => index === 0 || topOf(box) <= topOf(byWall[index - 1]) + 1e-9), 'deep_batts_step_down_at_the_eaves: tops never rise toward the wall')
+  assert.ok(deep.every(box => [box.position[2] - box.size[2] / 2, box.position[2] + box.size[2] / 2].every(z => topOf(box) - roofUndersideY(z, 'pitched') <= 1e-9)), 'deep_batts_step_down_at_the_eaves: none rises past the roof underside')
+  for (const box of [byWall[0], byWall[byWall.length - 1]]) {
+    assert.ok(Math.abs(atticInsulationTop('batts-r38', false, box.position[2]) - topOf(box)) < 1e-9, 'the_top_height_still_reports')
+  }
+  assert.equal(atticInsulationBoxes('batts-r11', false, ATTIC_SPANS.open).length, ATTIC_JOIST_XS.length - 1, 'shallow_batts_are_unchanged: one box per bay')
+  const blown = atticInsulationBoxes('blown-r38', false, ATTIC_SPANS.open)
+  assert.ok(blown.every(box => box.size[0] > HOUSE.halfLength), 'shallow_batts_are_unchanged: blown still runs across the joists')
+  assert.ok(insulationTextureSet('batts-r38') === 'fiber-batt' && insulationTextureSet('blown-r38') === 'fiber-blown', 'insulation_picks_its_texture_set')
 }
 
 console.log('verify-material-textures: ok')
