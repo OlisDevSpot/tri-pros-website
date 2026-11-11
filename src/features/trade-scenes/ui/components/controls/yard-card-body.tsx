@@ -17,6 +17,7 @@ import { ControlsChip } from '@/features/trade-scenes/ui/components/controls/con
 import { LotPickChip } from '@/features/trade-scenes/ui/components/controls/lot-pick-chip'
 import { SystemCardRow } from '@/features/trade-scenes/ui/components/controls/system-card-row'
 import { YardFocusBody } from '@/features/trade-scenes/ui/components/controls/yard-focus-body'
+import { GroundAppearancePicks } from '@/features/trade-scenes/ui/components/panel/ground-appearance-picks'
 import { useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inputs-context'
 import { Button } from '@/shared/components/ui/button'
 
@@ -64,6 +65,14 @@ export function YardCardBody({ yard }: YardCardBodyProps) {
             options={materialsOf(system, 'existing')}
             value={today.material}
             labelOf={groundLabel}
+            extra={today.material !== 'mixed' && (
+              <GroundAppearancePicks
+                material={today.material}
+                wear={today.wear === 'mixed' ? null : today.wear}
+                value={today.appearance}
+                onPick={appearance => commit(current => setYardGround(current, yard, system, { appearance }))}
+              />
+            )}
             wear={today.wear === null ? undefined : { value: today.wear, onPick: wear => commit(current => setYardGround(current, yard, system, { wear })) }}
             onPick={(material) => {
               // Today offers no Keep; only the build's menu ends with it.
@@ -97,6 +106,14 @@ export function YardCardBody({ yard }: YardCardBodyProps) {
                   options={materialsOf(system, 'proposed')}
                   value={today.build?.material ?? null}
                   labelOf={groundLabel}
+                  extra={today.build !== null && today.build.material !== 'mixed' && (
+                    <GroundAppearancePicks
+                      material={today.build.material}
+                      wear={null}
+                      value={today.build.appearance}
+                      onPick={appearance => commit(current => setYardBuild(current, yard, system, { appearance }))}
+                    />
+                  )}
                   proposed
                   addText={YARD_SYSTEM_LABELS[system]}
                   keep

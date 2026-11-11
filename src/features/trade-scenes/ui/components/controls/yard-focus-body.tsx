@@ -20,6 +20,7 @@ import { fenceSelectionAt, regionSelectionAt } from '@/features/trade-scenes/lib
 import { removeFenceLine, removeRegion } from '@/features/trade-scenes/lib/yard-picks'
 import { LotPickChip } from '@/features/trade-scenes/ui/components/controls/lot-pick-chip'
 import { SystemCardRow } from '@/features/trade-scenes/ui/components/controls/system-card-row'
+import { GroundAppearancePicks } from '@/features/trade-scenes/ui/components/panel/ground-appearance-picks'
 import { useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inputs-context'
 import { Button } from '@/shared/components/ui/button'
 
@@ -70,6 +71,14 @@ export function YardFocusBody({ yard, selected }: YardFocusBodyProps) {
           options={groundOptions(GROUND_MATERIALS_BY_LAYER.existing)}
           value={material}
           labelOf={groundLabel}
+          extra={(
+            <GroundAppearancePicks
+              material={material}
+              wear={region.wear}
+              value={region.appearanceExisting}
+              onPick={appearance => paint({ existing: null, proposed: null, appearanceExisting: appearance })}
+            />
+          )}
           wear={region.wear === null ? undefined : { value: region.wear, onPick: wear => paint({ existing: null, proposed: null, wear }) }}
           onPick={(next) => {
             // Today offers no Keep; only the build's menu ends with it.
@@ -87,6 +96,14 @@ export function YardFocusBody({ yard, selected }: YardFocusBodyProps) {
           options={groundOptions(GROUND_MATERIALS_BY_LAYER.proposed)}
           value={region.proposed}
           labelOf={groundLabel}
+          extra={region.proposed !== null && (
+            <GroundAppearancePicks
+              material={region.proposed}
+              wear={null}
+              value={region.appearanceProposed}
+              onPick={appearance => paint({ existing: null, proposed: null, appearanceProposed: appearance })}
+            />
+          )}
           proposed
           addText={what}
           keep

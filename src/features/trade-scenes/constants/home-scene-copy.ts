@@ -199,6 +199,8 @@ export const LOT_COPY = {
   inside: 'Inside the lot',
 } as const
 
+export const GROUND_APPEARANCE_COPY = { pattern: 'Pattern', color: 'Colour' } as const
+
 export const HOME_SYSTEM_LABELS = { 'roof': 'Roof & gutters', 'attic': 'Attic', 'windows': 'Windows', 'walls': 'Walls', 'heating-cooling': 'Heating & cooling', 'foundation': 'Foundation' } as const satisfies Record<HomeSystemId, string>
 
 export const HOME_MATERIALS_COPY = {
