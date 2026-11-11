@@ -54,6 +54,9 @@ export type Wear = (typeof wears)[number]
 export const gutterOptions = ['present', 'none'] as const
 export type GutterOption = (typeof gutterOptions)[number]
 
+export const airSealingOptions = ['none', 'sealed'] as const
+export type AirSealingOption = (typeof airSealingOptions)[number]
+
 export const exteriorPaints = ['regular', 'cool'] as const
 export type ExteriorPaint = (typeof exteriorPaints)[number]
 

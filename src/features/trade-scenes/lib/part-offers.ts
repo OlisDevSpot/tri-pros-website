@@ -27,7 +27,7 @@ export interface PartOffer {
   dependsOnRoof: boolean
 }
 
-export type OfferBlockedReason = 'roof-not-set' | 'nothing-on-roof' | 'needs-tear-off' | 'needs-redeck' | 'base-included' | 'already-new' | 'no-offer-for-unit'
+export type OfferBlockedReason = 'roof-not-set' | 'nothing-on-roof' | 'needs-tear-off' | 'needs-redeck' | 'base-included' | 'already-new' | 'already-sealed' | 'no-offer-for-unit'
 
 // A scope's own reasons; a unit with nothing to offer blocks the whole system's row, not one scope.
 type ScopeBlockedReason = Exclude<OfferBlockedReason, 'no-offer-for-unit'>
@@ -123,6 +123,10 @@ export function offeredScopes(offer: PartOffer, ctx: OfferContext): { scopeIds: 
   const homeHasPart = ctx.existing.some(part => part.id === offer.partId && part.condition !== 'absent')
   if (ctx.wear === 'new' && homeHasPart) {
     return { scopeIds: [], blocked: 'already-new' }
+  }
+  // Sealing never wears, so a home that has it is offered nothing on it.
+  if (offer.partId === 'air-sealing' && homeHasPart) {
+    return { scopeIds: [], blocked: 'already-sealed' }
   }
   if (offer.partId === 'attic-insulation' && !atticReachable(roofFormOf(ctx.roofType), ctx.picks)) {
     return { scopeIds: [], blocked: 'needs-redeck' }
