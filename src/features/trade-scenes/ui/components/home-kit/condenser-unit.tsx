@@ -12,6 +12,7 @@ import { EQUIPMENT, HOUSE } from '@/features/trade-scenes/constants/home-geometr
 import { CONDENSER_SHIMMER_POSITION } from '@/features/trade-scenes/constants/home-life'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import { OWN_PAINT } from '@/features/trade-scenes/constants/home-thermal-zones'
+import { CONCRETE_TEXTURE } from '@/features/trade-scenes/constants/material-textures'
 import { WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
 import { useStrainShake } from '@/features/trade-scenes/hooks/use-strain-shake'
 import { systemPartTag } from '@/features/trade-scenes/lib/system-part-tag'
@@ -66,7 +67,7 @@ export function CondenserUnit({ load, burst, wear, scale, onTap }: CondenserUnit
       <group userData={thermalTag('exterior')}>
         {/* The pad is set with the unit, so it lights with it. */}
         <group userData={systemPartTag('condenser')}>
-          <MergedBoxes boxes={PAD} color={HOME_PALETTE.concrete} radius={0.02} receiveShadow />
+          <MergedBoxes boxes={PAD} color={HOME_PALETTE.concrete} texture={CONCRETE_TEXTURE} radius={0.02} receiveShadow />
         </group>
         <group userData={systemPartTag('refrigerant-lines')}>
           <MergedBoxes boxes={LINE_SET} color={HOME_PALETTE.felt} radius={0.02} />

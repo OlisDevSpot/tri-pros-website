@@ -10,7 +10,7 @@ import { ATTIC_JOIST_XS, ATTIC_SPANS, HOUSE, WALL_TOP_Y } from '@/features/trade
 import { LOT_PALETTE } from '@/features/trade-scenes/constants/home-lot'
 import { HOME_PAINT_KEYS } from '@/features/trade-scenes/constants/home-thermal-zones'
 import { DEFAULT_LAYOUT } from '@/features/trade-scenes/constants/layout-fixtures'
-import { SOLID_MAP_KEY, STUCCO_TEXTURE, TEXTURE_SETS } from '@/features/trade-scenes/constants/material-textures'
+import { CONCRETE_TEXTURE, SOLID_MAP_KEY, STUCCO_TEXTURE, TEXTURE_SETS } from '@/features/trade-scenes/constants/material-textures'
 import { isStuccoFinish } from '@/features/trade-scenes/constants/system-parts'
 import { atticInsulationBoxes, atticInsulationTop, insulationTextureSet } from '@/features/trade-scenes/lib/attic-insulation-boxes'
 import { packAppearance, readAppearance } from '@/features/trade-scenes/lib/ground-appearance'
@@ -361,6 +361,15 @@ for (const [file, sites] of Object.entries(bodySites)) {
   const requests = lotTextureRequests(lot)
   const held = (set: string) => requests.filter(request => request.set === set)
   assert.ok(held('gravel').length === 1 && held('pavers-courtyard').length === 1, 'both_layers_are_held')
+}
+
+{
+  assert.deepEqual(CONCRETE_TEXTURE, { set: 'concrete', map: 'own' }, 'every_concrete_part_wears_the_concrete_map')
+  const concreteSites: [string, RegExp][] = [['home-kit/foundation', /boxes=\{STEPS\}/], ['home-kit/condenser-unit', /boxes=\{PAD\}/], ['home-kit/lot', /boxes=\{LOT_BOXES\.concrete\}/], ['layout-kit/layout-lot', /boxes=\{boxes\.concrete\}/]]
+  for (const [file, site] of concreteSites) {
+    const line = readFileSync(`src/features/trade-scenes/ui/components/${file}.tsx`, 'utf8').split('\n').find(candidate => site.test(candidate))
+    assert.ok(line?.includes('texture={CONCRETE_TEXTURE}'), `every_concrete_part_wears_the_concrete_map: ${file}`)
+  }
 }
 
 console.log('verify-material-textures: ok')

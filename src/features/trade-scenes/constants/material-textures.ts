@@ -85,3 +85,4 @@ export const OPENING_TEXTURE_SETS: readonly { set: TextureSetId, map: TextureMap
 
 // A stucco home's body surfaces: plaster as a grey detail map under the paint's own colour.
 export const STUCCO_TEXTURE: SurfaceTexture = { set: 'stucco', map: 'grey' }
+export const CONCRETE_TEXTURE: SurfaceTexture = { set: 'concrete', map: 'own' }

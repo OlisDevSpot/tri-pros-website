@@ -6,6 +6,7 @@ import { useEffect, useMemo } from 'react'
 
 import { LOT_PALETTE } from '@/features/trade-scenes/constants/home-lot'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
+import { CONCRETE_TEXTURE } from '@/features/trade-scenes/constants/material-textures'
 import { BLUEPRINT_OMIT_TAG } from '@/features/trade-scenes/constants/scene-load'
 import { useLayoutEditor } from '@/features/trade-scenes/contexts/layout-editor-context'
 import { useResolvedLayout } from '@/features/trade-scenes/contexts/resolved-layout-context'
@@ -107,7 +108,7 @@ export function LayoutLot({ ground }: LayoutLotProps) {
           ground: the paving takes the press while a fence is on the bar. */}
       <group {...(draws && tool === 'fence' ? draws : undefined)}>
         <MergedBoxes boxes={boxes.asphalt} texture={{ set: 'asphalt', map: 'own' }} color={LOT_PALETTE.asphalt} roughness={0.95} receiveShadow />
-        <MergedBoxes boxes={boxes.concrete} texture={{ set: 'concrete', map: 'own' }} color={HOME_PALETTE.path} roughness={0.9} castShadow receiveShadow />
+        <MergedBoxes boxes={boxes.concrete} texture={CONCRETE_TEXTURE} color={HOME_PALETTE.path} roughness={0.9} castShadow receiveShadow />
       </group>
       {/* A fence press on a wall standing on the lot line starts a stroke too. R3F raycasts a handler group's descendants, so the walls and boards take a yard tap and the pieces that ignore
           taps pass it on to what stands behind them. */}
