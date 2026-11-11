@@ -1,7 +1,7 @@
 'use client'
 
 import type { ThermalTagData } from '@/features/trade-scenes/lib/thermal-tag'
-import type { BoxSpec, SystemLit, SystemPartId } from '@/features/trade-scenes/types'
+import type { BoxSpec, SurfaceTexture, SystemLit, SystemPartId } from '@/features/trade-scenes/types'
 
 import { useMemo } from 'react'
 
@@ -19,6 +19,7 @@ interface AtticStepsProps {
   // Memoized or module-level: a new list rebuilds the geometry.
   boxes: readonly BoxSpec[]
   color: string
+  texture?: SurfaceTexture
   radius?: number
   roughness?: number
   castShadow?: boolean
@@ -28,13 +29,13 @@ interface AtticStepsProps {
 // roof's system parts, which lie straight over its joist space. Stepped, it starts a step past the cut and shows nothing
 // back to the cut; what lies the far side of the cut drops its tag, so it takes the ghost with the rest of the house. The
 // bottom step never moves, so it stays whole. It reads the peel itself, so a drag redraws only this part.
-export function AtticSteps({ part, lit, thermal, boxes, color, radius, roughness, castShadow }: AtticStepsProps) {
+export function AtticSteps({ part, lit, thermal, boxes, color, texture, radius, roughness, castShadow }: AtticStepsProps) {
   const peel = useStepPeel(lit)
   const start = lit === null ? undefined : stepStarts(lit.system, lit.shown, peel).get(part)
   const split = start !== undefined && lit !== null && stepBottom(lit.shown) !== part
   const rest = useMemo(() => split ? clipBoxes(boxes, 0, -Infinity, HOUSE.cutX) : [], [boxes, split])
   const shown = useMemo(() => split ? clipBoxes(boxes, 0, start, Infinity) : boxes, [boxes, split, start])
-  const look = { color, radius, roughness, castShadow }
+  const look = { color, texture, radius, roughness, castShadow }
   return (
     <group userData={thermal}>
       {rest.length > 0 && <MergedBoxes boxes={rest} {...look} />}

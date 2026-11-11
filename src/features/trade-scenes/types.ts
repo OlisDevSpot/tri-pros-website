@@ -43,11 +43,18 @@ export interface LookDevOptions {
   emphasized: string | null
 }
 
-export type SurfaceTexture = 'grain' | 'grit' | 'fiber' | 'smooth'
+export type SectionLayerTexture = 'grain' | 'grit' | 'fiber' | 'smooth'
 
 export type TextureSetId = typeof TEXTURE_SET_IDS[number]
 
 export type TextureMapChoice = 'own' | 'grey' | { blend: string }
+
+export interface SurfaceTexture {
+  set: TextureSetId
+  map: TextureMapChoice
+  mapTint?: string
+  loadWhen?: boolean
+}
 
 export interface SectionLayer {
   id: string
@@ -55,7 +62,7 @@ export interface SectionLayer {
   group: 'roof' | 'attic'
   thickness: number
   color: string
-  texture: SurfaceTexture
+  texture: SectionLayerTexture
   /** [inner, outer] temperature per season and view, hand-set until relativeHeatFlow drives them. */
   temperature: Record<ThermalSeason, Record<LookDevView, readonly [number, number]>>
 }

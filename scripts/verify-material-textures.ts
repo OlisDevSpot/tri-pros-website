@@ -1,11 +1,15 @@
-import type { BufferGeometry } from 'three'
+import type { BufferGeometry, WebGLProgramParametersWithUniforms } from 'three'
+import type { TextureRequest } from '@/features/trade-scenes/ui/lib/texture-store'
 import assert from 'node:assert/strict'
-import { Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, ShaderMaterial, Texture } from 'three'
+import { Color, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, ShaderLib, ShaderMaterial, Texture, UniformsUtils } from 'three'
 
 import { HOME_PAINT_KEYS } from '@/features/trade-scenes/constants/home-thermal-zones'
 import { SOLID_MAP_KEY } from '@/features/trade-scenes/constants/material-textures'
+import { nextTextureBinding } from '@/features/trade-scenes/lib/texture-binding'
 import { textureMapUrls } from '@/features/trade-scenes/lib/texture-map-urls'
 import { mergeBoxes } from '@/features/trade-scenes/ui/lib/merge-boxes'
+import { patchTexturedShader } from '@/features/trade-scenes/ui/lib/patch-textured-material'
+import { createTextureStore } from '@/features/trade-scenes/ui/lib/texture-store'
 import { createThermalPaintSet, paintThermal } from '@/features/trade-scenes/ui/lib/thermal-paint-set'
 
 function uvOf(geometry: BufferGeometry, keep: (nx: number, ny: number, nz: number) => boolean) {
@@ -66,5 +70,139 @@ assert.ok(gravel.color === '/scenes/textures/gravel/c.ktx2' && gravel.sibling ==
 const tuscan = textureMapUrls('pavers-courtyard', { blend: 'tuscan' })
 assert.ok(tuscan.color === '/scenes/textures/pavers-courtyard/c-tuscan.ktx2' && tuscan.sibling === null && tuscan.normal === '/scenes/textures/pavers-courtyard/n.ktx2', 'a_blend_names_its_own_file')
 assert.equal(textureMapUrls('stucco', 'grey').sibling, null, 'a_grey_only_set_has_no_sibling')
+
+function fakeLoads() {
+  const calls: { request: TextureRequest, resolve: (texture: Texture) => void, reject: (error: Error) => void }[] = []
+  const load = (request: TextureRequest) => new Promise<Texture>((resolve, reject) => {
+    calls.push({ request, resolve, reject })
+  })
+  const online: (() => void)[] = []
+  const whenOnline = (retry: () => void) => {
+    online.push(retry)
+  }
+  const reconnect = () => online.splice(0).forEach(retry => retry())
+  return { calls, load, whenOnline, reconnect }
+}
+
+function disposable() {
+  const texture = new Texture()
+  let disposed = 0
+  texture.addEventListener('dispose', () => {
+    disposed++
+  })
+  return { texture, disposed: () => disposed }
+}
+
+const tick = (ms = 0) => new Promise(resolve => setTimeout(resolve, ms))
+const STONE = { url: '/scenes/textures/stucco/g.ktx2', tileMetres: 2 }
+
+{
+  const fake = fakeLoads()
+  const store = createTextureStore(fake.load, { lingerMs: 0, whenOnline: fake.whenOnline })
+  let heard = 0
+  store.acquire(STONE, () => heard++)
+  store.acquire(STONE, () => heard++)
+  const { texture } = disposable()
+  fake.calls[0].resolve(texture)
+  await tick()
+  assert.ok(fake.calls.length === 1 && heard === 2 && store.get(STONE.url) === texture, 'one_load_per_url')
+}
+
+{
+  const fake = fakeLoads()
+  const store = createTextureStore(fake.load, { lingerMs: 0, whenOnline: fake.whenOnline })
+  const release = store.acquire(STONE, () => {})
+  const map = disposable()
+  fake.calls[0].resolve(map.texture)
+  await tick()
+  release()
+  await tick()
+  assert.ok(map.disposed() === 1 && store.get(STONE.url) === null, 'released_maps_leave_memory')
+}
+
+{
+  const fake = fakeLoads()
+  const store = createTextureStore(fake.load, { lingerMs: 50, whenOnline: fake.whenOnline })
+  const release = store.acquire(STONE, () => {})
+  const map = disposable()
+  fake.calls[0].resolve(map.texture)
+  await tick()
+  release()
+  store.acquire(STONE, () => {})
+  await tick(80)
+  assert.ok(map.disposed() === 0 && store.get(STONE.url) === map.texture && fake.calls.length === 1, 'reacquired_within_linger_is_kept')
+}
+
+{
+  const fake = fakeLoads()
+  const store = createTextureStore(fake.load, { lingerMs: 0, whenOnline: fake.whenOnline })
+  let heard = 0
+  const release = store.acquire(STONE, () => heard++)
+  release()
+  await tick()
+  const late = disposable()
+  fake.calls[0].resolve(late.texture)
+  await tick()
+  assert.ok(late.disposed() === 1 && heard === 0 && store.get(STONE.url) === null, 'a_late_arrival_is_thrown_away')
+}
+
+{
+  const fake = fakeLoads()
+  const store = createTextureStore(fake.load, { lingerMs: 0, whenOnline: fake.whenOnline })
+  let heard = 0
+  store.acquire(STONE, () => heard++)
+  fake.calls[0].reject(new Error('offline'))
+  await tick()
+  const quiet = store.get(STONE.url) === null && heard === 0
+  fake.reconnect()
+  const retried = fake.calls.length === 2
+  const { texture } = disposable()
+  fake.calls[1]?.resolve(texture)
+  await tick()
+  assert.ok(quiet && retried && heard === 1 && store.get(STONE.url) === texture, 'a_failure_retries_on_reconnect')
+}
+
+{
+  const fake = fakeLoads()
+  const store = createTextureStore(fake.load, { lingerMs: 50, whenOnline: fake.whenOnline })
+  const release = store.acquire(STONE, () => {})
+  release()
+  fake.calls[0].reject(new Error('offline'))
+  await tick()
+  fake.reconnect()
+  assert.equal(fake.calls.length, 1, 'a_failure_with_no_holders_does_not_retry')
+}
+
+const waiting = nextTextureBinding({ shown: 'a', wanted: 'a' }, 'b', false)
+const arrived = nextTextureBinding(waiting.state, 'b', true)
+assert.ok(waiting.state.shown === 'a' && waiting.release === null && arrived.state.shown === 'b' && arrived.release === 'a', 'the_shown_maps_stay_until_the_new_ones_are_ready')
+
+const pickedBack = nextTextureBinding(nextTextureBinding({ shown: 'a', wanted: 'a' }, 'b', false).state, 'a', true)
+assert.ok(pickedBack.state.shown === 'a' && pickedBack.release === null, 'a_pick_back_before_arrival_releases_nothing_shown')
+
+{
+  const shader = {
+    vertexShader: ShaderLib.standard.vertexShader,
+    fragmentShader: ShaderLib.standard.fragmentShader,
+    uniforms: UniformsUtils.clone(ShaderLib.standard.uniforms),
+  } as WebGLProgramParametersWithUniforms
+  const uniforms = { uMapIn: { value: 0 }, uMapTint: { value: new Color(1, 1, 1) } }
+  patchTexturedShader(shader, uniforms)
+  const fragment = shader.fragmentShader
+  const vertex = shader.vertexShader
+  const afterUv = vertex.slice(vertex.indexOf('#include <uv_vertex>'))
+  const instancing = afterUv.slice(afterUv.indexOf('#ifdef USE_INSTANCING'), afterUv.indexOf('#endif'))
+  assert.ok(
+    fragment.includes('uniform float uMapIn;')
+    && fragment.includes('uniform vec3 uMapTint;')
+    && !fragment.includes('#include <map_fragment>')
+    && shader.uniforms.uMapIn === uniforms.uMapIn
+    && shader.uniforms.uMapTint === uniforms.uMapTint
+    && vertex.includes('#include <uv_vertex>')
+    && afterUv.includes('#ifdef USE_INSTANCING')
+    && ['vMapUv =', 'vNormalMapUv =', 'vRoughnessMapUv ='].every(write => instancing.includes(write)),
+    'the_patch_declares_and_shares_its_uniforms',
+  )
+}
 
 console.log('verify-material-textures: ok')
