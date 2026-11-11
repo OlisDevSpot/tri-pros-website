@@ -4920,6 +4920,25 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
       const widths = cutawayRibbonWidths(leak.path, 49)
       assert.ok(widths.every(width => width === 0 || width >= CUTAWAY_FLOW.minWidth), `${label}: a flow never draws thinner than a thread`)
       assert.ok(rain(false, 'attic').path.points.length > 0, `${label}: the rain runs through the attic's steps too`)
+      // The open house fades the near slope short of the roof's own cut, whichever system it holds open, so fully open the
+      // rain comes in through the roof's parts, and rots the deck, only on the slope it keeps. Closed, the roof's parts all
+      // end at that cut and the rain crosses just in front of it, as it crosses every step's cut end.
+      const wornRain = resolveScene(inputs({ property: home.property, weather: 'rain', homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, gutters: 'present', wear: { roof: 'worn' } } }), cuts)
+      for (const system of peel === 1 ? ['roof', 'attic'] as const : []) {
+        for (const scene of [leak.scene, wornRain]) {
+          const target = roofAttic(scene)
+          const form = homeRoofForm(target.form)
+          const steps = stepsOf(system, scene, peel)
+          const roofSpans = cutawayCrossings(form, target.parts, steps, 'rain').filter(span => ['covering', 'underlayment', 'deck'].includes(span.partId))
+          assert.equal(roofSpans.length, 3, `${label} peel ${peel} ${system}: the rain crosses the covering, the underlayment and the deck`)
+          for (const span of roofSpans) {
+            assert.ok([span.outer, span.inner, span.tread].every(point => point[0] >= HOUSE.cutX), `${label} peel ${peel} ${system}: the rain crosses the ${span.partId} on the kept near slope (${span.outer[0].toFixed(2)})`)
+          }
+          const rotted = cutawayRotSpots(form, target.parts, target.water!, steps)
+          assert.ok(scene === leak.scene || rotted.length > 0, `${label} peel ${peel} ${system}: a worn roof's rain rots the deck`)
+          assert.ok(rotted.every(spot => spot.position[0] >= HOUSE.cutX), `${label} peel ${peel} ${system}: the rot lies on the kept near slope (${rotted.map(spot => spot.position[0].toFixed(2)).join(', ')})`)
+        }
+      }
     }
 
     // Each lit part is painted from its inner face to its outer face, from the home's own readings.

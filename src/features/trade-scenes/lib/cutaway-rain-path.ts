@@ -4,7 +4,7 @@ import type { ResolvedPart, WaterFlow } from '@/shared/modules/construction/core
 
 import { COVERING_BASE, DOWNSPOUTS, EAVE_RUN, GUTTER_OUT, GUTTER_Y, HOUSE, LOW_SLOPE_DECK_Y, LOW_SLOPE_ROOF_Y, RADIANT_BARRIER_FACES, RAFTER_ORIGIN_Y, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { LEAK } from '@/features/trade-scenes/constants/home-life'
-import { ATTIC_HEAT_LINE, CUTAWAY_COVERING_RISE, CUTAWAY_FLOW, CUTAWAY_ROT, ROTTING_SYSTEM_PARTS, STEP_CUTS } from '@/features/trade-scenes/constants/look-inside'
+import { ATTIC_HEAT_LINE, CUTAWAY_COVERING_RISE, CUTAWAY_FLOW, CUTAWAY_ROT, ROTTING_SYSTEM_PARTS, STEP_CUTS, STEP_DEPTHS } from '@/features/trade-scenes/constants/look-inside'
 import { atticInsulationTop } from '@/features/trade-scenes/lib/attic-insulation-boxes'
 import { gutterFlow } from '@/features/trade-scenes/lib/gutter-flow'
 import { drawnGutterWear } from '@/features/trade-scenes/lib/part-state'
@@ -77,7 +77,9 @@ export function cutawayCrossings(form: RoofForm, parts: readonly ResolvedPart[],
   const line = LINE_PARTS.flatMap(id => parts.filter(isLinePart).filter(part => part.id === id))
   const ownStart = (id: SystemPartId) => id === bottom ? undefined : starts.get(id)
   const own = line.map(part => ownStart(part.id))
-  const first = own.find(x => x !== undefined) ?? STEP_CUTS[steps.system]
+  // Up close on the attic the roof's parts stand whole, and the open house keeps the near slope only past the roof's own
+  // cut, wherever the attic opens its floor, so the rain crosses them on that kept slope, one attic step in from the cut.
+  const first = steps.system === 'attic' ? STEP_CUTS.roof + STEP_DEPTHS.attic : own.find(x => x !== undefined) ?? STEP_CUTS.roof
   const xs: number[] = []
   own.forEach((x, index) => xs.push(x ?? (index === 0 ? first : xs[index - 1])))
 
