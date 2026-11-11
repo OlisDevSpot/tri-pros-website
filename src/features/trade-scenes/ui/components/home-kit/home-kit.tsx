@@ -203,8 +203,11 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
   useEased([lit !== null ? LOOK_INSIDE.ghostOpacity : 1, floorY, open ? 1 : 0], ([opacity, easedFloorY, opened]) => {
     ghost.current = opacity
     lookInsideFade.current = (1 - opacity) / (1 - LOOK_INSIDE.ghostOpacity)
-    if (lit === null && opacity === 1) {
-      setHeld(null)
+    // A write from the frame loop can land after a newer render's hold (a Look inside pressed while the house still opens),
+    // so it lets go only of the system this frame saw held, and writes nothing while nothing is held.
+    if (lit === null && held !== null && opacity === 1) {
+      const leaving = held
+      setHeld(current => (current === leaving ? null : current))
     }
     if (lift.current && ground.current) {
       applyHomeFloor(lift.current, ground.current, easedFloorY)
