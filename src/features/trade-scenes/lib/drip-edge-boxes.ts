@@ -2,14 +2,10 @@ import type { BoxSpec } from '@/features/trade-scenes/types'
 
 import { ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
 import { DECK_CENTRE, DECK_LENGTH, EAVE_RUN, FASCIA_CENTRE, HOUSE } from '@/features/trade-scenes/constants/home-geometry'
+import { CUTAWAY_ROT } from '@/features/trade-scenes/constants/look-inside'
 
 const { deckThickness: DECK, pitch } = HOUSE
-const { fascia: FASCIA, rake: RAKE } = ROOF_TRIM
-// The metal's gauge, its flange up the deck and its lip down the trim's face, which fits inside the gutter's standoff.
-// Working numbers, set by eye.
-const SHEET = 0.004
-const FLANGE = 0.07
-const LIP = 0.05
+const { dripEdge: { sheet: SHEET, flange: FLANGE, lip: LIP }, fascia: FASCIA, rake: RAKE } = ROOF_TRIM
 const RAKE_TOP = DECK + RAKE.proud
 
 // In a slope's own frame. At the eave the flange lies on the deck's edge and the lip hangs plumb over the top of the fascia;
@@ -17,8 +13,9 @@ const RAKE_TOP = DECK + RAKE.proud
 export function dripEdgeBoxes(zFrom: number, zTo: number, ends: readonly ('from' | 'to')[]): BoxSpec[] {
   const run = zTo - zFrom
   const zMid = (zFrom + zTo) / 2
-  // The fascia is plumb, so its lip is set in the fascia's own turned frame and carried back into the slope's.
-  const lipX = -(FASCIA.thickness + SHEET) / 2
+  // The fascia is plumb, so its lip is set in the fascia's own turned frame and carried back into the slope's. It stands off
+  // the board by a replaced length's lift, so it laps a new board too instead of sharing its face and flickering against it.
+  const lipX = -(FASCIA.thickness / 2 + CUTAWAY_ROT.lift + SHEET / 2)
   const lipY = (FASCIA.height - LIP) / 2
   const eaveLip: BoxSpec = {
     size: [SHEET, LIP, run],

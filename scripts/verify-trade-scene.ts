@@ -70,6 +70,7 @@ import { cutawayBarrierBounceEnd, cutawayHeatLanes, cutawayReadingSpots } from '
 import { cutawayCrossings, cutawayRainPath, cutawayRibbonWidths, cutawayRotSpots } from '@/features/trade-scenes/lib/cutaway-rain-path'
 import { deckRotSpots } from '@/features/trade-scenes/lib/deck-rot-spots'
 import { downspoutBoxes } from '@/features/trade-scenes/lib/downspout-boxes'
+import { dripEdgeBoxes } from '@/features/trade-scenes/lib/drip-edge-boxes'
 import { ductRunPoints, openedDuctRun } from '@/features/trade-scenes/lib/duct-run-points'
 import { ductStrapBoxes } from '@/features/trade-scenes/lib/duct-strap-boxes'
 import { ductsHang } from '@/features/trade-scenes/lib/ducts-hang'
@@ -1517,6 +1518,17 @@ assert.ok(Math.max(topIn[1], topOut[0] < COVERING_EAVE_X ? atCoveringEdge : topO
 // The first course reaches out over the gutter's back lip, so no gap between roof and gutter shows from above.
 const coveringEdge = -across([COVERING_EAVE_X, COVERING_BASE])
 assert.ok(coveringEdge >= GUTTER_BACK - 1e-9, `the covering stops ${(GUTTER_BACK - coveringEdge).toFixed(3)} m short of the gutter`)
+
+// The drip edge's lip laps a replaced fascia board as well as the old one, and still hangs clear of the gutter's back: two
+// opaque faces in one plane flicker, and at the orbit's farthest a 1 mm gap is about what the depth buffer can still split.
+const eaveLip = dripEdgeBoxes(-1, 1, [])[1]
+const lipOut = -across([eaveLip.position[0] - FASCIA_CENTRE[0], eaveLip.position[1] - FASCIA_CENTRE[1]])
+const lipInner = lipOut - eaveLip.size[0] / 2
+const lipOuter = lipOut + eaveLip.size[0] / 2
+const newBoardOuter = Math.max(...fasciaReplacedBoxes([{ face: 'front', along: [0, 1], bottom: false }], [0, 1], '#000000').flatMap(({ boxes }) => boxes.map(box => box.size[0] / 2)))
+assert.ok(lipInner >= newBoardOuter - 1e-9, `the drip edge's lip sits ${((newBoardOuter - lipInner) * 1000).toFixed(1)} mm inside a replaced fascia board's face`)
+const lipToGutter = GUTTER_BACK + across(FASCIA_CENTRE) - lipOuter
+assert.ok(lipToGutter >= 0.002 - 1e-9, `the drip edge's lip stands ${(lipToGutter * 1000).toFixed(1)} mm off the gutter's back`)
 
 // Nothing in the attic pokes through the roof: the plenum stays under the rafters, the ducts it feeds start on it and stay
 // under the deck, and every blanket of insulation stays under the roof's underside wherever it is laid.
