@@ -1,17 +1,20 @@
 'use client'
 
 import type { SceneChangeSlot } from '@/features/trade-scenes/types'
+import type { Wear } from '@/shared/modules/construction/core/constants/enums'
 import type { ResolvedHomeMaterial } from '@/shared/modules/construction/core/types'
 
 import { Fragment } from 'react'
 
 import { CONTROLS_CLASSES } from '@/features/trade-scenes/constants/controls-classes'
-import { CONTROLS_COPY, HOME_MATERIAL_LABELS, PAINT_COLOR_COPY, SCOPES_AND_ADDONS_COPY, WEAR_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
+import { CONTROLS_COPY, GUTTER_COLOR_COPY, GUTTER_LABELS, HOME_MATERIAL_LABELS, PAINT_COLOR_COPY, SCOPES_AND_ADDONS_COPY, WEAR_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { WEAR_TONES } from '@/features/trade-scenes/constants/wear-tones'
 import { useApplySceneChange } from '@/features/trade-scenes/hooks/use-apply-scene-change'
 import { ChoicePill } from '@/features/trade-scenes/ui/components/controls/choice-pill'
 import { ControlsChip } from '@/features/trade-scenes/ui/components/controls/controls-chip'
 import { ValueMenu } from '@/features/trade-scenes/ui/components/controls/value-menu'
+import { GutterColors } from '@/features/trade-scenes/ui/components/panel/gutter-colors'
+import { GutterWearDots } from '@/features/trade-scenes/ui/components/panel/gutter-wear-dots'
 import { PaintColors } from '@/features/trade-scenes/ui/components/panel/paint-colors'
 import { PaintWearFields } from '@/features/trade-scenes/ui/components/panel/paint-wear-fields'
 import { WearDots } from '@/features/trade-scenes/ui/components/panel/wear-dots'
@@ -21,11 +24,15 @@ interface ExistingChipProps {
   slot: SceneChangeSlot
   // Every slot, for the ones that ride with heating & cooling: its equipment and AC size.
   slots: readonly SceneChangeSlot[]
-  // Null for gutters, which has no Condition; an absent material has none either.
+  // Null for gutters, whose Condition rides on a slot of its own; an absent material has none either.
   material: ResolvedHomeMaterial | null
 }
 
 function currentLabel(slot: SceneChangeSlot): string {
+  // Modify says Missing for gutters not set, but on the chip a home with none reads as having no gutters.
+  if (slot.id === 'gutters' && slot.current === null) {
+    return GUTTER_LABELS.none
+  }
   return slot.options.find(option => option.value === slot.current)?.label ?? SCOPES_AND_ADDONS_COPY.notSet
 }
 
@@ -36,8 +43,10 @@ export function ExistingChip({ slot, slots, material }: ExistingChipProps) {
   const riding = (id: string) => slots.find(candidate => candidate.id === id) ?? null
   const equipment = slot.id === 'heating-cooling' ? riding('hvac-components') : null
   const acTons = slot.id === 'heating-cooling' ? riding('ac-tons') : null
+  const gutterCondition = slot.id === 'gutters' ? riding('gutter-wear') : null
   const rated = material !== null && !material.absent ? material : null
-  const text = [currentLabel(slot), acTons?.current ? currentLabel(acTons) : null, rated?.wear ? WEAR_LABELS[rated.wear] : null].filter(part => part !== null).join(CONTROLS_COPY.systems.valueJoin)
+  const wear = rated?.wear ?? (gutterCondition?.current as Wear | null | undefined) ?? null
+  const text = [currentLabel(slot), acTons?.current ? currentLabel(acTons) : null, wear ? WEAR_LABELS[wear] : null].filter(part => part !== null).join(CONTROLS_COPY.systems.valueJoin)
   // Picks among a slot's options as a pill: a short list that sits on one row inside the menu.
   const pill = (riders: SceneChangeSlot) => (
     <ChoicePill
@@ -52,14 +61,16 @@ export function ExistingChip({ slot, slots, material }: ExistingChipProps) {
     equipment && { id: equipment.id, header: equipment.name, body: pill(equipment) },
     acTons && { id: acTons.id, header: acTons.name, body: pill(acTons) },
     slot.id === 'exterior-paint' ? { id: 'colors', header: PAINT_COLOR_COPY.colors, body: <PaintColors side="existing" /> } : null,
-    rated && {
+    gutterCondition && { id: 'colors', header: GUTTER_COLOR_COPY.header, body: <GutterColors side="existing" /> },
+    (rated || gutterCondition) && {
       id: 'condition',
-      header: rated.wear ? `${CONTROLS_COPY.systems.condition}${CONTROLS_COPY.systems.valueJoin}${WEAR_LABELS[rated.wear]}` : CONTROLS_COPY.systems.condition,
+      header: wear ? `${CONTROLS_COPY.systems.condition}${CONTROLS_COPY.systems.valueJoin}${WEAR_LABELS[wear]}` : CONTROLS_COPY.systems.condition,
       body: (
         // The dots keep their own bottom margin for the card's tray; the menu's row already pads them.
         <div className="grid w-full gap-2 @container [&>[data-slot=radio-group]]:mb-0">
-          <WearDots material={rated} label={HOME_MATERIAL_LABELS[rated.id]} />
-          {rated.id === 'exterior-paint' && <PaintWearFields />}
+          {rated && <WearDots material={rated} label={HOME_MATERIAL_LABELS[rated.id]} />}
+          {gutterCondition && <GutterWearDots slot={gutterCondition} />}
+          {rated?.id === 'exterior-paint' && <PaintWearFields />}
         </div>
       ),
     },
@@ -71,6 +82,7 @@ export function ExistingChip({ slot, slots, material }: ExistingChipProps) {
       options={slot.options}
       value={slot.current}
       onPick={value => applyChange(slot.change(value))}
+      staysOpenOn={value => slot.id === 'gutters' && value === 'present'}
       extra={groups.length > 0 && groups.map((group, index) => (
         <Fragment key={group.id}>
           {index > 0 && <div aria-hidden className={CONTROLS_CLASSES.menuSeparator} />}
@@ -79,7 +91,7 @@ export function ExistingChip({ slot, slots, material }: ExistingChipProps) {
         </Fragment>
       ))}
       trigger={(
-        <ControlsChip data-existing-chip={slot.id} variant="value" tone={rated?.wear ? WEAR_TONES[rated.wear] : undefined} caret>
+        <ControlsChip data-existing-chip={slot.id} variant="value" tone={wear ? WEAR_TONES[wear] : undefined} caret>
           {text}
         </ControlsChip>
       )}

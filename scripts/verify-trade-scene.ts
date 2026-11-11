@@ -2889,6 +2889,19 @@ assert.deepEqual(slotsOf(base).map(s => s.group).filter((group, i, all) => group
 assert.ok(slotsOf(base).every(s => typeof s.words === 'string' && s.words.length > 0), 'every slot has its words')
 assert.equal(new Set(slotsOf(base).map(s => s.id)).size, slotsOf(base).length, 'slot ids are unique')
 assert.ok(!slotsOf(base).some(s => s.id.includes('paint-wear')), 'paint wear is set in the system card only')
+
+// The gutters' condition is its own Modify row while the home has gutters, and follows the roof until the rep rates it.
+{
+  const guttered = (gutters: HomeMaterialFacts['gutters'], gutterWear: HomeMaterialFacts['gutterWear'], roof: Wear, extra: Partial<HomeMaterialFacts> = {}) =>
+    ({ ...base, homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, gutters, gutterWear, wear: { roof }, ...extra } }) as TradeSceneInputs
+  const wearSlot = (state: TradeSceneInputs) => slotsOf(state).find(s => s.id === 'gutter-wear')
+  assert.equal(wearSlot(guttered(null, null, 'fair')), undefined, 'gutters not set: no condition row')
+  assert.equal(wearSlot(guttered('none', 'failing', 'fair', { existingGutterColor: 'clay' })), undefined, 'no gutters: no condition row, though a condition and a colour are held')
+  assert.equal(wearSlot(guttered('present', null, 'fair'))?.current, 'fair', 'unset, it follows the roof')
+  const rated = wearSlot(guttered('present', 'failing', 'new'))
+  assert.equal(rated?.current, 'failing', 'a rated gutter keeps its own condition')
+  assert.deepEqual(rated?.change('worn'), { kind: 'fact', patch: { gutterWear: 'worn' } })
+}
 const flatRoof = applyAll(base, [{ kind: 'roof-form', form: 'low-slope' }])
 assert.deepEqual(slotsOf(flatRoof).find(s => s.id === 'roof')?.options, [{ value: 'flat', label: 'Torch down' }], 'a flat roof has one covering')
 const roofSlot = slotsOf(base).find(s => s.id === 'roof')
@@ -4979,6 +4992,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   assert.equal(workDetailsKind(SCOPE_IDS.coolLifeRepaint), 'paint')
   assert.equal(workDetailsKind(SCOPE_IDS.waterBasedRepaint), 'paint')
   assert.equal(workDetailsKind(SCOPE_IDS.windowReplacement), 'vinyl-frame')
+  assert.equal(workDetailsKind(SCOPE_IDS.gutters), 'gutter')
   assert.equal(workDetailsKind(SCOPE_IDS.roofRedeck), null)
   assert.equal(workDetailsKind(NO_CHANGE_CHOICE), null, 'No change closes the menu')
   assert.equal(workDetailsKind(null), null)

@@ -7,6 +7,7 @@ import { CONTROLS_CLASSES } from '@/features/trade-scenes/constants/controls-cla
 import { coolRoofOn } from '@/features/trade-scenes/lib/cool-roof-on'
 import { UpgradeSwitch } from '@/features/trade-scenes/ui/components/controls/upgrade-switch'
 import { FrameColors } from '@/features/trade-scenes/ui/components/panel/frame-colors'
+import { GutterColors } from '@/features/trade-scenes/ui/components/panel/gutter-colors'
 import { PaintColors } from '@/features/trade-scenes/ui/components/panel/paint-colors'
 import { ShingleColors } from '@/features/trade-scenes/ui/components/panel/shingle-colors'
 import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-context'
@@ -39,5 +40,7 @@ export function WorkDetails({ kind, upgrade }: WorkDetailsProps) {
       )
     case 'vinyl-frame':
       return <div className={CONTROLS_CLASSES.detailsPiece}><FrameColors /></div>
+    case 'gutter':
+      return <div className={CONTROLS_CLASSES.detailsPiece}><GutterColors side="proposed" /></div>
   }
 }

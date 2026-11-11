@@ -25,6 +25,7 @@ import { FASCIA_REPLACEMENT_SCOPE_ID } from '@/shared/modules/construction/core/
 import { HOME_MATERIAL_IDS } from '@/shared/modules/construction/core/constants/home-material-ids'
 import { ROOF_FORMS } from '@/shared/modules/construction/core/constants/roof-forms'
 import { SCOPE_INSTALLS } from '@/shared/modules/construction/core/constants/scope-installs'
+import { wearInForce } from '@/shared/modules/construction/core/lib/resolve-home-materials'
 import { roofFormOf } from '@/shared/modules/construction/core/lib/roof-form-of'
 
 type SlotFields = Pick<SceneChangeSlot, 'id' | 'group' | 'name' | 'options' | 'current' | 'change'> & Partial<Pick<SceneChangeSlot, 'isFact' | 'offersNotSure' | 'bill' | 'unavailable' | 'required'>>
@@ -52,6 +53,9 @@ function materialSlots(id: HomeMaterialId, material: ResolvedHomeMaterial, state
         existingSlot(id, name, optionsOf(roofTypeChoices(roofFormOf(property.roofType)), ROOF_TYPE_LABELS), property.roofType, value => ({ kind: 'property', patch: { roofType: value as RoofType } })),
         existingSlot('gutters', HOME_MATERIALS_COPY.gutters, optionsOf(gutterOptions, GUTTER_LABELS), homeMaterials.gutters, value => ({ kind: 'fact', patch: { gutters: value as GutterOption } })),
       )
+      if (homeMaterials.gutters === 'present') {
+        own.push(existingSlot('gutter-wear', CONTROLS_COPY.modify.wearName(HOME_MATERIALS_COPY.gutters), optionsOf(wears, WEAR_LABELS), homeMaterials.gutterWear ?? wearInForce(material), value => ({ kind: 'fact', patch: { gutterWear: value as Wear } })))
+      }
       break
     case 'attic-insulation':
       own.push(existingSlot(id, name, optionsOf(insulationLevels, INSULATION_LEVEL_LABELS), material.option, value => ({ kind: 'option', field: 'insulationLevel', value: value as InsulationLevel })))

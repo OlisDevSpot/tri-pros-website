@@ -192,6 +192,8 @@ export const SHINGLE_COPY = {
 
 export const FRAME_COLOR_COPY = { label: 'Frame colour' } as const
 
+export const GUTTER_COLOR_COPY = { label: 'Gutter colour', header: 'Colour', notPicked: 'Not picked' } as const
+
 export const PAINT_COLOR_COPY = {
   colors: 'Colours',
   combos: 'Popular combos',

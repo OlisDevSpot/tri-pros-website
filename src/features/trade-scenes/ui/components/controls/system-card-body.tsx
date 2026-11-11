@@ -49,7 +49,7 @@ export function SystemCardBody({ system }: SystemCardBodyProps) {
   ])
 
   const details = (kind: WorkDetailsKind) => (
-    <WorkDetails kind={kind} upgrade={kind === 'vinyl-frame' ? null : slotOf(kind === 'paint' ? 'upgrade:cool-paint' : 'upgrade:cool-roof') ?? null} />
+    <WorkDetails kind={kind} upgrade={kind === 'vinyl-frame' || kind === 'gutter' ? null : slotOf(kind === 'paint' ? 'upgrade:cool-paint' : 'upgrade:cool-roof') ?? null} />
   )
   // A toggle's details go last in the row, on a line of their own, so a chip a pick unlocks stays beside the chip that
   // unlocked it. Keyed by the system: Cool Life swaps the repaint's scope, and the panel must not remount with it.
@@ -67,7 +67,7 @@ export function SystemCardBody({ system }: SystemCardBodyProps) {
     const { picked, holdsCoolRoof, holdsR8, holdsCoolPaint, holdsR38, holdsBatts } = upgradeRowState(row, picks, state.efficiencyUpgrades)
     const kind = workDetailsKind(picked)
     if (kind !== null && row.scopeIds.length === 1) {
-      panels.push(<div key={`details:${system}`} className={CONTROLS_CLASSES.detailsPanel}>{details(kind)}</div>)
+      panels.push(<div key={`details:${system}:${row.part}`} className={CONTROLS_CLASSES.detailsPanel}>{details(kind)}</div>)
     }
     const chips: ReactNode[] = [
       row.scopeIds.length === 1
