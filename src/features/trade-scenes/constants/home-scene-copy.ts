@@ -4,7 +4,7 @@ import type { BuildRowPartId, FactsTab, HomeSystemId, HomeView, SavingsCategory,
 import type { CustomerAgeGroup, HouseholdType, YearBuiltRange } from '@/shared/constants/enums/customers'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
-import type { AcTons, CrawlInsulation, DuctMaterial, ExteriorPaint, FoundationType, GutterOption, HVACComponent, HVACType, InsulationLevel, PaintWearKind, PaintWearLevel, RoofType, Wear, WindowsType } from '@/shared/modules/construction/core/constants/enums'
+import type { AcTons, AirSealingOption, CrawlInsulation, DuctMaterial, ExteriorPaint, FoundationType, GutterOption, HVACComponent, HVACType, InsulationLevel, PaintWearKind, PaintWearLevel, RoofType, Wear, WindowsType } from '@/shared/modules/construction/core/constants/enums'
 import type { HomeMaterialId } from '@/shared/modules/construction/core/constants/home-material-ids'
 import type { InstallStyleId } from '@/shared/modules/construction/core/constants/install-styles'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
@@ -166,6 +166,7 @@ export const WEAR_LABELS = { new: 'New', good: 'Good', fair: 'Fair', worn: 'Worn
 export const HOME_MATERIAL_LABELS = { 'roof': 'Roof & gutters', 'attic-insulation': 'Attic insulation', 'windows': 'Windows', 'exterior-paint': 'Exterior paint', 'heating-cooling': 'Heating & cooling', 'ducts': 'Ducts', 'crawl-insulation': 'Crawl space insulation' } as const satisfies Record<HomeMaterialId, string>
 export const EXTERIOR_PAINT_LABELS = { regular: 'Water-based paint', cool: 'Cool Life reflective paint' } as const satisfies Record<ExteriorPaint, string>
 export const GUTTER_LABELS = { present: 'Gutters', none: 'No gutters' } as const satisfies Record<GutterOption, string>
+export const AIR_SEALING_LABELS = { none: 'Not air sealed', sealed: 'Air sealed' } as const satisfies Record<AirSealingOption, string>
 export const DUCT_LABELS = { 'original-flex': 'Original', 'r6-silver-flex': 'R-6 silver flex', 'r8-flex': 'R-8 flex' } as const satisfies Record<DuctMaterial, string>
 export const CRAWL_INSULATION_LABELS = { none: 'None', insulated: 'Insulated' } as const satisfies Record<CrawlInsulation, string>
 export const AC_TON_LABELS = { 3: '3 ton', 4: '4 ton', 5: '5 ton' } as const satisfies Record<AcTons, string>
@@ -174,6 +175,7 @@ export const HOME_SYSTEM_LABELS = { 'roof': 'Roof & gutters', 'attic': 'Attic', 
 
 export const HOME_MATERIALS_COPY = {
   gutters: 'Gutters',
+  airSealing: 'Air sealing',
   acSize: 'AC size',
   dotLabel: (material: string, wear: string, years: string) => `${material}: ${wear}, ${years}`,
   years: (from: string, to: string) => `${from}–${to} years`,

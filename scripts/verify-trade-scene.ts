@@ -2918,6 +2918,17 @@ assert.ok(!slotsOf(base).some(s => s.id.includes('paint-wear')), 'paint wear is 
   assert.equal(rated?.current, 'failing', 'a rated gutter keeps its own condition')
   assert.deepEqual(rated?.change('worn'), { kind: 'fact', patch: { gutterWear: 'worn' } })
 }
+// Air sealing is a Today row beside the attic's insulation, on every home with an attic to seal.
+{
+  const sealSlot = (state: TradeSceneInputs) => slotsOf(state).find(s => s.id === 'air-sealing')
+  const slot = sealSlot(base)
+  assert.ok(slot, 'a roof not yet set reads as shingle, so it has an attic to seal')
+  assert.deepEqual(slot.options.map(option => option.label), ['Not air sealed', 'Air sealed'])
+  assert.equal(slot.current, null)
+  assert.deepEqual(slot.change('sealed'), { kind: 'fact', patch: { airSealing: 'sealed' } })
+  assert.equal(sealSlot(applyAll(base, [slot.change('sealed')]))?.current, 'sealed', 'the pick sticks')
+  assert.equal(sealSlot(applyAll(base, [{ kind: 'roof-form', form: 'low-slope' }])), undefined, 'a flat roof has no attic to seal, so no row')
+}
 const flatRoof = applyAll(base, [{ kind: 'roof-form', form: 'low-slope' }])
 assert.deepEqual(slotsOf(flatRoof).find(s => s.id === 'roof')?.options, [{ value: 'flat', label: 'Torch down' }], 'a flat roof has one covering')
 const roofSlot = slotsOf(base).find(s => s.id === 'roof')

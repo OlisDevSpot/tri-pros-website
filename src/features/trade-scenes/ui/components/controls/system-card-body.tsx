@@ -42,10 +42,11 @@ export function SystemCardBody({ system }: SystemCardBodyProps) {
   const facts = { property: state.property, materials: state.homeMaterials, year }
   const picks = state.proposedScopeIds
   const rows = upgradeRows(facts, picks, state.efficiencyUpgrades).find(entry => entry.id === system)?.rows ?? []
-  // Gutters rides with the roof.
+  // Gutters rides with the roof, air sealing with the attic's insulation.
   const existing = systemMaterialIds(system, targets.home).flatMap(id => [
     <ExistingChip key={id} slot={slotOf(id)!} slots={slots} material={targets.home[id]!} />,
     ...id === 'roof' ? [<ExistingChip key="gutters" slot={slotOf('gutters')!} slots={slots} material={null} />] : [],
+    ...id === 'attic-insulation' && slotOf('air-sealing') ? [<ExistingChip key="air-sealing" slot={slotOf('air-sealing')!} slots={slots} material={null} />] : [],
   ])
 
   const details = (kind: WorkDetailsKind) => (

@@ -7,7 +7,7 @@ import type { ResolvedHomeMaterial } from '@/shared/modules/construction/core/ty
 import { Fragment } from 'react'
 
 import { CONTROLS_CLASSES } from '@/features/trade-scenes/constants/controls-classes'
-import { CONTROLS_COPY, GUTTER_COLOR_COPY, GUTTER_LABELS, HOME_MATERIAL_LABELS, PAINT_COLOR_COPY, SCOPES_AND_ADDONS_COPY, WEAR_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
+import { AIR_SEALING_LABELS, CONTROLS_COPY, GUTTER_COLOR_COPY, GUTTER_LABELS, HOME_MATERIAL_LABELS, PAINT_COLOR_COPY, SCOPES_AND_ADDONS_COPY, WEAR_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { WEAR_TONES } from '@/features/trade-scenes/constants/wear-tones'
 import { useApplySceneChange } from '@/features/trade-scenes/hooks/use-apply-scene-change'
 import { ChoicePill } from '@/features/trade-scenes/ui/components/controls/choice-pill'
@@ -20,18 +20,21 @@ import { PaintWearFields } from '@/features/trade-scenes/ui/components/panel/pai
 import { WearDots } from '@/features/trade-scenes/ui/components/panel/wear-dots'
 
 interface ExistingChipProps {
-  // The material's own slot, or gutters'.
+  // The material's own slot, or gutters' or air sealing's.
   slot: SceneChangeSlot
   // Every slot, for the ones that ride with heating & cooling: its equipment and AC size.
   slots: readonly SceneChangeSlot[]
-  // Null for gutters, whose Condition rides on a slot of its own; an absent material has none either.
+  // Null for gutters and air sealing, whose Condition rides on a slot of its own; an absent material has none either.
   material: ResolvedHomeMaterial | null
 }
 
 function currentLabel(slot: SceneChangeSlot): string {
-  // Modify says Missing for gutters not set, but on the chip a home with none reads as having no gutters.
+  // Modify says Missing for gutters or air sealing not set, but on the chip a home with none reads as having none.
   if (slot.id === 'gutters' && slot.current === null) {
     return GUTTER_LABELS.none
+  }
+  if (slot.id === 'air-sealing' && slot.current === null) {
+    return AIR_SEALING_LABELS.none
   }
   return slot.options.find(option => option.value === slot.current)?.label ?? SCOPES_AND_ADDONS_COPY.notSet
 }
