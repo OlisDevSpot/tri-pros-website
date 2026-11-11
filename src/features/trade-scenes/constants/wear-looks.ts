@@ -138,5 +138,11 @@ export const WEAR_LOOKS = {
     roughness: 0.28,
     metalness: 0.7,
   },
+  // A working number, set by shot. Grime is the tone a gutter goes toward, and the share is how far it gets at Worn.
+  gutter: {
+    grime: '#6f675b',
+    grimeShare: 0.52,
+    roughness: { new: 0.45, worn: 0.75 },
+  },
   crawlBattSag: 0.07,
 } as const

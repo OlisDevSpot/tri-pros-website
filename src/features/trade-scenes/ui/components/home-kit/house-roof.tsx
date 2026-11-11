@@ -3,15 +3,17 @@
 import type { ThreeEvent } from '@react-three/fiber'
 import type { Ref } from 'react'
 import type { Group } from 'three'
-import type { PaintLook, SystemLit } from '@/features/trade-scenes/types'
+import type { DrawnGutter, PaintLook, SystemLit } from '@/features/trade-scenes/types'
 import type { SceneBurst } from '@/shared/components/scene/types'
 import type { ResolvedPart, ShingleColorId } from '@/shared/modules/construction/core/types'
+
+import { useMemo } from 'react'
 
 import { ATTIC_FAN_SPOT } from '@/features/trade-scenes/constants/home-geometry'
 import { foamCollarsShown } from '@/features/trade-scenes/lib/foam-collars-shown'
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { installedShingleTone } from '@/features/trade-scenes/lib/installed-shingle-tone'
-import { partState } from '@/features/trade-scenes/lib/part-state'
+import { drawnGutterWear, partState } from '@/features/trade-scenes/lib/part-state'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { AtticFan } from '@/features/trade-scenes/ui/components/home-kit/attic-fan'
 import { AtticFloor } from '@/features/trade-scenes/ui/components/home-kit/attic-floor'
@@ -30,6 +32,8 @@ interface HouseRoofProps {
   // Holds a flat roof's front fascia marks, which the home hides while the closed front parapet covers them.
   behindParapet: Ref<Group>
   shingleColor: ShingleColorId | null
+  // The gutters' and downspouts' colour, before they wear.
+  gutterHex: string
   paint: PaintLook
   // The new fascia boards' colour where the build replaced the rotted fascia; null where it did not.
   fasciaBoards: string | null
@@ -46,11 +50,12 @@ interface HouseRoofProps {
 }
 
 // The form and every part come from the resolved roof, never the profile: metal arrives here already drawn as its nearest covering.
-export function HouseRoof({ form, parts, onTap, attic, behindParapet, shingleColor, paint, fasciaBoards, thermal, atticFanRunning, burst, ducted, dusty, lit }: HouseRoofProps) {
+export function HouseRoof({ form, parts, onTap, attic, behindParapet, shingleColor, gutterHex, paint, fasciaBoards, thermal, atticFanRunning, burst, ducted, dusty, lit }: HouseRoofProps) {
   const lowSlope = form === 'low-slope'
   const covering = partState(parts, 'covering')
   const deck = partState(parts, 'deck')
-  const gutter = partState(parts, 'gutter')
+  const gutterWear = drawnGutterWear(parts)
+  const gutter = useMemo<DrawnGutter | null>(() => gutterWear === null ? null : { wear: gutterWear, hex: gutterHex }, [gutterWear, gutterHex])
   const fanned = !lowSlope && partState(parts, 'attic-fan').material !== null
   const insulation = partState(parts, 'attic-insulation')
   const over = parts.find(part => part.id === 'attic-insulation')?.over ?? null

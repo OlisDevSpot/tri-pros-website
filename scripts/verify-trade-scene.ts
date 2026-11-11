@@ -88,6 +88,7 @@ import { FRONT_DOOR_BOXES } from '@/features/trade-scenes/lib/front-door-boxes'
 import { futureYear } from '@/features/trade-scenes/lib/future-year'
 import { gableVentBoxes, homeGableVent } from '@/features/trade-scenes/lib/gable-vent-boxes'
 import { GARAGE_BOXES } from '@/features/trade-scenes/lib/garage-boxes'
+import { gutterHex } from '@/features/trade-scenes/lib/gutter-hex'
 import { bounceArrowLane, heatArrowLane } from '@/features/trade-scenes/lib/heat-arrow-lane'
 import { heatLaneFlows } from '@/features/trade-scenes/lib/heat-lane-flows'
 import { homeFadeNeeded } from '@/features/trade-scenes/lib/home-fade-needed'
@@ -120,7 +121,7 @@ import { FRONT_STAIN_WALL, gableVentOpening, paintedSurfaceStains, paintTopEdge,
 import { partOffers } from '@/features/trade-scenes/lib/part-offers'
 import { partPaintTemperatures } from '@/features/trade-scenes/lib/part-paint-temperatures'
 import { partPinId } from '@/features/trade-scenes/lib/part-pin-id'
-import { partState } from '@/features/trade-scenes/lib/part-state'
+import { drawnGutterWear, partState } from '@/features/trade-scenes/lib/part-state'
 import { peels } from '@/features/trade-scenes/lib/peels'
 import { pickPaintColor } from '@/features/trade-scenes/lib/pick-paint-color'
 import { pickedUpgrades } from '@/features/trade-scenes/lib/picked-upgrades'
@@ -174,6 +175,7 @@ import { STAIN_CELL_U } from '@/features/trade-scenes/ui/lib/create-stain-atlas'
 import { createFadeSheets, markFadeSheet, settleFadeSheets } from '@/features/trade-scenes/ui/lib/fade-sheets'
 import { fasciaBoardsColor } from '@/features/trade-scenes/ui/lib/fascia-boards-color'
 import { glassLook } from '@/features/trade-scenes/ui/lib/glass-look'
+import { gutterLook } from '@/features/trade-scenes/ui/lib/gutter-look'
 import { paintChalk } from '@/features/trade-scenes/ui/lib/paint-chalk'
 import { paintLook } from '@/features/trade-scenes/ui/lib/paint-look'
 import { riseFadeGroup } from '@/features/trade-scenes/ui/lib/rise-fade-group'
@@ -5213,6 +5215,32 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     const attic = feltSteps(property, 'rain', 'attic', 1)
     assert.equal(feltRainHole(attic.form, attic.parts, attic.steps, 'rain'), null, `${label}: only the roof up close shows the hole`)
   }
+}
+
+{
+  const hexOf = (id: (typeof GUTTER_COLORS)[number]['id']) => GUTTER_COLORS.find(color => color.id === id)!.hex
+  const gutterPart = (patch: Partial<ResolvedPart>) => [{ id: 'gutter', material: 'aluminum', condition: 'retained', ...patch } as ResolvedPart]
+  assert.equal(drawnGutterWear([]), null, 'an absent gutter is not drawn')
+  assert.equal(drawnGutterWear(gutterPart({ material: null, condition: 'absent' })), null, 'a gutter with no material is not drawn')
+  assert.equal(drawnGutterWear(gutterPart({ condition: 'installed' })), 'new', 'an installed gutter draws new')
+  assert.equal(drawnGutterWear(gutterPart({ condition: 'worn', wear: 'fair' })), 'fair', 'a kept gutter draws at its own wear')
+  assert.equal(drawnGutterWear(gutterPart({ condition: 'retained' })), 'worn', 'a kept gutter with no wear draws worn')
+
+  const none = { existingGutterColor: null, proposedGutterColor: null } as const
+  assert.equal(gutterHex(none, false), hexOf('almond'), 'the existing gutter is Almond by default')
+  assert.equal(gutterHex(none, true), hexOf('white'), 'a built gutter is White when nothing is picked')
+  assert.equal(gutterHex({ existingGutterColor: 'clay', proposedGutterColor: null }, true), hexOf('clay'), 'a build keeps the existing colour unless the rep picks one')
+  assert.equal(gutterHex({ existingGutterColor: null, proposedGutterColor: 'black' }, true), hexOf('black'), 'a built gutter takes the proposed colour')
+  assert.equal(gutterHex({ existingGutterColor: 'clay', proposedGutterColor: 'black' }, false), hexOf('clay'), 'the existing side ignores the proposed colour')
+
+  const channels = (hex: string) => [1, 3, 5].map(at => Number.parseInt(hex.slice(at, at + 2), 16))
+  const worn = channels(gutterLook(hexOf('almond'), 'worn').color)
+  const was = channels('#b9b1a3')
+  assert.ok(worn.every((channel, at) => Math.abs(channel - was[at]!) <= 2), 'an unset worn gutter looks as it did')
+  assert.equal(gutterLook(hexOf('clay'), 'new').color, hexOf('clay'), 'a new gutter draws its hex')
+  assert.equal(gutterLook(hexOf('clay'), 'good').color, hexOf('clay'), 'a good gutter draws as new')
+  assert.ok(gutterLook(hexOf('clay'), 'new').roughness < gutterLook(hexOf('clay'), 'worn').roughness, 'a gutter roughens as it wears')
+  assert.ok(gutterLook(hexOf('clay'), 'worn').roughness < gutterLook(hexOf('clay'), 'failing').roughness, 'a failing gutter is rougher than a worn one')
 }
 
 console.log('verify-trade-scene: ok')

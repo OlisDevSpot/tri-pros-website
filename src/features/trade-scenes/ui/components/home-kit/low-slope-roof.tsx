@@ -3,7 +3,7 @@
 import type { Ref } from 'react'
 import type { Group } from 'three'
 import type { PartState } from '@/features/trade-scenes/lib/part-state'
-import type { BoxSpec, HouseWall, PaintLook, SystemLit } from '@/features/trade-scenes/types'
+import type { BoxSpec, DrawnGutter, HouseWall, PaintLook, SystemLit } from '@/features/trade-scenes/types'
 
 import { useMemo } from 'react'
 
@@ -29,6 +29,7 @@ import { CutawayRotStains } from '@/features/trade-scenes/ui/components/home-kit
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
 import { PaintStains } from '@/features/trade-scenes/ui/components/home-kit/paint-stains'
 import { TintedMarks } from '@/features/trade-scenes/ui/components/home-kit/tinted-marks'
+import { gutterLook } from '@/features/trade-scenes/ui/lib/gutter-look'
 import { wallSkinLook } from '@/features/trade-scenes/ui/lib/wall-skin-look'
 import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
 
@@ -36,7 +37,7 @@ interface LowSlopeRoofProps {
   covering: PartState
   deck: PartState
   underlayment: PartState
-  gutter: PartState
+  gutter: DrawnGutter | null
   paint: PaintLook
   // The new fascia boards' colour where the build replaced the rotted fascia; null where it did not.
   fasciaBoards: string | null
@@ -130,7 +131,7 @@ export function LowSlopeRoof({ covering, deck, underlayment, gutter, paint, fasc
   const membrane = wornColor(colours.new, colours.worn, covering.wear)
   const membraneRoughness = wornValue(0.75, 0.95, covering.wear)
   const deckColour = wornColor(HOME_PALETTE.plywood, HOME_PALETTE.plywoodWorn, deck.wear)
-  const gutterColour = wornColor(HOME_PALETTE.gutter, HOME_PALETTE.gutterWorn, gutter.wear)
+  const gutterMaterial = useMemo(() => gutter === null ? null : gutterLook(gutter.hex, gutter.wear), [gutter])
   const patches = useMemo(() => (covering.wear >= WEAR_AMOUNT.worn ? PATCHES : []), [covering.wear])
   const aged = isAgedFelt(underlayment)
   const underlaymentColour = underlayment.material === 'synthetic' ? HOME_PALETTE.synthetic : aged ? HOME_PALETTE.feltAged : HOME_PALETTE.felt
@@ -217,10 +218,10 @@ export function LowSlopeRoof({ covering, deck, underlayment, gutter, paint, fasc
           </group>
         </group>
       </group>
-      {gutter.material !== null && (
+      {gutterMaterial !== null && (
         <group userData={thermalTag(null, 'gutter')}>
           <group userData={systemPartTag('gutter')}>
-            <MergedBoxes boxes={DRAINS} color={gutterColour} radius={0.02} roughness={0.55} />
+            <MergedBoxes boxes={DRAINS} color={gutterMaterial.color} radius={0.02} roughness={gutterMaterial.roughness} />
           </group>
         </group>
       )}

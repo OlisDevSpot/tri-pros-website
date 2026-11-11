@@ -31,8 +31,6 @@ export const HOME_PALETTE = {
   insulationNew: '#f1ebdf',
   // Working number: the dust on the blanket over an air leak, set by screenshot.
   atticDust: '#6b5d4c',
-  gutter: '#efebe3',
-  gutterWorn: '#b9b1a3',
   ridgeVent: '#3a3a3b',
   glass: '#a8c3cc',
   // The build's Low-E glass: near-black with no blue cast. A working number, set by shot.
