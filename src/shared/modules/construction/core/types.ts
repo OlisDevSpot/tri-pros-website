@@ -6,6 +6,7 @@ import type { CoolLifeColorId, CoolLifeFamilyId, PaintComboId } from '@/shared/m
 import type { CutMode } from '@/shared/modules/construction/core/constants/cut-modes'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
 import type { AcTons, CrawlInsulation, DuctMaterial, ExteriorPaint, FoundationType, GutterOption, HVACComponent, HVACType, InsulationLevel, PaintWearKind, PaintWearLevel, RoofType, Wear, WindowsType } from '@/shared/modules/construction/core/constants/enums'
+import type { GutterColorId } from '@/shared/modules/construction/core/constants/gutter-colors'
 import type { HomeMaterialId } from '@/shared/modules/construction/core/constants/home-material-ids'
 import type { InstallStyleId } from '@/shared/modules/construction/core/constants/install-styles'
 import type { OwensCorningColorId } from '@/shared/modules/construction/core/constants/owens-corning-shingles'
@@ -249,6 +250,8 @@ export interface WindowFrameColor {
 export interface HomeMaterialFacts {
   wear: Partial<Record<HomeMaterialId, Wear>>
   gutters: GutterOption | null
+  // Null follows the roof.
+  gutterWear: Wear | null
   exteriorPaint: ExteriorPaint | null
   ducts: DuctMaterial | null
   crawlInsulation: CrawlInsulation | null
@@ -258,6 +261,8 @@ export interface HomeMaterialFacts {
   existingPaintColors: PaintColorIds
   proposedPaintColors: PaintPick
   windowFrameColor: WindowFrameColorId
+  existingGutterColor: GutterColorId | null
+  proposedGutterColor: GutterColorId | null
 }
 
 export interface HomeFacts {

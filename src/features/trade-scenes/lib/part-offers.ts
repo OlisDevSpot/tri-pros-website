@@ -79,7 +79,11 @@ export function materialOfPart(assemblyId: AssemblyId, partId: string): HomeMate
   return HOME_MATERIAL_IDS.find(id => HOME_MATERIALS[id].parts.some(entry => entry.assembly === assemblyId && entry.part === partId)) ?? null
 }
 
-export function partWear(assemblyId: AssemblyId, partId: string, home: ResolvedHomeMaterials): Wear | null {
+export function partWear(assemblyId: AssemblyId, partId: string, home: ResolvedHomeMaterials, existing: readonly ResolvedPart[]): Wear | null {
+  // The gutters carry a condition of their own, so the build is offered on it and not on the roof's.
+  if (partId === 'gutter') {
+    return existing.find(part => part.id === partId)?.wear ?? null
+  }
   const id = materialOfPart(assemblyId, partId)
   return id === null ? null : home[id]?.wear ?? null
 }
@@ -173,7 +177,7 @@ export function keepOffered(picks: readonly string[], facts: HomeFacts, efficien
       if (!view.applies || !view.existing.some(part => part.id === offer.partId)) {
         return false
       }
-      const ctx = { roofType: property.roofType, picks: kept, existing: view.existing, assemblyId: view.id, wear: partWear(view.id, offer.partId, home), efficiencyUpgrades }
+      const ctx = { roofType: property.roofType, picks: kept, existing: view.existing, assemblyId: view.id, wear: partWear(view.id, offer.partId, home, view.existing), efficiencyUpgrades }
       return (offeredScopes(offer, ctx).scopeIds as string[]).includes(pick)
     })
     if (next.length === kept.length) {

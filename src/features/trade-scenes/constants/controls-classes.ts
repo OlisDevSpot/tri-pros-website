@@ -23,6 +23,13 @@ export const CONTROLS_CLASSES = {
   menuItem: 'relative flex min-h-10 items-center gap-2.5 rounded-lg px-2.5 text-left font-bold',
   // A transparent radio over the drawn row, as the wear dots are drawn: the row keeps its check and label as plain elements.
   menuRadio: 'absolute inset-0 aspect-auto size-auto cursor-pointer rounded-lg border-0 bg-transparent shadow-none hover:bg-hover pressed:bg-press *:data-[slot=radio-group-indicator]:hidden',
+  // A picked piece of work's details under the build's chips, on a line of their own. Edged, with no fill of its own: a
+  // surface nested in the card takes no new rung. Its padding is a working number, settled by shot; the top comes from the
+  // pieces. A pill that wraps on a phone keeps a radius that reads at two rows, as it does in the roof's menu.
+  detailsPanel: 'grid w-full basis-full justify-items-start rounded-lg border border-border px-1 pb-2 [&_[data-slot=toggle-group]]:rounded-[18px]',
+  // Each piece of the details brings its own space above and its inset, as the shingle colours do, so the pieces line up
+  // and space alike in a menu and in a panel.
+  detailsPiece: 'px-1 pt-2',
   menuSeparator: 'mx-0.5 my-1 h-px bg-border-strong',
   menuRow: 'flex flex-wrap items-center gap-2 px-2.5 py-1.5',
   // A wrapped pill's rows stand 8 apart, so each option's 42 px reach stays its own.

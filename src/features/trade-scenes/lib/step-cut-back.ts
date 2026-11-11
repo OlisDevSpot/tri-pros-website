@@ -20,9 +20,9 @@ function steps(id: SystemPartId): boolean {
   return part.edge !== true && !UNSTEPPED.has(id)
 }
 
-// The shown system parts a stepped cutaway opens, top first, in the order they show.
+// The shown system parts a stepped cutaway opens, top first: the lists run inside out, so the outermost is the last entry.
 export function stepOrder(shown: Iterable<SystemPartId>): SystemPartId[] {
-  return [...shown].filter(steps)
+  return [...shown].filter(steps).reverse()
 }
 
 // The bottom step never moves, so nothing above it is cut back to show it: it stays whole on both sides of the cut, where

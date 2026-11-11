@@ -13,14 +13,13 @@ import { cn } from '@/shared/lib/utils'
 interface PartListProps {
   parts: readonly ResolvedPart[]
   emphasized: string | null
-  // Left off where the parts have nothing drawn of their own to emphasise: the rows then only name them.
-  onEmphasize?: (partId: string) => void
+  onEmphasize: (partId: string) => void
 }
 
 const ROW_CLASS = 'grid h-auto min-h-11 w-full grid-cols-[1.75rem_1fr_auto] items-center gap-x-3 rounded-lg px-2 py-1.5 text-left font-normal whitespace-normal'
 
 // The accessible twin of the system up close: every part from the inside out, the ones that are not there included, numbered as
-// their pins are. Tapping a row, where it can be picked, emphasises its part and opens what it means.
+// their pins are. Tapping a row emphasises its part and opens what it means.
 export function PartList({ parts, emphasized, onEmphasize }: PartListProps) {
   const labelId = useId()
   return (
@@ -69,23 +68,19 @@ export function PartList({ parts, emphasized, onEmphasize }: PartListProps) {
           )
           return (
             <li key={part.id}>
-              {onEmphasize === undefined
-                ? <div className={ROW_CLASS}>{row}</div>
-                : (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      aria-expanded={selected}
-                      onClick={() => onEmphasize(part.id)}
-                      className={cn(
-                        ROW_CLASS,
-                        'transition-colors focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-(--presentation-accent)',
-                        selected ? 'bg-row-selected hover:bg-row-selected' : 'hover:bg-hover',
-                      )}
-                    >
-                      {row}
-                    </Button>
-                  )}
+              <Button
+                type="button"
+                variant="ghost"
+                aria-expanded={selected}
+                onClick={() => onEmphasize(part.id)}
+                className={cn(
+                  ROW_CLASS,
+                  'transition-colors focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-(--presentation-accent)',
+                  selected ? 'bg-row-selected hover:bg-row-selected' : 'hover:bg-hover',
+                )}
+              >
+                {row}
+              </Button>
             </li>
           )
         })}

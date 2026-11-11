@@ -1,8 +1,7 @@
-import type { LOOK_INSIDE_SYSTEM_IDS } from '@/features/trade-scenes/constants/home-systems'
 import type { HomeSystemId, PartPaintFaces, SystemPartId, Vec3 } from '@/features/trade-scenes/types'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 
-import { HOME_GHOST_OPACITY, HOUSE_WALLS } from '@/features/trade-scenes/constants/home-geometry'
+import { FRONT_WALL, HOME_GHOST_OPACITY, HOUSE_WALLS } from '@/features/trade-scenes/constants/home-geometry'
 import { SYSTEM_PARTS } from '@/features/trade-scenes/constants/system-parts'
 
 export const LOOK_INSIDE = {
@@ -16,26 +15,41 @@ export const LOOK_INSIDE = {
 // How far each system part is cut back past the one under it, fully peeled, in metres. Working numbers. The attic's is
 // one joist bay past the cut, so the blanket's step edge stands out in plain view, and the strip its air sealing shows holds
 // the light can, the duct boot and the vent pipe in that bay, each with its foam clear of the step. The wall is looked
-// inside whole, so it has none.
+// inside whole and the window pulls apart, so neither steps.
 export const STEP_DEPTHS = {
   'roof': 0.45,
   'attic': 0.8,
-  'windows': 0.06,
   'heating-cooling': 0.25,
-} as const satisfies Record<Exclude<(typeof LOOK_INSIDE_SYSTEM_IDS)[number], 'walls'>, number>
+} as const satisfies Record<'roof' | 'attic' | 'heating-cooling', number>
 
 // These stand fully stepped open up close, with no peel to drag.
 export const FULLY_OPEN_SYSTEM_IDS = ['attic'] as const satisfies readonly (keyof typeof STEP_DEPTHS)[]
 export const FULLY_OPEN_SYSTEMS: ReadonlySet<HomeSystemId> = new Set(FULLY_OPEN_SYSTEM_IDS)
 
+// These come apart up close instead of stepping open: the slider slides their parts apart, whole, nothing cut back.
+export const PULLED_APART_SYSTEM_IDS = ['windows'] as const satisfies readonly HomeSystemId[]
+export const PULLED_APART_SYSTEMS: ReadonlySet<HomeSystemId> = new Set(PULLED_APART_SYSTEM_IDS)
+
+// Pulled fully apart, each of the window's parts stands this much further out along the wall's normal than the part inside
+// it, in metres. A working number, set by screenshot.
+export const WINDOW_SPREAD = { step: 0.08 } as const
+
 // Beside the edge parts, these sit off the run a stepped cutaway opens: the ridge vent along the ridge, the attic fan on its
 // gable end, the radiant barrier on the rafters, a plane apart from the attic floor's steps, so it never hides them. They
 // stay whole where they stand.
-export const UNSTEPPED_SYSTEM_PARTS = ['ridge-vent', 'attic-fan', 'radiant-barrier'] as const satisfies readonly SystemPartId[]
+export const UNSTEPPED_SYSTEM_PARTS = ['ridge-vent', 'attic-fan', 'radiant-barrier', 'ceiling-joists'] as const satisfies readonly SystemPartId[]
 
-// The window the windows view frames, which opens through its face into its system parts up close: each piece cut back from
-// the end toward the camera, a step further than the one behind it.
-export const LOOK_INSIDE_WINDOW = { wall: HOUSE_WALLS.left, opening: HOUSE_WALLS.left.openings[0] } as const
+// The window the windows view frames, which comes apart into its system parts up close: the front window right of the door,
+// seen from the front yard, where the side yard's fence never stands in the way.
+export const LOOK_INSIDE_WINDOW = { wall: FRONT_WALL, opening: FRONT_WALL.openings[1] } as const
+
+// The framed window stands in the front wall, which only the Complete house draws and every Look inside ghosts, so each of its
+// system parts is tagged to light over that faded front.
+export const LOOK_INSIDE_WINDOW_TAG = { overFront: true } as const
+
+// Where the window's heat lanes cross every one of its parts, along its wall: in the glass, clear of the frame's bars and of
+// the pins down the glass's other side. A working number, set by screenshot.
+export const WINDOW_LANE_ALONG = 1.65
 
 // Where the Walls Look inside looks at the wall, which it shows whole, and where the heat's lanes cross it: in the side yard,
 // on the left wall's stucco between the framed window and the electric meter, which the camera looks at from inside the gate,
@@ -48,7 +62,8 @@ export const LOOK_INSIDE_DUCT_RUN = 0
 
 const piecesOn = (part: string): SystemPartId[] => SYSTEM_PARTS.filter(entry => entry.part === part && entry.id !== part).map(entry => entry.id)
 
-// The pieces drawn on one construction part, top first, in the order they step open; a stepped run takes the ones that show.
+// The pieces drawn on one construction part, in list order: the window's inside out, the duct run's in the order its steps
+// open. A stepped run takes the ones that show.
 export const PART_PIECES = {
   'glazing': piecesOn('glazing'),
   'frame': piecesOn('frame'),
@@ -138,13 +153,15 @@ export const CUTAWAY_ROT = {
   },
   // How far a replaced sheet's darker seam shows round it, on each side. A working number, set by screenshot.
   seam: 0.015,
-  // The old deck's own rot, on its step whatever the weather: each spot is [along the strip, up the slope], both as fractions of the
-  // strip the step shows and of the run it spans; `size` is a spot's [width along the strip, length up the slope] as the same fractions,
-  // and the spots together stay within `share` of the strip. Working numbers, set by screenshot.
+  // The old deck's own rot, on its step whatever the weather, as three differently sized rectangles. Each is `across` the strip the
+  // step shows and `up` the run it spans, both as fractions: `across` may pass 1 to run on under the next step. Working numbers,
+  // set by screenshot.
   deck: {
-    spots: [[0.3, 0.3], [0.68, 0.42], [0.42, 0.75], [0.7, 0.88], [0.3, 0.95]],
-    size: [0.42, 0.05],
-    share: 0.15,
+    sheets: [
+      { across: [0.06, 0.72], up: [0.2, 0.39] },
+      { across: [0.28, 1.3], up: [0.45, 0.68] },
+      { across: [0.12, 0.9], up: [0.74, 0.915] },
+    ],
   },
 } as const
 
@@ -170,8 +187,13 @@ export const PART_PAINT_FACES: Partial<Record<SystemPartId, PartPaintFaces>> = {
   'air-sealing': { inner: 'ceiling', outer: 'attic' },
   'attic-insulation': { inner: 'ceiling', outer: 'attic' },
   'rafters': { inner: 'attic', outer: 'attic' },
+  'ceiling-joists': { inner: 'attic', outer: 'attic' },
   'radiant-barrier': { inner: 'attic', outer: 'attic' },
   'attic-fan': { inner: 'attic', outer: 'attic' },
 }
 
 export const DEFAULT_PART_PAINT_FACES: PartPaintFaces = { inner: 'attic', outer: 'roof' }
+
+// The dust where the ceiling leaks air, lying on the blanket over each opening: a patch's side, its thickness, how far it
+// floats over the blanket's top, and how dark its middle reads. Working numbers, set by screenshot.
+export const ATTIC_DUST = { size: 0.6, thickness: 0.004, lift: 0.006, alpha: 0.7 } as const

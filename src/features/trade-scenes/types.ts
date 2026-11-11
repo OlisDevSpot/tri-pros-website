@@ -5,7 +5,7 @@ import type { ReadingId } from '@/features/trade-scenes/constants/home-anchors'
 import type { HOME_FADES } from '@/features/trade-scenes/constants/home-fades'
 import type { BUILD_ROW_PART_IDS, HOME_SPOT_IDS, HOME_SYSTEM_IDS } from '@/features/trade-scenes/constants/home-systems'
 import type { LookDevView, MaterialTreatment } from '@/features/trade-scenes/constants/look-dev-options'
-import type { FULLY_OPEN_SYSTEM_IDS, STEP_DEPTHS } from '@/features/trade-scenes/constants/look-inside'
+import type { FULLY_OPEN_SYSTEM_IDS, PULLED_APART_SYSTEM_IDS, STEP_DEPTHS } from '@/features/trade-scenes/constants/look-inside'
 import type { PLANT_SPECIES } from '@/features/trade-scenes/constants/lot-plants'
 import type { HOME_VIEWS } from '@/features/trade-scenes/constants/scene-controls'
 import type { DOCK_FOLDS } from '@/features/trade-scenes/constants/scene-dock'
@@ -183,6 +183,9 @@ export interface SceneTargets {
   home: ResolvedHomeMaterials
   residents: ResidentSpec[]
   savings: SceneSavings
+  // The build replaces the rotted fascia: a new length over each rotted end, and a whole board where the rot has run along
+  // its bottom edge.
+  fasciaReplaced: boolean
 }
 
 // What the home kit reads from the scene inputs: a narrower slice than the whole inputs, so a peel drag never redraws the house.
@@ -545,7 +548,7 @@ export type SceneChange
     | { kind: 'option', field: ReplaceableField, value: string | null }
     | { kind: 'era-guess', id: HomeMaterialId }
     | { kind: 'era-code' }
-    | { kind: 'fact', patch: Partial<Pick<HomeMaterialFacts, 'gutters' | DrawingOnlyMaterialFact>> }
+    | { kind: 'fact', patch: Partial<Pick<HomeMaterialFacts, 'gutters' | 'gutterWear' | DrawingOnlyMaterialFact>> }
     | { kind: 'scope', offer: PartOffer, scopeId: ScopeId | null }
     | { kind: 'efficiency-upgrade', upgrade: EfficiencyUpgradeId, on: boolean }
     | { kind: 'install-style', style: InstallStyleId, on: boolean }
@@ -553,6 +556,7 @@ export type SceneChange
     | { kind: 'climate', climate: Climate }
     | { kind: 'bill', category: SavingsCategory, now: number | null }
     | { kind: 'repairs', trade: TradeSlug, perYear: number | null }
+    | { kind: 'fascia-replacement', on: boolean }
 
 export type SlotGroup = 'facts' | 'area' | 'systems' | 'existing' | 'proposed' | 'bills'
 
@@ -593,8 +597,6 @@ export interface UpgradeRowState {
   // The pick is the truth: a Cool Life home holds the upgraded scope while the switch is off.
   coolPaintOn: boolean
   r8On: boolean
-  // The pick lays a shingle, cool or standard, whose colour the rep can choose.
-  installsShingle: boolean
 }
 
 // A blocked row says why, or names the base its covering already brings.
@@ -665,8 +667,8 @@ export type BuildRowPartId = typeof BUILD_ROW_PART_IDS[number]
 
 export type SceneChangeSlotId
   = | 'household' | 'age-group' | 'foundation' | 'roof-form' | 'year-built' | 'climate'
-    | HomeMaterialId | 'gutters' | 'hvac-components' | 'ac-tons' | `wear:${HomeMaterialId}`
-    | `build:${BuildRowPartId}` | `upgrade:${EfficiencyUpgradeId}` | `style:${InstallStyleId}` | `bill:${SavingsCategory}`
+    | HomeMaterialId | 'gutters' | 'gutter-wear' | 'hvac-components' | 'ac-tons' | `wear:${HomeMaterialId}`
+    | `build:${BuildRowPartId}` | `upgrade:${EfficiencyUpgradeId}` | `style:${InstallStyleId}` | `bill:${SavingsCategory}` | 'replace:fascia'
 
 // What the Benefits window has picked: one dot, a whole system row, or a whole kind column.
 export type BenefitSelection
@@ -717,6 +719,7 @@ export interface SystemPart<Id extends string = SystemPartId> {
   systems: readonly HomeSystemId[]
   story?: Partial<Record<HomeSystemId, SystemPartStory>>
   drawnFor?: (part: ResolvedPart) => boolean
+  roofForms?: readonly RoofForm[]
   // Shown and lit, but the card and the pins leave it out: its pieces say what it is.
   listed?: false
 }
@@ -730,6 +733,8 @@ export type SystemPieceId = PieceIdOf<(typeof SYSTEM_PARTS)[number]>
 // What a group whose meshes draw one system part carries in its `userData`; untagged groups carry none.
 export interface SystemPartTagData {
   scenePart?: SystemPartId
+  // Lit with its part even where it stands on what only the Complete house draws: the framed window on the faded front wall.
+  overFront?: true
 }
 
 // The system up close: the system parts it keeps solid, and the one a tap keeps whole while the rest of it dims.
@@ -847,13 +852,13 @@ export interface PartPaintFaces {
 // The systems that step open up close: the ones with a step depth.
 export type SteppedSystemId = keyof typeof STEP_DEPTHS
 
-// The stepped systems with a peel to drag up close: all but the ones that stand fully open.
-export type PeeledSystemId = Exclude<SteppedSystemId, (typeof FULLY_OPEN_SYSTEM_IDS)[number]>
+// The systems with a slider to drag up close: the stepped ones but those that stand fully open, and the ones that pull apart.
+export type PeeledSystemId = Exclude<SteppedSystemId, (typeof FULLY_OPEN_SYSTEM_IDS)[number]> | (typeof PULLED_APART_SYSTEM_IDS)[number]
 
-// The window's glazing pieces up close, outside in.
+// The window's glazing pieces up close.
 export type WindowPieceId = keyof typeof PANE_LOOKS
 
-// The systems whose heat crosses one face of the house up close: the window through its steps, the wall whole.
+// The systems whose heat crosses one face of the house up close: the window through its parts, the wall whole.
 export type CutawayFaceSystemId = 'windows' | 'walls'
 
 // A face's heat as its legs, outside in as for summer: the yard's side up to the face, the room's side on from it (the
@@ -865,10 +870,31 @@ export interface FaceLegPoints {
 }
 
 // The home material facts that only draw: no scope, part, material or figure reads them, so a change never re-resolves the scene.
-export type DrawingOnlyMaterialFact = 'acTons' | 'shingleColor' | 'paintWear' | 'existingPaintColors' | 'proposedPaintColors' | 'windowFrameColor'
+/** A gutter the home draws: how worn it is, and its colour. */
+export interface DrawnGutter {
+  wear: Wear
+  hex: string
+}
+
+export type DrawingOnlyMaterialFact = 'acTons' | 'shingleColor' | 'paintWear' | 'existingPaintColors' | 'proposedPaintColors' | 'windowFrameColor' | 'existingGutterColor' | 'proposedGutterColor'
 
 // The two hexes the house's paint draws: the body of the walls and the trim round them.
 export interface PaintHexes {
   body: string
   trim: string
+}
+
+// One eave fascia's run, measured along its own board as `fasciaPeeling` measures it: the house's two eaves in their slope's
+// frame, the garage's along x.
+export interface FasciaRun {
+  face: 'front' | 'back' | 'garage'
+  from: number
+  to: number
+}
+
+// Rot on a fascia: at a board end, the full board's height, or along a board's bottom edge (`bottom`).
+export interface FasciaRotSpot {
+  face: FasciaRun['face']
+  along: readonly [number, number]
+  bottom: boolean
 }

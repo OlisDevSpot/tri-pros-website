@@ -19,14 +19,18 @@ export const HOME_PALETTE = {
   woodReplaced: '#e8cfa0',
   // The cut round a replaced sheet, a shade under the old deck, so the sheet reads as set in. A working colour, set by eye.
   woodSeam: '#7d6445',
+  // New fascia boards primed white, as a build with no paint job leaves them. A working colour, set by screenshot.
+  primer: '#f2f0ea',
   boardsWorn: '#94764f',
   felt: '#34302c',
+  // Felt dried out by years of attic heat: grey-brown in place of fresh black. A working colour, set by screenshot.
+  feltAged: '#6a6259',
   synthetic: '#8ea3b5',
   foil: '#dfe3e6',
   insulationWorn: '#d8b98c',
   insulationNew: '#f1ebdf',
-  gutter: '#efebe3',
-  gutterWorn: '#b9b1a3',
+  // Working number: the dust on the blanket over an air leak, set by screenshot.
+  atticDust: '#6b5d4c',
   ridgeVent: '#3a3a3b',
   glass: '#a8c3cc',
   // The build's Low-E glass: near-black with no blue cast. A working number, set by shot.

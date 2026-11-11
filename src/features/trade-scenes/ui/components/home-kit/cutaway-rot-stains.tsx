@@ -16,6 +16,8 @@ interface CutawayRotStainsProps {
   // Callers pass a memoized list: a new array rebuilds the geometry.
   boxes: readonly BoxSpec[]
   thermal: boolean
+  color?: string
+  alpha?: number
 }
 
 // three sorts see-through meshes by this before their depth, as the paint stains do, so a step fading never blends over them.
@@ -28,11 +30,11 @@ function rotStainTexture(): CanvasTexture {
   return texture
 }
 
-// The rot still in the wood, as see-through water stains lying on its faces, in one draw. Their strength rides in the vertex
-// colour and the material matches the paint stains', so they share its program. They step aside under the Thermal lens and stay
-// out of the blueprint, as the paint stains do, and a tap passes through them to the part.
-export function CutawayRotStains({ boxes, thermal }: CutawayRotStainsProps) {
-  const geometry = useOwnedGeometry(() => tintVertices(mergeBoxes(boxes), CUTAWAY_FLOW_COLORS.rot, 0, 1, CUTAWAY_ROT.stain.alpha), [boxes])
+// See-through stains lying on a part's faces, in one draw: the rot still in the wood, the fascia's rot, the attic's dust. Their
+// strength rides in the vertex colour and the material matches the paint stains', so they share its program. They step aside
+// under the Thermal lens and stay out of the blueprint, as the paint stains do, and a tap passes through them to the part.
+export function CutawayRotStains({ boxes, thermal, color = CUTAWAY_FLOW_COLORS.rot, alpha = CUTAWAY_ROT.stain.alpha }: CutawayRotStainsProps) {
+  const geometry = useOwnedGeometry(() => tintVertices(mergeBoxes(boxes), color, 0, 1, alpha), [boxes, color, alpha])
   return (
     <group visible={!thermal} userData={BLUEPRINT_OMIT_TAG}>
       <mesh geometry={geometry} raycast={ignoreRaycast} renderOrder={STAIN_ORDER} receiveShadow>

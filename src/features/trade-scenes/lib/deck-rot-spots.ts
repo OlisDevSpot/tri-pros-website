@@ -14,7 +14,7 @@ const { pitch, halfDepth: D, wallThickness: T } = HOUSE
 const PITCHED_RUN = { from: -EAVE_RUN, to: SLOPE_LENGTH } as const
 const LOW_SLOPE_RUN = { from: D, to: -D + T } as const
 
-// Every old deck is taken to have a few rotted areas, whatever its covering's wear. They sit on the deck's step, the same in
+// Every old deck is taken to have three rotted areas, whatever its covering's wear. They sit on the deck's step, the same in
 // the existing and the proposed view; the build shows them as replaced wood when it takes the old roof off to the deck, and
 // an installed deck is all new wood, with none.
 export function deckRotSpots(form: RoofForm, parts: readonly ResolvedPart[], steps: CutawaySteps): CutawayRotSpot[] {
@@ -28,20 +28,21 @@ export function deckRotSpots(form: RoofForm, parts: readonly ResolvedPart[], ste
   const stripLength = STEP_DEPTHS.roof * Math.min(steps.peel, 1)
   const pitched = form === 'pitched'
   const run = pitched ? PITCHED_RUN.to - PITCHED_RUN.from : LOW_SLOPE_RUN.to - LOW_SLOPE_RUN.from
-  const size = [CUTAWAY_ROT.deck.size[0] * stripLength, Math.abs(CUTAWAY_ROT.deck.size[1] * run)] as const
   const centre: Vec3 = [(crossing.outer[0] + crossing.inner[0]) / 2, (crossing.outer[1] + crossing.inner[1]) / 2, (crossing.outer[2] + crossing.inner[2]) / 2]
   const along = pitched ? (centre[1] - RAFTER_ORIGIN_Y) * Math.sin(pitch) + (D - centre[2]) * Math.cos(pitch) : 0
 
-  return CUTAWAY_ROT.deck.spots.map(([across, upSlope]) => {
+  return CUTAWAY_ROT.deck.sheets.map(({ across, up }) => {
+    const acrossMid = (across[0] + across[1]) / 2
+    const upMid = (up[0] + up[1]) / 2
     const position: Vec3 = pitched
-      ? [start + across * stripLength, centre[1] + (PITCHED_RUN.from + upSlope * run - along) * Math.sin(pitch), centre[2] - (PITCHED_RUN.from + upSlope * run - along) * Math.cos(pitch)]
-      : [start + across * stripLength, centre[1], LOW_SLOPE_RUN.from + upSlope * run]
+      ? [start + acrossMid * stripLength, centre[1] + (PITCHED_RUN.from + upMid * run - along) * Math.sin(pitch), centre[2] - (PITCHED_RUN.from + upMid * run - along) * Math.cos(pitch)]
+      : [start + acrossMid * stripLength, centre[1], LOW_SLOPE_RUN.from + upMid * run]
     return {
       partId: 'deck',
       position,
       tilt: pitched ? pitch : 0,
       thickness: HOUSE.deckThickness + CUTAWAY_ROT.lift * 2,
-      size,
+      size: [(across[1] - across[0]) * stripLength, Math.abs((up[1] - up[0]) * run)],
       ...(deck.woodReplaced ? { woodReplaced: true as const } : {}),
     }
   })

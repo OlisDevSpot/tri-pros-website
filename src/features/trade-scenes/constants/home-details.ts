@@ -6,9 +6,13 @@ export const ROOF_TRIM = {
   // The spaced boards an older gable is sheathed with.
   board: { width: 0.14, gap: 0.1, thickness: 0.024 },
   fascia: { height: 0.2, thickness: 0.035 },
-  rake: { height: 0.16, thickness: 0.035 },
-  // The gable's gutter: its section, the gap it hangs off the fascia by and how far below the eave it sits.
-  gutter: { size: 0.13, standoff: 0.005, drop: 0.05 },
+  // The rake's top stands `proud` above the deck, so a drip edge on the rake caps it there.
+  rake: { height: 0.16, thickness: 0.035, proud: 0.03 },
+  // The metal's gauge, its flange up the deck and its lip down the trim's face. Working numbers, set by eye.
+  dripEdge: { sheet: 0.004, flange: 0.07, lip: 0.05 },
+  // The gable's gutter: its section, the gap it hangs off the fascia by and how far below the eave it sits. The gap takes a
+  // drip edge's lip laid over a replaced fascia board, with room to spare so the lip and the gutter's back never fight.
+  gutter: { size: 0.13, standoff: 0.01, drop: 0.05 },
 } as const
 
 export const FOUNDATION = {

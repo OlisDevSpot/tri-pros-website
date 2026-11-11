@@ -14,15 +14,10 @@ import { CUTAWAY_FLOW_COLORS } from '@/features/trade-scenes/constants/home-pale
 import { CUTAWAY_FLOW } from '@/features/trade-scenes/constants/look-inside'
 import { useStepPeel } from '@/features/trade-scenes/hooks/use-step-peel'
 import { cutawayHeatLanes, cutawayReadingSpots } from '@/features/trade-scenes/lib/cutaway-heat-lanes'
-import { cutawayRainPath, cutawayRibbonWidths, cutawayRotSpots } from '@/features/trade-scenes/lib/cutaway-rain-path'
-import { deckRotSpots } from '@/features/trade-scenes/lib/deck-rot-spots'
+import { cutawayRainPath, cutawayRibbonWidths } from '@/features/trade-scenes/lib/cutaway-rain-path'
 import { readingPinId } from '@/features/trade-scenes/lib/reading-pin-id'
-import { rotStainBoxes } from '@/features/trade-scenes/lib/rot-stain-boxes'
-import { woodReplacedBoxes } from '@/features/trade-scenes/lib/wood-replaced-boxes'
 import { HeatArrows } from '@/features/trade-scenes/ui/components/heat-arrows'
-import { CutawayRotStains } from '@/features/trade-scenes/ui/components/home-kit/cutaway-rot-stains'
 import { LeakDrip } from '@/features/trade-scenes/ui/components/home-kit/leak-drip'
-import { TintedMarks } from '@/features/trade-scenes/ui/components/home-kit/tinted-marks'
 import { RIBBON_SEGMENTS } from '@/shared/components/scene/lib/build-unit-tube'
 import { FlowRibbon } from '@/shared/components/scene/ui/flow-ribbon'
 import { SceneAnchor } from '@/shared/components/scene/ui/scene-anchor'
@@ -48,18 +43,12 @@ interface CutawayFlowsProps {
 }
 
 // What moves through the stepped roof and attic in this weather: the rain down the steps, into the gutter or on through
-// to a drip on the ceiling, with rot where it soaks the wood; the home's heat in any other weather, Thermal on or off. The old
-// deck's own rot shows on the roof whatever the weather, as stains, or as the sheets the build set in where it cut them out.
-// Under the thermal camera the readings pin on the steps. It reads the peel itself, so a drag redraws only the flows.
+// to a drip on the ceiling; the home's heat in any other weather, Thermal on or off. Under the thermal camera the readings pin on the steps. It reads the peel itself, so a drag redraws only the flows.
 export function CutawayFlows({ form, parts, water, heat, weather, system, leaks, lit, looking, thermal, burst, fade }: CutawayFlowsProps) {
   const peel = useStepPeel(lit)
   const steps = useMemo(() => ({ system, shown: lit.shown, peel }), [system, lit.shown, peel])
   const season = seasonOf(weather)
   const rain = useMemo(() => weather === 'rain' && water !== null ? cutawayRainPath(form, parts, water, steps) : null, [weather, water, form, parts, steps])
-  const rot = useMemo(() => weather === 'rain' && water !== null ? cutawayRotSpots(form, parts, water, steps) : [], [weather, water, form, parts, steps])
-  const deckRot = useMemo(() => system === 'roof' ? deckRotSpots(form, parts, steps) : [], [system, form, parts, steps])
-  const stains = useMemo(() => rotStainBoxes([rot, deckRot]), [rot, deckRot])
-  const sheets = useMemo(() => woodReplacedBoxes(deckRot), [deckRot])
   const lanes = useMemo(() => weather !== 'rain' && heat !== null && season !== null ? cutawayHeatLanes(form, parts, heat, season, steps, leaks) : [], [weather, heat, season, form, parts, steps, leaks])
   const readings = useMemo(() => looking && thermal && heat !== null ? cutawayReadingSpots(form, parts, steps) : null, [looking, thermal, heat, form, parts, steps])
 
@@ -79,8 +68,6 @@ export function CutawayFlows({ form, parts, water, heat, weather, system, leaks,
       {/* The house's own drip, drawn again outside its ghost, larger and over the scene, so it reads under the lit ceiling
           from above it, where the rain gets through. */}
       {rain?.drip && <LeakDrip burst={burst} scale={CUTAWAY_FLOW.dripScale} overlay />}
-      {stains.length > 0 && <CutawayRotStains boxes={stains} thermal={thermal} />}
-      <TintedMarks lists={sheets} thermal={thermal} />
       {lanes.length > 0 && <HeatArrows lanes={lanes} size={HEAT_ARROW_LOOK.size.cutaway} fade={fade} daylight={!thermal} />}
       {readings && SECTION_READING_IDS.map(reading => <SceneAnchor key={reading} id={readingPinId(reading)} position={[...readings[reading]]} />)}
     </>

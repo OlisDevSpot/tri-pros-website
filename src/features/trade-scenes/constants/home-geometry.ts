@@ -53,6 +53,10 @@ export const RIDGE_Y = RAFTER_ORIGIN_Y + RIDGE_RISE
 export const SLOPE_LENGTH = HOUSE.halfDepth / Math.cos(HOUSE.pitch)
 export const EAVE_RUN = HOUSE.eaveOverhang / Math.cos(HOUSE.pitch)
 export const COVERING_BASE = HOUSE.deckThickness + HOUSE.underlaymentThickness
+// The deck in a slope's own frame, from the eave's overhang to the ridge.
+export const DECK_END = SLOPE_LENGTH + HOUSE.deckThickness * Math.tan(HOUSE.pitch)
+export const DECK_LENGTH = DECK_END + EAVE_RUN
+export const DECK_CENTRE = (DECK_END - EAVE_RUN) / 2
 // Tri Pros retrofits the radiant barrier from inside the attic: foil stapled across the rafters' undersides, with the
 // rafter bay's air between it and the deck. Its [inner, outer] faces off the rafters' top; the foil's gauge is a working number.
 export const RADIANT_BARRIER_FACES = [-HOUSE.rafterDepth - 0.004, -HOUSE.rafterDepth] as const
@@ -262,6 +266,8 @@ export const CEILING_OPENINGS: readonly CeilingOpening[] = [
   { kind: 'can', at: [-4.4, -2.2], radius: 0.09 },
   { kind: 'can', at: [1.2, -2.3], radius: 0.09 },
   { kind: 'can', at: [2.9, -2.2], radius: 0.09 },
+  // The one can past the bare strip, under the kept blanket, so the dust over it shows up close. A working position, set by screenshot.
+  { kind: 'can', at: [4.1, -1.9], radius: 0.09 },
   { kind: 'pipe', at: [2.9, -0.6], radius: 0.04 },
   { kind: 'pipe', at: [-3.15, -2.7], radius: 0.04 },
 ]
