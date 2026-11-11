@@ -45,6 +45,8 @@ interface HouseShellProps {
   // The build's vinyl frame takes this colour; a home's own frame ignores it.
   windowFrameColor: WindowFrameColorId
   paint: PaintLook
+  // A stucco home draws its body surfaces with the plaster map.
+  stucco: boolean
   // The existing cracks a paint job fills: the Stucco pick shows them patched on the bare base coat.
   patchedCracks: PaintWearLevel
   roofForm: RoofForm
@@ -112,7 +114,7 @@ function wallCracks(share: number, patchWidth?: number) {
   return { sides: WALLS.flatMap((wall, index) => crack(wall, 11 + index)), front: crack(FRONT_WALL, 5, FRONT_OPENINGS) }
 }
 
-export function HouseShell({ glazing, glass: glassLook, frame: framePart, windowFrameColor, paint, patchedCracks, roofForm, windowGlow, thermal, lit, onWindowTap, onWallTap }: HouseShellProps) {
+export function HouseShell({ glazing, glass: glassLook, frame: framePart, windowFrameColor, paint, patchedCracks, roofForm, stucco, windowGlow, thermal, lit, onWindowTap, onWallTap }: HouseShellProps) {
   // Unknown glazing draws as single: the common case in the homes we visit, and the one the work changes.
   const double = glazing.material === 'double-pane'
   const frame = WINDOW_FRAMES[double ? 'double' : 'single']
@@ -141,7 +143,7 @@ export function HouseShell({ glazing, glass: glassLook, frame: framePart, window
     }
   }, [frame, up])
 
-  const skin = wallSkinLook(lit, paint.color)
+  const skin = wallSkinLook(lit, paint.color, stucco)
   const frameLook = windowFrameLook(framePart, double, windowFrameColor)
   const twoTone = frameLook.outside !== frameLook.inside
   const crackShare = PAINT_WEAR_SHARE[paint.paintWear.cracks]
@@ -196,9 +198,9 @@ export function HouseShell({ glazing, glass: glassLook, frame: framePart, window
       <group onClick={onWallTap}>
         <group userData={skin.tag}>
           <group userData={thermalTag('sunlit')}>
-            <WallSkin skins={SUNLIT_STUCCO} color={skin.color} castShadow receiveShadow />
+            <WallSkin skins={SUNLIT_STUCCO} color={skin.color} texture={skin.texture} castShadow receiveShadow />
           </group>
-          <WallSkin skins={SHADED_STUCCO} color={skin.color} castShadow receiveShadow />
+          <WallSkin skins={SHADED_STUCCO} color={skin.color} texture={skin.texture} castShadow receiveShadow />
         </group>
         {/* The damage is the finish's story: it stays lit on the bare wall, and dims under a Paint pick. */}
         <group userData={skin.finish}>
@@ -231,11 +233,11 @@ export function HouseShell({ glazing, glass: glassLook, frame: framePart, window
         <group onClick={onWallTap}>
           <group userData={skin.tag}>
             <group userData={thermalTag('sunlit')}>
-              <MergedBoxes boxes={SUNLIT_CORNERS} color={skin.color} castShadow receiveShadow />
+              <MergedBoxes boxes={SUNLIT_CORNERS} color={skin.color} texture={skin.texture} castShadow receiveShadow />
             </group>
-            <MergedBoxes boxes={SHADED_CORNERS} color={skin.color} castShadow receiveShadow />
+            <MergedBoxes boxes={SHADED_CORNERS} color={skin.color} texture={skin.texture} castShadow receiveShadow />
             <group userData={thermalTag(FRONT_ZONE)}>
-              <WallSkin skins={FRONT_STUCCO} color={skin.color} castShadow receiveShadow />
+              <WallSkin skins={FRONT_STUCCO} color={skin.color} texture={skin.texture} castShadow receiveShadow />
             </group>
           </group>
           {/* The door is no painted surface, so it takes the ghost with the rest of what the paint never coats. */}

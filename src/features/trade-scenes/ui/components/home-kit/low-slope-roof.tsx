@@ -39,6 +39,8 @@ interface LowSlopeRoofProps {
   underlayment: PartState
   gutter: DrawnGutter | null
   paint: PaintLook
+  // A stucco home draws its body surfaces with the plaster map.
+  stucco: boolean
   // The new fascia boards' colour where the build replaced the rotted fascia; null where it did not.
   fasciaBoards: string | null
   // Holds the front fascia's rot and new boards, which the home hides while the closed front parapet stands in front of them.
@@ -107,7 +109,7 @@ const FASCIA_BOARD: HouseWall = { run: 'x', line: FASCIA_AT[2], outward: 1, from
 const FASCIA_RANGE = [FASCIA_RUN.from, FASCIA_RUN.to] as const
 const NEW_BOARDS_FRAME = fasciaBoardFrame(FRONT_FASCIA[0])
 
-export function LowSlopeRoof({ covering, deck, underlayment, gutter, paint, fasciaBoards, behindParapet, thermal, lit }: LowSlopeRoofProps) {
+export function LowSlopeRoof({ covering, deck, underlayment, gutter, paint, stucco, fasciaBoards, behindParapet, thermal, lit }: LowSlopeRoofProps) {
   const crackShare = PAINT_WEAR_SHARE[paint.paintWear.cracks]
   const stainShare = PAINT_WEAR_SHARE[paint.paintWear.stains]
   const fadeShare = wornShare(paint.wear)
@@ -119,7 +121,7 @@ export function LowSlopeRoof({ covering, deck, underlayment, gutter, paint, fasc
     return { kept: surfaceStainLists(kept, stainShare, fadeShare), complete: surfaceStainLists(complete, stainShare, fadeShare) }
   }, [stainShare, fadeShare])
   const peeling = useMemo(() => roofPeeling('low-slope', peelingShare).parapets, [peelingShare])
-  const skin = wallSkinLook(lit, paint.color)
+  const skin = wallSkinLook(lit, paint.color, stucco)
   const marks = useMemo(() => {
     const { crackColor } = WEAR_LOOKS.paint
     return {
@@ -160,7 +162,7 @@ export function LowSlopeRoof({ covering, deck, underlayment, gutter, paint, fasc
       <group userData={thermalTag('exterior')}>
         {/* Square: a rounded edge on a square wall top leaves a groove all round. */}
         <group userData={skin.tag}>
-          <MergedBoxes boxes={PARAPETS} color={skin.color} castShadow receiveShadow />
+          <MergedBoxes boxes={PARAPETS} color={skin.color} texture={skin.texture} castShadow receiveShadow />
         </group>
         <group userData={skin.finish}>
           <TintedMarks lists={marks.kept} thermal={thermal} />
@@ -206,8 +208,8 @@ export function LowSlopeRoof({ covering, deck, underlayment, gutter, paint, fasc
         </group>
         <group userData={thermalTag('exterior')}>
           <group userData={skin.tag}>
-            <MergedBoxes boxes={COMPLETE_PARAPETS} color={skin.color} castShadow receiveShadow />
-            <MergedBoxes boxes={PARAPET_CORNERS} color={skin.color} castShadow receiveShadow />
+            <MergedBoxes boxes={COMPLETE_PARAPETS} color={skin.color} texture={skin.texture} castShadow receiveShadow />
+            <MergedBoxes boxes={PARAPET_CORNERS} color={skin.color} texture={skin.texture} castShadow receiveShadow />
           </group>
           <group userData={skin.finish}>
             <TintedMarks lists={marks.complete} thermal={thermal} />

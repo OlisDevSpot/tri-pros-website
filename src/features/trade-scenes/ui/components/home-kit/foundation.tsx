@@ -33,6 +33,8 @@ interface FoundationProps {
   floorInsulation: PartState
   // The raised foundation's skirt is painted with the walls, so it wears their paint.
   paint: PaintLook
+  // A stucco home draws its body surfaces with the plaster map.
+  stucco: boolean
   thermal: boolean
   // The system up close: the skirt is the walls' skin, so it lights with their picks.
   lit: SystemLit | null
@@ -70,8 +72,8 @@ const STEPS: BoxSpec[] = Array.from({ length: FRONT_STEPS.risers }, (_, index) =
 
 // Both foundations are always mounted; their fades show one. What stands on grade sits in the ground frame and grows or folds
 // with the floor; the framing, piers and vents hang under the floor at fixed depths.
-export function Foundation({ ground, floorInsulation, paint, thermal, lit }: FoundationProps) {
-  const skin = wallSkinLook(lit, paint.color)
+export function Foundation({ ground, floorInsulation, paint, stucco, thermal, lit }: FoundationProps) {
+  const skin = wallSkinLook(lit, paint.color, stucco)
   const crackShare = PAINT_WEAR_SHARE[paint.paintWear.cracks]
   const cracks = useMemo(() => {
     const crack = (wall: HouseWall, seed: number) => [{
@@ -111,7 +113,7 @@ export function Foundation({ ground, floorInsulation, paint, thermal, lit }: Fou
         </group>
         <group userData={HOME_FADE_TAGS.raised}>
           <group userData={skin.tag}>
-            <MergedBoxes boxes={CRAWL_SKIRT_BOXES} color={skin.color} radius={0.02} castShadow receiveShadow />
+            <MergedBoxes boxes={CRAWL_SKIRT_BOXES} color={skin.color} texture={skin.texture} radius={0.02} castShadow receiveShadow />
           </group>
           <group userData={skin.finish}>
             <TintedMarks lists={marks.kept} thermal={thermal} />
@@ -123,7 +125,7 @@ export function Foundation({ ground, floorInsulation, paint, thermal, lit }: Fou
           <MergedBoxes boxes={STEPS} color={HOME_PALETTE.concrete} radius={0.015} castShadow receiveShadow />
           <group userData={HOME_FADE_TAGS.complete}>
             <group userData={skin.tag}>
-              <MergedBoxes boxes={FRONT_CRAWL_SKIRT_BOXES} color={skin.color} radius={0.02} castShadow receiveShadow />
+              <MergedBoxes boxes={FRONT_CRAWL_SKIRT_BOXES} color={skin.color} texture={skin.texture} radius={0.02} castShadow receiveShadow />
             </group>
             <group userData={skin.finish}>
               <TintedMarks lists={marks.front} thermal={thermal} />

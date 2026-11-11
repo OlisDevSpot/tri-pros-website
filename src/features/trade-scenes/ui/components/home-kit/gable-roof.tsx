@@ -26,6 +26,7 @@ import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merg
 import { PaintStains } from '@/features/trade-scenes/ui/components/home-kit/paint-stains'
 import { RoofSlope } from '@/features/trade-scenes/ui/components/home-kit/roof-slope'
 import { RoofSteps } from '@/features/trade-scenes/ui/components/home-kit/roof-steps'
+import { TexturedMaterial } from '@/features/trade-scenes/ui/components/home-kit/textured-material'
 import { TintedMarks } from '@/features/trade-scenes/ui/components/home-kit/tinted-marks'
 import { gutterLook } from '@/features/trade-scenes/ui/lib/gutter-look'
 import { wallSkinLook } from '@/features/trade-scenes/ui/lib/wall-skin-look'
@@ -43,6 +44,8 @@ interface GableRoofProps {
   iceAndWater: PartState
   shingleTone: string | null
   paint: PaintLook
+  // A stucco home draws its body surfaces with the plaster map.
+  stucco: boolean
   // The new fascia boards' colour where the build replaced the rotted fascia; null where it did not.
   fasciaBoards: string | null
   thermal: boolean
@@ -75,7 +78,7 @@ function gableGeometry(): ExtrudeGeometry {
   return geometry
 }
 
-export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeVent, gutter, dripEdge, iceAndWater, shingleTone, paint, fasciaBoards, thermal, lit }: GableRoofProps) {
+export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeVent, gutter, dripEdge, iceAndWater, shingleTone, paint, stucco, fasciaBoards, thermal, lit }: GableRoofProps) {
   const crackShare = PAINT_WEAR_SHARE[paint.paintWear.cracks]
   const stainShare = PAINT_WEAR_SHARE[paint.paintWear.stains]
   const fadeShare = wornShare(paint.wear)
@@ -87,7 +90,7 @@ export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeV
     return { left: surfaceStainLists(left, stainShare, fadeShare), right: surfaceStainLists(right, stainShare, fadeShare) }
   }, [stainShare, fadeShare])
   const peeling = useMemo(() => roofPeeling('pitched', peelingShare).gables, [peelingShare])
-  const skin = wallSkinLook(lit, paint.color)
+  const skin = wallSkinLook(lit, paint.color, stucco)
   const marks = useMemo(() => {
     const { crackColor } = WEAR_LOOKS.paint
     return {
@@ -124,7 +127,7 @@ export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeV
       <group userData={thermalTag(LEFT_GABLE_ZONE)}>
         <group userData={skin.tag}>
           <mesh geometry={gable} position={[-L, 0, 0]} castShadow receiveShadow>
-            <meshStandardMaterial color={skin.color} roughness={0.9} />
+            {skin.texture ? <TexturedMaterial {...skin.texture} color={skin.color} roughness={0.9} /> : <meshStandardMaterial color={skin.color} roughness={0.9} />}
           </mesh>
         </group>
         <group userData={skin.finish}>
@@ -136,7 +139,7 @@ export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeV
       <group userData={thermalTag(RIGHT_GABLE_ZONE)}>
         <group userData={skin.tag}>
           <mesh geometry={gable} position={[L - T, 0, 0]} castShadow receiveShadow>
-            <meshStandardMaterial color={skin.color} roughness={0.9} />
+            {skin.texture ? <TexturedMaterial {...skin.texture} color={skin.color} roughness={0.9} /> : <meshStandardMaterial color={skin.color} roughness={0.9} />}
           </mesh>
         </group>
         <group userData={skin.finish}>

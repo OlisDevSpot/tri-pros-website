@@ -1,10 +1,12 @@
 import type { BufferGeometry, WebGLProgramParametersWithUniforms } from 'three'
 import type { TextureRequest } from '@/features/trade-scenes/ui/lib/texture-store'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { Color, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, ShaderLib, ShaderMaterial, Texture, UniformsUtils } from 'three'
 
 import { HOME_PAINT_KEYS } from '@/features/trade-scenes/constants/home-thermal-zones'
-import { SOLID_MAP_KEY } from '@/features/trade-scenes/constants/material-textures'
+import { SOLID_MAP_KEY, STUCCO_TEXTURE } from '@/features/trade-scenes/constants/material-textures'
+import { isStuccoFinish } from '@/features/trade-scenes/constants/system-parts'
 import { nextTextureBinding } from '@/features/trade-scenes/lib/texture-binding'
 import { textureMapUrls } from '@/features/trade-scenes/lib/texture-map-urls'
 import { mergeBoxes } from '@/features/trade-scenes/ui/lib/merge-boxes'
@@ -12,6 +14,7 @@ import { patchTexturedShader } from '@/features/trade-scenes/ui/lib/patch-textur
 import { readyLoader } from '@/features/trade-scenes/ui/lib/ready-loader'
 import { createTextureStore } from '@/features/trade-scenes/ui/lib/texture-store'
 import { createThermalPaintSet, paintThermal } from '@/features/trade-scenes/ui/lib/thermal-paint-set'
+import { wallSkinLook } from '@/features/trade-scenes/ui/lib/wall-skin-look'
 
 function uvOf(geometry: BufferGeometry, keep: (nx: number, ny: number, nz: number) => boolean) {
   const normal = geometry.getAttribute('normal')
@@ -222,6 +225,23 @@ assert.ok(pickedBack.state.shown === 'a' && pickedBack.release === null, 'a_pick
   const second = await ready().then(() => 'loaded', () => 'failed')
   const third = await ready().then(() => 'loaded', () => 'failed')
   assert.ok(first === 'failed' && second === 'loaded' && third === 'loaded' && created === 2 && disposed === 1, 'a_failed_transcoder_is_fetched_again')
+}
+
+assert.ok(isStuccoFinish('stucco-finish') && !isStuccoFinish('siding') && !isStuccoFinish(null), 'a_stucco_home_takes_the_plaster')
+
+const stuccoSkin = wallSkinLook(null, '#ffffff', true)
+const sidingSkin = wallSkinLook(null, '#ffffff', false)
+assert.deepEqual(stuccoSkin.texture, STUCCO_TEXTURE, 'the_skin_carries_the_texture')
+assert.ok(stuccoSkin.color === '#ffffff' && sidingSkin.texture === undefined && sidingSkin.color === '#ffffff', 'the_skin_carries_the_texture: a siding home keeps flat paint and the colour stays the paint')
+
+const homeKit = (file: string) => readFileSync(`src/features/trade-scenes/ui/components/home-kit/${file}.tsx`, 'utf8').split('\n')
+const bodySites: Record<string, number> = { 'house-shell': 5, 'gable-roof': 2, 'foundation': 2, 'low-slope-roof': 3, 'garage': 2, 'garage-gable-end': 1 }
+for (const [file, sites] of Object.entries(bodySites)) {
+  const lines = homeKit(file)
+  const textured = lines.filter(line => /skin\.texture|\{\.\.\.texture\}/.test(line))
+  assert.equal(textured.length, sites, `every_body_site_passes_the_skin_texture: ${file} has ${textured.length} of ${sites}`)
+  const flatParts = lines.filter(line => /texture/.test(line) && /paint\.trim|FASCIA|COPING|DOOR|fascia|trimColor/.test(line))
+  assert.equal(flatParts.length, 0, `every_body_site_passes_the_skin_texture: ${file} textures a trim, fascia or door line`)
 }
 
 console.log('verify-material-textures: ok')

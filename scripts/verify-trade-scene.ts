@@ -42,6 +42,7 @@ import { CRAWL_AIR } from '@/features/trade-scenes/constants/home-temperatures'
 import { HOME_PAINT_KEYS } from '@/features/trade-scenes/constants/home-thermal-zones'
 import { DEFAULT_LAYOUT } from '@/features/trade-scenes/constants/layout-fixtures'
 import { ATTIC_DUST, CUTAWAY_FLOW, CUTAWAY_ROT, DUCT_PIN_RISE, LOOK_INSIDE, LOOK_INSIDE_DUCT_RUN, LOOK_INSIDE_WALL, LOOK_INSIDE_WINDOW, LOOK_INSIDE_WINDOW_TAG, PART_PIECES, STEP_DEPTHS, WINDOW_LANE_ALONG, WINDOW_SPREAD } from '@/features/trade-scenes/constants/look-inside'
+import { STUCCO_TEXTURE } from '@/features/trade-scenes/constants/material-textures'
 import { FASCIA_ROT, PAINT_WEAR_SHARE, PAINT_WEAR_START, PEELING_SEEDS, STAIN_SEEDS } from '@/features/trade-scenes/constants/paint-wear'
 import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-categories'
 import { HOME_VIEWS, LEAVE_LOOK_INSIDE, NO_CHANGE_CHOICE, SCENE_WEATHERS } from '@/features/trade-scenes/constants/scene-controls'
@@ -3976,15 +3977,15 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     const trimPicked = systemLit('walls', wallRows, 'eaves-trim')
     const stuccoPicked = systemLit('walls', wallRows, 'stucco')
     const paintPicked = systemLit('walls', wallRows, 'paint')
-    const body = (lit: SystemLit | null) => wallSkinLook(lit, '#ffffff')
+    const body = (lit: SystemLit | null) => wallSkinLook(lit, '#ffffff', true)
     assert.deepEqual([onTheFront(body(trimPicked).tag.scenePart, trimPicked), onTheFront('eaves-trim', trimPicked)], [LOOK_INSIDE.dimmedOpacity, 1], 'Eaves & trim: the body dims, the trim lights')
     assert.deepEqual([onTheFront(body(stuccoPicked).tag.scenePart, stuccoPicked), onTheFront('eaves-trim', stuccoPicked)], [1, LOOK_INSIDE.dimmedOpacity], 'Stucco: the body lights, the trim dims')
     assert.deepEqual([onTheFront(body(paintPicked).tag.scenePart, paintPicked), onTheFront('eaves-trim', paintPicked)], [1, LOOK_INSIDE.dimmedOpacity], 'Paint: the body lights, the trim dims')
-    assert.deepEqual(body(stuccoPicked), { bare: true, color: WEAR_LOOKS.paint.peeling.bareStucco, tag: systemPartTag('stucco'), finish: systemPartTag('stucco'), peeled: WEAR_LOOKS.paint.peeling.bareOnCoat }, 'Stucco: the body shows its bare base coat, tagged with the finish')
+    assert.deepEqual(body(stuccoPicked), { bare: true, color: WEAR_LOOKS.paint.peeling.bareStucco, texture: STUCCO_TEXTURE, tag: systemPartTag('stucco'), finish: systemPartTag('stucco'), peeled: WEAR_LOOKS.paint.peeling.bareOnCoat }, 'Stucco: the body shows its bare base coat, tagged with the finish')
     assert.notEqual(body(stuccoPicked).peeled, body(stuccoPicked).color, 'Stucco: the peeling\'s bare patches still read on the bare coat')
     assert.deepEqual(body(systemLit('walls', systemPartRows('walls', sidingHome), 'siding')).tag, systemPartTag('siding'), 'Siding: the body is tagged with the siding')
     for (const lit of [paintPicked, trimPicked, systemLit('walls', wallRows, null), null]) {
-      assert.deepEqual(body(lit), { bare: false, color: '#ffffff', tag: systemPartTag('paint'), finish: systemPartTag('stucco'), peeled: WEAR_LOOKS.paint.peeling.bareStucco }, `${lit?.emphasized ?? 'no system'}: the body keeps its coat, tagged with the paint`)
+      assert.deepEqual(body(lit), { bare: false, color: '#ffffff', texture: STUCCO_TEXTURE, tag: systemPartTag('paint'), finish: systemPartTag('stucco'), peeled: WEAR_LOOKS.paint.peeling.bareStucco }, `${lit?.emphasized ?? 'no system'}: the body keeps its coat, tagged with the paint`)
     }
     assert.equal(body(systemLit('roof', systemPartRows('roof', stuccoHome), null)).bare, false, 'another system never bares the wall')
 

@@ -18,6 +18,7 @@ import { RAIN_PRESET_WEATHER } from '@/features/trade-scenes/constants/home-temp
 import { OWN_PAINT } from '@/features/trade-scenes/constants/home-thermal-zones'
 import { LOOK_INSIDE } from '@/features/trade-scenes/constants/look-inside'
 import { HOME_PRIMARY_ASSEMBLY } from '@/features/trade-scenes/constants/scene-controls'
+import { isStuccoFinish } from '@/features/trade-scenes/constants/system-parts'
 import { WEATHER_SKIES } from '@/features/trade-scenes/constants/weather-skies'
 import { LookInsideFadeContext } from '@/features/trade-scenes/contexts/look-inside-fade-context'
 import { useLotSlot } from '@/features/trade-scenes/contexts/lot-slot-context'
@@ -282,6 +283,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
   const repainted = wallParts.find(part => part.id === 'paint')?.condition === 'installed'
   const paintWear = paintWearInForce(targets.home['exterior-paint'], homeMaterials.paintWear)
   const paint = paintLook(partState(wallParts, 'paint'), paintWear, paintHexes(homeMaterials, repainted))
+  const stucco = isStuccoFinish(partState(wallParts, 'finish').material)
   const fasciaBoards = fasciaBoardsColor(targets.fasciaReplaced, repainted, paint.trim)
   const garageRoofTone = coveringTone(covering, roofForm === 'low-slope' ? 'membrane' : 'shingle', coveringPart.wear, installedShingleTone(parts, homeMaterials.shingleColor))
   // The resolver leaves the attic's ducts out for a home whose system has none.
@@ -336,7 +338,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
         {/* Ghosted with the house only while the walls are up close. Its mark never changes, so its meshes keep their own
             thermal paint whichever view is up and the ghost never reaches the yard's. */}
         <group ref={garage} onClick={partTap} userData={HOME_GARAGE_TAG}>
-          <Garage form={roofForm} wallColor={paint.color} trimColor={paint.trim} roofTone={garageRoofTone} fasciaRot={paint.paintWear['fascia-rot']} fasciaBoards={fasciaBoards} thermal={thermal} lit={garageLit} />
+          <Garage form={roofForm} wallColor={paint.color} stucco={stucco} trimColor={paint.trim} roofTone={garageRoofTone} fasciaRot={paint.paintWear['fascia-rot']} fasciaBoards={fasciaBoards} thermal={thermal} lit={garageLit} />
         </group>
       </group>
       {/* On the ground whatever the foundation, ghosted with the house. */}
@@ -357,13 +359,14 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
       <group ref={lift} onClick={partTap}>
         {/* Outside air is the thermal camera's reading for any part of the house no group below names otherwise. */}
         <group ref={house} userData={HOUSE_TAG}>
-          <Foundation ground={ground} floorInsulation={floorInsulation} paint={paint} thermal={thermal} lit={held} />
+          <Foundation ground={ground} floorInsulation={floorInsulation} paint={paint} stucco={stucco} thermal={thermal} lit={held} />
           <HouseShell
             glazing={partState(windowParts, 'glazing')}
             glass={glassLook(windowParts.find(part => part.id === 'glazing'))}
             frame={partState(windowParts, 'frame')}
             windowFrameColor={homeMaterials.windowFrameColor}
             paint={paint}
+            stucco={stucco}
             patchedCracks={repainted ? paintWear.cracks : 'none'}
             roofForm={roofForm}
             windowGlow={sky.windowGlow}
@@ -375,7 +378,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
           <group ref={rooms}>
             <Rooms roomLight={sky.roomLight} lit={held} />
           </group>
-          <HouseRoof form={form} parts={parts} onTap={spotTap('roof')} attic={attic} behindParapet={behindParapet} shingleColor={homeMaterials.shingleColor} gutterHex={gutterColour} paint={paint} fasciaBoards={fasciaBoards} thermal={thermal} atticFanRunning={heat?.atticFanRunning ?? false} burst={burst} ducted={ducted} dusty={dusty} lit={held} />
+          <HouseRoof form={form} parts={parts} onTap={spotTap('roof')} attic={attic} behindParapet={behindParapet} shingleColor={homeMaterials.shingleColor} gutterHex={gutterColour} paint={paint} stucco={stucco} fasciaBoards={fasciaBoards} thermal={thermal} atticFanRunning={heat?.atticFanRunning ?? false} burst={burst} ducted={ducted} dusty={dusty} lit={held} />
           {cutawaySystem !== null && held !== null && (
             <CutawayRotMarks form={roofForm} parts={parts} water={roof?.water ?? null} weather={weather} system={cutawaySystem} lit={held} thermal={thermal} />
           )}

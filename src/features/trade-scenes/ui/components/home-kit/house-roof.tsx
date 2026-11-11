@@ -35,6 +35,7 @@ interface HouseRoofProps {
   // The gutters' and downspouts' colour, before they wear.
   gutterHex: string
   paint: PaintLook
+  stucco: boolean
   // The new fascia boards' colour where the build replaced the rotted fascia; null where it did not.
   fasciaBoards: string | null
   thermal: boolean
@@ -50,7 +51,7 @@ interface HouseRoofProps {
 }
 
 // The form and every part come from the resolved roof, never the profile: metal arrives here already drawn as its nearest covering.
-export function HouseRoof({ form, parts, onTap, attic, behindParapet, shingleColor, gutterHex, paint, fasciaBoards, thermal, atticFanRunning, burst, ducted, dusty, lit }: HouseRoofProps) {
+export function HouseRoof({ form, parts, onTap, attic, behindParapet, shingleColor, gutterHex, paint, stucco, fasciaBoards, thermal, atticFanRunning, burst, ducted, dusty, lit }: HouseRoofProps) {
   const lowSlope = form === 'low-slope'
   const covering = partState(parts, 'covering')
   const deck = partState(parts, 'deck')
@@ -78,7 +79,7 @@ export function HouseRoof({ form, parts, onTap, attic, behindParapet, shingleCol
       </group>
       <VentPipeStubs lowSlope={lowSlope} covering={covering.material} />
       {lowSlope
-        ? <LowSlopeRoof covering={covering} deck={deck} underlayment={underlayment} gutter={gutter} paint={paint} fasciaBoards={fasciaBoards} behindParapet={behindParapet} thermal={thermal} lit={lit} />
+        ? <LowSlopeRoof covering={covering} deck={deck} underlayment={underlayment} gutter={gutter} paint={paint} stucco={stucco} fasciaBoards={fasciaBoards} behindParapet={behindParapet} thermal={thermal} lit={lit} />
         : (
             <GableRoof
               covering={covering}
@@ -91,6 +92,7 @@ export function HouseRoof({ form, parts, onTap, attic, behindParapet, shingleCol
               iceAndWater={partState(parts, 'ice-and-water')}
               shingleTone={installedShingleTone(parts, shingleColor)}
               paint={paint}
+              stucco={stucco}
               fasciaBoards={fasciaBoards}
               thermal={thermal}
               lit={lit}
