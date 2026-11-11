@@ -12,7 +12,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-look'
 import { AC_SCALE } from '@/features/trade-scenes/constants/home-equipment-sizes'
 import { HOME_FADES_SHOWN, HOME_GARAGE_TAG, HOME_GHOST_TAG } from '@/features/trade-scenes/constants/home-fades'
-import { HOME_FLOOR_Y, HOME_OPENING_RISE } from '@/features/trade-scenes/constants/home-geometry'
+import { GUTTER_Y, HOME_FLOOR_Y, HOME_OPENING_RISE } from '@/features/trade-scenes/constants/home-geometry'
 import { LEAK } from '@/features/trade-scenes/constants/home-life'
 import { RAIN_PRESET_WEATHER } from '@/features/trade-scenes/constants/home-temperatures'
 import { OWN_PAINT } from '@/features/trade-scenes/constants/home-thermal-zones'
@@ -26,12 +26,14 @@ import { useSceneTapClaim } from '@/features/trade-scenes/hooks/use-scene-tap-cl
 import { atticInsulationTop } from '@/features/trade-scenes/lib/attic-insulation-boxes'
 import { ceilingOpenings } from '@/features/trade-scenes/lib/ceiling-openings'
 import { openedDuctRun } from '@/features/trade-scenes/lib/duct-run-points'
+import { gutterFlow } from '@/features/trade-scenes/lib/gutter-flow'
 import { gutterHex } from '@/features/trade-scenes/lib/gutter-hex'
 import { gutterWallStains } from '@/features/trade-scenes/lib/gutter-marks'
 import { hasOutdoorUnit } from '@/features/trade-scenes/lib/has-outdoor-unit'
 import { homeFadeNeeded } from '@/features/trade-scenes/lib/home-fade-needed'
 import { homeFloorY } from '@/features/trade-scenes/lib/home-floor-y'
 import { homeHeatLanes } from '@/features/trade-scenes/lib/home-heat-lanes'
+import { homeLift } from '@/features/trade-scenes/lib/home-lift'
 import { homePaintTemperatures } from '@/features/trade-scenes/lib/home-paint-temperatures'
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { indoorSide } from '@/features/trade-scenes/lib/indoor-side'
@@ -353,7 +355,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
       {/* Under the thermal camera the streaks keep their own see-through look: painted, they would turn into solid sticks. */}
       {weather === 'rain' && (
         <group userData={thermalTag(OWN_PAINT)}>
-          <HomeRain running={burst.running} gutters={partState(parts, 'gutter').material !== null} lowSlope={lowSlope} />
+          <HomeRain running={burst.running} flow={gutterFlow(drawnGutterWear(parts), lowSlope)} gutterTop={GUTTER_Y + homeLift(property.foundationType)} lowSlope={lowSlope} />
         </group>
       )}
       {/* Untagged, so the thermal paint reaches only the house group in it, never the arrows or the anchors. */}

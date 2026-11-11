@@ -86,9 +86,10 @@ import { FOUNDATION_FRONT_WALL, FOUNDATION_WALLS, RAISED_GROUND_STRETCH } from '
 import { framingTowardPart, partOffset } from '@/features/trade-scenes/lib/framing-toward-part'
 import { FRONT_DOOR_BOXES } from '@/features/trade-scenes/lib/front-door-boxes'
 import { futureYear } from '@/features/trade-scenes/lib/future-year'
-import { gableGutterBoxes } from '@/features/trade-scenes/lib/gable-gutter-boxes'
+import { gableGutterBoxes, gutterRunSpans } from '@/features/trade-scenes/lib/gable-gutter-boxes'
 import { gableVentBoxes, homeGableVent } from '@/features/trade-scenes/lib/gable-vent-boxes'
 import { GARAGE_BOXES } from '@/features/trade-scenes/lib/garage-boxes'
+import { gutterFlow } from '@/features/trade-scenes/lib/gutter-flow'
 import { gutterHex } from '@/features/trade-scenes/lib/gutter-hex'
 import { gutterMarks, gutterWallStains } from '@/features/trade-scenes/lib/gutter-marks'
 import { bounceArrowLane, heatArrowLane } from '@/features/trade-scenes/lib/heat-arrow-lane'
@@ -4859,7 +4860,14 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
       const gutters = shed.target.parts.some(part => part.id === 'gutter' && part.material !== null)
       assert.ok(gutters, `${label}: the build keeps the home's gutters`)
       if (label === 'gable') {
-        assert.ok(end[1] === GUTTER_Y && end[2] > HOUSE.halfDepth + GUTTER_BACK, `${label} peel ${peel}: a new roof's rain ends in the gutter`)
+        const kept = (wear: Wear) => shed.target.parts.map(part => part.id === 'gutter' ? { ...part, condition: 'worn' as const, wear } : part)
+        const soundEnd = cutawayRainPath(shed.form, kept('good'), shed.water, shed.steps).points.at(-1)!
+        assert.ok(soundEnd[1] === GUTTER_Y && soundEnd[2] > HOUSE.halfDepth + GUTTER_BACK, `${label} peel ${peel}: a new roof's rain ends in a sound gutter`)
+
+        const sound = cutawayRainPath(shed.form, kept('worn'), shed.water, shed.steps).points.at(-1)!
+        assert.deepEqual(sound, [sound[0], GUTTER_Y, GUTTER_OUT], `${label} peel ${peel}: a worn gutter still takes the roof's rain`)
+        const over = cutawayRainPath(shed.form, kept('failing'), shed.water, shed.steps).points.at(-1)!
+        assert.deepEqual(over, [sound[0] + CUTAWAY_FLOW.spill[0], GUTTER_Y + CUTAWAY_FLOW.spill[1], GUTTER_OUT + CUTAWAY_FLOW.spill[2]], `${label} peel ${peel}: a failing gutter lets the rain carry on past it`)
       }
       else {
         assert.ok(DOWNSPOUTS.lowSlope.at.some(([x, z]) => end[0] === x && end[2] === z) && end[1] < LOW_SLOPE_DECK_Y, `${label} peel ${peel}: a new flat roof's rain leaves by its scupper`)
@@ -5257,6 +5265,26 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   assert.equal(gutterLook(hexOf('clay'), 'good').color, hexOf('clay'), 'a good gutter draws as new')
   assert.ok(gutterLook(hexOf('clay'), 'new').roughness < gutterLook(hexOf('clay'), 'worn').roughness, 'a gutter roughens as it wears')
   assert.ok(gutterLook(hexOf('clay'), 'worn').roughness < gutterLook(hexOf('clay'), 'failing').roughness, 'a failing gutter is rougher than a worn one')
+}
+
+{
+  assert.equal(gutterFlow(null, false), 'none', 'no gutter, no flow')
+  assert.equal(gutterFlow(null, true), 'none', 'no gutter on a flat roof, no flow')
+  assert.equal(gutterFlow('failing', true), 'draining', 'a flat roof takes none of the looks, so its downspouts still run')
+  assert.equal(gutterFlow('failing', false), 'overflowing', 'a failing gutter spills')
+  assert.equal(gutterFlow('worn', false), 'dripping', 'a worn gutter drips at its seam')
+  assert.equal(gutterFlow('good', false), 'draining', 'a good gutter drains')
+  assert.equal(gutterFlow('new', false), 'draining', 'a new gutter drains')
+
+  const spans = gutterRunSpans('failing')
+  const run = gableGutterBoxes('failing').kept.filter(box => box.position[2] > 0)
+  assert.equal(gutterRunSpans('good').sag, null, 'a sound gutter has no sag')
+  assert.equal(gutterRunSpans('worn').pulled, null, 'a worn gutter is still hung')
+  const [sag, pulled] = [run[1]!, run[3]!]
+  near(spans.sag![0], sag.position[0] - sag.size[0] / 2, 1e-9, 'the sag span starts where the sagged segment does')
+  near(spans.sag![1], sag.position[0] + sag.size[0] / 2, 1e-9, 'and ends where it does')
+  near(spans.pulled![0], pulled.position[0] - pulled.size[0] / 2, 1e-9, 'the pulled span starts where the pulled segment does')
+  near(spans.pulled![1], pulled.position[0] + pulled.size[0] / 2, 1e-9, 'and ends where it does')
 }
 
 {

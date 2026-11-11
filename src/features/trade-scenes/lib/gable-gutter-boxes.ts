@@ -23,6 +23,17 @@ function segment(from: Vec3, to: Vec3, roll = 0): BoxSpec {
 
 const line = (x: number, drop = 0, out = 0): Vec3 => [x, GUTTER_Y - drop, GUTTER_OUT + out]
 
+// Where along x the kept front run's wear sits: the lowered middle segment from Worn on, and the pulled rake end at Failing.
+// The rain's drip and overflow follow these, so they stay where the gutter's boxes are.
+export function gutterRunSpans(wear: Wear): { sag: readonly [number, number] | null, pulled: readonly [number, number] | null } {
+  if (wear !== 'worn' && wear !== 'failing') {
+    return { sag: null, pulled: null }
+  }
+  const end = wear === 'failing' ? R - WEAR_LOOKS.gutter.pulled.length : R
+  const third = (end - HOUSE.cutX) / 3
+  return { sag: [HOUSE.cutX + third, HOUSE.cutX + third * 2], pulled: wear === 'failing' ? [end, R] : null }
+}
+
 // The front run, cut where the near slope is: the Complete house's part stays straight, and the kept part carries the wear,
 // so Partly open still shows it. It sags in three, the middle lowered and the outer two slanting to meet it; at Failing the
 // rake end has come away, and the third segment slants on down to it.
@@ -33,9 +44,8 @@ export function gutterFrontRun(wear: Wear): { kept: BoxSpec[], complete: BoxSpec
     return { kept: [segment(line(HOUSE.cutX), line(R))], complete }
   }
   const sag = sags[wear]
-  const end = wear === 'failing' ? R - pulled.length : R
-  const third = (end - HOUSE.cutX) / 3
-  const [a, b] = [HOUSE.cutX + third, HOUSE.cutX + third * 2]
+  const { sag: [a, b], pulled: pulledSpan } = gutterRunSpans(wear) as { sag: readonly [number, number], pulled: readonly [number, number] | null }
+  const end = pulledSpan ? pulledSpan[0] : R
   const kept = [segment(line(HOUSE.cutX), line(a, sag)), segment(line(a, sag), line(b, sag))]
   if (wear === 'worn') {
     return { kept: [...kept, segment(line(b, sag), line(end))], complete }

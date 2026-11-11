@@ -6,6 +6,8 @@ import { COVERING_BASE, DOWNSPOUTS, EAVE_RUN, GUTTER_OUT, GUTTER_Y, HOUSE, LOW_S
 import { LEAK } from '@/features/trade-scenes/constants/home-life'
 import { ATTIC_HEAT_LINE, CUTAWAY_COVERING_RISE, CUTAWAY_FLOW, CUTAWAY_ROT, ROTTING_SYSTEM_PARTS } from '@/features/trade-scenes/constants/look-inside'
 import { atticInsulationTop } from '@/features/trade-scenes/lib/attic-insulation-boxes'
+import { gutterFlow } from '@/features/trade-scenes/lib/gutter-flow'
+import { drawnGutterWear } from '@/features/trade-scenes/lib/part-state'
 import { stepBottom, stepCentre, stepStarts } from '@/features/trade-scenes/lib/step-cut-back'
 
 const { pitch, deckThickness: DECK, underlaymentThickness: UNDERLAYMENT, halfDepth: D, wallThickness: T } = HOUSE
@@ -153,7 +155,9 @@ function shedRun(path: CutawayRainPath, form: RoofForm, parts: readonly Resolved
     }
     if (has(parts, 'gutter')) {
       push(path, [landing[0], GUTTER_Y, GUTTER_OUT], shed)
-      return
+      if (gutterFlow(drawnGutterWear(parts), false) !== 'overflowing') {
+        return
+      }
     }
   }
   else {
