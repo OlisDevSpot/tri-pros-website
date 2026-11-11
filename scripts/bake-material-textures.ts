@@ -19,7 +19,7 @@ const SOURCES: Record<TextureSetId, string> = {
   'stucco': 'sources/Plaster004',
   'sod-healthy': 'sources/Grass004',
   'sod-worn': 'sources/grass_ground',
-  'turf': 'generated/turf-clean',
+  'turf': 'generated/turf-lush',
   'gravel': 'sources/Gravel023',
   'mulch': 'generated/mulch-chips',
   'concrete': 'sources/Concrete048',

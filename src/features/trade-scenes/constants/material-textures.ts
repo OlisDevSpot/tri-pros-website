@@ -51,7 +51,7 @@ export const TEXTURE_SETS: Record<TextureSetId, TextureSet> = {
   'stucco': { tileMetres: 2, maps: ['grey'], macro: false },
   'sod-healthy': { tileMetres: 2, maps: ['own'], macro: true },
   'sod-worn': { tileMetres: 2, maps: ['own'], macro: true },
-  'turf': { tileMetres: 1, maps: ['own'], macro: false },
+  'turf': { tileMetres: 1.5, maps: ['own'], macro: false },
   'gravel': { tileMetres: 2, maps: ['own', 'grey'], macro: true },
   'mulch': { tileMetres: 2, maps: ['own', 'grey'], macro: true },
   'concrete': { tileMetres: 2, maps: ['own', 'grey'], macro: true },
