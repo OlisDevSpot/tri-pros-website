@@ -4,6 +4,7 @@ import type { TextureStore } from '@/features/trade-scenes/ui/lib/texture-store'
 import { RepeatWrapping } from 'three'
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js'
 
+import { readyLoader } from '@/features/trade-scenes/ui/lib/ready-loader'
 import { createTextureStore } from '@/features/trade-scenes/ui/lib/texture-store'
 
 const TRANSCODER_PATH = '/scenes/basis/'
@@ -28,11 +29,10 @@ export function textureStoreFor(gl: WebGLRenderer): TextureStore {
   if (existing) {
     return existing
   }
-  let loader: KTX2Loader | null = null
+  const loader = readyLoader(() => createLoader(gl))
   const anisotropy = Math.min(MAX_ANISOTROPY, gl.capabilities.getMaxAnisotropy())
   const store = createTextureStore(async ({ url, tileMetres }) => {
-    loader ??= createLoader(gl)
-    const texture = await loader.loadAsync(url)
+    const texture = await (await loader()).loadAsync(url)
     texture.wrapS = RepeatWrapping
     texture.wrapT = RepeatWrapping
     texture.repeat.set(1 / tileMetres, 1 / tileMetres)

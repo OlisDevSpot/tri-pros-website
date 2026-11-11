@@ -9,6 +9,7 @@ import { nextTextureBinding } from '@/features/trade-scenes/lib/texture-binding'
 import { textureMapUrls } from '@/features/trade-scenes/lib/texture-map-urls'
 import { mergeBoxes } from '@/features/trade-scenes/ui/lib/merge-boxes'
 import { patchTexturedShader } from '@/features/trade-scenes/ui/lib/patch-textured-material'
+import { readyLoader } from '@/features/trade-scenes/ui/lib/ready-loader'
 import { createTextureStore } from '@/features/trade-scenes/ui/lib/texture-store'
 import { createThermalPaintSet, paintThermal } from '@/features/trade-scenes/ui/lib/thermal-paint-set'
 
@@ -203,6 +204,24 @@ assert.ok(pickedBack.state.shown === 'a' && pickedBack.release === null, 'a_pick
     && ['vMapUv =', 'vNormalMapUv =', 'vRoughnessMapUv ='].every(write => instancing.includes(write)),
     'the_patch_declares_and_shares_its_uniforms',
   )
+}
+
+{
+  let created = 0
+  let disposed = 0
+  let online = false
+  const ready = readyLoader(() => {
+    created++
+    // Like three's KTX2Loader, the first init's outcome is kept for the loader's life.
+    const pending = online ? Promise.resolve() : Promise.reject(new Error('offline'))
+    pending.catch(() => {})
+    return { init: () => pending, dispose: () => disposed++ }
+  })
+  const first = await ready().then(() => 'loaded', () => 'failed')
+  online = true
+  const second = await ready().then(() => 'loaded', () => 'failed')
+  const third = await ready().then(() => 'loaded', () => 'failed')
+  assert.ok(first === 'failed' && second === 'loaded' && third === 'loaded' && created === 2 && disposed === 1, 'a_failed_transcoder_is_fetched_again')
 }
 
 console.log('verify-material-textures: ok')
