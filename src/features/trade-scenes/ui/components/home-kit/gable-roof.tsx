@@ -1,7 +1,8 @@
 'use client'
 
 import type { PartState } from '@/features/trade-scenes/lib/part-state'
-import type { DrawnGutter, PaintLook, SystemLit } from '@/features/trade-scenes/types'
+import type { DrawnGutter, PaintLook, StainBoxes, SystemLit } from '@/features/trade-scenes/types'
+import type { Wear } from '@/shared/modules/construction/core/constants/enums'
 
 import { useMemo } from 'react'
 import { ExtrudeGeometry, Shape } from 'three'
@@ -13,7 +14,7 @@ import { PAINT_WEAR_SHARE } from '@/features/trade-scenes/constants/paint-wear'
 import { WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
 import { facesSummerSun } from '@/features/trade-scenes/lib/faces-summer-sun'
 import { gableGutterBoxes } from '@/features/trade-scenes/lib/gable-gutter-boxes'
-import { gutterMarks } from '@/features/trade-scenes/lib/gutter-marks'
+import { gutterFasciaStains, gutterMarks } from '@/features/trade-scenes/lib/gutter-marks'
 import { peelingMarks } from '@/features/trade-scenes/lib/paint-peeling'
 import { paintedSurfaceStains, roofPeeling, surfaceStainLists } from '@/features/trade-scenes/lib/painted-surface-stains'
 import { wornShare } from '@/features/trade-scenes/lib/part-state'
@@ -45,6 +46,8 @@ interface GableRoofProps {
   paint: PaintLook
   // The new fascia boards' colour where the build replaced the rotted fascia; null where it did not.
   fasciaBoards: string | null
+  // The wear whose overflow stains the fascia, null where nothing does: the existing gutter's, which a new gutter leaves behind.
+  fasciaOverflow: Wear | null
   thermal: boolean
   lit: SystemLit | null
 }
@@ -58,6 +61,7 @@ const COMPLETE_ENDS = ['from'] as const
 // The gable triangles carry on the stucco of the end walls below them, so they warm with them in the sun.
 const LEFT_GABLE_ZONE = facesSummerSun(-1, 0) ? 'sunlit' : 'exterior'
 const RIGHT_GABLE_ZONE = facesSummerSun(1, 0) ? 'sunlit' : 'exterior'
+const NO_STAINS: readonly StainBoxes[] = []
 
 // The triangle of stucco under each rake, from the wall top up to the underside of the deck.
 function gableGeometry(): ExtrudeGeometry {
@@ -73,7 +77,7 @@ function gableGeometry(): ExtrudeGeometry {
   return geometry
 }
 
-export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeVent, gutter, dripEdge, iceAndWater, shingleTone, paint, fasciaBoards, thermal, lit }: GableRoofProps) {
+export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeVent, gutter, dripEdge, iceAndWater, shingleTone, paint, fasciaBoards, fasciaOverflow, thermal, lit }: GableRoofProps) {
   const crackShare = PAINT_WEAR_SHARE[paint.paintWear.cracks]
   const stainShare = PAINT_WEAR_SHARE[paint.paintWear.stains]
   const fadeShare = wornShare(paint.wear)
@@ -106,6 +110,8 @@ export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeV
   const gutterWear = gutter?.wear ?? null
   const gutters = useMemo(() => gutterWear === null ? null : { boxes: gableGutterBoxes(gutterWear), marks: gutterMarks(gutterWear) }, [gutterWear])
   const gutterMaterial = useMemo(() => gutter === null ? null : gutterLook(gutter.hex, gutter.wear), [gutter])
+  // Cleared to an empty list rather than unmounted, so the frame draws the same meshes either way.
+  const fasciaStains = useMemo(() => fasciaOverflow === null ? NO_STAINS : gutterFasciaStains(fasciaOverflow), [fasciaOverflow])
 
   return (
     <group>
@@ -148,7 +154,7 @@ export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeV
           <group userData={systemPartTag('gutter')}>
             <MergedBoxes boxes={gutters.boxes.kept} color={gutterMaterial.color} radius={0.03} roughness={gutterMaterial.roughness} castShadow />
             <TintedMarks lists={gutters.marks.kept} thermal={thermal} />
-            <PaintStains lists={gutters.marks.stains} thermal={thermal} />
+            <PaintStains lists={fasciaStains} thermal={thermal} />
           </group>
         </group>
       )}

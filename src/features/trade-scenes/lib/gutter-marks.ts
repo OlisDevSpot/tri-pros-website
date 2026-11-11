@@ -57,21 +57,27 @@ function streakOn(segments: readonly BoxSpec[], x: number): BoxSpec | null {
   }
 }
 
-// The streaks down each front run, and at Failing the overflow stain on the fascia under the pulled end. The back run is never
-// seen from the front, so it stays clean.
-export function gutterMarks(wear: Wear): { kept: TintedBoxes[], complete: TintedBoxes[], stains: StainBoxes[] } {
+// The streaks down each front run. The back run is never seen from the front, so it stays clean.
+export function gutterMarks(wear: Wear): { kept: TintedBoxes[], complete: TintedBoxes[] } {
   const run = gutterFrontRun(wear)
   const xs = STREAK_XS.slice(0, STREAKS.count[wear])
   const on = (segments: readonly BoxSpec[]) => xs.map(x => streakOn(segments, x)).filter(streak => streak !== null)
+  return {
+    kept: [{ boxes: on(run.kept), color: STREAKS.color }],
+    complete: [{ boxes: on(run.complete), color: STREAKS.color }],
+  }
+}
+
+// A failing gutter's overflow stain on the fascia under its pulled end.
+export function gutterFasciaStains(wear: Wear): StainBoxes[] {
+  if (wear !== 'failing') {
+    return []
+  }
   const fascia: StainBox = {
     size: [OVERFLOW.width, FASCIA.height, 0],
     position: [(OVERFLOW_ALONG[0] + OVERFLOW_ALONG[1]) / 2, FASCIA_Y, FASCIA_Z + FASCIA_FACE],
   }
-  return {
-    kept: [{ boxes: on(run.kept), color: STREAKS.color }],
-    complete: [{ boxes: on(run.complete), color: STREAKS.color }],
-    stains: wear === 'failing' ? [{ cell: 'streak', boxes: [fascia], color: STREAKS.color, alpha: OVERFLOW.alpha }] : [],
-  }
+  return [{ cell: 'streak', boxes: [fascia], color: STREAKS.color, alpha: OVERFLOW.alpha }]
 }
 
 // The overflow's stain down the front wall under the pulled end, to the floor. The front wall draws only on the Complete house,

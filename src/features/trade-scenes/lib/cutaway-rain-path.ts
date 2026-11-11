@@ -153,9 +153,10 @@ function shedRun(path: CutawayRainPath, form: RoofForm, parts: readonly Resolved
     if (has(parts, 'drip-edge')) {
       push(path, add(slopePoint(landing[0], -EAVE_RUN, COVERING_BASE), CUTAWAY_FLOW.offEdge), shed)
     }
-    if (has(parts, 'gutter')) {
+    const gutterWear = drawnGutterWear(parts)
+    if (gutterWear !== null) {
       push(path, [landing[0], GUTTER_Y, GUTTER_OUT], shed)
-      if (gutterFlow(drawnGutterWear(parts), false) !== 'overflowing') {
+      if (gutterFlow(gutterWear, false) !== 'overflowing') {
         return
       }
     }

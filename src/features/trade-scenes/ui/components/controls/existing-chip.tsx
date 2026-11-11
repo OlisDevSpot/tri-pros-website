@@ -43,9 +43,9 @@ export function ExistingChip({ slot, slots, material }: ExistingChipProps) {
   const riding = (id: string) => slots.find(candidate => candidate.id === id) ?? null
   const equipment = slot.id === 'heating-cooling' ? riding('hvac-components') : null
   const acTons = slot.id === 'heating-cooling' ? riding('ac-tons') : null
-  const gutterCondition = slot.id === 'gutters' ? riding('gutter-wear') : null
+  const gutterWearSlot = slot.id === 'gutters' ? riding('gutter-wear') : null
   const rated = material !== null && !material.absent ? material : null
-  const wear = rated?.wear ?? (gutterCondition?.current as Wear | null | undefined) ?? null
+  const wear = rated?.wear ?? (gutterWearSlot?.current as Wear | null | undefined) ?? null
   const text = [currentLabel(slot), acTons?.current ? currentLabel(acTons) : null, wear ? WEAR_LABELS[wear] : null].filter(part => part !== null).join(CONTROLS_COPY.systems.valueJoin)
   // Picks among a slot's options as a pill: a short list that sits on one row inside the menu.
   const pill = (riders: SceneChangeSlot) => (
@@ -61,15 +61,15 @@ export function ExistingChip({ slot, slots, material }: ExistingChipProps) {
     equipment && { id: equipment.id, header: equipment.name, body: pill(equipment) },
     acTons && { id: acTons.id, header: acTons.name, body: pill(acTons) },
     slot.id === 'exterior-paint' ? { id: 'colors', header: PAINT_COLOR_COPY.colors, body: <PaintColors side="existing" /> } : null,
-    gutterCondition && { id: 'colors', header: GUTTER_COLOR_COPY.header, body: <GutterColors side="existing" /> },
-    (rated || gutterCondition) && {
+    gutterWearSlot && { id: 'colors', header: GUTTER_COLOR_COPY.header, body: <GutterColors side="existing" /> },
+    (rated || gutterWearSlot) && {
       id: 'condition',
       header: wear ? `${CONTROLS_COPY.systems.condition}${CONTROLS_COPY.systems.valueJoin}${WEAR_LABELS[wear]}` : CONTROLS_COPY.systems.condition,
       body: (
         // The dots keep their own bottom margin for the card's tray; the menu's row already pads them.
         <div className="grid w-full gap-2 @container [&>[data-slot=radio-group]]:mb-0">
           {rated && <WearDots material={rated} label={HOME_MATERIAL_LABELS[rated.id]} />}
-          {gutterCondition && <GutterWearDots slot={gutterCondition} />}
+          {gutterWearSlot && <GutterWearDots slot={gutterWearSlot} />}
           {rated?.id === 'exterior-paint' && <PaintWearFields />}
         </div>
       ),

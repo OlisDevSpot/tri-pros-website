@@ -5,6 +5,7 @@ import type { Ref } from 'react'
 import type { Group } from 'three'
 import type { DrawnGutter, PaintLook, SystemLit } from '@/features/trade-scenes/types'
 import type { SceneBurst } from '@/shared/components/scene/types'
+import type { Wear } from '@/shared/modules/construction/core/constants/enums'
 import type { ResolvedPart, ShingleColorId } from '@/shared/modules/construction/core/types'
 
 import { useMemo } from 'react'
@@ -37,6 +38,8 @@ interface HouseRoofProps {
   paint: PaintLook
   // The new fascia boards' colour where the build replaced the rotted fascia; null where it did not.
   fasciaBoards: string | null
+  // The wear whose overflow stains a gable's fascia, null where nothing does.
+  fasciaOverflow: Wear | null
   thermal: boolean
   atticFanRunning: boolean
   burst: SceneBurst
@@ -50,7 +53,7 @@ interface HouseRoofProps {
 }
 
 // The form and every part come from the resolved roof, never the profile: metal arrives here already drawn as its nearest covering.
-export function HouseRoof({ form, parts, onTap, attic, behindParapet, shingleColor, gutterHex, paint, fasciaBoards, thermal, atticFanRunning, burst, ducted, dusty, lit }: HouseRoofProps) {
+export function HouseRoof({ form, parts, onTap, attic, behindParapet, shingleColor, gutterHex, paint, fasciaBoards, fasciaOverflow, thermal, atticFanRunning, burst, ducted, dusty, lit }: HouseRoofProps) {
   const lowSlope = form === 'low-slope'
   const covering = partState(parts, 'covering')
   const deck = partState(parts, 'deck')
@@ -92,6 +95,7 @@ export function HouseRoof({ form, parts, onTap, attic, behindParapet, shingleCol
               shingleTone={installedShingleTone(parts, shingleColor)}
               paint={paint}
               fasciaBoards={fasciaBoards}
+              fasciaOverflow={fasciaOverflow}
               thermal={thermal}
               lit={lit}
             />

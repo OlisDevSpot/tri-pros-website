@@ -1,5 +1,5 @@
 import type { Wear } from '@/shared/modules/construction/core/constants/enums'
-import type { ResolvedPart } from '@/shared/modules/construction/core/types'
+import type { ExistingPart, ResolvedPart } from '@/shared/modules/construction/core/types'
 
 import { WEAR_AMOUNT } from '@/features/trade-scenes/constants/wear-looks'
 
@@ -16,7 +16,7 @@ export function wornShare(wear: number): number {
   return wear / WEAR_AMOUNT.worn
 }
 
-function isKept(part: ResolvedPart): boolean {
+function isKept(part: ExistingPart): boolean {
   return part.condition === 'retained' || part.condition === 'worn'
 }
 
@@ -30,13 +30,16 @@ export function partState(parts: readonly ResolvedPart[], id: string): PartState
   return { material: part.material, wear: isKept(part) ? WEAR_AMOUNT[part.wear ?? 'worn'] : 0 }
 }
 
-/** The wear a gutter draws, or null where the home has none; a built one is new. */
-export function drawnGutterWear(parts: readonly ResolvedPart[]): Wear | null {
-  const part = parts.find(entry => entry.id === 'gutter')
+/** The wear a gutter part draws, or null where the home has none; a built one is new. */
+export function gutterPartWear(part: ExistingPart | undefined): Wear | null {
   if (!part || part.material === null) {
     return null
   }
   return isKept(part) ? part.wear ?? 'worn' : 'new'
+}
+
+export function drawnGutterWear(parts: readonly ResolvedPart[]): Wear | null {
+  return gutterPartWear(parts.find(entry => entry.id === 'gutter'))
 }
 
 /** A number that runs from its fresh value to its Worn value as the wear does. */

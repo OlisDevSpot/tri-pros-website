@@ -182,6 +182,8 @@ export interface SceneTargets {
   // The build replaces the rotted fascia: a new length over each rotted end, and a whole board where the rot has run along
   // its bottom edge.
   fasciaReplaced: boolean
+  // The home's gutter before the build, null where it has none: the stains its overflow left outlast a new gutter.
+  existingGutterWear: Wear | null
 }
 
 // What the home kit reads from the scene inputs: a narrower slice than the whole inputs, so a peel drag never redraws the house.
@@ -816,13 +818,13 @@ export interface FaceLegPoints {
   bounce: readonly Vec3[] | null
 }
 
-// The home material facts that only draw: no scope, part, material or figure reads them, so a change never re-resolves the scene.
 /** A gutter the home draws: how worn it is, and its colour. */
 export interface DrawnGutter {
   wear: Wear
   hex: string
 }
 
+// The home material facts that only draw: no scope, part, material or figure reads them, so a change never re-resolves the scene.
 export type DrawingOnlyMaterialFact = 'acTons' | 'shingleColor' | 'paintWear' | 'existingPaintColors' | 'proposedPaintColors' | 'windowFrameColor' | 'existingGutterColor' | 'proposedGutterColor'
 
 // The two hexes the house's paint draws: the body of the walls and the trim round them.

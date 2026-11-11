@@ -91,7 +91,7 @@ import { gableVentBoxes, homeGableVent } from '@/features/trade-scenes/lib/gable
 import { GARAGE_BOXES } from '@/features/trade-scenes/lib/garage-boxes'
 import { gutterFlow } from '@/features/trade-scenes/lib/gutter-flow'
 import { gutterHex } from '@/features/trade-scenes/lib/gutter-hex'
-import { gutterMarks, gutterWallStains } from '@/features/trade-scenes/lib/gutter-marks'
+import { gutterFasciaStains, gutterMarks, gutterWallStains } from '@/features/trade-scenes/lib/gutter-marks'
 import { bounceArrowLane, heatArrowLane } from '@/features/trade-scenes/lib/heat-arrow-lane'
 import { heatLaneFlows } from '@/features/trade-scenes/lib/heat-lane-flows'
 import { homeFadeNeeded } from '@/features/trade-scenes/lib/home-fade-needed'
@@ -116,6 +116,7 @@ import { lowSlopeRoofBoxes } from '@/features/trade-scenes/lib/low-slope-roof-bo
 import { existingDuctChoices, hasAcUnit, roofTypeChoices, showsEquipment } from '@/features/trade-scenes/lib/material-option-choices'
 import { missingFacts } from '@/features/trade-scenes/lib/missing-facts'
 import { openPeel } from '@/features/trade-scenes/lib/open-peel'
+import { overflowStains } from '@/features/trade-scenes/lib/overflow-stains'
 import { packageUnitDrop, packageUnitPlacement } from '@/features/trade-scenes/lib/package-unit-placement'
 import { paintComboState } from '@/features/trade-scenes/lib/paint-combo-state'
 import { paintHexes } from '@/features/trade-scenes/lib/paint-hexes'
@@ -4860,14 +4861,14 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
       const gutters = shed.target.parts.some(part => part.id === 'gutter' && part.material !== null)
       assert.ok(gutters, `${label}: the build keeps the home's gutters`)
       if (label === 'gable') {
-        const kept = (wear: Wear) => shed.target.parts.map(part => part.id === 'gutter' ? { ...part, condition: 'worn' as const, wear } : part)
+        const kept = (wear: Wear) => shed.target.parts.map(part => part.id === 'gutter' ? { ...part, condition: wear === 'new' || wear === 'good' ? 'retained' as const : 'worn' as const, wear } : part)
         const soundEnd = cutawayRainPath(shed.form, kept('good'), shed.water, shed.steps).points.at(-1)!
         assert.ok(soundEnd[1] === GUTTER_Y && soundEnd[2] > HOUSE.halfDepth + GUTTER_BACK, `${label} peel ${peel}: a new roof's rain ends in a sound gutter`)
 
-        const sound = cutawayRainPath(shed.form, kept('worn'), shed.water, shed.steps).points.at(-1)!
-        assert.deepEqual(sound, [sound[0], GUTTER_Y, GUTTER_OUT], `${label} peel ${peel}: a worn gutter still takes the roof's rain`)
-        const over = cutawayRainPath(shed.form, kept('failing'), shed.water, shed.steps).points.at(-1)!
-        assert.deepEqual(over, [sound[0] + CUTAWAY_FLOW.spill[0], GUTTER_Y + CUTAWAY_FLOW.spill[1], GUTTER_OUT + CUTAWAY_FLOW.spill[2]], `${label} peel ${peel}: a failing gutter lets the rain carry on past it`)
+        const wornEnd = cutawayRainPath(shed.form, kept('worn'), shed.water, shed.steps).points.at(-1)!
+        assert.deepEqual(wornEnd, [wornEnd[0], GUTTER_Y, GUTTER_OUT], `${label} peel ${peel}: a worn gutter still takes the roof's rain`)
+        const failingEnd = cutawayRainPath(shed.form, kept('failing'), shed.water, shed.steps).points.at(-1)!
+        assert.deepEqual(failingEnd, [wornEnd[0] + CUTAWAY_FLOW.spill[0], GUTTER_Y + CUTAWAY_FLOW.spill[1], GUTTER_OUT + CUTAWAY_FLOW.spill[2]], `${label} peel ${peel}: a failing gutter lets the rain carry on past it`)
       }
       else {
         assert.ok(DOWNSPOUTS.lowSlope.at.some(([x, z]) => end[0] === x && end[2] === z) && end[1] < LOW_SLOPE_DECK_Y, `${label} peel ${peel}: a new flat roof's rain leaves by its scupper`)
@@ -5324,7 +5325,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
       }
     }
 
-    const { stains } = marks
+    const stains = gutterFasciaStains(wear)
     const wall = gutterWallStains(wear)
     if (wear !== 'failing') {
       assert.deepEqual(stains, [], `${wear}: the gutter stains nothing below Failing`)
@@ -5335,6 +5336,40 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     assert.ok(wall.length === 1 && wall[0]!.boxes.length === 1, 'and the wall under it')
     const [stain] = wall[0]!.boxes
     assert.ok(stain!.position[0] + stain!.size[0] / 2 <= FRONT_STAIN_WALL.to + 1e-9, 'the wall\'s overflow stain ends at or before the wall\'s end')
+    assert.ok(stain!.size[0] > 0, 'and has a width')
+  }
+}
+
+{
+  const overflowOf = (scene: ReturnType<typeof at>) => overflowStains(scene.existingGutterWear, {
+    repainted: scene.assemblies['exterior-wall']?.parts.find(part => part.id === 'paint')?.condition === 'installed',
+    newFascia: scene.fasciaReplaced,
+  })
+  const failingBuild = (proposedScopeIds: string[]) => gutterScene({ view: 'proposed', proposedScopeIds }, 'present', 'failing')
+
+  const guttersOnly = failingBuild([SCOPE_IDS.gutters])
+  assert.equal(drawnGutterWear(guttersOnly.assemblies['roof-attic']!.parts), 'new', 'the new gutter itself draws new')
+  assert.equal(guttersOnly.existingGutterWear, 'failing', 'the build still knows the existing gutter\'s wear')
+  assert.deepEqual(overflowOf(guttersOnly), { wall: 'failing', fascia: 'failing' }, 'new gutters alone leave the old overflow stains on the wall and the fascia')
+  assert.deepEqual(overflowOf(failingBuild([SCOPE_IDS.gutters, SCOPE_IDS.roofTearOff])), { wall: 'failing', fascia: 'failing' }, 'so does a new roof with them')
+
+  for (const repaint of [SCOPE_IDS.coolLifeRepaint, SCOPE_IDS.waterBasedRepaint]) {
+    assert.deepEqual(overflowOf(failingBuild([repaint])), { wall: null, fascia: null }, 'a repaint without Gutters covers both stains')
+    assert.deepEqual(overflowOf(failingBuild([repaint, FASCIA_REPLACEMENT_SCOPE_ID])), { wall: null, fascia: null }, 'and with new fascia boards too')
+  }
+  assert.deepEqual(overflowOf(failingBuild([FASCIA_REPLACEMENT_SCOPE_ID])), { wall: 'failing', fascia: null }, 'new fascia boards alone clear the fascia\'s stain and keep the wall\'s')
+
+  for (const gutters of [null, 'none'] as const) {
+    const added = gutterScene({ view: 'proposed', proposedScopeIds: [SCOPE_IDS.gutters] }, gutters)
+    assert.equal(added.existingGutterWear, null, `${gutters}: a home with no gutters has no existing gutter`)
+    assert.deepEqual(overflowOf(added), { wall: null, fascia: null }, `${gutters}: new gutters on a home with none stain nothing`)
+  }
+
+  for (const wear of wears) {
+    const existing = gutterScene({}, 'present', wear)
+    const drawn = drawnGutterWear(existing.assemblies['roof-attic']!.parts)
+    assert.equal(existing.existingGutterWear, drawn, `${wear}: the existing view's gutter is the existing gutter`)
+    assert.deepEqual(overflowOf(existing), { wall: drawn, fascia: drawn }, `${wear}: the existing view stains as the gutter it draws`)
   }
 }
 

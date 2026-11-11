@@ -29,6 +29,10 @@ export function gutterRunSpans(wear: Wear): { sag: readonly [number, number] | n
   if (wear !== 'worn' && wear !== 'failing') {
     return { sag: null, pulled: null }
   }
+  return wornRunSpans(wear)
+}
+
+function wornRunSpans(wear: 'worn' | 'failing'): { sag: readonly [number, number], pulled: readonly [number, number] | null } {
   const end = wear === 'failing' ? R - WEAR_LOOKS.gutter.pulled.length : R
   const third = (end - HOUSE.cutX) / 3
   return { sag: [HOUSE.cutX + third, HOUSE.cutX + third * 2], pulled: wear === 'failing' ? [end, R] : null }
@@ -44,7 +48,7 @@ export function gutterFrontRun(wear: Wear): { kept: BoxSpec[], complete: BoxSpec
     return { kept: [segment(line(HOUSE.cutX), line(R))], complete }
   }
   const sag = sags[wear]
-  const { sag: [a, b], pulled: pulledSpan } = gutterRunSpans(wear) as { sag: readonly [number, number], pulled: readonly [number, number] | null }
+  const { sag: [a, b], pulled: pulledSpan } = wornRunSpans(wear)
   const end = pulledSpan ? pulledSpan[0] : R
   const kept = [segment(line(HOUSE.cutX), line(a, sag)), segment(line(a, sag), line(b, sag))]
   if (wear === 'worn') {
