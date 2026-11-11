@@ -48,17 +48,18 @@ import { SCOPE_VERBS } from '@/features/trade-scenes/constants/scope-verbs'
 import { lookInsideView, partLookInsideView, SYSTEM_CAMERA_VIEWS } from '@/features/trade-scenes/constants/system-camera-views'
 import { DUCT_WRAP_LOOKS, FRAME_LOOKS, ORIGINAL_FRAME_LOOK, PANE_LOOKS, SCREEN_STANDOFF } from '@/features/trade-scenes/constants/system-part-looks'
 import { SYSTEM_PARTS } from '@/features/trade-scenes/constants/system-parts'
-import { FELT_WEAR, WEAR_AMOUNT, WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
+import { FELT_WEAR, INSULATION_DEBRIS, WEAR_AMOUNT, WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
 import { createTapClaim } from '@/features/trade-scenes/contexts/scene-tap-claim-context'
 import { applySceneChange } from '@/features/trade-scenes/lib/apply-scene-change'
 import { arrowStations } from '@/features/trade-scenes/lib/arrow-stations'
-import { atticDustPatches } from '@/features/trade-scenes/lib/attic-dust-patches'
 import { atticFanRuns } from '@/features/trade-scenes/lib/attic-fan-runs'
 import { atticInsulationBoxes, atticInsulationTop } from '@/features/trade-scenes/lib/attic-insulation-boxes'
 import { atticJoistBoxes } from '@/features/trade-scenes/lib/attic-joist-boxes'
 import { benefitsStepBack } from '@/features/trade-scenes/lib/benefits-step-back'
+import { blanketDebris } from '@/features/trade-scenes/lib/blanket-debris'
 import { buildBenefits } from '@/features/trade-scenes/lib/build-benefits'
 import { castResidents } from '@/features/trade-scenes/lib/cast-residents'
+import { ceilingOpeningDust } from '@/features/trade-scenes/lib/ceiling-opening-dust'
 import { ceilingOpeningPart } from '@/features/trade-scenes/lib/ceiling-opening-part'
 import { ceilingOpenings } from '@/features/trade-scenes/lib/ceiling-openings'
 import { comfortFromReadings } from '@/features/trade-scenes/lib/comfort-from-readings'
@@ -107,7 +108,6 @@ import { insideHouse } from '@/features/trade-scenes/lib/inside-house'
 import { installedShingleTone } from '@/features/trade-scenes/lib/installed-shingle-tone'
 import { keepEfficiencyUpgrades } from '@/features/trade-scenes/lib/keep-efficiency-upgrades'
 import { keepLookInside } from '@/features/trade-scenes/lib/keep-look-inside'
-import { laidInsulationDepth } from '@/features/trade-scenes/lib/laid-insulation-depth'
 import { leanPoint } from '@/features/trade-scenes/lib/lean-point'
 import { liftedFraming } from '@/features/trade-scenes/lib/lifted-framing'
 import { listedRows } from '@/features/trade-scenes/lib/listed-rows'
@@ -124,7 +124,7 @@ import { FRONT_STAIN_WALL, gableVentOpening, paintedSurfaceStains, paintTopEdge,
 import { partOffers } from '@/features/trade-scenes/lib/part-offers'
 import { partPaintTemperatures } from '@/features/trade-scenes/lib/part-paint-temperatures'
 import { partPinId } from '@/features/trade-scenes/lib/part-pin-id'
-import { drawnGutterWear, partState } from '@/features/trade-scenes/lib/part-state'
+import { drawnGutterWear, partState, wornShare } from '@/features/trade-scenes/lib/part-state'
 import { peels } from '@/features/trade-scenes/lib/peels'
 import { pickPaintColor } from '@/features/trade-scenes/lib/pick-paint-color'
 import { pickedUpgrades } from '@/features/trade-scenes/lib/picked-upgrades'
@@ -4477,22 +4477,27 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     assert.equal(systemPartRows('roof', at({ property: sixtiesSingle, weather: 'rain' })).find(row => row.id === 'ceiling')!.label, 'Ceiling', 'the roof keeps its own ceiling label')
     assert.ok(!systemPartRows('attic', at({ property: profile({ roofType: 'flat', hvacType: 'package-unit' }) })).some(row => row.id === 'ceiling'), 'a flat roof shows no attic ceiling')
     assert.ok(systemPartFocus('attic', 'pitched', 'ceiling-joists', 1, shownOf('attic', unsealedGable), NO_RUN) !== null, 'the joists have a pin')
-    const dustFrom = stepStarts('attic', shownOf('attic', unsealedGable), 1).get('attic-insulation')!
-    const dustOpenings = ceilingOpenings(true)
-    const dustAll = atticDustPatches('blown-r30', false, true, null)
-    assert.equal(dustAll.length, dustOpenings.length, 'the dust lies on the blanket over each gap')
-    dustOpenings.forEach((opening, index) => {
-      const patch = dustAll[index]!
-      assert.deepEqual([patch.position[0], patch.position[2]], [...opening.at], 'the dust lies on the blanket over each gap')
-      assert.ok(Math.abs(patch.position[1] - (WALL_TOP_Y + laidInsulationDepth('blown-r30', false) + ATTIC_DUST.lift)) < 1e-9, 'the dust lies on the blanket over each gap')
-      assert.ok(patch.size[1] <= 0.005, 'the dust lies flat')
+    const dust = ceilingOpeningDust(true)
+    assert.equal(dust.length, ceilingOpenings(true).length, 'dust gathers round every opening')
+    ceilingOpenings(true).forEach((opening, index) => {
+      assert.deepEqual([dust[index]!.position[0], dust[index]!.position[2]], [...opening.at], 'round the opening itself')
+      assert.ok(Math.abs(dust[index]!.position[1] - (WALL_TOP_Y + ATTIC_DUST.lift)) < 1e-9, 'on the ceiling, under any blanket')
     })
-    assert.equal(atticDustPatches('blown-r30', false, false, null).length, ceilingOpenings(false).length, 'no boot, no dust over one')
-    const dustCut = atticDustPatches('blown-r30', false, true, dustFrom)
-    assert.ok(dustCut.every(patch => patch.position[0] >= dustFrom), 'the bare strip shows its gaps, the blanket its dirt')
-    assert.equal(dustCut.length, dustOpenings.filter(opening => opening.at[0] >= dustFrom).length, 'the bare strip shows its gaps, the blanket its dirt')
-    assert.ok(dustCut.length > 0, 'the blanket shows dirt over a gap it covers')
-    assert.deepEqual(atticDustPatches(null, false, true, null), [], 'no blanket, no dust on it')
+    assert.equal(ceilingOpeningDust(false).length, ceilingOpenings(false).length, 'no boot, no dust round one')
+    const debrisOf = (boxes: readonly BoxSpec[], wear: number) => blanketDebris(boxes, wornShare(wear), 1)
+    for (const material of ['blown-r30', 'batts-r30'] as const) {
+      const blanket = atticInsulationBoxes(material, false, ATTIC_SPANS.open)
+      assert.deepEqual(debrisOf(blanket, WEAR_AMOUNT.new), [], `${material}: a new blanket is clean`)
+      const [good, worn, failing] = [WEAR_AMOUNT.good, WEAR_AMOUNT.worn, WEAR_AMOUNT.failing].map(wear => debrisOf(blanket, wear))
+      assert.ok(good.length > 0 && good.length < worn.length && worn.length < failing.length, `${material}: debris grows with wear`)
+      assert.deepEqual(good, failing.filter(speck => good.some(kept => isDeepStrictEqual(kept, speck))), `${material}: less wear keeps a subset of the specks, never a reshuffle`)
+      const topAt = (x: number, z: number) => Math.max(...blanket.filter(box => Math.abs(box.position[0] - x) <= box.size[0] / 2 && Math.abs(box.position[2] - z) <= box.size[2] / 2).map(box => box.position[1] + box.size[1] / 2))
+      for (const speck of failing) {
+        assert.ok(Math.abs(speck.position[1] - (topAt(speck.position[0], speck.position[2]) + INSULATION_DEBRIS.lift)) < 1e-9, `${material}: every speck lies on the blanket's uppermost top, never inside a sheet over it`)
+      }
+    }
+    const toppedOff = at({ property: profile({ roofType: 'shingle', hvacType: 'central', insulationLevel: 'r19' }), view: 'proposed', proposedScopeIds: [SCOPE_IDS.atticInsulationTopOff, SCOPE_IDS.airSealing], homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, wear: { 'attic-insulation': 'failing' } } })
+    assert.equal(partState(roofAttic(toppedOff).parts, 'attic-insulation').wear, 0, 'a top off lays a new blanket, so it carries no debris')
     const leakShown = shownOf('roof', leaking)
     const leakStarts = stepStarts('roof', leakShown, 1)
     const leakOrder = ['covering', 'underlayment', 'ice-and-water', 'deck', 'rafters', 'ceiling'].filter(id => leakStarts.has(id as SystemPartId))

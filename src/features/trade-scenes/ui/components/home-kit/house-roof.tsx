@@ -43,7 +43,7 @@ interface HouseRoofProps {
   burst: SceneBurst
   // Whether the home has ducts in the attic, and so register boots through its ceiling.
   ducted: boolean
-  // Whether the ceiling still leaks air, so the blanket over each gap is dusty.
+  // Whether the ceiling still leaks air, which leaves dust round each opening.
   dusty: boolean
   // The system up close, whose system parts step open on the roof and the attic floor; held while it leaves, so the steps
   // ease shut with its ghost.

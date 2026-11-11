@@ -18,6 +18,10 @@ export const FELT_WEAR = {
   rainHole: 0.3,
 } as const
 
+// The dirt on a blanket, as specks of this side range lying on its top. The density is what Worn draws, scaled by wornShare
+// like every other look's strength. Working numbers, set by screenshot.
+export const INSULATION_DEBRIS = { perSquareMetre: 7, size: { min: 0.05, max: 0.16 }, thickness: 0.003, lift: 0.004 } as const
+
 export const WEAR_AMOUNT = { new: 0, good: 0.25, fair: 0.5, worn: 0.75, failing: 1 } satisfies Record<Wear, number>
 
 // Hand-tuned working numbers, set by eye against the scene. Colours are the Worn look; Failing goes a third past them. Strengths

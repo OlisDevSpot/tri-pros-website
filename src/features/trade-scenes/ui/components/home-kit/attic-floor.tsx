@@ -10,7 +10,9 @@ import { ATTIC_SPANS, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import { atticInsulationBoxes } from '@/features/trade-scenes/lib/attic-insulation-boxes'
 import { atticJoistBoxes } from '@/features/trade-scenes/lib/attic-joist-boxes'
+import { blanketDebris } from '@/features/trade-scenes/lib/blanket-debris'
 import { laidInsulationDepth } from '@/features/trade-scenes/lib/laid-insulation-depth'
+import { wornShare } from '@/features/trade-scenes/lib/part-state'
 import { clipBoxes } from '@/features/trade-scenes/lib/step-cut-back'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { AtticDust } from '@/features/trade-scenes/ui/components/home-kit/attic-dust'
@@ -23,7 +25,7 @@ interface AtticFloorProps {
   // What a top off lays its new blanket over: the insulation the home already has.
   over: string | null
   lit: SystemLit | null
-  // Whether the ceiling still leaks air, which leaves dust on the blanket over each gap.
+  // Whether the ceiling still leaks air, which leaves dust round each opening.
   dusty: boolean
   ducted: boolean
   thermal: boolean
@@ -54,6 +56,10 @@ export function AtticFloor({ lowSlope, insulation, over, lit, dusty, ducted, the
   const { open, complete } = useMemo(() => material === null
     ? { open: NO_BLANKETS, complete: NO_BLANKETS }
     : { open: blankets(material, over, lowSlope, ATTIC_SPANS.open), complete: blankets(material, over, lowSlope, ATTIC_SPANS.complete) }, [material, over, lowSlope])
+  const { open: openDebris, complete: completeDebris } = useMemo(() => ({
+    open: blanketDebris(open.laid, wornShare(insulation.wear), 1),
+    complete: blanketDebris(complete.laid, wornShare(insulation.wear), 2),
+  }), [open, complete, insulation.wear])
   const insulationColour = wornColor(HOME_PALETTE.insulationNew, HOME_PALETTE.insulationWorn, insulation.wear)
   // Under a flat roof the joists carry the roof, so they are its rafters; under a gable they are the ceiling's framing, the
   // drywall hanging from them.
@@ -64,13 +70,15 @@ export function AtticFloor({ lowSlope, insulation, over, lit, dusty, ducted, the
       <AtticSteps part={joists} lit={lit} thermal={JOIST_TAG} boxes={framing} color={HOME_PALETTE.lumber} />
       {open.old.length > 0 && <AtticSteps part="attic-insulation" lit={lit} thermal={INSULATION_TAG} boxes={open.old} color={HOME_PALETTE.insulationWorn} radius={0.03} roughness={1} />}
       {open.laid.length > 0 && <AtticSteps part="attic-insulation" lit={lit} thermal={INSULATION_TAG} boxes={open.laid} color={insulationColour} radius={0.03} roughness={1} />}
+      {openDebris.length > 0 && <AtticSteps part="attic-insulation" lit={lit} thermal={INSULATION_TAG} boxes={openDebris} color={HOME_PALETTE.atticDust} roughness={1} />}
       {/* The front span steps too, so the cutaway runs the attic's whole depth; Partly open still lifts it away. */}
       <group userData={HOME_FADE_TAGS.complete}>
         <AtticSteps part={joists} lit={lit} thermal={JOIST_TAG} boxes={completeFraming} color={HOME_PALETTE.lumber} />
         {complete.old.length > 0 && <AtticSteps part="attic-insulation" lit={lit} thermal={INSULATION_TAG} boxes={complete.old} color={HOME_PALETTE.insulationWorn} radius={0.03} roughness={1} />}
         {complete.laid.length > 0 && <AtticSteps part="attic-insulation" lit={lit} thermal={INSULATION_TAG} boxes={complete.laid} color={insulationColour} radius={0.03} roughness={1} />}
+        {completeDebris.length > 0 && <AtticSteps part="attic-insulation" lit={lit} thermal={INSULATION_TAG} boxes={completeDebris} color={HOME_PALETTE.atticDust} roughness={1} />}
       </group>
-      {dusty && <AtticDust lowSlope={lowSlope} material={material} ducted={ducted} thermal={thermal} lit={lit} />}
+      {dusty && <AtticDust ducted={ducted} thermal={thermal} lit={lit} />}
     </group>
   )
 }
