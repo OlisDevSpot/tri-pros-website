@@ -49,6 +49,8 @@ export type TextureSetId = typeof TEXTURE_SET_IDS[number]
 
 export type TextureMapChoice = 'own' | 'grey' | { blend: string }
 
+export type WornStep = 'fair' | 'worn' | 'failing'
+
 export interface SurfaceTexture {
   set: TextureSetId
   map: TextureMapChoice

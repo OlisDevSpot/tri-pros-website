@@ -1,18 +1,22 @@
 'use client'
 
 import type { BufferGeometry, CanvasTexture } from 'three'
+import type { GroundDraw } from '@/features/trade-scenes/lib/ground-draw'
 import type { GroundStripKey } from '@/features/trade-scenes/lib/shown-ground'
-import type { GroundLayer, GroundMaterialId, LotLayout, ResolvedLayout, WeatherSky } from '@/features/trade-scenes/types'
+import type { GroundLayer, GroundMaterialId, LotLayout, ResolvedLayout, WeatherSky, WornStep } from '@/features/trade-scenes/types'
 import type { Wear } from '@/shared/modules/construction/core/constants/enums'
 
-import { useEffect, useMemo } from 'react'
+import { Fragment, useEffect, useMemo } from 'react'
+import { Color } from 'three'
 
 import { GROUND_MATERIAL_INDEX, GROUND_MATERIALS, GROUND_WEAR_INDEX } from '@/features/trade-scenes/constants/ground-materials'
 import { GROUND_WEAR_LOOKS, WORN_LAWN_RAISE } from '@/features/trade-scenes/constants/ground-wear-looks'
 import { LOT_PALETTE } from '@/features/trade-scenes/constants/home-lot'
 import { WEAR_AMOUNT } from '@/features/trade-scenes/constants/wear-looks'
+import { groundDraw, isWornStep } from '@/features/trade-scenes/lib/ground-draw'
 import { drawnWear, groundStripKeys, shownGround } from '@/features/trade-scenes/lib/shown-ground'
-import { createWearTexture } from '@/features/trade-scenes/ui/lib/create-wear-texture'
+import { TexturedMaterial } from '@/features/trade-scenes/ui/components/home-kit/textured-material'
+import { createWearMarksTexture } from '@/features/trade-scenes/ui/lib/create-wear-marks-texture'
 import { regionStripGeometry } from '@/features/trade-scenes/ui/lib/region-strip-geometry'
 import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
 import { ignoreRaycast } from '@/shared/components/scene/lib/ignore-raycast'
@@ -24,36 +28,44 @@ interface LayoutRegionsProps {
   ground: WeatherSky['ground']
 }
 
-type WornStep = keyof typeof GROUND_WEAR_LOOKS.lawn
-
 interface RegionStrip extends GroundStripKey {
   key: string
   geometry: BufferGeometry
+  draw: GroundDraw | null
 }
 
-const isWornStep = (wear: Wear | null): wear is WornStep => wear === 'fair' || wear === 'worn' || wear === 'failing'
+const multiplied = (a: string, b: string) => `#${new Color(a).multiply(new Color(b)).getHexString()}`
 
-function textureKey(material: GroundMaterialId, wear: Wear | null): string | null {
-  const look = GROUND_MATERIALS[material].wearLook
-  return (look === 'lawn' || look === 'paving') && isWornStep(wear) ? `${look}/${wear}/${GROUND_MATERIALS[material].look.color}` : null
+function marksKey({ draw, wear }: RegionStrip): string | null {
+  return draw?.marks && isWornStep(wear) ? `${draw.marks}/${wear}` : null
 }
 
-// Good, and ground that does not wear, keep the material's own look. A worn lawn takes the weather's tint as the lawn
-// under it does; paving and loose ground take none, as their Good strips beside them take none. A textured strip leaves
-// its colour white so the texture shows as drawn.
-function stripLook(material: GroundMaterialId, wear: Wear | null, ground: WeatherSky['ground'], map: CanvasTexture | undefined) {
+// Ground with no texture keeps today's flat look: its own colour, or a loose step's worn colour.
+function flatLook(material: GroundMaterialId, wear: Wear | null) {
   const { wearLook, look } = GROUND_MATERIALS[material]
-  if (wearLook === null || !isWornStep(wear)) {
+  if (wearLook !== 'loose' || !isWornStep(wear)) {
     return { color: look.color, roughness: look.roughness }
-  }
-  if (wearLook === 'lawn') {
-    return { map, color: ground.color, roughness: ground.roughness }
-  }
-  if (wearLook === 'paving') {
-    return { map, roughness: look.roughness }
   }
   const { tint, mix } = GROUND_WEAR_LOOKS.loose[wear]
   return { color: wornColor(look.color, LOT_PALETTE[tint], mix * WEAR_AMOUNT.worn), roughness: look.roughness }
+}
+
+// `color` is what shows until the map arrives, so it is never the bare white an own map's tint can be. A tinted region
+// takes the wear shift on its tint; one in the texture's own colours takes it as a multiplier on them. Sod lies under the
+// weather's tint, as the lawn around it does.
+function texturedLook(material: GroundMaterialId, wear: Wear | null, ground: WeatherSky['ground'], draw: GroundDraw) {
+  const { look, wearLook } = GROUND_MATERIALS[material]
+  const shaded = (from: string) => draw.shade === null ? from : wornColor(from, LOT_PALETTE[draw.shade.tint], draw.shade.amount)
+  const { set, map } = draw
+  if (draw.mapTint !== null) {
+    const tint = shaded(draw.mapTint)
+    return { set, map, color: tint, mapTint: tint, roughness: look.roughness }
+  }
+  const shade = draw.shade === null ? undefined : shaded('#ffffff')
+  if (wearLook === 'lawn') {
+    return { set, map, color: multiplied(look.color, ground.color), mapTint: shade === undefined ? ground.color : multiplied(ground.color, shade), roughness: ground.roughness }
+  }
+  return { set, map, color: flatLook(material, wear).color, mapTint: shade, roughness: look.roughness }
 }
 
 // Sod at Good is the ground strip itself, so only the other ground lies on it. A double-tap passes through the strips to
@@ -69,29 +81,57 @@ export function LayoutRegions({ lot, resolved, layer, ground }: LayoutRegionsPro
         return shown.material === value && drawnWear(material, shown.wear) === wearValue
       }
       const raise = GROUND_MATERIALS[material].wearLook === 'lawn' ? WORN_LAWN_RAISE : GROUND_MATERIALS[material].look.raise
-      return { key: `${material}:${wear}`, material, wear, geometry: regionStripGeometry(lot, origin, heightAt, mask, picks, raise) }
+      return { key: `${material}:${wear}`, material, wear, geometry: regionStripGeometry(lot, origin, heightAt, mask, picks, raise), draw: groundDraw(material, wear, 0) }
     })
   }, [lot, resolved, layer])
   // R3F leaves a geometry passed as a prop alone, so every strip of a superseded set is disposed here.
   useEffect(() => () => strips.forEach(strip => strip.geometry.dispose()), [strips])
 
-  // Keyed on the set of textures the strips need, so a stroke that keeps the same wear steps redraws no canvas.
-  const wanted = [...new Set(strips.map(({ material, wear }) => textureKey(material, wear)).filter(key => key !== null))].join('|')
-  const textures = useMemo(() => new Map<string, CanvasTexture>(wanted === ''
-    ? []
-    : wanted.split('|').map((key) => {
-        const [look, wear, colour] = key.split('/') as ['lawn' | 'paving', WornStep, string]
-        return [key, createWearTexture(look, wear, colour)]
-      })), [wanted])
-  useEffect(() => () => textures.forEach(texture => texture.dispose()), [textures])
+  // Keyed on the set of overlays the strips need, so a stroke that keeps the same wear steps redraws no canvas.
+  const wanted = [...new Set(strips.map(marksKey).filter(key => key !== null))].join('|')
+  const overlays = useMemo(() => {
+    const made = new Map<string, CanvasTexture>()
+    for (const key of wanted === '' ? [] : wanted.split('|')) {
+      const [look, wear] = key.split('/') as ['lawn' | 'paving', WornStep]
+      const texture = createWearMarksTexture(look, wear)
+      if (texture !== null) {
+        made.set(key, texture)
+      }
+    }
+    return made
+  }, [wanted])
+  useEffect(() => () => overlays.forEach(texture => texture.dispose()), [overlays])
 
   return (
     <group>
-      {strips.map(({ key, material, wear, geometry }) => (
-        <mesh key={key} geometry={geometry} receiveShadow raycast={ignoreRaycast}>
-          <meshStandardMaterial {...stripLook(material, wear, ground, textures.get(textureKey(material, wear) ?? ''))} />
-        </mesh>
-      ))}
+      {strips.map((strip) => {
+        const { key, material, wear, geometry, draw } = strip
+        const marks = overlays.get(marksKey(strip) ?? '')
+        const lawn = draw?.marks === 'lawn'
+        return (
+          <Fragment key={key}>
+            <mesh geometry={geometry} receiveShadow raycast={ignoreRaycast}>
+              {draw === null
+                ? <meshStandardMaterial {...flatLook(material, wear)} />
+                : <TexturedMaterial {...texturedLook(material, wear, ground, draw)} />}
+            </mesh>
+            {marks !== undefined && (
+              <mesh geometry={geometry} receiveShadow raycast={ignoreRaycast}>
+                <meshStandardMaterial
+                  map={marks}
+                  color={lawn ? ground.color : '#ffffff'}
+                  roughness={lawn ? ground.roughness : GROUND_MATERIALS[material].look.roughness}
+                  transparent
+                  depthWrite={false}
+                  polygonOffset
+                  polygonOffsetFactor={-1}
+                  polygonOffsetUnits={-1}
+                />
+              </mesh>
+            )}
+          </Fragment>
+        )
+      })}
     </group>
   )
 }

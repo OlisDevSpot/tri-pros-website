@@ -2,7 +2,7 @@
 
 import type { FenceBoxes, TradeSceneInputs, WeatherSky } from '@/features/trade-scenes/types'
 
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 
 import { LOT_PALETTE } from '@/features/trade-scenes/constants/home-lot'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
@@ -11,6 +11,8 @@ import { useLayoutEditor } from '@/features/trade-scenes/contexts/layout-editor-
 import { useResolvedLayout } from '@/features/trade-scenes/contexts/resolved-layout-context'
 import { useLotDrawHandlers } from '@/features/trade-scenes/hooks/use-lot-draw-handlers'
 import { useLotTapHandlers } from '@/features/trade-scenes/hooks/use-lot-tap-handlers'
+import { useTextureHold } from '@/features/trade-scenes/hooks/use-texture-maps'
+import { lotTextureRequests } from '@/features/trade-scenes/lib/ground-draw'
 import { LotPlants } from '@/features/trade-scenes/ui/components/home-kit/lot-plants'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
 import { Neighbours } from '@/features/trade-scenes/ui/components/home-kit/neighbours'
@@ -72,6 +74,9 @@ export function LayoutLot({ ground }: LayoutLotProps) {
   const yard = useLayoutEditor(state => state.yard)
   const camera = useSceneCameraApi()
   const { boxes } = resolved
+  const lot = resolved.layout.lot
+  // Both layers' maps stay held while the lot shows, so a Today ⇄ Build toggle, however long after, finds them loaded.
+  useTextureHold(useMemo(() => lotTextureRequests(lot), [lot]))
 
   // Draw mode holds the whole camera still, a press that misses the ground included, so no finger turns the lot away from
   // a stroke; the flag stops the orbit, the pan, the pinch, the wheel and the double-tap together.
@@ -87,7 +92,7 @@ export function LayoutLot({ ground }: LayoutLotProps) {
         <LotPlants />
         <Neighbours />
       </group>
-      <LayoutRegions lot={resolved.layout.lot} resolved={resolved} layer={layer} ground={ground} />
+      <LayoutRegions lot={lot} resolved={resolved} layer={layer} ground={ground} />
       {yard !== null && <LayoutYardOutline resolved={resolved} yard={yard} />}
       {mode === 'draw' && <LayoutTileGrid resolved={resolved} />}
       {selected !== null && (

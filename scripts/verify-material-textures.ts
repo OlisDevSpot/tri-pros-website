@@ -4,12 +4,16 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { Color, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, ShaderLib, ShaderMaterial, Texture, UniformsUtils } from 'three'
 
-import { GROUND_MATERIALS } from '@/features/trade-scenes/constants/ground-materials'
+import { GROUND_MATERIAL_INDEX, GROUND_MATERIALS, GROUND_WEAR_INDEX } from '@/features/trade-scenes/constants/ground-materials'
+import { GROUND_WEAR_LOOKS } from '@/features/trade-scenes/constants/ground-wear-looks'
 import { ATTIC_JOIST_XS, ATTIC_SPANS, HOUSE, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { HOME_PAINT_KEYS } from '@/features/trade-scenes/constants/home-thermal-zones'
+import { DEFAULT_LAYOUT } from '@/features/trade-scenes/constants/layout-fixtures'
 import { SOLID_MAP_KEY, STUCCO_TEXTURE, TEXTURE_SETS } from '@/features/trade-scenes/constants/material-textures'
 import { isStuccoFinish } from '@/features/trade-scenes/constants/system-parts'
 import { atticInsulationBoxes, atticInsulationTop, insulationTextureSet } from '@/features/trade-scenes/lib/attic-insulation-boxes'
+import { packAppearance, readAppearance } from '@/features/trade-scenes/lib/ground-appearance'
+import { groundDraw, lotTextureRequests } from '@/features/trade-scenes/lib/ground-draw'
 import { roofUndersideY } from '@/features/trade-scenes/lib/roof-underside'
 import { nextTextureBinding } from '@/features/trade-scenes/lib/texture-binding'
 import { textureMapUrls } from '@/features/trade-scenes/lib/texture-map-urls'
@@ -296,6 +300,57 @@ for (const [file, sites] of Object.entries(bodySites)) {
   }
   const named = Object.entries(GROUND_MATERIALS).filter(([, material]) => material.look.texture !== undefined).map(([id, material]) => `${id}:${material.look.texture}`).sort()
   assert.deepEqual(named, ['asphalt:asphalt', 'concrete:concrete', 'gravel:gravel', 'mulch:mulch', 'pavers:pavers-courtyard', 'sod:sod-healthy', 'turf:turf'], 'every_textured_material_names_a_set: the set per material')
+}
+
+{
+  const sodGood = groundDraw('sod', 'good', 0)
+  const sodWorn = groundDraw('sod', 'worn', 0)
+  const sodFailing = groundDraw('sod', 'failing', 0)
+  assert.ok(sodGood?.set === 'sod-healthy' && sodGood.map === 'own' && sodGood.marks === null, 'sod: good draws the healthy lawn with no marks')
+  assert.ok(sodWorn?.set === 'sod-worn' && sodWorn.map === 'own' && sodWorn.marks === 'lawn', 'sod: worn draws the worn lawn with its marks')
+  assert.ok(sodFailing?.set === 'sod-worn' && sodFailing.marks === 'lawn', 'sod: failing draws the worn lawn with its marks')
+
+  const asphaltNatural = groundDraw('asphalt', 'good', 0)
+  assert.ok(asphaltNatural?.set === 'asphalt' && asphaltNatural.map === 'own', 'asphalt: good at appearance 0 draws its own colours')
+  const sealed = groundDraw('asphalt', 'good', packAppearance(0, 2))
+  assert.ok(sealed?.set === 'asphalt' && sealed.map === 'grey' && sealed.mapTint === '#3d3d40', 'asphalt: good and Sealed draws the grey map tinted')
+  for (const appearance of [0, packAppearance(0, 2), packAppearance(0, 4)]) {
+    const worn = groundDraw('asphalt', 'worn', appearance)
+    assert.ok(worn?.set === 'asphalt-worn' && worn.map === 'own' && worn.mapTint === null, `asphalt: worn keeps its own colours at appearance ${appearance}`)
+  }
+
+  const cracked = groundDraw('concrete', 'failing', 0)
+  assert.ok(cracked?.set === 'concrete' && cracked.marks === 'paving', 'concrete: failing keeps the concrete and lays paving marks')
+
+  const wornGravel = groundDraw('gravel', 'worn', 0)
+  assert.ok(wornGravel?.set === 'gravel' && wornGravel.shade !== null && wornGravel.marks === null, 'gravel: worn keeps the gravel, shaded, with no marks')
+
+  const courtyard = groundDraw('pavers', 'good', 0)
+  assert.ok(courtyard?.set === 'pavers-courtyard', 'pavers: appearance 0 draws Courtyard Stone')
+  assert.deepEqual(courtyard?.map, { blend: 'dark-gray-pewter-charcoal' }, 'pavers: appearance 0 draws the default blend')
+  const herringbone = groundDraw('pavers', 'good', packAppearance(2, 4))
+  assert.ok(herringbone?.set === 'pavers-herringbone' && herringbone.map === 'grey' && herringbone.mapTint === '#a36048', 'pavers: Herringbone in Terracotta draws the grey map tinted')
+
+  for (const material of ['dg', 'river-rock', 'dirt', 'pool'] as const) {
+    assert.equal(groundDraw(material, 'good', 0), null, `${material}: has no texture`)
+  }
+
+  assert.equal(readAppearance('gravel', packAppearance(0, 15))?.color.name, 'Natural', 'an_out_of_range_colour_reads_natural')
+
+  const { lawn, paving } = GROUND_WEAR_LOOKS
+  assert.ok(lawn.failing.marks > lawn.worn.marks, 'failing_is_worse_than_worn: lawn bare soil')
+  assert.ok(paving.failing.marks > paving.worn.marks && paving.failing.breaks > paving.worn.breaks, 'failing_is_worse_than_worn: paving cracks and breaks')
+
+  const tiles = DEFAULT_LAYOUT.lot.cols * DEFAULT_LAYOUT.lot.rows
+  const lot = {
+    ...DEFAULT_LAYOUT.lot,
+    existing: new Uint8Array(tiles).fill(GROUND_MATERIAL_INDEX.gravel),
+    proposed: new Uint8Array(tiles).fill(GROUND_MATERIAL_INDEX.pavers),
+    wear: new Uint8Array(tiles).fill(GROUND_WEAR_INDEX.good),
+  }
+  const requests = lotTextureRequests(lot)
+  const held = (set: string) => requests.filter(request => request.set === set)
+  assert.ok(held('gravel').length === 1 && held('pavers-courtyard').length === 1, 'both_layers_are_held')
 }
 
 console.log('verify-material-textures: ok')
