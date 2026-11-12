@@ -4800,7 +4800,15 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
               }
               const [x, , z] = spots.ceiling
               assert.ok(x > STEP_CUTS.pitched.attic && x < STEP_CUTS.pitched.attic + STEP_DEPTHS.attic, `${what} ${kind}: the ceiling's reading stands over the bare strip (${x.toFixed(2)})`)
-              assert.ok(ceilingOpenings(true).every(({ at: [ox, oz], radius }) => Math.hypot(x - ox, z - oz) > radius + CEILING_OPENING_LOOK.collar.reach), `${what} ${kind}: the ceiling's reading stands clear of every fixture`)
+              // A boot is a square box, its foam a square round it; a can and a pipe are round. The label's anchor stands
+              // visibly off each, foam and all.
+              for (const { kind: fixture, at: [ox, oz], radius } of ceilingOpenings(true)) {
+                const reach = radius + CEILING_OPENING_LOOK.collar.reach
+                const clear = fixture === 'boot'
+                  ? Math.hypot(Math.max(Math.abs(x - ox) - reach, 0), Math.max(Math.abs(z - oz) - reach, 0))
+                  : Math.hypot(x - ox, z - oz) - reach
+                assert.ok(clear >= 0.08, `${what} ${kind}: the ceiling's reading stands clear of the ${fixture} at ${ox}, ${oz} (${clear.toFixed(3)} m)`)
+              }
             }
           }
         }

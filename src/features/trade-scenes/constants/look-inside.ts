@@ -191,9 +191,9 @@ export const CUTAWAY_READINGS = {
   // the blanket, and the ceiling's this far behind the kept ceiling's cut edge, where the open house shows it. Under a gable
   // the view looks from the left end toward the right gable, so the line's ceiling crossing lands under the card on a wide
   // stage: there the ceiling's reading stands beside the line with the other two, over the bare strip, and further back, so
-  // it reads in full left of the card and below it on a phone. A flat roof's is looked at from the kitchen wall and reads
-  // where it stands.
-  attic: { aside: 0.6, ceiling: { 'pitched': { aside: 0.6, back: 0.65 }, 'low-slope': { aside: 0, back: 0.35 } } },
+  // it reads in full left of the card and below it on a phone, and clear behind the left room's duct boot and its foam. A
+  // flat roof's is looked at from the kitchen wall and reads where it stands.
+  attic: { aside: 0.6, ceiling: { 'pitched': { aside: 0.6, back: 0.9 }, 'low-slope': { aside: 0, back: 0.35 } } },
 } as const
 
 // The readings a lit part's two faces take, so the painted steps and the zones round them wear one colour. Any part not

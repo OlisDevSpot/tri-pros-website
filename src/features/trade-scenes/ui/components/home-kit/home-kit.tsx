@@ -298,8 +298,10 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
   const overflow = overflowStains(roofForm === 'pitched' ? targets.existingGutterWear : null, { repainted, newFascia: targets.fasciaReplaced })
   const wallStains = useMemo(() => overflow.wall === null ? NO_STAINS : gutterWallStains(overflow.wall), [overflow.wall])
   const acScale = homeMaterials.acTons === null ? 1 : AC_SCALE[homeMaterials.acTons]
-  const airSealed = partState(parts, 'air-sealing').material !== null
-  const dusty = parts.find(part => part.id === 'air-sealing')?.condition === 'absent'
+  // A flat roof resolves no air sealing part, so its ceiling tells no sealing story: no foam and no dust.
+  const sealing = parts.find(part => part.id === 'air-sealing')
+  const airSealed = sealing !== undefined && sealing.material !== null
+  const dusty = sealing !== undefined && !airSealed
   const leaks = useMemo(() => airSealed ? [] : ceilingOpenings(ducted), [airSealed, ducted])
   const openHeatLanes = useMemo(() => heat !== null && season !== null ? homeHeatLanes(roofForm, heat, season, 'partly-open', covering, leaks) : [], [roofForm, heat, season, covering, leaks])
   const completeHeatLanes = useMemo(() => heat !== null && season !== null ? homeHeatLanes(roofForm, heat, season, 'complete', covering, leaks) : [], [roofForm, heat, season, covering, leaks])
