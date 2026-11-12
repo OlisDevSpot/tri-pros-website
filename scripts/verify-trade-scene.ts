@@ -1,7 +1,7 @@
 import type { ShaderMaterial } from 'three'
 import type { RemodelRoiFormValues } from '@/features/calculators/remodel-roi-calculator/schemas/form'
 import type { HomePaintKey } from '@/features/trade-scenes/constants/home-thermal-zones'
-import type { ArrowLane, BenefitsState, BoxSpec, CeilingOpening, CompleteWallLane, CutawaySteps, CutawaySystemId, FasciaRotSpot, FasciaRun, HomeReadings, HomeShell, HomeSystemId, HouseWall, PeelingBoxes, RoofHeatLane, SceneChange, SceneResolveInputs, StainBox, SurfaceStains, SystemLit, SystemPart, SystemPartId, SystemPartTagData, TradeSceneInputs, Vec3, WallHeatLane } from '@/features/trade-scenes/types'
+import type { ArrowLane, BenefitsState, BoxSpec, CeilingOpening, CompleteWallLane, CutawaySteps, CutawaySystemId, FasciaRotSpot, FasciaRun, HomeReadings, HomeShell, HomeSystemId, HouseWall, PeelingBoxes, RoofHeatLane, SceneChange, SceneResolveInputs, StageShape, StainBox, SurfaceStains, SystemLit, SystemPart, SystemPartId, SystemPartTagData, TradeSceneInputs, Vec3, WallHeatLane } from '@/features/trade-scenes/types'
 import type { CameraFraming } from '@/shared/components/scene/types'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
@@ -13,7 +13,7 @@ import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
-import { BoxGeometry, Color, Euler, FrontSide, Group, Mesh, MeshStandardMaterial, SRGBColorSpace, Vector3 } from 'three'
+import { BoxGeometry, Color, Euler, FrontSide, Group, Mesh, MeshStandardMaterial, PerspectiveCamera, SRGBColorSpace, Vector3 } from 'three'
 
 import { REMODEL_ROI_CONFIG_DEFAULTS } from '@/features/calculators/remodel-roi-calculator/constants/config-defaults'
 import { createRemodelRoiDefaults, createTradePicks } from '@/features/calculators/remodel-roi-calculator/constants/form-defaults'
@@ -140,6 +140,7 @@ import { rotStainBoxes } from '@/features/trade-scenes/lib/rot-stain-boxes'
 import { sceneBurstKey } from '@/features/trade-scenes/lib/scene-burst-key'
 import { sceneChangeSlots } from '@/features/trade-scenes/lib/scene-change-slots'
 import { selectResolveInputs } from '@/features/trade-scenes/lib/scene-resolve-inputs'
+import { sceneVisibleAreaFor } from '@/features/trade-scenes/lib/scene-visible-area-for'
 import { offersEfficiencyUpgrade } from '@/features/trade-scenes/lib/scope-chip-options'
 import { scopePreviewPatch } from '@/features/trade-scenes/lib/scope-preview-patch'
 import { searchSceneChanges } from '@/features/trade-scenes/lib/search-scene-changes'
@@ -190,6 +191,7 @@ import { watchSubtree } from '@/features/trade-scenes/ui/lib/watch-subtree'
 import { windowFrameLook } from '@/features/trade-scenes/ui/lib/window-frame-look'
 import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
 import { normalizeOnScale } from '@/shared/components/scene/lib/normalize-on-scale'
+import { widenFovForAspect } from '@/shared/components/scene/lib/widen-fov-for-aspect'
 import { formatAsDollars } from '@/shared/lib/formatters'
 import { ASSEMBLIES } from '@/shared/modules/construction/core/constants/assemblies'
 import { ROOF_ATTIC } from '@/shared/modules/construction/core/constants/assemblies/roof-attic'
@@ -587,18 +589,6 @@ assert.deepEqual(gutterScene({ bills: BILLS }, null).savings, gutterScene({ bill
 assert.deepEqual(gutterScene({}, null).assemblies['roof-attic']!.parts, gutterScene({}, 'none').assemblies['roof-attic']!.parts, 'not set reads as no gutters')
 assert.equal(gutterOf(gutterScene({}, 'present', null, 'fair')).wear, 'fair', 'unset, the gutter follows the roof')
 assert.equal(gutterOf(gutterScene({}, 'present', 'failing', 'good')).wear, 'failing', 'a set gutter keeps its condition when the roof\'s changes')
-const sealedHome = (airSealing: HomeMaterialFacts['airSealing']) => ({ ...HOME_MATERIAL_FACTS_UNSET, airSealing })
-const sealedScene = (airSealing: HomeMaterialFacts['airSealing'], patch: Partial<TradeSceneInputs> = {}) => at({ property: sixtiesSingle, homeMaterials: sealedHome(airSealing), ...patch })
-const sealingOf = (scene: ReturnType<typeof at>) => scene.assemblies['roof-attic']!.parts.find(part => part.id === 'air-sealing')
-assert.deepEqual(sealedScene(null).assemblies['roof-attic']!.parts, sealedScene('none').assemblies['roof-attic']!.parts, 'not set reads as not sealed')
-assert.equal(sealingOf(sealedScene('none'))!.condition, 'absent')
-assert.deepEqual([sealingOf(sealedScene('sealed'))!.material, sealingOf(sealedScene('sealed'))!.condition], ['sealed', 'retained'], 'sealed today is kept')
-assert.ok(sealedScene('sealed', { weather: 'summer' }).heat!.readings.ceiling < sealedScene('none', { weather: 'summer' }).heat!.readings.ceiling, 'sealed today takes the sealed heat figures')
-const flatSealed = at({ property: profile({ roofType: 'flat', hvacType: 'package-unit' }), homeMaterials: sealedHome('sealed') })
-assert.equal(sealingOf(flatSealed), undefined, 'a flat roof has no attic to seal')
-const airSealingIsAnInput: 'airSealing' extends keyof SceneResolveInputs['homeMaterials'] ? true : never = true
-assert.ok(airSealingIsAnInput)
-assert.ok(!shallowEqual(select({ airSealing: 'none' }), select({ airSealing: 'sealed' })), 'an air sealing change re-resolves the scene')
 assert.equal(gutterOf(gutterScene({}, 'present', 'failing', 'new')).wear, 'failing', 'a set gutter keeps its condition when the roof\'s changes')
 assert.equal(gutterOf(gutterScene({}, 'present', 'new')).condition, 'retained', 'a Good gutter reads as Gutters, whichever way it got there')
 assert.equal(gutterOf(gutterScene({}, 'present', 'good')).condition, 'retained', 'a Good gutter reads as Gutters, whichever way it got there')
@@ -617,6 +607,18 @@ for (const wear of wears) {
 }
 assert.equal(gutterOf(gutterScene({ view: 'proposed', proposedScopeIds: [SCOPE_IDS.roofTearOff] }, null)).condition, 'absent', 'a tear-off adds no gutters')
 assert.equal(gutterOf(gutterScene({ view: 'proposed', proposedScopeIds: [SCOPE_IDS.gutters] }, null)).condition, 'installed', 'the Gutters build adds them')
+const sealedHome = (airSealing: HomeMaterialFacts['airSealing']) => ({ ...HOME_MATERIAL_FACTS_UNSET, airSealing })
+const sealedScene = (airSealing: HomeMaterialFacts['airSealing'], patch: Partial<TradeSceneInputs> = {}) => at({ property: sixtiesSingle, homeMaterials: sealedHome(airSealing), ...patch })
+const sealingOf = (scene: ReturnType<typeof at>) => scene.assemblies['roof-attic']!.parts.find(part => part.id === 'air-sealing')
+assert.deepEqual(sealedScene(null).assemblies['roof-attic']!.parts, sealedScene('none').assemblies['roof-attic']!.parts, 'not set reads as not sealed')
+assert.equal(sealingOf(sealedScene('none'))!.condition, 'absent')
+assert.deepEqual([sealingOf(sealedScene('sealed'))!.material, sealingOf(sealedScene('sealed'))!.condition], ['sealed', 'retained'], 'sealed today is kept')
+assert.ok(sealedScene('sealed', { weather: 'summer' }).heat!.readings.ceiling < sealedScene('none', { weather: 'summer' }).heat!.readings.ceiling, 'sealed today takes the sealed heat figures')
+const flatSealed = at({ property: profile({ roofType: 'flat', hvacType: 'package-unit' }), homeMaterials: sealedHome('sealed') })
+assert.equal(sealingOf(flatSealed), undefined, 'a flat roof has no attic to seal')
+const airSealingIsAnInput: 'airSealing' extends keyof SceneResolveInputs['homeMaterials'] ? true : never = true
+assert.ok(airSealingIsAnInput)
+assert.ok(!shallowEqual(select({ airSealing: 'none' }), select({ airSealing: 'sealed' })), 'an air sealing change re-resolves the scene')
 const sheetMesh = new Mesh(new BoxGeometry(1, 1, 1), new MeshStandardMaterial())
 sheetMesh.renderOrder = 1
 const sheets = createFadeSheets()
@@ -3564,6 +3566,11 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   for (const id of PART_PIECES['duct-runs']) {
     assert.ok(kitTagged.has(id), `${id}: the opened duct tags it`)
   }
+  // Past the attic's cut the faded blanket reads as nothing, so up close its debris draws nothing there, or it would read as
+  // dirt on the bare ceiling; every other stepped part keeps what lies past the cut, under the ghost. The sweep renders no
+  // component, so this reads the rows themselves.
+  const restDropped = readdirSync(kitDir).flatMap(file => [...readFileSync(join(kitDir, file), 'utf8').matchAll(/<AtticSteps [^>]*boxes=\{(\w+)\}[^>]*keepsRest=\{false\}/g)].map(match => `${file}: ${match[1]}`))
+  assert.deepEqual(restDropped, ['attic-floor.tsx: openDebris', 'attic-floor.tsx: completeDebris'], 'up close only the blanket\'s debris drops what lies past the cut')
   for (const file of ['window-panes.tsx', 'window-seals.tsx']) {
     assert.match(readFileSync(join(kitDir, file), 'utf8'), /userData=\{systemPartTag\(id, LOOK_INSIDE_WINDOW_TAG\)\}/, `${file}: each piece tags itself, over the front`)
   }
@@ -4461,7 +4468,8 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     for (const form of ROOF_FORMS) {
       assert.equal(STEP_CUTS[form].roof, HOUSE.cutX, `${form}: the roof still opens at the kitchen wall`)
     }
-    // A flat roof's attic shows no ceiling openings, so it opens where its roof does; a gable's opens over its left room.
+    // A flat roof resolves no air sealing, so its attic has no ceiling row or foam story to open the left-end bay for: it
+    // opens where its roof does. A gable's opens over its left room.
     const floorSteps = ['ceiling', 'attic-insulation'] as SystemPartId[]
     const flatStarts = stepStarts('attic', 'low-slope', floorSteps, 1)
     assert.deepEqual([flatStarts.get('ceiling'), flatStarts.get('attic-insulation')], [HOUSE.cutX, HOUSE.cutX + STEP_DEPTHS.attic], 'a flat roof\'s attic steps open from the kitchen wall')
@@ -4487,10 +4495,11 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
       const inStrip = (kind: CeilingOpening['kind']) => ceilingOpenings(ducted).some(opening => opening.kind === kind && opening.at[1] < HOUSE.atticFrontZ && opening.at[0] - opening.radius - reach >= STEP_CUTS.pitched.attic && opening.at[0] + opening.radius + reach <= blanketFrom)
       assert.ok(inStrip('can') && inStrip('pipe') && (inStrip('boot') || !ducted), `ducted ${ducted}: the bare strip holds the openings`)
     }
+    assert.ok(CEILING_OPENING_LOOK.collar.height < Math.min(...Object.values(INSULATION_DEPTH)), 'a blanket hides the foam: the collar stands under the shallowest one laid')
     const bathStack = CEILING_OPENINGS.find(opening => opening.kind === 'pipe' && opening.at[0] < 0)!
-    assert.ok(ATTIC_JOIST_XS.every(x => Math.abs(x - bathStack.at[0]) >= bathStack.radius + reach + HOUSE.joistWidth / 2), 'the moved vent pipe stands in a joist bay, clear of its foam')
+    assert.ok(ATTIC_JOIST_XS.every(x => Math.abs(x - bathStack.at[0]) >= bathStack.radius + reach + HOUSE.joistWidth / 2), 'the left-end bay\'s vent pipe stands in a joist bay, clear of its foam')
     assert.ok(rafterXs.every(x => Math.abs(x - bathStack.at[0]) >= bathStack.radius + rafterWidth / 2 + 0.05), 'and leaves through the back slope between two rafters')
-    assert.ok(HOUSE.halfLength - HOUSE.wallThickness - blanketFrom > 3 * (HOUSE.halfLength - HOUSE.wallThickness - (HOUSE.cutX + STEP_DEPTHS.attic)), 'the blanket shows over more than three times the run it did')
+    assert.ok(HOUSE.halfLength - HOUSE.wallThickness - blanketFrom > 3 * (HOUSE.halfLength - HOUSE.wallThickness - (HOUSE.cutX + STEP_DEPTHS.attic)), 'the blanket shows over more than three times the run a strip at the kitchen wall would leave')
   }
   {
     const leaking = at({ property: profile({ roofType: 'shingle', hvacType: 'central' }), weather: 'rain' })
@@ -4513,6 +4522,8 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
       assert.deepEqual([ceiling.label, ceiling.condition], [label, 'retained'], `${airSealing}: the attic's ceiling row`)
       assert.equal(rows.filter(row => row.id === 'ceiling').length, 1, 'air sealing has no row of its own')
     }
+    const unsetRoofCeiling = systemPartRows('attic', at({ property: profile({ roofType: null }) })).find(row => row.id === 'ceiling')
+    assert.deepEqual([unsetRoofCeiling?.label, unsetRoofCeiling?.condition], ['Ceiling leakage', 'retained'], 'a roof not yet set reads as a shingle, so its attic\'s ceiling row tells the leakage')
     const sealedBuild = at({ property: sixtiesSingle, view: 'proposed', proposedScopeIds: [SCOPE_IDS.airSealing] })
     const builtCeiling = systemPartRows('attic', sealedBuild).find(row => row.id === 'ceiling')!
     assert.deepEqual([builtCeiling.label, builtCeiling.condition], ['Ceiling air sealed', 'installed'], 'the build seals the ceiling: the row reads New')
@@ -4539,6 +4550,8 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
       }
     }
     const toppedOff = at({ property: profile({ roofType: 'shingle', hvacType: 'central', insulationLevel: 'r19' }), view: 'proposed', proposedScopeIds: [SCOPE_IDS.atticInsulationTopOff, SCOPE_IDS.airSealing], homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, wear: { 'attic-insulation': 'failing' } } })
+    const failingToday = at({ property: profile({ roofType: 'shingle', hvacType: 'central', insulationLevel: 'r19' }), homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, wear: { 'attic-insulation': 'failing' } } })
+    assert.ok(partState(roofAttic(failingToday).parts, 'attic-insulation').wear > 0, 'the same home\'s Failing blanket carries debris today')
     assert.equal(partState(roofAttic(toppedOff).parts, 'attic-insulation').wear, 0, 'a top off lays a new blanket, so it carries no debris')
     const leakShown = shownOf('roof', leaking)
     const leakStarts = stepStarts('roof', 'pitched', leakShown, 1)
@@ -4603,8 +4616,8 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     for (const shape of ['landscape', 'portrait'] as const) {
       const { position } = lookInsideView('attic', 'pitched', shape, 0, { type: 'central', scale: 1 })
       for (const mark of marks) {
-        for (let step = 1; step < 60; step++) {
-          const point = [0, 1, 2].map(axis => position[axis] + (mark[axis] - position[axis]) * step / 60)
+        for (let step = 1; step < 200; step++) {
+          const point = [0, 1, 2].map(axis => position[axis] + (mark[axis] - position[axis]) * step / 200)
           const hit = fixtureBoxes.find(box => point.every((value, axis) => value > box.min[axis] && value < box.max[axis]))
           assert.ok(hit === undefined, `attic ${label} ${shape}: the ${hit?.kind} at ${hit?.at} stands between the camera and the heat at [${mark.map(value => value.toFixed(2)).join(', ')}]`)
         }
@@ -4664,6 +4677,21 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   // The bills a tear-off on the 300 electric / 120 gas home left before the wood replacement existed; it changes copy and drawing only.
   const TEAR_OFF_BILLS = { electricAfter: 276, gasAfter: 120 } as const
   const CUTAWAY_SPACING = 0.5 * HEAT_ARROW_LOOK.size.cutaway
+  // Where a point lands on the stage, in the canvas's own NDC, through the lens the camera rig sets: the frame centred in
+  // what the card, the dock and the band leave, widened for that part's shape.
+  const STAGES = { landscape: { width: 1194, height: 834, cardBottom: 620 }, portrait: { width: 834, height: 1194, cardBottom: 453 } } as const
+  const stageNdc = (framing: CameraFraming, point: Vec3, shape: keyof typeof STAGES): [number, number] => {
+    const { width, height, cardBottom } = STAGES[shape]
+    const area = sceneVisibleAreaFor({ shape: shape as StageShape, width, height, focusCardBottom: cardBottom })
+    const [shownWidth, shownHeight] = [width - area.left - area.right, height - area.top - area.bottom]
+    const camera = new PerspectiveCamera(widenFovForAspect(framing.fov, shownWidth / shownHeight), shownWidth / shownHeight)
+    camera.setViewOffset(shownWidth, shownHeight, -area.left, -area.top, width, height)
+    camera.position.set(...framing.position)
+    camera.lookAt(...framing.target)
+    camera.updateMatrixWorld()
+    const { x, y } = new Vector3(...point).project(camera)
+    return [x, y]
+  }
   const same = (a: Vec3 | undefined, b: Vec3 | undefined) => a !== undefined && b !== undefined && Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 1e-9
   const ends = (lane: ArrowLane, point: Vec3 | undefined) => same(lane.points[0], point) || same(lane.points.at(-1), point)
   const counts: string[] = []
@@ -4755,6 +4783,23 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
           assert.equal(cutawayHeatLanes('pitched', parts, quiet, 'summer', steps, ceilingOpenings(true)).length - attic.length, ceilingOpenings(true).length, `${what}: each unsealed opening leaks a lane`)
           for (const spot of Object.values(cutawayReadingSpots('pitched', parts, steps))) {
             assert.ok(spot[2] < HOUSE.atticFrontZ, `${what}: the attic's readings sit on the kept span`)
+          }
+          // The attic stands fully open up close, so its readings are read at that peel: on a wide stage left of the card,
+          // with room for the label, on a phone below it, and the ceiling's over the bare strip, clear of every fixture.
+          if (peel === openPeel('attic', 0)) {
+            const cardEdge = 1 - 2 * STAGES.portrait.cardBottom / STAGES.portrait.height
+            for (const [kind, cut] of [['existing', existing], ['built', built]] as const) {
+              const spots = cutawayReadingSpots('pitched', cut.target.parts, cut.steps)
+              for (const [id, spot] of Object.entries(spots)) {
+                const [x] = stageNdc(lookInsideView('attic', 'pitched', 'landscape', 0, { type: 'central', scale: 1 }), spot, 'landscape')
+                assert.ok(x <= -0.15, `${what} ${kind}: on a wide stage the ${id} reading reads in full left of the card (NDC x ${x.toFixed(3)})`)
+                const [px, py] = stageNdc(lookInsideView('attic', 'pitched', 'portrait', 0, { type: 'central', scale: 1 }), spot, 'portrait')
+                assert.ok(Math.abs(px) < 1 && py > -1 && py < cardEdge, `${what} ${kind}: on a phone the ${id} reading stands in frame, below the card (NDC ${px.toFixed(3)}, ${py.toFixed(3)})`)
+              }
+              const [x, , z] = spots.ceiling
+              assert.ok(x > STEP_CUTS.pitched.attic && x < STEP_CUTS.pitched.attic + STEP_DEPTHS.attic, `${what} ${kind}: the ceiling's reading stands over the bare strip (${x.toFixed(2)})`)
+              assert.ok(ceilingOpenings(true).every(({ at: [ox, oz], radius }) => Math.hypot(x - ox, z - oz) > radius + CEILING_OPENING_LOOK.collar.reach), `${what} ${kind}: the ceiling's reading stands clear of every fixture`)
+            }
           }
         }
         if (label === 'gable') {
