@@ -129,7 +129,7 @@ assert.deepEqual(layoutShakes(courseArea({ curling: 'heavy' }), SHAKE).map(piece
 assert.ok(layoutShakes(courseArea({ split: 'moderate' }), SHAKE).length > flatShakes.length, 'Split draws a shake as two halves')
 assert.ok(layoutShakes(courseArea({ split: 'heavy' }), SHAKE).length > layoutShakes(courseArea({ split: 'light' }), SHAKE).length, 'more split as the level climbs')
 
-const tilesAt = (patch: Partial<CoveringWear>, reused = false) => {
+function tilesAt(patch: Partial<CoveringWear>, reused = false) {
   const { pans, caps } = layoutTiles({ ...courseArea(patch), reused }, TILE)
   return [...pans, ...caps]
 }
