@@ -24,6 +24,10 @@ export interface PieceLayout {
   tilt: number
   width: number
   shade: number
+  /** A turn about the surface normal, on top of `tilt`. */
+  yaw?: number
+  /** The piece's own colour in place of the mesh's, still multiplied by `shade`. */
+  tint?: string
 }
 
 export interface SceneBurst {

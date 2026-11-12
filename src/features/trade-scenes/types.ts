@@ -13,7 +13,7 @@ import type { SYSTEM_PARTS } from '@/features/trade-scenes/constants/system-part
 import type { OfferBlockedReason, PartOffer } from '@/features/trade-scenes/lib/part-offers'
 import type { RibbonStyle } from '@/shared/components/scene/constants/ribbon-styles'
 import type { ThermalSeason, ThermalStyle } from '@/shared/components/scene/constants/thermal-palettes'
-import type { SceneRenderer } from '@/shared/components/scene/types'
+import type { PieceLayout, SceneRenderer } from '@/shared/components/scene/types'
 import type { CustomerAgeGroup, HouseholdType } from '@/shared/constants/enums/customers'
 import type { Resolved } from '@/shared/lib/resolve-overridable'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
@@ -204,6 +204,14 @@ export interface CourseArea {
   shares: CoveringShares
   // A reused covering is the old one put back, so its pieces keep their places but not their breakage.
   reused: boolean
+}
+
+// `crack` and `broken` each place that tile's own crack or broken corner, in (0, 1]. A replacement is a tile put in where one was
+// cracked or broken, so it takes a tint of its own.
+export interface CoveringPiece extends PieceLayout {
+  crack?: number
+  broken?: number
+  replacement?: true
 }
 
 export interface ShingleCourse {

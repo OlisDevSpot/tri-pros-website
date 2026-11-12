@@ -1,11 +1,13 @@
 'use client'
 
 import type { CoveringLook } from '@/features/trade-scenes/lib/covering-look'
+import type { CoveringPiece } from '@/features/trade-scenes/types'
 import type { PieceLayout } from '@/shared/components/scene/types'
 
 import { useMemo } from 'react'
 import { BoxGeometry, CylinderGeometry } from 'three'
 
+import { TILE_WEAR } from '@/features/trade-scenes/constants/covering-wear'
 import { COVERING_BASE, COVERING_EAVE_X, HOUSE, SLOPE_LENGTH } from '@/features/trade-scenes/constants/home-geometry'
 import { COVERING_COLORS } from '@/features/trade-scenes/constants/home-palette'
 import { BLUEPRINT_OMIT_TAG } from '@/features/trade-scenes/constants/scene-load'
@@ -57,8 +59,10 @@ export function RoofCovering({ look, zFrom, zTo, layout, seed, newTone }: RoofCo
     const shares = coveringShares({ dirt, cracked, misaligned, broken, missing, curling, split })
     const area = { seed, wear, shares, reused, xFrom: COVERING_EAVE_X, xTo: SLOPE_LENGTH + COVERING_BASE * Math.tan(HOUSE.pitch), zFrom: layoutFrom, zTo: layoutTo, base: COVERING_BASE }
     if (material === 'tile') {
+      const replacementTint = wornColor(COVERING_COLORS.tile.new, COVERING_COLORS.tile.worn, wear * TILE_WEAR.replacementFreshness)
       const { pans, caps } = layoutTiles(area, TILE)
-      return [{ course: 'pan', pieces: pans, trimmed: false }, { course: 'cap', pieces: caps, trimmed: false }]
+      const tinted = (tiles: CoveringPiece[]) => tiles.map(tile => (tile.replacement ? { ...tile, tint: replacementTint } : tile))
+      return [{ course: 'pan', pieces: tinted(pans), trimmed: false }, { course: 'cap', pieces: tinted(caps), trimmed: false }]
     }
     if (material === 'wood-shake') {
       return [{ course: 'shake', pieces: layoutShakes(area, SHAKE), trimmed: true }]

@@ -17,3 +17,15 @@ export const COVERING_WEAR_KINDS_BY_ROOF = {
   flat: ['dirt'],
   metal: [],
 } as const satisfies Record<RoofType, readonly CoveringWearKind[]>
+
+// How an old tile roof goes wrong. Working numbers, set by eye against the scene; the rates are the share of tiles at Heavy,
+// the jitter is every tile's own scatter at Heavy (metres, radians), and `slipped` replaces it for the few that have slid down.
+export const TILE_WEAR = {
+  crackedRate: 0.1,
+  brokenRate: 0.035,
+  jitter: { x: 0.012, z: 0.014, yaw: 0.03, tilt: 0.025 },
+  slippedRate: 0.1,
+  slipped: { x: [0.03, 0.08], z: 0.03, yaw: 0.14, tilt: -0.16 },
+  // How much of the roof's wear a replacement tile has taken on.
+  replacementFreshness: 0.55,
+} as const

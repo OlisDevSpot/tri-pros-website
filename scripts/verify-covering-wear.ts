@@ -1,4 +1,4 @@
-import type { CoveringWear } from '@/features/trade-scenes/types'
+import type { CoveringPiece, CoveringWear } from '@/features/trade-scenes/types'
 import type { PieceLayout } from '@/shared/components/scene/types'
 import type { RoofType, Wear } from '@/shared/modules/construction/core/constants/enums'
 import type { HomeMaterialFacts, ResolvedPart } from '@/shared/modules/construction/core/types'
@@ -10,10 +10,11 @@ import { WEAR_AMOUNT } from '@/features/trade-scenes/constants/wear-looks'
 import { coveringDirtShare, coveringLook, coveringShares } from '@/features/trade-scenes/lib/covering-look'
 import { coveringWearInForce } from '@/features/trade-scenes/lib/covering-wear-in-force'
 import { homeMaterialPatch } from '@/features/trade-scenes/lib/home-material-patch'
-import { SHAKE, SHINGLE } from '@/features/trade-scenes/lib/home-roof-layout'
+import { SHAKE, SHINGLE, TILE } from '@/features/trade-scenes/lib/home-roof-layout'
 import { partState } from '@/features/trade-scenes/lib/part-state'
 import { layoutShakes } from '@/features/trade-scenes/lib/shake-layout'
 import { layoutShingles } from '@/features/trade-scenes/lib/shingle-layout'
+import { layoutTiles } from '@/features/trade-scenes/lib/tile-layout'
 import { ASSEMBLIES } from '@/shared/modules/construction/core/constants/assemblies'
 import { HOME_MATERIAL_FACTS_UNSET } from '@/shared/modules/construction/core/constants/home-materials'
 import { SCOPE_IDS } from '@/shared/modules/construction/core/constants/scope-ids'
@@ -126,5 +127,49 @@ assert.ok(layoutShakes(courseArea({ curling: 'moderate' }), SHAKE).some(piece =>
 assert.deepEqual(layoutShakes(courseArea({ curling: 'heavy' }), SHAKE).map(piece => [piece.x, piece.z, piece.width, piece.shade]), flatShakes.map(piece => [piece.x, piece.z, piece.width, piece.shade]), 'Curling moves, splits and re-shades no shake')
 assert.ok(layoutShakes(courseArea({ split: 'moderate' }), SHAKE).length > flatShakes.length, 'Split draws a shake as two halves')
 assert.ok(layoutShakes(courseArea({ split: 'heavy' }), SHAKE).length > layoutShakes(courseArea({ split: 'light' }), SHAKE).length, 'more split as the level climbs')
+
+const tilesAt = (patch: Partial<CoveringWear>, reused = false) => {
+  const { pans, caps } = layoutTiles({ ...courseArea(patch), reused }, TILE)
+  return [...pans, ...caps]
+}
+const clean = tilesAt({})
+const gridOf = new Map(clean.map((tile, index) => [index, tile]))
+const offGrid = (tile: CoveringPiece, index: number) => Math.abs(tile.x - gridOf.get(index)!.x) + Math.abs(tile.z - gridOf.get(index)!.z)
+const meanOffGrid = (tiles: readonly CoveringPiece[]) => tiles.reduce((sum, tile, index) => sum + offGrid(tile, index), 0) / tiles.length
+
+assert.ok(clean.every(tile => tile.tilt === -0.05 && !tile.yaw && !tile.crack && !tile.broken && !tile.replacement), 'no wear, every tile straight and whole')
+assert.equal(tilesAt({ broken: 'heavy', cracked: 'heavy', misaligned: 'heavy' }).length, clean.length, 'no tile is ever missing')
+
+const crooked = tilesAt({ misaligned: 'moderate' })
+assert.ok(crooked.filter((tile, index) => offGrid(tile, index) > 0).length > clean.length * 0.8, 'misalignment runs across the whole roof')
+assert.ok(meanOffGrid(tilesAt({ misaligned: 'heavy' })) > meanOffGrid(crooked), 'and scales with the amount')
+assert.ok(meanOffGrid(crooked) > meanOffGrid(tilesAt({ misaligned: 'light' })))
+assert.ok(crooked.some(tile => tile.tilt <= -0.16), 'some have slipped out of place')
+assert.ok(tilesAt({ misaligned: 'heavy' }).every((tile, index) => Math.abs(tile.x - gridOf.get(index)!.x) < TILE.length - TILE.exposure), 'a slipped tile still laps the one below')
+
+const cracked = tilesAt({ cracked: 'moderate' })
+assert.ok(cracked.filter(tile => tile.crack).length > clean.length * 0.05, 'cracked tiles are there at Moderate')
+assert.ok(tilesAt({ cracked: 'heavy' }).filter(tile => tile.crack).length > cracked.filter(tile => tile.crack).length)
+assert.ok(tilesAt({ broken: 'heavy' }).filter(tile => tile.broken).length < clean.length * 0.1, 'broken tiles stay occasional')
+assert.ok(tilesAt({ broken: 'light' }).some(tile => tile.broken))
+assert.ok(cracked.every(tile => !tile.broken), 'one level never places another kind')
+
+// A cracked or broken tile lies straight, so only those may move when Cracked or Broken climbs.
+const whole = tilesAt({ misaligned: 'moderate' })
+const marked = tilesAt({ misaligned: 'moderate', cracked: 'heavy', broken: 'heavy' })
+assert.ok(marked.every((tile, index) => tile.crack || tile.broken || (tile.x === whole[index].x && tile.z === whole[index].z && tile.tilt === whole[index].tilt && tile.yaw === whole[index].yaw && tile.shade === whole[index].shade)), 'Cracked and Broken move no other tile')
+assert.deepEqual(tilesAt({ misaligned: 'moderate', cracked: 'heavy' }).map(tile => tile.shade), whole.map(tile => tile.shade), 'and re-shade none')
+
+const existing = tilesAt({ cracked: 'moderate', broken: 'moderate', misaligned: 'heavy' })
+const afterReset = tilesAt({ cracked: 'moderate', broken: 'moderate', misaligned: 'heavy' }, true)
+assert.equal(afterReset.length, existing.length, 'the same tiles')
+assert.deepEqual(afterReset.map(tile => tile.shade), existing.map(tile => tile.shade), 'each keeps its own shade')
+assert.ok(afterReset.every((tile, index) => tile.x === gridOf.get(index)!.x && tile.z === gridOf.get(index)!.z && tile.tilt === -0.05 && !tile.yaw), 'straight and lined up')
+assert.ok(afterReset.every(tile => !tile.crack && !tile.broken), 'nothing cracked or broken is left')
+assert.deepEqual(afterReset.map(tile => tile.replacement === true), existing.map(tile => Boolean(tile.crack || tile.broken)), 'exactly the cracked and broken tiles are replaced')
+
+const noneToReplace = tilesAt({ cracked: 'none', broken: 'none', misaligned: 'heavy' }, true)
+assert.ok(noneToReplace.every(tile => !tile.replacement), 'with nothing cracked or broken, no tile is replaced')
+assert.ok(noneToReplace.every((tile, index) => tile.tilt === -0.05 && tile.x === gridOf.get(index)!.x), 'and the roof is still straightened')
 
 console.log('✓ covering wear')
