@@ -380,7 +380,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
             onWallTap={spotTap('wall')}
           />
           <group ref={rooms}>
-            <Rooms roomLight={sky.roomLight} lit={held} />
+            <Rooms roomLight={sky.roomLight} form={roofForm} lit={held} />
           </group>
           <HouseRoof form={form} parts={parts} onTap={spotTap('roof')} attic={attic} behindParapet={behindParapet} shingleColor={homeMaterials.shingleColor} gutterHex={gutterColour} paint={paint} fasciaBoards={fasciaBoards} fasciaOverflow={overflow.fascia} thermal={thermal} atticFanRunning={heat?.atticFanRunning ?? false} burst={burst} ducted={ducted} dusty={dusty} lit={held} />
           {cutawaySystem !== null && held !== null && (

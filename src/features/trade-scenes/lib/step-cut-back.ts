@@ -1,4 +1,5 @@
 import type { BoxSpec, HomeSystemId, SystemPart, SystemPartId } from '@/features/trade-scenes/types'
+import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 
 import { STEP_CUTS, STEP_DEPTHS, UNSTEPPED_SYSTEM_PARTS } from '@/features/trade-scenes/constants/look-inside'
 import { SYSTEM_PARTS } from '@/features/trade-scenes/constants/system-parts'
@@ -31,14 +32,14 @@ export function stepBottom(shown: Iterable<SystemPartId>): SystemPartId | undefi
   return stepOrder(shown).at(-1)
 }
 
-// Where each stepped part starts along the house, from its system's own cut toward the right gable. Only the roof and the
-// attic step open on the house itself.
-export function stepStarts(system: HomeSystemId, shown: Iterable<SystemPartId>, peel: number): ReadonlyMap<SystemPartId, number> {
+// Where each stepped part starts along the house, from its system's own cut on this roof toward the right gable. Only the
+// roof and the attic step open on the house itself.
+export function stepStarts(system: HomeSystemId, form: RoofForm, shown: Iterable<SystemPartId>, peel: number): ReadonlyMap<SystemPartId, number> {
   if (!isCutawaySystem(system)) {
     return new Map()
   }
   const order = stepOrder(shown)
-  return new Map(order.map((id, index) => [id, STEP_CUTS[system] + stepCutBack(index, order.length, peel, STEP_DEPTHS[system])]))
+  return new Map(order.map((id, index) => [id, STEP_CUTS[form][system] + stepCutBack(index, order.length, peel, STEP_DEPTHS[system])]))
 }
 
 // The middle of the strip a stepped part shows before the part above it starts.

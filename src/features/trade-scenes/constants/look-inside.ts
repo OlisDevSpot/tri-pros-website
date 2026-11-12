@@ -22,11 +22,15 @@ export const STEP_DEPTHS = {
   'heating-cooling': 0.25,
 } as const satisfies Record<'roof' | 'attic' | 'heating-cooling', number>
 
-// Where each stepped system opens along the house, its bottom step's start. The roof opens at the kitchen wall, where the
-// open house lifts its near slope. The attic opens at its left end, over the joist bay its can, boot and vent pipe share, so
-// the strip shows each with its foam clear of the step and the blanket runs solid from there to the right gable. The
+// Where each stepped system opens along the house, its bottom step's start, by roof form. The roof opens at the kitchen
+// wall, where the open house lifts its near slope. Under a gable the attic opens at its left end, over the joist bay its
+// can, boot and vent pipe share, so the strip shows each with its foam clear of the step and the blanket runs solid from
+// there to the right gable; a flat roof's attic shows no ceiling openings, so it opens where the roof does. The gable
 // attic's is a working number, set by screenshot.
-export const STEP_CUTS = { roof: HOUSE.cutX, attic: -4.65 } as const satisfies Record<CutawaySystemId, number>
+export const STEP_CUTS = {
+  'pitched': { roof: HOUSE.cutX, attic: -4.65 },
+  'low-slope': { roof: HOUSE.cutX, attic: HOUSE.cutX },
+} as const satisfies Record<RoofForm, Record<CutawaySystemId, number>>
 
 // These stand fully stepped open up close, with no peel to drag.
 export const FULLY_OPEN_SYSTEM_IDS = ['attic'] as const satisfies readonly (keyof typeof STEP_DEPTHS)[]

@@ -72,21 +72,21 @@ function isLinePart(part: ResolvedPart): part is ResolvedPart & { id: LinePart }
 export function cutawayCrossings(form: RoofForm, parts: readonly ResolvedPart[], steps: CutawaySteps, flow: 'rain' | 'heat'): CutawayCrossing[] {
   const lowSlope = form === 'low-slope'
   const attic = flow === 'heat' && steps.system === 'attic'
-  const starts = stepStarts(steps.system, steps.shown, steps.peel)
+  const starts = stepStarts(steps.system, form, steps.shown, steps.peel)
   const bottom = stepBottom(steps.shown)
   const line = LINE_PARTS.flatMap(id => parts.filter(isLinePart).filter(part => part.id === id))
   const ownStart = (id: SystemPartId) => id === bottom ? undefined : starts.get(id)
   const own = line.map(part => ownStart(part.id))
   // Up close on the attic the roof's parts stand whole, and the open house keeps the near slope only past the roof's own
   // cut, wherever the attic opens its floor, so the rain crosses them on that kept slope, one attic step in from the cut.
-  const first = steps.system === 'attic' ? STEP_CUTS.roof + STEP_DEPTHS.attic : own.find(x => x !== undefined) ?? STEP_CUTS.roof
+  const first = steps.system === 'attic' ? STEP_CUTS[form].roof + STEP_DEPTHS.attic : own.find(x => x !== undefined) ?? STEP_CUTS[form].roof
   const xs: number[] = []
   own.forEach((x, index) => xs.push(x ?? (index === 0 ? first : xs[index - 1])))
 
   const crossings: CutawayCrossing[] = []
   const lowSlopeZ = attic ? ATTIC_HEAT_LINE.lowSlopeZ : CUTAWAY_FLOW.lowSlopeZ
   const floorTop = attic ? line.find(part => FLOOR_PARTS.has(part.id))! : undefined
-  const floorX = floorTop && stepCentre('attic', starts.get(floorTop.id) ?? STEP_CUTS[steps.system], steps.peel)
+  const floorX = floorTop && stepCentre('attic', starts.get(floorTop.id) ?? STEP_CUTS[form][steps.system], steps.peel)
   let dropZ: number = lowSlope ? lowSlopeZ : D
   line.forEach((part, index) => {
     const start = own[index]

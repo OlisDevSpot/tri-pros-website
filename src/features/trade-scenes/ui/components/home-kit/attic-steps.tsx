@@ -2,6 +2,7 @@
 
 import type { ThermalTagData } from '@/features/trade-scenes/lib/thermal-tag'
 import type { BoxSpec, SystemLit, SystemPartId } from '@/features/trade-scenes/types'
+import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 
 import { useMemo } from 'react'
 
@@ -14,6 +15,8 @@ import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merg
 
 interface AtticStepsProps {
   part: SystemPartId
+  // The roof it lies under, which sets where the attic opens.
+  form: RoofForm
   // The system up close, which steps this part open when it is one of its steps.
   lit: SystemLit | null
   thermal: Readonly<ThermalTagData>
@@ -29,11 +32,11 @@ interface AtticStepsProps {
 // roof's system parts, which lie straight over its joist space. Stepped, it starts a step past its system's cut and shows
 // nothing back to the cut; what lies the far side of the cut drops its tag, so it takes the ghost with the rest of the
 // house. The bottom step never moves, so it stays whole. It reads the peel itself, so a drag redraws only this part.
-export function AtticSteps({ part, lit, thermal, boxes, color, radius, roughness, castShadow }: AtticStepsProps) {
+export function AtticSteps({ part, form, lit, thermal, boxes, color, radius, roughness, castShadow }: AtticStepsProps) {
   const peel = useStepPeel(lit)
-  const start = lit === null ? undefined : stepStarts(lit.system, lit.shown, peel).get(part)
+  const start = lit === null ? undefined : stepStarts(lit.system, form, lit.shown, peel).get(part)
   const split = start !== undefined && lit !== null && stepBottom(lit.shown) !== part
-  const cut = lit !== null && isCutawaySystem(lit.system) ? STEP_CUTS[lit.system] : undefined
+  const cut = lit !== null && isCutawaySystem(lit.system) ? STEP_CUTS[form][lit.system] : undefined
   const rest = useMemo(() => split && cut !== undefined ? clipBoxes(boxes, 0, -Infinity, cut) : [], [boxes, split, cut])
   const shown = useMemo(() => split ? clipBoxes(boxes, 0, start, Infinity) : boxes, [boxes, split, start])
   const look = { color, radius, roughness, castShadow }

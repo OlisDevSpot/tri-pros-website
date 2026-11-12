@@ -2,6 +2,7 @@
 
 import type { PartState } from '@/features/trade-scenes/lib/part-state'
 import type { BoxSpec, SystemLit } from '@/features/trade-scenes/types'
+import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 
 import { useMemo } from 'react'
 
@@ -51,6 +52,7 @@ function blankets(material: string, over: string | null, lowSlope: boolean, span
 }
 
 export function AtticFloor({ lowSlope, insulation, over, lit, dusty, ducted, thermal }: AtticFloorProps) {
+  const form: RoofForm = lowSlope ? 'low-slope' : 'pitched'
   const { open: framing, complete: completeFraming } = useMemo(() => atticJoistBoxes(lowSlope), [lowSlope])
   const material = insulation.material
   const { open, complete } = useMemo(() => material === null
@@ -67,16 +69,16 @@ export function AtticFloor({ lowSlope, insulation, over, lit, dusty, ducted, the
 
   return (
     <group userData={JOIST_TAG}>
-      <AtticSteps part={joists} lit={lit} thermal={JOIST_TAG} boxes={framing} color={HOME_PALETTE.lumber} />
-      {open.old.length > 0 && <AtticSteps part="attic-insulation" lit={lit} thermal={INSULATION_TAG} boxes={open.old} color={HOME_PALETTE.insulationWorn} radius={0.03} roughness={1} />}
-      {open.laid.length > 0 && <AtticSteps part="attic-insulation" lit={lit} thermal={INSULATION_TAG} boxes={open.laid} color={insulationColour} radius={0.03} roughness={1} />}
-      {openDebris.length > 0 && <AtticSteps part="attic-insulation" lit={lit} thermal={INSULATION_TAG} boxes={openDebris} color={HOME_PALETTE.atticDust} roughness={1} />}
+      <AtticSteps part={joists} form={form} lit={lit} thermal={JOIST_TAG} boxes={framing} color={HOME_PALETTE.lumber} />
+      {open.old.length > 0 && <AtticSteps part="attic-insulation" form={form} lit={lit} thermal={INSULATION_TAG} boxes={open.old} color={HOME_PALETTE.insulationWorn} radius={0.03} roughness={1} />}
+      {open.laid.length > 0 && <AtticSteps part="attic-insulation" form={form} lit={lit} thermal={INSULATION_TAG} boxes={open.laid} color={insulationColour} radius={0.03} roughness={1} />}
+      {openDebris.length > 0 && <AtticSteps part="attic-insulation" form={form} lit={lit} thermal={INSULATION_TAG} boxes={openDebris} color={HOME_PALETTE.atticDust} roughness={1} />}
       {/* The front span steps too, so the cutaway runs the attic's whole depth; Partly open still lifts it away. */}
       <group userData={HOME_FADE_TAGS.complete}>
-        <AtticSteps part={joists} lit={lit} thermal={JOIST_TAG} boxes={completeFraming} color={HOME_PALETTE.lumber} />
-        {complete.old.length > 0 && <AtticSteps part="attic-insulation" lit={lit} thermal={INSULATION_TAG} boxes={complete.old} color={HOME_PALETTE.insulationWorn} radius={0.03} roughness={1} />}
-        {complete.laid.length > 0 && <AtticSteps part="attic-insulation" lit={lit} thermal={INSULATION_TAG} boxes={complete.laid} color={insulationColour} radius={0.03} roughness={1} />}
-        {completeDebris.length > 0 && <AtticSteps part="attic-insulation" lit={lit} thermal={INSULATION_TAG} boxes={completeDebris} color={HOME_PALETTE.atticDust} roughness={1} />}
+        <AtticSteps part={joists} form={form} lit={lit} thermal={JOIST_TAG} boxes={completeFraming} color={HOME_PALETTE.lumber} />
+        {complete.old.length > 0 && <AtticSteps part="attic-insulation" form={form} lit={lit} thermal={INSULATION_TAG} boxes={complete.old} color={HOME_PALETTE.insulationWorn} radius={0.03} roughness={1} />}
+        {complete.laid.length > 0 && <AtticSteps part="attic-insulation" form={form} lit={lit} thermal={INSULATION_TAG} boxes={complete.laid} color={insulationColour} radius={0.03} roughness={1} />}
+        {completeDebris.length > 0 && <AtticSteps part="attic-insulation" form={form} lit={lit} thermal={INSULATION_TAG} boxes={completeDebris} color={HOME_PALETTE.atticDust} roughness={1} />}
       </group>
       {dusty && <AtticDust ducted={ducted} thermal={thermal} lit={lit} />}
     </group>

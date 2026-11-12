@@ -36,7 +36,8 @@ const NO_STEPS: ReadonlyMap<SystemPartId, number> = new Map()
 // drag redraws only this run.
 export function RoofSteps({ covering, deck, underlayment, radiantBarrier, dripEdge, iceAndWater, shingleTone, layout, paint, fasciaBoards, thermal, lit }: RoofStepsProps) {
   const peel = useStepPeel(lit)
-  const steps = useMemo(() => lit === null ? NO_STEPS : stepStarts(lit.system, lit.shown, peel), [lit, peel])
+  // Only a gable's near slope steps through here; a flat roof's parts step as attic steps.
+  const steps = useMemo(() => lit === null ? NO_STEPS : stepStarts(lit.system, 'pitched', lit.shown, peel), [lit, peel])
   return (
     <RoofSlope
       face="front"
