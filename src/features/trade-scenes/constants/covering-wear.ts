@@ -18,8 +18,9 @@ export const COVERING_WEAR_KINDS_BY_ROOF = {
   metal: [],
 } as const satisfies Record<RoofType, readonly CoveringWearKind[]>
 
-// How an old tile roof goes wrong. Working numbers, set by eye against the scene; the rates are the share of tiles at Heavy,
-// the jitter is every tile's own scatter at Heavy (metres, radians), and `slipped` replaces it for the few that have slid down.
+// How an old tile roof goes wrong. Working numbers, set by eye against the scene; the rates are the share of tiles and the
+// jitter every tile's own scatter (metres, radians) at Moderate, the Worn look; each level multiplies them by its paint-wear
+// share, so Heavy runs a third higher. `slipped` replaces the scatter for the few tiles that have slid down.
 export const TILE_WEAR = {
   crackedRate: 0.1,
   brokenRate: 0.035,
@@ -48,6 +49,10 @@ export const COVERING_DIRT = {
   capTrace: 0.25,
   courseTop: 0.3,
   slopeTop: 0.4,
+  // The settled grit's own tone runs from `grainTone[0]` up by `grainTone[1]` with the coarse sample, and a course's top
+  // gathers dirt only past `courseEaveStart` of the way up its exposure.
+  grainTone: [0.85, 0.3],
+  courseEaveStart: 0.4,
 } as const
 
 // A cracked tile's dark line and a broken tile's missing corner. Working numbers, set by eye against the scene: the crack's
@@ -60,6 +65,10 @@ export const TILE_MARKS = {
   crackAt: [0.3, 0.8],
   breakReach: [0.45, 0.85],
   breakJag: 0.05,
+  // The crack's wander and the break's jag are sums of sines: each row is [frequency, amplitude, phase per piece mark]. The
+  // rows' frequencies are deliberately unrelated, so the line never repeats along itself.
+  crackWaves: [[9, 1, 50], [23, 0.6, 90], [61, 0.4, 0]],
+  breakWaves: [[31, 1, 40], [73, 0.5, 17]],
 } as const
 
 // A flat roof's dirt, soft patches laid on its membrane. Working numbers, set by eye against the scene: the density is what

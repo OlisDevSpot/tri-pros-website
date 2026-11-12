@@ -160,10 +160,10 @@ assert.ok(tilesAt({ broken: 'heavy' }).filter(tile => tile.broken).length < clea
 assert.ok(tilesAt({ broken: 'light' }).some(tile => tile.broken))
 assert.ok(cracked.every(tile => !tile.broken), 'one level never places another kind')
 
-// A cracked or broken tile lies straight, so only those may move when Cracked or Broken climbs.
+// A cracked or broken tile keeps its misalignment, so raising Cracked or Broken moves no tile.
 const whole = tilesAt({ misaligned: 'moderate' })
 const marked = tilesAt({ misaligned: 'moderate', cracked: 'heavy', broken: 'heavy' })
-assert.ok(marked.every((tile, index) => tile.crack || tile.broken || (tile.x === whole[index].x && tile.z === whole[index].z && tile.tilt === whole[index].tilt && tile.yaw === whole[index].yaw && tile.shade === whole[index].shade)), 'Cracked and Broken move no other tile')
+assert.ok(marked.every((tile, index) => (tile.x === whole[index].x && tile.z === whole[index].z && tile.tilt === whole[index].tilt && tile.yaw === whole[index].yaw && tile.shade === whole[index].shade)), 'Cracked and Broken move no tile')
 assert.deepEqual(tilesAt({ misaligned: 'moderate', cracked: 'heavy' }).map(tile => tile.shade), whole.map(tile => tile.shade), 'and re-shade none')
 
 const existing = tilesAt({ cracked: 'moderate', broken: 'moderate', misaligned: 'heavy' })

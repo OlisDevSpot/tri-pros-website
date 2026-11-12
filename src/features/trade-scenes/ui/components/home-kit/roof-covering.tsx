@@ -33,12 +33,13 @@ interface RoofCoveringProps {
 // The covering laid course by course in the slope's own frame, each kind of piece in one instanced draw.
 export function RoofCovering({ look, zFrom, zTo, layout, seed, newTone }: RoofCoveringProps) {
   const { material, wear, reused } = look
-  const { dirt, cracked, misaligned, broken, missing, curling, split } = look.levels
+  const { cracked, misaligned, broken, missing, curling, split } = look.levels
 
   // Laid once over the layout's run; a step that moves `zFrom` only takes another span of the same courses.
   const laid = useMemo((): { course: CoveringCourseKind, pieces: CoveringPiece[], trimmed: boolean }[] => {
     const [layoutFrom, layoutTo] = layout
-    const shares = coveringShares({ dirt, cracked, misaligned, broken, missing, curling, split })
+    // Dirt reaches the shader through `coveringDirtShare`; no layout reads it, so it stays out of what re-lays the courses.
+    const shares = coveringShares({ dirt: 'none', cracked, misaligned, broken, missing, curling, split })
     const area = { seed, wear, shares, reused, xFrom: COVERING_EAVE_X, xTo: SLOPE_LENGTH + COVERING_BASE * Math.tan(HOUSE.pitch), zFrom: layoutFrom, zTo: layoutTo, base: COVERING_BASE }
     if (material === 'tile') {
       const replacementTint = wornColor(COVERING_COLORS.tile.new, COVERING_COLORS.tile.worn, wear * TILE_WEAR.replacementFreshness)
@@ -50,7 +51,7 @@ export function RoofCovering({ look, zFrom, zTo, layout, seed, newTone }: RoofCo
       return [{ course: 'shake', pieces: layoutShakes(area, SHAKE), trimmed: true }]
     }
     return [{ course: 'shingle', pieces: layoutShingles(area, SHINGLE), trimmed: true }]
-  }, [material, wear, reused, dirt, cracked, misaligned, broken, missing, curling, split, layout, seed])
+  }, [material, wear, reused, cracked, misaligned, broken, missing, curling, split, layout, seed])
   const courses = useMemo(() => laid.map(({ course, pieces, trimmed }) => ({ course, pieces: piecesInSpan(pieces, zFrom, zTo, trimmed), capacity: pieces.length })), [laid, zFrom, zTo])
 
   const colours = COVERING_COLORS[material ?? 'shingle'] ?? COVERING_COLORS.shingle

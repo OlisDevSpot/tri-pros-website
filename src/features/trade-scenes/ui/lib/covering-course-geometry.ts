@@ -25,7 +25,7 @@ function pieceGeometry(course: CoveringCourseKind): BoxGeometry | CylinderGeomet
 }
 
 // Each piece's dirt patch, crack and broken corner ride with it as one instanced attribute, so the wear costs no draw call.
-// Sized for the whole layout, so a peel that shows another span of it rewrites the marks without a new geometry.
+// Sized for the whole layout, so a peel that shows another span of it keeps the geometry and its marks attribute.
 export function coveringCourseGeometry(course: CoveringCourseKind, capacity: number): BoxGeometry | CylinderGeometry {
   const geometry = pieceGeometry(course)
   geometry.setAttribute('pieceMark', new InstancedBufferAttribute(new Float32Array(capacity * 3), 3).setUsage(DynamicDrawUsage))

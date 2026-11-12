@@ -7,7 +7,8 @@ import { seededRandom } from '@/features/trade-scenes/lib/seeded-random'
 const COLUMN_PER_RADIUS = 1.15
 
 // Barrel tile in two courses: pans open upward, caps lap the seams between them. Every tile draws the same run of rolls whatever
-// the levels, so one level never moves another kind's tiles and a reused roof matches the old one tile for tile.
+// the levels, and a cracked or broken tile keeps whatever misalignment it has, so one level never moves another kind's tiles and a
+// reused roof matches the old one tile for tile.
 export function layoutTiles({ seed, wear, xFrom, xTo, zFrom, zTo, base, shares, reused }: CourseArea, course: TileCourse): { pans: CoveringPiece[], caps: CoveringPiece[] } {
   const random = seededRandom(seed)
   const pans: CoveringPiece[] = []
@@ -38,29 +39,27 @@ export function layoutTiles({ seed, wear, xFrom, xTo, zFrom, zTo, base, shares, 
         shade: 0.88 - 0.2133 * wear + shadeRoll * (0.18 + 0.2133 * wear),
       }
       if (reused) {
-        if (cracked || broken) {
-          piece.replacement = true
-        }
+        piece.replacement = cracked || broken ? true : undefined
       }
-      else if (cracked || broken) {
+      else {
+        if (slipRoll < TILE_WEAR.slippedRate * shares.misaligned) {
+          piece.x -= slipped.x[0] + slipX * (slipped.x[1] - slipped.x[0])
+          piece.z += slipZ * slipped.z
+          piece.yaw = slipYaw * slipped.yaw
+          piece.tilt = slipped.tilt
+        }
+        else {
+          piece.x += jitterX * jitter.x * shares.misaligned
+          piece.z += jitterZ * jitter.z * shares.misaligned
+          piece.yaw = jitterYaw * jitter.yaw * shares.misaligned
+          piece.tilt += jitterTilt * jitter.tilt * shares.misaligned
+        }
         if (cracked) {
           piece.crack = crackValue
         }
-        else {
+        else if (broken) {
           piece.broken = brokenValue
         }
-      }
-      else if (slipRoll < TILE_WEAR.slippedRate * shares.misaligned) {
-        piece.x -= slipped.x[0] + slipX * (slipped.x[1] - slipped.x[0])
-        piece.z += slipZ * slipped.z
-        piece.yaw = slipYaw * slipped.yaw
-        piece.tilt = slipped.tilt
-      }
-      else {
-        piece.x += jitterX * jitter.x * shares.misaligned
-        piece.z += jitterZ * jitter.z * shares.misaligned
-        piece.yaw = jitterYaw * jitter.yaw * shares.misaligned
-        piece.tilt += jitterTilt * jitter.tilt * shares.misaligned
       }
       ;(isCap ? caps : pans).push(piece)
     }

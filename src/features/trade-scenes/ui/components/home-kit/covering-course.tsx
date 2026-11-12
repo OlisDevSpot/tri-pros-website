@@ -25,8 +25,8 @@ interface CoveringCourseProps {
   dirt: number
 }
 
-// One kind of piece in one instanced draw. The geometry is sized for the whole layout, so a peel that shows another span only
-// rewrites each piece's marks.
+// One kind of piece in one instanced draw. The geometry is sized for the whole layout, so a peel that shows another span keeps the
+// geometry and its marks attribute.
 export function CoveringCourse({ course, pieces, capacity, seed, color, stretchToWidth, roughness, doubleSided, dirt }: CoveringCourseProps) {
   const invalidate = useThree(state => state.invalidate)
   const geometry = useOwnedGeometry(() => coveringCourseGeometry(course, capacity), [course, capacity])
