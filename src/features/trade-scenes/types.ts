@@ -189,6 +189,9 @@ export interface SceneTargets {
 // What the home kit reads from the scene inputs: a narrower slice than the whole inputs, so a peel drag never redraws the house.
 export type HomeKitInputs = Pick<TradeSceneInputs, 'property' | 'weather' | 'homeMaterials' | 'homeView'> & { climate: Climate }
 
+// Each kind's share of the Worn look, 1 at Moderate.
+export type CoveringShares = Record<CoveringWearKind, number>
+
 // A covering's area, laid in a slope's own frame: x runs eave to ridge, y is the roof normal, z runs along the ridge.
 export interface CourseArea {
   seed: number
@@ -198,6 +201,9 @@ export interface CourseArea {
   zFrom: number
   zTo: number
   base: number
+  shares: CoveringShares
+  // A reused covering is the old one put back, so its pieces keep their places but not their breakage.
+  reused: boolean
 }
 
 export interface ShingleCourse {

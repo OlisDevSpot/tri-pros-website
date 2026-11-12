@@ -2,6 +2,7 @@
 
 import type { Ref } from 'react'
 import type { Group } from 'three'
+import type { CoveringLook } from '@/features/trade-scenes/lib/covering-look'
 import type { PartState } from '@/features/trade-scenes/lib/part-state'
 import type { BoxSpec, DrawnGutter, HouseWall, PaintLook, SystemLit } from '@/features/trade-scenes/types'
 
@@ -34,7 +35,7 @@ import { wallSkinLook } from '@/features/trade-scenes/ui/lib/wall-skin-look'
 import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
 
 interface LowSlopeRoofProps {
-  covering: PartState
+  covering: CoveringLook
   deck: PartState
   underlayment: PartState
   gutter: DrawnGutter | null

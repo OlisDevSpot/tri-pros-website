@@ -1,5 +1,6 @@
 'use client'
 
+import type { CoveringLook } from '@/features/trade-scenes/lib/covering-look'
 import type { PartState } from '@/features/trade-scenes/lib/part-state'
 import type { PaintLook, SystemLit, SystemPartId } from '@/features/trade-scenes/types'
 
@@ -12,7 +13,7 @@ import { EaveMembrane } from '@/features/trade-scenes/ui/components/home-kit/eav
 import { RoofSlope } from '@/features/trade-scenes/ui/components/home-kit/roof-slope'
 
 interface RoofStepsProps {
-  covering: PartState
+  covering: CoveringLook
   deck: PartState
   underlayment: PartState
   radiantBarrier: PartState

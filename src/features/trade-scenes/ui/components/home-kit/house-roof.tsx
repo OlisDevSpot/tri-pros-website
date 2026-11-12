@@ -3,7 +3,7 @@
 import type { ThreeEvent } from '@react-three/fiber'
 import type { Ref } from 'react'
 import type { Group } from 'three'
-import type { DrawnGutter, PaintLook, SystemLit } from '@/features/trade-scenes/types'
+import type { CoveringWear, DrawnGutter, PaintLook, SystemLit } from '@/features/trade-scenes/types'
 import type { SceneBurst } from '@/shared/components/scene/types'
 import type { Wear } from '@/shared/modules/construction/core/constants/enums'
 import type { ResolvedPart, ShingleColorId } from '@/shared/modules/construction/core/types'
@@ -11,6 +11,7 @@ import type { ResolvedPart, ShingleColorId } from '@/shared/modules/construction
 import { useMemo } from 'react'
 
 import { ATTIC_FAN_SPOT } from '@/features/trade-scenes/constants/home-geometry'
+import { coveringLook } from '@/features/trade-scenes/lib/covering-look'
 import { installedShingleTone } from '@/features/trade-scenes/lib/installed-shingle-tone'
 import { drawnGutterWear, partState } from '@/features/trade-scenes/lib/part-state'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
@@ -24,6 +25,8 @@ import { VentPipeStubs } from '@/features/trade-scenes/ui/components/home-kit/ve
 interface HouseRoofProps {
   form: string | null
   parts: readonly ResolvedPart[]
+  // The levels the covering's kinds of wear are drawn at; the covering shows them only where it is old or reused.
+  coveringWear: CoveringWear
   // A tap on the roof asks which systems are there.
   onTap: (event: ThreeEvent<MouseEvent>) => void
   // Holds the attic floor, which the home hides whenever nothing can see into the attic.
@@ -54,9 +57,9 @@ interface HouseRoofProps {
 }
 
 // The form and every part come from the resolved roof, never the profile: metal arrives here already drawn as its nearest covering.
-export function HouseRoof({ form, parts, onTap, attic, behindParapet, shingleColor, gutterHex, paint, fasciaBoards, fasciaOverflow, thermal, atticFanRunning, burst, ducted, airSealed, dusty, lit }: HouseRoofProps) {
+export function HouseRoof({ form, parts, coveringWear, onTap, attic, behindParapet, shingleColor, gutterHex, paint, fasciaBoards, fasciaOverflow, thermal, atticFanRunning, burst, ducted, airSealed, dusty, lit }: HouseRoofProps) {
   const lowSlope = form === 'low-slope'
-  const covering = partState(parts, 'covering')
+  const covering = useMemo(() => coveringLook(parts, coveringWear), [parts, coveringWear])
   const deck = partState(parts, 'deck')
   const gutterWear = drawnGutterWear(parts)
   const gutter = useMemo<DrawnGutter | null>(() => gutterWear === null ? null : { wear: gutterWear, hex: gutterHex }, [gutterWear, gutterHex])

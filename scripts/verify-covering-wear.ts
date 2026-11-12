@@ -1,12 +1,19 @@
+import type { CoveringWear } from '@/features/trade-scenes/types'
+import type { PieceLayout } from '@/shared/components/scene/types'
 import type { RoofType, Wear } from '@/shared/modules/construction/core/constants/enums'
 import type { HomeMaterialFacts, ResolvedPart } from '@/shared/modules/construction/core/types'
 import assert from 'node:assert/strict'
 import { COVERING_WEAR_KINDS_BY_ROOF, COVERING_WEAR_START } from '@/features/trade-scenes/constants/covering-wear'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
+import { PAINT_WEAR_SHARE } from '@/features/trade-scenes/constants/paint-wear'
 import { WEAR_AMOUNT } from '@/features/trade-scenes/constants/wear-looks'
+import { coveringDirtShare, coveringLook, coveringShares } from '@/features/trade-scenes/lib/covering-look'
 import { coveringWearInForce } from '@/features/trade-scenes/lib/covering-wear-in-force'
 import { homeMaterialPatch } from '@/features/trade-scenes/lib/home-material-patch'
+import { SHAKE, SHINGLE } from '@/features/trade-scenes/lib/home-roof-layout'
 import { partState } from '@/features/trade-scenes/lib/part-state'
+import { layoutShakes } from '@/features/trade-scenes/lib/shake-layout'
+import { layoutShingles } from '@/features/trade-scenes/lib/shingle-layout'
 import { ASSEMBLIES } from '@/shared/modules/construction/core/constants/assemblies'
 import { HOME_MATERIAL_FACTS_UNSET } from '@/shared/modules/construction/core/constants/home-materials'
 import { SCOPE_IDS } from '@/shared/modules/construction/core/constants/scope-ids'
@@ -15,6 +22,7 @@ import { resolveAssembly } from '@/shared/modules/construction/core/lib/resolve-
 import { resolveHomeMaterials } from '@/shared/modules/construction/core/lib/resolve-home-materials'
 
 const YEAR = 2026
+const near = (actual: number, expected: number, tolerance: number, message: string) => assert.ok(Math.abs(actual - expected) < tolerance, `${message} (${actual} vs ${expected})`)
 const tileProperty = { ...HOME_SCENE_DEFAULTS.property, roofType: 'tile' as const }
 const roofAt = (wear: Wear) => resolveHomeMaterials({ property: tileProperty, materials: { ...HOME_MATERIAL_FACTS_UNSET, wear: { roof: wear } }, year: YEAR }).roof
 
@@ -54,7 +62,7 @@ assert.equal(coveringWearInForce(roofAt('worn'), recordedOnTile, 'shingle').crac
 assert.deepEqual(coveringWearInForce(roofAt('worn'), recordedOnTile, 'metal'), COVERING_WEAR_START.worn, 'metal draws shingle\'s starting amounts, never a recorded level')
 
 const factsFor = (roofType: RoofType) => ({ property: { ...HOME_SCENE_DEFAULTS.property, roofType }, materials: { ...HOME_MATERIAL_FACTS_UNSET, wear: { roof: 'worn' as const } }, year: YEAR })
-const roofParts = (roofType: RoofType, scopes: string[], view: 'existing' | 'proposed' = 'proposed') => {
+function roofParts(roofType: RoofType, scopes: string[], view: 'existing' | 'proposed' = 'proposed') {
   const facts = factsFor(roofType)
   return resolveAssembly(ASSEMBLIES['roof-attic'], { existing: inferRoofAtticExistingConditions(facts, resolveHomeMaterials(facts)), proposedScopeIds: scopes, view })
 }
@@ -81,5 +89,42 @@ assert.equal(partState(tearOff, 'covering').wear, 0)
 
 const redeck = roofParts('tile', [SCOPE_IDS.roofRedeck])
 assert.equal(partState(redeck, 'covering').wear, WEAR_AMOUNT.worn, 'a redeck alone leaves the covering as it was')
+
+const levels = (patch: Partial<CoveringWear>): CoveringWear => ({ ...COVERING_WEAR_START.new, ...patch })
+const part = (condition: ResolvedPart['condition'], extra: Partial<ResolvedPart> = {}): ResolvedPart[] => [{ id: 'covering', group: 'roof', role: 'surface', material: 'tile', condition, wear: 'worn', label: '', detail: '', thermal: null, water: null, ...extra }]
+const heavy = levels({ dirt: 'heavy', cracked: 'heavy' })
+
+assert.deepEqual(coveringLook(part('retained'), heavy).levels, heavy, 'an old covering shows its wear')
+assert.deepEqual(coveringLook(part('installed'), heavy).levels, COVERING_WEAR_START.new, 'a new one shows none')
+assert.deepEqual(coveringLook([], heavy).levels, COVERING_WEAR_START.new, 'no covering, none')
+assert.deepEqual(coveringLook(part('installed', { reused: true }), heavy).levels, heavy, 'a reused covering still knows what the existing roof showed')
+assert.equal(coveringLook(part('installed', { reused: true }), heavy).reused, true)
+
+near(coveringDirtShare(coveringLook(part('retained'), heavy)), PAINT_WEAR_SHARE.heavy, 1e-9, 'an old roof carries its dirt')
+assert.equal(coveringDirtShare(coveringLook(part('installed', { reused: true }), heavy)), 0, 'the reset cleans it off')
+assert.equal(coveringDirtShare(coveringLook(part('installed'), heavy)), 0, 'a new roof has none')
+
+const courseArea = (patch: Partial<CoveringWear>) => ({ seed: 7, wear: WEAR_AMOUNT.worn, xFrom: 0, xTo: 12, zFrom: -5, zTo: 5, base: 0.1, shares: coveringShares(levels(patch)), reused: false })
+const allTabs = layoutShingles(courseArea({}), SHINGLE).length
+const moderateMissing = 1 - layoutShingles(courseArea({ missing: 'moderate' }), SHINGLE).length / allTabs
+assert.ok(moderateMissing > 0.02 && moderateMissing < 0.08, `moderate Missing is about 5% of tabs, got ${moderateMissing}`)
+assert.equal(layoutShingles(courseArea({ curling: 'heavy' }), SHINGLE).length, allTabs, 'Curling removes no tab')
+assert.ok(layoutShingles(courseArea({ curling: 'moderate' }), SHINGLE).some(piece => piece.tilt < -0.2), 'Curling lifts tabs')
+assert.ok(layoutShingles(courseArea({ missing: 'heavy' }), SHINGLE).length < layoutShingles(courseArea({ missing: 'light' }), SHINGLE).length, 'more goes missing as the level climbs')
+
+// A tab is keyed by where it sits, so a level that removes tabs cannot be mistaken for one that moves them.
+const tabKey = (piece: PieceLayout) => `${piece.x.toFixed(4)}:${piece.z.toFixed(4)}`
+const curledNoGaps = new Map(layoutShingles(courseArea({ curling: 'moderate' }), SHINGLE).map(piece => [tabKey(piece), piece]))
+const curledGaps = layoutShingles(courseArea({ curling: 'moderate', missing: 'heavy' }), SHINGLE)
+assert.ok(curledGaps.every(piece => curledNoGaps.get(tabKey(piece))?.tilt === piece.tilt && curledNoGaps.get(tabKey(piece))?.shade === piece.shade), 'Missing leaves every other tab as it was')
+const gapsFlat = layoutShingles(courseArea({ missing: 'moderate' }), SHINGLE)
+assert.deepEqual(layoutShingles(courseArea({ missing: 'moderate', curling: 'heavy' }), SHINGLE).map(tabKey), gapsFlat.map(tabKey), 'Curling leaves the gaps where they were')
+
+const flatShakes = layoutShakes(courseArea({}), SHAKE)
+assert.ok(flatShakes.every(piece => piece.tilt > -0.2), 'no Curling, no curled shake')
+assert.ok(layoutShakes(courseArea({ curling: 'moderate' }), SHAKE).some(piece => piece.tilt < -0.2), 'Curling curls them')
+assert.deepEqual(layoutShakes(courseArea({ curling: 'heavy' }), SHAKE).map(piece => [piece.x, piece.z, piece.width, piece.shade]), flatShakes.map(piece => [piece.x, piece.z, piece.width, piece.shade]), 'Curling moves, splits and re-shades no shake')
+assert.ok(layoutShakes(courseArea({ split: 'moderate' }), SHAKE).length > flatShakes.length, 'Split draws a shake as two halves')
+assert.ok(layoutShakes(courseArea({ split: 'heavy' }), SHAKE).length > layoutShakes(courseArea({ split: 'light' }), SHAKE).length, 'more split as the level climbs')
 
 console.log('✓ covering wear')

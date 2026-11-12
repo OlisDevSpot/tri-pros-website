@@ -25,6 +25,7 @@ import { useSceneScan } from '@/features/trade-scenes/hooks/use-scene-scan'
 import { useSceneTapClaim } from '@/features/trade-scenes/hooks/use-scene-tap-claim'
 import { atticInsulationTop } from '@/features/trade-scenes/lib/attic-insulation-boxes'
 import { ceilingOpenings } from '@/features/trade-scenes/lib/ceiling-openings'
+import { coveringWearInForce } from '@/features/trade-scenes/lib/covering-wear-in-force'
 import { openedDuctRun } from '@/features/trade-scenes/lib/duct-run-points'
 import { gutterFlow } from '@/features/trade-scenes/lib/gutter-flow'
 import { gutterHex } from '@/features/trade-scenes/lib/gutter-hex'
@@ -283,6 +284,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
   const windowParts = targets.assemblies.windows?.parts ?? NO_PARTS
   const wallParts = targets.assemblies['exterior-wall']?.parts ?? NO_PARTS
   const repainted = wallParts.find(part => part.id === 'paint')?.condition === 'installed'
+  const coveringWear = useMemo(() => coveringWearInForce(targets.home.roof, homeMaterials.coveringWear, property.roofType ?? 'shingle'), [targets.home.roof, homeMaterials.coveringWear, property.roofType])
   const paintWear = paintWearInForce(targets.home['exterior-paint'], homeMaterials.paintWear)
   const paint = paintLook(partState(wallParts, 'paint'), paintWear, paintHexes(homeMaterials, repainted))
   const fasciaBoards = fasciaBoardsColor(targets.fasciaReplaced, repainted, paint.trim)
@@ -382,7 +384,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
           <group ref={rooms}>
             <Rooms roomLight={sky.roomLight} form={roofForm} lit={held} />
           </group>
-          <HouseRoof form={form} parts={parts} onTap={spotTap('roof')} attic={attic} behindParapet={behindParapet} shingleColor={homeMaterials.shingleColor} gutterHex={gutterColour} paint={paint} fasciaBoards={fasciaBoards} fasciaOverflow={overflow.fascia} thermal={thermal} atticFanRunning={heat?.atticFanRunning ?? false} burst={burst} ducted={ducted} airSealed={airSealed} dusty={dusty} lit={held} />
+          <HouseRoof form={form} parts={parts} coveringWear={coveringWear} onTap={spotTap('roof')} attic={attic} behindParapet={behindParapet} shingleColor={homeMaterials.shingleColor} gutterHex={gutterColour} paint={paint} fasciaBoards={fasciaBoards} fasciaOverflow={overflow.fascia} thermal={thermal} atticFanRunning={heat?.atticFanRunning ?? false} burst={burst} ducted={ducted} airSealed={airSealed} dusty={dusty} lit={held} />
           {cutawaySystem !== null && held !== null && (
             <CutawayRotMarks form={roofForm} parts={parts} water={roof?.water ?? null} weather={weather} system={cutawaySystem} lit={held} thermal={thermal} />
           )}

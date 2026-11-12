@@ -1,11 +1,11 @@
 import type { ShaderMaterial } from 'three'
 import type { RemodelRoiFormValues } from '@/features/calculators/remodel-roi-calculator/schemas/form'
 import type { HomePaintKey } from '@/features/trade-scenes/constants/home-thermal-zones'
-import type { ArrowLane, BenefitsState, BoxSpec, CeilingOpening, CompleteWallLane, CutawaySteps, CutawaySystemId, FasciaRotSpot, FasciaRun, HomeReadings, HomeShell, HomeSystemId, HouseWall, PeelingBoxes, RoofHeatLane, SceneChange, SceneResolveInputs, StageShape, StainBox, SurfaceStains, SystemLit, SystemPart, SystemPartId, SystemPartTagData, TradeSceneInputs, Vec3, WallHeatLane } from '@/features/trade-scenes/types'
+import type { ArrowLane, BenefitsState, BoxSpec, CeilingOpening, CompleteWallLane, CoveringWear, CutawaySteps, CutawaySystemId, FasciaRotSpot, FasciaRun, HomeReadings, HomeShell, HomeSystemId, HouseWall, PeelingBoxes, RoofHeatLane, SceneChange, SceneResolveInputs, StageShape, StainBox, SurfaceStains, SystemLit, SystemPart, SystemPartId, SystemPartTagData, TradeSceneInputs, Vec3, WallHeatLane } from '@/features/trade-scenes/types'
 import type { CameraFraming } from '@/shared/components/scene/types'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
-import type { Wear } from '@/shared/modules/construction/core/constants/enums'
+import type { PaintWearLevel, Wear } from '@/shared/modules/construction/core/constants/enums'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 import type { ScopeId } from '@/shared/modules/construction/core/constants/scope-ids'
 import type { ExistingConditions, HeatWeather, HomeMaterialFacts, PaintPick, PropertyProfile, ResolvedPart, Weather } from '@/shared/modules/construction/core/types'
@@ -22,6 +22,7 @@ import { resolveRemodelRoiConfig } from '@/features/calculators/remodel-roi-calc
 import { ATTIC_FAN_LOOK } from '@/features/trade-scenes/constants/attic-fan-look'
 import { ADD_ON_SYSTEM, TRADE_SYSTEM } from '@/features/trade-scenes/constants/benefit-systems'
 import { CLIMATE_DEFAULT_BILLS, CLIMATE_FALLBACK } from '@/features/trade-scenes/constants/climate-bills'
+import { COVERING_WEAR_START } from '@/features/trade-scenes/constants/covering-wear'
 import { INFER_EXISTING_CONDITIONS } from '@/features/trade-scenes/constants/existing-conditions'
 import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-look'
 import { CRAWL_FRAMING, HOME_ANCHORS, INSIDE_READING_IDS, READING_ANCHORS, READING_CALLOUTS, READING_IDS, readingAnchors } from '@/features/trade-scenes/constants/home-anchors'
@@ -65,6 +66,7 @@ import { ceilingOpenings } from '@/features/trade-scenes/lib/ceiling-openings'
 import { comfortFromReadings } from '@/features/trade-scenes/lib/comfort-from-readings'
 import { pressHomeView } from '@/features/trade-scenes/lib/controls-press'
 import { coveringBaseY } from '@/features/trade-scenes/lib/covering-base-y'
+import { coveringShares } from '@/features/trade-scenes/lib/covering-look'
 import { currentYear } from '@/features/trade-scenes/lib/current-year'
 import { cutawayFaceHeatLanes } from '@/features/trade-scenes/lib/cutaway-face-heat-lanes'
 import { cutawayBarrierBounceEnd, cutawayHeatLanes, cutawayReadingSpots } from '@/features/trade-scenes/lib/cutaway-heat-lanes'
@@ -1528,7 +1530,7 @@ risingRoot.updateMatrixWorld(true)
 near(stretchedPart.getWorldPosition(new Vector3()).y, risingPart.getWorldPosition(new Vector3()).y, 1e-9, 'a part in the stretched ground frame rises as far as the rest')
 
 // The near slope's two parts lay their covering on one grid, so no joint runs eave to ridge at the cut.
-const slopeArea = { seed: 7, wear: WEAR_AMOUNT.worn, xFrom: COVERING_EAVE_X, xTo: SLOPE_LENGTH, zFrom: -ROOF_HALF_LENGTH, zTo: ROOF_HALF_LENGTH, base: COVERING_BASE }
+const slopeArea = { seed: 7, wear: WEAR_AMOUNT.worn, xFrom: COVERING_EAVE_X, xTo: SLOPE_LENGTH, zFrom: -ROOF_HALF_LENGTH, zTo: ROOF_HALF_LENGTH, base: COVERING_BASE, shares: coveringShares(COVERING_WEAR_START.worn), reused: false }
 const wholeShingles = layoutShingles(slopeArea, SHINGLE)
 const leftShingles = piecesInSpan(wholeShingles, -ROOF_HALF_LENGTH, HOUSE.cutX, true)
 const rightShingles = piecesInSpan(wholeShingles, HOUSE.cutX, ROOF_HALF_LENGTH, true)
@@ -1697,12 +1699,12 @@ assert.equal(partState(wearPart('retained', 'new'), 'covering').wear, 0)
 assert.equal(partState(wearPart('worn', 'failing'), 'covering').wear, 1)
 assert.equal(partState([], 'covering').wear, 0, 'an absent part draws new')
 
-const shingleAreaAt = (wear: number) => ({ ...slopeArea, wear })
-const tabCount = (wear: number) => layoutShingles(shingleAreaAt(wear), SHINGLE).length
-assert.ok(tabCount(WEAR_AMOUNT.new) > tabCount(WEAR_AMOUNT.worn) && tabCount(WEAR_AMOUNT.worn) > tabCount(WEAR_AMOUNT.failing), 'more tabs go missing as the wear grows')
-const liftedCount = (wear: number) => layoutShingles(shingleAreaAt(wear), SHINGLE).filter(piece => piece.tilt < -0.2).length
-assert.equal(liftedCount(WEAR_AMOUNT.new), 0, 'a new roof has no lifted tab')
-assert.ok(liftedCount(WEAR_AMOUNT.failing) > liftedCount(WEAR_AMOUNT.worn) && liftedCount(WEAR_AMOUNT.worn) > 0, 'more tabs lift as the wear grows')
+const shingleAreaAt = (patch: Partial<CoveringWear>) => ({ ...slopeArea, shares: coveringShares({ ...COVERING_WEAR_START.new, ...patch }) })
+const tabCount = (missing: PaintWearLevel) => layoutShingles(shingleAreaAt({ missing }), SHINGLE).length
+assert.ok(tabCount('none') > tabCount('moderate') && tabCount('moderate') > tabCount('heavy'), 'more tabs go missing as the level climbs')
+const liftedCount = (curling: PaintWearLevel) => layoutShingles(shingleAreaAt({ curling }), SHINGLE).filter(piece => piece.tilt < -0.2).length
+assert.equal(liftedCount('none'), 0, 'a roof with no Curling has no lifted tab')
+assert.ok(liftedCount('heavy') > liftedCount('moderate') && liftedCount('moderate') > 0, 'more tabs lift as the level climbs')
 
 assert.equal(wornColor('#000000', '#808080', 0), '#000000', 'no wear is the fresh colour')
 assert.equal(wornColor('#000000', '#808080', WEAR_AMOUNT.worn), '#808080', 'Worn is the worn colour')
