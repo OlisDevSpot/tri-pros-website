@@ -67,18 +67,20 @@ export function AtticFloor({ lowSlope, insulation, over, lit, dusty, ducted, the
   // drywall hanging from them.
   const joists = lowSlope ? 'rafters' : 'ceiling-joists'
 
+  // Past the cut the faded blanket reads as nothing, so its debris would read as dirt on the bare ceiling: up close the
+  // debris keeps only what its step shows.
   return (
     <group userData={JOIST_TAG}>
       <AtticSteps part={joists} form={form} lit={lit} thermal={JOIST_TAG} boxes={framing} color={HOME_PALETTE.lumber} />
       {open.old.length > 0 && <AtticSteps part="attic-insulation" form={form} lit={lit} thermal={INSULATION_TAG} boxes={open.old} color={HOME_PALETTE.insulationWorn} radius={0.03} roughness={1} />}
       {open.laid.length > 0 && <AtticSteps part="attic-insulation" form={form} lit={lit} thermal={INSULATION_TAG} boxes={open.laid} color={insulationColour} radius={0.03} roughness={1} />}
-      {openDebris.length > 0 && <AtticSteps part="attic-insulation" form={form} lit={lit} thermal={INSULATION_TAG} boxes={openDebris} color={HOME_PALETTE.atticDust} roughness={1} />}
+      {openDebris.length > 0 && <AtticSteps part="attic-insulation" form={form} lit={lit} thermal={INSULATION_TAG} boxes={openDebris} color={HOME_PALETTE.atticDust} roughness={1} keepsRest={false} />}
       {/* The front span steps too, so the cutaway runs the attic's whole depth; Partly open still lifts it away. */}
       <group userData={HOME_FADE_TAGS.complete}>
         <AtticSteps part={joists} form={form} lit={lit} thermal={JOIST_TAG} boxes={completeFraming} color={HOME_PALETTE.lumber} />
         {complete.old.length > 0 && <AtticSteps part="attic-insulation" form={form} lit={lit} thermal={INSULATION_TAG} boxes={complete.old} color={HOME_PALETTE.insulationWorn} radius={0.03} roughness={1} />}
         {complete.laid.length > 0 && <AtticSteps part="attic-insulation" form={form} lit={lit} thermal={INSULATION_TAG} boxes={complete.laid} color={insulationColour} radius={0.03} roughness={1} />}
-        {completeDebris.length > 0 && <AtticSteps part="attic-insulation" form={form} lit={lit} thermal={INSULATION_TAG} boxes={completeDebris} color={HOME_PALETTE.atticDust} roughness={1} />}
+        {completeDebris.length > 0 && <AtticSteps part="attic-insulation" form={form} lit={lit} thermal={INSULATION_TAG} boxes={completeDebris} color={HOME_PALETTE.atticDust} roughness={1} keepsRest={false} />}
       </group>
       {dusty && <AtticDust ducted={ducted} thermal={thermal} lit={lit} />}
     </group>

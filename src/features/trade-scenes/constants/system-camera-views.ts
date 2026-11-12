@@ -80,6 +80,8 @@ interface LookInsideView {
   target?: readonly [number, number, number]
 }
 
+const ATTIC_LOOK_INSIDE_DISTANCE = { landscape: 0.36, narrow: 0.36, portrait: 0.25 } as const satisfies Record<StageShape, number>
+
 // The attic holds the house open, so up close it comes in through the lifted near slope, under the back slope, and looks
 // across the steps its floor opens where its roof's attic opens; a tall stage comes nearer, so the steps and their pins read
 // on a phone. Under a gable it stands at the attic's left end, just inside the gable wall, over the bare strip in the
@@ -88,8 +90,8 @@ interface LookInsideView {
 // far enough that the blanket's edge runs away toward the far gable in the open part of the stage, not so far that the
 // bay's three openings leave the frame. Working numbers, set by a dark shot.
 const ATTIC_LOOK_INSIDE_VIEWS: Record<RoofForm, LookInsideView> = {
-  'pitched': { distance: { landscape: 0.36, narrow: 0.36, portrait: 0.25 }, turn: 0.29, elevation: 0.4, target: [STEP_CUTS.pitched.attic + 0.75, WALL_TOP_Y, HOUSE.atticFrontZ - 1.5] },
-  'low-slope': { distance: { landscape: 0.36, narrow: 0.36, portrait: 0.25 }, turn: 0.45, elevation: 0.3, target: [STEP_CUTS['low-slope'].attic + 0.9, WALL_TOP_Y, HOUSE.atticFrontZ - 1.4] },
+  'pitched': { distance: ATTIC_LOOK_INSIDE_DISTANCE, turn: 0.29, elevation: 0.4, target: [STEP_CUTS.pitched.attic + 0.75, WALL_TOP_Y, HOUSE.atticFrontZ - 1.5] },
+  'low-slope': { distance: ATTIC_LOOK_INSIDE_DISTANCE, turn: 0.45, elevation: 0.3, target: [STEP_CUTS['low-slope'].attic + 0.9, WALL_TOP_Y, HOUSE.atticFrontZ - 1.4] },
 }
 
 const LOOK_INSIDE_VIEWS: Record<Exclude<HomeSystemId, 'attic'> | 'condenser-pad', LookInsideView> = {

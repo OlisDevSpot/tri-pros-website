@@ -43,6 +43,9 @@ interface HouseRoofProps {
   burst: SceneBurst
   // Whether the home has ducts in the attic, and so register boots through its ceiling.
   ducted: boolean
+  // Whether foam closes the ceiling's openings, which it does before any insulation goes down; the cutaway shows it where
+  // the blanket is cut back. A flat roof never resolves an air sealing part.
+  airSealed: boolean
   // Whether the ceiling still leaks air, which leaves dust round each opening.
   dusty: boolean
   // The system up close, whose system parts step open on the roof and the attic floor; held while it leaves, so the steps
@@ -51,7 +54,7 @@ interface HouseRoofProps {
 }
 
 // The form and every part come from the resolved roof, never the profile: metal arrives here already drawn as its nearest covering.
-export function HouseRoof({ form, parts, onTap, attic, behindParapet, shingleColor, gutterHex, paint, fasciaBoards, fasciaOverflow, thermal, atticFanRunning, burst, ducted, dusty, lit }: HouseRoofProps) {
+export function HouseRoof({ form, parts, onTap, attic, behindParapet, shingleColor, gutterHex, paint, fasciaBoards, fasciaOverflow, thermal, atticFanRunning, burst, ducted, airSealed, dusty, lit }: HouseRoofProps) {
   const lowSlope = form === 'low-slope'
   const covering = partState(parts, 'covering')
   const deck = partState(parts, 'deck')
@@ -61,16 +64,13 @@ export function HouseRoof({ form, parts, onTap, attic, behindParapet, shingleCol
   const insulation = partState(parts, 'attic-insulation')
   const over = parts.find(part => part.id === 'attic-insulation')?.over ?? null
   const underlayment = partState(parts, 'underlayment')
-  // Foam closes the openings before any insulation goes down; the cutaway shows it where the blanket is cut back. A flat
-  // roof never resolves an air sealing part.
-  const collars = partState(parts, 'air-sealing').material === 'sealed'
 
   return (
     <group onClick={onTap} userData={thermalTag('roof')}>
       <group ref={attic}>
         <AtticFloor lowSlope={lowSlope} insulation={insulation} over={over} lit={lit} dusty={dusty} ducted={ducted} thermal={thermal} />
         <group userData={thermalTag('attic')}>
-          <AtticOpenings lowSlope={lowSlope} ducted={ducted} collars={collars} lit={lit} />
+          <AtticOpenings lowSlope={lowSlope} ducted={ducted} collars={airSealed} lit={lit} />
         </group>
         {/* Its own tag: the roof's would paint it roof-hot. */}
         {fanned && (

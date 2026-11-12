@@ -13,9 +13,9 @@ export const LOOK_INSIDE = {
 } as const
 
 // How far each system part is cut back past the one under it, fully peeled, in metres. Working numbers. The attic's is
-// one joist bay, the bay at its left end, so the blanket's step edge stands out in plain view and the bare strip holds the
-// light can, the duct boot and the vent pipe, each with its foam clear of the step. The wall is looked inside whole and the
-// window pulls apart, so neither steps.
+// one joist bay, so the blanket's step edge stands out in plain view; under a gable its bare strip, over the left-end bay,
+// holds the light can, the duct boot and the vent pipe, each with its foam clear of the step. The wall is looked inside
+// whole and the window pulls apart, so neither steps.
 export const STEP_DEPTHS = {
   'roof': 0.45,
   'attic': 0.8,
@@ -25,8 +25,8 @@ export const STEP_DEPTHS = {
 // Where each stepped system opens along the house, its bottom step's start, by roof form. The roof opens at the kitchen
 // wall, where the open house lifts its near slope. Under a gable the attic opens at its left end, over the joist bay its
 // can, boot and vent pipe share, so the strip shows each with its foam clear of the step and the blanket runs solid from
-// there to the right gable; a flat roof's attic shows no ceiling openings, so it opens where the roof does. The gable
-// attic's is a working number, set by screenshot.
+// there to the right gable. A flat roof resolves no air sealing, so its attic has no ceiling row or foam story to open
+// that bay for, and it opens where the roof does. The gable attic's is a working number, set by screenshot.
 export const STEP_CUTS = {
   'pitched': { roof: HOUSE.cutX, attic: -4.65 },
   'low-slope': { roof: HOUSE.cutX, attic: HOUSE.cutX },
@@ -188,8 +188,12 @@ export const CUTAWAY_READINGS = {
   ceilingBelow: 0.05,
   ceilingFromFront: 0.5,
   // Up close on the attic the roof's and the attic's readings stand this far left of its line, the attic's in the air over
-  // the blanket, and the ceiling's this far behind the kept ceiling's cut edge, where the open house shows it.
-  attic: { aside: 0.6, ceilingBack: 0.35 },
+  // the blanket, and the ceiling's this far behind the kept ceiling's cut edge, where the open house shows it. Under a gable
+  // the view looks from the left end toward the right gable, so the line's ceiling crossing lands under the card on a wide
+  // stage: there the ceiling's reading stands beside the line with the other two, over the bare strip, and further back, so
+  // it reads in full left of the card and below it on a phone. A flat roof's is looked at from the kitchen wall and reads
+  // where it stands.
+  attic: { aside: 0.6, ceiling: { 'pitched': { aside: 0.6, back: 0.65 }, 'low-slope': { aside: 0, back: 0.35 } } },
 } as const
 
 // The readings a lit part's two faces take, so the painted steps and the zones round them wear one colour. Any part not
