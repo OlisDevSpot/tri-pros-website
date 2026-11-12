@@ -69,6 +69,8 @@ export const RAFTER_PROFILE = rafterProfile(EAVE_RUN, SLOPE_LENGTH, HOUSE.rafter
 export const FASCIA_CENTRE = eaveFasciaCentre(EAVE_RUN, HOUSE.pitch, ROOF_TRIM.fascia, COVERING_BASE - ROOF_TRIM.fascia.thickness * Math.sin(HOUSE.pitch))
 // How far out from the wall line the gutter's back lip hangs, on the fascia's face.
 export const GUTTER_BACK = HOUSE.eaveOverhang + ROOF_TRIM.fascia.thickness + ROOF_TRIM.gutter.standoff
+// The gable's eave gutters' centre line, out from the house's middle.
+export const GUTTER_OUT = HOUSE.halfDepth + GUTTER_BACK + ROOF_TRIM.gutter.size / 2
 // Where the covering's first course starts, in a slope's own frame: it laps this far past the gutter's back lip, the way
 // shingles run out over a drip edge, so no gap shows between the roof and the gutter from above. A working number, tuned
 // by eye.
@@ -255,9 +257,8 @@ export const EQUIPMENT = {
 // Every hole through the ceiling: a boot at each run's end, a recessed light's can in each room, and the two plumbing vents,
 // the kitchen sink's and the bath stack's. Each stands in a joist bay, clear of its foam collar, and behind the cut line.
 // Both pipes leave through the back slope, between two rafters: Partly open takes the front slope off over the bedroom.
-// The right room's can, boot and sink vent share the joist bay just past the cut, back to front, where the attic's air
-// sealing strip shows them up close; the slim vent stands nearest the attic's heat line, so the arrows pass clear of the
-// boot. Working positions, tuned by eye.
+// The left room's can, boot and bath stack share the joist bay at the attic's left end, where the attic's bare strip shows
+// them up close. Working positions, tuned by eye.
 export const CEILING_OPENINGS: readonly CeilingOpening[] = [
   ...EQUIPMENT.ductRuns.map((run): CeilingOpening => {
     const [x, , z] = run[run.length - 1]
@@ -266,10 +267,10 @@ export const CEILING_OPENINGS: readonly CeilingOpening[] = [
   { kind: 'can', at: [-4.4, -2.2], radius: 0.09 },
   { kind: 'can', at: [1.2, -2.3], radius: 0.09 },
   { kind: 'can', at: [2.9, -2.2], radius: 0.09 },
-  // The one can past the bare strip, under the kept blanket, so the dust over it shows up close. A working position, set by screenshot.
+  // A can under the kept blanket. A working position, set by screenshot.
   { kind: 'can', at: [4.1, -1.9], radius: 0.09 },
   { kind: 'pipe', at: [2.9, -0.6], radius: 0.04 },
-  { kind: 'pipe', at: [-3.15, -2.7], radius: 0.04 },
+  { kind: 'pipe', at: [-4.45, -2.7], radius: 0.04 },
 ]
 
 // Each downspout's [x, z] and its width, by roof form: a gable's at its back corners, a flat roof's two scuppers at the back.

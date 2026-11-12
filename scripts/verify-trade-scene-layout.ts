@@ -306,6 +306,10 @@ assert.notEqual(failingGutters.row.blocked, 'already-new', 'failing gutters on a
 assert.deepEqual(keepOffered([gutters], facts(failingGutters.s), []), [gutters], 'failing gutters on a new roof can be sold')
 assert.equal(gutterRowOf({ gutters: 'present', gutterWear: 'new', wear: { roof: 'worn' } }).row.blocked, 'already-new', 'new gutters on a worn roof are not offered again')
 assert.equal(gutterRowOf({ gutters: 'present', gutterWear: null, wear: { roof: 'new' } }).row.blocked, 'already-new', 'unset, gutters on a new roof are new too')
+const sealedToday = state({ property: sixties, homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, airSealing: 'sealed' } })
+const sealingRow = upgradeRows(facts(sealedToday), [], sealedToday.efficiencyUpgrades).flatMap(system => system.rows).find(row => row.offer.partId === 'air-sealing')!
+assert.equal(sealingRow.blocked, 'already-sealed', 'a home sealed today is not offered air sealing')
+assert.deepEqual(keepOffered([SCOPE_IDS.airSealing], facts(sealedToday), []), [], 'a home sealed today drops an air sealing pick')
 const ductsOffer = partOffers('hvac-attic').find(offer => offer.partId === 'duct-runs')!
 const ductsDropped = scopePick(state({ property: sixties, proposedScopeIds: [SCOPE_IDS.airDuctsReplacement], efficiencyUpgrades: ['cool-roof', 'r8-ducts'] }), ductsOffer, null)
 assert.deepEqual(ductsDropped.efficiencyUpgrades, ['cool-roof'], 'dropping the ducts drops R-8, never the cool roof')

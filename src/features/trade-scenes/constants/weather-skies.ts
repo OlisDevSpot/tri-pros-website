@@ -3,7 +3,7 @@ import type { Weather } from '@/shared/modules/construction/core/types'
 
 // Each weather is a time of day as much as a sky: normal is a low golden afternoon, summer the hard high afternoon sun,
 // winter a cold blue evening with the rooms lit warm, rain a flat overcast that wets the yard. The warm weathers' light is
-// white-balanced, so a black part reads black; the warmth comes from the sky and the low sun. Working numbers, tuned by
+// white-balanced, so a black part reads black; the warmth comes from the sky and the afternoon sun. Working numbers, tuned by
 // eye under AgX; the ground's colour is a light tint over the lawn, so white leaves the grass as it is.
 export const WEATHER_SKIES = {
   normal: {

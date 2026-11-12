@@ -4,7 +4,7 @@ import type { AreaGroupId, BuildRowPartId, FactsTab, HomeSystemId, HomeView, Lot
 import type { CustomerAgeGroup, HouseholdType, YearBuiltRange } from '@/shared/constants/enums/customers'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
-import type { AcTons, CrawlInsulation, DuctMaterial, ExteriorPaint, FoundationType, GutterOption, HVACComponent, HVACType, InsulationLevel, PaintWearKind, PaintWearLevel, RoofType, Wear, WindowsType } from '@/shared/modules/construction/core/constants/enums'
+import type { AcTons, AirSealingOption, CoveringWearKind, CrawlInsulation, DuctMaterial, ExteriorPaint, FoundationType, GutterOption, HVACComponent, HVACType, InsulationLevel, PaintWearKind, PaintWearLevel, RoofType, Wear, WindowsType } from '@/shared/modules/construction/core/constants/enums'
 import type { HomeMaterialId } from '@/shared/modules/construction/core/constants/home-material-ids'
 import type { InstallStyleId } from '@/shared/modules/construction/core/constants/install-styles'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
@@ -149,7 +149,7 @@ export const PART_LABELS: Record<string, string> = {
 export const SCOPES_AND_ADDONS_COPY = {
   noChange: 'No change',
   verbs: { overlay: 'Overlay', torchDown: 'Torch down', tearOff: 'Tear-off', tileReset: 'Tile reset', redeck: 'Redeck', add: 'Add', topOff: 'Top off', replace: 'Replace', seal: 'Seal', new: 'New', repaint: 'Repaint' },
-  blocked: { 'roof-not-set': 'Set the roof under Property facts', 'nothing-on-roof': 'Nothing offered on a metal roof yet', 'needs-tear-off': 'Needs a tear-off: an overlay keeps the old roof on', 'needs-redeck': 'Needs a redeck: the insulation is under the deck', 'already-new': 'Already new' },
+  blocked: { 'roof-not-set': 'Set the roof under Property facts', 'nothing-on-roof': 'Nothing offered on a metal roof yet', 'needs-tear-off': 'Needs a tear-off: an overlay keeps the old roof on', 'needs-redeck': 'Needs a redeck: the insulation is under the deck', 'already-new': 'Already new', 'already-sealed': 'Already air sealed' },
   unitBlocked: { 'wall-mounted': 'Nothing offered for a wall unit yet', 'portable': 'Nothing offered for a portable unit yet' },
   notSet: 'Not set',
 } as const
@@ -166,6 +166,7 @@ export const WEAR_LABELS = { new: 'New', good: 'Good', fair: 'Fair', worn: 'Worn
 export const HOME_MATERIAL_LABELS = { 'roof': 'Roof & gutters', 'attic-insulation': 'Attic insulation', 'windows': 'Windows', 'exterior-paint': 'Exterior paint', 'heating-cooling': 'Heating & cooling', 'ducts': 'Ducts', 'crawl-insulation': 'Crawl space insulation' } as const satisfies Record<HomeMaterialId, string>
 export const EXTERIOR_PAINT_LABELS = { regular: 'Water-based paint', cool: 'Cool Life reflective paint' } as const satisfies Record<ExteriorPaint, string>
 export const GUTTER_LABELS = { present: 'Gutters', none: 'No gutters' } as const satisfies Record<GutterOption, string>
+export const AIR_SEALING_LABELS = { none: 'Not air sealed', sealed: 'Air sealed' } as const satisfies Record<AirSealingOption, string>
 export const DUCT_LABELS = { 'original-flex': 'Original', 'r6-silver-flex': 'R-6 silver flex', 'r8-flex': 'R-8 flex' } as const satisfies Record<DuctMaterial, string>
 export const CRAWL_INSULATION_LABELS = { none: 'None', insulated: 'Insulated' } as const satisfies Record<CrawlInsulation, string>
 export const AC_TON_LABELS = { 3: '3 ton', 4: '4 ton', 5: '5 ton' } as const satisfies Record<AcTons, string>
@@ -205,8 +206,10 @@ export const HOME_SYSTEM_LABELS = { 'roof': 'Roof & gutters', 'attic': 'Attic', 
 
 export const HOME_MATERIALS_COPY = {
   gutters: 'Gutters',
+  airSealing: 'Air sealing',
   acSize: 'AC size',
   dotLabel: (material: string, wear: string, years: string) => `${material}: ${wear}, ${years}`,
+  dotLabelNoAge: (material: string, wear: string) => `${material}: ${wear}`,
   years: (from: string, to: string) => `${from}–${to} years`,
   yearsFrom: (from: string) => `${from}+ years`,
 } as const
@@ -238,6 +241,7 @@ export const PAINT_COLOR_COPY = {
 } as const
 
 export const PAINT_WEAR_LABELS = { 'cracks': 'Cracks', 'stains': 'Stains', 'peeling': 'Peeling', 'fascia-rot': 'Fascia rot' } as const satisfies Record<PaintWearKind, string>
+export const COVERING_WEAR_LABELS = { dirt: 'Dirt', cracked: 'Cracked', misaligned: 'Misaligned', broken: 'Broken', missing: 'Missing', curling: 'Curling', split: 'Split' } as const satisfies Record<CoveringWearKind, string>
 export const PAINT_WEAR_LEVEL_LABELS = { none: 'None', light: 'Light', moderate: 'Moderate', heavy: 'Heavy' } as const satisfies Record<PaintWearLevel, string>
 
 // Placeholder copy until the owner's copy pass.
@@ -470,6 +474,9 @@ export const SYSTEM_PART_LABELS = {
   'siding': 'Siding',
   'eaves-trim': 'Eaves & trim',
 } as const satisfies Record<SystemPieceId, string>
+
+// The attic names its ceiling by whether its openings are sealed; the roof keeps the part's own label.
+export const ATTIC_CEILING_LABELS = { leaking: 'Ceiling leakage', sealed: 'Ceiling air sealed' } as const
 
 // A piece's own line under its name once picked; a piece with none shows no line.
 export const SYSTEM_PART_DETAILS = {

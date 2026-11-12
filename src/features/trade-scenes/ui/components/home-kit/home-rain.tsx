@@ -1,14 +1,20 @@
 'use client'
 
-import { DOWNSPOUTS } from '@/features/trade-scenes/constants/home-geometry'
+import type { GutterFlow } from '@/features/trade-scenes/types'
+
+import { DOWNSPOUTS, GUTTER_OUT } from '@/features/trade-scenes/constants/home-geometry'
 import { HOME_RAIN } from '@/features/trade-scenes/constants/home-life'
+import { WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
+import { gutterRunSpans } from '@/features/trade-scenes/lib/gable-gutter-boxes'
 import { RAIN } from '@/shared/components/scene/constants/rain'
 import { RainField } from '@/shared/components/scene/ui/rain-field'
 
 interface HomeRainProps {
   running: boolean
-  /** The roof has gutters, so its downspouts run. */
-  gutters: boolean
+  /** What the roof's water does at its gutter: the downspouts run unless it spills over the front. */
+  flow: GutterFlow
+  /** Where the gutter sits in the world, which is above where it is drawn when the foundation lifts the house. */
+  gutterTop: number
   lowSlope: boolean
 }
 
@@ -17,9 +23,14 @@ function intensityOf(box: readonly [number, number, number]): number {
   return Math.min(1, (box[0] * box[1] * box[2] * HOME_RAIN.density) / RAIN.maxStreaks)
 }
 
-export function HomeRain({ running, gutters, lowSlope }: HomeRainProps) {
-  const spouts = gutters ? DOWNSPOUTS[lowSlope ? 'lowSlope' : 'pitched'].at : []
+const middle = (span: readonly [number, number]) => (span[0] + span[1]) / 2
+
+export function HomeRain({ running, flow, gutterTop, lowSlope }: HomeRainProps) {
+  const spouts = flow === 'draining' || flow === 'dripping' ? DOWNSPOUTS[lowSlope ? 'lowSlope' : 'pitched'].at : []
   const [, spoutHeight] = HOME_RAIN.spout.box
+  const column = (width: number, depth: number): [number, number, number] => [width, gutterTop, depth]
+  const sag = flow === 'dripping' ? gutterRunSpans('worn').sag : null
+  const spill = flow === 'overflowing' ? gutterRunSpans('failing').pulled : null
   return (
     <group>
       {HOME_RAIN.fields.map(field => (
@@ -28,6 +39,12 @@ export function HomeRain({ running, gutters, lowSlope }: HomeRainProps) {
       {spouts.map(([x, z]) => (
         <RainField key={`${x},${z}`} box={HOME_RAIN.spout.box} position={[x, spoutHeight / 2, z]} intensity={HOME_RAIN.spout.intensity} running={running} />
       ))}
+      {sag && (
+        <RainField box={column(HOME_RAIN.drip.width, HOME_RAIN.drip.width)} position={[middle(sag), gutterTop / 2, GUTTER_OUT]} intensity={HOME_RAIN.drip.intensity} running={running} />
+      )}
+      {spill && (
+        <RainField box={column(spill[1] - spill[0], HOME_RAIN.drip.width)} position={[middle(spill), gutterTop / 2, GUTTER_OUT + WEAR_LOOKS.gutter.pulled.out]} intensity={HOME_RAIN.overflow.intensity} running={running} />
+      )}
     </group>
   )
 }

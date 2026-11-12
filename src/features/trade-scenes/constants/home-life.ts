@@ -87,6 +87,9 @@ export const HOME_RAIN = {
   ],
   // Water out of each downspout's foot, as a short stream.
   spout: { box: [0.08, 0.5, 0.08] as const, intensity: 0.06 },
+  // A worn gutter's drip at its sagging seam, and a failing gutter's spill over its front. A working number, set by shot.
+  drip: { width: 0.06, intensity: 0.35 },
+  overflow: { intensity: 0.8 },
 } as const
 
 export const CONDENSER_SHIMMER_POSITION = [EQUIPMENT.condenser.position[0], 1.05, EQUIPMENT.condenser.position[2] + 0.3] as const

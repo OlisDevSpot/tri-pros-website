@@ -17,14 +17,14 @@ import type { AREA_GROUP_IDS, GROUND_SYSTEM_IDS, YARD_IDS, YARD_SYSTEM_IDS } fro
 import type { OfferBlockedReason, PartOffer } from '@/features/trade-scenes/lib/part-offers'
 import type { RibbonStyle } from '@/shared/components/scene/constants/ribbon-styles'
 import type { ThermalSeason, ThermalStyle } from '@/shared/components/scene/constants/thermal-palettes'
-import type { SceneRenderer } from '@/shared/components/scene/types'
+import type { PieceLayout, SceneRenderer } from '@/shared/components/scene/types'
 import type { CustomerAgeGroup, HouseholdType } from '@/shared/constants/enums/customers'
 import type { Resolved } from '@/shared/lib/resolve-overridable'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 import type { BenefitKind } from '@/shared/modules/construction/core/constants/benefit-kinds'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
-import type { FoundationType, HVACType, PaintWearKind, PaintWearLevel, Wear } from '@/shared/modules/construction/core/constants/enums'
+import type { CoveringWearKind, FoundationType, HVACType, PaintWearKind, PaintWearLevel, Wear } from '@/shared/modules/construction/core/constants/enums'
 import type { HomeMaterialId } from '@/shared/modules/construction/core/constants/home-material-ids'
 import type { InstallStyleId } from '@/shared/modules/construction/core/constants/install-styles'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
@@ -200,10 +200,15 @@ export interface SceneTargets {
   // The build replaces the rotted fascia: a new length over each rotted end, and a whole board where the rot has run along
   // its bottom edge.
   fasciaReplaced: boolean
+  // The home's gutter before the build, null where it has none: the stains its overflow left outlast a new gutter.
+  existingGutterWear: Wear | null
 }
 
 // What the home kit reads from the scene inputs: a narrower slice than the whole inputs, so a peel drag never redraws the house.
 export type HomeKitInputs = Pick<TradeSceneInputs, 'property' | 'weather' | 'homeMaterials' | 'homeView'> & { climate: Climate }
+
+// Each kind's share of the Worn look, 1 at Moderate.
+export type CoveringShares = Record<CoveringWearKind, number>
 
 // A covering's area, laid in a slope's own frame: x runs eave to ridge, y is the roof normal, z runs along the ridge.
 export interface CourseArea {
@@ -214,6 +219,17 @@ export interface CourseArea {
   zFrom: number
   zTo: number
   base: number
+  shares: CoveringShares
+  // A reused covering is the old one put back, so its pieces keep their places but not their breakage.
+  reused: boolean
+}
+
+// `crack` and `broken` each place that tile's own crack or broken corner, in (0, 1]. A replacement is a tile put in where one was
+// cracked or broken, so it takes a tint of its own.
+export interface CoveringPiece extends PieceLayout {
+  crack?: number
+  broken?: number
+  replacement?: true
 }
 
 export interface ShingleCourse {
@@ -373,6 +389,9 @@ export interface HeatLaneFlows {
 }
 
 export type Vec3 = readonly [number, number, number]
+
+/** What a roof's water does at its gutter in the rain. */
+export type GutterFlow = 'none' | 'draining' | 'dripping' | 'overflowing'
 
 // A point in a slope's own frame: x up the slope from the wall line's top edge, y out along the roof's normal.
 export type SlopePoint = readonly [number, number]
@@ -553,6 +572,7 @@ export interface SceneLoadState {
 }
 
 export type PaintWear = Record<PaintWearKind, PaintWearLevel>
+export type CoveringWear = Record<CoveringWearKind, PaintWearLevel>
 
 // Every write a control makes, so one function applies them all and the picks a write can no longer take go in the same write.
 export type SceneChange
@@ -562,7 +582,7 @@ export type SceneChange
     | { kind: 'option', field: ReplaceableField, value: string | null }
     | { kind: 'era-guess', id: HomeMaterialId }
     | { kind: 'era-code' }
-    | { kind: 'fact', patch: Partial<Pick<HomeMaterialFacts, 'gutters' | 'gutterWear' | DrawingOnlyMaterialFact>> }
+    | { kind: 'fact', patch: Partial<Pick<HomeMaterialFacts, 'gutters' | 'gutterWear' | 'airSealing' | DrawingOnlyMaterialFact>> }
     | { kind: 'scope', offer: PartOffer, scopeId: ScopeId | null }
     | { kind: 'efficiency-upgrade', upgrade: EfficiencyUpgradeId, on: boolean }
     | { kind: 'install-style', style: InstallStyleId, on: boolean }
@@ -681,7 +701,7 @@ export type BuildRowPartId = typeof BUILD_ROW_PART_IDS[number]
 
 export type SceneChangeSlotId
   = | 'household' | 'age-group' | 'foundation' | 'roof-form' | 'year-built' | 'climate'
-    | HomeMaterialId | 'gutters' | 'gutter-wear' | 'hvac-components' | 'ac-tons' | `wear:${HomeMaterialId}`
+    | HomeMaterialId | 'gutters' | 'gutter-wear' | 'air-sealing' | 'hvac-components' | 'ac-tons' | `wear:${HomeMaterialId}`
     | `build:${BuildRowPartId}` | `upgrade:${EfficiencyUpgradeId}` | `style:${InstallStyleId}` | `bill:${SavingsCategory}` | 'replace:fascia'
 
 // What the Benefits window has picked: one dot, a whole system row, or a whole kind column.
@@ -722,7 +742,7 @@ export interface HomeSpotContext {
 }
 
 // What a shared system part is lit for in each of its systems.
-export type SystemPartStory = 'leak' | 'air-gaps'
+export type SystemPartStory = 'leak' | 'sealing'
 
 // A whole construction part (its id is the part's) or a piece drawn on one, which names and steps open but never moves a
 // figure; membership is its own list because the part's group drives the heat math.
@@ -884,14 +904,14 @@ export interface FaceLegPoints {
   bounce: readonly Vec3[] | null
 }
 
-// The home material facts that only draw: no scope, part, material or figure reads them, so a change never re-resolves the scene.
 /** A gutter the home draws: how worn it is, and its colour. */
 export interface DrawnGutter {
   wear: Wear
   hex: string
 }
 
-export type DrawingOnlyMaterialFact = 'acTons' | 'shingleColor' | 'paintWear' | 'existingPaintColors' | 'proposedPaintColors' | 'windowFrameColor' | 'existingGutterColor' | 'proposedGutterColor'
+// The home material facts that only draw: no scope, part, material or figure reads them, so a change never re-resolves the scene.
+export type DrawingOnlyMaterialFact = 'acTons' | 'shingleColor' | 'paintWear' | 'coveringWear' | 'existingPaintColors' | 'proposedPaintColors' | 'windowFrameColor' | 'existingGutterColor' | 'proposedGutterColor'
 
 // The two hexes the house's paint draws: the body of the walls and the trim round them.
 export interface PaintHexes {

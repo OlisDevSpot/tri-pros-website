@@ -1,5 +1,6 @@
 'use client'
 
+import type { CoveringLook } from '@/features/trade-scenes/lib/covering-look'
 import type { PartState } from '@/features/trade-scenes/lib/part-state'
 import type { PaintLook, SystemLit, SystemPartId } from '@/features/trade-scenes/types'
 
@@ -12,7 +13,7 @@ import { EaveMembrane } from '@/features/trade-scenes/ui/components/home-kit/eav
 import { RoofSlope } from '@/features/trade-scenes/ui/components/home-kit/roof-slope'
 
 interface RoofStepsProps {
-  covering: PartState
+  covering: CoveringLook
   deck: PartState
   underlayment: PartState
   radiantBarrier: PartState
@@ -36,7 +37,8 @@ const NO_STEPS: ReadonlyMap<SystemPartId, number> = new Map()
 // drag redraws only this run.
 export function RoofSteps({ covering, deck, underlayment, radiantBarrier, dripEdge, iceAndWater, shingleTone, layout, paint, fasciaBoards, thermal, lit }: RoofStepsProps) {
   const peel = useStepPeel(lit)
-  const steps = useMemo(() => lit === null ? NO_STEPS : stepStarts(lit.system, lit.shown, peel), [lit, peel])
+  // Only a gable's near slope steps through here; a flat roof's parts step as attic steps.
+  const steps = useMemo(() => lit === null ? NO_STEPS : stepStarts(lit.system, 'pitched', lit.shown, peel), [lit, peel])
   return (
     <RoofSlope
       face="front"

@@ -4,7 +4,6 @@ import type { ReactNode } from 'react'
 import type { WorkDetailsKind } from '@/features/trade-scenes/lib/work-details-kind'
 
 import type { HomeSystemId, SceneChangeSlotId, TradeSceneInputs } from '@/features/trade-scenes/types'
-import { CONTROLS_CLASSES } from '@/features/trade-scenes/constants/controls-classes'
 import { CONTROLS_COPY, PART_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { NO_CHANGE_CHOICE } from '@/features/trade-scenes/constants/scene-controls'
 import { useApplySceneChange } from '@/features/trade-scenes/hooks/use-apply-scene-change'
@@ -40,18 +39,16 @@ export function SystemCardBody({ system }: SystemCardBodyProps) {
   const facts = { property: state.property, materials: state.homeMaterials, year }
   const picks = state.proposedScopeIds
   const rows = upgradeRows(facts, picks, state.efficiencyUpgrades).find(entry => entry.id === system)?.rows ?? []
-  // Gutters rides with the roof.
+  // Gutters rides with the roof, air sealing with the attic's insulation.
   const existing = systemMaterialIds(system, targets.home).flatMap(id => [
     <ExistingChip key={id} slot={slotOf(id)!} slots={slots} material={targets.home[id]!} />,
     ...id === 'roof' ? [<ExistingChip key="gutters" slot={slotOf('gutters')!} slots={slots} material={null} />] : [],
+    ...id === 'attic-insulation' && slotOf('air-sealing') ? [<ExistingChip key="air-sealing" slot={slotOf('air-sealing')!} slots={slots} material={null} />] : [],
   ])
 
   const details = (kind: WorkDetailsKind) => (
     <WorkDetails kind={kind} upgrade={kind === 'vinyl-frame' || kind === 'gutter' ? null : slotOf(kind === 'paint' ? 'upgrade:cool-paint' : 'upgrade:cool-roof') ?? null} />
   )
-  // A toggle's details go last in the row, on a line of their own, so a chip a pick unlocks stays beside the chip that
-  // unlocked it. Keyed by the system: Cool Life swaps the repaint's scope, and the panel must not remount with it.
-  const panels: ReactNode[] = []
 
   const proposed = rows.flatMap((row): ReactNode[] => {
     const id = `build:${row.part}` as const
@@ -64,22 +61,11 @@ export function SystemCardBody({ system }: SystemCardBodyProps) {
     const slot = slotOf(id)!
     const { picked, holdsCoolRoof, holdsR8, holdsCoolPaint, holdsR38, holdsBatts } = upgradeRowState(row, picks, state.efficiencyUpgrades)
     const kind = workDetailsKind(picked)
-    if (kind !== null && row.scopeIds.length === 1) {
-      panels.push(<div key={`details:${system}:${row.part}`} className={CONTROLS_CLASSES.detailsPanel}>{details(kind)}</div>)
-    }
+    // Work with something to choose is chosen inside its menu, one way or several, so every such row reads as the roof's does.
+    const menu = row.scopeIds.length > 1 || row.scopeIds.some(scopeId => workDetailsKind(scopeId) !== null)
     const chips: ReactNode[] = [
-      row.scopeIds.length === 1
+      menu
         ? (
-            <ProposedChip
-              key={id}
-              id={id}
-              kind="toggle"
-              text={slot.current === NO_CHANGE_CHOICE ? words.add : words.short(slot.options.find(option => option.value === slot.current)!.label)}
-              on={slot.current !== NO_CHANGE_CHOICE}
-              onToggle={() => applyChange(slot.change(slot.current === NO_CHANGE_CHOICE ? row.scopeIds[0] : NO_CHANGE_CHOICE))}
-            />
-          )
-        : (
             <ProposedChip
               key={id}
               id={id}
@@ -92,6 +78,16 @@ export function SystemCardBody({ system }: SystemCardBodyProps) {
               // Inside the menu the colours line up with its header, and the line pill, which wraps at the menu's width,
               // keeps a radius that reads at two rows.
               extra={kind !== null && <div className="px-1.5 pb-1.5 [&_[data-slot=toggle-group]]:rounded-[18px]">{details(kind)}</div>}
+            />
+          )
+        : (
+            <ProposedChip
+              key={id}
+              id={id}
+              kind="toggle"
+              text={slot.current === NO_CHANGE_CHOICE ? words.add : words.short(slot.options.find(option => option.value === slot.current)!.label)}
+              on={slot.current !== NO_CHANGE_CHOICE}
+              onToggle={() => applyChange(slot.change(slot.current === NO_CHANGE_CHOICE ? row.scopeIds[0] : NO_CHANGE_CHOICE))}
             />
           ),
     ]
@@ -136,7 +132,7 @@ export function SystemCardBody({ system }: SystemCardBodyProps) {
   return (
     <>
       <SystemCardRow side="existing">{existing.length === 0 ? note(CONTROLS_COPY.systems.noCrawlSpace) : existing}</SystemCardRow>
-      <SystemCardRow side="proposed">{rows.length === 0 ? note(CONTROLS_COPY.systems.noneOnSlab) : [...proposed, ...panels]}</SystemCardRow>
+      <SystemCardRow side="proposed">{rows.length === 0 ? note(CONTROLS_COPY.systems.noneOnSlab) : proposed}</SystemCardRow>
       <LookInsideButton system={system} />
       {state.lookInside && <LookInsideBody system={system} />}
     </>

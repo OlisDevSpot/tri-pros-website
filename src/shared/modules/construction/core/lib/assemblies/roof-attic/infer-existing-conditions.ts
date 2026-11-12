@@ -27,6 +27,11 @@ function gutterPart(materials: HomeMaterialFacts, home: ResolvedHomeMaterials): 
   return { material: 'aluminum', condition: wear === 'new' || wear === 'good' ? 'retained' : 'worn', wear }
 }
 
+// The rep says whether the openings are sealed; unset reads as open, the common case.
+function airSealingPart(materials: HomeMaterialFacts): ExistingPart {
+  return materials.airSealing === 'sealed' ? { material: 'sealed', condition: 'retained' } : { material: null, condition: 'absent' }
+}
+
 export function inferRoofAtticExistingConditions({ property, materials }: HomeFacts, home: ResolvedHomeMaterials): ExistingConditions {
   const era = property.yearBuilt ?? ERA_FALLBACK
   const roofType = property.roofType ?? 'shingle'
@@ -39,7 +44,7 @@ export function inferRoofAtticExistingConditions({ property, materials }: HomeFa
     basis: basisFor(property),
     parts: {
       'ceiling': { material: 'drywall', condition: 'retained' },
-      'air-sealing': { material: null, condition: 'absent' },
+      'air-sealing': airSealingPart(materials),
       'attic-insulation': insulationMaterial === null ? { material: null, condition: 'absent' } : drawnPart(insulationMaterial, home, 'attic-insulation'),
       'rafters': { material: 'lumber', condition: 'retained' },
       'radiant-barrier': { material: null, condition: 'absent' },

@@ -3,7 +3,7 @@
 import type { ThreeEvent } from '@react-three/fiber'
 import type { RefObject } from 'react'
 import type { Group, Object3D } from 'three'
-import type { CeilingOpening, HomeFade, HomeKitInputs, HomeSpotId, PartPaint, SceneTargets, SystemLit, SystemPartId, SystemPartTagData } from '@/features/trade-scenes/types'
+import type { CeilingOpening, HomeFade, HomeKitInputs, HomeSpotId, PartPaint, SceneTargets, StainBoxes, SystemLit, SystemPartId, SystemPartTagData } from '@/features/trade-scenes/types'
 import type { ResolvedPart } from '@/shared/modules/construction/core/types'
 
 import { useThree } from '@react-three/fiber'
@@ -12,7 +12,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-look'
 import { AC_SCALE } from '@/features/trade-scenes/constants/home-equipment-sizes'
 import { HOME_FADES_SHOWN, HOME_GARAGE_TAG, HOME_GHOST_TAG } from '@/features/trade-scenes/constants/home-fades'
-import { HOME_FLOOR_Y, HOME_OPENING_RISE } from '@/features/trade-scenes/constants/home-geometry'
+import { GUTTER_Y, HOME_FLOOR_Y, HOME_OPENING_RISE } from '@/features/trade-scenes/constants/home-geometry'
 import { LEAK } from '@/features/trade-scenes/constants/home-life'
 import { RAIN_PRESET_WEATHER } from '@/features/trade-scenes/constants/home-temperatures'
 import { OWN_PAINT } from '@/features/trade-scenes/constants/home-thermal-zones'
@@ -27,21 +27,26 @@ import { useSceneScan } from '@/features/trade-scenes/hooks/use-scene-scan'
 import { useSceneTapClaim } from '@/features/trade-scenes/hooks/use-scene-tap-claim'
 import { atticInsulationTop } from '@/features/trade-scenes/lib/attic-insulation-boxes'
 import { ceilingOpenings } from '@/features/trade-scenes/lib/ceiling-openings'
+import { coveringWearInForce } from '@/features/trade-scenes/lib/covering-wear-in-force'
 import { openedDuctRun } from '@/features/trade-scenes/lib/duct-run-points'
+import { gutterFlow } from '@/features/trade-scenes/lib/gutter-flow'
 import { gutterHex } from '@/features/trade-scenes/lib/gutter-hex'
+import { gutterWallStains } from '@/features/trade-scenes/lib/gutter-marks'
 import { hasOutdoorUnit } from '@/features/trade-scenes/lib/has-outdoor-unit'
 import { homeFadeNeeded } from '@/features/trade-scenes/lib/home-fade-needed'
 import { homeFloorY } from '@/features/trade-scenes/lib/home-floor-y'
 import { homeHeatLanes } from '@/features/trade-scenes/lib/home-heat-lanes'
+import { homeLift } from '@/features/trade-scenes/lib/home-lift'
 import { homePaintTemperatures } from '@/features/trade-scenes/lib/home-paint-temperatures'
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { indoorSide } from '@/features/trade-scenes/lib/indoor-side'
 import { installedShingleTone } from '@/features/trade-scenes/lib/installed-shingle-tone'
 import { isCutawayFaceSystem, isCutawaySystem } from '@/features/trade-scenes/lib/is-cutaway-system'
+import { overflowStains } from '@/features/trade-scenes/lib/overflow-stains'
 import { paintHexes } from '@/features/trade-scenes/lib/paint-hexes'
 import { paintWearInForce } from '@/features/trade-scenes/lib/paint-wear-in-force'
 import { partPaintTemperatures } from '@/features/trade-scenes/lib/part-paint-temperatures'
-import { partState } from '@/features/trade-scenes/lib/part-state'
+import { drawnGutterWear, partState } from '@/features/trade-scenes/lib/part-state'
 import { residentAct } from '@/features/trade-scenes/lib/resident-act'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { HeatArrows } from '@/features/trade-scenes/ui/components/heat-arrows'
@@ -96,6 +101,7 @@ interface HomeKitProps {
 
 const NO_PARTS: readonly ResolvedPart[] = []
 const NO_OPENINGS: readonly CeilingOpening[] = []
+const NO_STAINS: readonly StainBoxes[] = []
 const NO_PART_PAINT: Readonly<Partial<Record<SystemPartId, PartPaint>>> = {}
 const RAISED_SHARE = { min: HOME_FLOOR_Y.slab, max: HOME_FLOOR_Y.raised } as const
 const HOUSE_TAG = Object.freeze({ ...thermalTag('exterior'), ...HOME_GHOST_TAG })
@@ -281,6 +287,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
   const windowParts = targets.assemblies.windows?.parts ?? NO_PARTS
   const wallParts = targets.assemblies['exterior-wall']?.parts ?? NO_PARTS
   const repainted = wallParts.find(part => part.id === 'paint')?.condition === 'installed'
+  const coveringWear = useMemo(() => coveringWearInForce(targets.home.roof, homeMaterials.coveringWear, property.roofType ?? 'shingle'), [targets.home.roof, homeMaterials.coveringWear, property.roofType])
   const paintWear = paintWearInForce(targets.home['exterior-paint'], homeMaterials.paintWear)
   const paint = paintLook(partState(wallParts, 'paint'), paintWear, paintHexes(homeMaterials, repainted))
   const stucco = isStuccoFinish(partState(wallParts, 'finish').material)
@@ -291,9 +298,14 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
   const hvacParts = targets.assemblies['hvac-attic']?.parts ?? NO_PARTS
   const floorInsulation = partState(targets.assemblies['crawl-space']?.parts ?? NO_PARTS, 'floor-insulation')
   const gutterColour = gutterHex(homeMaterials, parts.find(part => part.id === 'gutter')?.condition === 'installed')
+  // Only the gable's gutter wears into the wall; a flat roof's takes its colour and tone alone.
+  const overflow = overflowStains(roofForm === 'pitched' ? targets.existingGutterWear : null, { repainted, newFascia: targets.fasciaReplaced })
+  const wallStains = useMemo(() => overflow.wall === null ? NO_STAINS : gutterWallStains(overflow.wall), [overflow.wall])
   const acScale = homeMaterials.acTons === null ? 1 : AC_SCALE[homeMaterials.acTons]
-  const airSealed = partState(parts, 'air-sealing').material !== null
-  const dusty = parts.find(part => part.id === 'air-sealing')?.condition === 'absent'
+  // A flat roof resolves no air sealing part, so its ceiling tells no sealing story: no foam and no dust.
+  const sealing = parts.find(part => part.id === 'air-sealing')
+  const airSealed = sealing !== undefined && sealing.material !== null
+  const dusty = sealing !== undefined && !airSealed
   const leaks = useMemo(() => airSealed ? [] : ceilingOpenings(ducted), [airSealed, ducted])
   const openHeatLanes = useMemo(() => heat !== null && season !== null ? homeHeatLanes(roofForm, heat, season, 'partly-open', covering, leaks) : [], [roofForm, heat, season, covering, leaks])
   const completeHeatLanes = useMemo(() => heat !== null && season !== null ? homeHeatLanes(roofForm, heat, season, 'complete', covering, leaks) : [], [roofForm, heat, season, covering, leaks])
@@ -352,7 +364,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
       {/* Under the thermal camera the streaks keep their own see-through look: painted, they would turn into solid sticks. */}
       {weather === 'rain' && (
         <group userData={thermalTag(OWN_PAINT)}>
-          <HomeRain running={burst.running} gutters={partState(parts, 'gutter').material !== null} lowSlope={lowSlope} />
+          <HomeRain running={burst.running} flow={gutterFlow(drawnGutterWear(parts), lowSlope)} gutterTop={GUTTER_Y + homeLift(property.foundationType)} lowSlope={lowSlope} />
         </group>
       )}
       {/* Untagged, so the thermal paint reaches only the house group in it, never the arrows or the anchors. */}
@@ -369,6 +381,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
             stucco={stucco}
             patchedCracks={repainted ? paintWear.cracks : 'none'}
             roofForm={roofForm}
+            gutterWallStains={wallStains}
             windowGlow={sky.windowGlow}
             thermal={thermal}
             lit={held}
@@ -376,9 +389,9 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
             onWallTap={spotTap('wall')}
           />
           <group ref={rooms}>
-            <Rooms roomLight={sky.roomLight} lit={held} />
+            <Rooms roomLight={sky.roomLight} form={roofForm} lit={held} />
           </group>
-          <HouseRoof form={form} parts={parts} onTap={spotTap('roof')} attic={attic} behindParapet={behindParapet} shingleColor={homeMaterials.shingleColor} gutterHex={gutterColour} paint={paint} stucco={stucco} fasciaBoards={fasciaBoards} thermal={thermal} atticFanRunning={heat?.atticFanRunning ?? false} burst={burst} ducted={ducted} dusty={dusty} lit={held} />
+          <HouseRoof form={form} parts={parts} coveringWear={coveringWear} onTap={spotTap('roof')} attic={attic} behindParapet={behindParapet} shingleColor={homeMaterials.shingleColor} gutterHex={gutterColour} paint={paint} stucco={stucco} fasciaBoards={fasciaBoards} fasciaOverflow={overflow.fascia} thermal={thermal} atticFanRunning={heat?.atticFanRunning ?? false} burst={burst} ducted={ducted} airSealed={airSealed} dusty={dusty} lit={held} />
           {cutawaySystem !== null && held !== null && (
             <CutawayRotMarks form={roofForm} parts={parts} water={roof?.water ?? null} weather={weather} system={cutawaySystem} lit={held} thermal={thermal} />
           )}

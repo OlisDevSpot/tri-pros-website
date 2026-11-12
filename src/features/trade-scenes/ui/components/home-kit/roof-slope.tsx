@@ -1,6 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
+import type { CoveringLook } from '@/features/trade-scenes/lib/covering-look'
 import type { PartState } from '@/features/trade-scenes/lib/part-state'
 import type { BoxSpec, HouseWall, PaintLook, SystemPartId } from '@/features/trade-scenes/types'
 import type { PieceLayout } from '@/shared/components/scene/types'
@@ -36,7 +37,7 @@ interface RoofSlopeProps {
   zTo: number
   /** The run the covering is laid out over; another part of the same slope past either end lays the same courses. */
   layout?: readonly [number, number]
-  covering: PartState
+  covering: CoveringLook
   deck: PartState
   underlayment: PartState
   radiantBarrier: PartState
@@ -198,7 +199,7 @@ export function RoofSlope({ face, zFrom, zTo, layout, covering, deck, underlayme
 
         <group userData={thermalTag(null, 'covering')}>
           <group userData={systemPartTag('covering')}>
-            <RoofCovering material={covering.material} wear={covering.wear} zFrom={coveringFrom} zTo={zTo} layout={coveringLayout} seed={face === 'front' ? 7 : 19} newTone={shingleTone} />
+            <RoofCovering look={covering} zFrom={coveringFrom} zTo={zTo} layout={coveringLayout} seed={face === 'front' ? 7 : 19} newTone={shingleTone} />
           </group>
         </group>
 

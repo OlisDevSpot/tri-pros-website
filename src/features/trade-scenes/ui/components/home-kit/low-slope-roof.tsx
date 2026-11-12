@@ -2,6 +2,7 @@
 
 import type { Ref } from 'react'
 import type { Group } from 'three'
+import type { CoveringLook } from '@/features/trade-scenes/lib/covering-look'
 import type { PartState } from '@/features/trade-scenes/lib/part-state'
 import type { BoxSpec, DrawnGutter, HouseWall, PaintLook, SystemLit } from '@/features/trade-scenes/types'
 
@@ -13,10 +14,12 @@ import { FRONT_WALL, HOUSE, LOW_SLOPE, LOW_SLOPE_DECK_Y, PARAPET_TOP } from '@/f
 import { COVERING_COLORS, HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import { PAINT_WEAR_SHARE } from '@/features/trade-scenes/constants/paint-wear'
 import { FELT_WEAR, WEAR_AMOUNT, WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
+import { coveringDirtShare } from '@/features/trade-scenes/lib/covering-look'
 import { downspoutBoxes } from '@/features/trade-scenes/lib/downspout-boxes'
 import { fasciaBoardFrame, fasciaNewLengths, fasciaReplacedBoxes, fasciaRotLeft } from '@/features/trade-scenes/lib/fascia-replaced-boxes'
 import { FASCIA_RUNS, fasciaRotBoxes, fasciaRotSpots } from '@/features/trade-scenes/lib/fascia-rot-spots'
 import { feltMarkLists, feltMarksWithin, feltWearMarks, isAgedFelt } from '@/features/trade-scenes/lib/felt-wear-marks'
+import { flatRoofDirtLists } from '@/features/trade-scenes/lib/flat-roof-dirt'
 import { lowSlopeRoofBoxes } from '@/features/trade-scenes/lib/low-slope-roof-boxes'
 import { peelingMarks } from '@/features/trade-scenes/lib/paint-peeling'
 import { paintedSurfaceStains, roofPeeling, surfaceStainLists } from '@/features/trade-scenes/lib/painted-surface-stains'
@@ -26,6 +29,7 @@ import { systemPartTag } from '@/features/trade-scenes/lib/system-part-tag'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { AtticSteps } from '@/features/trade-scenes/ui/components/home-kit/attic-steps'
 import { CutawayRotStains } from '@/features/trade-scenes/ui/components/home-kit/cutaway-rot-stains'
+import { FlatRoofDirt } from '@/features/trade-scenes/ui/components/home-kit/flat-roof-dirt'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
 import { PaintStains } from '@/features/trade-scenes/ui/components/home-kit/paint-stains'
 import { TintedMarks } from '@/features/trade-scenes/ui/components/home-kit/tinted-marks'
@@ -34,7 +38,7 @@ import { wallSkinLook } from '@/features/trade-scenes/ui/lib/wall-skin-look'
 import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
 
 interface LowSlopeRoofProps {
-  covering: PartState
+  covering: CoveringLook
   deck: PartState
   underlayment: PartState
   gutter: DrawnGutter | null
@@ -52,6 +56,7 @@ interface LowSlopeRoofProps {
 
 const { halfLength: L, halfDepth: D, wallThickness: T, deckThickness: DECK, cutX } = HOUSE
 const MEMBRANE_Y = LOW_SLOPE_DECK_Y + DECK
+const MEMBRANE_TOP = MEMBRANE_Y + LOW_SLOPE.membraneThickness
 
 const {
   deck: DECK_BOXES,
@@ -134,6 +139,11 @@ export function LowSlopeRoof({ covering, deck, underlayment, gutter, paint, stuc
   const membraneRoughness = wornValue(0.75, 0.95, covering.wear)
   const deckColour = wornColor(HOME_PALETTE.plywood, HOME_PALETTE.plywoodWorn, deck.wear)
   const gutterMaterial = useMemo(() => gutter === null ? null : gutterLook(gutter.hex, gutter.wear), [gutter])
+  const dirtShare = coveringDirtShare(covering)
+  const dirt = useMemo(() => ({
+    kept: flatRoofDirtLists(MEMBRANE_BOXES, MEMBRANE_TOP, dirtShare, 41),
+    complete: flatRoofDirtLists(COMPLETE_MEMBRANE, MEMBRANE_TOP, dirtShare, 53),
+  }), [dirtShare])
   const patches = useMemo(() => (covering.wear >= WEAR_AMOUNT.worn ? PATCHES : []), [covering.wear])
   const aged = isAgedFelt(underlayment)
   const underlaymentColour = underlayment.material === 'synthetic' ? HOME_PALETTE.synthetic : aged ? HOME_PALETTE.feltAged : HOME_PALETTE.felt
@@ -152,12 +162,13 @@ export function LowSlopeRoof({ covering, deck, underlayment, gutter, paint, stuc
 
   return (
     <group>
-      <AtticSteps part="deck" lit={lit} thermal={DECK_TAG} boxes={DECK_BOXES} color={deckColour} castShadow />
-      {underlayment.material !== null && <AtticSteps part="underlayment" lit={lit} thermal={UNDERLAYMENT_TAG} boxes={UNDERLAYMENT} color={underlaymentColour} roughness={1} />}
-      {feltBared && feltLists.map(list => list.boxes.length > 0 && <AtticSteps key={list.color} part="underlayment" lit={lit} thermal={UNDERLAYMENT_TAG} boxes={list.boxes} color={list.color} roughness={1} />)}
-      <AtticSteps part="covering" lit={lit} thermal={COVERING_TAG} boxes={MEMBRANE_BOXES} color={membrane} roughness={membraneRoughness} />
-      <AtticSteps part="covering" lit={lit} thermal={COVERING_TAG} boxes={SEAMS} color={membrane} roughness={1} />
-      {patches.length > 0 && <AtticSteps part="covering" lit={lit} thermal={COVERING_TAG} boxes={patches} color={HOME_PALETTE.felt} radius={0.002} roughness={1} />}
+      <AtticSteps part="deck" form="low-slope" lit={lit} thermal={DECK_TAG} boxes={DECK_BOXES} color={deckColour} castShadow />
+      {underlayment.material !== null && <AtticSteps part="underlayment" form="low-slope" lit={lit} thermal={UNDERLAYMENT_TAG} boxes={UNDERLAYMENT} color={underlaymentColour} roughness={1} />}
+      {feltBared && feltLists.map(list => list.boxes.length > 0 && <AtticSteps key={list.color} part="underlayment" form="low-slope" lit={lit} thermal={UNDERLAYMENT_TAG} boxes={list.boxes} color={list.color} roughness={1} />)}
+      <AtticSteps part="covering" form="low-slope" lit={lit} thermal={COVERING_TAG} boxes={MEMBRANE_BOXES} color={membrane} roughness={membraneRoughness} />
+      <AtticSteps part="covering" form="low-slope" lit={lit} thermal={COVERING_TAG} boxes={SEAMS} color={membrane} roughness={1} />
+      {patches.length > 0 && <AtticSteps part="covering" form="low-slope" lit={lit} thermal={COVERING_TAG} boxes={patches} color={HOME_PALETTE.felt} radius={0.002} roughness={1} />}
+      <FlatRoofDirt form="low-slope" lit={lit} thermal={thermal} coveringTag={COVERING_TAG} lists={dirt.kept} />
       {/* The parapets are the walls carried up, so they read as the walls do. */}
       <group userData={thermalTag('exterior')}>
         {/* Square: a rounded edge on a square wall top leaves a groove all round. */}
@@ -204,6 +215,7 @@ export function LowSlopeRoof({ covering, deck, underlayment, gutter, paint, stuc
           <group userData={systemPartTag('covering')}>
             <MergedBoxes boxes={COMPLETE_MEMBRANE} color={membrane} roughness={membraneRoughness} />
             <MergedBoxes boxes={COMPLETE_SEAMS} color={membrane} roughness={1} />
+            <PaintStains lists={dirt.complete} thermal={thermal} />
           </group>
         </group>
         <group userData={thermalTag('exterior')}>
