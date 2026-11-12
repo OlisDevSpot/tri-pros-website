@@ -121,6 +121,8 @@ export interface ResolvedPart {
   edge?: true
   // The build keeps this part and replaces its rotted sections; the part's condition, wear and figures stay as they were.
   woodReplaced?: true
+  // The home's own piece, put back over new work: it stays an install for the part list and savings, but is the same material, so it keeps its wear.
+  reused?: true
   material: string | null
   condition: PartCondition
   wear?: Wear
@@ -144,6 +146,8 @@ export interface ScopeInstall {
     swapsWith?: Partial<Record<EfficiencyUpgradeId, string>>
     // Laid on top of what the part already holds, which stays under it.
     addsTo?: true
+    // Puts the home's own pieces back over new work, so the covering is the same material and keeps its wear.
+    reuses?: true
     // The material after the efficiency swap, mapped to its look in each style.
     styles?: Partial<Record<InstallStyleId, Readonly<Record<string, string>>>>
   }[]

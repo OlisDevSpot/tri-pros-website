@@ -761,7 +761,11 @@ assert.deepEqual(resolveHomeMaterials(unsetFacts), resolveHomeMaterials(facts(pr
 const resolvedRoof = resolveAssembly(roofAttic, { existing: inferRoof(profile({})), proposedScopeIds: [], view: 'existing' })
 assert.ok(resolvedRoof.find(part => part.id === 'covering')?.wear, 'wear rides through the resolver')
 const installedRoof = resolveAssembly(roofAttic, { existing: inferRoof(profile({})), proposedScopeIds: [SCOPE_IDS.roofTearOff], view: 'proposed' })
-assert.equal(installedRoof.find(part => part.id === 'covering')?.wear, undefined, 'an installed part has no wear')
+assert.equal(installedRoof.find(part => part.id === 'covering')?.wear, undefined, 'a new install has no wear')
+const tileExisting = { form: 'pitched', parts: { covering: { material: 'tile', condition: 'worn' as const, wear: 'failing' as const } }, basis: 'recorded' as const } satisfies ExistingConditions
+const resetCovering = resolveAssembly(roofAttic, { existing: tileExisting, proposedScopeIds: [SCOPE_IDS.roofTileReset], view: 'proposed' }).find(part => part.id === 'covering')
+assert.equal(resetCovering?.wear, 'failing', 'a reused covering keeps the wear it had')
+assert.equal(resetCovering?.reused, true)
 
 // Attic insulation follows what is there: a top off lays its blanket over the old one, a replace takes the old one's place,
 // and batts change only how a replace looks.

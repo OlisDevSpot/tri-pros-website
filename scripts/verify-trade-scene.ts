@@ -1688,7 +1688,8 @@ for (const material of Object.keys(INSULATION_DEPTH)) {
 
 // Every part draws its wear as an amount: the build's new parts at 0, a kept part by its set wear, an unset one as Worn.
 const wearPart = (condition: ResolvedPart['condition'], wear?: Wear): ResolvedPart[] => [{ id: 'covering', group: 'roof', role: 'surface', material: 'shingle', condition, label: '', detail: '', thermal: null, water: null, ...(wear ? { wear } : {}) }]
-assert.equal(partState(wearPart('installed', 'failing'), 'covering').wear, 0, 'the build always draws new')
+assert.equal(partState(wearPart('installed', 'failing'), 'covering').wear, 0, 'a new install draws new')
+assert.equal(partState([{ ...wearPart('installed', 'failing')[0], reused: true }], 'covering').wear, 1, 'a reused part keeps its wear')
 assert.equal(partState(wearPart('worn'), 'covering').wear, 0.75, 'unset reads as Worn')
 assert.equal(partState(wearPart('retained', 'new'), 'covering').wear, 0)
 assert.equal(partState(wearPart('worn', 'failing'), 'covering').wear, 1)

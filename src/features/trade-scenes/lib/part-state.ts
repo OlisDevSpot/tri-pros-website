@@ -27,7 +27,7 @@ export function partState(parts: readonly ResolvedPart[], id: string): PartState
   if (!part) {
     return ABSENT
   }
-  return { material: part.material, wear: isKept(part) ? WEAR_AMOUNT[part.wear ?? 'worn'] : 0 }
+  return { material: part.material, wear: isKept(part) || part.reused === true ? WEAR_AMOUNT[part.wear ?? 'worn'] : 0 }
 }
 
 /** The wear a gutter part draws, or null where the home has none; a built one is new. */

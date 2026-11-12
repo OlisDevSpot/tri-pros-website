@@ -1,11 +1,17 @@
-import type { Wear } from '@/shared/modules/construction/core/constants/enums'
-import type { HomeMaterialFacts } from '@/shared/modules/construction/core/types'
+import type { RoofType, Wear } from '@/shared/modules/construction/core/constants/enums'
+import type { HomeMaterialFacts, ResolvedPart } from '@/shared/modules/construction/core/types'
 import assert from 'node:assert/strict'
 import { COVERING_WEAR_KINDS_BY_ROOF, COVERING_WEAR_START } from '@/features/trade-scenes/constants/covering-wear'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
+import { WEAR_AMOUNT } from '@/features/trade-scenes/constants/wear-looks'
 import { coveringWearInForce } from '@/features/trade-scenes/lib/covering-wear-in-force'
 import { homeMaterialPatch } from '@/features/trade-scenes/lib/home-material-patch'
+import { partState } from '@/features/trade-scenes/lib/part-state'
+import { ASSEMBLIES } from '@/shared/modules/construction/core/constants/assemblies'
 import { HOME_MATERIAL_FACTS_UNSET } from '@/shared/modules/construction/core/constants/home-materials'
+import { SCOPE_IDS } from '@/shared/modules/construction/core/constants/scope-ids'
+import { inferRoofAtticExistingConditions } from '@/shared/modules/construction/core/lib/assemblies/roof-attic/infer-existing-conditions'
+import { resolveAssembly } from '@/shared/modules/construction/core/lib/resolve-assembly'
 import { resolveHomeMaterials } from '@/shared/modules/construction/core/lib/resolve-home-materials'
 
 const YEAR = 2026
@@ -46,5 +52,34 @@ assert.equal(coveringWearInForce(roofAt('worn'), recordedOnTile, 'tile').missing
 assert.equal(coveringWearInForce(roofAt('worn'), recordedOnTile, 'shingle').missing, 'heavy', 'and comes back when the roof is shingle')
 assert.equal(coveringWearInForce(roofAt('worn'), recordedOnTile, 'shingle').cracked, 'moderate', 'where the tile kind stops counting')
 assert.deepEqual(coveringWearInForce(roofAt('worn'), recordedOnTile, 'metal'), COVERING_WEAR_START.worn, 'metal draws shingle\'s starting amounts, never a recorded level')
+
+const factsFor = (roofType: RoofType) => ({ property: { ...HOME_SCENE_DEFAULTS.property, roofType }, materials: { ...HOME_MATERIAL_FACTS_UNSET, wear: { roof: 'worn' as const } }, year: YEAR })
+const roofParts = (roofType: RoofType, scopes: string[], view: 'existing' | 'proposed' = 'proposed') => {
+  const facts = factsFor(roofType)
+  return resolveAssembly(ASSEMBLIES['roof-attic'], { existing: inferRoofAtticExistingConditions(facts, resolveHomeMaterials(facts)), proposedScopeIds: scopes, view })
+}
+const coveringOf = (parts: readonly ResolvedPart[]) => parts.find(part => part.id === 'covering')!
+
+const reset = roofParts('tile', [SCOPE_IDS.roofTileReset])
+assert.equal(coveringOf(reset).condition, 'installed', 'the part list and savings still read an install')
+assert.equal(coveringOf(reset).reused, true)
+assert.equal(coveringOf(reset).wear, 'worn', 'it keeps the old tile\'s wear')
+assert.equal(partState(reset, 'covering').wear, WEAR_AMOUNT.worn, 'so it draws in the weathered colour')
+assert.equal(reset.find(part => part.id === 'underlayment')!.reused, undefined, 'the waterproofing under it is new')
+assert.equal(partState(reset, 'underlayment').wear, 0)
+
+assert.equal(coveringOf(roofParts('tile', [SCOPE_IDS.roofTileReset], 'existing')).reused, undefined, 'the existing view reuses nothing')
+
+const onShingle = roofParts('shingle', [SCOPE_IDS.roofTileReset])
+assert.equal(coveringOf(onShingle).material, 'tile')
+assert.equal(coveringOf(onShingle).reused, undefined, 'there were no tiles to reuse')
+assert.equal(partState(onShingle, 'covering').wear, 0, 'so it draws new')
+
+const tearOff = roofParts('tile', [SCOPE_IDS.roofTearOff])
+assert.equal(coveringOf(tearOff).reused, undefined, 'a tear-off lays a new covering')
+assert.equal(partState(tearOff, 'covering').wear, 0)
+
+const redeck = roofParts('tile', [SCOPE_IDS.roofRedeck])
+assert.equal(partState(redeck, 'covering').wear, WEAR_AMOUNT.worn, 'a redeck alone leaves the covering as it was')
 
 console.log('✓ covering wear')
