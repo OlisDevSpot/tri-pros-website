@@ -178,6 +178,7 @@ export const HOME_MATERIALS_COPY = {
   airSealing: 'Air sealing',
   acSize: 'AC size',
   dotLabel: (material: string, wear: string, years: string) => `${material}: ${wear}, ${years}`,
+  dotLabelNoAge: (material: string, wear: string) => `${material}: ${wear}`,
   years: (from: string, to: string) => `${from}–${to} years`,
   yearsFrom: (from: string) => `${from}+ years`,
 } as const

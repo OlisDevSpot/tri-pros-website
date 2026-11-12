@@ -20,11 +20,13 @@ interface WearScaleProps {
   disabled?: boolean
   // The picked step is a guess, not yet recorded, and its ring says so.
   guessed?: boolean
+  // The steps this scale offers, in order; a limited material offers fewer than five.
+  choices?: readonly Wear[]
 }
 
 // The radios are transparent 40 px targets over the drawn dots, as the scale field's stops are, so arrow keys and the focus
 // ring come from Radix while the dots stay plain elements.
-export function WearScale({ value, name, label, onPick, disabled = false, guessed = false }: WearScaleProps) {
+export function WearScale({ value, name, label, onPick, disabled = false, guessed = false, choices = wears }: WearScaleProps) {
   return (
     <RadioGroup
       orientation="horizontal"
@@ -35,14 +37,15 @@ export function WearScale({ value, name, label, onPick, disabled = false, guesse
       // and sees no arrow, so the group records the step itself, from the radio the arrow leaves.
       onKeyDownCapture={(event) => {
         const step = ARROW_STEPS[event.key]
-        const from = wears.findIndex(wear => wear === (event.target as HTMLElement).dataset.wear)
+        const from = choices.findIndex(wear => wear === (event.target as HTMLElement).dataset.wear)
         if (step !== undefined && from >= 0) {
-          onPick(wears[(from + step + wears.length) % wears.length])
+          onPick(choices[(from + step + choices.length) % choices.length])
         }
       }}
-      className={cn('mb-2.5 grid w-full min-w-50 grid-cols-5 gap-0 @min-[309px]:mb-0 @min-[309px]:w-50', disabled && 'opacity-40')}
+      style={{ gridTemplateColumns: `repeat(${choices.length}, minmax(0, 1fr))` }}
+      className={cn('mb-2.5 grid w-full min-w-50 gap-0 @min-[309px]:mb-0 @min-[309px]:w-50', disabled && 'opacity-40')}
     >
-      {wears.map((wear) => {
+      {choices.map((wear) => {
         const picked = value === wear
         return (
           <span key={wear} className="relative size-10 justify-self-center">

@@ -2976,6 +2976,12 @@ const unsetCovering = rowOf({ property: base.property, materials: HOME_MATERIAL_
 assert.ok(unsetCovering)
 assert.deepEqual(upgradeRowBlockedLine(unsetCovering, { property: base.property, materials: HOME_MATERIAL_FACTS_UNSET, year: YEAR }, []), { included: false, text: 'Set the roof under Home facts' })
 const shakeFacts = { property: { ...base.property, roofType: 'woodshake' as const }, materials: HOME_MATERIAL_FACTS_UNSET, year: YEAR }
+const wearSlotValues = (roofType: 'woodshake' | 'shingle') => {
+  const state = { ...base, property: { ...base.property, roofType } }
+  return slotsOf(state).find(s => s.id === 'wear:roof')?.options.map(option => option.value)
+}
+assert.deepEqual(wearSlotValues('woodshake'), ['worn', 'failing'], 'a wood shake roof is Worn or Failing')
+assert.equal(wearSlotValues('shingle')?.length, 5, 'a shingle roof offers all five')
 const shakeDeck = rowOf(shakeFacts, [TEAR_OFF], 'deck')
 assert.ok(shakeDeck)
 assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { included: true, text: ROOF_ATTIC.parts.find(part => part.id === 'covering')?.materials.shingle.needsBase?.copy.label }, 'a tear-off over shakes includes the deck\'s base')

@@ -27,6 +27,7 @@ import { ROOF_FORMS } from '@/shared/modules/construction/core/constants/roof-fo
 import { SCOPE_INSTALLS } from '@/shared/modules/construction/core/constants/scope-installs'
 import { wearInForce } from '@/shared/modules/construction/core/lib/resolve-home-materials'
 import { roofFormOf } from '@/shared/modules/construction/core/lib/roof-form-of'
+import { wearChoices } from '@/shared/modules/construction/core/lib/wear-choices'
 
 type SlotFields = Pick<SceneChangeSlot, 'id' | 'group' | 'name' | 'options' | 'current' | 'change'> & Partial<Pick<SceneChangeSlot, 'isFact' | 'offersNotSure' | 'bill' | 'unavailable' | 'required'>>
 
@@ -89,7 +90,7 @@ function materialSlots(id: HomeMaterialId, material: ResolvedHomeMaterial, state
   if (material.absent) {
     return own
   }
-  return [...own, existingSlot(`wear:${id}`, CONTROLS_COPY.modify.wearName(name), optionsOf(wears, WEAR_LABELS), material.wear, value => ({ kind: 'wear', id, wear: value as Wear }))]
+  return [...own, existingSlot(`wear:${id}`, CONTROLS_COPY.modify.wearName(name), optionsOf(wearChoices(id, property), WEAR_LABELS), material.wear, value => ({ kind: 'wear', id, wear: value as Wear }))]
 }
 
 // Every change Modify can make, in the order it lists them. The system card reads the same slots, so an option list is
