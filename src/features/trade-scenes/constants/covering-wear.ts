@@ -29,3 +29,19 @@ export const TILE_WEAR = {
   // How much of the roof's wear a replacement tile has taken on.
   replacementFreshness: 0.55,
 } as const
+
+// The settled dust a roof collects: tan grit, never a grey film. Working numbers, set by eye against the scene.
+export const COVERING_DIRT = {
+  color: '#b8a382',
+  maxCover: 0.82,
+} as const
+
+// A flat roof's dirt, soft patches laid on its membrane. Working numbers, set by eye against the scene: the density is what
+// Moderate draws per square metre of membrane, scaled by the level's share; sizes are metres across the patch.
+export const FLAT_DIRT = {
+  spotsPerSquareMetre: 0.45,
+  width: [0.5, 1.5],
+  aspect: [0.45, 0.85],
+  thickness: 0.004,
+  alpha: 0.42,
+} as const

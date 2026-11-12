@@ -1,4 +1,4 @@
-import type { CoveringPiece, CoveringWear } from '@/features/trade-scenes/types'
+import type { BoxSpec, CoveringPiece, CoveringWear } from '@/features/trade-scenes/types'
 import type { PieceLayout } from '@/shared/components/scene/types'
 import type { RoofType, Wear } from '@/shared/modules/construction/core/constants/enums'
 import type { HomeMaterialFacts, ResolvedPart } from '@/shared/modules/construction/core/types'
@@ -9,6 +9,7 @@ import { PAINT_WEAR_SHARE } from '@/features/trade-scenes/constants/paint-wear'
 import { WEAR_AMOUNT } from '@/features/trade-scenes/constants/wear-looks'
 import { coveringDirtShare, coveringLook, coveringShares } from '@/features/trade-scenes/lib/covering-look'
 import { coveringWearInForce } from '@/features/trade-scenes/lib/covering-wear-in-force'
+import { flatRoofDirtLists } from '@/features/trade-scenes/lib/flat-roof-dirt'
 import { homeMaterialPatch } from '@/features/trade-scenes/lib/home-material-patch'
 import { SHAKE, SHINGLE, TILE } from '@/features/trade-scenes/lib/home-roof-layout'
 import { partState } from '@/features/trade-scenes/lib/part-state'
@@ -171,5 +172,12 @@ assert.deepEqual(afterReset.map(tile => tile.replacement === true), existing.map
 const noneToReplace = tilesAt({ cracked: 'none', broken: 'none', misaligned: 'heavy' }, true)
 assert.ok(noneToReplace.every(tile => !tile.replacement), 'with nothing cracked or broken, no tile is replaced')
 assert.ok(noneToReplace.every((tile, index) => tile.tilt === -0.05 && tile.x === gridOf.get(index)!.x), 'and the roof is still straightened')
+
+const deckBox: BoxSpec = { size: [8, 0.02, 6], position: [0, 3, 0] }
+const spotsAt = (share: number) => flatRoofDirtLists([deckBox], 3.01, share, 23).flatMap(list => list.boxes)
+assert.equal(spotsAt(0).length, 0, 'no dirt, no stains')
+assert.ok(spotsAt(PAINT_WEAR_SHARE.heavy).length >= spotsAt(PAINT_WEAR_SHARE.light).length && spotsAt(PAINT_WEAR_SHARE.light).length > 0)
+assert.ok(spotsAt(1).every(({ size, position }) => Math.abs(position[0]) + size[0] / 2 <= 4 + 1e-9 && Math.abs(position[2]) + size[2] / 2 <= 3 + 1e-9), 'every stain stays on the membrane')
+assert.ok(spotsAt(1).every(({ position }) => position[1] >= 3.01), 'and lies on top of it')
 
 console.log('✓ covering wear')
