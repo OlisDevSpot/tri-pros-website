@@ -4,7 +4,7 @@ import type { BuildRowPartId, FactsTab, HomeSystemId, HomeView, SavingsCategory,
 import type { CustomerAgeGroup, HouseholdType, YearBuiltRange } from '@/shared/constants/enums/customers'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
-import type { AcTons, AirSealingOption, CrawlInsulation, DuctMaterial, ExteriorPaint, FoundationType, GutterOption, HVACComponent, HVACType, InsulationLevel, PaintWearKind, PaintWearLevel, RoofType, Wear, WindowsType } from '@/shared/modules/construction/core/constants/enums'
+import type { AcTons, AirSealingOption, CoveringWearKind, CrawlInsulation, DuctMaterial, ExteriorPaint, FoundationType, GutterOption, HVACComponent, HVACType, InsulationLevel, PaintWearKind, PaintWearLevel, RoofType, Wear, WindowsType } from '@/shared/modules/construction/core/constants/enums'
 import type { HomeMaterialId } from '@/shared/modules/construction/core/constants/home-material-ids'
 import type { InstallStyleId } from '@/shared/modules/construction/core/constants/install-styles'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
@@ -210,6 +210,7 @@ export const PAINT_COLOR_COPY = {
 } as const
 
 export const PAINT_WEAR_LABELS = { 'cracks': 'Cracks', 'stains': 'Stains', 'peeling': 'Peeling', 'fascia-rot': 'Fascia rot' } as const satisfies Record<PaintWearKind, string>
+export const COVERING_WEAR_LABELS = { dirt: 'Dirt', cracked: 'Cracked', misaligned: 'Misaligned', broken: 'Broken', missing: 'Missing', curling: 'Curling', split: 'Split' } as const satisfies Record<CoveringWearKind, string>
 export const PAINT_WEAR_LEVEL_LABELS = { none: 'None', light: 'Light', moderate: 'Moderate', heavy: 'Heavy' } as const satisfies Record<PaintWearLevel, string>
 
 // Placeholder copy until the owner's copy pass.

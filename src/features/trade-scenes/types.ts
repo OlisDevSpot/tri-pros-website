@@ -20,7 +20,7 @@ import type { AssemblyId } from '@/shared/modules/construction/core/constants/as
 import type { BenefitKind } from '@/shared/modules/construction/core/constants/benefit-kinds'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
-import type { HVACType, PaintWearKind, PaintWearLevel, Wear } from '@/shared/modules/construction/core/constants/enums'
+import type { CoveringWearKind, HVACType, PaintWearKind, PaintWearLevel, Wear } from '@/shared/modules/construction/core/constants/enums'
 import type { HomeMaterialId } from '@/shared/modules/construction/core/constants/home-material-ids'
 import type { InstallStyleId } from '@/shared/modules/construction/core/constants/install-styles'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
@@ -540,6 +540,7 @@ export interface SceneLoadState {
 }
 
 export type PaintWear = Record<PaintWearKind, PaintWearLevel>
+export type CoveringWear = Record<CoveringWearKind, PaintWearLevel>
 
 // Every write a control makes, so one function applies them all and the picks a write can no longer take go in the same write.
 export type SceneChange
@@ -825,7 +826,7 @@ export interface DrawnGutter {
 }
 
 // The home material facts that only draw: no scope, part, material or figure reads them, so a change never re-resolves the scene.
-export type DrawingOnlyMaterialFact = 'acTons' | 'shingleColor' | 'paintWear' | 'existingPaintColors' | 'proposedPaintColors' | 'windowFrameColor' | 'existingGutterColor' | 'proposedGutterColor'
+export type DrawingOnlyMaterialFact = 'acTons' | 'shingleColor' | 'paintWear' | 'coveringWear' | 'existingPaintColors' | 'proposedPaintColors' | 'windowFrameColor' | 'existingGutterColor' | 'proposedGutterColor'
 
 // The two hexes the house's paint draws: the body of the walls and the trim round them.
 export interface PaintHexes {

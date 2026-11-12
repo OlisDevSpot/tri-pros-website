@@ -13,6 +13,7 @@ import { useApplySceneChange } from '@/features/trade-scenes/hooks/use-apply-sce
 import { ChoicePill } from '@/features/trade-scenes/ui/components/controls/choice-pill'
 import { ControlsChip } from '@/features/trade-scenes/ui/components/controls/controls-chip'
 import { ValueMenu } from '@/features/trade-scenes/ui/components/controls/value-menu'
+import { CoveringWearFields } from '@/features/trade-scenes/ui/components/panel/covering-wear-fields'
 import { GutterColors } from '@/features/trade-scenes/ui/components/panel/gutter-colors'
 import { GutterWearDots } from '@/features/trade-scenes/ui/components/panel/gutter-wear-dots'
 import { PaintColors } from '@/features/trade-scenes/ui/components/panel/paint-colors'
@@ -74,6 +75,7 @@ export function ExistingChip({ slot, slots, material }: ExistingChipProps) {
           {rated && <WearDots material={rated} label={HOME_MATERIAL_LABELS[rated.id]} />}
           {gutterWearSlot && <GutterWearDots slot={gutterWearSlot} />}
           {rated?.id === 'exterior-paint' && <PaintWearFields />}
+          {rated?.id === 'roof' && <CoveringWearFields />}
         </div>
       ),
     },

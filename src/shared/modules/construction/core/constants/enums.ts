@@ -63,6 +63,9 @@ export type ExteriorPaint = (typeof exteriorPaints)[number]
 export const paintWearKinds = ['cracks', 'stains', 'peeling', 'fascia-rot'] as const
 export type PaintWearKind = (typeof paintWearKinds)[number]
 
+export const coveringWearKinds = ['dirt', 'cracked', 'misaligned', 'broken', 'missing', 'curling', 'split'] as const
+export type CoveringWearKind = (typeof coveringWearKinds)[number]
+
 export const paintWearLevels = ['none', 'light', 'moderate', 'heavy'] as const
 export type PaintWearLevel = (typeof paintWearLevels)[number]
 
