@@ -30,10 +30,36 @@ export const TILE_WEAR = {
   replacementFreshness: 0.55,
 } as const
 
-// The settled dust a roof collects: tan grit, never a grey film. Working numbers, set by eye against the scene.
+// The settled dust a roof collects: tan grit, never a grey film. Working numbers, set by eye against the scene. `patch` is the
+// range a piece's own amount runs across the slope, in waves `patchWavelength` metres long, so whole stretches of roof hold
+// more than others; the grit is read at two sizes (metres per repeat) and `gritContrast` stretches its faint specks into
+// grain, so up close the dirt is grit and from the street it still mottles. The shape numbers are each piece's share where
+// dirt settles least: a pan's rims and its lapped top, a cap's flank, a shingle's upper exposure and the ridge end of a slope.
 export const COVERING_DIRT = {
   color: '#b8a382',
   maxCover: 0.82,
+  patch: [0.35, 1.5],
+  patchWavelength: [3.5, 8],
+  gritFine: 0.45,
+  gritCoarse: 3.2,
+  gritContrast: { fine: 3.5, coarse: 2.5 },
+  panRim: 0.3,
+  panTop: 0.45,
+  capTrace: 0.25,
+  courseTop: 0.3,
+  slopeTop: 0.4,
+} as const
+
+// A cracked tile's dark line and a broken tile's missing corner. Working numbers, set by eye against the scene: the crack's
+// half width and wander are metres, its place a share of the exposed part; the corner's reach is how far into the exposed
+// part and across it the break runs, as a share of each.
+export const TILE_MARKS = {
+  crackHalfWidth: 0.0012,
+  crackDarkness: 0.72,
+  crackWander: 0.006,
+  crackAt: [0.3, 0.8],
+  breakReach: [0.45, 0.85],
+  breakJag: 0.05,
 } as const
 
 // A flat roof's dirt, soft patches laid on its membrane. Working numbers, set by eye against the scene: the density is what

@@ -3,19 +3,24 @@ import type { PieceLayout } from '@/shared/components/scene/types'
 import type { RoofType, Wear } from '@/shared/modules/construction/core/constants/enums'
 import type { HomeMaterialFacts, ResolvedPart } from '@/shared/modules/construction/core/types'
 import assert from 'node:assert/strict'
+import { InstancedBufferAttribute, ShaderLib } from 'three'
 import { COVERING_WEAR_KINDS_BY_ROOF, COVERING_WEAR_START } from '@/features/trade-scenes/constants/covering-wear'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
 import { PAINT_WEAR_SHARE } from '@/features/trade-scenes/constants/paint-wear'
 import { WEAR_AMOUNT } from '@/features/trade-scenes/constants/wear-looks'
 import { coveringDirtShare, coveringLook, coveringShares } from '@/features/trade-scenes/lib/covering-look'
+import { dirtPatch, writePieceMarks } from '@/features/trade-scenes/lib/covering-piece-marks'
 import { coveringWearInForce } from '@/features/trade-scenes/lib/covering-wear-in-force'
 import { flatRoofDirtLists } from '@/features/trade-scenes/lib/flat-roof-dirt'
 import { homeMaterialPatch } from '@/features/trade-scenes/lib/home-material-patch'
 import { SHAKE, SHINGLE, TILE } from '@/features/trade-scenes/lib/home-roof-layout'
 import { partState } from '@/features/trade-scenes/lib/part-state'
+import { piecesInSpan } from '@/features/trade-scenes/lib/pieces-in-span'
 import { layoutShakes } from '@/features/trade-scenes/lib/shake-layout'
 import { layoutShingles } from '@/features/trade-scenes/lib/shingle-layout'
 import { layoutTiles } from '@/features/trade-scenes/lib/tile-layout'
+import { coveringCourseGeometry } from '@/features/trade-scenes/ui/lib/covering-course-geometry'
+import { injectCoveringWear } from '@/features/trade-scenes/ui/lib/inject-covering-wear'
 import { ASSEMBLIES } from '@/shared/modules/construction/core/constants/assemblies'
 import { HOME_MATERIAL_FACTS_UNSET } from '@/shared/modules/construction/core/constants/home-materials'
 import { SCOPE_IDS } from '@/shared/modules/construction/core/constants/scope-ids'
@@ -179,5 +184,42 @@ assert.equal(spotsAt(0).length, 0, 'no dirt, no stains')
 assert.ok(spotsAt(PAINT_WEAR_SHARE.heavy).length >= spotsAt(PAINT_WEAR_SHARE.light).length && spotsAt(PAINT_WEAR_SHARE.light).length > 0)
 assert.ok(spotsAt(1).every(({ size, position }) => Math.abs(position[0]) + size[0] / 2 <= 4 + 1e-9 && Math.abs(position[2]) + size[2] / 2 <= 3 + 1e-9), 'every stain stays on the membrane')
 assert.ok(spotsAt(1).every(({ position }) => position[1] >= 3.01), 'and lies on top of it')
+
+// The marks ride in the covering's own draw: a span written in its own order keeps each tile's crack with that tile, and
+// three's own ShaderLib is patched, so a three upgrade that moves a chunk fails here rather than on the iPad.
+{
+  const spots = Array.from({ length: 40 }, (_, index) => dirtPatch(index * 0.4, index * 0.3, 7))
+  assert.ok(spots.every(value => value >= 0.35 && value <= 1.5), 'the patch stays in range')
+  assert.ok(Math.max(...spots) - Math.min(...spots) > 0.5, 'parts of the roof carry more than others')
+  assert.ok(Math.abs(dirtPatch(2, 2, 7) - dirtPatch(2.12, 2, 7)) < 0.15, 'neighbouring tiles are close, so the patches are soft')
+  assert.notEqual(dirtPatch(2, 2, 7), dirtPatch(2, 2, 19), 'the two slopes differ')
+
+  const whole = [...layoutTiles({ ...courseArea({ cracked: 'heavy', broken: 'heavy' }) }, TILE).pans]
+  const span = piecesInSpan(whole, 0, 5, false)
+  assert.ok(span.length < whole.length && span.some(piece => piece.crack || piece.broken))
+  const marks = new Float32Array(whole.length * 3).fill(-1)
+  writePieceMarks(marks, span, 7)
+  span.forEach((piece, index) => {
+    near(marks[index * 3 + 1], piece.crack ?? 0, 1e-6, 'a crack stays with its tile')
+    near(marks[index * 3 + 2], piece.broken ?? 0, 1e-6, 'and a broken corner')
+  })
+
+  const geometry = coveringCourseGeometry('pan', 12)
+  const pieceMark = geometry.getAttribute('pieceMark')
+  assert.ok(pieceMark instanceof InstancedBufferAttribute && pieceMark.count === 12 && pieceMark.itemSize === 3)
+  assert.ok(coveringCourseGeometry('shingle', 3).getAttribute('pieceMark') instanceof InstancedBufferAttribute, 'every course carries it, so there is one shader path')
+
+  const shader = { vertexShader: ShaderLib.standard.vertexShader, fragmentShader: ShaderLib.standard.fragmentShader, uniforms: {} }
+  injectCoveringWear(shader, { uDirt: { value: 1 }, uShape: { value: 0 } } as never)
+  assert.ok(shader.vertexShader.includes('attribute vec3 pieceMark'), 'the vertex chunk was found')
+  assert.ok(shader.fragmentShader.includes('uDirt') && shader.fragmentShader.includes('uShape'), 'the fragment chunk was found')
+  assert.ok(shader.fragmentShader.includes('discard'), 'a broken corner is really gone')
+  for (const anchor of ['#include <begin_vertex>', '#include <color_fragment>']) {
+    const text = anchor.includes('vertex') ? shader.vertexShader : shader.fragmentShader
+    assert.equal(text.split(anchor).length - 1, 1, `${anchor} is still there once, with the wear after it`)
+  }
+  const varyings = [...shader.vertexShader.matchAll(/varying\s+\w+\s+(\w+)/g)].map(match => match[1]).filter(name => name.startsWith('vCovering'))
+  assert.ok(varyings.length > 0 && varyings.every(name => new RegExp(`varying\\s+\\w+\\s+${name}\\b`).test(shader.fragmentShader)), 'every varying the wear passes is declared on both sides')
+}
 
 console.log('✓ covering wear')

@@ -1,9 +1,9 @@
 'use client'
 
 import type { Ref } from 'react'
-import type { ColorRepresentation, MeshStandardMaterial } from 'three'
+import type { ColorRepresentation, MeshStandardMaterial, WebGLProgramParametersWithUniforms } from 'three'
 import type { TextureMapChoice, TextureSetId } from '@/features/trade-scenes/types'
-import type { TexturedUniforms } from '@/features/trade-scenes/ui/lib/patch-textured-material'
+import type { TexturedShaderExtension, TexturedUniforms } from '@/features/trade-scenes/ui/lib/patch-textured-material'
 
 import { useThree } from '@react-three/fiber'
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
@@ -11,7 +11,7 @@ import { Color } from 'three'
 
 import { GREY_MAP_LIFT, ROUGHNESS_MAP_MEAN, SOLID_MAP_KEY, TEXTURE_SETS } from '@/features/trade-scenes/constants/material-textures'
 import { useTextureMaps } from '@/features/trade-scenes/hooks/use-texture-maps'
-import { patchTexturedMaterial, TEXTURED_PROGRAM_KEY } from '@/features/trade-scenes/ui/lib/patch-textured-material'
+import { patchTexturedMaterial, patchTexturedShader, TEXTURED_PROGRAM_KEY } from '@/features/trade-scenes/ui/lib/patch-textured-material'
 import { SCENE_MOTION } from '@/shared/components/scene/constants/scene-motion'
 import { useTweened } from '@/shared/components/scene/hooks/use-tweened'
 
@@ -33,6 +33,8 @@ interface TexturedMaterialProps {
   polygonOffsetUnits?: number
   // Off until the surface is first seen (a system first opened); once on, the maps stay.
   loadWhen?: boolean
+  // Read once, on mount: it compiles into the program.
+  extend?: TexturedShaderExtension
   ref?: Ref<MeshStandardMaterial>
 }
 
@@ -47,7 +49,7 @@ const texturedProgramCacheKey = () => TEXTURED_PROGRAM_KEY
 
 // One material per mesh, as R3F makes it; only the textures are shared. Until its maps arrive it draws exactly today's
 // flat colour, then eases to the map.
-export function TexturedMaterial({ set, map, color, mapTint, roughness = 0.9, metalness = 0, emissive, emissiveIntensity = 0, opacity = 1, depthWrite, transparent, polygonOffset = false, polygonOffsetFactor = 0, polygonOffsetUnits = 0, loadWhen = true, ref }: TexturedMaterialProps) {
+export function TexturedMaterial({ set, map, color, mapTint, roughness = 0.9, metalness = 0, emissive, emissiveIntensity = 0, opacity = 1, depthWrite, transparent, polygonOffset = false, polygonOffsetFactor = 0, polygonOffsetUnits = 0, loadWhen = true, extend, ref }: TexturedMaterialProps) {
   const maps = useTextureMaps(set, map, loadWhen)
   const invalidate = useThree(state => state.invalidate)
   const material = useRef<MeshStandardMaterial>(null)
@@ -60,6 +62,15 @@ export function TexturedMaterial({ set, map, color, mapTint, roughness = 0.9, me
   }))
   const [macro] = useState(() => TEXTURE_SETS[set].macro)
   const { textured } = userData
+  const [compile] = useState(() => (extend
+    ? {
+        onBeforeCompile: (shader: WebGLProgramParametersWithUniforms) => {
+          patchTexturedShader(shader, textured)
+          extend.patch(shader)
+        },
+        cacheKey: () => TEXTURED_PROGRAM_KEY + extend.key,
+      }
+    : { onBeforeCompile: patchTexturedMaterial, cacheKey: texturedProgramCacheKey }))
 
   // Before the first compile, and only then: a define compiles into the program, so changing it later recompiles. Merged,
   // because three's own STANDARD define lives on the same object.
@@ -112,8 +123,8 @@ export function TexturedMaterial({ set, map, color, mapTint, roughness = 0.9, me
       polygonOffsetFactor={polygonOffsetFactor}
       polygonOffsetUnits={polygonOffsetUnits}
       userData={userData}
-      onBeforeCompile={patchTexturedMaterial}
-      customProgramCacheKey={texturedProgramCacheKey}
+      onBeforeCompile={compile.onBeforeCompile}
+      customProgramCacheKey={compile.cacheKey}
     />
   )
 }

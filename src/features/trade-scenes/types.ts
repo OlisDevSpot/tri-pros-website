@@ -224,6 +224,8 @@ export interface CourseArea {
   reused: boolean
 }
 
+export type CoveringCourseKind = 'shingle' | 'shake' | 'pan' | 'cap'
+
 // `crack` and `broken` each place that tile's own crack or broken corner, in (0, 1]. A replacement is a tile put in where one was
 // cracked or broken, so it takes a tint of its own.
 export interface CoveringPiece extends PieceLayout {

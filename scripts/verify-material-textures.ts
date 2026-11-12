@@ -257,9 +257,10 @@ for (const [file, sites] of Object.entries(bodySites)) {
 }
 
 {
-  const roof = homeKit('roof-covering').join('\n')
-  const shingleChild = roof.match(/course === 'shingle' \? (<TexturedMaterial[^>]*\/>) : undefined/)
-  assert.ok(shingleChild !== null && /set="shingle"/.test(shingleChild[1]) && (roof.match(/<TexturedMaterial/g) ?? []).length === 1, 'shingles_take_the_grit')
+  const covering = homeKit('covering-material').join('\n')
+  const shingleChild = covering.match(/if \(shape === 'shingle'\) \{\s*return (<TexturedMaterial[^>]*\/>)/)
+  assert.ok(shingleChild !== null && /set="shingle"/.test(shingleChild[1]) && /extend=\{/.test(shingleChild[1]) && (covering.match(/<TexturedMaterial/g) ?? []).length === 1, 'shingles_take_the_grit')
+  assert.ok(!homeKit('roof-covering').join('\n').includes('<TexturedMaterial'), 'shingles_take_the_grit: through the covering\'s own material alone')
 }
 
 {
