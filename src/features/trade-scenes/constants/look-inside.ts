@@ -128,9 +128,11 @@ export const CUTAWAY_FLOW = {
 // The attic holds the house open, which lifts away the near slope over the rooms and the attic floor's front span, so its
 // heat comes down through the back slope onto the span the open house keeps, along the house where its floor's top step
 // shows: crossing the deck `along` up the slope from the back wall and meeting the foil `barrierAlong` further down it, so
-// the arrows into the foil read apart; under a flat roof, at `lowSlopeZ`. The roof's own line stays on the near slope.
+// the arrows into the foil read apart; under a flat roof, at `lowSlopeZ`. It comes down far enough back that the attic's
+// up-close camera, looking on its diagonal from the left end, sees it behind the duct boot, never through it; any further
+// back leaves its arrows too short to read under the low end of the slope. The roof's own line stays on the near slope.
 // Working numbers, set by a dark shot.
-export const ATTIC_HEAT_LINE = { along: 3.2, barrierAlong: 0.7, lowSlopeZ: -1.2 } as const
+export const ATTIC_HEAT_LINE = { along: 2, barrierAlong: 0.7, lowSlopeZ: -1.2 } as const
 
 // How far each covering stands off its underlayment, where a flow meets its outer face. Working numbers.
 export const CUTAWAY_COVERING_RISE: Readonly<Record<string, number>> = {

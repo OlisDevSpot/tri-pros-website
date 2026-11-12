@@ -71,13 +71,13 @@ export const SYSTEM_CAMERA_VIEWS: Record<HomeSystemId, (form: RoofForm, shape: S
 // where a tall stage's further view would leave its parts too small), `turn` swings the bearing toward the left gable
 // (radians, about the target's vertical) and `elevation` sets the angle above level in place of the view's own; `target`,
 // where given, is looked at in place of the view's. The roof comes straight in. The attic holds the house
-// open, so up close it stands at the attic's left end, in the lifted near slope just inside the gable wall, comes in low
-// under the back slope and looks along the attic toward the right gable: the bare strip in the left-end bay with the light
-// can, the duct boot and the vent pipe on it, each in its foam once sealed, and the blanket running on from its step to the
-// far gable, with the heat coming down onto that step. The gable wall leaves it little room to stand further left, so it
-// looks along the attic on a diagonal, and it swings no further left than lets its sight to the heat pass clear of the
-// boot. The condenser's pad is between the house and the lot's left wall, so up close swings in front of it and looks down
-// the side yard from inside the wall. Working numbers, set by eye.
+// open, so up close it stands at the attic's left end, in the lifted near slope just inside the gable wall, and comes in
+// low under the back slope over the bare strip in the left-end bay, with the light can, the duct boot and the vent pipe on
+// it, each in its foam once sealed. The gable wall keeps it near that end and the card covers the right of a wide stage, so
+// it looks toward the right gable on a diagonal: turned far enough that the blanket's edge runs away toward the far gable
+// in the open part of the stage, not so far that the bay's three openings leave the frame. The condenser's pad is between
+// the house and the lot's left wall, so up close swings in front of it and looks down the side yard from inside the wall.
+// Working numbers, set by eye.
 interface LookInsideView {
   distance: number | Readonly<Record<StageShape, number>>
   turn: number
@@ -88,7 +88,7 @@ interface LookInsideView {
 const LOOK_INSIDE_VIEWS: Record<HomeSystemId | 'condenser-pad', LookInsideView> = {
   'roof': { distance: 0.62, turn: 0, elevation: null },
   // A tall stage comes nearer, so the steps, the can and their pins read on a phone. Working numbers, set by a dark shot.
-  'attic': { distance: { landscape: 0.36, narrow: 0.36, portrait: 0.25 }, turn: 0.08, elevation: 0.4, target: [STEP_CUTS.attic + 0.4, WALL_TOP_Y, HOUSE.atticFrontZ - 1.4] },
+  'attic': { distance: { landscape: 0.36, narrow: 0.36, portrait: 0.25 }, turn: 0.29, elevation: 0.4, target: [STEP_CUTS.attic + 0.75, WALL_TOP_Y, HOUSE.atticFrontZ - 1.5] },
   // The front window faces the home's own view nearly square, so pulled apart its parts would stack toward the camera: up
   // close swings round from the front yard toward the door, so the wall's outward normal runs across the view and the
   // window spreads sideways, from the flashing at the wall to the screen, and stays in frame. It comes about as near as the
