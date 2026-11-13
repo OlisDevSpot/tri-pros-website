@@ -1,3 +1,4 @@
+import type { GutterWetSpans } from '@/features/trade-scenes/types'
 import type { RainColumn } from '@/shared/components/scene/types'
 import type { Wear } from '@/shared/modules/construction/core/constants/enums'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
@@ -46,6 +47,19 @@ export function gutterWater(wear: Wear | null, form: RoofForm): Water {
   const sagBottom = GUTTER_Y - gutterDropAt(wear, 'front', sagLow) + GUTTER_BOTTOM_UP
   const trickle = fallingFrom(sagBottom, sagLow, TRICKLE.width, FRONT_LIP, TRICKLE.width, TRICKLE.streaks)
   return { kept: pulled === null ? [trickle] : [trickle, curtain(pulled, 1)], complete: [] }
+}
+
+// House frame. Where the roof's water leaves the eave onto the wall's foot while it rains: the whole front and back with no
+// gutter, and the pulled span at Failing. It is the extent of the eave curtain, and a flat roof has none.
+export function gutterWetSpans(wear: Wear | null, form: RoofForm, raining: boolean): GutterWetSpans {
+  if (!raining || form !== 'pitched') {
+    return { front: [], back: [] }
+  }
+  if (wear === null) {
+    return { front: [[-R, R]], back: [[-R, R]] }
+  }
+  const { pulled } = gutterRunSpans(wear)
+  return { front: pulled === null ? [] : [pulled], back: [] }
 }
 
 // World frame: water out of each extension that still drains, landing on the lawn at its open end.

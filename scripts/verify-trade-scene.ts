@@ -49,7 +49,7 @@ import { SCOPE_VERBS } from '@/features/trade-scenes/constants/scope-verbs'
 import { lookInsideView, partLookInsideView, SYSTEM_CAMERA_VIEWS } from '@/features/trade-scenes/constants/system-camera-views'
 import { DUCT_WRAP_LOOKS, FRAME_LOOKS, ORIGINAL_FRAME_LOOK, PANE_LOOKS, SCREEN_STANDOFF } from '@/features/trade-scenes/constants/system-part-looks'
 import { SYSTEM_PARTS } from '@/features/trade-scenes/constants/system-parts'
-import { FELT_WEAR, INSULATION_DEBRIS, WEAR_AMOUNT, WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
+import { FELT_WEAR, INSULATION_DEBRIS, WEAR_AMOUNT, WEAR_LOOKS, wetBand } from '@/features/trade-scenes/constants/wear-looks'
 import { createTapClaim } from '@/features/trade-scenes/contexts/scene-tap-claim-context'
 import { applySceneChange } from '@/features/trade-scenes/lib/apply-scene-change'
 import { arrowStations } from '@/features/trade-scenes/lib/arrow-stations'
@@ -94,7 +94,7 @@ import { GARAGE_BOXES } from '@/features/trade-scenes/lib/garage-boxes'
 import { gutterHex } from '@/features/trade-scenes/lib/gutter-hex'
 import { gutterFasciaStains, gutterStreaks, gutterWallStains } from '@/features/trade-scenes/lib/gutter-marks'
 import { gutterCatches, gutterDropAt, gutterHangers, gutterRuns, gutterRunSpans } from '@/features/trade-scenes/lib/gutter-run'
-import { gutterOutlets, gutterWater } from '@/features/trade-scenes/lib/gutter-water'
+import { gutterOutlets, gutterWater, gutterWetSpans } from '@/features/trade-scenes/lib/gutter-water'
 import { bounceArrowLane, heatArrowLane } from '@/features/trade-scenes/lib/heat-arrow-lane'
 import { heatLaneFlows } from '@/features/trade-scenes/lib/heat-lane-flows'
 import { homeFadeNeeded } from '@/features/trade-scenes/lib/home-fade-needed'
@@ -152,7 +152,7 @@ import { layoutShakes } from '@/features/trade-scenes/lib/shake-layout'
 import { layoutShingles } from '@/features/trade-scenes/lib/shingle-layout'
 import { spotFromPinId, spotPinId } from '@/features/trade-scenes/lib/spot-pin-id'
 import { spotPinPoint } from '@/features/trade-scenes/lib/spot-pin-point'
-import { fadeBlotches, runoffStreaks, sillDirt, splashBand } from '@/features/trade-scenes/lib/stain-boxes'
+import { fadeBlotches, runoffStreaks, sillDirt, splashBand, wetBandBoxes } from '@/features/trade-scenes/lib/stain-boxes'
 import { clipBoxes, stepBottom, stepCutBack, stepOrder, stepStarts } from '@/features/trade-scenes/lib/step-cut-back'
 import { stuccoCracks } from '@/features/trade-scenes/lib/stucco-cracks'
 import { systemCuts } from '@/features/trade-scenes/lib/system-cuts'
@@ -5597,6 +5597,43 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
         }
       })
     }
+  }
+
+  for (const wear of [null, ...wears] as const) {
+    for (const form of ROOF_FORMS) {
+      assert.deepEqual(gutterWetSpans(wear, form, false), { front: [], back: [] }, `${wear} ${form}: no band while it is dry`)
+    }
+    assert.deepEqual(gutterWetSpans(wear, 'low-slope', true), { front: [], back: [] }, `${wear} flat roof: its water goes to the scuppers, so the walls stay dry`)
+  }
+  assert.deepEqual(gutterWetSpans(null, 'pitched', true), { front: [[-R, R]], back: [[-R, R]] }, 'no gutter: the roof\'s water lands along the whole of both walls')
+  assert.deepEqual(gutterWetSpans('failing', 'pitched', true), { front: [gutterRunSpans('failing').pulled!], back: [] }, 'failing: the water lands only under the pulled span')
+  for (const wear of ['new', 'good', 'worn'] as const) {
+    assert.deepEqual(gutterWetSpans(wear, 'pitched', true), { front: [], back: [] }, `${wear}: a hung gutter carries all the water`)
+  }
+  {
+    const pulled = gutterRunSpans('failing').pulled!
+    const house = HOUSE.floorY - HOUSE.floorThickness
+    const wetWalls: { wall: HouseWall, base: number, stretch: number, span: readonly [number, number] }[] = [
+      { wall: FRONT_STAIN_WALL, base: house, stretch: 1, span: [-R, R] },
+      { wall: FRONT_STAIN_WALL, base: house, stretch: 1, span: pulled },
+      { wall: FOUNDATION_WALLS.back, base: 0, stretch: RAISED_GROUND_STRETCH, span: [-R, R] },
+    ]
+    for (const { wall, base, stretch, span } of wetWalls) {
+      const openings = wall === FRONT_STAIN_WALL ? FRONT_OPENINGS : wall.openings
+      const boxes = wetBandBoxes(wall, span, base, wetBand.height, openings, stretch)
+      assert.ok(boxes.length > 0, 'the wet band draws boxes')
+      for (const box of boxes) {
+        const [start, end] = [box.position[0] - box.size[0] / 2, box.position[0] + box.size[0] / 2]
+        assert.ok(start >= Math.max(wall.from, span[0]) - 1e-9 && end <= Math.min(wall.to, span[1]) + 1e-9, 'a wet box lies within the wall\'s run and the span')
+        assert.ok(box.size[1] <= wetBand.height / stretch + 1e-9, 'a wet box is no taller than the band, as drawn through the stretch')
+        for (const opening of openings.filter(each => each.sill === 0)) {
+          assert.ok(end <= opening.along - opening.width / 2 + 1e-9 || start >= opening.along + opening.width / 2 - 1e-9, 'no wet box crosses a door')
+        }
+      }
+      assert.ok(boxes.some(box => Math.abs(box.size[1] - wetBand.height / stretch) < 1e-9), 'the band is its full height where nothing steps it')
+    }
+    const pulledBoxes = wetBandBoxes(FRONT_STAIN_WALL, pulled, house, wetBand.height, FRONT_OPENINGS)
+    near(Math.max(...pulledBoxes.map(box => box.position[0] + box.size[0] / 2)), HOUSE.halfLength, 1e-9, 'the pulled span\'s band ends at the wall\'s end')
   }
 
   const rainField = readFileSync('src/shared/components/scene/ui/rain-field.tsx', 'utf8')

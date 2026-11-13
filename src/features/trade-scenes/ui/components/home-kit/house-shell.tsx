@@ -2,7 +2,7 @@
 
 import type { ThreeEvent } from '@react-three/fiber'
 import type { PartState } from '@/features/trade-scenes/lib/part-state'
-import type { BoxSpec, HouseWall, PaintLook, StainBoxes, SystemLit, WallOpening } from '@/features/trade-scenes/types'
+import type { BoxSpec, GutterWetSpans, HouseWall, PaintLook, StainBoxes, SystemLit, WallOpening } from '@/features/trade-scenes/types'
 import type { GlassLook } from '@/features/trade-scenes/ui/lib/glass-look'
 import type { WallSkinSpec } from '@/features/trade-scenes/ui/lib/wall-skin-geometry'
 import type { PaintWearLevel } from '@/shared/modules/construction/core/constants/enums'
@@ -16,13 +16,13 @@ import { FRONT_CORNERS, FRONT_OPENINGS, FRONT_WALL, HOUSE, HOUSE_WALLS, SIDE_SKI
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import { LOOK_INSIDE_WINDOW, LOOK_INSIDE_WINDOW_TAG } from '@/features/trade-scenes/constants/look-inside'
 import { PAINT_WEAR_SHARE, PEELING_SEEDS } from '@/features/trade-scenes/constants/paint-wear'
-import { WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
+import { WEAR_LOOKS, wetBand } from '@/features/trade-scenes/constants/wear-looks'
 import { facesSummerSun } from '@/features/trade-scenes/lib/faces-summer-sun'
 import { FRONT_DOOR_BOXES } from '@/features/trade-scenes/lib/front-door-boxes'
 import { doorFramePeeling, peelingMarks, wallPeeling } from '@/features/trade-scenes/lib/paint-peeling'
 import { FRONT_STAIN_WALL, paintedSurfaceStains, STAIN_WALLS, surfaceStainLists } from '@/features/trade-scenes/lib/painted-surface-stains'
 import { wornShare } from '@/features/trade-scenes/lib/part-state'
-import { sillDirt, splashBand } from '@/features/trade-scenes/lib/stain-boxes'
+import { sillDirt, splashBand, wetBandBoxes } from '@/features/trade-scenes/lib/stain-boxes'
 import { stuccoCracks } from '@/features/trade-scenes/lib/stucco-cracks'
 import { systemPartTag } from '@/features/trade-scenes/lib/system-part-tag'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
@@ -51,6 +51,8 @@ interface HouseShellProps {
   // What a failing gutter spills down the front wall, drawn with the wall's own stains since the wall draws only on the Complete
   // house. The caller memoizes it: a new array rebuilds the stains.
   gutterWallStains: readonly StainBoxes[]
+  // Where the roof's water lands on the walls' feet, darkening them while it rains.
+  wetSpans: GutterWetSpans
   windowGlow: number
   thermal: boolean
   // The system up close, held while its steps ease shut; windows opens the window its view frames into its system parts.
@@ -115,7 +117,7 @@ function wallCracks(share: number, patchWidth?: number) {
   return { sides: WALLS.flatMap((wall, index) => crack(wall, 11 + index)), front: crack(FRONT_WALL, 5, FRONT_OPENINGS) }
 }
 
-export function HouseShell({ glazing, glass: glassLook, frame: framePart, windowFrameColor, paint, patchedCracks, roofForm, gutterWallStains, windowGlow, thermal, lit, onWindowTap, onWallTap }: HouseShellProps) {
+export function HouseShell({ glazing, glass: glassLook, frame: framePart, windowFrameColor, paint, patchedCracks, roofForm, gutterWallStains, wetSpans, windowGlow, thermal, lit, onWindowTap, onWallTap }: HouseShellProps) {
   // Unknown glazing draws as single: the common case in the homes we visit, and the one the work changes.
   const double = glazing.material === 'double-pane'
   const frame = WINDOW_FRAMES[double ? 'double' : 'single']
@@ -182,17 +184,19 @@ export function HouseShell({ glazing, glass: glassLook, frame: framePart, window
   }, [cracks, patches, dirt, peeling, skin.peeled])
   const stains = useMemo(() => {
     const look = WEAR_LOOKS.paint
-    const splash = (walls: readonly HouseWall[], openings?: readonly WallOpening[]): StainBoxes[] => [
+    const splash = (walls: readonly HouseWall[], wet: readonly BoxSpec[], openings?: readonly WallOpening[]): StainBoxes[] => [
       { cell: 'splash', boxes: walls.flatMap(wall => splashBand(wall, STUCCO_BOTTOM, stainShare, openings ?? wall.openings)), color: look.splashColor, alpha: Math.min(1, look.splashAlpha * stainShare) },
+      { cell: 'splash', boxes: wet, color: wetBand.color, alpha: wetBand.alpha },
     ]
+    const wetOn = (wall: HouseWall, spans: GutterWetSpans['front'], openings: readonly WallOpening[]) => spans.flatMap(span => wetBandBoxes(wall, span, STUCCO_BOTTOM, wetBand.height, openings))
     const { sides, front } = paintedSurfaceStains(roofForm, stainShare, fadeShare).walls
     return {
       sides: surfaceStainLists(sides, stainShare, fadeShare),
       front: [...surfaceStainLists(front, stainShare, fadeShare), ...gutterWallStains],
-      sidesSplash: splash(STAIN_WALLS.map(({ wall }) => wall)),
-      frontSplash: splash([FRONT_STAIN_WALL], FRONT_OPENINGS),
+      sidesSplash: splash(STAIN_WALLS.map(({ wall }) => wall), wetOn(HOUSE_WALLS.back, wetSpans.back, HOUSE_WALLS.back.openings)),
+      frontSplash: splash([FRONT_STAIN_WALL], wetOn(FRONT_STAIN_WALL, wetSpans.front, FRONT_OPENINGS), FRONT_OPENINGS),
     }
-  }, [roofForm, stainShare, fadeShare, gutterWallStains])
+  }, [roofForm, stainShare, fadeShare, gutterWallStains, wetSpans])
 
   return (
     <group>

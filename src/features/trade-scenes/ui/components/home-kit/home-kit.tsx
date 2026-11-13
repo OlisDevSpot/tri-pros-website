@@ -29,7 +29,7 @@ import { coveringWearInForce } from '@/features/trade-scenes/lib/covering-wear-i
 import { openedDuctRun } from '@/features/trade-scenes/lib/duct-run-points'
 import { gutterHex } from '@/features/trade-scenes/lib/gutter-hex'
 import { gutterWallStains } from '@/features/trade-scenes/lib/gutter-marks'
-import { gutterOutlets } from '@/features/trade-scenes/lib/gutter-water'
+import { gutterOutlets, gutterWetSpans } from '@/features/trade-scenes/lib/gutter-water'
 import { hasOutdoorUnit } from '@/features/trade-scenes/lib/has-outdoor-unit'
 import { homeFadeNeeded } from '@/features/trade-scenes/lib/home-fade-needed'
 import { homeFloorY } from '@/features/trade-scenes/lib/home-floor-y'
@@ -302,6 +302,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
   const gutterWear = drawnGutterWear(parts)
   const raining = weather === 'rain'
   const outlets = useMemo(() => gutterOutlets(gutterWear, roofForm), [gutterWear, roofForm])
+  const wetSpans = useMemo(() => gutterWetSpans(gutterWear, roofForm, raining), [gutterWear, roofForm, raining])
   // Only the gable's gutter wears into the wall; a flat roof's takes its colour and tone alone.
   const overflow = overflowStains(roofForm === 'pitched' ? targets.existingGutterWear : null, { repainted, newFascia: targets.fasciaReplaced })
   const wallStains = useMemo(() => overflow.wall === null ? NO_STAINS : gutterWallStains(overflow.wall), [overflow.wall])
@@ -384,7 +385,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
       <group ref={lift} onClick={partTap}>
         {/* Outside air is the thermal camera's reading for any part of the house no group below names otherwise. */}
         <group ref={house} userData={HOUSE_TAG}>
-          <Foundation ground={ground} floorInsulation={floorInsulation} paint={paint} thermal={thermal} lit={held} />
+          <Foundation ground={ground} floorInsulation={floorInsulation} paint={paint} thermal={thermal} lit={held} wetSpans={wetSpans} />
           <HouseShell
             glazing={partState(windowParts, 'glazing')}
             glass={glassLook(windowParts.find(part => part.id === 'glazing'))}
@@ -394,6 +395,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
             patchedCracks={repainted ? paintWear.cracks : 'none'}
             roofForm={roofForm}
             gutterWallStains={wallStains}
+            wetSpans={wetSpans}
             windowGlow={sky.windowGlow}
             thermal={thermal}
             lit={held}

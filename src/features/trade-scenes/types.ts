@@ -256,6 +256,12 @@ export interface GutterStation {
   roll: number
 }
 
+// Where along each wall's run the roof's water lands on it, as spans in the house frame; empty where nothing lands.
+export interface GutterWetSpans {
+  front: readonly (readonly [number, number])[]
+  back: readonly (readonly [number, number])[]
+}
+
 export interface GutterRun {
   face: 'front' | 'back'
   stations: readonly GutterStation[]

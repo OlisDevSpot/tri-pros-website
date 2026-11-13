@@ -3,7 +3,7 @@
 import type { Ref } from 'react'
 import type { Group } from 'three'
 import type { PartState } from '@/features/trade-scenes/lib/part-state'
-import type { BoxSpec, HouseWall, PaintLook, StainBoxes, SystemLit } from '@/features/trade-scenes/types'
+import type { BoxSpec, GutterWetSpans, HouseWall, PaintLook, StainBoxes, SystemLit } from '@/features/trade-scenes/types'
 
 import { useMemo } from 'react'
 
@@ -12,12 +12,12 @@ import { HOME_FADE_TAGS } from '@/features/trade-scenes/constants/home-fades'
 import { CRAWL_SKIRT_BOXES, CRAWL_VENT_BOXES, FLOOR_FRAMING, FRONT_CRAWL_SKIRT_BOXES, FRONT_CRAWL_VENT_BOXES, FRONT_DOOR, HOUSE, PIERS } from '@/features/trade-scenes/constants/home-geometry'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import { PAINT_WEAR_SHARE, PEELING_SEEDS } from '@/features/trade-scenes/constants/paint-wear'
-import { WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
+import { WEAR_LOOKS, wetBand } from '@/features/trade-scenes/constants/wear-looks'
 import { facesSummerSun } from '@/features/trade-scenes/lib/faces-summer-sun'
 import { FOUNDATION_FRONT_WALL, FOUNDATION_WALLS, RAISED_GROUND_STRETCH } from '@/features/trade-scenes/lib/foundation-walls'
 import { peelingMarks, wallPeeling } from '@/features/trade-scenes/lib/paint-peeling'
 import { wornShare } from '@/features/trade-scenes/lib/part-state'
-import { fadeBlotches, splashBand } from '@/features/trade-scenes/lib/stain-boxes'
+import { fadeBlotches, splashBand, wetBandBoxes } from '@/features/trade-scenes/lib/stain-boxes'
 import { stuccoCracks } from '@/features/trade-scenes/lib/stucco-cracks'
 import { thermalTag } from '@/features/trade-scenes/lib/thermal-tag'
 import { CrawlInsulation } from '@/features/trade-scenes/ui/components/home-kit/crawl-insulation'
@@ -36,6 +36,8 @@ interface FoundationProps {
   thermal: boolean
   // The system up close: the skirt is the walls' skin, so it lights with their picks.
   lit: SystemLit | null
+  // Where the roof's water lands on the skirt's feet, darkening them while it rains.
+  wetSpans: GutterWetSpans
 }
 
 const UNDER_FLOOR = HOUSE.floorY - HOUSE.floorThickness
@@ -70,7 +72,7 @@ const STEPS: BoxSpec[] = Array.from({ length: FRONT_STEPS.risers }, (_, index) =
 
 // Both foundations are always mounted; their fades show one. What stands on grade sits in the ground frame and grows or folds
 // with the floor; the framing, piers and vents hang under the floor at fixed depths.
-export function Foundation({ ground, floorInsulation, paint, thermal, lit }: FoundationProps) {
+export function Foundation({ ground, floorInsulation, paint, thermal, lit, wetSpans }: FoundationProps) {
   const skin = wallSkinLook(lit, paint.color)
   const crackShare = PAINT_WEAR_SHARE[paint.paintWear.cracks]
   const cracks = useMemo(() => {
@@ -96,12 +98,14 @@ export function Foundation({ ground, floorInsulation, paint, thermal, lit }: Fou
   const fadeShare = wornShare(paint.wear)
   const stains = useMemo(() => {
     const look = WEAR_LOOKS.paint
-    const on = (walls: readonly { wall: HouseWall, seed: number }[]): StainBoxes[] => [
+    const on = (walls: readonly { wall: HouseWall, seed: number }[], wet: readonly BoxSpec[]): StainBoxes[] => [
       { cell: 'splash', boxes: walls.flatMap(({ wall }) => splashBand(wall, 0, stainShare, wall.openings, RAISED_GROUND_STRETCH)), color: look.splashColor, alpha: Math.min(1, look.splashAlpha * stainShare) },
+      { cell: 'splash', boxes: wet, color: wetBand.color, alpha: wetBand.alpha },
       { cell: 'blotch', boxes: walls.flatMap(({ wall, seed }) => fadeBlotches(wall, 0, UNDER_FLOOR, fadeShare, seed, sunlit(wall), wall.openings, RAISED_GROUND_STRETCH)), color: look.blotchColor, alpha: Math.min(1, look.blotchAlpha * fadeShare) },
     ]
-    return { kept: on(SKIRT_STAIN_WALLS), front: on([FRONT_SKIRT_STAIN_WALL]) }
-  }, [stainShare, fadeShare])
+    const wetOn = ({ wall }: { wall: HouseWall }, spans: GutterWetSpans['front']) => spans.flatMap(span => wetBandBoxes(wall, span, 0, wetBand.height, wall.openings, RAISED_GROUND_STRETCH))
+    return { kept: on(SKIRT_STAIN_WALLS, wetOn(SKIRT_STAIN_WALLS[0], wetSpans.back)), front: on([FRONT_SKIRT_STAIN_WALL], wetOn(FRONT_SKIRT_STAIN_WALL, wetSpans.front)) }
+  }, [stainShare, fadeShare, wetSpans])
 
   return (
     <group>
