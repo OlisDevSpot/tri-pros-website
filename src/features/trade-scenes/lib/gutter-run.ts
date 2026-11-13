@@ -20,7 +20,7 @@ const DIVIDE_EPSILON = 1e-9
 
 type Face = GutterRun['face']
 
-const sideOf = (face: Face) => face === 'front' ? 1 : -1
+export const sideOf = (face: Face) => face === 'front' ? 1 : -1
 
 // Where the kept front run's sag ends: at the rake, or where the pulled end starts at Failing.
 const sagEnd = (wear: Wear) => wear === 'failing' ? R - PULLED.length : R

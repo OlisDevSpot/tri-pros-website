@@ -5,7 +5,7 @@ import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/Buff
 
 import { ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
 import { WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
-import { stationPoint } from '@/features/trade-scenes/lib/gutter-run'
+import { sideOf, stationPoint } from '@/features/trade-scenes/lib/gutter-run'
 import { mergeBoxes } from '@/features/trade-scenes/ui/lib/merge-boxes'
 import { tintVertices } from '@/features/trade-scenes/ui/lib/vertex-tinted-geometry'
 
@@ -36,10 +36,9 @@ function rgb(hex: string): Rgb {
 function place(face: GutterRun['face'], station: GutterStation, [out, up]: ProfilePoint): Vec3 {
   const [cos, sin] = [Math.cos(station.roll), Math.sin(station.roll)]
   const [x, y, z] = stationPoint(face, station)
-  return [x, y + up * cos - out * sin, z + (face === 'front' ? 1 : -1) * (out * cos + up * sin)]
+  return [x, y + up * cos - out * sin, z + sideOf(face) * (out * cos + up * sin)]
 }
 
-// A station as far past an end as its neighbour is inside it, carried on along the run's own line.
 function beyond(end: GutterStation, inside: GutterStation): GutterStation {
   return { x: 2 * end.x - inside.x, drop: 2 * end.drop - inside.drop, out: 2 * end.out - inside.out, roll: 2 * end.roll - inside.roll }
 }
@@ -57,7 +56,7 @@ function sweep(run: GutterRun, streaks: readonly number[], color: Rgb, streakCol
     positions.push(...a, ...b, ...c)
     tints.forEach(each => colors.push(...each))
   }
-  // The sheet between two sections, each strip of the outline as two triangles facing out of the sheet.
+  // Shared by the drawn sheet and the strips carried past each end for shading, so the two wind alike.
   const between = (from: readonly Vec3[], to: readonly Vec3[], emit: (a: Vec3, b: Vec3, c: Vec3, at: readonly (readonly [number, number])[]) => void) => {
     for (let i = 0; i < OUTLINE.length; i++) {
       const k = (i + 1) % OUTLINE.length
@@ -72,7 +71,7 @@ function sweep(run: GutterRun, streaks: readonly number[], color: Rgb, streakCol
       }
     }
   }
-  // A flat face across the run, turned to face `facing` along x.
+  // The winding is read from the corners rather than assumed, since the back run's mirror and each end's side each turn it over.
   const across = (corners: readonly [Vec3, Vec3, Vec3], tints: readonly [Rgb, Rgb, Rgb], facing: number) => {
     const [a, b, c] = corners
     const normalX = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1])

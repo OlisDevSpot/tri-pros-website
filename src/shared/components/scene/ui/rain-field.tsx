@@ -34,7 +34,7 @@ function seededUnit(index: number, salt: number): number {
 
 // The count's ease draws the first streaks in this order, so ordering each column's streaks by their share of it, rather
 // than one column after another, thins every column alike instead of emptying the last ones.
-function seededStreaks(columns: readonly RainColumn[]): Streak[] {
+export function seededStreaks(columns: readonly RainColumn[]): Streak[] {
   const starts = columns.map((_, index) => columns.slice(0, index).reduce((sum, column) => sum + column.streaks, 0))
   return columns.flatMap(({ box: [width, height, depth], position: [x, y, z], streaks }, column) => Array.from({ length: streaks }, (_, index) => {
     const seed = starts[column]! + index

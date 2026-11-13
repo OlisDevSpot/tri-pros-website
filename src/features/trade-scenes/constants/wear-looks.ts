@@ -23,8 +23,9 @@ export const FELT_WEAR = {
 export const INSULATION_DEBRIS = { perSquareMetre: 7, size: { min: 0.05, max: 0.16 }, thickness: 0.003, lift: 0.004 } as const
 
 // The dark wet band on a wall's foot where the roof's water lands on it, in rain only: its height in metres as the eye reads it,
-// and its colour and strength at full. A working number, set by shot.
-export const wetBand = { height: 0.35, color: '#3e3a35', alpha: 0.55 } as const
+// and its colour and strength at full. Soaked stucco and concrete go a cool dark grey, so it reads apart from the brown splash
+// band a dry wall already carries. A working number, set by shot.
+export const wetBand = { height: 0.55, color: '#2e3338', alpha: 0.95 } as const
 
 export const WEAR_AMOUNT = { new: 0, good: 0.25, fair: 0.5, worn: 0.75, failing: 1 } satisfies Record<Wear, number>
 

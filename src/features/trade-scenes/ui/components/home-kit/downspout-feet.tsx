@@ -16,8 +16,9 @@ interface DownspoutFeetProps {
 }
 
 const FEET = { 'pitched': downspoutFeet('pitched'), 'low-slope': downspoutFeet('low-slope') } as const
-// The same rounding as the downspouts drawn with the gutter, so a foot reads as the same pipe.
-const RADIUS = 0.01
+// The same rounding as each form's downspouts above them, the gable's drawn with its gutter and the flat roof's drains, so a
+// foot reads as the same pipe.
+const RADIUS = { 'pitched': 0.01, 'low-slope': 0.02 } as const satisfies Record<RoofForm, number>
 
 // On the lawn, beside the house rather than lifted with it, so the feet stay put while the floor eases.
 export function DownspoutFeet({ form, gutter }: DownspoutFeetProps) {
@@ -26,10 +27,10 @@ export function DownspoutFeet({ form, gutter }: DownspoutFeetProps) {
   return (
     <group userData={thermalTag('roof', 'gutter')}>
       <group userData={systemPartTag('gutter')}>
-        <MergedBoxes boxes={kept} color={color} radius={RADIUS} roughness={roughness} />
+        <MergedBoxes boxes={kept} color={color} radius={RADIUS[form]} roughness={roughness} />
         {complete.length > 0 && (
           <group userData={HOME_FADE_TAGS.complete}>
-            <MergedBoxes boxes={complete} color={color} radius={RADIUS} roughness={roughness} />
+            <MergedBoxes boxes={complete} color={color} radius={RADIUS[form]} roughness={roughness} />
           </group>
         )}
       </group>

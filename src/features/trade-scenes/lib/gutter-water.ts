@@ -19,6 +19,9 @@ const { outline: OUTLINE } = ROOF_TRIM.gutter.profile
 const GUTTER_BOTTOM_UP = Math.min(...OUTLINE.map(([, up]) => up))
 const FRONT_LIP = GUTTER_OUT + Math.max(...OUTLINE.map(([out]) => out))
 const none = (): Water => ({ kept: [], complete: [] })
+// One list for every home whose walls stay dry, so a weather toggle on a sound gutter hands the walls the same spans and
+// their stain lists are not rebuilt.
+const DRY: GutterWetSpans = { front: [], back: [] }
 
 // Down to the house frame's lawn on a raised floor, so the water reaches the ground whatever the foundation; on a slab the
 // rest falls out of sight under the lawn.
@@ -53,13 +56,13 @@ export function gutterWater(wear: Wear | null, form: RoofForm): Water {
 // gutter, and the pulled span at Failing. It is the extent of the eave curtain, and a flat roof has none.
 export function gutterWetSpans(wear: Wear | null, form: RoofForm, raining: boolean): GutterWetSpans {
   if (!raining || form !== 'pitched') {
-    return { front: [], back: [] }
+    return DRY
   }
   if (wear === null) {
     return { front: [[-R, R]], back: [[-R, R]] }
   }
   const { pulled } = gutterRunSpans(wear)
-  return { front: pulled === null ? [] : [pulled], back: [] }
+  return pulled === null ? DRY : { front: [pulled], back: [] }
 }
 
 // World frame: water out of each extension that still drains, landing on the lawn at its open end.

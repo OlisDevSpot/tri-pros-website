@@ -124,11 +124,12 @@ export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeV
       return null
     }
     const runs = gutterRuns(gutterWear)
-    const streaks = gutterStreaks(gutterWear)
     const downspouts = gableDownspouts(gutterWear)
+    // Both pieces take every streak: each colours only its own stations, so a streak across the cut darkens both sides of it.
     return {
-      kept: { runs: runs.kept, boxes: [...downspouts.kept, ...gutterHangers(runs.kept)], streaks: streaks.filter(x => x >= HOUSE.cutX) },
-      complete: { runs: runs.complete, boxes: [...downspouts.complete, ...gutterHangers(runs.complete)], streaks: streaks.filter(x => x < HOUSE.cutX) },
+      kept: { runs: runs.kept, boxes: [...downspouts.kept, ...gutterHangers(runs.kept)] },
+      complete: { runs: runs.complete, boxes: [...downspouts.complete, ...gutterHangers(runs.complete)] },
+      streaks: gutterStreaks(gutterWear),
     }
   }, [gutterWear])
   const water = useMemo(() => gutterWater(gutterWear, 'pitched'), [gutterWear])
@@ -190,7 +191,7 @@ export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeV
       {gutters !== null && gutterMaterial !== null && (
         <group userData={thermalTag(null, 'gutter')}>
           <group userData={systemPartTag('gutter')}>
-            <GutterRunMesh runs={gutters.kept.runs} boxes={gutters.kept.boxes} streaks={gutters.kept.streaks} color={gutterMaterial.color} streakColor={STREAK_COLOR} roughness={gutterMaterial.roughness} />
+            <GutterRunMesh runs={gutters.kept.runs} boxes={gutters.kept.boxes} streaks={gutters.streaks} color={gutterMaterial.color} streakColor={STREAK_COLOR} roughness={gutterMaterial.roughness} />
             <PaintStains lists={fasciaStains} thermal={thermal} />
           </group>
         </group>
@@ -214,7 +215,7 @@ export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeV
         {gutters !== null && gutterMaterial !== null && (
           <group userData={thermalTag(null, 'gutter')}>
             <group userData={systemPartTag('gutter')}>
-              <GutterRunMesh runs={gutters.complete.runs} boxes={gutters.complete.boxes} streaks={gutters.complete.streaks} color={gutterMaterial.color} streakColor={STREAK_COLOR} roughness={gutterMaterial.roughness} />
+              <GutterRunMesh runs={gutters.complete.runs} boxes={gutters.complete.boxes} streaks={gutters.streaks} color={gutterMaterial.color} streakColor={STREAK_COLOR} roughness={gutterMaterial.roughness} />
             </group>
           </group>
         )}

@@ -5,11 +5,14 @@ import type { DuctMaterial } from '@/shared/modules/construction/core/constants/
 // The gable's K-style gutter cut across: a flat back against the fascia, a flat bottom, a cove and ogee front, and a lip rolled out
 // over the open top, from a sheet 3 mm thick. In metres, as (out, up) about the run's centre line, `size` wide. `outline` is the
 // sheet's section, counter-clockwise; `cap` the end plate, the outer face shut across the top at the back's height; `front` the
-// first and last of the outline's points on the outer front face, the face the street sees. A working number, set by shot.
+// first and last of the outline's points on the outer front face, the face the street sees. A streak's colour blends across a
+// strip, so the face's two edges each take a point 1 mm off it, and a streak stops there rather than fading over the bottom or
+// the lip. A working number, set by shot.
 const GUTTER_PROFILE = {
   outline: [
     [-0.065, 0.0514],
     [-0.065, -0.0599],
+    [0.0191, -0.0599],
     [0.0201, -0.0599],
     [0.0282, -0.0588],
     [0.0343, -0.0551],
@@ -33,6 +36,7 @@ const GUTTER_PROFILE = {
     [0.0559, 0.0569],
     [0.0589, 0.0566],
     [0.0629, 0.0526],
+    [0.0636, 0.0533],
     [0.065, 0.0547],
     [0.0602, 0.0594],
     [0.0555, 0.0599],
@@ -81,7 +85,7 @@ const GUTTER_PROFILE = {
     [0.0523, 0.0436],
     [0.0523, 0.0513],
   ],
-  front: [2, 24],
+  front: [3, 25],
 } as const
 
 export const ROOF_TRIM = {

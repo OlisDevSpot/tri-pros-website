@@ -49,8 +49,9 @@ const SKIRT_CRACKS = 3
 // The stains and the peeling run out to the skirt's corners, as on the house: the side walls over the back skirt's ends, the
 // front wall over the front skirt's, which stretches the house's full length. Each with its seeds for the fade's blotches and
 // for the peeling.
+const BACK_SKIRT_STAIN_WALL = { wall: FOUNDATION_WALLS.back, seed: 71, peelingSeed: PEELING_SEEDS.foundation.back }
 const SKIRT_STAIN_WALLS = [
-  { wall: FOUNDATION_WALLS.back, seed: 71, peelingSeed: PEELING_SEEDS.foundation.back },
+  BACK_SKIRT_STAIN_WALL,
   { wall: { ...FOUNDATION_WALLS.left, from: -D }, seed: 72, peelingSeed: PEELING_SEEDS.foundation.left },
   { wall: { ...FOUNDATION_WALLS.right, from: -D }, seed: 73, peelingSeed: PEELING_SEEDS.foundation.right },
 ]
@@ -104,7 +105,7 @@ export function Foundation({ ground, floorInsulation, paint, thermal, lit, wetSp
       { cell: 'blotch', boxes: walls.flatMap(({ wall, seed }) => fadeBlotches(wall, 0, UNDER_FLOOR, fadeShare, seed, sunlit(wall), wall.openings, RAISED_GROUND_STRETCH)), color: look.blotchColor, alpha: Math.min(1, look.blotchAlpha * fadeShare) },
     ]
     const wetOn = ({ wall }: { wall: HouseWall }, spans: GutterWetSpans['front']) => spans.flatMap(span => wetBandBoxes(wall, span, 0, wetBand.height, wall.openings, RAISED_GROUND_STRETCH))
-    return { kept: on(SKIRT_STAIN_WALLS, wetOn(SKIRT_STAIN_WALLS[0], wetSpans.back)), front: on([FRONT_SKIRT_STAIN_WALL], wetOn(FRONT_SKIRT_STAIN_WALL, wetSpans.front)) }
+    return { kept: on(SKIRT_STAIN_WALLS, wetOn(BACK_SKIRT_STAIN_WALL, wetSpans.back)), front: on([FRONT_SKIRT_STAIN_WALL], wetOn(FRONT_SKIRT_STAIN_WALL, wetSpans.front)) }
   }, [stainShare, fadeShare, wetSpans])
 
   return (
