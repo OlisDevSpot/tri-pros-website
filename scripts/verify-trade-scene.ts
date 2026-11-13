@@ -32,7 +32,7 @@ import { FADE_SHEET_ORDER, HOME_FADE_TAGS, HOME_FADES_SHOWN, HOME_GARAGE_TAG, HO
 import { ATTIC_FAN_SPOT, ATTIC_JOIST_XS, ATTIC_SPANS, BACK_INNER, CEILING_OPENINGS, COVERING_BASE, COVERING_EAVE_X, CRAWL_SKIRT_BOXES, CRAWL_VENT_BOXES, DEEPEST_INSULATION, DOWNSPOUT_LOOK, DOWNSPOUTS, EAVE_RUN, EQUIPMENT, FASCIA_CENTRE, FLOOR_FRAMING, FRONT_CORNERS, FRONT_CRAWL_SKIRT_BOXES, FRONT_CRAWL_VENT_BOXES, FRONT_DOOR, FRONT_OPENINGS, FRONT_WALL, FRONT_WALL_PROUD, GABLE_VENT_Y, GUTTER_BACK, GUTTER_OUT, GUTTER_Y, HOME_FLOOR_Y, HOME_FRAMINGS, HOME_GHOST_OPACITY, HOME_ORBIT, HOUSE, HOUSE_WALLS, INSULATION_DEPTH, JOIST_DECK_GAP, LOW_SLOPE_DECK_Y, LOW_SLOPE_ROOF_Y, LOWEST_LAWN_Y, PARAPET_TOP, PARTITIONS_X, PIERS, RADIANT_BARRIER_FACES, RAFTER_ORIGIN_Y, RAFTER_PROFILE, REGISTER_BOOT_TOP, RIDGE_Y, ROOF_HALF_LENGTH, SIDE_SKIN_FROM, SLOPE_LENGTH, WALL_TOP_Y, WINDOW_FRAMES } from '@/features/trade-scenes/constants/home-geometry'
 import { HEAT_ARROW_SCALE, HEAT_FLOW_STOPPED, METER_LEVEL, PART_HEAT_EFFECTS, STARTING_HOME_HEAT } from '@/features/trade-scenes/constants/home-heat-figures'
 import { ATTIC_FAN_LANE, CEILING_LEAK_LANE, CUTAWAY_FACE_FLOW_KEY, faceBounceTo, HOME_COMPLETE_ROOF_HEAT_LANES, HOME_COMPLETE_WALL_HEAT_LANES, HOME_COMPLETE_WINDOW_HEAT_LANES, HOME_ROOF_HEAT_LANES, HOME_WALL_HEAT_LANES, HOME_WINDOW_HEAT_LANES, LANE_STANDOFF, OPEN_LANE_REACH, wallPoint } from '@/features/trade-scenes/constants/home-heat-lanes'
-import { GUTTER_WATER, LEAK } from '@/features/trade-scenes/constants/home-life'
+import { GUTTER_WATER, LEAK, ROOF_SHEEN } from '@/features/trade-scenes/constants/home-life'
 import { GARAGE, LOT } from '@/features/trade-scenes/constants/home-lot'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import * as HOME_SCENE_COPY from '@/features/trade-scenes/constants/home-scene-copy'
@@ -189,6 +189,7 @@ import { mergeBoxes } from '@/features/trade-scenes/ui/lib/merge-boxes'
 import { paintChalk } from '@/features/trade-scenes/ui/lib/paint-chalk'
 import { paintLook } from '@/features/trade-scenes/ui/lib/paint-look'
 import { riseFadeGroup } from '@/features/trade-scenes/ui/lib/rise-fade-group'
+import { roofSheenGeometry } from '@/features/trade-scenes/ui/lib/roof-sheen-geometry'
 import { createThermalPaintSet, paintThermal, restoreThermalPaint, thermalSurfaceId, tintThermalPaint } from '@/features/trade-scenes/ui/lib/thermal-paint-set'
 import { mergeStainBoxes, tintVertices } from '@/features/trade-scenes/ui/lib/vertex-tinted-geometry'
 import { wallSkinGeometry } from '@/features/trade-scenes/ui/lib/wall-skin-geometry'
@@ -5617,6 +5618,56 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   assert.equal(rainFieldsIn([gableSource]), 2, 'the gable draws its water as two rain fields, kept and Complete')
   assert.equal(rainFieldsIn(raining), 2, 'both only while it rains')
   assert.equal(rainFieldsIn(blocksAfter(gableSource, '{gutters !== null && gutterMaterial !== null && (')), 0, 'and neither waits on a gutter, since with none the eave still drips')
+}
+
+{
+  const R = ROOF_HALF_LENGTH
+  const rise = 0.03
+  const sheen = roofSheenGeometry(HOUSE.cutX, R, rise)
+  const position = sheen.getAttribute('position')
+  const normal = sheen.getAttribute('normal')
+  const uv = sheen.getAttribute('uv')
+  // The geometry stores float32, so a vertex holds its place to about a micrometre.
+  const vertices = Array.from({ length: position.count }, (_, index) => ({
+    x: position.getX(index),
+    y: position.getY(index),
+    z: position.getZ(index),
+    u: uv.getX(index),
+    v: uv.getY(index),
+    // The quad lies in the rafters' plane, so it alone faces straight off it.
+    onQuad: Math.abs(normal.getY(index) - 1) < 1e-6,
+  }))
+  assert.ok(vertices.every(({ z }) => z >= HOUSE.cutX - 1e-6 && z <= R + 1e-6), 'every vertex of the sheen lies across its own run')
+  const quad = vertices.filter(vertex => vertex.onQuad)
+  const strip = vertices.filter(vertex => !vertex.onQuad)
+  assert.ok(quad.length > 0 && strip.length > 0, 'the sheen is a quad down the slope and a strip over the edge')
+  const film = COVERING_BASE + rise + ROOF_SHEEN.lift
+  quad.forEach(({ y }, index) => near(y, film, 1e-6, `sheen quad vertex ${index} stands its lift over the covering`))
+  near(Math.min(...quad.map(({ x }) => x)), COVERING_EAVE_X, 1e-6, 'the sheen quad runs down to the covering\'s edge')
+  near(Math.max(...quad.map(({ x }) => x)), SLOPE_LENGTH, 1e-6, 'and up to the ridge')
+  const lip = eaveLipBox(HOUSE.cutX, R)
+  const outerBottom = new Vector3(-lip.size[0] / 2, -lip.size[1] / 2, 0).applyEuler(new Euler(...lip.rotation!)).add(new Vector3(...lip.position))
+  const lowest = strip.reduce((low, vertex) => vertex.y < low.y ? vertex : low)
+  near(lowest.x, outerBottom.x, 1e-6, 'the sheen\'s strip ends at the drip edge\'s lip, along the slope')
+  near(lowest.y, outerBottom.y, 1e-6, 'and off it')
+  const ridgeV = Math.max(...quad.filter(({ x }) => Math.abs(x - SLOPE_LENGTH) < 1e-6).map(({ v }) => v))
+  const eaveV = Math.min(...quad.filter(({ x }) => Math.abs(x - COVERING_EAVE_X) < 1e-6).map(({ v }) => v))
+  const stripTop = strip.filter(({ y }) => Math.abs(y - film) < 1e-6)
+  const stripEnd = strip.filter(({ y }) => Math.abs(y - outerBottom.y) < 1e-6)
+  assert.ok(ridgeV < eaveV, `the sheen's v rises down the slope (${ridgeV} at the ridge, ${eaveV} at the eave)`)
+  stripTop.forEach(({ v }) => near(v, eaveV, 1e-6, 'and runs on unbroken over the edge'))
+  assert.ok(stripEnd.every(({ v }) => v > eaveV), 'and on down the strip to its end')
+  const uAtCut = (geometry: ReturnType<typeof roofSheenGeometry>) => {
+    const [zs, us] = [geometry.getAttribute('position'), geometry.getAttribute('uv')]
+    return Array.from({ length: zs.count }, (_, index) => index).filter(index => Math.abs(zs.getZ(index) - HOUSE.cutX) < 1e-6).map(index => us.getX(index))
+  }
+  const completeU = uAtCut(roofSheenGeometry(-R, HOUSE.cutX, rise))
+  const keptU = uAtCut(sheen)
+  assert.ok(completeU.length > 0 && keptU.length > 0 && [...completeU, ...keptU].every(u => Math.abs(u - keptU[0]!) < 1e-6), 'the two parts of the near slope\'s sheen meet at the cut on the same streaks')
+
+  const sheenMounts = readFileSync('src/features/trade-scenes/ui/components/home-kit/gable-roof.tsx', 'utf8').split('<RoofSheen').length - 1
+  assert.equal(sheenMounts, 3, 'the gable draws a sheen on the back slope and on both parts of the near one')
+  assert.ok(!readFileSync('src/features/trade-scenes/ui/components/home-kit/low-slope-roof.tsx', 'utf8').includes('RoofSheen'), 'a flat roof has no sheen')
 }
 
 {

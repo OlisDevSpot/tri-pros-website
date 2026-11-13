@@ -30,6 +30,7 @@ import { GableVentBackings } from '@/features/trade-scenes/ui/components/home-ki
 import { GutterRunMesh } from '@/features/trade-scenes/ui/components/home-kit/gutter-run-mesh'
 import { MergedBoxes } from '@/features/trade-scenes/ui/components/home-kit/merged-boxes'
 import { PaintStains } from '@/features/trade-scenes/ui/components/home-kit/paint-stains'
+import { RoofSheen } from '@/features/trade-scenes/ui/components/home-kit/roof-sheen'
 import { RoofSlope } from '@/features/trade-scenes/ui/components/home-kit/roof-slope'
 import { RoofSteps } from '@/features/trade-scenes/ui/components/home-kit/roof-steps'
 import { TintedMarks } from '@/features/trade-scenes/ui/components/home-kit/tinted-marks'
@@ -134,6 +135,8 @@ export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeV
   const gutterMaterial = useMemo(() => gutter === null ? null : gutterLook(gutter.hex, gutter.wear), [gutter])
   // Cleared to an empty list rather than unmounted, so the frame draws the same meshes either way.
   const fasciaStains = useMemo(() => fasciaOverflow === null ? NO_STAINS : gutterFasciaStains(fasciaOverflow), [fasciaOverflow])
+  // Gone up close on any system, so a film over the covering never hides a part the rep is showing.
+  const sheen = raining && lit === null
 
   return (
     <group>
@@ -163,8 +166,21 @@ export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeV
       </group>
       <GableVentBackings />
 
-      <RoofSlope face="back" zFrom={-ROOF_HALF_LENGTH} zTo={ROOF_HALF_LENGTH} trimmedEnds={BACK_ENDS} covering={covering} deck={deck} underlayment={underlayment} radiantBarrier={radiantBarrier} dripEdge={dripEdge} shingleTone={shingleTone} paint={paint} fasciaBoards={fasciaBoards} thermal={thermal} />
-      <RoofSteps covering={covering} deck={deck} underlayment={underlayment} radiantBarrier={radiantBarrier} dripEdge={dripEdge} iceAndWater={iceAndWater} shingleTone={shingleTone} layout={NEAR_SLOPE_LAYOUT} paint={paint} fasciaBoards={fasciaBoards} thermal={thermal} lit={lit} />
+      {/* Under the thermal camera the sheen keeps its own see-through look, as the rain's streaks do. */}
+      <RoofSlope face="back" zFrom={-ROOF_HALF_LENGTH} zTo={ROOF_HALF_LENGTH} trimmedEnds={BACK_ENDS} covering={covering} deck={deck} underlayment={underlayment} radiantBarrier={radiantBarrier} dripEdge={dripEdge} shingleTone={shingleTone} paint={paint} fasciaBoards={fasciaBoards} thermal={thermal}>
+        {sheen && (
+          <group userData={thermalTag(OWN_PAINT)}>
+            <RoofSheen zFrom={-ROOF_HALF_LENGTH} zTo={ROOF_HALF_LENGTH} covering={covering.material} running={running} />
+          </group>
+        )}
+      </RoofSlope>
+      <RoofSteps covering={covering} deck={deck} underlayment={underlayment} radiantBarrier={radiantBarrier} dripEdge={dripEdge} iceAndWater={iceAndWater} shingleTone={shingleTone} layout={NEAR_SLOPE_LAYOUT} paint={paint} fasciaBoards={fasciaBoards} thermal={thermal} lit={lit}>
+        {sheen && (
+          <group userData={thermalTag(OWN_PAINT)}>
+            <RoofSheen zFrom={HOUSE.cutX} zTo={ROOF_HALF_LENGTH} covering={covering.material} running={running} />
+          </group>
+        )}
+      </RoofSteps>
 
       <group userData={thermalTag(null, vented ? 'ridge-vent' : 'covering')}>
         <group userData={systemPartTag(vented ? 'ridge-vent' : 'covering')}>
@@ -188,7 +204,13 @@ export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeV
 
       {/* The props say z, but along the ridge the near slope runs in x. */}
       <group userData={HOME_FADE_TAGS.complete}>
-        <RoofSlope face="front" zFrom={-ROOF_HALF_LENGTH} zTo={HOUSE.cutX} layout={NEAR_SLOPE_LAYOUT} trimmedEnds={COMPLETE_ENDS} covering={covering} deck={deck} underlayment={underlayment} radiantBarrier={radiantBarrier} dripEdge={dripEdge} shingleTone={shingleTone} paint={paint} fasciaBoards={fasciaBoards} thermal={thermal} />
+        <RoofSlope face="front" zFrom={-ROOF_HALF_LENGTH} zTo={HOUSE.cutX} layout={NEAR_SLOPE_LAYOUT} trimmedEnds={COMPLETE_ENDS} covering={covering} deck={deck} underlayment={underlayment} radiantBarrier={radiantBarrier} dripEdge={dripEdge} shingleTone={shingleTone} paint={paint} fasciaBoards={fasciaBoards} thermal={thermal}>
+          {sheen && (
+            <group userData={thermalTag(OWN_PAINT)}>
+              <RoofSheen zFrom={-ROOF_HALF_LENGTH} zTo={HOUSE.cutX} covering={covering.material} running={running} />
+            </group>
+          )}
+        </RoofSlope>
         {gutters !== null && gutterMaterial !== null && (
           <group userData={thermalTag(null, 'gutter')}>
             <group userData={systemPartTag('gutter')}>
