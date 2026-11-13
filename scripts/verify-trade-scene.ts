@@ -91,6 +91,7 @@ import { FRONT_DOOR_BOXES } from '@/features/trade-scenes/lib/front-door-boxes'
 import { futureYear } from '@/features/trade-scenes/lib/future-year'
 import { gableVentBoxes, homeGableVent } from '@/features/trade-scenes/lib/gable-vent-boxes'
 import { GARAGE_BOXES } from '@/features/trade-scenes/lib/garage-boxes'
+import { groundTopAlong } from '@/features/trade-scenes/lib/ground-top-along'
 import { gutterHex } from '@/features/trade-scenes/lib/gutter-hex'
 import { gutterFasciaStains, gutterStreaks, gutterWallStains } from '@/features/trade-scenes/lib/gutter-marks'
 import { gutterCatches, gutterDropAt, gutterHangers, gutterRuns, gutterRunSpans } from '@/features/trade-scenes/lib/gutter-run'
@@ -114,7 +115,7 @@ import { keepLookInside } from '@/features/trade-scenes/lib/keep-look-inside'
 import { leanPoint } from '@/features/trade-scenes/lib/lean-point'
 import { liftedFraming } from '@/features/trade-scenes/lib/lifted-framing'
 import { listedRows } from '@/features/trade-scenes/lib/listed-rows'
-import { lotHeightAt } from '@/features/trade-scenes/lib/lot-height-at'
+import { LOT_BOXES } from '@/features/trade-scenes/lib/lot-boxes'
 import { lowSlopeRoofBoxes } from '@/features/trade-scenes/lib/low-slope-roof-boxes'
 import { existingDuctChoices, hasAcUnit, roofTypeChoices, showsEquipment } from '@/features/trade-scenes/lib/material-option-choices'
 import { missingFacts } from '@/features/trade-scenes/lib/missing-facts'
@@ -1534,8 +1535,18 @@ const topOf = (boxes: readonly BoxSpec[]) => Math.max(...boxes.map(b => b.positi
       const farLocal = side * corners.find(corner => corner.local === 1)!.world.z > side * corners.find(corner => corner.local === -1)!.world.z ? 1 : -1
       const far = corners.filter(corner => corner.local === farLocal).map(corner => corner.world)
       const endZ = far.reduce((sum, point) => sum + point.z, 0) / far.length
-      const rest = Math.min(...far.map(point => point.y)) - lotHeightAt(endZ)
-      assert.ok(rest >= -0.005 && rest <= 0.03, `${form} (${at}): the extension's far end rests on the lawn (${rest.toFixed(4)} m)`)
+      const underside = Math.min(...corners.map(corner => corner.world.y))
+      const elbowFoot = elbow.position[1] - elbow.size[1] / 2
+      near(elbowFoot, groundTopAlong(at[0], at[1], at[1]), 1e-9, `${form} (${at}): the foot elbow stands on the ground`)
+      near(underside, groundTopAlong(at[0], at[1], endZ), 1e-9, `${form} (${at}): the extension lies on the highest ground along it, so nothing buries it`)
+      if (groundTopAlong(at[0], at[1], endZ) === groundTopAlong(at[0], at[1], at[1])) {
+        near(underside, elbowFoot, 1e-9, `${form} (${at}): it leaves the elbow along its bottom, so no pipe stands below it`)
+      }
+      if (form === 'pitched' && isLeftFront(at)) {
+        const bed = LOT_BOXES.mulch.find(box => Math.abs(at[0] - box.position[0]) <= box.size[0] / 2 && Math.abs(endZ - box.position[2]) <= box.size[2] / 2)
+        assert.ok(bed !== undefined, 'the left front extension ends in the front bed')
+        assert.ok(underside >= bed.position[1] + bed.size[1] / 2 - 1e-9, 'and lies on its mulch, not under it')
+      }
       assert.ok(Math.abs(endZ) - Math.abs(at[1]) >= 1.1, `${form} (${at}): and lies out on the lawn, away from the house (${(Math.abs(endZ) - Math.abs(at[1])).toFixed(3)} m)`)
       const outlet = downspoutOutlet(at)
       near(outlet[2], endZ, 1e-6, `${form} (${at}): the outlet is the extension's open end`)
@@ -5592,8 +5603,8 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
       all(gutterOutlets(wear, form)).forEach((column, index) => {
         const away = Math.sign(column.position[2])
         assert.deepEqual(column.flow, [0, 0, away], `${wear} ${form} outlet ${index}: runs out along the lawn, away from the house`)
-        near(column.position[1], lotHeightAt(column.position[2] - away * column.box[2] / 2) + GUTTER_WATER.outlet.lift, 1e-9, `${wear} ${form} outlet ${index}: lies just over the lawn at the extension's end`)
-        assert.ok(footOf(column) > lotHeightAt(column.position[2] + away * column.box[2] / 2), `${wear} ${form} outlet ${index}: and stays over it to the sheet's far end`)
+        const [mouthZ, farZ] = [column.position[2] - away * column.box[2] / 2, column.position[2] + away * column.box[2] / 2]
+        near(column.position[1], groundTopAlong(column.position[0], mouthZ, farZ) + GUTTER_WATER.outlet.lift, 1e-9, `${wear} ${form} outlet ${index}: lies just over the highest ground it runs across, lawn or mulch`)
         assert.deepEqual(column.box, GUTTER_WATER.outlet.box, `${wear} ${form} outlet ${index}: the outlet's sheet`)
         assert.ok(column.streaks === GUTTER_WATER.outlet.streaks && column.streaks > 0, `${wear} ${form} outlet ${index}: draws some streaks`)
         if (form === 'pitched') {

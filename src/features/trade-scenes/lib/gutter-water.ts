@@ -8,8 +8,8 @@ import { GUTTER_OUT, GUTTER_Y, HOUSE, LOWEST_LAWN_Y, ROOF_HALF_LENGTH } from '@/
 import { GUTTER_WATER } from '@/features/trade-scenes/constants/home-life'
 import { downspoutOutlet, drainingDownspouts } from '@/features/trade-scenes/lib/downspout-boxes'
 import { EAVE_DRIP } from '@/features/trade-scenes/lib/eave-drip'
+import { groundTopAlong } from '@/features/trade-scenes/lib/ground-top-along'
 import { gutterDropAt, gutterRunSpans } from '@/features/trade-scenes/lib/gutter-run'
-import { lotHeightAt } from '@/features/trade-scenes/lib/lot-height-at'
 
 interface Water { kept: RainColumn[], complete: RainColumn[] }
 
@@ -65,8 +65,8 @@ export function gutterWetSpans(wear: Wear | null, form: RoofForm, raining: boole
   return pulled === null ? DRY : { front: [pulled], back: [] }
 }
 
-// World frame: water out of each extension that still drains. The open end rests on the lawn, so the water runs out of it
-// along the ground, away from the house.
+// World frame: water out of each extension that still drains. The open end rests on the ground, so the water runs out of it
+// along the lawn or a bed's mulch, away from the house, over the highest of them.
 export function gutterOutlets(wear: Wear | null, form: RoofForm): Water {
   if (wear === null) {
     return none()
@@ -74,9 +74,10 @@ export function gutterOutlets(wear: Wear | null, form: RoofForm): Water {
   const outlet = (at: readonly [number, number]): RainColumn => {
     const [x, , z] = downspoutOutlet(at)
     const away = Math.sign(z)
+    const run = OUTLET.box[2]
     return {
       box: OUTLET.box,
-      position: [x, lotHeightAt(z) + OUTLET.lift, z + away * OUTLET.box[2] / 2],
+      position: [x, groundTopAlong(x, z, z + away * run) + OUTLET.lift, z + away * run / 2],
       streaks: OUTLET.streaks,
       flow: [0, 0, away],
     }

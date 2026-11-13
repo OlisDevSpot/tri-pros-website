@@ -4,8 +4,8 @@ import type { RoofForm } from '@/shared/modules/construction/core/constants/roof
 
 import { ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
 import { DOWNSPOUT_LOOK, DOWNSPOUTS, GUTTER_OUT, GUTTER_Y, HOUSE, LOW_SLOPE_DECK_Y, LOWEST_LAWN_Y } from '@/features/trade-scenes/constants/home-geometry'
+import { groundTopAlong } from '@/features/trade-scenes/lib/ground-top-along'
 import { gutterDropAt, gutterRunSpans } from '@/features/trade-scenes/lib/gutter-run'
-import { lotHeightAt } from '@/features/trade-scenes/lib/lot-height-at'
 
 type At = readonly [number, number]
 interface Split { kept: BoxSpec[], complete: BoxSpec[] }
@@ -79,13 +79,12 @@ export function drainingDownspouts(form: RoofForm, wear: Wear): { kept: At[], co
   return { kept: at.filter(each => !inComplete(each)), complete: at.filter(inComplete) }
 }
 
-// World frame. The extension runs from inside the foot elbow, its top under the elbow's, down to rest its far end on the lawn.
+// World frame. The extension leaves the foot elbow along its bottom, so no pipe stands below it, and lies on the highest
+// ground along its run, so a bed's mulch never buries it.
 function extensionEnds([x, z]: At): { start: Vec3, end: Vec3 } {
   const endZ = z + Math.sign(z) * EXTENSION
-  return {
-    start: [x, lotHeightAt(z) + FOOT_RISE - (PIPE.out + SLEEVE) / 2, z],
-    end: [x, lotHeightAt(endZ) + PIPE.out / 2, endZ],
-  }
+  const y = groundTopAlong(x, z, endZ) + PIPE.out / 2
+  return { start: [x, y, z], end: [x, y, endZ] }
 }
 
 function foot(at: At): BoxSpec[] {
@@ -93,7 +92,7 @@ function foot(at: At): BoxSpec[] {
   const { start, end } = extensionEnds(at)
   const [rise, run] = [start[1] - end[1], end[2] - start[2]]
   return [
-    { size: [PIPE.across + SLEEVE, FOOT_RISE, PIPE.out + SLEEVE], position: [x, lotHeightAt(z) + FOOT_RISE / 2, z] },
+    { size: [PIPE.across + SLEEVE, FOOT_RISE, PIPE.out + SLEEVE], position: [x, groundTopAlong(x, z, z) + FOOT_RISE / 2, z] },
     {
       size: [PIPE.across, PIPE.out, Math.hypot(rise, run)],
       position: [x, (start[1] + end[1]) / 2, (start[2] + end[2]) / 2],
