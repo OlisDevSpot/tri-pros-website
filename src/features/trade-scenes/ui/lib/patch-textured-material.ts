@@ -5,13 +5,6 @@ export interface TexturedUniforms {
   uMapTint: { value: Color }
 }
 
-// A further patch a textured material runs after its own, for a surface that draws more than its map; `key` extends the
-// program key, since the patch's text compiles into the program.
-export interface TexturedShaderExtension {
-  patch: (shader: WebGLProgramParametersWithUniforms) => void
-  key: string
-}
-
 export const TEXTURED_PROGRAM_KEY = 'textured-material-1'
 
 const FRAGMENT_DECLARATIONS = /* glsl */ `

@@ -241,7 +241,7 @@ export const PAINT_COLOR_COPY = {
 } as const
 
 export const PAINT_WEAR_LABELS = { 'cracks': 'Cracks', 'stains': 'Stains', 'peeling': 'Peeling', 'fascia-rot': 'Fascia rot' } as const satisfies Record<PaintWearKind, string>
-export const COVERING_WEAR_LABELS = { dirt: 'Dirt', cracked: 'Cracked', misaligned: 'Misaligned', broken: 'Broken', missing: 'Missing', curling: 'Curling', split: 'Split' } as const satisfies Record<CoveringWearKind, string>
+export const COVERING_WEAR_LABELS = { cracked: 'Cracked', misaligned: 'Misaligned', broken: 'Broken', missing: 'Missing', curling: 'Curling', split: 'Split' } as const satisfies Record<CoveringWearKind, string>
 export const PAINT_WEAR_LEVEL_LABELS = { none: 'None', light: 'Light', moderate: 'Moderate', heavy: 'Heavy' } as const satisfies Record<PaintWearLevel, string>
 
 // Placeholder copy until the owner's copy pass.

@@ -9,7 +9,7 @@ import { TILE_WEAR } from '@/features/trade-scenes/constants/covering-wear'
 import { COVERING_BASE, COVERING_EAVE_X, HOUSE, SLOPE_LENGTH } from '@/features/trade-scenes/constants/home-geometry'
 import { COVERING_COLORS } from '@/features/trade-scenes/constants/home-palette'
 import { BLUEPRINT_OMIT_TAG } from '@/features/trade-scenes/constants/scene-load'
-import { coveringDirtShare, coveringShares } from '@/features/trade-scenes/lib/covering-look'
+import { coveringShares } from '@/features/trade-scenes/lib/covering-look'
 import { SHAKE, SHINGLE, TILE } from '@/features/trade-scenes/lib/home-roof-layout'
 import { wornValue } from '@/features/trade-scenes/lib/part-state'
 import { piecesInSpan } from '@/features/trade-scenes/lib/pieces-in-span'
@@ -38,8 +38,7 @@ export function RoofCovering({ look, zFrom, zTo, layout, seed, newTone }: RoofCo
   // Laid once over the layout's run; a step that moves `zFrom` only takes another span of the same courses.
   const laid = useMemo((): { course: CoveringCourseKind, pieces: CoveringPiece[], trimmed: boolean }[] => {
     const [layoutFrom, layoutTo] = layout
-    // Dirt reaches the shader through `coveringDirtShare`; no layout reads it, so it stays out of what re-lays the courses.
-    const shares = coveringShares({ dirt: 'none', cracked, misaligned, broken, missing, curling, split })
+    const shares = coveringShares({ cracked, misaligned, broken, missing, curling, split })
     const area = { seed, wear, shares, reused, xFrom: COVERING_EAVE_X, xTo: SLOPE_LENGTH + COVERING_BASE * Math.tan(HOUSE.pitch), zFrom: layoutFrom, zTo: layoutTo, base: COVERING_BASE }
     if (material === 'tile') {
       const replacementTint = wornColor(COVERING_COLORS.tile.new, COVERING_COLORS.tile.worn, wear * TILE_WEAR.replacementFreshness)
@@ -58,7 +57,6 @@ export function RoofCovering({ look, zFrom, zTo, layout, seed, newTone }: RoofCo
   const color = wornColor(newTone ?? colours.new, colours.worn, wear)
   const tile = material === 'tile'
   const roughness = wornValue(0.8, 0.95, wear)
-  const dirtShare = coveringDirtShare(look)
 
   return (
     <group userData={BLUEPRINT_OMIT_TAG}>
@@ -68,12 +66,10 @@ export function RoofCovering({ look, zFrom, zTo, layout, seed, newTone }: RoofCo
           course={course}
           pieces={pieces}
           capacity={capacity}
-          seed={seed}
           color={color}
           stretchToWidth={!tile}
           roughness={roughness}
           doubleSided={tile}
-          dirt={dirtShare}
         />
       ))}
     </group>

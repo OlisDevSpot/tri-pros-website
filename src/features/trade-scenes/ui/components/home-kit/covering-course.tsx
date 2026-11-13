@@ -17,30 +17,30 @@ interface CoveringCourseProps {
   pieces: CoveringPiece[]
   // The whole layout's piece count, which every span of it fits in.
   capacity: number
-  seed: number
   color: string
   stretchToWidth: boolean
   roughness: number
   doubleSided: boolean
-  dirt: number
 }
 
 // One kind of piece in one instanced draw. The geometry is sized for the whole layout, so a peel that shows another span keeps the
 // geometry and its marks attribute.
-export function CoveringCourse({ course, pieces, capacity, seed, color, stretchToWidth, roughness, doubleSided, dirt }: CoveringCourseProps) {
+export function CoveringCourse({ course, pieces, capacity, color, stretchToWidth, roughness, doubleSided }: CoveringCourseProps) {
   const invalidate = useThree(state => state.invalidate)
   const geometry = useOwnedGeometry(() => coveringCourseGeometry(course, capacity), [course, capacity])
 
   useLayoutEffect(() => {
-    const marks = geometry.getAttribute('pieceMark') as InstancedBufferAttribute
-    writePieceMarks(marks.array as Float32Array, pieces, seed)
-    marks.needsUpdate = true
-    invalidate()
-  }, [geometry, pieces, seed, invalidate])
+    const marks = geometry.getAttribute('pieceMark') as InstancedBufferAttribute | undefined
+    if (marks) {
+      writePieceMarks(marks.array as Float32Array, pieces)
+      marks.needsUpdate = true
+      invalidate()
+    }
+  }, [geometry, pieces, invalidate])
 
   return (
     <InstancedPieces geometry={geometry} pieces={pieces} color={color} stretchToWidth={stretchToWidth}>
-      <CoveringMaterial shape={course} dirt={dirt} roughness={roughness} doubleSided={doubleSided} />
+      <CoveringMaterial shape={course} roughness={roughness} doubleSided={doubleSided} />
     </InstancedPieces>
   )
 }

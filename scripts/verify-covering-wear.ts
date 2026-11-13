@@ -1,4 +1,4 @@
-import type { BoxSpec, CoveringPiece, CoveringWear } from '@/features/trade-scenes/types'
+import type { CoveringPiece, CoveringWear } from '@/features/trade-scenes/types'
 import type { PieceLayout } from '@/shared/components/scene/types'
 import type { RoofType, Wear } from '@/shared/modules/construction/core/constants/enums'
 import type { HomeMaterialFacts, ResolvedPart } from '@/shared/modules/construction/core/types'
@@ -6,12 +6,10 @@ import assert from 'node:assert/strict'
 import { InstancedBufferAttribute, ShaderLib } from 'three'
 import { COVERING_WEAR_KINDS_BY_ROOF, COVERING_WEAR_START } from '@/features/trade-scenes/constants/covering-wear'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
-import { PAINT_WEAR_SHARE } from '@/features/trade-scenes/constants/paint-wear'
 import { WEAR_AMOUNT } from '@/features/trade-scenes/constants/wear-looks'
-import { coveringDirtShare, coveringLook, coveringShares } from '@/features/trade-scenes/lib/covering-look'
-import { dirtPatch, writePieceMarks } from '@/features/trade-scenes/lib/covering-piece-marks'
+import { coveringLook, coveringShares } from '@/features/trade-scenes/lib/covering-look'
+import { writePieceMarks } from '@/features/trade-scenes/lib/covering-piece-marks'
 import { coveringWearInForce } from '@/features/trade-scenes/lib/covering-wear-in-force'
-import { flatRoofDirtLists } from '@/features/trade-scenes/lib/flat-roof-dirt'
 import { homeMaterialPatch } from '@/features/trade-scenes/lib/home-material-patch'
 import { SHAKE, SHINGLE, TILE } from '@/features/trade-scenes/lib/home-roof-layout'
 import { partState } from '@/features/trade-scenes/lib/part-state'
@@ -33,33 +31,34 @@ const near = (actual: number, expected: number, tolerance: number, message: stri
 const tileProperty = { ...HOME_SCENE_DEFAULTS.property, roofType: 'tile' as const }
 const roofAt = (wear: Wear) => resolveHomeMaterials({ property: tileProperty, materials: { ...HOME_MATERIAL_FACTS_UNSET, wear: { roof: wear } }, year: YEAR }).roof
 
-assert.deepEqual(COVERING_WEAR_START.new, { dirt: 'none', cracked: 'none', misaligned: 'none', broken: 'none', missing: 'none', curling: 'none', split: 'none' })
-assert.deepEqual(COVERING_WEAR_START.good, { dirt: 'light', cracked: 'none', misaligned: 'none', broken: 'none', missing: 'none', curling: 'none', split: 'none' })
-assert.deepEqual(COVERING_WEAR_START.fair, { dirt: 'light', cracked: 'light', misaligned: 'light', broken: 'none', missing: 'none', curling: 'light', split: 'light' })
-assert.deepEqual(COVERING_WEAR_START.worn, { dirt: 'moderate', cracked: 'moderate', misaligned: 'moderate', broken: 'light', missing: 'moderate', curling: 'moderate', split: 'moderate' })
-assert.deepEqual(COVERING_WEAR_START.failing, { dirt: 'heavy', cracked: 'heavy', misaligned: 'heavy', broken: 'moderate', missing: 'heavy', curling: 'heavy', split: 'heavy' })
+assert.deepEqual(COVERING_WEAR_START.new, { cracked: 'none', misaligned: 'none', broken: 'none', missing: 'none', curling: 'none', split: 'none' })
+assert.deepEqual(COVERING_WEAR_START.good, { cracked: 'none', misaligned: 'none', broken: 'none', missing: 'none', curling: 'none', split: 'none' })
+assert.deepEqual(COVERING_WEAR_START.fair, { cracked: 'light', misaligned: 'light', broken: 'none', missing: 'none', curling: 'light', split: 'light' })
+assert.deepEqual(COVERING_WEAR_START.worn, { cracked: 'moderate', misaligned: 'moderate', broken: 'light', missing: 'moderate', curling: 'moderate', split: 'moderate' })
+assert.deepEqual(COVERING_WEAR_START.failing, { cracked: 'heavy', misaligned: 'heavy', broken: 'moderate', missing: 'heavy', curling: 'heavy', split: 'heavy' })
 
 assert.deepEqual(COVERING_WEAR_KINDS_BY_ROOF, {
-  tile: ['dirt', 'cracked', 'misaligned', 'broken'],
-  shingle: ['dirt', 'missing', 'curling'],
-  woodshake: ['dirt', 'split', 'curling'],
-  flat: ['dirt'],
+  tile: ['cracked', 'misaligned', 'broken'],
+  shingle: ['missing', 'curling'],
+  woodshake: ['split', 'curling'],
+  flat: [],
   metal: [],
 })
+assert.ok(!Object.values(COVERING_WEAR_KINDS_BY_ROOF).flat().some(kind => (kind as string) === 'dirt'), 'no roof lists a dirt kind')
 
 assert.deepEqual(coveringWearInForce(roofAt('fair'), {}, 'tile'), COVERING_WEAR_START.fair, 'the wear sets the start')
-assert.equal(coveringWearInForce(roofAt('worn'), { dirt: 'heavy' }, 'tile').dirt, 'heavy', 'a level the rep set wins')
-assert.equal(coveringWearInForce(roofAt('worn'), { dirt: 'heavy' }, 'tile').cracked, 'moderate', 'and leaves the others at the start')
-assert.deepEqual(coveringWearInForce(roofAt('new'), { dirt: 'heavy' }, 'tile'), COVERING_WEAR_START.new, 'a new covering shows none')
-assert.deepEqual(coveringWearInForce(undefined, { dirt: 'heavy' }, 'tile'), COVERING_WEAR_START.new, 'no roof, no wear')
+assert.equal(coveringWearInForce(roofAt('worn'), { cracked: 'heavy' }, 'tile').cracked, 'heavy', 'a level the rep set wins')
+assert.equal(coveringWearInForce(roofAt('worn'), { cracked: 'heavy' }, 'tile').broken, 'light', 'and leaves the others at the start')
+assert.deepEqual(coveringWearInForce(roofAt('new'), { cracked: 'heavy' }, 'tile'), COVERING_WEAR_START.new, 'a new covering shows none')
+assert.deepEqual(coveringWearInForce(undefined, { cracked: 'heavy' }, 'tile'), COVERING_WEAR_START.new, 'no roof, no wear')
 
 const patchState = (coveringWear: HomeMaterialFacts['coveringWear']) => ({ property: tileProperty, homeMaterials: { ...HOME_MATERIAL_FACTS_UNSET, coveringWear, paintWear: { stains: 'heavy' as const }, wear: { 'roof': 'worn' as const, 'exterior-paint': 'worn' as const } }, proposedScopeIds: [], efficiencyUpgrades: [] })
-assert.deepEqual(homeMaterialPatch(patchState({ dirt: 'heavy' }), { kind: 'wear', id: 'roof', wear: 'good' }, YEAR).homeMaterials?.coveringWear, { dirt: 'heavy' }, 'a wear change keeps the rep\'s levels')
-const roofBack = homeMaterialPatch(patchState({ dirt: 'heavy' }), { kind: 'era-guess', id: 'roof' }, YEAR)
+assert.deepEqual(homeMaterialPatch(patchState({ cracked: 'heavy' }), { kind: 'wear', id: 'roof', wear: 'good' }, YEAR).homeMaterials?.coveringWear, { cracked: 'heavy' }, 'a wear change keeps the rep\'s levels')
+const roofBack = homeMaterialPatch(patchState({ cracked: 'heavy' }), { kind: 'era-guess', id: 'roof' }, YEAR)
 assert.deepEqual(roofBack.homeMaterials?.coveringWear, {}, 'back to the era guess clears them')
 assert.equal(roofBack.homeMaterials?.wear.roof, undefined, 'with the wear')
 assert.deepEqual(roofBack.homeMaterials?.paintWear, { stains: 'heavy' }, 'and leaves the paint\'s alone')
-assert.deepEqual(homeMaterialPatch(patchState({ dirt: 'heavy' }), { kind: 'era-guess', id: 'exterior-paint' }, YEAR).homeMaterials?.coveringWear, { dirt: 'heavy' }, 'the paint\'s era guess leaves the roof\'s alone')
+assert.deepEqual(homeMaterialPatch(patchState({ cracked: 'heavy' }), { kind: 'era-guess', id: 'exterior-paint' }, YEAR).homeMaterials?.coveringWear, { cracked: 'heavy' }, 'the paint\'s era guess leaves the roof\'s alone')
 
 const recordedOnTile = { cracked: 'heavy', missing: 'heavy' } as const
 assert.equal(coveringWearInForce(roofAt('worn'), recordedOnTile, 'tile').cracked, 'heavy')
@@ -99,17 +98,13 @@ assert.equal(partState(redeck, 'covering').wear, WEAR_AMOUNT.worn, 'a redeck alo
 
 const levels = (patch: Partial<CoveringWear>): CoveringWear => ({ ...COVERING_WEAR_START.new, ...patch })
 const part = (condition: ResolvedPart['condition'], extra: Partial<ResolvedPart> = {}): ResolvedPart[] => [{ id: 'covering', group: 'roof', role: 'surface', material: 'tile', condition, wear: 'worn', label: '', detail: '', thermal: null, water: null, ...extra }]
-const heavy = levels({ dirt: 'heavy', cracked: 'heavy' })
+const heavy = levels({ cracked: 'heavy' })
 
 assert.deepEqual(coveringLook(part('retained'), heavy).levels, heavy, 'an old covering shows its wear')
 assert.deepEqual(coveringLook(part('installed'), heavy).levels, COVERING_WEAR_START.new, 'a new one shows none')
 assert.deepEqual(coveringLook([], heavy).levels, COVERING_WEAR_START.new, 'no covering, none')
 assert.deepEqual(coveringLook(part('installed', { reused: true }), heavy).levels, heavy, 'a reused covering still knows what the existing roof showed')
 assert.equal(coveringLook(part('installed', { reused: true }), heavy).reused, true)
-
-near(coveringDirtShare(coveringLook(part('retained'), heavy)), PAINT_WEAR_SHARE.heavy, 1e-9, 'an old roof carries its dirt')
-assert.equal(coveringDirtShare(coveringLook(part('installed', { reused: true }), heavy)), 0, 'the reset cleans it off')
-assert.equal(coveringDirtShare(coveringLook(part('installed'), heavy)), 0, 'a new roof has none')
 
 const courseArea = (patch: Partial<CoveringWear>) => ({ seed: 7, wear: WEAR_AMOUNT.worn, xFrom: 0, xTo: 12, zFrom: -5, zTo: 5, base: 0.1, shares: coveringShares(levels(patch)), reused: false })
 const allTabs = layoutShingles(courseArea({}), SHINGLE).length
@@ -178,41 +173,29 @@ const noneToReplace = tilesAt({ cracked: 'none', broken: 'none', misaligned: 'he
 assert.ok(noneToReplace.every(tile => !tile.replacement), 'with nothing cracked or broken, no tile is replaced')
 assert.ok(noneToReplace.every((tile, index) => tile.tilt === -0.05 && tile.x === gridOf.get(index)!.x), 'and the roof is still straightened')
 
-const deckBox: BoxSpec = { size: [8, 0.02, 6], position: [0, 3, 0] }
-const spotsAt = (share: number) => flatRoofDirtLists([deckBox], 3.01, share, 23).flatMap(list => list.boxes)
-assert.equal(spotsAt(0).length, 0, 'no dirt, no stains')
-assert.ok(spotsAt(PAINT_WEAR_SHARE.heavy).length >= spotsAt(PAINT_WEAR_SHARE.light).length && spotsAt(PAINT_WEAR_SHARE.light).length > 0)
-assert.ok(spotsAt(1).every(({ size, position }) => Math.abs(position[0]) + size[0] / 2 <= 4 + 1e-9 && Math.abs(position[2]) + size[2] / 2 <= 3 + 1e-9), 'every stain stays on the membrane')
-assert.ok(spotsAt(1).every(({ position }) => position[1] >= 3.01), 'and lies on top of it')
-
 // The marks ride in the covering's own draw: a span written in its own order keeps each tile's crack with that tile, and
 // three's own ShaderLib is patched, so a three upgrade that moves a chunk fails here rather than on the iPad.
 {
-  const spots = Array.from({ length: 40 }, (_, index) => dirtPatch(index * 0.4, index * 0.3, 7))
-  assert.ok(spots.every(value => value >= 0.35 && value <= 1.5), 'the patch stays in range')
-  assert.ok(Math.max(...spots) - Math.min(...spots) > 0.5, 'parts of the roof carry more than others')
-  assert.ok(Math.abs(dirtPatch(2, 2, 7) - dirtPatch(2.12, 2, 7)) < 0.15, 'neighbouring tiles are close, so the patches are soft')
-  assert.notEqual(dirtPatch(2, 2, 7), dirtPatch(2, 2, 19), 'the two slopes differ')
-
   const whole = [...layoutTiles({ ...courseArea({ cracked: 'heavy', broken: 'heavy' }) }, TILE).pans]
   const span = piecesInSpan(whole, 0, 5, false)
   assert.ok(span.length < whole.length && span.some(piece => piece.crack || piece.broken))
-  const marks = new Float32Array(whole.length * 3).fill(-1)
-  writePieceMarks(marks, span, 7)
+  const marks = new Float32Array(whole.length * 2).fill(-1)
+  writePieceMarks(marks, span)
   span.forEach((piece, index) => {
-    near(marks[index * 3 + 1], piece.crack ?? 0, 1e-6, 'a crack stays with its tile')
-    near(marks[index * 3 + 2], piece.broken ?? 0, 1e-6, 'and a broken corner')
+    near(marks[index * 2], piece.crack ?? 0, 1e-6, 'a crack stays with its tile')
+    near(marks[index * 2 + 1], piece.broken ?? 0, 1e-6, 'and a broken corner')
   })
 
   const geometry = coveringCourseGeometry('pan', 12)
   const pieceMark = geometry.getAttribute('pieceMark')
-  assert.ok(pieceMark instanceof InstancedBufferAttribute && pieceMark.count === 12 && pieceMark.itemSize === 3)
-  assert.ok(coveringCourseGeometry('shingle', 3).getAttribute('pieceMark') instanceof InstancedBufferAttribute, 'every course carries it, so there is one shader path')
+  assert.ok(pieceMark instanceof InstancedBufferAttribute && pieceMark.count === 12 && pieceMark.itemSize === 2)
+  assert.ok(coveringCourseGeometry('cap', 3).getAttribute('pieceMark') instanceof InstancedBufferAttribute, 'a cap carries its tile\'s marks too')
+  assert.ok(['shingle', 'shake'].every(course => coveringCourseGeometry(course as 'shingle' | 'shake', 3).getAttribute('pieceMark') === undefined), 'a shingle or shake has no marks to carry')
 
-  const shader = { vertexShader: ShaderLib.standard.vertexShader, fragmentShader: ShaderLib.standard.fragmentShader, uniforms: {} }
-  injectCoveringWear(shader, { uDirt: { value: 1 }, uShape: { value: 0 } } as never)
-  assert.ok(shader.vertexShader.includes('attribute vec3 pieceMark'), 'the vertex chunk was found')
-  assert.ok(shader.fragmentShader.includes('uDirt') && shader.fragmentShader.includes('uShape'), 'the fragment chunk was found')
+  const shader = { vertexShader: ShaderLib.standard.vertexShader, fragmentShader: ShaderLib.standard.fragmentShader }
+  injectCoveringWear(shader)
+  assert.ok(shader.vertexShader.includes('attribute vec2 pieceMark'), 'the vertex chunk was found')
+  assert.ok(shader.fragmentShader.includes('vCoveringMark') && shader.fragmentShader.includes('fwidth'), 'the fragment chunk was found')
   assert.ok(shader.fragmentShader.includes('discard'), 'a broken corner is really gone')
   for (const anchor of ['#include <begin_vertex>', '#include <color_fragment>']) {
     const text = anchor.includes('vertex') ? shader.vertexShader : shader.fragmentShader
