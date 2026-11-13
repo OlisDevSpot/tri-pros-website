@@ -5596,8 +5596,9 @@ assert.equal(gutterFlow('new', false), 'draining', 'a new gutter drains')
     assert.ok(completeSection.size > 0 && isDeepStrictEqual(completeSection, keptSection), `${wear}: the two pieces meet flush at the cut`)
 
     const whole = build(complete)
-    near(faceAreaAt(whole, HOUSE.cutX), outlineArea, outlineArea * 0.01, `${wear}: flat at the cut, capped only at the true ends`)
-    near(faceAreaAt(whole, -R), outlineArea + capArea, (outlineArea + capArea) * 0.01, `${wear}: flat at the cut, capped only at the true ends`)
+    assert.equal(faceAreaAt(whole, HOUSE.cutX), 0, `${wear}: the two pieces share one section at the cut, the kept run's`)
+    near(faceAreaAt(build(keptFront), HOUSE.cutX), outlineArea, outlineArea * 0.01, `${wear}: the kept run's section closes it at the cut, flat and uncapped`)
+    near(faceAreaAt(whole, -R), outlineArea + capArea, (outlineArea + capArea) * 0.01, `${wear}: the true ends are capped`)
   }
 
   const failing = gutterRuns('failing')

@@ -92,10 +92,14 @@ function sweep(run: GutterRun, streaks: readonly number[], color: Rgb, streakCol
   }
 
   const last = run.stations.length - 1
-  const ends = [{ j: 0, facing: -1, capped: run.capStart }, { j: last, facing: 1, capped: run.capEnd }]
-  for (const { j, facing, capped } of ends) {
-    for (const [a, b, c] of OUTLINE_FACES) {
-      across([sections[j]![a!]!, sections[j]![b!]!, sections[j]![c!]!], [tint(j, a!), tint(j, b!), tint(j, c!)], facing)
+  // An uncapped far end runs on into the next piece, whose start draws the one section they share: two faces there would meet inside
+  // the tube and show a line at the join. The next piece's own section closes it when this one fades away.
+  const ends = [{ j: 0, facing: -1, section: true, capped: run.capStart }, { j: last, facing: 1, section: run.capEnd, capped: run.capEnd }]
+  for (const { j, facing, section, capped } of ends) {
+    if (section) {
+      for (const [a, b, c] of OUTLINE_FACES) {
+        across([sections[j]![a!]!, sections[j]![b!]!, sections[j]![c!]!], [tint(j, a!), tint(j, b!), tint(j, c!)], facing)
+      }
     }
     if (capped) {
       const plate = CAP.map(point => place(run.face, run.stations[j]!, point))
