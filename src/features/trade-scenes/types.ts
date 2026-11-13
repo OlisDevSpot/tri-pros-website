@@ -387,9 +387,6 @@ export interface HeatLaneFlows {
 
 export type Vec3 = readonly [number, number, number]
 
-/** What a roof's water does at its gutter in the rain. */
-export type GutterFlow = 'none' | 'draining' | 'dripping' | 'overflowing'
-
 // A point in a slope's own frame: x up the slope from the wall line's top edge, y out along the roof's normal.
 export type SlopePoint = readonly [number, number]
 

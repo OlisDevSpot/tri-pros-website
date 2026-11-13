@@ -6,7 +6,7 @@ import { COVERING_BASE, DOWNSPOUTS, EAVE_RUN, GUTTER_OUT, GUTTER_Y, HOUSE, LOW_S
 import { LEAK } from '@/features/trade-scenes/constants/home-life'
 import { ATTIC_HEAT_LINE, CUTAWAY_COVERING_RISE, CUTAWAY_FLOW, CUTAWAY_ROT, ROTTING_SYSTEM_PARTS, STEP_CUTS, STEP_DEPTHS } from '@/features/trade-scenes/constants/look-inside'
 import { atticInsulationTop } from '@/features/trade-scenes/lib/attic-insulation-boxes'
-import { gutterFlow } from '@/features/trade-scenes/lib/gutter-flow'
+import { gutterCatches } from '@/features/trade-scenes/lib/gutter-run'
 import { drawnGutterWear } from '@/features/trade-scenes/lib/part-state'
 import { stepBottom, stepCentre, stepStarts } from '@/features/trade-scenes/lib/step-cut-back'
 
@@ -143,9 +143,9 @@ function crossSpan(path: CutawayRainPath, entry: Vec3, exit: Vec3, entryWidth: n
 const SHEDS: ReadonlySet<string> = new Set(['surface', 'shed-water'])
 const has = (parts: readonly ResolvedPart[], id: string) => parts.some(part => part.id === id && part.material !== null)
 
-// Down the shedding part's step to the eave, over the drip edge (when there is one) and into the gutter, or off the roof
-// without one. A flat roof sheds to its back parapet and out through the scupper nearest the line. `outer` is the shedding
-// part's outer face: off the rafters' top on a gable, its height on a flat roof.
+// Down the shedding part's step to the eave, over the drip edge (when there is one) and into the gutter where it catches,
+// or off the roof where none does. A flat roof sheds to its back parapet and out through the scupper nearest the line.
+// `outer` is the shedding part's outer face: off the rafters' top on a gable, its height on a flat roof.
 function shedRun(path: CutawayRainPath, form: RoofForm, parts: readonly ResolvedPart[], landing: Vec3, outer: number, shed: number): void {
   if (form === 'pitched') {
     const over = scaled(NORMAL, CUTAWAY_FLOW.sheetOver)
@@ -155,12 +155,9 @@ function shedRun(path: CutawayRainPath, form: RoofForm, parts: readonly Resolved
     if (has(parts, 'drip-edge')) {
       push(path, add(slopePoint(landing[0], -EAVE_RUN, COVERING_BASE), CUTAWAY_FLOW.offEdge), shed)
     }
-    const gutterWear = drawnGutterWear(parts)
-    if (gutterWear !== null) {
+    if (gutterCatches(drawnGutterWear(parts), landing[0])) {
       push(path, [landing[0], GUTTER_Y, GUTTER_OUT], shed)
-      if (gutterFlow(gutterWear, false) !== 'overflowing') {
-        return
-      }
+      return
     }
   }
   else {

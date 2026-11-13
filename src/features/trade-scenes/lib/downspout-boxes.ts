@@ -59,14 +59,24 @@ export function downspoutBoxes(form: RoofForm): BoxSpec[] {
   ])
 }
 
-// House frame. Each gooseneck hangs from the gutter where it sags; at Failing the pulled end has torn its downspout away.
-export function gableDownspouts(wear: Wear): Split {
+// At Failing the pulled end has torn the downspout under it away from the gutter.
+function torn(wear: Wear, [x, z]: At): boolean {
   const { pulled } = gutterRunSpans(wear)
+  return pulled !== null && z > 0 && x >= pulled[0] && x <= pulled[1]
+}
+
+// House frame. Each gooseneck hangs from the gutter where it sags.
+export function gableDownspouts(wear: Wear): Split {
   return split(DOWNSPOUTS.pitched.at, (at) => {
     const gutterBottom = GUTTER_Y - gutterDropAt(wear, at[1] > 0 ? 'front' : 'back', at[0]) + GUTTER_BOTTOM_UP
-    const torn = pulled !== null && at[1] > 0 && at[0] >= pulled[0] && at[0] <= pulled[1]
-    return torn ? [vertical(at, gutterBottom - TORN_GAP)] : gableSet(at, gutterBottom)
+    return torn(wear, at) ? [vertical(at, gutterBottom - TORN_GAP)] : gableSet(at, gutterBottom)
   })
+}
+
+// The sets the gutter still drains into. A flat roof's scuppers take its water whatever its gutter's wear.
+export function drainingDownspouts(form: RoofForm, wear: Wear): { kept: At[], complete: At[] } {
+  const at = form === 'pitched' ? DOWNSPOUTS.pitched.at.filter(each => !torn(wear, each)) : DOWNSPOUTS.lowSlope.at
+  return { kept: at.filter(each => !inComplete(each)), complete: at.filter(inComplete) }
 }
 
 // World frame. The extension runs from inside the foot elbow, its top under the elbow's, down to rest its far end on the lawn.

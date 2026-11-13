@@ -11,8 +11,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-look'
 import { AC_SCALE } from '@/features/trade-scenes/constants/home-equipment-sizes'
-import { HOME_FADES_SHOWN, HOME_GARAGE_TAG, HOME_GHOST_TAG } from '@/features/trade-scenes/constants/home-fades'
-import { GUTTER_Y, HOME_FLOOR_Y, HOME_OPENING_RISE } from '@/features/trade-scenes/constants/home-geometry'
+import { HOME_FADE_TAGS, HOME_FADES_SHOWN, HOME_GARAGE_TAG, HOME_GHOST_TAG } from '@/features/trade-scenes/constants/home-fades'
+import { HOME_FLOOR_Y, HOME_OPENING_RISE } from '@/features/trade-scenes/constants/home-geometry'
 import { LEAK } from '@/features/trade-scenes/constants/home-life'
 import { RAIN_PRESET_WEATHER } from '@/features/trade-scenes/constants/home-temperatures'
 import { OWN_PAINT } from '@/features/trade-scenes/constants/home-thermal-zones'
@@ -27,14 +27,13 @@ import { atticInsulationTop } from '@/features/trade-scenes/lib/attic-insulation
 import { ceilingOpenings } from '@/features/trade-scenes/lib/ceiling-openings'
 import { coveringWearInForce } from '@/features/trade-scenes/lib/covering-wear-in-force'
 import { openedDuctRun } from '@/features/trade-scenes/lib/duct-run-points'
-import { gutterFlow } from '@/features/trade-scenes/lib/gutter-flow'
 import { gutterHex } from '@/features/trade-scenes/lib/gutter-hex'
 import { gutterWallStains } from '@/features/trade-scenes/lib/gutter-marks'
+import { gutterOutlets } from '@/features/trade-scenes/lib/gutter-water'
 import { hasOutdoorUnit } from '@/features/trade-scenes/lib/has-outdoor-unit'
 import { homeFadeNeeded } from '@/features/trade-scenes/lib/home-fade-needed'
 import { homeFloorY } from '@/features/trade-scenes/lib/home-floor-y'
 import { homeHeatLanes } from '@/features/trade-scenes/lib/home-heat-lanes'
-import { homeLift } from '@/features/trade-scenes/lib/home-lift'
 import { homePaintTemperatures } from '@/features/trade-scenes/lib/home-paint-temperatures'
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { indoorSide } from '@/features/trade-scenes/lib/indoor-side'
@@ -81,6 +80,7 @@ import { SCENE_MOTION } from '@/shared/components/scene/constants/scene-motion'
 import { useEased } from '@/shared/components/scene/hooks/use-eased'
 import { useSceneBurst } from '@/shared/components/scene/hooks/use-scene-burst'
 import { normalizeOnScale } from '@/shared/components/scene/lib/normalize-on-scale'
+import { RainField } from '@/shared/components/scene/ui/rain-field'
 import { CLIMATE_PRESETS } from '@/shared/modules/construction/core/constants/climate-presets'
 import { seasonOf } from '@/shared/modules/construction/core/lib/season-of'
 
@@ -300,6 +300,8 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
   const floorInsulation = partState(targets.assemblies['crawl-space']?.parts ?? NO_PARTS, 'floor-insulation')
   const gutterColour = gutterHex(homeMaterials, parts.find(part => part.id === 'gutter')?.condition === 'installed')
   const gutterWear = drawnGutterWear(parts)
+  const raining = weather === 'rain'
+  const outlets = useMemo(() => gutterOutlets(gutterWear, roofForm), [gutterWear, roofForm])
   // Only the gable's gutter wears into the wall; a flat roof's takes its colour and tone alone.
   const overflow = overflowStains(roofForm === 'pitched' ? targets.existingGutterWear : null, { repainted, newFascia: targets.fasciaReplaced })
   const wallStains = useMemo(() => overflow.wall === null ? NO_STAINS : gutterWallStains(overflow.wall), [overflow.wall])
@@ -363,11 +365,19 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
           </group>
         )}
         {gutterWear !== null && <DownspoutFeet form={roofForm} gutter={{ wear: gutterWear, hex: gutterColour }} />}
+        {raining && (
+          <group userData={thermalTag(OWN_PAINT)}>
+            <RainField columns={outlets.kept} running={burst.running} />
+            <group userData={HOME_FADE_TAGS.complete}>
+              <RainField columns={outlets.complete} running={burst.running} />
+            </group>
+          </group>
+        )}
       </group>
       {/* Under the thermal camera the streaks keep their own see-through look: painted, they would turn into solid sticks. */}
-      {weather === 'rain' && (
+      {raining && (
         <group userData={thermalTag(OWN_PAINT)}>
-          <HomeRain running={burst.running} flow={gutterFlow(gutterWear, lowSlope)} gutterTop={GUTTER_Y + homeLift(property.foundationType)} lowSlope={lowSlope} />
+          <HomeRain running={burst.running} />
         </group>
       )}
       {/* Untagged, so the thermal paint reaches only the house group in it, never the arrows or the anchors. */}
@@ -393,7 +403,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
           <group ref={rooms}>
             <Rooms roomLight={sky.roomLight} form={roofForm} lit={held} />
           </group>
-          <HouseRoof form={form} parts={parts} coveringWear={coveringWear} onTap={spotTap('roof')} attic={attic} behindParapet={behindParapet} shingleColor={homeMaterials.shingleColor} gutterHex={gutterColour} paint={paint} fasciaBoards={fasciaBoards} fasciaOverflow={overflow.fascia} thermal={thermal} atticFanRunning={heat?.atticFanRunning ?? false} burst={burst} ducted={ducted} airSealed={airSealed} dusty={dusty} lit={held} />
+          <HouseRoof form={form} parts={parts} coveringWear={coveringWear} onTap={spotTap('roof')} attic={attic} behindParapet={behindParapet} shingleColor={homeMaterials.shingleColor} gutterHex={gutterColour} paint={paint} fasciaBoards={fasciaBoards} fasciaOverflow={overflow.fascia} thermal={thermal} atticFanRunning={heat?.atticFanRunning ?? false} burst={burst} ducted={ducted} airSealed={airSealed} dusty={dusty} lit={held} raining={raining} />
           {cutawaySystem !== null && held !== null && (
             <CutawayRotMarks form={roofForm} parts={parts} water={roof?.water ?? null} weather={weather} system={cutawaySystem} lit={held} thermal={thermal} />
           )}

@@ -54,10 +54,12 @@ interface HouseRoofProps {
   // The system up close, whose system parts step open on the roof and the attic floor; held while it leaves, so the steps
   // ease shut with its ghost.
   lit: SystemLit | null
+  // Whether it rains, so the eave sheds the roof's water wherever no gutter catches it.
+  raining: boolean
 }
 
 // The form and every part come from the resolved roof, never the profile: metal arrives here already drawn as its nearest covering.
-export function HouseRoof({ form, parts, coveringWear, onTap, attic, behindParapet, shingleColor, gutterHex, paint, fasciaBoards, fasciaOverflow, thermal, atticFanRunning, burst, ducted, airSealed, dusty, lit }: HouseRoofProps) {
+export function HouseRoof({ form, parts, coveringWear, onTap, attic, behindParapet, shingleColor, gutterHex, paint, fasciaBoards, fasciaOverflow, thermal, atticFanRunning, burst, ducted, airSealed, dusty, lit, raining }: HouseRoofProps) {
   const lowSlope = form === 'low-slope'
   const covering = useMemo(() => coveringLook(parts, coveringWear), [parts, coveringWear])
   const deck = partState(parts, 'deck')
@@ -101,6 +103,8 @@ export function HouseRoof({ form, parts, coveringWear, onTap, attic, behindParap
               fasciaOverflow={fasciaOverflow}
               thermal={thermal}
               lit={lit}
+              raining={raining}
+              running={burst.running}
             />
           )}
     </group>

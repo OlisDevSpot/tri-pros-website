@@ -11,12 +11,14 @@ import { ExtrudeGeometry, Shape } from 'three'
 import { HOME_FADE_TAGS } from '@/features/trade-scenes/constants/home-fades'
 import { COVERING_BASE, HOUSE, RAFTER_ORIGIN_Y, RIDGE_Y, ROOF_HALF_LENGTH, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { COVERING_COLORS, HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
+import { OWN_PAINT } from '@/features/trade-scenes/constants/home-thermal-zones'
 import { PAINT_WEAR_SHARE } from '@/features/trade-scenes/constants/paint-wear'
 import { WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
 import { gableDownspouts } from '@/features/trade-scenes/lib/downspout-boxes'
 import { facesSummerSun } from '@/features/trade-scenes/lib/faces-summer-sun'
 import { gutterFasciaStains, gutterStreaks } from '@/features/trade-scenes/lib/gutter-marks'
 import { gutterHangers, gutterRuns } from '@/features/trade-scenes/lib/gutter-run'
+import { gutterWater } from '@/features/trade-scenes/lib/gutter-water'
 import { peelingMarks } from '@/features/trade-scenes/lib/paint-peeling'
 import { paintedSurfaceStains, roofPeeling, surfaceStainLists } from '@/features/trade-scenes/lib/painted-surface-stains'
 import { wornShare } from '@/features/trade-scenes/lib/part-state'
@@ -35,6 +37,7 @@ import { gutterLook } from '@/features/trade-scenes/ui/lib/gutter-look'
 import { wallSkinLook } from '@/features/trade-scenes/ui/lib/wall-skin-look'
 import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
 import { useOwnedGeometry } from '@/shared/components/scene/hooks/use-owned-geometry'
+import { RainField } from '@/shared/components/scene/ui/rain-field'
 
 interface GableRoofProps {
   covering: CoveringLook
@@ -53,6 +56,8 @@ interface GableRoofProps {
   fasciaOverflow: Wear | null
   thermal: boolean
   lit: SystemLit | null
+  raining: boolean
+  running: boolean
 }
 
 const { halfLength: L, halfDepth: D, wallThickness: T, pitch } = HOUSE
@@ -82,7 +87,7 @@ function gableGeometry(): ExtrudeGeometry {
 
 const STREAK_COLOR = WEAR_LOOKS.gutter.streaks.color
 
-export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeVent, gutter, dripEdge, iceAndWater, shingleTone, paint, fasciaBoards, fasciaOverflow, thermal, lit }: GableRoofProps) {
+export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeVent, gutter, dripEdge, iceAndWater, shingleTone, paint, fasciaBoards, fasciaOverflow, thermal, lit, raining, running }: GableRoofProps) {
   const crackShare = PAINT_WEAR_SHARE[paint.paintWear.cracks]
   const stainShare = PAINT_WEAR_SHARE[paint.paintWear.stains]
   const fadeShare = wornShare(paint.wear)
@@ -125,6 +130,7 @@ export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeV
       complete: { runs: runs.complete, boxes: [...downspouts.complete, ...gutterHangers(runs.complete)], streaks: streaks.filter(x => x < HOUSE.cutX) },
     }
   }, [gutterWear])
+  const water = useMemo(() => gutterWater(gutterWear, 'pitched'), [gutterWear])
   const gutterMaterial = useMemo(() => gutter === null ? null : gutterLook(gutter.hex, gutter.wear), [gutter])
   // Cleared to an empty list rather than unmounted, so the frame draws the same meshes either way.
   const fasciaStains = useMemo(() => fasciaOverflow === null ? NO_STAINS : gutterFasciaStains(fasciaOverflow), [fasciaOverflow])
@@ -173,6 +179,12 @@ export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeV
           </group>
         </group>
       )}
+      {/* Under the thermal camera the streaks keep their own see-through look: painted, they would turn into solid sticks. */}
+      {raining && (
+        <group userData={thermalTag(OWN_PAINT)}>
+          <RainField columns={water.kept} running={running} />
+        </group>
+      )}
 
       {/* The props say z, but along the ridge the near slope runs in x. */}
       <group userData={HOME_FADE_TAGS.complete}>
@@ -182,6 +194,11 @@ export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeV
             <group userData={systemPartTag('gutter')}>
               <GutterRunMesh runs={gutters.complete.runs} boxes={gutters.complete.boxes} streaks={gutters.complete.streaks} color={gutterMaterial.color} streakColor={STREAK_COLOR} roughness={gutterMaterial.roughness} />
             </group>
+          </group>
+        )}
+        {raining && (
+          <group userData={thermalTag(OWN_PAINT)}>
+            <RainField columns={water.complete} running={running} />
           </group>
         )}
       </group>

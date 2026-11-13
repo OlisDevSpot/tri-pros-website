@@ -85,11 +85,15 @@ export const HOME_RAIN = {
     field(CLEAR.maxX, LOT.right, lowestGround(CLEAR.minZ, GARAGE_CLEAR.minZ), SKY_FLOOR, CLEAR.minZ, GARAGE_CLEAR.minZ),
     field(GARAGE_CLEAR.maxX, LOT.right, lowestGround(GARAGE_CLEAR.minZ, CLEAR.maxZ), SKY_FLOOR, GARAGE_CLEAR.minZ, CLEAR.maxZ),
   ],
-  // Water out of each downspout's foot, as a short stream.
-  spout: { box: [0.08, 0.5, 0.08] as const, intensity: 0.06 },
-  // A worn gutter's drip at its sagging seam, and a failing gutter's spill over its front. A working number, set by shot.
-  drip: { width: 0.06, intensity: 0.35 },
-  overflow: { intensity: 0.8 },
+} as const
+
+// The roof's water where it leaves the roof: a curtain off an eave with no gutter to catch it, as many streaks along each
+// metre and as thin as a sheet; a short stream out of each downspout's extension; and a thin trickle over a sagging
+// gutter's front lip. A working number, set by shot.
+export const GUTTER_WATER = {
+  curtain: { perMetre: 30, depth: 0.05 },
+  outlet: { box: [0.07, 0.18, 0.07] as const, streaks: 14 },
+  trickle: { width: 0.05, streaks: 22 },
 } as const
 
 export const CONDENSER_SHIMMER_POSITION = [EQUIPMENT.condenser.position[0], 1.05, EQUIPMENT.condenser.position[2] + 0.3] as const

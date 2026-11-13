@@ -30,6 +30,12 @@ export interface PieceLayout {
   tint?: string
 }
 
+export interface RainColumn {
+  box: readonly [number, number, number]
+  position: readonly [number, number, number]
+  streaks: number
+}
+
 export interface SceneBurst {
   running: boolean
   /** Live 0 to 1; read inside useFrame only. */

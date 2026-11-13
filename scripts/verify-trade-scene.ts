@@ -2,7 +2,7 @@ import type { ShaderMaterial } from 'three'
 import type { RemodelRoiFormValues } from '@/features/calculators/remodel-roi-calculator/schemas/form'
 import type { HomePaintKey } from '@/features/trade-scenes/constants/home-thermal-zones'
 import type { ArrowLane, BenefitsState, BoxSpec, CeilingOpening, CompleteWallLane, CoveringWear, CutawaySteps, CutawaySystemId, FasciaRotSpot, FasciaRun, GutterRun, HomeReadings, HomeShell, HomeSystemId, HouseWall, PeelingBoxes, RoofHeatLane, SceneChange, SceneResolveInputs, StageShape, StainBox, SurfaceStains, SystemLit, SystemPart, SystemPartId, SystemPartTagData, TradeSceneInputs, Vec3, WallHeatLane } from '@/features/trade-scenes/types'
-import type { CameraFraming } from '@/shared/components/scene/types'
+import type { CameraFraming, RainColumn } from '@/shared/components/scene/types'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
 import type { PaintWearLevel, Wear } from '@/shared/modules/construction/core/constants/enums'
@@ -32,7 +32,7 @@ import { FADE_SHEET_ORDER, HOME_FADE_TAGS, HOME_FADES_SHOWN, HOME_GARAGE_TAG, HO
 import { ATTIC_FAN_SPOT, ATTIC_JOIST_XS, ATTIC_SPANS, BACK_INNER, CEILING_OPENINGS, COVERING_BASE, COVERING_EAVE_X, CRAWL_SKIRT_BOXES, CRAWL_VENT_BOXES, DEEPEST_INSULATION, DOWNSPOUT_LOOK, DOWNSPOUTS, EAVE_RUN, EQUIPMENT, FASCIA_CENTRE, FLOOR_FRAMING, FRONT_CORNERS, FRONT_CRAWL_SKIRT_BOXES, FRONT_CRAWL_VENT_BOXES, FRONT_DOOR, FRONT_OPENINGS, FRONT_WALL, FRONT_WALL_PROUD, GABLE_VENT_Y, GUTTER_BACK, GUTTER_OUT, GUTTER_Y, HOME_FLOOR_Y, HOME_FRAMINGS, HOME_GHOST_OPACITY, HOME_ORBIT, HOUSE, HOUSE_WALLS, INSULATION_DEPTH, JOIST_DECK_GAP, LOW_SLOPE_DECK_Y, LOW_SLOPE_ROOF_Y, LOWEST_LAWN_Y, PARAPET_TOP, PARTITIONS_X, PIERS, RADIANT_BARRIER_FACES, RAFTER_ORIGIN_Y, RAFTER_PROFILE, REGISTER_BOOT_TOP, RIDGE_Y, ROOF_HALF_LENGTH, SIDE_SKIN_FROM, SLOPE_LENGTH, WALL_TOP_Y, WINDOW_FRAMES } from '@/features/trade-scenes/constants/home-geometry'
 import { HEAT_ARROW_SCALE, HEAT_FLOW_STOPPED, METER_LEVEL, PART_HEAT_EFFECTS, STARTING_HOME_HEAT } from '@/features/trade-scenes/constants/home-heat-figures'
 import { ATTIC_FAN_LANE, CEILING_LEAK_LANE, CUTAWAY_FACE_FLOW_KEY, faceBounceTo, HOME_COMPLETE_ROOF_HEAT_LANES, HOME_COMPLETE_WALL_HEAT_LANES, HOME_COMPLETE_WINDOW_HEAT_LANES, HOME_ROOF_HEAT_LANES, HOME_WALL_HEAT_LANES, HOME_WINDOW_HEAT_LANES, LANE_STANDOFF, OPEN_LANE_REACH, wallPoint } from '@/features/trade-scenes/constants/home-heat-lanes'
-import { LEAK } from '@/features/trade-scenes/constants/home-life'
+import { GUTTER_WATER, LEAK } from '@/features/trade-scenes/constants/home-life'
 import { GARAGE, LOT } from '@/features/trade-scenes/constants/home-lot'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import * as HOME_SCENE_COPY from '@/features/trade-scenes/constants/home-scene-copy'
@@ -73,10 +73,11 @@ import { cutawayBarrierBounceEnd, cutawayHeatLanes, cutawayReadingSpots } from '
 import { cutawayCrossings, cutawayRainPath, cutawayRibbonWidths, cutawayRotSpots } from '@/features/trade-scenes/lib/cutaway-rain-path'
 import { deckRotSpots } from '@/features/trade-scenes/lib/deck-rot-spots'
 import { downspoutBoxes, downspoutFeet, downspoutOutlet, gableDownspouts } from '@/features/trade-scenes/lib/downspout-boxes'
-import { dripEdgeBoxes } from '@/features/trade-scenes/lib/drip-edge-boxes'
+import { dripEdgeBoxes, eaveLipBox } from '@/features/trade-scenes/lib/drip-edge-boxes'
 import { ductRunPoints, openedDuctRun } from '@/features/trade-scenes/lib/duct-run-points'
 import { ductStrapBoxes } from '@/features/trade-scenes/lib/duct-strap-boxes'
 import { ductsHang } from '@/features/trade-scenes/lib/ducts-hang'
+import { EAVE_DRIP } from '@/features/trade-scenes/lib/eave-drip'
 import { eavesTrimDetail } from '@/features/trade-scenes/lib/eaves-trim-detail'
 import { efficiencyUpgradePatch } from '@/features/trade-scenes/lib/efficiency-upgrade-patch'
 import { eraCodeLine } from '@/features/trade-scenes/lib/era-code-line'
@@ -90,10 +91,10 @@ import { FRONT_DOOR_BOXES } from '@/features/trade-scenes/lib/front-door-boxes'
 import { futureYear } from '@/features/trade-scenes/lib/future-year'
 import { gableVentBoxes, homeGableVent } from '@/features/trade-scenes/lib/gable-vent-boxes'
 import { GARAGE_BOXES } from '@/features/trade-scenes/lib/garage-boxes'
-import { gutterFlow } from '@/features/trade-scenes/lib/gutter-flow'
 import { gutterHex } from '@/features/trade-scenes/lib/gutter-hex'
 import { gutterFasciaStains, gutterStreaks, gutterWallStains } from '@/features/trade-scenes/lib/gutter-marks'
 import { gutterCatches, gutterDropAt, gutterHangers, gutterRuns, gutterRunSpans } from '@/features/trade-scenes/lib/gutter-run'
+import { gutterOutlets, gutterWater } from '@/features/trade-scenes/lib/gutter-water'
 import { bounceArrowLane, heatArrowLane } from '@/features/trade-scenes/lib/heat-arrow-lane'
 import { heatLaneFlows } from '@/features/trade-scenes/lib/heat-lane-flows'
 import { homeFadeNeeded } from '@/features/trade-scenes/lib/home-fade-needed'
@@ -1655,13 +1656,18 @@ assert.ok(coveringEdge >= GUTTER_BACK - 1e-9, `the covering stops ${(GUTTER_BACK
 
 // The drip edge's lip laps a replaced fascia board as well as the old one, and still hangs clear of the gutter's back: two
 // opaque faces in one plane flicker, and at the orbit's farthest a 1 mm gap is about what the depth buffer can still split.
-const eaveLip = dripEdgeBoxes(-1, 1, [])[1]
+const eaveLip = eaveLipBox(-1, 1)
+assert.deepEqual(dripEdgeBoxes(-1, 1, [])[1], eaveLip, 'the drip edge hangs the eave\'s lip')
 const lipOut = -across([eaveLip.position[0] - FASCIA_CENTRE[0], eaveLip.position[1] - FASCIA_CENTRE[1]])
 const lipInner = lipOut - eaveLip.size[0] / 2
 const lipOuter = lipOut + eaveLip.size[0] / 2
 const newBoardOuter = Math.max(...fasciaReplacedBoxes([{ face: 'front', along: [0, 1], bottom: false }], [0, 1], '#000000').flatMap(({ boxes }) => boxes.map(box => box.size[0] / 2)))
 assert.ok(lipInner >= newBoardOuter - 1e-9, `the drip edge's lip sits ${((newBoardOuter - lipInner) * 1000).toFixed(1)} mm inside a replaced fascia board's face`)
-const lipToGutter = GUTTER_BACK + across(FASCIA_CENTRE) - lipOuter
+const fasciaFace = HOUSE.halfDepth - across(FASCIA_CENTRE) + FASCIA_T / 2
+near(EAVE_DRIP.out, HOUSE.halfDepth - across(FASCIA_CENTRE) + lipOuter, 1e-9, 'the eave drips off the lip\'s outer face')
+near(EAVE_DRIP.y, RAFTER_ORIGIN_Y + eaveLip.position[0] * Math.sin(PITCH) + eaveLip.position[1] * Math.cos(PITCH) - eaveLip.size[1] / 2, 1e-9, 'from its bottom edge')
+assert.ok(EAVE_DRIP.out > fasciaFace && EAVE_DRIP.out < HOUSE.halfDepth + GUTTER_BACK, `the eave drips between the fascia's face and the gutter's back (${EAVE_DRIP.out.toFixed(4)})`)
+const lipToGutter = HOUSE.halfDepth + GUTTER_BACK - EAVE_DRIP.out
 assert.ok(lipToGutter >= 0.002 - 1e-9, `the drip edge's lip stands ${(lipToGutter * 1000).toFixed(1)} mm off the gutter's back`)
 
 // Nothing in the attic pokes through the roof: the plenum stays under the rafters, the ducts it feeds start on it and stay
@@ -5071,7 +5077,9 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
         const wornEnd = cutawayRainPath(shed.form, kept('worn'), shed.water, shed.steps).points.at(-1)!
         assert.deepEqual(wornEnd, [wornEnd[0], GUTTER_Y, GUTTER_OUT], `${label} peel ${peel}: a worn gutter still takes the roof's rain`)
         const failingEnd = cutawayRainPath(shed.form, kept('failing'), shed.water, shed.steps).points.at(-1)!
-        assert.deepEqual(failingEnd, [wornEnd[0] + CUTAWAY_FLOW.spill[0], GUTTER_Y + CUTAWAY_FLOW.spill[1], GUTTER_OUT + CUTAWAY_FLOW.spill[2]], `${label} peel ${peel}: a failing gutter lets the rain carry on past it`)
+        assert.ok(gutterCatches('failing', wornEnd[0]), `${label} peel ${peel}: the rain lands on a failing gutter's sound part`)
+        assert.deepEqual(failingEnd, wornEnd, `${label} peel ${peel}: a sound part of a failing gutter still takes the rain`)
+        assert.ok(!gutterCatches('failing', ROOF_HALF_LENGTH - 0.6), `${label} peel ${peel}: the pulled end takes none`)
       }
       else {
         assert.ok(DOWNSPOUTS.lowSlope.at.some(([x, z]) => end[0] === x && end[2] === z) && end[1] < LOW_SLOPE_DECK_Y, `${label} peel ${peel}: a new flat roof's rain leaves by its scupper`)
@@ -5490,13 +5498,126 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   assert.ok(gutterLook(hexOf('clay'), 'worn').roughness < gutterLook(hexOf('clay'), 'failing').roughness, 'a failing gutter is rougher than a worn one')
 }
 
-assert.equal(gutterFlow(null, false), 'none', 'no gutter, no flow')
-assert.equal(gutterFlow(null, true), 'none', 'no gutter on a flat roof, no flow')
-assert.equal(gutterFlow('failing', true), 'draining', 'a flat roof takes none of the looks, so its downspouts still run')
-assert.equal(gutterFlow('failing', false), 'overflowing', 'a failing gutter spills')
-assert.equal(gutterFlow('worn', false), 'dripping', 'a worn gutter drips at its seam')
-assert.equal(gutterFlow('good', false), 'draining', 'a good gutter drains')
-assert.equal(gutterFlow('new', false), 'draining', 'a new gutter drains')
+{
+  const R = ROOF_HALF_LENGTH
+  interface Lists { kept: readonly RainColumn[], complete: readonly RainColumn[] }
+  const all = ({ kept, complete }: Lists) => [...kept, ...complete]
+  const xSpan = ({ box, position }: RainColumn) => [position[0] - box[0] / 2, position[0] + box[0] / 2] as const
+  const footOf = ({ box, position }: RainColumn) => position[1] - box[1] / 2
+  const nearSpan = (column: RainColumn, span: readonly [number, number], label: string) => {
+    const [from, to] = xSpan(column)
+    near(from, span[0], 1e-9, `${label}: starts at ${span[0]}`)
+    near(to, span[1], 1e-9, `${label}: ends at ${span[1]}`)
+  }
+  const isTrickle = (column: RainColumn) => column.box[0] === GUTTER_WATER.trickle.width
+  const minUp = Math.min(...ROOF_TRIM.gutter.profile.outline.map(([, up]) => up))
+  const outletXZ = DOWNSPOUTS.pitched.at.map(at => downspoutOutlet(at)).map(([x, , z]) => `${x},${z}`)
+
+  for (const wear of ['new', 'good', 'fair'] as const) {
+    assert.deepEqual(gutterWater(wear, 'pitched'), { kept: [], complete: [] }, `${wear}: a sound gutter takes all the roof's water`)
+    const outlets = gutterOutlets(wear, 'pitched')
+    assert.ok(outlets.kept.length === 3 && outlets.complete.length === 1, `${wear}: water leaves all four downspouts, the left front one with the Complete house`)
+  }
+
+  const { sagLow, pulled } = gutterRunSpans('failing')
+  for (const wear of ['worn', 'failing'] as const) {
+    const water = gutterWater(wear, 'pitched')
+    const sag = gutterRunSpans(wear).sagLow!
+    assert.deepEqual(water.complete, [], `${wear}: the Complete house's gutter stays straight, so nothing falls from it`)
+    const trickles = water.kept.filter(isTrickle)
+    assert.equal(trickles.length, 1, `${wear}: one trickle`)
+    const trickle = trickles[0]!
+    near(trickle.position[0], sag, 1e-9, `${wear}: the trickle falls at the sag's low point`)
+    near(trickle.position[1] + trickle.box[1] / 2, GUTTER_Y - gutterDropAt(wear, 'front', sag) + minUp, 1e-9, `${wear}: from the gutter's bottom there`)
+    assert.ok(trickle.position[2] > GUTTER_OUT, `${wear}: over the gutter's front lip`)
+    assert.equal(trickle.streaks, GUTTER_WATER.trickle.streaks, `${wear}: the trickle's streaks`)
+  }
+  assert.equal(gutterWater('worn', 'pitched').kept.length, 1, 'worn: only the trickle')
+  const worn = gutterOutlets('worn', 'pitched')
+  assert.ok(worn.kept.length === 3 && worn.complete.length === 1, 'worn: still drains to all four downspouts')
+
+  const failing = gutterWater('failing', 'pitched')
+  assert.ok(sagLow !== null && pulled !== null, 'failing has a sag and a pulled end')
+  const curtains = failing.kept.filter(column => !isTrickle(column))
+  assert.equal(curtains.length, 1, 'failing: one curtain')
+  nearSpan(curtains[0]!, pulled!, 'failing: the curtain spans exactly the pulled end')
+  near(curtains[0]!.position[2], EAVE_DRIP.out, 1e-9, 'failing: the curtain falls off the eave\'s drip line')
+  const failingOutlets = gutterOutlets('failing', 'pitched')
+  assert.ok(failingOutlets.kept.length === 2 && failingOutlets.complete.length === 1, 'failing: the torn downspout runs dry, the other three still drain')
+  assert.ok(!failingOutlets.kept.some(column => column.position[0] > 0 && column.position[2] > 0), 'failing: the dry one is the right front')
+
+  const none = gutterWater(null, 'pitched')
+  assert.equal(none.complete.length, 1, 'no gutter: one curtain falls with the Complete house')
+  nearSpan(none.complete[0]!, [-R, HOUSE.cutX], 'no gutter: the Complete curtain')
+  near(none.complete[0]!.position[2], EAVE_DRIP.out, 1e-9, 'no gutter: the Complete curtain falls off the front eave\'s drip line')
+  assert.equal(none.kept.length, 2, 'no gutter: the kept front and the back each get a curtain')
+  const keptFront = none.kept.find(column => column.position[2] > 0)!
+  const back = none.kept.find(column => column.position[2] < 0)!
+  nearSpan(keptFront, [HOUSE.cutX, R], 'no gutter: the kept front curtain')
+  near(keptFront.position[2], EAVE_DRIP.out, 1e-9, 'no gutter: the kept front curtain falls off the front eave\'s drip line')
+  nearSpan(back, [-R, R], 'no gutter: the back curtain')
+  near(back.position[2], -EAVE_DRIP.out, 1e-9, 'no gutter: the back curtain falls off the back eave\'s drip line')
+  assert.deepEqual(gutterOutlets(null, 'pitched'), { kept: [], complete: [] }, 'no gutter: no downspouts, so no outlets')
+
+  assert.deepEqual(gutterWater('new', 'pitched'), { kept: [], complete: [] }, 'gutters over a failing gutter: the new one has no curtain and no trickle')
+  assert.ok(gutterWater('failing', 'pitched').kept.length === 2, 'where the failing one had both')
+  assert.equal(all(gutterOutlets('new', 'pitched')).length, 4, 'and the new one drains to all four downspouts')
+
+  for (const wear of [null, ...wears] as const) {
+    assert.deepEqual(gutterWater(wear, 'low-slope'), { kept: [], complete: [] }, `${wear} flat roof: its parapets shed to the scuppers, so nothing falls off an eave`)
+  }
+  assert.deepEqual(gutterOutlets(null, 'low-slope'), { kept: [], complete: [] }, 'a flat roof with no gutter has no outlets')
+  const flatNew = gutterOutlets('new', 'low-slope')
+  assert.deepEqual(gutterOutlets('worn', 'low-slope'), flatNew, 'a flat roof drains the same whatever its gutter\'s wear')
+  assert.deepEqual(gutterOutlets('failing', 'low-slope'), flatNew, 'even failing')
+  assert.ok(flatNew.kept.length === 2 && flatNew.complete.length === 0, 'a flat roof drains out of its two back outlets')
+  const flatOutletXZ = DOWNSPOUTS.lowSlope.at.map(at => downspoutOutlet(at)).map(([x, , z]) => `${x},${z}`)
+  flatNew.kept.forEach(column => assert.ok(flatOutletXZ.includes(`${column.position[0]},${column.position[2]}`), 'a flat roof\'s outlet sits at an extension\'s open end'))
+
+  for (const wear of [null, ...wears] as const) {
+    const water = all(gutterWater(wear, 'pitched'))
+    water.forEach((column, index) => {
+      near(footOf(column), LOWEST_LAWN_Y, 1e-9, `${wear} column ${index}: falls to the lowest lawn`)
+      assert.ok(Number.isInteger(column.streaks) && column.streaks > 0, `${wear} column ${index}: draws some streaks`)
+      if (!isTrickle(column)) {
+        assert.equal(column.streaks, Math.round(column.box[0] * GUTTER_WATER.curtain.perMetre), `${wear} column ${index}: a curtain is as thick along every metre`)
+        near(column.position[1] + column.box[1] / 2, EAVE_DRIP.y, 1e-9, `${wear} column ${index}: a curtain starts at the lip's bottom`)
+        assert.equal(column.box[2], GUTTER_WATER.curtain.depth, `${wear} column ${index}: a curtain is a thin sheet`)
+      }
+    })
+    for (const form of ROOF_FORMS) {
+      all(gutterOutlets(wear, form)).forEach((column, index) => {
+        near(footOf(column), lotHeightAt(column.position[2]), 1e-9, `${wear} ${form} outlet ${index}: lands on the lawn at the extension's end`)
+        assert.deepEqual(column.box, GUTTER_WATER.outlet.box, `${wear} ${form} outlet ${index}: the outlet's column`)
+        assert.ok(column.streaks === GUTTER_WATER.outlet.streaks && column.streaks > 0, `${wear} ${form} outlet ${index}: draws some streaks`)
+        if (form === 'pitched') {
+          assert.ok(outletXZ.includes(`${column.position[0]},${column.position[2]}`), `${wear} outlet ${index}: sits at an extension's open end`)
+        }
+      })
+    }
+  }
+
+  const rainField = readFileSync('src/shared/components/scene/ui/rain-field.tsx', 'utf8')
+  assert.match(rainField, /const total = columns\.reduce\(\(sum, column\) => sum \+ column\.streaks, 0\)/, 'the rain field counts every column\'s streaks')
+  assert.match(rainField, /<instancedMesh key=\{total\} ref=\{mesh\} args=\{\[undefined, undefined, total\]\}/, 'and builds one instance for each, rebuilt when the total changes')
+  assert.match(rainField, /\.sort\(\(a, b\) => a\.share - b\.share\)/, 'the rain field seeds its streaks interleaved across its columns, so the count\'s ease thins every column alike')
+
+  const gableSource = readFileSync('src/features/trade-scenes/ui/components/home-kit/gable-roof.tsx', 'utf8')
+  const blocksAfter = (source: string, opener: string) => source.split(opener).slice(1).map((rest) => {
+    let depth = 1
+    let end = 0
+    while (depth > 0 && end < rest.length) {
+      depth += rest[end] === '(' ? 1 : rest[end] === ')' ? -1 : 0
+      end++
+    }
+    return rest.slice(0, end)
+  })
+  const rainFieldsIn = (texts: readonly string[]) => texts.reduce((sum, text) => sum + text.split('<RainField').length - 1, 0)
+  const raining = blocksAfter(gableSource, '{raining && (')
+  assert.equal(rainFieldsIn([gableSource]), 2, 'the gable draws its water as two rain fields, kept and Complete')
+  assert.equal(rainFieldsIn(raining), 2, 'both only while it rains')
+  assert.equal(rainFieldsIn(blocksAfter(gableSource, '{gutters !== null && gutterMaterial !== null && (')), 0, 'and neither waits on a gutter, since with none the eave still drips')
+}
 
 {
   const { sag, pulled, streaks } = WEAR_LOOKS.gutter
