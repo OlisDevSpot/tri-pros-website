@@ -3,7 +3,7 @@ import type { Wear } from '@/shared/modules/construction/core/constants/enums'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 
 import { ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
-import { DOWNSPOUT_LOOK, DOWNSPOUTS, GUTTER_OUT, GUTTER_Y, HOUSE, LOW_SLOPE_DECK_Y, LOWEST_LAWN_Y } from '@/features/trade-scenes/constants/home-geometry'
+import { DOWNSPOUT_LOOK, DOWNSPOUTS, GUTTER_OUT, GUTTER_Y, HOME_FLOOR_Y, HOUSE, LOW_SLOPE_DECK_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { groundTopAlong } from '@/features/trade-scenes/lib/ground-top-along'
 import { gutterDropAt, gutterRunSpans } from '@/features/trade-scenes/lib/gutter-run'
 
@@ -12,7 +12,7 @@ interface Split { kept: BoxSpec[], complete: BoxSpec[] }
 
 const MEMBRANE_Y = LOW_SLOPE_DECK_Y + HOUSE.deckThickness
 const { halfDepth: D, wallThickness: T } = HOUSE
-const { gooseneckDrop: GOOSENECK_DROP, footRise: FOOT_RISE, extension: EXTENSION, tornGap: TORN_GAP, sleeve: SLEEVE } = DOWNSPOUT_LOOK
+const { gooseneckDrop: GOOSENECK_DROP, tornGap: TORN_GAP, sleeve: SLEEVE, shoe: SHOE } = DOWNSPOUT_LOOK
 const { outline: OUTLINE } = ROOF_TRIM.gutter.profile
 const GUTTER_BOTTOM_UP = Math.min(...OUTLINE.map(([, up]) => up))
 // The outlet is cut through the middle of the gutter's flat bottom.
@@ -20,13 +20,32 @@ const BOTTOM_OUTS = OUTLINE.filter(([, up]) => up === GUTTER_BOTTOM_UP).map(([ou
 const OUTLET_OUT = (Math.min(...BOTTOM_OUTS) + Math.max(...BOTTOM_OUTS)) / 2
 // Both forms hang the same pipe, so an outlet needs no form to find its end.
 const PIPE = DOWNSPOUTS.pitched.section
+// The house's frame stands this far above the world's on a slab, and rises this much more on a raised floor.
+const SLAB_LIFT = HOME_FLOOR_Y.slab - HOUSE.floorY
+const RISE = HOME_FLOOR_Y.raised - HOME_FLOOR_Y.slab
+// So the downspout's end is still inside the sleeve at the top of the ease.
+const SLEEVE_OVERLAP = 0.02
+const [FITTING_ACROSS, FITTING_DEPTH] = [PIPE.across + SLEEVE, PIPE.out + SLEEVE]
+const { radius: R, turn: TURN, pieces: PIECES, tail: TAIL, clearance: CLEARANCE } = SHOE
+const STEP = TURN / PIECES
+// How far out from the downspout's axis the mouth's centre lands, and how far below where the bend starts.
+const REACH = R * (1 - Math.cos(TURN)) + TAIL * Math.sin(TURN)
+const DROP = R * Math.sin(TURN) + TAIL * Math.cos(TURN)
 
 const formKey = (form: RoofForm) => form === 'pitched' ? 'pitched' : 'lowSlope'
 // Partly open takes the left front set off with the Complete house; the back sets stand at the same x and stay.
 const inComplete = ([x, z]: At) => z > 0 && x < HOUSE.cutX
 
-function vertical([x, z]: At, top: number): BoxSpec {
-  return { size: [PIPE.across, top - LOWEST_LAWN_Y, PIPE.out], position: [x, (top + LOWEST_LAWN_Y) / 2, z] }
+// World frame: where the shoe's bend starts, high enough that the mouth clears the highest ground under the shoe.
+function bendTop([x, z]: At): number {
+  return groundTopAlong(x, z, z + Math.sign(z) * REACH) + CLEARANCE + DROP + Math.sin(TURN) * FITTING_DEPTH / 2
+}
+
+// House frame: down to where the shoe's bend starts on a slab, so on a raised floor it ends `RISE` higher, still in the sleeve.
+function vertical(at: At, top: number): BoxSpec {
+  const [x, z] = at
+  const bottom = bendTop(at) - SLAB_LIFT
+  return { size: [PIPE.across, top - bottom, PIPE.out], position: [x, (top + bottom) / 2, z] }
 }
 
 // An elbow pair under the outlet: a short drop, then back to the wall, where the downspout takes over.
@@ -79,26 +98,27 @@ export function drainingDownspouts(form: RoofForm, wear: Wear): { kept: At[], co
   return { kept: at.filter(each => !inComplete(each)), complete: at.filter(inComplete) }
 }
 
-// World frame. The extension leaves the foot elbow along its bottom, so no pipe stands below it, and lies on the highest
-// ground along its run, so a bed's mulch never buries it.
-function extensionEnds([x, z]: At): { start: Vec3, end: Vec3 } {
-  const endZ = z + Math.sign(z) * EXTENSION
-  const y = groundTopAlong(x, z, endZ) + PIPE.out / 2
-  return { start: [x, y, z], end: [x, y, endZ] }
+// World frame, `turned` radians round the bend from straight down: the point on the bend's arc.
+function onBend([x, z]: At, top: number, turned: number): Vec3 {
+  return [x, top - R * Math.sin(turned), z + Math.sign(z) * R * (1 - Math.cos(turned))]
 }
 
+function piece(side: number, centre: Vec3, turned: number, length: number): BoxSpec {
+  return { size: [FITTING_ACROSS, length, FITTING_DEPTH], position: centre, rotation: [-side * turned, 0, 0] }
+}
+
+// World frame: the sleeve the downspout slides in, the bend in short lengths, each a little long so the outside of the bend
+// shows no gap between them, then the tail out to the mouth.
 function foot(at: At): BoxSpec[] {
   const [x, z] = at
-  const { start, end } = extensionEnds(at)
-  const [rise, run] = [start[1] - end[1], end[2] - start[2]]
-  return [
-    { size: [PIPE.across + SLEEVE, FOOT_RISE, PIPE.out + SLEEVE], position: [x, groundTopAlong(x, z, z) + FOOT_RISE / 2, z] },
-    {
-      size: [PIPE.across, PIPE.out, Math.hypot(rise, run)],
-      position: [x, (start[1] + end[1]) / 2, (start[2] + end[2]) / 2],
-      rotation: [Math.atan2(rise, run), 0, 0],
-    },
-  ]
+  const side = Math.sign(z)
+  const top = bendTop(at)
+  const sleeve: BoxSpec = { size: [FITTING_ACROSS, RISE + SLEEVE_OVERLAP, FITTING_DEPTH], position: [x, top + (RISE + SLEEVE_OVERLAP) / 2, z] }
+  const length = R * STEP + FITTING_DEPTH * Math.tan(STEP / 2)
+  const bend = Array.from({ length: PIECES }, (_, i) => piece(side, onBend(at, top, (i + 0.5) * STEP), (i + 0.5) * STEP, length))
+  const [, endY, endZ] = onBend(at, top, TURN)
+  const tail = piece(side, [x, endY - Math.cos(TURN) * TAIL / 2, endZ + side * Math.sin(TURN) * TAIL / 2], TURN, TAIL)
+  return [sleeve, ...bend, tail]
 }
 
 // World frame: the feet stand on the lawn whatever the floor is easing to, while the downspouts slide down inside them.
@@ -106,7 +126,8 @@ export function downspoutFeet(form: RoofForm): Split {
   return split(DOWNSPOUTS[formKey(form)].at, foot)
 }
 
-// World frame: the centre of the extension's open end, where the water leaves.
+// World frame: the centre of the shoe's mouth, where the water leaves.
 export function downspoutOutlet(at: At): Vec3 {
-  return extensionEnds(at).end
+  const [x, z] = at
+  return [x, bendTop(at) - DROP, z + Math.sign(z) * REACH]
 }

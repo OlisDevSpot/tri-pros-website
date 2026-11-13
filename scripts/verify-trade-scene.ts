@@ -1524,37 +1524,48 @@ const topOf = (boxes: readonly BoxSpec[]) => Math.max(...boxes.map(b => b.positi
     assert.equal(sets.reduce((sum, at) => sum + setOf(house, at).length, 0), house.length, `${form}: every house box belongs to one set`)
     assert.equal(sets.reduce((sum, at) => sum + setOf(feet, at).length, 0), feet.length, `${form}: every foot box belongs to one set`)
     for (const at of sets) {
-      assert.deepEqual(sizesOf(setOf(house, at)), sizesOf(setOf(house, sets[0]!)), `${form} (${at}): every set has the same pieces, front and back`)
+      // The downspout itself is as long as its shoe's ground lets it be.
+      const fittings = (each: readonly [number, number]) => {
+        const boxes = setOf(house, each)
+        const downspout = boxes.reduce((tallest, box) => box.size[1] > tallest.size[1] ? box : tallest)
+        return sizesOf(boxes.filter(box => box !== downspout))
+      }
+      assert.ok(setOf(house, at).length === setOf(house, sets[0]!).length && fittings(at).join() === fittings(sets[0]!).join(), `${form} (${at}): every set has the same pieces, front and back`)
       assert.deepEqual(sizesOf(setOf(feet, at)), sizesOf(setOf(feet, sets[0]!)), `${form} (${at}): and the same foot, front and back`)
       const vertical = setOf(house, at).reduce((tallest, box) => box.size[1] > tallest.size[1] ? box : tallest)
-      near(vertical.position[1] - vertical.size[1] / 2, LOWEST_LAWN_Y, 1e-9, `${form} (${at}): the vertical runs down to the lowest lawn`)
-      const elbow = setOf(feet, at).find(box => box.rotation === undefined)!
-      const extension = setOf(feet, at).find(box => box.rotation !== undefined)!
       const side = Math.sign(at[1])
-      const corners = cornersOf(extension)
-      const farLocal = side * corners.find(corner => corner.local === 1)!.world.z > side * corners.find(corner => corner.local === -1)!.world.z ? 1 : -1
-      const far = corners.filter(corner => corner.local === farLocal).map(corner => corner.world)
-      const endZ = far.reduce((sum, point) => sum + point.z, 0) / far.length
-      const underside = Math.min(...corners.map(corner => corner.world.y))
-      const elbowFoot = elbow.position[1] - elbow.size[1] / 2
-      near(elbowFoot, groundTopAlong(at[0], at[1], at[1]), 1e-9, `${form} (${at}): the foot elbow stands on the ground`)
-      near(underside, groundTopAlong(at[0], at[1], endZ), 1e-9, `${form} (${at}): the extension lies on the highest ground along it, so nothing buries it`)
-      if (groundTopAlong(at[0], at[1], endZ) === groundTopAlong(at[0], at[1], at[1])) {
-        near(underside, elbowFoot, 1e-9, `${form} (${at}): it leaves the elbow along its bottom, so no pipe stands below it`)
-      }
-      if (form === 'pitched' && isLeftFront(at)) {
-        const bed = LOT_BOXES.mulch.find(box => Math.abs(at[0] - box.position[0]) <= box.size[0] / 2 && Math.abs(endZ - box.position[2]) <= box.size[2] / 2)
-        assert.ok(bed !== undefined, 'the left front extension ends in the front bed')
-        assert.ok(underside >= bed.position[1] + bed.size[1] / 2 - 1e-9, 'and lies on its mulch, not under it')
-      }
-      assert.ok(Math.abs(endZ) - Math.abs(at[1]) >= 1.1, `${form} (${at}): and lies out on the lawn, away from the house (${(Math.abs(endZ) - Math.abs(at[1])).toFixed(3)} m)`)
-      const outlet = downspoutOutlet(at)
-      near(outlet[2], endZ, 1e-6, `${form} (${at}): the outlet is the extension's open end`)
-      near(outlet[1], far.reduce((sum, point) => sum + point.y, 0) / far.length, 1e-6, `${form} (${at}): at its centre`)
+      const sleeve = setOf(feet, at).find(box => box.rotation === undefined)!
+      const shoe = setOf(feet, at).filter(box => box.rotation !== undefined)
+      const { shoe: SHOE } = DOWNSPOUT_LOOK
+      const [sleeveBottom, sleeveTop] = [sleeve.position[1] - sleeve.size[1] / 2, sleeve.position[1] + sleeve.size[1] / 2]
       for (let step = 0; step <= 10; step++) {
         const floorY = HOME_FLOOR_Y.slab + (HOME_FLOOR_Y.raised - HOME_FLOOR_Y.slab) * step / 10
-        assert.ok(LOWEST_LAWN_Y + floorY - HOUSE.floorY <= elbow.position[1] + elbow.size[1] / 2 + 1e-9, `${form} (${at}) at floor ${floorY.toFixed(2)}: the vertical never leaves its elbow`)
+        const bottom = vertical.position[1] - vertical.size[1] / 2 + floorY - HOUSE.floorY
+        assert.ok(bottom >= sleeveBottom - 1e-9, `${form} (${at}) at floor ${floorY.toFixed(2)}: the downspout ends where the shoe's bend starts, never below it`)
+        assert.ok(bottom <= sleeveTop - 0.01, `${form} (${at}) at floor ${floorY.toFixed(2)}: and stays inside the sleeve above it`)
       }
+      const turns = shoe.map(box => Math.abs(box.rotation![0]))
+      near(Math.max(...turns), SHOE.turn, 1e-9, `${form} (${at}): the shoe turns the water ${(SHOE.turn * 180 / Math.PI).toFixed(0)} degrees from straight down`)
+      assert.ok(SHOE.turn <= 75 * Math.PI / 180, 'short of a right angle, so it reads as a bend, not a corner')
+      for (let i = 1; i < shoe.length; i++) {
+        assert.ok(turns[i]! - turns[i - 1]! >= -1e-9 && turns[i]! - turns[i - 1]! <= 10 * Math.PI / 180 + 1e-9, `${form} (${at}): piece ${i} turns at most 10 degrees past the one before`)
+        const apart = Math.hypot(shoe[i]!.position[1] - shoe[i - 1]!.position[1], shoe[i]!.position[2] - shoe[i - 1]!.position[2])
+        assert.ok(apart <= (shoe[i]!.size[1] + shoe[i - 1]!.size[1]) / 2 + 1e-9, `${form} (${at}): piece ${i} meets the one before it, no gap`)
+      }
+      const corners = shoe.flatMap(box => cornersOf(box).map(corner => corner.world))
+      const reach = Math.max(...corners.map(point => side * point.z)) - side * at[1]
+      assert.ok(reach <= 0.35, `${form} (${at}): the shoe stays close to the house (${reach.toFixed(3)} m out)`)
+      const ground = groundTopAlong(at[0], at[1], at[1] + side * reach)
+      const lowest = Math.min(...corners.map(point => point.y))
+      assert.ok(lowest >= ground - 1e-9 && lowest <= ground + SHOE.clearance + 0.005, `${form} (${at}): its mouth rests just over the highest ground under it (${(lowest - ground).toFixed(4)} m)`)
+      if (form === 'pitched' && isLeftFront(at)) {
+        const bed = LOT_BOXES.mulch.find(box => Math.abs(at[0] - box.position[0]) <= box.size[0] / 2 && Math.abs(at[1] + side * reach - box.position[2]) <= box.size[2] / 2)
+        assert.ok(bed !== undefined && lowest >= bed.position[1] + bed.size[1] / 2, 'the left front shoe stands over its bed\'s mulch, not in it')
+      }
+      const tail = shoe[shoe.length - 1]!
+      const turned = Math.abs(tail.rotation![0])
+      const mouth = [tail.position[0], tail.position[1] - Math.cos(turned) * tail.size[1] / 2, tail.position[2] + side * Math.sin(turned) * tail.size[1] / 2]
+      downspoutOutlet(at).forEach((value, axis) => near(value, mouth[axis]!, 1e-9, `${form} (${at}): the outlet is the centre of the shoe's mouth`))
     }
   }
   for (const [x, z] of DOWNSPOUTS.pitched.at.filter(([, z]) => z > 0)) {

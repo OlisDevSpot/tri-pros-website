@@ -300,11 +300,17 @@ export const DOWNSPOUTS = {
   },
 } as const satisfies Record<'pitched' | 'lowSlope', { section: { across: number, out: number }, at: readonly (readonly [number, number])[] }>
 
-// How far the gooseneck under a gable's gutter drops before the downspout runs down the wall; how high the foot elbow stands
-// off the lawn; how far out the extension carries the water; and how far short of a failing gutter its torn downspout hangs.
-// The foot elbow is `sleeve` wider than the pipe, so the downspout slides down inside it as the floor eases and never shares a
-// face with it. Working numbers, set by shot.
-export const DOWNSPOUT_LOOK = { gooseneckDrop: 0.1, footRise: 0.12, extension: 1.2, tornGap: 0.3, sleeve: 0.006 } as const
+// How far the gooseneck under a gable's gutter drops before the downspout runs down the wall, and how far short of a failing
+// gutter its torn downspout hangs. At the foot a shoe bends the water away from the wall: an arc of `radius` turning
+// `turn` radians from straight down, drawn in `pieces` short lengths, then a straight `tail`, its mouth `clearance` over
+// the ground. The shoe and the length of pipe above it are `sleeve` wider than the downspout, so the downspout slides inside
+// them as the floor eases and never shares a face with them. Working numbers, set by shot.
+export const DOWNSPOUT_LOOK = {
+  gooseneckDrop: 0.1,
+  tornGap: 0.3,
+  sleeve: 0.006,
+  shoe: { radius: 0.2, turn: 70 * Math.PI / 180, pieces: 8, tail: 0.08, clearance: 0.01 },
+} as const
 
 export const CRAWL_VENTS_X = [-4.5, -1.5, 1.5, 4.5] as const
 export const CRAWL_VENTS_Z = [-2, 1.5] as const
