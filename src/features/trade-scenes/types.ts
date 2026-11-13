@@ -248,6 +248,21 @@ export interface BoxSpec {
   rotation?: readonly [number, number, number]
 }
 
+/** One point on a gutter run's centre line. Drop is down from `GUTTER_Y`, out is away from the house, roll is about the run, in radians. */
+export interface GutterStation {
+  x: number
+  drop: number
+  out: number
+  roll: number
+}
+
+export interface GutterRun {
+  face: 'front' | 'back'
+  stations: readonly GutterStation[]
+  capStart: boolean
+  capEnd: boolean
+}
+
 export interface WallOpening {
   /** Centre along the wall's run. */
   along: number

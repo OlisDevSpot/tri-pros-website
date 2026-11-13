@@ -1,7 +1,7 @@
 import type { ShaderMaterial } from 'three'
 import type { RemodelRoiFormValues } from '@/features/calculators/remodel-roi-calculator/schemas/form'
 import type { HomePaintKey } from '@/features/trade-scenes/constants/home-thermal-zones'
-import type { ArrowLane, BenefitsState, BoxSpec, CeilingOpening, CompleteWallLane, CoveringWear, CutawaySteps, CutawaySystemId, FasciaRotSpot, FasciaRun, HomeReadings, HomeShell, HomeSystemId, HouseWall, PeelingBoxes, RoofHeatLane, SceneChange, SceneResolveInputs, StageShape, StainBox, SurfaceStains, SystemLit, SystemPart, SystemPartId, SystemPartTagData, TradeSceneInputs, Vec3, WallHeatLane } from '@/features/trade-scenes/types'
+import type { ArrowLane, BenefitsState, BoxSpec, CeilingOpening, CompleteWallLane, CoveringWear, CutawaySteps, CutawaySystemId, FasciaRotSpot, FasciaRun, GutterRun, HomeReadings, HomeShell, HomeSystemId, HouseWall, PeelingBoxes, RoofHeatLane, SceneChange, SceneResolveInputs, StageShape, StainBox, SurfaceStains, SystemLit, SystemPart, SystemPartId, SystemPartTagData, TradeSceneInputs, Vec3, WallHeatLane } from '@/features/trade-scenes/types'
 import type { CameraFraming } from '@/shared/components/scene/types'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
@@ -88,12 +88,12 @@ import { FOUNDATION_FRONT_WALL, FOUNDATION_WALLS, RAISED_GROUND_STRETCH } from '
 import { framingTowardPart, partOffset } from '@/features/trade-scenes/lib/framing-toward-part'
 import { FRONT_DOOR_BOXES } from '@/features/trade-scenes/lib/front-door-boxes'
 import { futureYear } from '@/features/trade-scenes/lib/future-year'
-import { gableGutterBoxes, gutterRunSpans } from '@/features/trade-scenes/lib/gable-gutter-boxes'
 import { gableVentBoxes, homeGableVent } from '@/features/trade-scenes/lib/gable-vent-boxes'
 import { GARAGE_BOXES } from '@/features/trade-scenes/lib/garage-boxes'
 import { gutterFlow } from '@/features/trade-scenes/lib/gutter-flow'
 import { gutterHex } from '@/features/trade-scenes/lib/gutter-hex'
-import { gutterFasciaStains, gutterMarks, gutterWallStains } from '@/features/trade-scenes/lib/gutter-marks'
+import { gutterFasciaStains, gutterStreaks, gutterWallStains } from '@/features/trade-scenes/lib/gutter-marks'
+import { gutterCatches, gutterDropAt, gutterHangers, gutterRuns, gutterRunSpans } from '@/features/trade-scenes/lib/gutter-run'
 import { bounceArrowLane, heatArrowLane } from '@/features/trade-scenes/lib/heat-arrow-lane'
 import { heatLaneFlows } from '@/features/trade-scenes/lib/heat-lane-flows'
 import { homeFadeNeeded } from '@/features/trade-scenes/lib/home-fade-needed'
@@ -5409,63 +5409,116 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   assert.ok(gutterLook(hexOf('clay'), 'worn').roughness < gutterLook(hexOf('clay'), 'failing').roughness, 'a failing gutter is rougher than a worn one')
 }
 
-{
-  assert.equal(gutterFlow(null, false), 'none', 'no gutter, no flow')
-  assert.equal(gutterFlow(null, true), 'none', 'no gutter on a flat roof, no flow')
-  assert.equal(gutterFlow('failing', true), 'draining', 'a flat roof takes none of the looks, so its downspouts still run')
-  assert.equal(gutterFlow('failing', false), 'overflowing', 'a failing gutter spills')
-  assert.equal(gutterFlow('worn', false), 'dripping', 'a worn gutter drips at its seam')
-  assert.equal(gutterFlow('good', false), 'draining', 'a good gutter drains')
-  assert.equal(gutterFlow('new', false), 'draining', 'a new gutter drains')
-
-  const spans = gutterRunSpans('failing')
-  const run = gableGutterBoxes('failing').kept.filter(box => box.position[2] > 0)
-  assert.equal(gutterRunSpans('good').sag, null, 'a sound gutter has no sag')
-  assert.equal(gutterRunSpans('worn').pulled, null, 'a worn gutter is still hung')
-  const [sag, pulled] = [run[1]!, run[3]!]
-  near(spans.sag![0], sag.position[0] - sag.size[0] / 2, 1e-9, 'the sag span starts where the sagged segment does')
-  near(spans.sag![1], sag.position[0] + sag.size[0] / 2, 1e-9, 'and ends where it does')
-  near(spans.pulled![0], pulled.position[0] - pulled.size[0] / 2, 1e-9, 'the pulled span starts where the pulled segment does')
-  near(spans.pulled![1], pulled.position[0] + pulled.size[0] / 2, 1e-9, 'and ends where it does')
-}
+assert.equal(gutterFlow(null, false), 'none', 'no gutter, no flow')
+assert.equal(gutterFlow(null, true), 'none', 'no gutter on a flat roof, no flow')
+assert.equal(gutterFlow('failing', true), 'draining', 'a flat roof takes none of the looks, so its downspouts still run')
+assert.equal(gutterFlow('failing', false), 'overflowing', 'a failing gutter spills')
+assert.equal(gutterFlow('worn', false), 'dripping', 'a worn gutter drips at its seam')
+assert.equal(gutterFlow('good', false), 'draining', 'a good gutter drains')
+assert.equal(gutterFlow('new', false), 'draining', 'a new gutter drains')
 
 {
-  const look = WEAR_LOOKS.gutter
-  const front = (boxes: readonly BoxSpec[]) => boxes.filter(box => box.position[2] > 0)
-  assert.deepEqual(gableGutterBoxes('good'), gableGutterBoxes('new'), 'a good gutter draws exactly as a new one')
-  assert.deepEqual(gutterMarks('good'), gutterMarks('new'), 'a good gutter draws exactly as a new one')
-  const fresh = gableGutterBoxes('new')
-  assert.equal(fresh.kept.length, 2 + downspoutBoxes('pitched').length, 'a new gutter keeps the back run, one front run and the downspouts')
+  const { sag, pulled, streaks } = WEAR_LOOKS.gutter
+  const R = ROOF_HALF_LENGTH
+  const end = R - pulled.length
+  const front = (runs: readonly GutterRun[]) => runs.filter(run => run.face === 'front')
+  const keptFront = (wear: Wear) => front(gutterRuns(wear).kept)[0]!
+  const completeFront = (wear: Wear) => gutterRuns(wear).complete[0]!
+  const stationAt = (run: GutterRun, x: number) => run.stations.find(station => Math.abs(station.x - x) < 1e-9)
+
+  assert.deepEqual(gutterRuns('good'), gutterRuns('new'), 'a good gutter draws exactly as a new one')
+  assert.deepEqual(gutterStreaks('good'), gutterStreaks('new'), 'a good gutter draws exactly as a new one')
+  const fresh = gutterRuns('new')
+  assert.equal(fresh.kept.length, 2, 'a new gutter keeps the back run and one front run')
   assert.equal(fresh.complete.length, 1, 'and the complete house draws one front run')
+  for (const run of [...fresh.kept, ...fresh.complete]) {
+    assert.ok(run.stations.every(station => station.drop === 0 && station.out === 0 && station.roll === 0), 'a new gutter is straight')
+  }
+  const [back] = fresh.kept
+  assert.ok(back!.face === 'back' && back!.capStart && back!.capEnd, 'the back run is capped at both ends')
+  assert.ok(completeFront('new').capStart && !completeFront('new').capEnd, 'the complete front run is capped at its far end only')
+  assert.ok(!keptFront('new').capStart && keptFront('new').capEnd, 'and the kept one at its rake end only')
 
-  const worn = front(gableGutterBoxes('worn').kept)
-  assert.equal(worn.length, 3, 'a worn gutter\'s kept front run sags in three segments')
-  near(worn[1]!.position[1], GUTTER_Y - 0.04, 1e-9, 'a worn gutter\'s middle segment sags 4 cm')
-  const hanging = front(gableGutterBoxes('failing').kept).filter(box => box.position[1] + box.size[1] / 2 <= GUTTER_Y + ROOF_TRIM.gutter.size / 2 - look.pulled.drop + 1e-9 && box.position[2] >= GUTTER_OUT + look.pulled.out - 1e-9)
-  assert.ok(hanging.length > 0, 'a failing gutter\'s rake end hangs down off the fascia and out from it')
-  for (const wear of ['worn', 'failing'] as const) {
-    for (const box of front(gableGutterBoxes(wear).kept)) {
-      assert.ok(box.position[0] - box.size[0] / 2 >= HOUSE.cutX - 1e-6, `${wear}: the sag and the pull stay on the kept side of the cut`)
+  for (const wear of wears) {
+    const [complete, kept] = [completeFront(wear), keptFront(wear)]
+    const [last, first] = [complete.stations.at(-1)!, kept.stations[0]!]
+    assert.ok(last.x === HOUSE.cutX && first.x === HOUSE.cutX, `${wear}: the two pieces meet on the same section`)
+    assert.ok([last, first].every(station => station.drop === 0 && station.out === 0 && station.roll === 0), `${wear}: and it is straight`)
+    for (const run of [...gutterRuns(wear).kept, ...gutterRuns(wear).complete]) {
+      for (let index = 1; index < run.stations.length; index++) {
+        const gap = run.stations[index]!.x - run.stations[index - 1]!.x
+        assert.ok(gap > 0 && gap <= ROOF_TRIM.gutter.station + 1e-9, `${wear}: a run's stations rise by no more than one station`)
+      }
+    }
+    assert.ok(gutterRuns(wear).kept[0]!.stations.every(station => station.drop === 0 && station.out === 0 && station.roll === 0), `${wear}: the back run is straight`)
+    assert.ok(complete.stations.every(station => station.drop === 0 && station.out === 0 && station.roll === 0), `${wear}: the complete house's gutter is straight`)
+    for (const station of kept.stations) {
+      assert.ok((station.drop === 0 && station.out === 0 && station.roll === 0) || station.x >= HOUSE.cutX - 1e-9, `${wear}: the wear stays on the kept side of the cut`)
+    }
+    assert.equal(gutterDropAt(wear, 'back', 0), 0, `${wear}: the back run does not sag`)
+    assert.equal(gutterDropAt(wear, 'back', R / 2), 0, `${wear}: the back run does not sag`)
+  }
+
+  const worn = keptFront('worn')
+  const sagLow = gutterRunSpans('worn').sagLow!
+  near(sagLow, (HOUSE.cutX + R) / 2, 1e-9, 'a worn gutter is lowest at the middle of the kept run')
+  near(Math.max(...worn.stations.map(station => station.drop)), sag.worn, 1e-9, 'a worn gutter sags its look\'s depth')
+  near(stationAt(worn, sagLow)!.drop, sag.worn, 1e-9, 'at its lowest station')
+  near(worn.stations[0]!.drop, 0, 1e-9, 'and not at the cut')
+  near(worn.stations.at(-1)!.drop, 0, 1e-9, 'nor at the rake end')
+  const slopes = worn.stations.slice(1).map((station, index) => (station.drop - worn.stations[index]!.drop) / (station.x - worn.stations[index]!.x))
+  for (let index = 1; index < slopes.length; index++) {
+    assert.ok(Math.abs(slopes[index]! - slopes[index - 1]!) <= 0.02, 'the sag is a smooth dip')
+  }
+  assert.ok(Math.abs(slopes[0]!) <= 0.01, 'there is no kink where the kept run meets the complete one')
+  near(gutterDropAt('worn', 'front', sagLow), sag.worn, 1e-9, 'the drop at the lowest point reads back')
+  assert.equal(gutterRunSpans('good').sagLow, null, 'a sound gutter has no sag')
+  assert.equal(gutterRunSpans('worn').pulled, null, 'a worn gutter is still hung')
+
+  const failing = keptFront('failing')
+  const [tip, root] = [failing.stations.at(-1)!, stationAt(failing, end)!]
+  assert.ok(Math.abs(tip.x - R) < 1e-9, 'a failing gutter runs to the rake')
+  near(tip.drop, pulled.drop, 1e-9, 'the rake end hangs down')
+  near(tip.out, pulled.out, 1e-9, 'and out from the fascia')
+  near(tip.roll, pulled.tilt, 1e-9, 'and rolls forward')
+  assert.ok(root.drop === 0 && root.out === 0 && root.roll === 0, 'the pulled end bends away from a station on the sag\'s own line')
+  for (const station of failing.stations.filter(station => station.x < end - 1e-9)) {
+    assert.ok(station.out === 0 && station.roll === 0, 'only the pulled end comes away')
+  }
+  assert.deepEqual(gutterRunSpans('failing'), { sagLow: (HOUSE.cutX + end) / 2, pulled: [end, R] }, 'a failing gutter\'s sag ends where the pull starts')
+
+  assert.equal(gutterCatches(null, 0), false, 'no gutter catches nothing')
+  assert.equal(gutterCatches('good', R), true, 'a good gutter catches to its end')
+  assert.equal(gutterCatches('worn', R), true, 'a worn one too')
+  assert.equal(gutterCatches('failing', R - 0.6), false, 'a failing gutter catches nothing under its pulled end')
+  assert.equal(gutterCatches('failing', HOUSE.cutX), true, 'but does elsewhere')
+
+  for (const wear of wears) {
+    const xs = gutterStreaks(wear)
+    assert.equal(xs.length, streaks.count[wear], `${wear}: the gutter draws its count of streaks`)
+    for (const x of xs) {
+      const run = x < HOUSE.cutX ? completeFront(wear) : keptFront(wear)
+      for (const along of [streaks.width / 2, streaks.width / 2 + streaks.feather]) {
+        assert.ok(stationAt(run, x - along) && stationAt(run, x + along), `${wear}: a streak's edges are stations, so it draws to its own width`)
+      }
     }
   }
 
-  const outward = (box: BoxSpec) => new Vector3(0, 0, 1).applyEuler(new Euler(...(box.rotation ?? [0, 0, 0])))
-  for (const wear of wears) {
-    const boxes = gableGutterBoxes(wear)
-    const marks = gutterMarks(wear)
-    const runs = [{ segments: front(boxes.kept), streaks: marks.kept.flatMap(list => list.boxes) }, { segments: boxes.complete, streaks: marks.complete.flatMap(list => list.boxes) }]
-    assert.equal(runs.reduce((sum, run) => sum + run.streaks.length, 0), look.streaks.count[wear], `${wear}: the gutter draws its count of streaks`)
-    for (const { segments, streaks } of runs) {
-      for (const streak of streaks) {
-        const on = segments.some((segment) => {
-          const [from, to] = [segment.position[0] - segment.size[0] / 2, segment.position[0] + segment.size[0] / 2]
-          const off = new Vector3(...streak.position).sub(new Vector3(...segment.position)).dot(outward(segment)) - segment.size[2] / 2
-          return streak.position[0] - streak.size[0] / 2 >= from && streak.position[0] + streak.size[0] / 2 <= to && off > 0 && off <= 0.01
-        })
-        assert.ok(on, `${wear}: the streak at x ${streak.position[0].toFixed(2)} lies on the outer face of the segment under it`)
-      }
-    }
+  const hung = gutterHangers(gutterRuns('failing').kept)
+  assert.ok(hung.filter(hanger => hanger.position[2] > 0).every(hanger => hanger.position[0] < end), 'the front run\'s pulled end has come off its hangers')
+  assert.ok(hung.some(hanger => hanger.position[2] > 0) && hung.some(hanger => hanger.position[2] < 0), 'both runs hang on their hangers')
+  for (const sign of [1, -1]) {
+    const xs = gutterHangers(gutterRuns('new').kept).filter(hanger => Math.sign(hanger.position[2]) === sign).map(hanger => hanger.position[0]).sort((a, b) => a - b)
+    assert.ok(xs.length > 1, 'a run has hangers along it')
+    assert.ok(xs.every((x, index) => index === 0 || x - xs[index - 1]! <= ROOF_TRIM.gutter.hangerSpacing + 1e-9), 'hangers are no further apart than their spacing')
+  }
+  const straightY = gutterHangers([keptFront('new')])[0]!.position[1]
+  for (const wear of ['worn', 'failing'] as const) {
+    const sagged = gutterHangers([keptFront(wear)]).filter(hanger => hanger.position[0] > sagLow - 0.4 && hanger.position[0] < sagLow + 0.4)
+    assert.ok(sagged.some(hanger => hanger.position[1] < straightY - 0.01), `${wear}: hangers follow the sag down`)
+  }
 
+  for (const wear of wears) {
     const stains = gutterFasciaStains(wear)
     const wall = gutterWallStains(wear)
     if (wear !== 'failing') {

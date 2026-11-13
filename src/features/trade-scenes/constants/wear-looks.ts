@@ -148,7 +148,7 @@ export const WEAR_LOOKS = {
     grimeShare: 0.52,
     roughness: { new: 0.45, worn: 0.75 },
     // Dirt run down the front runs' outer face, more of them each step. A working number, set by shot.
-    streaks: { color: '#4d463d', count: { new: 0, good: 0, fair: 3, worn: 8, failing: 12 }, width: 0.012 },
+    streaks: { color: '#4d463d', count: { new: 0, good: 0, fair: 3, worn: 8, failing: 12 }, width: 0.012, feather: 0.004 },
     // How far the kept front run's middle hangs, in metres. A working number, set by shot.
     sag: { worn: 0.04, failing: 0.07 },
     // At Failing the kept front run's rake end comes off its hangers: this long, this far down and out, rolled forward this many

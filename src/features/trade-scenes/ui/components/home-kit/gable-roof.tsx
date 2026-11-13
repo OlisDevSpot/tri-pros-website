@@ -2,20 +2,22 @@
 
 import type { CoveringLook } from '@/features/trade-scenes/lib/covering-look'
 import type { PartState } from '@/features/trade-scenes/lib/part-state'
-import type { DrawnGutter, PaintLook, StainBoxes, SystemLit } from '@/features/trade-scenes/types'
+import type { BoxSpec, DrawnGutter, GutterRun, PaintLook, StainBoxes, SystemLit } from '@/features/trade-scenes/types'
 import type { Wear } from '@/shared/modules/construction/core/constants/enums'
 
 import { useMemo } from 'react'
 import { ExtrudeGeometry, Shape } from 'three'
 
+import { ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
 import { HOME_FADE_TAGS } from '@/features/trade-scenes/constants/home-fades'
 import { COVERING_BASE, HOUSE, RAFTER_ORIGIN_Y, RIDGE_Y, ROOF_HALF_LENGTH, WALL_TOP_Y } from '@/features/trade-scenes/constants/home-geometry'
 import { COVERING_COLORS, HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import { PAINT_WEAR_SHARE } from '@/features/trade-scenes/constants/paint-wear'
 import { WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
+import { downspoutBoxes } from '@/features/trade-scenes/lib/downspout-boxes'
 import { facesSummerSun } from '@/features/trade-scenes/lib/faces-summer-sun'
-import { gableGutterBoxes } from '@/features/trade-scenes/lib/gable-gutter-boxes'
-import { gutterFasciaStains, gutterMarks } from '@/features/trade-scenes/lib/gutter-marks'
+import { gutterFasciaStains } from '@/features/trade-scenes/lib/gutter-marks'
+import { gutterRuns, stationPoint } from '@/features/trade-scenes/lib/gutter-run'
 import { peelingMarks } from '@/features/trade-scenes/lib/paint-peeling'
 import { paintedSurfaceStains, roofPeeling, surfaceStainLists } from '@/features/trade-scenes/lib/painted-surface-stains'
 import { wornShare } from '@/features/trade-scenes/lib/part-state'
@@ -78,6 +80,23 @@ function gableGeometry(): ExtrudeGeometry {
   return geometry
 }
 
+const PITCHED_DOWNSPOUTS = downspoutBoxes('pitched')
+
+// Each pair of stations drawn as one box, so the scene still draws the runs until they get their own mesh.
+function runBoxes(runs: readonly GutterRun[]): BoxSpec[] {
+  const size = ROOF_TRIM.gutter.size
+  return runs.flatMap(run => run.stations.slice(1).map((station, index): BoxSpec => {
+    const [from, to] = [stationPoint(run.face, run.stations[index]!), stationPoint(run.face, station)]
+    const [dx, dy, dz] = [to[0] - from[0], to[1] - from[1], to[2] - from[2]]
+    const roll = (run.stations[index]!.roll + station.roll) / 2
+    return {
+      size: [dx, size, size],
+      position: [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2, (from[2] + to[2]) / 2],
+      rotation: [roll, dz === 0 ? 0 : -Math.atan2(dz, dx), dy === 0 ? 0 : Math.atan2(dy, Math.hypot(dx, dz))],
+    }
+  }))
+}
+
 export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeVent, gutter, dripEdge, iceAndWater, shingleTone, paint, fasciaBoards, fasciaOverflow, thermal, lit }: GableRoofProps) {
   const crackShare = PAINT_WEAR_SHARE[paint.paintWear.cracks]
   const stainShare = PAINT_WEAR_SHARE[paint.paintWear.stains]
@@ -109,7 +128,7 @@ export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeV
   }], [vented])
 
   const gutterWear = gutter?.wear ?? null
-  const gutters = useMemo(() => gutterWear === null ? null : { boxes: gableGutterBoxes(gutterWear), marks: gutterMarks(gutterWear) }, [gutterWear])
+  const gutters = useMemo(() => gutterWear === null ? null : { kept: [...runBoxes(gutterRuns(gutterWear).kept), ...PITCHED_DOWNSPOUTS], complete: runBoxes(gutterRuns(gutterWear).complete) }, [gutterWear])
   const gutterMaterial = useMemo(() => gutter === null ? null : gutterLook(gutter.hex, gutter.wear), [gutter])
   // Cleared to an empty list rather than unmounted, so the frame draws the same meshes either way.
   const fasciaStains = useMemo(() => fasciaOverflow === null ? NO_STAINS : gutterFasciaStains(fasciaOverflow), [fasciaOverflow])
@@ -153,8 +172,7 @@ export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeV
       {gutters !== null && gutterMaterial !== null && (
         <group userData={thermalTag(null, 'gutter')}>
           <group userData={systemPartTag('gutter')}>
-            <MergedBoxes boxes={gutters.boxes.kept} color={gutterMaterial.color} radius={0.03} roughness={gutterMaterial.roughness} castShadow />
-            <TintedMarks lists={gutters.marks.kept} thermal={thermal} />
+            <MergedBoxes boxes={gutters.kept} color={gutterMaterial.color} radius={0.03} roughness={gutterMaterial.roughness} castShadow />
             <PaintStains lists={fasciaStains} thermal={thermal} />
           </group>
         </group>
@@ -166,8 +184,7 @@ export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeV
         {gutters !== null && gutterMaterial !== null && (
           <group userData={thermalTag(null, 'gutter')}>
             <group userData={systemPartTag('gutter')}>
-              <MergedBoxes boxes={gutters.boxes.complete} color={gutterMaterial.color} radius={0.03} roughness={gutterMaterial.roughness} castShadow />
-              <TintedMarks lists={gutters.marks.complete} thermal={thermal} />
+              <MergedBoxes boxes={gutters.complete} color={gutterMaterial.color} radius={0.03} roughness={gutterMaterial.roughness} castShadow />
             </group>
           </group>
         )}

@@ -12,7 +12,7 @@ export const ROOF_TRIM = {
   dripEdge: { sheet: 0.004, flange: 0.07, lip: 0.05 },
   // The gable's gutter: its section, the gap it hangs off the fascia by and how far below the eave it sits. The gap takes a
   // drip edge's lip laid over a replaced fascia board, with room to spare so the lip and the gutter's back never fight.
-  gutter: { size: 0.13, standoff: 0.01, drop: 0.05 },
+  gutter: { size: 0.13, standoff: 0.01, drop: 0.05, station: 0.1, hangerSpacing: 0.6 },
 } as const
 
 export const FOUNDATION = {
