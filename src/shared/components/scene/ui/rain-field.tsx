@@ -22,6 +22,7 @@ interface Streak {
   z: number
   top: number
   height: number
+  length: number
   phase: number
   speed: number
 }
@@ -44,8 +45,11 @@ export function seededStreaks(columns: readonly RainColumn[]): Streak[] {
       z: z + (seededUnit(seed, 2) - 0.5) * depth,
       top: y + height / 2,
       height,
+      length: Math.min(RAIN.streakLength, height / 2),
       phase: seededUnit(seed, 3),
-      speed: 0.8 + seededUnit(seed, 4) * 0.4,
+      // A streak wraps to its column's top, so one frame carrying it past half a short column lands it higher than it was
+      // and the water reads as rising; a quarter on the longest frame keeps the fall clear.
+      speed: Math.min(RAIN.fallSpeed * (0.8 + seededUnit(seed, 4) * 0.4), height / (4 * RAIN.maxFrameSeconds)),
     }
   })).sort((a, b) => a.share - b.share)
 }
@@ -65,8 +69,9 @@ export function RainField({ columns, running }: RainFieldProps) {
     }
     streaks.forEach((streak, i) => {
       // Wrapping the fall distance keeps each streak inside its column without respawning anything.
-      const travelled = (streak.phase * streak.height + elapsed.current * RAIN.fallSpeed * streak.speed) % streak.height
+      const travelled = (streak.phase * streak.height + elapsed.current * streak.speed) % streak.height
       dummy.position.set(streak.x, streak.top - travelled, streak.z)
+      dummy.scale.set(1, streak.length / RAIN.streakLength, 1)
       dummy.updateMatrix()
       instanced.setMatrixAt(i, dummy.matrix)
     })

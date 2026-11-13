@@ -32,7 +32,7 @@ import { FADE_SHEET_ORDER, HOME_FADE_TAGS, HOME_FADES_SHOWN, HOME_GARAGE_TAG, HO
 import { ATTIC_FAN_SPOT, ATTIC_JOIST_XS, ATTIC_SPANS, BACK_INNER, CEILING_OPENINGS, COVERING_BASE, COVERING_EAVE_X, CRAWL_SKIRT_BOXES, CRAWL_VENT_BOXES, DEEPEST_INSULATION, DOWNSPOUT_LOOK, DOWNSPOUTS, EAVE_RUN, EQUIPMENT, FASCIA_CENTRE, FLOOR_FRAMING, FRONT_CORNERS, FRONT_CRAWL_SKIRT_BOXES, FRONT_CRAWL_VENT_BOXES, FRONT_DOOR, FRONT_OPENINGS, FRONT_WALL, FRONT_WALL_PROUD, GABLE_VENT_Y, GUTTER_BACK, GUTTER_OUT, GUTTER_Y, HOME_FLOOR_Y, HOME_FRAMINGS, HOME_GHOST_OPACITY, HOME_ORBIT, HOUSE, HOUSE_WALLS, INSULATION_DEPTH, JOIST_DECK_GAP, LOW_SLOPE_DECK_Y, LOW_SLOPE_ROOF_Y, LOWEST_LAWN_Y, PARAPET_TOP, PARTITIONS_X, PIERS, RADIANT_BARRIER_FACES, RAFTER_ORIGIN_Y, RAFTER_PROFILE, REGISTER_BOOT_TOP, RIDGE_Y, ROOF_HALF_LENGTH, SIDE_SKIN_FROM, SLOPE_LENGTH, WALL_TOP_Y, WINDOW_FRAMES } from '@/features/trade-scenes/constants/home-geometry'
 import { HEAT_ARROW_SCALE, HEAT_FLOW_STOPPED, METER_LEVEL, PART_HEAT_EFFECTS, STARTING_HOME_HEAT } from '@/features/trade-scenes/constants/home-heat-figures'
 import { ATTIC_FAN_LANE, CEILING_LEAK_LANE, CUTAWAY_FACE_FLOW_KEY, faceBounceTo, HOME_COMPLETE_ROOF_HEAT_LANES, HOME_COMPLETE_WALL_HEAT_LANES, HOME_COMPLETE_WINDOW_HEAT_LANES, HOME_ROOF_HEAT_LANES, HOME_WALL_HEAT_LANES, HOME_WINDOW_HEAT_LANES, LANE_STANDOFF, OPEN_LANE_REACH, wallPoint } from '@/features/trade-scenes/constants/home-heat-lanes'
-import { GUTTER_WATER, LEAK, ROOF_SHEEN } from '@/features/trade-scenes/constants/home-life'
+import { GUTTER_WATER, HOME_RAIN, LEAK, ROOF_SHEEN } from '@/features/trade-scenes/constants/home-life'
 import { GARAGE, LOT } from '@/features/trade-scenes/constants/home-lot'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import * as HOME_SCENE_COPY from '@/features/trade-scenes/constants/home-scene-copy'
@@ -198,6 +198,7 @@ import { wallSkinLook } from '@/features/trade-scenes/ui/lib/wall-skin-look'
 import { watchSubtree } from '@/features/trade-scenes/ui/lib/watch-subtree'
 import { windowFrameLook } from '@/features/trade-scenes/ui/lib/window-frame-look'
 import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
+import { RAIN } from '@/shared/components/scene/constants/rain'
 import { normalizeOnScale } from '@/shared/components/scene/lib/normalize-on-scale'
 import { widenFovForAspect } from '@/shared/components/scene/lib/widen-fov-for-aspect'
 import { seededStreaks } from '@/shared/components/scene/ui/rain-field'
@@ -5658,6 +5659,22 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
         const drawn = shown.filter(streak => streak.x === index).length
         assert.ok(Math.abs(drawn - count * column.streaks / total) <= 1, `with ${count} of ${total} streaks drawn, column ${index} keeps its share (${drawn}), so the count's ease thins every column alike`)
       })
+    }
+
+    // A streak wraps to its column's top, so a frame carrying it more than half the column lands it higher than it was and
+    // the water reads as rising. A quarter on the longest frame keeps the fall unmistakable.
+    const sky: RainColumn[] = HOME_RAIN.fields.map(field => ({ box: field.box, position: field.position, streaks: 8 }))
+    const water = (['new', 'worn', 'failing', null] as const).flatMap(wear => [
+      ...Object.values(gutterWater(wear, 'pitched')).flat(),
+      ...Object.values(gutterOutlets(wear, 'pitched')).flat(),
+      ...Object.values(gutterOutlets(wear, 'low-slope')).flat(),
+    ])
+    for (const streak of seededStreaks([...sky, ...water])) {
+      assert.ok(streak.speed * RAIN.maxFrameSeconds <= streak.height / 4 + 1e-12, `a streak in a ${streak.height.toFixed(2)} m column moves at most a quarter of it on the longest frame (${(streak.speed * RAIN.maxFrameSeconds).toFixed(3)} m)`)
+      assert.ok(streak.length <= Math.min(RAIN.streakLength, streak.height / 2) + 1e-12, `a streak in a ${streak.height.toFixed(2)} m column is at most half its height (${streak.length.toFixed(2)} m)`)
+      if (streak.height >= 3) {
+        assert.ok(streak.speed >= RAIN.fallSpeed * 0.8 - 1e-9 && streak.length === RAIN.streakLength, `a ${streak.height.toFixed(2)} m column keeps the rain's full speed and streak`)
+      }
     }
   }
 
