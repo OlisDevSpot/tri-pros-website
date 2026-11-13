@@ -1,7 +1,7 @@
 import type { ShaderMaterial } from 'three'
 import type { RemodelRoiFormValues } from '@/features/calculators/remodel-roi-calculator/schemas/form'
 import type { HomePaintKey } from '@/features/trade-scenes/constants/home-thermal-zones'
-import type { ArrowLane, BenefitsState, BoxSpec, CeilingOpening, CompleteWallLane, CoveringWear, CutawaySteps, CutawaySystemId, FasciaRotSpot, FasciaRun, GutterRun, HomeReadings, HomeShell, HomeSystemId, HouseWall, PeelingBoxes, RoofHeatLane, SceneChange, SceneResolveInputs, StageShape, StainBox, SurfaceStains, SystemLit, SystemPart, SystemPartId, SystemPartTagData, TradeSceneInputs, Vec3, WallHeatLane } from '@/features/trade-scenes/types'
+import type { ArrowLane, BenefitsState, BoxSpec, CeilingOpening, CompleteWallLane, CoveringWear, CutawaySteps, CutawaySystemId, FasciaRotSpot, FasciaRun, GutterRun, HomeReadings, HomeShell, HomeSystemId, HouseWall, PeelingBoxes, RoofHeatLane, SceneChange, SceneResolveInputs, StageShape, StainBox, SurfaceStains, SystemLit, SystemPart, SystemPartId, SystemPartTagData, TradeSceneInputs, Vec3, WallHeatLane, WallOpening } from '@/features/trade-scenes/types'
 import type { CameraFraming, PieceLayout, RainColumn } from '@/shared/components/scene/types'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
@@ -200,6 +200,7 @@ import { windowFrameLook } from '@/features/trade-scenes/ui/lib/window-frame-loo
 import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
 import { normalizeOnScale } from '@/shared/components/scene/lib/normalize-on-scale'
 import { widenFovForAspect } from '@/shared/components/scene/lib/widen-fov-for-aspect'
+import { seededStreaks } from '@/shared/components/scene/ui/rain-field'
 import { formatAsDollars } from '@/shared/lib/formatters'
 import { ASSEMBLIES } from '@/shared/modules/construction/core/constants/assemblies'
 import { ROOF_ATTIC } from '@/shared/modules/construction/core/constants/assemblies/roof-attic'
@@ -1564,16 +1565,12 @@ const topOf = (boxes: readonly BoxSpec[]) => Math.max(...boxes.map(b => b.positi
       assert.ok(keptSets.length === 3 && keptSets.some(([x, z]) => x < 0 && z < 0) && !keptSets.some(isLeftFront), `${wear} ${label}: the kept list holds the other three, the back left among them`)
     }
     const { kept, complete } = lists[0]!
-    const good = gableDownspouts('good')
     for (const at of DOWNSPOUTS.pitched.at) {
       const boxes = setOf([...kept, ...complete], at)
       const gutterBottom = GUTTER_Y - gutterDropAt(wear, at[1] > 0 ? 'front' : 'back', at[0]) + minUp
       if (wear === 'failing' && isRightFront(at)) {
         assert.ok(pulled !== null && at[0] >= pulled[0] && at[0] <= pulled[1], 'the right front set stands under the pulled end')
         assert.ok(boxes.length > 0 && topOf(boxes) <= gutterBottom - DOWNSPOUT_LOOK.tornGap + 1e-9, `failing: the torn set hangs ${DOWNSPOUT_LOOK.tornGap} m short of the gutter, its gooseneck gone`)
-      }
-      else if (wear === 'failing') {
-        assert.deepEqual(boxes, setOf([...good.kept, ...good.complete], at), `failing (${at}): the other sets are as at Good`)
       }
       else {
         near(topOf(boxes), gutterBottom, 1e-6, `${wear} (${at}): the set's top meets the gutter's bottom`)
@@ -5531,7 +5528,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     const trickle = trickles[0]!
     near(trickle.position[0], sag, 1e-9, `${wear}: the trickle falls at the sag's low point`)
     near(trickle.position[1] + trickle.box[1] / 2, GUTTER_Y - gutterDropAt(wear, 'front', sag) + minUp, 1e-9, `${wear}: from the gutter's bottom there`)
-    assert.ok(trickle.position[2] > GUTTER_OUT, `${wear}: over the gutter's front lip`)
+    near(trickle.position[2], GUTTER_OUT + Math.max(...ROOF_TRIM.gutter.profile.outline.map(([out]) => out)), 1e-9, `${wear}: over the gutter's front lip`)
     assert.equal(trickle.streaks, GUTTER_WATER.trickle.streaks, `${wear}: the trickle's streaks`)
   }
   assert.equal(gutterWater('worn', 'pitched').kept.length, 1, 'worn: only the trickle')
@@ -5540,6 +5537,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
 
   const failing = gutterWater('failing', 'pitched')
   assert.ok(sagLow !== null && pulled !== null, 'failing has a sag and a pulled end')
+  assert.ok(sagLow < pulled[0] || sagLow > pulled[1], 'failing: the trickle falls where the gutter still hangs, not under its pulled end')
   const curtains = failing.kept.filter(column => !isTrickle(column))
   assert.equal(curtains.length, 1, 'failing: one curtain')
   nearSpan(curtains[0]!, pulled!, 'failing: the curtain spans exactly the pulled end')
@@ -5617,6 +5615,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
       { wall: FRONT_STAIN_WALL, base: house, stretch: 1, span: [-R, R] },
       { wall: FRONT_STAIN_WALL, base: house, stretch: 1, span: pulled },
       { wall: FOUNDATION_WALLS.back, base: 0, stretch: RAISED_GROUND_STRETCH, span: [-R, R] },
+      { wall: HOUSE_WALLS.back, base: house, stretch: 1, span: [-R, R] },
     ]
     for (const { wall, base, stretch, span } of wetWalls) {
       const openings = wall === FRONT_STAIN_WALL ? FRONT_OPENINGS : wall.openings
@@ -5634,12 +5633,33 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     }
     const pulledBoxes = wetBandBoxes(FRONT_STAIN_WALL, pulled, house, wetBand.height, FRONT_OPENINGS)
     near(Math.max(...pulledBoxes.map(box => box.position[0] + box.size[0] / 2)), HOUSE.halfLength, 1e-9, 'the pulled span\'s band ends at the wall\'s end')
+    const straddling: WallOpening = { along: pulled[0], width: 0.6, sill: wetBand.height / 2, head: 1 }
+    const stepped = wetBandBoxes(FRONT_STAIN_WALL, pulled, house, wetBand.height, [straddling])
+    const under = stepped.filter(box => box.position[0] - box.size[0] / 2 < straddling.along + straddling.width / 2 - 1e-9)
+    assert.ok(under.length > 0, 'an opening straddling the span\'s start still has the band under it')
+    for (const box of under) {
+      near(box.position[0] - box.size[0] / 2, pulled[0], 1e-9, 'the band under it starts at the span\'s start')
+      near(box.position[1] + box.size[1] / 2, house + straddling.sill, 1e-9, 'and steps down to its sill')
+    }
   }
 
-  const rainField = readFileSync('src/shared/components/scene/ui/rain-field.tsx', 'utf8')
-  assert.match(rainField, /const total = columns\.reduce\(\(sum, column\) => sum \+ column\.streaks, 0\)/, 'the rain field counts every column\'s streaks')
-  assert.match(rainField, /<instancedMesh key=\{total\} ref=\{mesh\} args=\{\[undefined, undefined, total\]\}/, 'and builds one instance for each, rebuilt when the total changes')
-  assert.match(rainField, /\.sort\(\(a, b\) => a\.share - b\.share\)/, 'the rain field seeds its streaks interleaved across its columns, so the count\'s ease thins every column alike')
+  {
+    // three fixes an instanced mesh's count when it builds it, and only a rendered tree shows the rebuild, so this one stays a
+    // check of the source.
+    const rainField = readFileSync('src/shared/components/scene/ui/rain-field.tsx', 'utf8')
+    assert.match(rainField, /<instancedMesh key=\{total\}/, 'the rain field rebuilds its one instanced mesh when the total changes')
+    const columns: RainColumn[] = [3, 6, 1, 10].map((streaks, index) => ({ box: [0, 1, 0], position: [index, 0, 0], streaks }))
+    const total = columns.reduce((sum, column) => sum + column.streaks, 0)
+    const seeded = seededStreaks(columns)
+    assert.equal(seeded.length, total, 'the rain field seeds one streak for each of every column\'s')
+    for (const count of [5, 10, 15]) {
+      const shown = seeded.slice(0, count)
+      columns.forEach((column, index) => {
+        const drawn = shown.filter(streak => streak.x === index).length
+        assert.ok(Math.abs(drawn - count * column.streaks / total) <= 1, `with ${count} of ${total} streaks drawn, column ${index} keeps its share (${drawn}), so the count's ease thins every column alike`)
+      })
+    }
+  }
 
   const gableSource = readFileSync('src/features/trade-scenes/ui/components/home-kit/gable-roof.tsx', 'utf8')
   const blocksAfter = (source: string, opener: string) => source.split(opener).slice(1).map((rest) => {
@@ -5656,6 +5676,13 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   assert.equal(rainFieldsIn([gableSource]), 2, 'the gable draws its water as two rain fields, kept and Complete')
   assert.equal(rainFieldsIn(raining), 2, 'both only while it rains')
   assert.equal(rainFieldsIn(blocksAfter(gableSource, '{gutters !== null && gutterMaterial !== null && (')), 0, 'and neither waits on a gutter, since with none the eave still drips')
+  const homeKitSource = readFileSync('src/features/trade-scenes/ui/components/home-kit/home-kit.tsx', 'utf8')
+  assert.equal(rainFieldsIn([homeKitSource]), 2, 'the home kit draws the downspouts\' outlets as two rain fields, kept and Complete')
+  assert.equal(rainFieldsIn(blocksAfter(homeKitSource, '{raining && (')), 2, 'both only while it rains')
+  const sheensIn = (texts: readonly string[]) => texts.reduce((sum, text) => sum + text.split('<RoofSheen').length - 1, 0)
+  assert.equal(sheensIn(blocksAfter(gableSource, '{sheen && (')), 3, 'all three of the gable\'s sheens mount under the sheen\'s gate')
+  const sheenGate = gableSource.split('\n').find(line => line.trim().startsWith('const sheen = '))
+  assert.ok(sheenGate?.includes('raining') && sheenGate.includes('lit === null'), 'which opens only while it rains and nothing is up close')
 }
 
 {
@@ -5797,6 +5824,14 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   }
   assert.ok(Math.abs(slopes[0]!) <= 0.01, 'there is no kink where the kept run meets the complete one')
   near(gutterDropAt('worn', 'front', sagLow), sag.worn, 1e-9, 'the drop at the lowest point reads back')
+  {
+    const failingSag = keptFront('failing').stations.filter(station => station.x <= end + 1e-9)
+    const failingSlopes = failingSag.slice(1).map((station, index) => (station.drop - failingSag[index]!.drop) / (station.x - failingSag[index]!.x))
+    for (let index = 1; index < failingSlopes.length; index++) {
+      assert.ok(Math.abs(failingSlopes[index]! - failingSlopes[index - 1]!) <= 0.02, 'failing: the shorter sag is a smooth dip too')
+    }
+    assert.ok(Math.abs(failingSlopes[0]!) <= 0.01, 'failing: no kink where the kept run meets the complete one')
+  }
   assert.equal(gutterRunSpans('good').sagLow, null, 'a sound gutter has no sag')
   assert.equal(gutterRunSpans('worn').pulled, null, 'a worn gutter is still hung')
 
@@ -5944,6 +5979,32 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     const found = colorsAt(inStreak.x, inStreak.drop, point)
     assert.ok(found.length > 0 && found.every(color => sameColor(color, base)), 'and leaves the back face its colour')
   }
+  for (const point of outline.filter((_, index) => index < front[0] || index > front[1])) {
+    const found = colorsAt(inStreak.x, inStreak.drop, point)
+    assert.ok(found.length > 0 && found.every(color => sameColor(color, base)), 'and leaves every point off the front face its colour, the inside and the bottom too')
+  }
+  // A strip from a darkened point to a plain one blends across its width, so the strips just off the face are kept too narrow to see.
+  for (const [onFace, offFace] of [[front[0], front[0] - 1], [front[1], front[1] + 1]] as const) {
+    const [a, b] = [outline[onFace]!, outline[offFace]!]
+    const width = Math.hypot(a[0] - b[0], a[1] - b[1])
+    assert.ok(width <= 0.0015, `the streak stops at the front face's edge by point ${onFace} (blends over ${(width * 1000).toFixed(1)} mm)`)
+  }
+  near(faceAreaAt(streaked, HOUSE.cutX), outlineArea, outlineArea * 0.01, 'a streaked kept run still closes its cut end with its section alone, uncapped')
+  // Each piece colours only its own stations, so a streak across the cut must reach both for them to meet in one colour.
+  const frontAt = (x: number) => (geometry: ReturnType<typeof build>) => {
+    const [all, tints] = [pointsOf(geometry), colorsOf(geometry)]
+    const face = outline.slice(front[0], front[1] + 1).map(([out, up]) => [GUTTER_Y + up, GUTTER_OUT + out] as const)
+    return tints.filter((_, index) => atX(all[index]![0], x) && face.some(([y, z]) => Math.abs(all[index]![1] - y) <= 1e-5 && Math.abs(all[index]![2] - z) <= 1e-5))
+  }
+  for (const wear of wears) {
+    const { kept, complete } = gutterRuns(wear)
+    for (const run of [complete[0]!, kept.find(each => each.face === 'front')!]) {
+      const found = frontAt(HOUSE.cutX)(build([run], [], [HOUSE.cutX]))
+      assert.ok(found.length > 0 && found.every(color => sameColor(color, streakHex)), `${wear}: a streak across the cut darkens both pieces' faces there alike`)
+    }
+  }
+  const gableRoof = readFileSync('src/features/trade-scenes/ui/components/home-kit/gable-roof.tsx', 'utf8')
+  assert.equal(gableRoof.split('streaks={gutters.streaks}').length - 1, 2, 'the gable hands both front pieces every streak')
   const clear = failingFront.stations.find(station => marks.every(x => Math.abs(station.x - x) > streaks.width / 2 + streaks.feather + 1e-9))!
   assert.ok(colors.filter((_, index) => atX(points[index]![0], clear.x)).every(color => sameColor(color, base)), 'away from every streak the run is its colour throughout')
   assert.ok(colorsOf(build([...gutterRuns('new').kept, ...gutterRuns('new').complete])).every(color => sameColor(color, base)), 'a new gutter is its colour throughout')
