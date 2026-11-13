@@ -136,7 +136,7 @@ Inside, one private `conditionFor(id, value, ability)` does what today's loop bo
 - Filter group / root → `and(...)` / `or(...)` of the compiled children; inactive and gated children skipped; an empty filter group adds nothing.
 - `orderBy` falls back to the default order for a sort id the ability may not filter by (it does not throw: a stale URL must not 500).
 
-Dropping a gated filter rule changes the result set (wider under AND, narrower under OR) but never filters by the gated field. Fixed filters go through the same gate: today's fixed filters use ungated fields (`outcome`, `statusBucket`, `excludePortfolio`, and the super-admin-only lead-source pane's `leadSource`), and a fixed filter on a gated field would be dropped for a refused role, so the plan adds a check that no config fixes a gated field.
+Dropping a gated filter rule changes the result set (wider under AND, narrower under OR) but never filters by the gated field. Fixed filters go through the same gate: today's fixed filters use ungated fields (`outcome`, `statusBucket`, `excludePortfolio`, and the super-admin-only lead-source pane's `leadSource`), and a fixed filter on a gated field would be dropped for a refused role, so a pin on a gated field applies only for roles that pass its gate. No development check guards this (O19): DV4's super-admin lead-source pane pins `leadSource` from its component, which is correct there.
 
 ### 6.2 Input and read sites
 
@@ -160,7 +160,7 @@ Each read site changes `FIELD_SQL.where(input.filters)` to `FIELD_SQL.where(inpu
 
 ### 7.1 URL
 
-- The tree lives in **one** key, `${prefix}_${filterRulesKey}`, default `filterRulesKey: 'f'`. The codec is one nuqs `createParser({ parse, serialize })` in `src/shared/dal/lib/query/` that maps short JSON keys ↔ the model (`{"o":"and","i":[{"f":"sit","v":["sat"]},{"f":"rep","n":1,"v":["…"]},{"o":"or","r":[…]}]}`); the model never sees the short keys. It parses shape only (§5.3).
+- The tree lives in **one** key, `${prefix}_${filterRulesKey}`, default `filterRulesKey: 'f'`. The codec is one nuqs `createParser({ parse, serialize })` in `src/shared/dal/lib/query/` that maps short JSON keys ↔ the model (`{"o":"and","i":[{"f":"outcome","v":["pns","npns"]},{"f":"rep","n":1,"v":["…"]},{"o":"or","r":[…]}]}`); the model never sees the short keys. It parses shape only (§5.3).
 - `filterRulesKey` joins `dataViewUrlKeys` (`derive-data-view-input.ts:14`) beside `anchorKey` / `viewKey`. The schedule's meetings and activities configs share prefix `s` (and must, for `s_d`); the activities config sets `filterRulesKey: 'af'`, so switching "Show" never carries one entity's filter rules into the other.
 - `f` and `af` join `RESERVED_URL_SUFFIXES` (`constants.ts:11`); `filterRulesKey` is typed to that list, so no field id can collide with it. `url-state.ts:4` (the legacy `usePaginatedQuery` list, missing `d` and `v`) imports the same constant instead of keeping its own.
 - **Old flat keys are no longer read** (O9). The flat per-field parsers go; a link with `pm_outcome=…` opens unfiltered. No compatibility layer.
@@ -195,7 +195,7 @@ export const MEETING_QUICK_FILTERS = {
 - A view shows a quick filter when all its fields are filterable there (§5.2, §6.3).
 - **Active** when the root is AND and holds each of its filter rules (deep equal). **Tap on** appends them at the root; if the root is OR, the existing root items first move into one OR filter group and the root becomes AND, so what was there keeps its meaning. **Tap off** removes exactly those filter rules.
 - Its filter rules are ordinary filter rules: they show in the builder and can be edited (after which the quick filter reads inactive).
-- First set: meetings `sits`. Didn't Sit, Positive, Neutral and Negative presets over Outcome are proposed (2026-10-23); the FR4+FR5 plan confirms the set with the owner. More are a one-line addition.
+- First set (O16): meetings `Sits`, `Didn't Sit` (also leaves project meetings out, O17), `Positive`, `Neutral`, `Negative`. Any set can be on at once, ANDed (O18); turning one off keeps a rule another active preset still holds. More are a one-line addition.
 
 ### 7.5 Legacy views
 
@@ -250,7 +250,7 @@ New filter rule defaults: the first filterable field not yet used, is, empty val
 - **Pure libs on `node:test` via `tsx`** (no vitest): codec round-trip and short keys; per-rule derive (one bad rule dropped, the rest kept; empty group dropped; `filters: false`, `omit`, fixed and window fields dropped; caps truncate); tree edits incl. `toggleQuickFilter` on an OR root; `valuesInGroups` (every value of each map lands in exactly one group); `filterableIds` per role.
 - **SQL assertions** for `where` / `orderBy` via `PgDialect.sqlToQuery`: is, is not (`not(coalesce(…, false))`), OR root, filter group, gated field dropped from flat filters / rules / sort, undefined positive adds nothing. `field-sql.ts` imports `server-only`, so the test runs with `--conditions=react-server` (or the compiler moves to a file without the import); the plan picks one.
 - `pnpm tsc` and `pnpm lint` only; never `pnpm build`.
-- **Screenshots** in light and dark, at desktop and 390px, signed in through `/api/dev/playwright-session?role=` as **super-admin, agent and dispatcher** (an agent-only pass cannot show the gate).
+- **Screenshots** in light and dark, at desktop and 390px, signed in through `/api/dev/playwright-session` as **super-admin, agent and dispatcher** (an agent-only pass cannot show the gate), as real accounts through `as=<email>` (O20); `role=` creates or rewrites a dev user, which is a DB write.
 - Standing rules carried into every plan: explicit-path commits only (never `git add -A`), no stash / reset / checkout in dispatched work, `git diff --shortstat` after scripted edits (no target file is CRLF today), no DB writes for testing.
 
 ## 11. Decisions
@@ -270,6 +270,9 @@ New filter rule defaults: the first filterable field not yet used, is, empty val
 - **O13 (2026-10-22). Option labels are Title Case:** Sat · Didn't Sit · Not Set; Positive · Neutral · Negative · Not Set, matching the Outcome and project status pickers.
 - **O14 (2026-10-22). The two sentiment colour maps** (`status-colors.ts`, `schedule-calendar-config.ts`) are retyped to `Record<MeetingOutcomeSentiment, string>` in FR0, so a new group fails tsc.
 - **O15 (2026-10-23). A quick filter is a preset** of an existing field's values: "Sat" ticks the sat outcomes in Outcome, visible and editable. The Sit and Outcome type fields are dropped (built in FR0, removed before merge); presets come with the FR5 quick-filter row, not earlier.
+- **O16 (2026-10-23). First quick filters:** meetings Sits, Didn't Sit, Positive, Neutral, Negative.
+- **O17 (2026-10-23). Didn't Sit leaves project meetings out**, like Sits (O7).
+- **O18 (2026-10-23). Quick filters combine:** any set can be on at once, ANDed (Sits + Didn't Sit gives zero rows, by design).
 
 **Mine (please check)**
 - C1. is / is not on every kind; NULL-safe negation once in the compiler; is not on a to-many field = none match.
@@ -283,6 +286,11 @@ New filter rule defaults: the first filterable field not yet used, is, empty val
 - C9. URL parsing never reads the ability; the gate lives in the server compiler and the UI only hides (keeps prefetch parity, survives the client ability loading late).
 - C10. The gate is a capability function per field (`canFilter`, sources via `OPTION_SOURCE_GATES`), not a CASL field rule, because it means "may filter by", not "may read".
 - C11. The server is lenient per filter rule and strict only on shape and caps.
+
+- **O19 (2026-10-23, FR4+FR5 plan stress test). No development check on pins**, config or callsite; the server gate still ignores a pin the viewer may not use.
+- **O20 (2026-10-23). Browser checks sign in as real accounts** through `as=`: agent oliver@triprosremodeling.com, dispatcher d_ahiga@triprosremodeling.com.
+- **O21 (2026-10-23). Names:** `filterableIds` / `canFilter` are the role gate (filter and sort); a view's picker list is `filterFields`.
+- **O22 (2026-10-23). Renames:** `FilterJoin`, `FILTER_JOIN_LABELS`, `ToolbarQuickFilter`, `enableOptionReads`, `withQuickFilterToggled`.
 
 **Open for the owner:** none.
 

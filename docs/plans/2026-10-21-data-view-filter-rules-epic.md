@@ -1,6 +1,6 @@
 # Data-view filter rules — Epic Tracker
 
-> **Status:** 🌱 **OPENED 2026-10-21.** FR1 picked; FR2 spec approved 2026-10-22 (O8–O14), revised 2026-10-23 by O15 (a quick filter is a preset of an existing field's values). FR0 built 2026-10-23 on branch `feat/filter-grouping-fields`, unmerged.
+> **Status:** 🌱 **OPENED 2026-10-21.** FR1 picked; FR2 spec approved 2026-10-22 (O8–O14), revised 2026-10-23 by O15 (a quick filter is a preset of an existing field's values). FR0 built 2026-10-23 on branch `feat/filter-grouping-fields`, unmerged. FR4+FR5 plan written and stress-tested 2026-10-23 (`docs/superpowers/plans/2026-10-23-filter-rules-core-and-builder.md`, O16–O22); builds after DV4 and FR0 are on main.
 > **Started:** 2026-10-21, from the owner: "we should be able to quickly filter by *had a sit*" on the schedule page, which led to the deeper ask, a rule-based filter (add a rule, group by AND / OR, IS / IS NOT, fields picked from a dropdown) that every entity in every data view can use.
 > **This file is the live index of the order.** It holds no design. Cite its IDs (FR0…) in specs, plans and commits, and update it as each step lands.
 > **Baseline:** local `main` at `d914445cd` (2026-10-21).
@@ -36,8 +36,8 @@ What cannot be expressed today: OR across fields, IS NOT on any field, two rules
 |---|---|---|---|
 | **FR0** | **Classifier value lists and their inverse.** Value lists `meetingSits` / `meetingOutcomeSentiments`, generic inverse `valuesInGroups` (`stagesForBuckets` folds in); the Filters popover scrolls inside the screen (O12); sentiment colour maps typed (O14). The Sit and Outcome type fields were built, then dropped by O15: presets over Outcome come with FR5. | spec §4 | [x] built 2026-10-23 (`1f7542e2b..` on branch `feat/filter-grouping-fields`: `b6eff2cff`, `5b25e4085`, revert `6881478bc`), unmerged, not on prod |
 | **FR1** | **Filter-builder UI warm-up.** Three directions for the rule builder, as working mocks in the app's tokens, on one private page. Owner picks one, with corrections. | `/ui-warmup` page https://claude.ai/artifact/PgC7K7kAcsdPtsuTDecGBT (A popover rules · B docked panel + quick filters · C chips in the bar) | [x] owner picked **A + B's quick-filter row** 2026-10-21, with correction O4 |
-| **FR2** | **Architecture brainstorm → spec.** | `docs/superpowers/specs/2026-10-21-data-view-filter-rules-design.md` | [~] written + builder-checked 2026-10-21; stress-tested 2026-10-22 (spec §12), O8–O11 folded in; awaiting owner approval |
-| **FR3** | **Stress-test the spec, then the plan,** against the conventions, ADRs, existing API surface and the in-flight data-view steps. Nothing is built until both pass (O5). | `/stress-test-plan` on the spec, then again on the FR0 plan and the FR4/FR5 plan | [~] spec done 2026-10-22 (7/10 on conventions as first written; amended); FR0 plan done 2026-10-22 (8.5/10, amended); FR4/FR5 plan pending |
+| **FR2** | **Architecture brainstorm → spec.** | `docs/superpowers/specs/2026-10-21-data-view-filter-rules-design.md` | [~] written + builder-checked 2026-10-21; stress-tested 2026-10-22 (spec §12), O8–O11 folded in; [x] approved by the owner 2026-10-22, revised by O15 2026-10-23 |
+| **FR3** | **Stress-test the spec, then the plan,** against the conventions, ADRs, existing API surface and the in-flight data-view steps. Nothing is built until both pass (O5). | `/stress-test-plan` on the spec, then again on the FR0 plan and the FR4/FR5 plan | [~] spec done 2026-10-22 (7/10 on conventions as first written; amended); FR0 plan done 2026-10-22 (8.5/10, amended); FR4/FR5 plan written and stress-tested 2026-10-23 (`docs/superpowers/plans/2026-10-23-filter-rules-core-and-builder.md`; 7.5/10 on conventions as first written, 1 blocker + 5 high folded in, O19–O22) |
 | **FR4** | **Core:** filter rule model + schema, is / is not, one gated `where` / `orderBy` (filter rules, flat filters, sort), nuqs codec + `dataViewHref`, per-rule derive, `filters: false` / `omit` / `quickFilters` config, `toolbar` arrays deleted, old flat links dropped (O9). **Ships in one release with FR5**, after DV3 + DV3a + DV4. | spec §5–§7, §9 | ⏸ FR3, DV4 |
 | **FR5** | **Builder UI** in `query-toolbar/`, desktop and phone, replacing the all-at-once popover and sheet bodies; reuses `SingleFilterControl`, `FilterChip`, `ToggleGroup`, `toToolbarFilters`. Same release as FR4. | spec §8 | ⏸ FR3, DV4 |
 | **FR6** | **Verification per view** with pass criteria (spec §9): records pm/pj/pc, lead-sources, kanban (no Pipeline), schedule meetings + activities, dashboard lists (no filters). Proposals / campaign leads join with DV8 / DV9; analytics out. | spec §9 | ⏸ FR5 |
@@ -77,6 +77,13 @@ What cannot be expressed today: OR across fields, IS NOT on any field, two rules
 | O13 | Label casing | **Title Case**: Sat · Didn't Sit · Not Set; Positive · Neutral · Negative · Not Set (2026-10-22). |
 | O14 | Sentiment colour maps | **Retyped to `MeetingOutcomeSentiment`** in FR0 (2026-10-22). |
 | O15 | What a quick filter is | **A preset of an existing field's values** (2026-10-23): "Sat" ticks the sat outcomes in Outcome, visible and editable. The Sit / Outcome type fields are dropped; presets wait for the FR5 quick-filter row. |
+| O16 | First quick filters | **Sits, Didn't Sit, Positive, Neutral, Negative** on meetings (2026-10-23). |
+| O17 | Didn't Sit and project meetings | **Leaves them out**, like Sits (2026-10-23). |
+| O18 | Combining quick filters | **Any combination, ANDed** (2026-10-23); Sits + Didn't Sit gives zero rows by design. |
+| O19 | Pin check | **Dropped** (2026-10-23, FR4+FR5 plan stress test): no development check on config or callsite pins. |
+| O20 | Browser-check accounts | **Real accounts via `as=`** (2026-10-23): agent oliver@triprosremodeling.com, dispatcher d_ahiga@triprosremodeling.com; never `role=` (a DB write). |
+| O21 | "Filterable" naming | **`filterableIds` / `canFilter` = role gate; picker list = `filterFields`** (2026-10-23). |
+| O22 | Code renames | **Taken** (2026-10-23): `FilterJoin`, `FILTER_JOIN_LABELS`, `ToolbarQuickFilter`, `enableOptionReads`, `withQuickFilterToggled`. |
 | O5 | Quality gate | **Stress-test before any code** (2026-10-21): the FR2 spec and the FR4/FR5 plan each go through `/stress-test-plan`. |
 
 ---

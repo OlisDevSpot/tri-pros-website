@@ -142,6 +142,7 @@ How a list of one entity's records is read and shown, on any surface. The `DataV
 - **Filter rule tree** — everything a viewer filters a data view by: an AND / OR root holding filter rules and filter groups, in one URL key `${prefix}_f` (`FilterRuleTree`). Fixed filters and the date window stay outside it. _Avoid_: query, filter state.
 - **Outcome type** — the UI name for a meeting outcome's group under `MEETING_OUTCOME_SENTIMENT`: Positive · Neutral · Negative · Not Set; quick filters over Outcome are named by it. _Avoid_: sentiment in UI copy (it is the code name only).
 - **Quick filter** — a preset: one tap selects a preconfigured subset of existing fields' values, which then show in those fields' controls and stay editable (meetings "Sits": Outcome is one of the sat outcomes, from `MEETING_OUTCOME_SIT` through `valuesInGroups`, AND Meeting type is not Project). Declared once per entity, in code, not the database. _Avoid_: saved view, smart filter.
+- **Filterable field** — a field the viewer's role may filter and sort by (`filterableIds`, its `canFilter` or its option source's gate), enforced on the server. A view's picker offers its filterable fields minus its fixed, window and `omit` fields (`filterFields`). _Avoid_: visible field, permitted field.
 
 ## Records terms
 
