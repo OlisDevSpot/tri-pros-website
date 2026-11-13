@@ -47,6 +47,9 @@ export const WALL_TOP_Y = HOUSE.floorY + HOUSE.wallHeight
 // Metres above grade. A slab floor sits just above the lawn; a raised one clears the 18 in under the joists California's
 // residential code asks for, plus the framing. Working numbers, tuned at the owner's review.
 export const HOME_FLOOR_Y = { slab: 0.15, raised: 0.75 } as const
+// The lawn in the house's own frame on a raised floor, the lowest it stands: what hangs from the house reaches down this far
+// to touch the lawn on every foundation, and on a slab the rest sits under the lawn.
+export const LOWEST_LAWN_Y = -(HOME_FLOOR_Y.raised - HOUSE.floorY)
 export const RAFTER_ORIGIN_Y = WALL_TOP_Y + HOUSE.heel
 export const RIDGE_RISE = HOUSE.halfDepth * Math.tan(HOUSE.pitch)
 export const RIDGE_Y = RAFTER_ORIGIN_Y + RIDGE_RISE
@@ -273,24 +276,35 @@ export const CEILING_OPENINGS: readonly CeilingOpening[] = [
   { kind: 'pipe', at: [-4.45, -2.7], radius: 0.04 },
 ]
 
-// Each downspout's [x, z] and its width, by roof form: a gable's at its back corners, a flat roof's two scuppers at the back.
-// The garage stands at the right front corner.
+// A 2 × 3 in downspout, its wide face to the street. A working number, set by shot.
+const DOWNSPOUT_SECTION = { across: 0.076, out: 0.051 } as const
+
+// Each downspout's [x, z] and its section, by roof form: a gable's at its four corners, a flat roof's two scuppers at the back.
+// A set stands out from the wall on the side its z falls. The garage stands just right of the right front one.
 export const DOWNSPOUTS = {
   pitched: {
-    size: 0.08,
+    section: DOWNSPOUT_SECTION,
     at: [
       [-HOUSE.halfLength + 0.3, -HOUSE.halfDepth - 0.08],
       [HOUSE.halfLength - 0.3, -HOUSE.halfDepth - 0.08],
+      [-HOUSE.halfLength + 0.3, HOUSE.halfDepth + 0.08],
+      [HOUSE.halfLength - 0.3, HOUSE.halfDepth + 0.08],
     ],
   },
   lowSlope: {
-    size: 0.09,
+    section: DOWNSPOUT_SECTION,
     at: [
       [-3.5, -HOUSE.halfDepth - 0.09],
       [3.5, -HOUSE.halfDepth - 0.09],
     ],
   },
-} as const satisfies Record<'pitched' | 'lowSlope', { size: number, at: readonly (readonly [number, number])[] }>
+} as const satisfies Record<'pitched' | 'lowSlope', { section: { across: number, out: number }, at: readonly (readonly [number, number])[] }>
+
+// How far the gooseneck under a gable's gutter drops before the downspout runs down the wall; how high the foot elbow stands
+// off the lawn; how far out the extension carries the water; and how far short of a failing gutter its torn downspout hangs.
+// The foot elbow is `sleeve` wider than the pipe, so the downspout slides down inside it as the floor eases and never shares a
+// face with it. Working numbers, set by shot.
+export const DOWNSPOUT_LOOK = { gooseneckDrop: 0.1, footRise: 0.12, extension: 1.2, tornGap: 0.3, sleeve: 0.006 } as const
 
 export const CRAWL_VENTS_X = [-4.5, -1.5, 1.5, 4.5] as const
 export const CRAWL_VENTS_Z = [-2, 1.5] as const

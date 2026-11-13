@@ -54,6 +54,7 @@ import { CondenserUnit } from '@/features/trade-scenes/ui/components/home-kit/co
 import { CutawayFaceFlows } from '@/features/trade-scenes/ui/components/home-kit/cutaway-face-flows'
 import { CutawayFlows } from '@/features/trade-scenes/ui/components/home-kit/cutaway-flows'
 import { CutawayRotMarks } from '@/features/trade-scenes/ui/components/home-kit/cutaway-rot-marks'
+import { DownspoutFeet } from '@/features/trade-scenes/ui/components/home-kit/downspout-feet'
 import { Foundation } from '@/features/trade-scenes/ui/components/home-kit/foundation'
 import { Garage } from '@/features/trade-scenes/ui/components/home-kit/garage'
 import { HomeEquipment } from '@/features/trade-scenes/ui/components/home-kit/home-equipment'
@@ -230,6 +231,10 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
       if (house.current) {
         riseFadeGroup(house.current, 'complete', HOME_OPENING_RISE * opened)
       }
+      // The left front downspout's foot rises off the lawn with its downspout.
+      if (groundLevel.current) {
+        riseFadeGroup(groundLevel.current, 'complete', HOME_OPENING_RISE * opened)
+      }
       // The arrows read their fade in their own frame, which may run before this one; the ease asks for no frame once it
       // settles (under reduced motion, its first), so this one lets them draw the final fade.
       invalidate()
@@ -294,6 +299,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
   const hvacParts = targets.assemblies['hvac-attic']?.parts ?? NO_PARTS
   const floorInsulation = partState(targets.assemblies['crawl-space']?.parts ?? NO_PARTS, 'floor-insulation')
   const gutterColour = gutterHex(homeMaterials, parts.find(part => part.id === 'gutter')?.condition === 'installed')
+  const gutterWear = drawnGutterWear(parts)
   // Only the gable's gutter wears into the wall; a flat roof's takes its colour and tone alone.
   const overflow = overflowStains(roofForm === 'pitched' ? targets.existingGutterWear : null, { repainted, newFascia: targets.fasciaReplaced })
   const wallStains = useMemo(() => overflow.wall === null ? NO_STAINS : gutterWallStains(overflow.wall), [overflow.wall])
@@ -356,11 +362,12 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
             <CondenserUnit load={coolingLoad} burst={burst} wear={partState(hvacParts, 'condenser').wear} scale={acScale} onTap={spotTap('equipment')} />
           </group>
         )}
+        {gutterWear !== null && <DownspoutFeet form={roofForm} gutter={{ wear: gutterWear, hex: gutterColour }} />}
       </group>
       {/* Under the thermal camera the streaks keep their own see-through look: painted, they would turn into solid sticks. */}
       {weather === 'rain' && (
         <group userData={thermalTag(OWN_PAINT)}>
-          <HomeRain running={burst.running} flow={gutterFlow(drawnGutterWear(parts), lowSlope)} gutterTop={GUTTER_Y + homeLift(property.foundationType)} lowSlope={lowSlope} />
+          <HomeRain running={burst.running} flow={gutterFlow(gutterWear, lowSlope)} gutterTop={GUTTER_Y + homeLift(property.foundationType)} lowSlope={lowSlope} />
         </group>
       )}
       {/* Untagged, so the thermal paint reaches only the house group in it, never the arrows or the anchors. */}

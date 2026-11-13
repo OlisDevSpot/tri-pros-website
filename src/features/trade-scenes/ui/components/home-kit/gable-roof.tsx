@@ -13,7 +13,7 @@ import { COVERING_BASE, HOUSE, RAFTER_ORIGIN_Y, RIDGE_Y, ROOF_HALF_LENGTH, WALL_
 import { COVERING_COLORS, HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import { PAINT_WEAR_SHARE } from '@/features/trade-scenes/constants/paint-wear'
 import { WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
-import { downspoutBoxes } from '@/features/trade-scenes/lib/downspout-boxes'
+import { gableDownspouts } from '@/features/trade-scenes/lib/downspout-boxes'
 import { facesSummerSun } from '@/features/trade-scenes/lib/faces-summer-sun'
 import { gutterFasciaStains, gutterStreaks } from '@/features/trade-scenes/lib/gutter-marks'
 import { gutterHangers, gutterRuns } from '@/features/trade-scenes/lib/gutter-run'
@@ -80,7 +80,6 @@ function gableGeometry(): ExtrudeGeometry {
   return geometry
 }
 
-const PITCHED_DOWNSPOUTS = downspoutBoxes('pitched')
 const STREAK_COLOR = WEAR_LOOKS.gutter.streaks.color
 
 export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeVent, gutter, dripEdge, iceAndWater, shingleTone, paint, fasciaBoards, fasciaOverflow, thermal, lit }: GableRoofProps) {
@@ -120,9 +119,10 @@ export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeV
     }
     const runs = gutterRuns(gutterWear)
     const streaks = gutterStreaks(gutterWear)
+    const downspouts = gableDownspouts(gutterWear)
     return {
-      kept: { runs: runs.kept, boxes: [...PITCHED_DOWNSPOUTS, ...gutterHangers(runs.kept)], streaks: streaks.filter(x => x >= HOUSE.cutX) },
-      complete: { runs: runs.complete, boxes: gutterHangers(runs.complete), streaks: streaks.filter(x => x < HOUSE.cutX) },
+      kept: { runs: runs.kept, boxes: [...downspouts.kept, ...gutterHangers(runs.kept)], streaks: streaks.filter(x => x >= HOUSE.cutX) },
+      complete: { runs: runs.complete, boxes: [...downspouts.complete, ...gutterHangers(runs.complete)], streaks: streaks.filter(x => x < HOUSE.cutX) },
     }
   }, [gutterWear])
   const gutterMaterial = useMemo(() => gutter === null ? null : gutterLook(gutter.hex, gutter.wear), [gutter])

@@ -29,7 +29,7 @@ import { CRAWL_FRAMING, HOME_ANCHORS, INSIDE_READING_IDS, READING_ANCHORS, READI
 import { CEILING_OPENING_LOOK, FOUNDATION, FRONT_STEPS, GABLE_VENT, METER_BOX, ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
 import { AC_SCALE, PACKAGE_UNIT } from '@/features/trade-scenes/constants/home-equipment-sizes'
 import { FADE_SHEET_ORDER, HOME_FADE_TAGS, HOME_FADES_SHOWN, HOME_GARAGE_TAG, HOME_GHOST_TAG } from '@/features/trade-scenes/constants/home-fades'
-import { ATTIC_FAN_SPOT, ATTIC_JOIST_XS, ATTIC_SPANS, BACK_INNER, CEILING_OPENINGS, COVERING_BASE, COVERING_EAVE_X, CRAWL_SKIRT_BOXES, CRAWL_VENT_BOXES, DEEPEST_INSULATION, DOWNSPOUTS, EAVE_RUN, EQUIPMENT, FASCIA_CENTRE, FLOOR_FRAMING, FRONT_CORNERS, FRONT_CRAWL_SKIRT_BOXES, FRONT_CRAWL_VENT_BOXES, FRONT_DOOR, FRONT_OPENINGS, FRONT_WALL, FRONT_WALL_PROUD, GABLE_VENT_Y, GUTTER_BACK, GUTTER_OUT, GUTTER_Y, HOME_FLOOR_Y, HOME_FRAMINGS, HOME_GHOST_OPACITY, HOME_ORBIT, HOUSE, HOUSE_WALLS, INSULATION_DEPTH, JOIST_DECK_GAP, LOW_SLOPE_DECK_Y, LOW_SLOPE_ROOF_Y, PARAPET_TOP, PARTITIONS_X, PIERS, RADIANT_BARRIER_FACES, RAFTER_ORIGIN_Y, RAFTER_PROFILE, REGISTER_BOOT_TOP, RIDGE_Y, ROOF_HALF_LENGTH, SIDE_SKIN_FROM, SLOPE_LENGTH, WALL_TOP_Y, WINDOW_FRAMES } from '@/features/trade-scenes/constants/home-geometry'
+import { ATTIC_FAN_SPOT, ATTIC_JOIST_XS, ATTIC_SPANS, BACK_INNER, CEILING_OPENINGS, COVERING_BASE, COVERING_EAVE_X, CRAWL_SKIRT_BOXES, CRAWL_VENT_BOXES, DEEPEST_INSULATION, DOWNSPOUT_LOOK, DOWNSPOUTS, EAVE_RUN, EQUIPMENT, FASCIA_CENTRE, FLOOR_FRAMING, FRONT_CORNERS, FRONT_CRAWL_SKIRT_BOXES, FRONT_CRAWL_VENT_BOXES, FRONT_DOOR, FRONT_OPENINGS, FRONT_WALL, FRONT_WALL_PROUD, GABLE_VENT_Y, GUTTER_BACK, GUTTER_OUT, GUTTER_Y, HOME_FLOOR_Y, HOME_FRAMINGS, HOME_GHOST_OPACITY, HOME_ORBIT, HOUSE, HOUSE_WALLS, INSULATION_DEPTH, JOIST_DECK_GAP, LOW_SLOPE_DECK_Y, LOW_SLOPE_ROOF_Y, LOWEST_LAWN_Y, PARAPET_TOP, PARTITIONS_X, PIERS, RADIANT_BARRIER_FACES, RAFTER_ORIGIN_Y, RAFTER_PROFILE, REGISTER_BOOT_TOP, RIDGE_Y, ROOF_HALF_LENGTH, SIDE_SKIN_FROM, SLOPE_LENGTH, WALL_TOP_Y, WINDOW_FRAMES } from '@/features/trade-scenes/constants/home-geometry'
 import { HEAT_ARROW_SCALE, HEAT_FLOW_STOPPED, METER_LEVEL, PART_HEAT_EFFECTS, STARTING_HOME_HEAT } from '@/features/trade-scenes/constants/home-heat-figures'
 import { ATTIC_FAN_LANE, CEILING_LEAK_LANE, CUTAWAY_FACE_FLOW_KEY, faceBounceTo, HOME_COMPLETE_ROOF_HEAT_LANES, HOME_COMPLETE_WALL_HEAT_LANES, HOME_COMPLETE_WINDOW_HEAT_LANES, HOME_ROOF_HEAT_LANES, HOME_WALL_HEAT_LANES, HOME_WINDOW_HEAT_LANES, LANE_STANDOFF, OPEN_LANE_REACH, wallPoint } from '@/features/trade-scenes/constants/home-heat-lanes'
 import { LEAK } from '@/features/trade-scenes/constants/home-life'
@@ -72,7 +72,7 @@ import { cutawayFaceHeatLanes } from '@/features/trade-scenes/lib/cutaway-face-h
 import { cutawayBarrierBounceEnd, cutawayHeatLanes, cutawayReadingSpots } from '@/features/trade-scenes/lib/cutaway-heat-lanes'
 import { cutawayCrossings, cutawayRainPath, cutawayRibbonWidths, cutawayRotSpots } from '@/features/trade-scenes/lib/cutaway-rain-path'
 import { deckRotSpots } from '@/features/trade-scenes/lib/deck-rot-spots'
-import { downspoutBoxes } from '@/features/trade-scenes/lib/downspout-boxes'
+import { downspoutBoxes, downspoutFeet, downspoutOutlet, gableDownspouts } from '@/features/trade-scenes/lib/downspout-boxes'
 import { dripEdgeBoxes } from '@/features/trade-scenes/lib/drip-edge-boxes'
 import { ductRunPoints, openedDuctRun } from '@/features/trade-scenes/lib/duct-run-points'
 import { ductStrapBoxes } from '@/features/trade-scenes/lib/duct-strap-boxes'
@@ -113,6 +113,7 @@ import { keepLookInside } from '@/features/trade-scenes/lib/keep-look-inside'
 import { leanPoint } from '@/features/trade-scenes/lib/lean-point'
 import { liftedFraming } from '@/features/trade-scenes/lib/lifted-framing'
 import { listedRows } from '@/features/trade-scenes/lib/listed-rows'
+import { lotHeightAt } from '@/features/trade-scenes/lib/lot-height-at'
 import { lowSlopeRoofBoxes } from '@/features/trade-scenes/lib/low-slope-roof-boxes'
 import { existingDuctChoices, hasAcUnit, roofTypeChoices, showsEquipment } from '@/features/trade-scenes/lib/material-option-choices'
 import { missingFacts } from '@/features/trade-scenes/lib/missing-facts'
@@ -1496,8 +1497,86 @@ near(lift.position.y + ground.position.y + ground.scale.y * (HOUSE.floorY - HOUS
 const raisedLift = HOME_FLOOR_Y.raised - HOUSE.floorY
 const bottomOf = (boxes: readonly BoxSpec[]) => Math.min(...boxes.map(b => b.position[1] - b.size[1] / 2))
 const topOf = (boxes: readonly BoxSpec[]) => Math.max(...boxes.map(b => b.position[1] + b.size[1] / 2))
-for (const form of ROOF_FORMS) {
-  assert.ok(bottomOf(downspoutBoxes(form)) + raisedLift <= 1e-9, 'the downspouts reach the ground on a raised floor')
+{
+  const DOWNSPOUT_AT = { 'pitched': DOWNSPOUTS.pitched.at, 'low-slope': DOWNSPOUTS.lowSlope.at } as const
+  const setOf = (boxes: readonly BoxSpec[], [x, z]: readonly [number, number]) => boxes.filter(box => Math.abs(box.position[0] - x) < 0.5 && Math.sign(box.position[2]) === Math.sign(z))
+  const sizesOf = (boxes: readonly BoxSpec[]) => boxes.map(box => box.size.map(value => value.toFixed(6)).join(',')).sort()
+  const cornersOf = ({ size, position, rotation = [0, 0, 0] }: BoxSpec) => [-1, 1].flatMap(a => [-1, 1].flatMap(b => [-1, 1].map(c => ({
+    local: c,
+    world: new Vector3(a * size[0] / 2, b * size[1] / 2, c * size[2] / 2).applyEuler(new Euler(...rotation)).add(new Vector3(...position)),
+  }))))
+  const allFeet = (form: RoofForm) => [...downspoutFeet(form).kept, ...downspoutFeet(form).complete]
+  const isLeftFront = ([x, z]: readonly [number, number]) => x === -HOUSE.halfLength + 0.3 && z > 0
+  const isRightFront = ([x, z]: readonly [number, number]) => x === HOUSE.halfLength - 0.3 && z > 0
+  assert.deepEqual(DOWNSPOUTS.pitched.section, DOWNSPOUTS.lowSlope.section, 'both forms hang the same pipe')
+  assert.equal(DOWNSPOUTS.pitched.at.length, 4, 'a gable has a downspout at each corner')
+  near(LOWEST_LAWN_Y + raisedLift, 0, 1e-9, 'the lowest lawn is the house frame\'s lawn on a raised floor')
+  for (const form of ROOF_FORMS) {
+    const house = downspoutBoxes(form)
+    const feet = allFeet(form)
+    const sets = DOWNSPOUT_AT[form]
+    assert.equal(sets.reduce((sum, at) => sum + setOf(house, at).length, 0), house.length, `${form}: every house box belongs to one set`)
+    assert.equal(sets.reduce((sum, at) => sum + setOf(feet, at).length, 0), feet.length, `${form}: every foot box belongs to one set`)
+    for (const at of sets) {
+      assert.deepEqual(sizesOf(setOf(house, at)), sizesOf(setOf(house, sets[0]!)), `${form} (${at}): every set has the same pieces, front and back`)
+      assert.deepEqual(sizesOf(setOf(feet, at)), sizesOf(setOf(feet, sets[0]!)), `${form} (${at}): and the same foot, front and back`)
+      const vertical = setOf(house, at).reduce((tallest, box) => box.size[1] > tallest.size[1] ? box : tallest)
+      near(vertical.position[1] - vertical.size[1] / 2, LOWEST_LAWN_Y, 1e-9, `${form} (${at}): the vertical runs down to the lowest lawn`)
+      const elbow = setOf(feet, at).find(box => box.rotation === undefined)!
+      const extension = setOf(feet, at).find(box => box.rotation !== undefined)!
+      const side = Math.sign(at[1])
+      const corners = cornersOf(extension)
+      const farLocal = side * corners.find(corner => corner.local === 1)!.world.z > side * corners.find(corner => corner.local === -1)!.world.z ? 1 : -1
+      const far = corners.filter(corner => corner.local === farLocal).map(corner => corner.world)
+      const endZ = far.reduce((sum, point) => sum + point.z, 0) / far.length
+      const rest = Math.min(...far.map(point => point.y)) - lotHeightAt(endZ)
+      assert.ok(rest >= -0.005 && rest <= 0.03, `${form} (${at}): the extension's far end rests on the lawn (${rest.toFixed(4)} m)`)
+      assert.ok(Math.abs(endZ) - Math.abs(at[1]) >= 1.1, `${form} (${at}): and lies out on the lawn, away from the house (${(Math.abs(endZ) - Math.abs(at[1])).toFixed(3)} m)`)
+      const outlet = downspoutOutlet(at)
+      near(outlet[2], endZ, 1e-6, `${form} (${at}): the outlet is the extension's open end`)
+      near(outlet[1], far.reduce((sum, point) => sum + point.y, 0) / far.length, 1e-6, `${form} (${at}): at its centre`)
+      for (let step = 0; step <= 10; step++) {
+        const floorY = HOME_FLOOR_Y.slab + (HOME_FLOOR_Y.raised - HOME_FLOOR_Y.slab) * step / 10
+        assert.ok(LOWEST_LAWN_Y + floorY - HOUSE.floorY <= elbow.position[1] + elbow.size[1] / 2 + 1e-9, `${form} (${at}) at floor ${floorY.toFixed(2)}: the vertical never leaves its elbow`)
+      }
+    }
+  }
+  for (const [x, z] of DOWNSPOUTS.pitched.at.filter(([, z]) => z > 0)) {
+    for (const opening of FRONT_OPENINGS) {
+      const clear = Math.max(opening.along - opening.width / 2 - x, x - opening.along - opening.width / 2) - DOWNSPOUTS.pitched.section.across / 2
+      assert.ok(clear >= 0.3, `the front downspout at (${x}, ${z}) clears the opening at ${opening.along} (${clear.toFixed(3)} m)`)
+    }
+  }
+  const straddles = (boxes: readonly BoxSpec[]) => boxes.some(box => box.position[0] - box.size[0] / 2 < HOUSE.cutX && box.position[0] + box.size[0] / 2 > HOUSE.cutX)
+  const { pulled } = gutterRunSpans('failing')
+  const minUp = Math.min(...ROOF_TRIM.gutter.profile.outline.map(([, up]) => up))
+  for (const wear of wears) {
+    const lists = [gableDownspouts(wear), downspoutFeet('pitched')]
+    for (const [label, { kept, complete }] of [['gableDownspouts', lists[0]!], ['downspoutFeet', lists[1]!]] as const) {
+      const inComplete = DOWNSPOUTS.pitched.at.filter(at => setOf(complete, at).length > 0)
+      assert.ok(inComplete.length === 1 && isLeftFront(inComplete[0]!), `${wear} ${label}: the Complete list holds exactly the left front set`)
+      assert.equal(setOf(complete, inComplete[0]!).length, complete.length, `${wear} ${label}: and nothing else`)
+      assert.ok(!straddles(kept) && !straddles(complete), `${wear} ${label}: no box straddles the cut`)
+      const keptSets = DOWNSPOUT_AT.pitched.filter(at => setOf(kept, at).length > 0)
+      assert.ok(keptSets.length === 3 && keptSets.some(([x, z]) => x < 0 && z < 0) && !keptSets.some(isLeftFront), `${wear} ${label}: the kept list holds the other three, the back left among them`)
+    }
+    const { kept, complete } = lists[0]!
+    const good = gableDownspouts('good')
+    for (const at of DOWNSPOUTS.pitched.at) {
+      const boxes = setOf([...kept, ...complete], at)
+      const gutterBottom = GUTTER_Y - gutterDropAt(wear, at[1] > 0 ? 'front' : 'back', at[0]) + minUp
+      if (wear === 'failing' && isRightFront(at)) {
+        assert.ok(pulled !== null && at[0] >= pulled[0] && at[0] <= pulled[1], 'the right front set stands under the pulled end')
+        assert.ok(boxes.length > 0 && topOf(boxes) <= gutterBottom - DOWNSPOUT_LOOK.tornGap + 1e-9, `failing: the torn set hangs ${DOWNSPOUT_LOOK.tornGap} m short of the gutter, its gooseneck gone`)
+      }
+      else if (wear === 'failing') {
+        assert.deepEqual(boxes, setOf([...good.kept, ...good.complete], at), `failing (${at}): the other sets are as at Good`)
+      }
+      else {
+        near(topOf(boxes), gutterBottom, 1e-6, `${wear} (${at}): the set's top meets the gutter's bottom`)
+      }
+    }
+  }
 }
 const girders = FLOOR_FRAMING.filter(b => b.size[0] > b.size[2])
 near(topOf(PIERS), bottomOf(girders), 1e-9, 'the piers meet the girders')
