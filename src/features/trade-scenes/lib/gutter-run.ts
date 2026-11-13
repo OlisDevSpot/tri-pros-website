@@ -7,10 +7,15 @@ import { WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
 import { gutterStreaks } from '@/features/trade-scenes/lib/gutter-marks'
 
 const R = ROOF_HALF_LENGTH
-const { size: SIZE, station: STATION, hangerSpacing: HANGER_SPACING } = ROOF_TRIM.gutter
+const { station: STATION, hangerSpacing: HANGER_SPACING, profile: { outline: OUTLINE, cap: CAP } } = ROOF_TRIM.gutter
 const { sag: SAGS, pulled: PULLED, streaks: STREAKS } = WEAR_LOOKS.gutter
 // A working number, set by shot: a hidden hanger is a thin strap across the gutter's open top.
 const HANGER = { thickness: 0.012, height: 0.006 }
+// The strap runs between the sheet's inner faces, level with the back's top edge and in under the front's rolled lip, so it neither
+// stands above the gutter nor shows through its face.
+const SHEET = OUTLINE.at(-1)![0] - OUTLINE[0][0]
+const HANGER_SPAN = [OUTLINE.at(-1)![0], CAP.at(-1)![0] - SHEET] as const
+const HANGER_TOP = OUTLINE[0][1]
 const DIVIDE_EPSILON = 1e-9
 
 type Face = GutterRun['face']
@@ -103,8 +108,8 @@ export function gutterHangers(runs: readonly GutterRun[]): BoxSpec[] {
     return Array.from({ length: count }, (_, index) => between(run.stations, from + (to - from) * (index + 0.5) / count))
       .filter(station => station.out === 0)
       .map((station): BoxSpec => {
-        const [x, y, z] = stationPoint(run.face, station)
-        return { size: [HANGER.thickness, HANGER.height, SIZE], position: [x, y + SIZE / 2 - HANGER.height / 2, z] }
+        const [x, y, z] = stationPoint(run.face, { ...station, out: station.out + (HANGER_SPAN[0] + HANGER_SPAN[1]) / 2 })
+        return { size: [HANGER.thickness, HANGER.height, HANGER_SPAN[1] - HANGER_SPAN[0]], position: [x, y + HANGER_TOP - HANGER.height / 2, z] }
       })
   })
 }

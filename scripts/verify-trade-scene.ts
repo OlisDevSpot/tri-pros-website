@@ -181,7 +181,9 @@ import { STAIN_CELL_U } from '@/features/trade-scenes/ui/lib/create-stain-atlas'
 import { createFadeSheets, markFadeSheet, settleFadeSheets } from '@/features/trade-scenes/ui/lib/fade-sheets'
 import { fasciaBoardsColor } from '@/features/trade-scenes/ui/lib/fascia-boards-color'
 import { glassLook } from '@/features/trade-scenes/ui/lib/glass-look'
+import { gutterGeometry } from '@/features/trade-scenes/ui/lib/gutter-geometry'
 import { gutterLook } from '@/features/trade-scenes/ui/lib/gutter-look'
+import { mergeBoxes } from '@/features/trade-scenes/ui/lib/merge-boxes'
 import { paintChalk } from '@/features/trade-scenes/ui/lib/paint-chalk'
 import { paintLook } from '@/features/trade-scenes/ui/lib/paint-look'
 import { riseFadeGroup } from '@/features/trade-scenes/ui/lib/rise-fade-group'
@@ -5531,6 +5533,103 @@ assert.equal(gutterFlow('new', false), 'draining', 'a new gutter drains')
     const [stain] = wall[0]!.boxes
     assert.ok(stain!.position[0] + stain!.size[0] / 2 <= FRONT_STAIN_WALL.to + 1e-9, 'the wall\'s overflow stain ends at or before the wall\'s end')
     assert.ok(stain!.size[0] > 0, 'and has a width')
+  }
+}
+
+{
+  const { outline, cap, front } = ROOF_TRIM.gutter.profile
+  const { streaks } = WEAR_LOOKS.gutter
+  const R = ROOF_HALF_LENGTH
+  const [base, streakHex] = ['#e8e1cf', streaks.color]
+  const build = (runs: readonly GutterRun[], boxes: readonly BoxSpec[] = [], marks: readonly number[] = []) => gutterGeometry(runs, boxes, marks, base, streakHex)
+  const ups = outline.map(([, up]) => up)
+  const polygonArea = (points: readonly (readonly [number, number])[]) => Math.abs(points.reduce((sum, [a, b], index) => {
+    const [c, d] = points[(index + 1) % points.length]!
+    return sum + a * d - c * b
+  }, 0)) / 2
+  const pointsOf = (geometry: ReturnType<typeof build>) => {
+    const position = geometry.getAttribute('position')
+    return Array.from({ length: position.count }, (_, index) => [position.getX(index), position.getY(index), position.getZ(index)] as const)
+  }
+  const colorsOf = (geometry: ReturnType<typeof build>) => {
+    const color = geometry.getAttribute('color')
+    return Array.from({ length: color.count }, (_, index) => [color.getX(index), color.getY(index), color.getZ(index)] as const)
+  }
+  // Positions are stored in single precision, so "at x" compares against x as the buffer holds it.
+  const atX = (value: number, x: number) => Math.abs(value - Math.fround(x)) <= 1e-9
+  function faceAreaAt(geometry: ReturnType<typeof build>, x: number): number {
+    const points = pointsOf(geometry)
+    let area = 0
+    for (let index = 0; index < points.length; index += 3) {
+      const [a, b, c] = [points[index]!, points[index + 1]!, points[index + 2]!]
+      if (![a, b, c].every(point => atX(point[0], x))) {
+        continue
+      }
+      area += Math.abs((b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1])) / 2
+    }
+    return area
+  }
+  const sameColor = (actual: readonly number[], hex: string) => {
+    const expected = new Color(hex)
+    return [expected.r, expected.g, expected.b].every((channel, index) => Math.abs(channel - actual[index]!) <= 1e-6)
+  }
+
+  const back = gutterRuns('new').kept.filter(run => run.face === 'back')
+  const alone = build(back)
+  alone.computeBoundingBox()
+  const { min, max } = alone.boundingBox!
+  near(min.x, -R, 1e-6, 'a back run runs from rake to rake')
+  near(max.x, R, 1e-6, 'a back run runs from rake to rake')
+  near(min.y, GUTTER_Y + Math.min(...ups), 1e-6, 'a run is as deep as its profile')
+  near(max.y, GUTTER_Y + Math.max(...ups), 1e-6, 'a run is as deep as its profile')
+  for (const name of ['position', 'normal', 'uv', 'color']) {
+    assert.ok(alone.hasAttribute(name), `a gutter's sweep carries ${name}`)
+  }
+
+  const outlineArea = polygonArea(outline)
+  const capArea = polygonArea(cap)
+  for (const wear of wears) {
+    const { kept, complete } = gutterRuns(wear)
+    const keptFront = kept.filter(run => run.face === 'front')
+    const sectionAt = (geometry: ReturnType<typeof build>) => new Set(pointsOf(geometry).filter(point => atX(point[0], HOUSE.cutX)).map(([, y, z]) => `${y.toFixed(6)},${z.toFixed(6)}`))
+    const [completeSection, keptSection] = [sectionAt(build(complete)), sectionAt(build(keptFront))]
+    assert.ok(completeSection.size > 0 && isDeepStrictEqual(completeSection, keptSection), `${wear}: the two pieces meet flush at the cut`)
+
+    const whole = build(complete)
+    near(faceAreaAt(whole, HOUSE.cutX), outlineArea, outlineArea * 0.01, `${wear}: flat at the cut, capped only at the true ends`)
+    near(faceAreaAt(whole, -R), outlineArea + capArea, (outlineArea + capArea) * 0.01, `${wear}: flat at the cut, capped only at the true ends`)
+  }
+
+  const failing = gutterRuns('failing')
+  const failingFront = failing.kept.find(run => run.face === 'front')!
+  const marks = gutterStreaks('failing').filter(x => x > HOUSE.cutX)
+  const streaked = build([failingFront], [], marks)
+  const [points, colors] = [pointsOf(streaked), colorsOf(streaked)]
+  const colorsAt = (x: number, drop: number, profilePoint: readonly [number, number]) => points.flatMap((point, index) => {
+    const onPoint = atX(point[0], x) && Math.abs(point[1] - (GUTTER_Y - drop + profilePoint[1])) <= 1e-5 && Math.abs(point[2] - (GUTTER_OUT + profilePoint[0])) <= 1e-5
+    return onPoint ? [colors[index]!] : []
+  })
+  const inStreak = failingFront.stations.find(station => station.out === 0 && station.roll === 0 && marks.some(x => Math.abs(station.x - x) <= streaks.width / 2 + 1e-9))
+  assert.ok(inStreak, 'a streak falls on a hung station of the failing front run')
+  for (let index = front[0]; index <= front[1]; index++) {
+    const found = colorsAt(inStreak.x, inStreak.drop, outline[index]!)
+    assert.ok(found.length > 0 && found.every(color => sameColor(color, streakHex)), 'a streak darkens the front face')
+  }
+  const backPoints = outline.filter(([out]) => out === Math.min(...outline.map(([o]) => o)))
+  for (const point of backPoints) {
+    const found = colorsAt(inStreak.x, inStreak.drop, point)
+    assert.ok(found.length > 0 && found.every(color => sameColor(color, base)), 'and leaves the back face its colour')
+  }
+  const clear = failingFront.stations.find(station => marks.every(x => Math.abs(station.x - x) > streaks.width / 2 + streaks.feather + 1e-9))!
+  assert.ok(colors.filter((_, index) => atX(points[index]![0], clear.x)).every(color => sameColor(color, base)), 'away from every streak the run is its colour throughout')
+  assert.ok(colorsOf(build([...gutterRuns('new').kept, ...gutterRuns('new').complete])).every(color => sameColor(color, base)), 'a new gutter is its colour throughout')
+
+  const boxes = [...downspoutBoxes('pitched'), ...gutterHangers(failing.kept)]
+  const bare = build(failing.kept)
+  const hung = build(failing.kept, boxes)
+  assert.equal(hung.getAttribute('position').count, bare.getAttribute('position').count + mergeBoxes(boxes, 0.01).getAttribute('position').count, 'the hangers and downspouts merge into the gutter\'s one mesh')
+  for (const name of ['normal', 'uv', 'color']) {
+    assert.equal(hung.getAttribute(name).count, hung.getAttribute('position').count, `every vertex carries its ${name}`)
   }
 }
 
