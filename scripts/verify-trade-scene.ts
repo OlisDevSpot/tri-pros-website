@@ -201,7 +201,7 @@ import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
 import { RAIN } from '@/shared/components/scene/constants/rain'
 import { normalizeOnScale } from '@/shared/components/scene/lib/normalize-on-scale'
 import { widenFovForAspect } from '@/shared/components/scene/lib/widen-fov-for-aspect'
-import { seededStreaks } from '@/shared/components/scene/ui/rain-field'
+import { seededStreaks, streakAt } from '@/shared/components/scene/ui/rain-field'
 import { formatAsDollars } from '@/shared/lib/formatters'
 import { ASSEMBLIES } from '@/shared/modules/construction/core/constants/assemblies'
 import { ROOF_ATTIC } from '@/shared/modules/construction/core/constants/assemblies/roof-attic'
@@ -5504,6 +5504,8 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   const all = ({ kept, complete }: Lists) => [...kept, ...complete]
   const xSpan = ({ box, position }: RainColumn) => [position[0] - box[0] / 2, position[0] + box[0] / 2] as const
   const footOf = ({ box, position }: RainColumn) => position[1] - box[1] / 2
+  // An outlet's sheet starts at the extension's open end and runs on from it.
+  const mouthOf = ({ box, position, flow = [0, -1, 0] }: RainColumn) => `${position[0]},${position[2] - flow[2] * box[2] / 2}`
   const nearSpan = (column: RainColumn, span: readonly [number, number], label: string) => {
     const [from, to] = xSpan(column)
     near(from, span[0], 1e-9, `${label}: starts at ${span[0]}`)
@@ -5573,7 +5575,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   assert.deepEqual(gutterOutlets('failing', 'low-slope'), flatNew, 'even failing')
   assert.ok(flatNew.kept.length === 2 && flatNew.complete.length === 0, 'a flat roof drains out of its two back outlets')
   const flatOutletXZ = DOWNSPOUTS.lowSlope.at.map(at => downspoutOutlet(at)).map(([x, , z]) => `${x},${z}`)
-  flatNew.kept.forEach(column => assert.ok(flatOutletXZ.includes(`${column.position[0]},${column.position[2]}`), 'a flat roof\'s outlet sits at an extension\'s open end'))
+  flatNew.kept.forEach(column => assert.ok(flatOutletXZ.includes(mouthOf(column)), 'a flat roof\'s outlet starts at an extension\'s open end'))
 
   for (const wear of [null, ...wears] as const) {
     const water = all(gutterWater(wear, 'pitched'))
@@ -5588,11 +5590,14 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     })
     for (const form of ROOF_FORMS) {
       all(gutterOutlets(wear, form)).forEach((column, index) => {
-        near(footOf(column), lotHeightAt(column.position[2]), 1e-9, `${wear} ${form} outlet ${index}: lands on the lawn at the extension's end`)
-        assert.deepEqual(column.box, GUTTER_WATER.outlet.box, `${wear} ${form} outlet ${index}: the outlet's column`)
+        const away = Math.sign(column.position[2])
+        assert.deepEqual(column.flow, [0, 0, away], `${wear} ${form} outlet ${index}: runs out along the lawn, away from the house`)
+        near(column.position[1], lotHeightAt(column.position[2] - away * column.box[2] / 2) + GUTTER_WATER.outlet.lift, 1e-9, `${wear} ${form} outlet ${index}: lies just over the lawn at the extension's end`)
+        assert.ok(footOf(column) > lotHeightAt(column.position[2] + away * column.box[2] / 2), `${wear} ${form} outlet ${index}: and stays over it to the sheet's far end`)
+        assert.deepEqual(column.box, GUTTER_WATER.outlet.box, `${wear} ${form} outlet ${index}: the outlet's sheet`)
         assert.ok(column.streaks === GUTTER_WATER.outlet.streaks && column.streaks > 0, `${wear} ${form} outlet ${index}: draws some streaks`)
         if (form === 'pitched') {
-          assert.ok(outletXZ.includes(`${column.position[0]},${column.position[2]}`), `${wear} outlet ${index}: sits at an extension's open end`)
+          assert.ok(outletXZ.includes(mouthOf(column)), `${wear} outlet ${index}: starts at an extension's open end`)
         }
       })
     }
@@ -5656,13 +5661,13 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     for (const count of [5, 10, 15]) {
       const shown = seeded.slice(0, count)
       columns.forEach((column, index) => {
-        const drawn = shown.filter(streak => streak.x === index).length
+        const drawn = shown.filter(streak => streak.start[0] === index).length
         assert.ok(Math.abs(drawn - count * column.streaks / total) <= 1, `with ${count} of ${total} streaks drawn, column ${index} keeps its share (${drawn}), so the count's ease thins every column alike`)
       })
     }
 
-    // A streak wraps to its column's top, so a frame carrying it more than half the column lands it higher than it was and
-    // the water reads as rising. A quarter on the longest frame keeps the fall unmistakable.
+    // A streak wraps back to where it entered, so a frame carrying it more than half its column lands it behind where it was
+    // and the water reads as running backwards. A quarter on the longest frame keeps the way it runs unmistakable.
     const sky: RainColumn[] = HOME_RAIN.fields.map(field => ({ box: field.box, position: field.position, streaks: 8 }))
     const water = (['new', 'worn', 'failing', null] as const).flatMap(wear => [
       ...Object.values(gutterWater(wear, 'pitched')).flat(),
@@ -5670,11 +5675,20 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
       ...Object.values(gutterOutlets(wear, 'low-slope')).flat(),
     ])
     for (const streak of seededStreaks([...sky, ...water])) {
-      assert.ok(streak.speed * RAIN.maxFrameSeconds <= streak.height / 4 + 1e-12, `a streak in a ${streak.height.toFixed(2)} m column moves at most a quarter of it on the longest frame (${(streak.speed * RAIN.maxFrameSeconds).toFixed(3)} m)`)
-      assert.ok(streak.length <= Math.min(RAIN.streakLength, streak.height / 2) + 1e-12, `a streak in a ${streak.height.toFixed(2)} m column is at most half its height (${streak.length.toFixed(2)} m)`)
-      if (streak.height >= 3) {
-        assert.ok(streak.speed >= RAIN.fallSpeed * 0.8 - 1e-9 && streak.length === RAIN.streakLength, `a ${streak.height.toFixed(2)} m column keeps the rain's full speed and streak`)
+      assert.ok(streak.speed * RAIN.maxFrameSeconds <= streak.span / 4 + 1e-12, `a streak in a ${streak.span.toFixed(2)} m column moves at most a quarter of it on the longest frame (${(streak.speed * RAIN.maxFrameSeconds).toFixed(3)} m)`)
+      assert.ok(streak.length <= Math.min(RAIN.streakLength, streak.span / 2) + 1e-12, `a streak in a ${streak.span.toFixed(2)} m column is at most half of it (${streak.length.toFixed(2)} m)`)
+      if (streak.span >= 3) {
+        assert.ok(streak.speed >= RAIN.fallSpeed * 0.8 - 1e-9 && streak.length === RAIN.streakLength, `a ${streak.span.toFixed(2)} m column keeps the rain's full speed and streak`)
       }
+      // From one frame to the next, short of a wrap, no water climbs.
+      const wrapsAt = (1 - streak.phase) * streak.span / streak.speed
+      const [from, to] = [streakAt(streak, 0), streakAt(streak, Math.min(RAIN.maxFrameSeconds, wrapsAt / 2))]
+      assert.ok(to[1] <= from[1] + 1e-12, `a streak at ${from.map(value => value.toFixed(2)).join(', ')} never climbs`)
+      assert.ok(Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]) > 0, 'and it moves')
+    }
+    for (const column of water.filter(each => each.flow !== undefined)) {
+      const outward = seededStreaks([column]).map(streak => streakAt(streak, 0.01)[2] * Math.sign(column.position[2]) - streakAt(streak, 0)[2] * Math.sign(column.position[2]))
+      assert.ok(outward.every(step => step > 0 || step < -column.box[2] / 2), 'an outlet\'s streaks run away from the house, short of a wrap')
     }
   }
 

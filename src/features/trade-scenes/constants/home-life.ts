@@ -88,11 +88,12 @@ export const HOME_RAIN = {
 } as const
 
 // The roof's water where it leaves the roof: a curtain off an eave with no gutter to catch it, as many streaks along each
-// metre and as thin as a sheet; a short stream out of each downspout's extension; and a thin trickle over a sagging
-// gutter's front lip. A working number, set by shot.
+// metre and as thin as a sheet; a thin sheet running out of each downspout's extension over the lawn, `box` across it, its
+// depth and its run, `lift` its centre over the lawn; and a thin trickle over a sagging gutter's front lip. A working
+// number, set by shot.
 export const GUTTER_WATER = {
   curtain: { perMetre: 30, depth: 0.05 },
-  outlet: { box: [0.07, 0.18, 0.07] as const, streaks: 14 },
+  outlet: { box: [0.1, 0.01, 0.45] as const, lift: 0.012, streaks: 14 },
   trickle: { width: 0.05, streaks: 22 },
 } as const
 

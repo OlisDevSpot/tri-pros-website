@@ -65,14 +65,21 @@ export function gutterWetSpans(wear: Wear | null, form: RoofForm, raining: boole
   return pulled === null ? DRY : { front: [pulled], back: [] }
 }
 
-// World frame: water out of each extension that still drains, landing on the lawn at its open end.
+// World frame: water out of each extension that still drains. The open end rests on the lawn, so the water runs out of it
+// along the ground, away from the house.
 export function gutterOutlets(wear: Wear | null, form: RoofForm): Water {
   if (wear === null) {
     return none()
   }
   const outlet = (at: readonly [number, number]): RainColumn => {
     const [x, , z] = downspoutOutlet(at)
-    return { box: OUTLET.box, position: [x, lotHeightAt(z) + OUTLET.box[1] / 2, z], streaks: OUTLET.streaks }
+    const away = Math.sign(z)
+    return {
+      box: OUTLET.box,
+      position: [x, lotHeightAt(z) + OUTLET.lift, z + away * OUTLET.box[2] / 2],
+      streaks: OUTLET.streaks,
+      flow: [0, 0, away],
+    }
   }
   const { kept, complete } = drainingDownspouts(form, wear)
   return { kept: kept.map(outlet), complete: complete.map(outlet) }

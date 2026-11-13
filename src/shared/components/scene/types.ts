@@ -34,6 +34,8 @@ export interface RainColumn {
   box: readonly [number, number, number]
   position: readonly [number, number, number]
   streaks: number
+  /** The way its streaks run: a unit vector along one of the box's axes. Straight down when left out. */
+  flow?: readonly [number, number, number]
 }
 
 export interface SceneBurst {
