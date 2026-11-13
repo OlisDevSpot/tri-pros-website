@@ -5,7 +5,6 @@ import type { CanvasTexture } from 'three'
 import { useFrame } from '@react-three/fiber'
 
 import { ROOF_SHEEN } from '@/features/trade-scenes/constants/home-life'
-import { CUTAWAY_COVERING_RISE } from '@/features/trade-scenes/constants/look-inside'
 import { createSheenTexture } from '@/features/trade-scenes/ui/lib/create-sheen-texture'
 import { roofSheenGeometry } from '@/features/trade-scenes/ui/lib/roof-sheen-geometry'
 import { useOwnedGeometry } from '@/shared/components/scene/hooks/use-owned-geometry'
@@ -29,7 +28,7 @@ function sheenTexture(): CanvasTexture {
 // The rain's film on one run of a slope, drawn in the slope's own frame, sliding down it and over the eave. A tap passes
 // through it to the roof.
 export function RoofSheen({ zFrom, zTo, covering, running }: RoofSheenProps) {
-  const rise = CUTAWAY_COVERING_RISE[covering ?? 'default'] ?? CUTAWAY_COVERING_RISE.default
+  const rise = ROOF_SHEEN.rise[covering ?? 'default'] ?? ROOF_SHEEN.rise.default
   const geometry = useOwnedGeometry(() => roofSheenGeometry(zFrom, zTo, rise), [zFrom, zTo, rise])
 
   // Set from the clock rather than stepped, so every sheen reads the same offset however many draw it. three samples at

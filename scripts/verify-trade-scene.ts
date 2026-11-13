@@ -2,7 +2,7 @@ import type { ShaderMaterial } from 'three'
 import type { RemodelRoiFormValues } from '@/features/calculators/remodel-roi-calculator/schemas/form'
 import type { HomePaintKey } from '@/features/trade-scenes/constants/home-thermal-zones'
 import type { ArrowLane, BenefitsState, BoxSpec, CeilingOpening, CompleteWallLane, CoveringWear, CutawaySteps, CutawaySystemId, FasciaRotSpot, FasciaRun, GutterRun, HomeReadings, HomeShell, HomeSystemId, HouseWall, PeelingBoxes, RoofHeatLane, SceneChange, SceneResolveInputs, StageShape, StainBox, SurfaceStains, SystemLit, SystemPart, SystemPartId, SystemPartTagData, TradeSceneInputs, Vec3, WallHeatLane } from '@/features/trade-scenes/types'
-import type { CameraFraming, RainColumn } from '@/shared/components/scene/types'
+import type { CameraFraming, PieceLayout, RainColumn } from '@/shared/components/scene/types'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
 import type { PaintWearLevel, Wear } from '@/shared/modules/construction/core/constants/enums'
@@ -13,7 +13,7 @@ import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
-import { BoxGeometry, Color, Euler, FrontSide, Group, Mesh, MeshStandardMaterial, PerspectiveCamera, SRGBColorSpace, Vector3 } from 'three'
+import { BoxGeometry, Color, CylinderGeometry, Euler, FrontSide, Group, Mesh, MeshStandardMaterial, Object3D, PerspectiveCamera, SRGBColorSpace, Vector3 } from 'three'
 
 import { REMODEL_ROI_CONFIG_DEFAULTS } from '@/features/calculators/remodel-roi-calculator/constants/config-defaults'
 import { createRemodelRoiDefaults, createTradePicks } from '@/features/calculators/remodel-roi-calculator/constants/form-defaults'
@@ -105,7 +105,7 @@ import { homeLift } from '@/features/trade-scenes/lib/home-lift'
 import { homePaintTemperatures } from '@/features/trade-scenes/lib/home-paint-temperatures'
 import { homePanBox } from '@/features/trade-scenes/lib/home-pan-box'
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
-import { framingGrid, SHINGLE, TILE } from '@/features/trade-scenes/lib/home-roof-layout'
+import { framingGrid, SHAKE, SHINGLE, TILE } from '@/features/trade-scenes/lib/home-roof-layout'
 import { houseOpen } from '@/features/trade-scenes/lib/house-open'
 import { insideHouse } from '@/features/trade-scenes/lib/inside-house'
 import { installedShingleTone } from '@/features/trade-scenes/lib/installed-shingle-tone'
@@ -148,6 +148,7 @@ import { sceneVisibleAreaFor } from '@/features/trade-scenes/lib/scene-visible-a
 import { offersEfficiencyUpgrade } from '@/features/trade-scenes/lib/scope-chip-options'
 import { scopePreviewPatch } from '@/features/trade-scenes/lib/scope-preview-patch'
 import { searchSceneChanges } from '@/features/trade-scenes/lib/search-scene-changes'
+import { layoutShakes } from '@/features/trade-scenes/lib/shake-layout'
 import { layoutShingles } from '@/features/trade-scenes/lib/shingle-layout'
 import { spotFromPinId, spotPinId } from '@/features/trade-scenes/lib/spot-pin-id'
 import { spotPinPoint } from '@/features/trade-scenes/lib/spot-pin-point'
@@ -210,7 +211,7 @@ import { CLIMATE_PRESETS, CLIMATES, THERMAL_SCALE_F } from '@/shared/modules/con
 import { CONSTRUCTION_GROWTH_RATE_PERCENT } from '@/shared/modules/construction/core/constants/construction-growth-rate'
 import { COOL_LIFE_COLORS, COOL_LIFE_FAMILIES, COOL_LIFE_FAN_DECK_URL, COOL_LIFE_QUICK_COLOR_IDS, PAINT_COMBOS } from '@/shared/modules/construction/core/constants/cool-life-colors'
 import { EFFICIENCY_UPGRADE_IDS } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
-import { INSULATION_LEVEL_LABELS, insulationLevels, paintWearLevels, roofTypes, wears } from '@/shared/modules/construction/core/constants/enums'
+import { coveringWearKinds, INSULATION_LEVEL_LABELS, insulationLevels, paintWearLevels, roofTypes, wears } from '@/shared/modules/construction/core/constants/enums'
 import { FASCIA_REPLACEMENT_SCOPE_ID } from '@/shared/modules/construction/core/constants/fascia-replacement'
 import { GUTTER_COLORS } from '@/shared/modules/construction/core/constants/gutter-colors'
 import { HOME_MATERIAL_IDS } from '@/shared/modules/construction/core/constants/home-material-ids'
@@ -5664,6 +5665,40 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   const completeU = uAtCut(roofSheenGeometry(-R, HOUSE.cutX, rise))
   const keptU = uAtCut(sheen)
   assert.ok(completeU.length > 0 && keptU.length > 0 && [...completeU, ...keptU].every(u => Math.abs(u - keptU[0]!) < 1e-6), 'the two parts of the near slope\'s sheen meet at the cut on the same streaks')
+
+  // Every covering laid at its worst on every kind of wear, over both slopes' seeds, each piece through its own drawn shape:
+  // the film must stand clear of the highest piece any rep can set, so nothing pokes through it.
+  const worst = coveringShares(Object.fromEntries(coveringWearKinds.map(kind => [kind, 'heavy'])) as CoveringWear)
+  const halfPipe = (upper: boolean) => new CylinderGeometry(TILE.radius, TILE.radius, TILE.length, 12, 1, true, upper ? 0 : Math.PI, Math.PI).rotateZ(Math.PI / 2)
+  const highest = (pieces: readonly PieceLayout[], shape: BoxGeometry | CylinderGeometry, stretchToWidth: boolean) => {
+    const placed = new Object3D()
+    const corners = shape.getAttribute('position')
+    const corner = new Vector3()
+    let top = -Infinity
+    for (const piece of pieces) {
+      placed.position.set(piece.x, piece.y, piece.z)
+      placed.rotation.set(0, piece.yaw ?? 0, piece.tilt)
+      placed.scale.set(1, 1, stretchToWidth ? piece.width : 1)
+      placed.updateMatrix()
+      for (let index = 0; index < corners.count; index++) {
+        top = Math.max(top, corner.fromBufferAttribute(corners, index).applyMatrix4(placed.matrix).y)
+      }
+    }
+    return top - COVERING_BASE
+  }
+  assert.deepEqual(Object.keys(ROOF_SHEEN.rise).sort(), ['default', 'tile', 'wood-shake'], 'the sheen has a rise for each way a covering is laid')
+  for (const seed of [7, 19]) {
+    const area = { seed, wear: 1, shares: worst, reused: false, xFrom: COVERING_EAVE_X, xTo: SLOPE_LENGTH + COVERING_BASE * Math.tan(PITCH), zFrom: -R, zTo: R, base: COVERING_BASE }
+    const { pans, caps } = layoutTiles(area, TILE)
+    const tops = {
+      'default': highest(layoutShingles(area, SHINGLE), new BoxGeometry(SHINGLE.length, SHINGLE.thickness, 1), true),
+      'wood-shake': highest(layoutShakes(area, SHAKE), new BoxGeometry(SHAKE.length, SHAKE.thickness, 1), true),
+      'tile': Math.max(highest(pans, halfPipe(false), false), highest(caps, halfPipe(true), false)),
+    }
+    for (const [covering, top] of Object.entries(tops)) {
+      assert.ok(ROOF_SHEEN.rise[covering] > top, `seed ${seed}: the ${covering} sheen's rise (${ROOF_SHEEN.rise[covering]}) clears its covering's highest piece (${top.toFixed(4)})`)
+    }
+  }
 
   const sheenMounts = readFileSync('src/features/trade-scenes/ui/components/home-kit/gable-roof.tsx', 'utf8').split('<RoofSheen').length - 1
   assert.equal(sheenMounts, 3, 'the gable draws a sheen on the back slope and on both parts of the near one')

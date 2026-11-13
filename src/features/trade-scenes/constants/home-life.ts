@@ -96,9 +96,17 @@ export const GUTTER_WATER = {
   trickle: { width: 0.05, streaks: 22 },
 } as const
 
-// The rain's film on the roof: a thin sheen standing `lift` over the covering, its streaks sliding down each slope at
-// `speed` metres a second. `tile` is one repeat of its streaks in metres, [along the ridge, down the slope]. A working
-// number, set by shot.
-export const ROOF_SHEEN = { lift: 0.012, color: '#dfe9f2', opacity: 0.35, speed: 0.6, tile: [1.5, 1] as const } as const
+// How far over the covering's base each covering's highest piece can stand, at any wear: a slipped tile cap or a curled
+// shingle or shake. Keyed by the covering's material; anything else is laid as shingle. A working number, set by shot.
+const SHEEN_RISE: Readonly<Record<string, number>> = {
+  'default': 0.09,
+  'tile': 0.2,
+  'wood-shake': 0.095,
+}
+
+// The rain's film on the roof: a thin sheen standing `lift` over the covering's highest point, so no piece pokes through
+// it, its streaks sliding down each slope at `speed` metres a second. `tile` is one repeat of its streaks in metres, [along
+// the ridge, down the slope]. A working number, set by shot.
+export const ROOF_SHEEN = { rise: SHEEN_RISE, lift: 0.012, color: '#dfe9f2', opacity: 0.35, speed: 0.6, tile: [1.5, 1] as const } as const
 
 export const CONDENSER_SHIMMER_POSITION = [EQUIPMENT.condenser.position[0], 1.05, EQUIPMENT.condenser.position[2] + 0.3] as const
