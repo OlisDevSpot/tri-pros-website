@@ -4646,6 +4646,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     ceilingOpenings(true).forEach((opening, index) => {
       assert.deepEqual([dust[index]!.position[0], dust[index]!.position[2]], [...opening.at], 'round the opening itself')
       assert.ok(Math.abs(dust[index]!.position[1] - (WALL_TOP_Y + ATTIC_DUST.lift)) < 1e-9, 'on the ceiling, under any blanket')
+      assert.equal(dust[index]!.size[1], 0, 'a dust patch is flat: a box\'s sides would draw the stain as a line round it')
     })
     assert.equal(ceilingOpeningDust(false).length, ceilingOpenings(false).length, 'no boot, no dust round one')
     const debrisOf = (boxes: readonly BoxSpec[], wear: number) => blanketDebris(boxes, wornShare(wear), 1)
