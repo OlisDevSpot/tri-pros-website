@@ -155,6 +155,7 @@ import { offersEfficiencyUpgrade } from '@/features/trade-scenes/lib/scope-chip-
 import { scopePreviewPatch } from '@/features/trade-scenes/lib/scope-preview-patch'
 import { searchSceneChanges } from '@/features/trade-scenes/lib/search-scene-changes'
 import { layoutShingles } from '@/features/trade-scenes/lib/shingle-layout'
+import { spotChipFree, spotChipPlacement } from '@/features/trade-scenes/lib/spot-chip-placement'
 import { spotFromPinId, spotPinId } from '@/features/trade-scenes/lib/spot-pin-id'
 import { fadeBlotches, runoffStreaks, sillDirt, splashBand } from '@/features/trade-scenes/lib/stain-boxes'
 import { clipBoxes, stepBottom, stepCutBack, stepOrder, stepStarts } from '@/features/trade-scenes/lib/step-cut-back'
@@ -5618,6 +5619,28 @@ assert.match(readFileSync('src/shared/components/scene/ui/camera-rig.tsx', 'utf8
   assert.deepEqual(systemInputSlotIds('roof', home, slots).map(entry => entry.slotId), ['roof', 'gutters'], 'the roof brings the gutters')
   assert.deepEqual(systemBuildEntries(roofRows, [], []).filter(entry => entry.picked !== null), [], 'nothing picked, nothing in the build')
   assert.deepEqual(systemBuildEntries(roofRows, [SCOPE_IDS.roofTearOff], []).filter(entry => entry.picked !== null).map(entry => entry.picked), [SCOPE_IDS.roofTearOff], 'a pick shows its row')
+}
+
+// Where a spot chip stands: beside the point, pinned once, lifting at most once.
+{
+  const pick = <T extends object>(value: T, keys: (keyof T)[]) => Object.fromEntries(keys.map(key => [key, value[key]]))
+  const free = { left: 12, right: 1104, top: 12, bottom: 742 }
+  const first = spotChipPlacement({ point: { x: 400, y: 300 }, free, widest: 360, foldedHeight: null, current: null })
+  assert.deepEqual(first, { side: 'right', left: 428, top: 273, width: 360, maxHeight: 469, lifted: false }, 'right of the point, its name row level with it')
+  assert.equal(spotChipPlacement({ point: { x: 900, y: 300 }, free, widest: 360, foldedHeight: null, current: null }).side, 'left', 'left near the dock')
+  assert.deepEqual(pick(spotChipPlacement({ point: { x: 560, y: 300 }, free: { ...free, right: 900 }, widest: 560, foldedHeight: null, current: null }), ['side', 'left', 'top']), { side: 'below', left: 280, top: 328 }, 'neither side fits: centred under the point')
+  assert.deepEqual(pick(spotChipPlacement({ point: { x: 200, y: 300 }, free: { ...free, right: 284 }, widest: 360, foldedHeight: null, current: null }), ['side', 'left', 'width']), { side: 'below', left: 12, width: 272 }, 'a 390 px portrait stage: below, clamped, at the free width')
+  assert.equal(spotChipPlacement({ point: { x: 400, y: 20 }, free, widest: 360, foldedHeight: null, current: null }).top, 12, 'clamped into the free region')
+  const lifted = spotChipPlacement({ point: { x: 400, y: 600 }, free, widest: 360, foldedHeight: 400, current: spotChipPlacement({ point: { x: 400, y: 600 }, free, widest: 360, foldedHeight: null, current: null }) })
+  assert.deepEqual([lifted.top, lifted.lifted], [342, true], 'quick edit lifts once, just enough for the folded panel')
+  const after = spotChipPlacement({ point: { x: 400, y: 600 }, free, widest: 360, foldedHeight: null, current: lifted })
+  assert.equal(after.top, lifted.top, 'a fold opening later never moves it')
+  assert.equal(after.maxHeight, 742 - 342, 'past the room left, the panel scrolls')
+  assert.equal(spotChipPlacement({ point: { x: 400, y: 300 }, free, widest: 360, foldedHeight: 200, current: first }).top, first.top, 'a folded panel that fits never lifts')
+  assert.equal(spotChipPlacement({ point: { x: 400, y: 600 }, free, widest: 360, foldedHeight: 300, current: lifted }).top, lifted.top, 'a flip whose folded height fits keeps the corner')
+  const shrunk = spotChipPlacement({ point: { x: 400, y: 300 }, free: { ...free, bottom: 600 }, widest: 360, foldedHeight: null, current: first })
+  assert.deepEqual([shrunk.top, shrunk.maxHeight], [273, 327], 'a smaller free region never moves it; only its room shrinks')
+  assert.deepEqual(spotChipFree({ stage: { width: 1194, height: 834 }, area: { left: 0, right: 94, top: 0, bottom: 80 }, railShown: true, portrait: false }), { left: 12, right: 1088, top: 12, bottom: 690 }, 'the free region leaves the rail out')
 }
 
 console.log('verify-trade-scene: ok')
