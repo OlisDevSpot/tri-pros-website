@@ -267,7 +267,7 @@ export const CONTROLS_COPY = {
     title: 'Areas',
     yearBuilt: 'Year built',
     setsToday: 'Sets today’s materials',
-    showing: { existing: 'Showing today', proposed: 'Showing the build' } satisfies Record<TradeSceneInputs['view'], string>,
+    cardTitle: (label: string) => `${label} system`,
     noneOnSlab: 'Nothing to add on a slab',
     condition: 'Condition',
     eraAttic: { none: 'No attic insulation', r11: 'R-11 attic', r19: 'R-19 attic', r30: 'R-30 attic', r38: 'R-38 attic' } as const satisfies Record<InsulationLevel, string>,
@@ -490,7 +490,7 @@ export const EAVES_TRIM_DETAILS = {
 } as const
 
 // Placeholder copy until the owner's copy pass.
-export const LOOK_INSIDE_COPY = { open: 'Look inside', close: 'Back to the system' } as const
+export const SYSTEM_ACTION_COPY = { focus: 'Focus', lookInside: 'Look inside' } as const
 
 export const SYSTEM_PIN_LABELS = {
   'roof': `${HOME_SYSTEM_LABELS.roof} system`,

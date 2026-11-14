@@ -654,6 +654,8 @@ export type ControlsSection = 'facts' | 'systems' | 'modify' | 'benefits'
 // A picked system is the store's pickedSystem; Year built is a card with no system, held in the controls.
 export type SystemsPick = HomeSystemId | 'year-built' | null
 
+export type SystemActionId = 'focus' | 'look-inside' | 'draw-region' | 'draw-fence'
+
 // Which of the stain atlas's soft shapes a stain draws: the band at a wall's foot, a runoff streak, or a fade blotch.
 export type StainCell = 'splash' | 'streak' | 'blotch'
 

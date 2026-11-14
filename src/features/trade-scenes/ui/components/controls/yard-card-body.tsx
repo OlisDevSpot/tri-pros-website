@@ -2,7 +2,7 @@
 
 import type { GroundLayer, GroundSystemId, PropertyLayout, TradeSceneInputs, YardId } from '@/features/trade-scenes/types'
 
-import { FenceIcon, PlusIcon, SquareDashedIcon } from 'lucide-react'
+import { PlusIcon } from 'lucide-react'
 
 import { PROPOSED_KEEP } from '@/features/trade-scenes/constants/ground-materials'
 import { CONTROLS_COPY, LOT_COPY, YARD_SYSTEM_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
@@ -20,7 +20,6 @@ import { SystemCardRow } from '@/features/trade-scenes/ui/components/controls/sy
 import { YardSelectionBody } from '@/features/trade-scenes/ui/components/controls/yard-selection-body'
 import { GroundAppearancePicks } from '@/features/trade-scenes/ui/components/panel/ground-appearance-picks'
 import { useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inputs-context'
-import { Button } from '@/shared/components/ui/button'
 
 interface YardCardBodyProps {
   yard: YardId
@@ -161,19 +160,7 @@ export function YardCardBody({ yard }: YardCardBodyProps) {
           {`${YARD_SYSTEM_LABELS['patio-cover']}${CONTROLS_COPY.systems.valueJoin}${CONTROLS_COPY.facts.soon}`}
         </ControlsChip>
       </SystemCardRow>
-      <div className="grid gap-1">
-        <div className="grid grid-cols-2 gap-1.5">
-          <Button type="button" variant="secondary" data-yard-draw="ground" onClick={() => startDrawing(editor, 'ground')} className="h-11 rounded-xl">
-            <SquareDashedIcon aria-hidden />
-            {LOT_COPY.drawRegion}
-          </Button>
-          <Button type="button" variant="secondary" data-yard-draw="fence" onClick={() => startDrawing(editor, 'fence')} className="h-11 rounded-xl">
-            <FenceIcon aria-hidden />
-            {LOT_COPY.drawFence}
-          </Button>
-        </div>
-        <p className="text-xs text-muted-foreground">{LOT_COPY.drawHint}</p>
-      </div>
+      <p className="text-xs text-muted-foreground">{LOT_COPY.drawHint}</p>
     </>
   )
 }

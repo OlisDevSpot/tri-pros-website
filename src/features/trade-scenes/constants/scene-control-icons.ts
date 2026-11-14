@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react'
-import type { ControlsSection, FactsTab, HomeSystemId, HomeView } from '@/features/trade-scenes/types'
+import type { ControlsSection, FactsTab, HomeSystemId, HomeView, SystemActionId } from '@/features/trade-scenes/types'
 
-import { CalendarIcon, FlameIcon, HouseIcon, LandPlotIcon, LayersIcon, MapPinIcon, PanelTopIcon, PanelTopOpenIcon, SlidersHorizontalIcon, SparkleIcon, SparklesIcon, SquareIcon, ThermometerIcon, TreesIcon, UsersIcon } from 'lucide-react'
+import { CalendarIcon, FenceIcon, FlameIcon, HouseIcon, LandPlotIcon, LayersIcon, LocateIcon, MapPinIcon, PanelTopIcon, PanelTopOpenIcon, ScanSearchIcon, SlidersHorizontalIcon, SparkleIcon, SparklesIcon, SquareDashedIcon, SquareIcon, ThermometerIcon, TreesIcon, UsersIcon } from 'lucide-react'
 
 export const HOME_VIEW_ICONS = { 'complete': PanelTopIcon, 'partly-open': PanelTopOpenIcon } as const satisfies Record<HomeView, LucideIcon>
 
@@ -16,3 +16,5 @@ export const HOME_SYSTEM_ICONS = { 'roof': HouseIcon, 'attic': LayersIcon, 'wind
 export const YEAR_BUILT_ICON = CalendarIcon
 
 export const YARD_ICON = TreesIcon
+
+export const SYSTEM_ACTION_ICONS = { 'focus': LocateIcon, 'look-inside': ScanSearchIcon, 'draw-region': SquareDashedIcon, 'draw-fence': FenceIcon } as const satisfies Record<SystemActionId, LucideIcon>

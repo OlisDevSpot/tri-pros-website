@@ -7,7 +7,7 @@ import { useSceneControls } from '@/features/trade-scenes/contexts/scene-control
 import { useSceneTapAway } from '@/features/trade-scenes/hooks/use-scene-tap-away'
 import { FocusPing } from '@/features/trade-scenes/ui/components/controls/focus-ping'
 import { LotAreasSection } from '@/features/trade-scenes/ui/components/controls/lot-areas-section'
-import { SystemCard } from '@/features/trade-scenes/ui/components/controls/system-card'
+import { SystemActionCard } from '@/features/trade-scenes/ui/components/controls/system-action-card'
 import { SystemsRail } from '@/features/trade-scenes/ui/components/controls/systems-rail'
 import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-context'
 
@@ -33,7 +33,7 @@ export function SystemsSection({ railId }: SystemsSectionProps) {
   return (
     <>
       <FocusPing framed={cameraFocus} />
-      {picked !== null && <SystemCard key={picked} subject={picked} />}
+      {picked !== null && <SystemActionCard key={picked} subject={picked} />}
       {lotIsData && <LotAreasSection />}
       <SystemsRail id={railId} />
     </>

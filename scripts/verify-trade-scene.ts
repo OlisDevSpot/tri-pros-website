@@ -1,6 +1,7 @@
 import type { ShaderMaterial } from 'three'
 import type { RemodelRoiFormValues } from '@/features/calculators/remodel-roi-calculator/schemas/form'
 import type { HomePaintKey } from '@/features/trade-scenes/constants/home-thermal-zones'
+import type { SystemAction } from '@/features/trade-scenes/lib/system-actions'
 import type { ArrowLane, BenefitsState, BoxSpec, CeilingOpening, CompleteWallLane, CoveringWear, CutawaySteps, CutawaySystemId, FasciaRotSpot, FasciaRun, HomeReadings, HomeShell, HomeSystemId, HouseWall, PeelingBoxes, RoofHeatLane, SceneChange, SceneResolveInputs, StageShape, StainBox, SurfaceStains, SystemLit, SystemPart, SystemPartId, SystemPartTagData, TappedSpot, TradeSceneInputs, Vec3, WallHeatLane } from '@/features/trade-scenes/types'
 import type { CameraFraming } from '@/shared/components/scene/types'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
@@ -13,8 +14,8 @@ import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
-import { BoxGeometry, Color, Euler, FrontSide, Group, Mesh, MeshStandardMaterial, MOUSE, PerspectiveCamera, SRGBColorSpace, TOUCH, Vector3 } from 'three'
 
+import { BoxGeometry, Color, Euler, FrontSide, Group, Mesh, MeshStandardMaterial, MOUSE, PerspectiveCamera, SRGBColorSpace, TOUCH, Vector3 } from 'three'
 import { REMODEL_ROI_CONFIG_DEFAULTS } from '@/features/calculators/remodel-roi-calculator/constants/config-defaults'
 import { createRemodelRoiDefaults, createTradePicks } from '@/features/calculators/remodel-roi-calculator/constants/form-defaults'
 import { projectRemodelRoi } from '@/features/calculators/remodel-roi-calculator/lib/project-remodel-roi'
@@ -36,7 +37,7 @@ import { LEAK } from '@/features/trade-scenes/constants/home-life'
 import { GARAGE, LOT } from '@/features/trade-scenes/constants/home-lot'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import * as HOME_SCENE_COPY from '@/features/trade-scenes/constants/home-scene-copy'
-import { CONTROLS_COPY, EAVES_TRIM_DETAILS, EFFICIENCY_UPGRADE_LABELS, PAINT_COLOR_COPY, PANEL_COPY, PART_COPY, SYSTEM_PART_DETAILS, SYSTEM_PART_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
+import { CONTROLS_COPY, EAVES_TRIM_DETAILS, EFFICIENCY_UPGRADE_LABELS, HOME_SYSTEM_LABELS, PAINT_COLOR_COPY, PANEL_COPY, PART_COPY, SYSTEM_PART_DETAILS, SYSTEM_PART_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
 import { BUILD_ROW_PART_IDS, HOME_SPOT_IDS, HOME_SYSTEM_IDS, HOME_SYSTEMS, LOOK_INSIDE_SYSTEM_IDS, SPOT_OF } from '@/features/trade-scenes/constants/home-systems'
 import { CRAWL_AIR } from '@/features/trade-scenes/constants/home-temperatures'
@@ -157,6 +158,7 @@ import { spotFromPinId, spotPinId } from '@/features/trade-scenes/lib/spot-pin-i
 import { fadeBlotches, runoffStreaks, sillDirt, splashBand } from '@/features/trade-scenes/lib/stain-boxes'
 import { clipBoxes, stepBottom, stepCutBack, stepOrder, stepStarts } from '@/features/trade-scenes/lib/step-cut-back'
 import { stuccoCracks } from '@/features/trade-scenes/lib/stucco-cracks'
+import { systemActions } from '@/features/trade-scenes/lib/system-actions'
 import { systemCuts } from '@/features/trade-scenes/lib/system-cuts'
 import { systemLit } from '@/features/trade-scenes/lib/system-lit'
 import { systemMaterialIds } from '@/features/trade-scenes/lib/system-material-ids'
@@ -5578,5 +5580,20 @@ assert.equal(sceneCursor({ overPart: true, shift: true, dragging: null }), SPIN_
 assert.equal(sceneCursor({ overPart: false, shift: false, dragging: 'spin' }), SPIN_CURSOR, 'while spinning')
 assert.deepEqual(CAMERA_GESTURE_MAPS['pan-first'], { mouseButtons: { LEFT: MOUSE.PAN, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.ROTATE }, touches: { ONE: TOUCH.PAN, TWO: TOUCH.DOLLY_ROTATE } }, 'pan-first maps the buttons and fingers')
 assert.match(readFileSync('src/shared/components/scene/ui/camera-rig.tsx', 'utf8'), /mouseButtons=\{[^}]*CAMERA_GESTURE_MAPS/, 'the rig passes the maps to OrbitControls')
+
+// The system action card: the buttons under a card's title are the subject's, pressed where they are a state.
+{
+  const noop = { focusCamera: () => {}, toggleLookInside: () => {}, draw: () => {} }
+  const at = (over: Partial<Parameters<typeof systemActions>[1]> = {}) => ({ cameraFocus: null, moved: false, lookInside: false, canLookInside: true, ...over })
+  const ids = (actions: SystemAction[]) => actions.map(action => [action.id, action.pressed])
+  assert.deepEqual(ids(systemActions('roof', at(), noop)), [['focus', false], ['look-inside', false]], 'a system: Focus and Look inside')
+  assert.deepEqual(ids(systemActions('foundation', at({ canLookInside: false }), noop)), [['focus', false]], 'no Look inside where the home has none')
+  assert.deepEqual(ids(systemActions('roof', at({ cameraFocus: 'roof' }), noop)), [['focus', true], ['look-inside', false]], 'Focus pressed while it frames the pick')
+  assert.deepEqual(ids(systemActions('roof', at({ cameraFocus: 'roof', moved: true }), noop)), [['focus', false], ['look-inside', false]], 'a hand move un-presses Focus')
+  assert.deepEqual(ids(systemActions('roof', at({ cameraFocus: 'roof', lookInside: true }), noop)), [['focus', true], ['look-inside', true]], 'Look inside pressed')
+  assert.deepEqual(ids(systemActions('year-built', at(), noop)), [], 'Year built has no actions')
+  assert.deepEqual(ids(systemActions('back-yard', at(), noop)), [['draw-region', null], ['draw-fence', null]], 'a yard draws')
+  assert.equal(CONTROLS_COPY.systems.cardTitle(HOME_SYSTEM_LABELS.walls), 'Walls system', 'the card says system')
+}
 
 console.log('verify-trade-scene: ok')

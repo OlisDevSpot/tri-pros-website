@@ -7,7 +7,7 @@ import { useSceneControls } from '@/features/trade-scenes/contexts/scene-control
 import { useSceneTapAway } from '@/features/trade-scenes/hooks/use-scene-tap-away'
 import { endDrawing } from '@/features/trade-scenes/lib/create-layout-editor'
 import { DrawBar } from '@/features/trade-scenes/ui/components/controls/draw-bar'
-import { SystemCard } from '@/features/trade-scenes/ui/components/controls/system-card'
+import { SystemActionCard } from '@/features/trade-scenes/ui/components/controls/system-action-card'
 
 // The yard Areas holds on the Lot group, and its card, or the draw bar while the lot is drawn on. Leaving the group or
 // Areas by any door ends drawing and lets the yard and anything selected in it go, so the camera is handed back and the
@@ -38,5 +38,5 @@ export function LotAreasSection() {
   if (drawing) {
     return <DrawBar />
   }
-  return yard !== null ? <SystemCard key={yard} subject={yard} /> : null
+  return yard !== null ? <SystemActionCard key={yard} subject={yard} /> : null
 }

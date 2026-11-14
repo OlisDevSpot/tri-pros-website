@@ -16,7 +16,6 @@ import { upgradeRows } from '@/features/trade-scenes/lib/upgrade-rows'
 import { workDetailsKind } from '@/features/trade-scenes/lib/work-details-kind'
 import { ExistingChip } from '@/features/trade-scenes/ui/components/controls/existing-chip'
 import { LookInsideBody } from '@/features/trade-scenes/ui/components/controls/look-inside-body'
-import { LookInsideButton } from '@/features/trade-scenes/ui/components/controls/look-inside-button'
 import { MissingChip } from '@/features/trade-scenes/ui/components/controls/missing-chip'
 import { ProposedChip } from '@/features/trade-scenes/ui/components/controls/proposed-chip'
 import { SystemCardRow } from '@/features/trade-scenes/ui/components/controls/system-card-row'
@@ -28,7 +27,7 @@ interface SystemCardBodyProps {
   system: HomeSystemId
 }
 
-// Today and the Tri Pros build, one row each, then the way up close.
+// Today and the Tri Pros build, one row each, then the way up close while it is on.
 export function SystemCardBody({ system }: SystemCardBodyProps) {
   const state = useSceneInputs((inputs: TradeSceneInputs) => inputs)
   const targets = useSceneTargets()
@@ -133,7 +132,6 @@ export function SystemCardBody({ system }: SystemCardBodyProps) {
     <>
       <SystemCardRow side="existing">{existing.length === 0 ? note(CONTROLS_COPY.systems.noCrawlSpace) : existing}</SystemCardRow>
       <SystemCardRow side="proposed">{rows.length === 0 ? note(CONTROLS_COPY.systems.noneOnSlab) : proposed}</SystemCardRow>
-      <LookInsideButton system={system} />
       {state.lookInside && <LookInsideBody system={system} />}
     </>
   )
