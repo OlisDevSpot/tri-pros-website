@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReadingId } from '@/features/trade-scenes/constants/home-anchors'
-import type { HomeKitInputs, HomeSpotId, TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { HomeKitInputs, HomeSpotId, TradeSceneInputs, Vec3 } from '@/features/trade-scenes/types'
 
 import { useMemo, useState } from 'react'
 import { AgXToneMapping } from 'three'
@@ -21,12 +21,14 @@ import { advanceSceneLoad } from '@/features/trade-scenes/lib/create-scene-load'
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { houseOpen } from '@/features/trade-scenes/lib/house-open'
 import { isCutawaySystem } from '@/features/trade-scenes/lib/is-cutaway-system'
+import { homeSpotContext } from '@/features/trade-scenes/lib/keep-look-inside'
 import { listedRows } from '@/features/trade-scenes/lib/listed-rows'
 import { readingFromPinId } from '@/features/trade-scenes/lib/reading-pin-id'
 import { sceneBurstKey } from '@/features/trade-scenes/lib/scene-burst-key'
 import { spotFromPinId } from '@/features/trade-scenes/lib/spot-pin-id'
 import { systemLit } from '@/features/trade-scenes/lib/system-lit'
 import { systemPartRows } from '@/features/trade-scenes/lib/system-parts-shown'
+import { systemsAtSpot } from '@/features/trade-scenes/lib/systems-at-spot'
 import { BlueprintPass } from '@/features/trade-scenes/ui/components/blueprint/blueprint-pass'
 import { SceneReadySignal } from '@/features/trade-scenes/ui/components/blueprint/scene-ready-signal'
 import { CalloutPin } from '@/features/trade-scenes/ui/components/callout-pin'
@@ -87,8 +89,9 @@ export function HomeSceneCanvas() {
   const lit = useMemo(() => system === null ? null : systemLit(system, rows, emphasizedPart), [system, rows, emphasizedPart])
 
   // The tap that shows a spot's pins must not also let them go; with Systems open it is still the tap that puts Systems away.
-  const tapSpot = (spot: HomeSpotId) => {
-    store.setState({ tappedSpot: spot })
+  const tapSpot = (spot: HomeSpotId, point: Vec3, rides: 'lift' | 'ground') => {
+    const previous = store.getState().tappedSpot
+    store.setState({ tappedSpot: { id: (previous?.id ?? 0) + 1, spot, point, rides, editing: null } })
     if (controlsOpen === null) {
       claimTap()
     }
@@ -153,8 +156,8 @@ export function HomeSceneCanvas() {
             if (reading) {
               return renderReading(reading)
             }
-            const system = spotFromPinId(id)
-            return system && <SpotPin system={system} label={SYSTEM_PIN_LABELS[system]} />
+            const spot = spotFromPinId(id)
+            return spot && systemsAtSpot(spot, homeSpotContext(store.getState())).map((system, stackIndex) => <SpotPin key={system} system={system} label={SYSTEM_PIN_LABELS[system]} stackIndex={stackIndex} />)
           }}
         />
       )}

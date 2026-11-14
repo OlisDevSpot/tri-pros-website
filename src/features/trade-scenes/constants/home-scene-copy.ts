@@ -1,5 +1,4 @@
 import type { ReadingId } from '@/features/trade-scenes/constants/home-anchors'
-import type { LOOK_INSIDE_SYSTEM_IDS } from '@/features/trade-scenes/constants/home-systems'
 import type { AreaGroupId, BuildRowPartId, FactsTab, HomeSystemId, HomeView, LotSide, SavingsCategory, SlotGroup, SystemPieceId, TradeSceneInputs, YardId, YardSystemId } from '@/features/trade-scenes/types'
 import type { CustomerAgeGroup, HouseholdType, YearBuiltRange } from '@/shared/constants/enums/customers'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
@@ -499,4 +498,5 @@ export const SYSTEM_PIN_LABELS = {
   'windows': `${HOME_SYSTEM_LABELS.windows} system`,
   'walls': `${HOME_SYSTEM_LABELS.walls} system`,
   'heating-cooling': `${HOME_SYSTEM_LABELS['heating-cooling']} system`,
-} as const satisfies Record<(typeof LOOK_INSIDE_SYSTEM_IDS)[number], string>
+  'foundation': `${HOME_SYSTEM_LABELS.foundation} system`,
+} as const satisfies Record<HomeSystemId, string>

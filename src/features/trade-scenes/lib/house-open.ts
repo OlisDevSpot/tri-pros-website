@@ -2,9 +2,9 @@ import type { HomeSystemId, TradeSceneInputs } from '@/features/trade-scenes/typ
 
 import { HOUSE_CLOSING_SYSTEM_IDS, HOUSE_OPENING_SYSTEM_IDS } from '@/features/trade-scenes/constants/home-systems'
 
-// The system the house is held for: the one whose card is open.
+// The system the house is held for: the one whose card is open, else the one a tapped spot's chip is editing.
 export function heldSystem(state: Pick<TradeSceneInputs, 'pickedSystem' | 'tappedSpot'>): HomeSystemId | null {
-  return state.pickedSystem
+  return state.pickedSystem ?? state.tappedSpot?.editing ?? null
 }
 
 export function houseHeldOpen(system: HomeSystemId | null): boolean {

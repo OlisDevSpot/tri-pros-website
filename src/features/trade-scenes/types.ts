@@ -97,8 +97,8 @@ export interface TradeSceneInputs {
   pickedSystem: HomeSystemId | null
   peel: number
   emphasizedPart: SystemPartId | null
-  // Where the house was last tapped; its systems' pins show until a pick, a tap away, Escape or a home-view change.
-  tappedSpot: HomeSpotId | null
+  // Where the house was last tapped; its chip shows until a pick, a tap away, Escape or a home-view change.
+  tappedSpot: TappedSpot | null
   bills: Record<SavingsCategory, BillEntry>
   repairsOverrides: Partial<Record<TradeSlug, number | null>>
   layout: PropertyLayout
@@ -740,6 +740,16 @@ export interface BenefitLine {
 
 // Where a tap on the house asks which systems are there.
 export type HomeSpotId = typeof HOME_SPOT_IDS[number]
+
+// A tap on the house: the point is in the space of the group the tapped part rides, since the lift moves the house with its
+// foundation and the ground does not. The id grows by one a tap, so a second tap on one spot is a new tap.
+export interface TappedSpot {
+  id: number
+  spot: HomeSpotId
+  point: Vec3
+  rides: 'lift' | 'ground'
+  editing: HomeSystemId | null
+}
 
 // What a spot needs to know to say which systems it opens.
 export interface HomeSpotContext {

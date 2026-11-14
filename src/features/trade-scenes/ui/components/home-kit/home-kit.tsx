@@ -3,7 +3,7 @@
 import type { ThreeEvent } from '@react-three/fiber'
 import type { RefObject } from 'react'
 import type { Group, Object3D } from 'three'
-import type { CeilingOpening, HomeFade, HomeKitInputs, HomeSpotId, PartPaint, SceneTargets, StainBoxes, SystemLit, SystemPartId, SystemPartTagData } from '@/features/trade-scenes/types'
+import type { CeilingOpening, HomeFade, HomeKitInputs, HomeSpotId, PartPaint, SceneTargets, StainBoxes, SystemLit, SystemPartId, SystemPartTagData, Vec3 } from '@/features/trade-scenes/types'
 import type { ResolvedPart } from '@/shared/modules/construction/core/types'
 
 import { useThree } from '@react-three/fiber'
@@ -96,7 +96,7 @@ interface HomeKitProps {
   open: boolean
   thermal: boolean
   // A tap on the roof, a window or the outdoor unit; up close the house's taps go to its parts instead.
-  onSpotTap: (spot: HomeSpotId) => void
+  onSpotTap: (spot: HomeSpotId, point: Vec3, rides: 'lift' | 'ground') => void
 }
 
 const NO_PARTS: readonly ResolvedPart[] = []
@@ -316,12 +316,19 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
   const ductRuns = useMemo(() => partState(hvacParts, 'duct-runs'), [hvacParts])
   const ductRun = useMemo(() => openedDuctRun(ductRuns, roofForm), [ductRuns, roofForm])
 
-  const spotTap = (spot: HomeSpotId) => (event: ThreeEvent<MouseEvent>) => {
+  // The point is taken in the space of the group the part rides, so the chip's anchor sits on the part whichever way the
+  // foundation has lifted the house; the ground condenser never lifts.
+  const spotTap = (spot: HomeSpotId, rides: 'lift' | 'ground' = 'lift') => (event: ThreeEvent<MouseEvent>) => {
     if (lit !== null || event.delta > SCENE_MOTION.tapSlopPx) {
       return
     }
     event.stopPropagation()
-    onSpotTap(spot)
+    const riding = (rides === 'lift' ? lift : groundLevel).current
+    if (riding === null) {
+      return
+    }
+    const { x, y, z } = riding.worldToLocal(event.point.clone())
+    onSpotTap(spot, [x, y, z], rides)
   }
   // The package unit is drawn among the ducts and the rest of the equipment, and only the unit is a spot.
   const packageUnitTap = (event: ThreeEvent<MouseEvent>) => {
@@ -355,9 +362,10 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
       </group>
       {/* On the ground whatever the foundation, ghosted with the house. */}
       <group ref={groundLevel} onClick={partTap} userData={HOME_GHOST_TAG}>
+        <SpotPinsLayer rides="ground" />
         {hasOutdoorUnit(property.hvacType, property.hvacComponents) && (
           <group userData={thermalTag(side ?? 'interior')}>
-            <CondenserUnit load={coolingLoad} burst={burst} wear={partState(hvacParts, 'condenser').wear} scale={acScale} onTap={spotTap('equipment')} />
+            <CondenserUnit load={coolingLoad} burst={burst} wear={partState(hvacParts, 'condenser').wear} scale={acScale} onTap={spotTap('equipment', 'ground')} />
           </group>
         )}
       </group>
@@ -371,7 +379,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
       <group ref={lift} onClick={partTap}>
         {/* Outside air is the thermal camera's reading for any part of the house no group below names otherwise. */}
         <group ref={house} userData={HOUSE_TAG}>
-          <Foundation ground={ground} floorInsulation={floorInsulation} paint={paint} stucco={stucco} thermal={thermal} lit={held} />
+          <Foundation onTap={spotTap('foundation')} ground={ground} floorInsulation={floorInsulation} paint={paint} stucco={stucco} thermal={thermal} lit={held} />
           <HouseShell
             glazing={partState(windowParts, 'glazing')}
             glass={glassLook(windowParts.find(part => part.id === 'glazing'))}
@@ -430,7 +438,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
           </group>
         </group>
         <PartAnchorsLayer form={form} lit={lit} ductRun={ductRun} />
-        <SpotPinsLayer form={form} hvacType={property.hvacType} />
+        <SpotPinsLayer rides="lift" />
         {/* Up close on the roof or the attic the readings pin on the steps instead, with the flows. */}
         {thermal && targets.heat !== null && cutawaySystem === null && <ReadingLabels form={form} />}
         {/* Outside the house group, so neither the ghost nor the thermal paint touches them. */}

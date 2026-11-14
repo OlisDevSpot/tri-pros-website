@@ -26,6 +26,6 @@ export const HOUSE_OPENING_SYSTEM_IDS = ['attic', 'heating-cooling', 'foundation
 // is picked, whatever home view the rep chose: the window its Look inside opens, and the walls' whole painted skin.
 export const HOUSE_CLOSING_SYSTEM_IDS = ['windows', 'walls'] as const satisfies readonly HomeSystemId[]
 
-export const HOME_SPOT_IDS = ['roof', 'window', 'wall', 'equipment'] as const
+export const HOME_SPOT_IDS = ['roof', 'window', 'wall', 'equipment', 'foundation'] as const
 
-export const SPOT_OF: Record<(typeof LOOK_INSIDE_SYSTEM_IDS)[number], HomeSpotId> = { 'roof': 'roof', 'attic': 'roof', 'windows': 'window', 'walls': 'wall', 'heating-cooling': 'equipment' }
+export const SPOT_OF: Record<HomeSystemId, HomeSpotId> = { 'roof': 'roof', 'attic': 'roof', 'windows': 'window', 'walls': 'wall', 'heating-cooling': 'equipment', 'foundation': 'foundation' }

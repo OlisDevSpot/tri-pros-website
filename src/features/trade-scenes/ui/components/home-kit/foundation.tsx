@@ -1,5 +1,6 @@
 'use client'
 
+import type { ThreeEvent } from '@react-three/fiber'
 import type { Ref } from 'react'
 import type { Group } from 'three'
 import type { PartState } from '@/features/trade-scenes/lib/part-state'
@@ -28,6 +29,8 @@ import { TintedMarks } from '@/features/trade-scenes/ui/components/home-kit/tint
 import { wallSkinLook } from '@/features/trade-scenes/ui/lib/wall-skin-look'
 
 interface FoundationProps {
+  // Only the skirt and the raised walls are a spot: the slab is the ground the home stands on, so a slab home has none.
+  onTap: (event: ThreeEvent<MouseEvent>) => void
   // Spans grade to the floor's underside; the kit sets its height and stretch to the foundation's floor.
   ground: Ref<Group>
   // The raised foundation's floor insulation; a part with no material draws no batts.
@@ -77,7 +80,7 @@ const STEPS: BoxSpec[] = Array.from({ length: FRONT_STEPS.risers }, (_, index) =
 
 // Both foundations are always mounted; their fades show one. What stands on grade sits in the ground frame and grows or folds
 // with the floor; the framing, piers and vents hang under the floor at fixed depths.
-export function Foundation({ ground, floorInsulation, paint, stucco, thermal, lit }: FoundationProps) {
+export function Foundation({ onTap, ground, floorInsulation, paint, stucco, thermal, lit }: FoundationProps) {
   const skin = wallSkinLook(lit, paint.color, stucco)
   const crackShare = PAINT_WEAR_SHARE[paint.paintWear.cracks]
   const cracks = useMemo(() => {
@@ -117,7 +120,7 @@ export function Foundation({ ground, floorInsulation, paint, stucco, thermal, li
           <MergedBoxes boxes={SLAB} color={HOME_PALETTE.concrete} texture={CONCRETE_TEXTURE} radius={0.02} castShadow receiveShadow />
           <MergedBoxes boxes={STOOP} color={HOME_PALETTE.path} texture={CONCRETE_TEXTURE} roughness={0.9} castShadow receiveShadow />
         </group>
-        <group userData={HOME_FADE_TAGS.raised}>
+        <group userData={HOME_FADE_TAGS.raised} onClick={onTap}>
           <group userData={skin.tag}>
             <MergedBoxes boxes={CRAWL_SKIRT_BOXES} color={skin.color} texture={skin.texture} radius={0.02} castShadow receiveShadow />
           </group>

@@ -1,7 +1,7 @@
 import type { ShaderMaterial } from 'three'
 import type { RemodelRoiFormValues } from '@/features/calculators/remodel-roi-calculator/schemas/form'
 import type { HomePaintKey } from '@/features/trade-scenes/constants/home-thermal-zones'
-import type { ArrowLane, BenefitsState, BoxSpec, CeilingOpening, CompleteWallLane, CoveringWear, CutawaySteps, CutawaySystemId, FasciaRotSpot, FasciaRun, HomeReadings, HomeShell, HomeSystemId, HouseWall, PeelingBoxes, RoofHeatLane, SceneChange, SceneResolveInputs, StageShape, StainBox, SurfaceStains, SystemLit, SystemPart, SystemPartId, SystemPartTagData, TradeSceneInputs, Vec3, WallHeatLane } from '@/features/trade-scenes/types'
+import type { ArrowLane, BenefitsState, BoxSpec, CeilingOpening, CompleteWallLane, CoveringWear, CutawaySteps, CutawaySystemId, FasciaRotSpot, FasciaRun, HomeReadings, HomeShell, HomeSystemId, HouseWall, PeelingBoxes, RoofHeatLane, SceneChange, SceneResolveInputs, StageShape, StainBox, SurfaceStains, SystemLit, SystemPart, SystemPartId, SystemPartTagData, TappedSpot, TradeSceneInputs, Vec3, WallHeatLane } from '@/features/trade-scenes/types'
 import type { CameraFraming } from '@/shared/components/scene/types'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
@@ -25,7 +25,7 @@ import { CLIMATE_DEFAULT_BILLS, CLIMATE_FALLBACK } from '@/features/trade-scenes
 import { COVERING_WEAR_START } from '@/features/trade-scenes/constants/covering-wear'
 import { INFER_EXISTING_CONDITIONS } from '@/features/trade-scenes/constants/existing-conditions'
 import { HEAT_ARROW_LOOK } from '@/features/trade-scenes/constants/heat-arrow-look'
-import { CRAWL_FRAMING, HOME_ANCHORS, INSIDE_READING_IDS, READING_ANCHORS, READING_CALLOUTS, READING_IDS, readingAnchors } from '@/features/trade-scenes/constants/home-anchors'
+import { CRAWL_FRAMING, INSIDE_READING_IDS, READING_ANCHORS, READING_CALLOUTS, READING_IDS, readingAnchors } from '@/features/trade-scenes/constants/home-anchors'
 import { CEILING_OPENING_LOOK, FOUNDATION, FRONT_STEPS, GABLE_VENT, METER_BOX, ROOF_TRIM } from '@/features/trade-scenes/constants/home-details'
 import { AC_SCALE, PACKAGE_UNIT } from '@/features/trade-scenes/constants/home-equipment-sizes'
 import { FADE_SHEET_ORDER, HOME_FADE_TAGS, HOME_FADES_SHOWN, HOME_GARAGE_TAG, HOME_GHOST_TAG } from '@/features/trade-scenes/constants/home-fades'
@@ -36,9 +36,9 @@ import { LEAK } from '@/features/trade-scenes/constants/home-life'
 import { GARAGE, LOT } from '@/features/trade-scenes/constants/home-lot'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import * as HOME_SCENE_COPY from '@/features/trade-scenes/constants/home-scene-copy'
-import { CONTROLS_COPY, EAVES_TRIM_DETAILS, EFFICIENCY_UPGRADE_LABELS, PAINT_COLOR_COPY, PANEL_COPY, PART_COPY, SYSTEM_PART_DETAILS, SYSTEM_PART_LABELS, SYSTEM_PIN_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
+import { CONTROLS_COPY, EAVES_TRIM_DETAILS, EFFICIENCY_UPGRADE_LABELS, PAINT_COLOR_COPY, PANEL_COPY, PART_COPY, SYSTEM_PART_DETAILS, SYSTEM_PART_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
-import { BUILD_ROW_PART_IDS, HOME_SYSTEMS, LOOK_INSIDE_SYSTEM_IDS, SPOT_OF } from '@/features/trade-scenes/constants/home-systems'
+import { BUILD_ROW_PART_IDS, HOME_SPOT_IDS, HOME_SYSTEM_IDS, HOME_SYSTEMS, LOOK_INSIDE_SYSTEM_IDS, SPOT_OF } from '@/features/trade-scenes/constants/home-systems'
 import { CRAWL_AIR } from '@/features/trade-scenes/constants/home-temperatures'
 import { HOME_PAINT_KEYS } from '@/features/trade-scenes/constants/home-thermal-zones'
 import { DEFAULT_LAYOUT } from '@/features/trade-scenes/constants/layout-fixtures'
@@ -152,7 +152,6 @@ import { scopePreviewPatch } from '@/features/trade-scenes/lib/scope-preview-pat
 import { searchSceneChanges } from '@/features/trade-scenes/lib/search-scene-changes'
 import { layoutShingles } from '@/features/trade-scenes/lib/shingle-layout'
 import { spotFromPinId, spotPinId } from '@/features/trade-scenes/lib/spot-pin-id'
-import { spotPinPoint } from '@/features/trade-scenes/lib/spot-pin-point'
 import { fadeBlotches, runoffStreaks, sillDirt, splashBand } from '@/features/trade-scenes/lib/stain-boxes'
 import { clipBoxes, stepBottom, stepCutBack, stepOrder, stepStarts } from '@/features/trade-scenes/lib/step-cut-back'
 import { stuccoCracks } from '@/features/trade-scenes/lib/stucco-cracks'
@@ -3444,12 +3443,12 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   assert.deepEqual(systemsAtSpot('wall', { form: 'pitched', picks: [], hvacType: null }), ['walls'])
   assert.ok(canLookInside('walls', { form: 'pitched', picks: [], hvacType: null }))
   assert.ok(canLookInside('walls', { form: 'low-slope', picks: [], hvacType: 'portable' }), 'walls open on every home')
-  assert.equal(SYSTEM_PIN_LABELS.walls, 'Walls system')
   const houseShellCode = readFileSync('src/features/trade-scenes/ui/components/home-kit/house-shell.tsx', 'utf8')
   assert.ok(/onClick=\{onWindowTap\}/.test(houseShellCode) && /onClick=\{onWallTap\}/.test(houseShellCode), 'the glass and frame take their own tap, the wall its own')
   assert.equal(canLookInside('attic', { ...lowSlope, picks: [TORCH_DOWN] }), false, 'a flat roof\'s attic opens only with a redeck')
   assert.equal(canLookInside('attic', { ...lowSlope, picks: [TORCH_DOWN, REDECK] }), true)
-  assert.deepEqual(LOOK_INSIDE_SYSTEM_IDS.map(id => SPOT_OF[id]), ['roof', 'roof', 'window', 'wall', 'equipment'])
+  assert.deepEqual(HOME_SYSTEM_IDS.map(id => SPOT_OF[id]), ['roof', 'roof', 'window', 'wall', 'equipment', 'foundation'], 'every system has a spot')
+  assert.deepEqual(systemsAtSpot('foundation', { form: 'pitched', picks: [], hvacType: null }), ['foundation'], 'the foundation is its own spot')
 
   // A part two systems share shows in each only for the story it tells there.
   const shownIds = (system: HomeSystemId, scene: ReturnType<typeof resolveScene>) => systemPartsShown(system, partsByAssembly(scene), systemStory(scene)).map(entry => entry.id)
@@ -3657,12 +3656,20 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   assert.equal(escapeStep(bare), null, 'nothing to step back')
 
   // A tap on the house pins its systems where it was tapped, under ids no part or reading pin takes.
-  for (const system of LOOK_INSIDE_SYSTEM_IDS) {
-    assert.equal(spotFromPinId(spotPinId(system)), system, `${system}: its spot pin's id reads back`)
+  for (const spot of HOME_SPOT_IDS) {
+    assert.equal(spotFromPinId(spotPinId(spot)), spot, `${spot}: its spot pin's id reads back`)
+  }
+  for (const system of HOME_SYSTEM_IDS) {
     assert.equal(spotFromPinId(partPinId(system)), null, `${system}: a part pin is no spot pin`)
   }
   assert.equal(spotFromPinId(readingPinId('roof')), null, 'a reading is no spot pin')
-  assert.equal(spotFromPinId(spotPinId('foundation')), null, 'no spot opens the foundation')
+  assert.equal(spotFromPinId(spotPinId('foundation')), 'foundation', 'a foundation spot pin reads back')
+  assert.equal(spotFromPinId(spotPinId('roof')), 'roof', 'a spot pin is keyed by spot, so a stack shares one anchor')
+  assert.match(readFileSync('src/features/trade-scenes/ui/components/home-kit/home-kit.tsx', 'utf8'), /<CondenserUnit[^>]*spotTap\('equipment', 'ground'\)/, 'the ground condenser\'s tap rides the ground, not the lift')
+  const spot = (editing: HomeSystemId | null): TappedSpot => ({ id: 1, spot: 'roof', point: [0, 0, 0], rides: 'lift', editing })
+  assert.equal(houseOpen({ homeView: 'complete', pickedSystem: null, tappedSpot: spot('attic') }), true, 'the attic in quick edit opens a Complete house')
+  assert.equal(houseOpen({ homeView: 'complete', pickedSystem: null, tappedSpot: spot(null) }), false, 'a chip at rest leaves the house as it is')
+  assert.equal(houseOpen({ homeView: 'partly-open', pickedSystem: null, tappedSpot: { ...spot('windows'), spot: 'window' } }), false, 'the windows in quick edit hold the house closed')
   assert.ok(!spotPinId('roof').startsWith('part:') && !spotPinId('roof').startsWith('reading:'), 'the spot prefix is its own')
   for (const homeView of ['complete', 'partly-open'] as const) {
     const patch = pressHomeView(homeView)
@@ -3670,17 +3677,14 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     assert.equal(patch.tappedSpot, null, `${homeView}: turning the home view lets the pins at a spot go`)
   }
   for (const form of ['pitched', 'low-slope'] as const) {
-    assert.deepEqual(spotPinPoint('roof', form, null), HOME_ANCHORS[form].roof.position, `${form}: the roof's pin stands where its view looks`)
-    assert.deepEqual(spotPinPoint('attic', form, null), HOME_ANCHORS[form].attic.position, `${form}: so does the attic's`)
-    assert.deepEqual(spotPinPoint('windows', form, null), systemPartFocus('windows', form, 'glazing', 0, [], NO_RUN), `${form}: the window's on its glass`)
-    // The whole home's window reading and spot pin show in every home view, so they stand on a window every view draws, never
+    // The whole home's window reading shows in every home view, so it stands on a window every view draws, never
     // on the Complete-only front; the windows' own view still frames the front window its Look inside opens.
     const onWindow = (point: Vec3, walls: readonly HouseWall[]) => walls.some(wall => wall.openings.some((opening) => {
       const [across, along] = wall.run === 'x' ? [point[2], point[0]] : [point[0], point[2]]
       return Math.abs(across - wall.line) <= HOUSE.wallThickness / 2 + 1e-9 && Math.abs(along - opening.along) <= opening.width / 2 && point[1] >= HOUSE.floorY + opening.sill && point[1] <= HOUSE.floorY + opening.head
     }))
     const drawnAlways = Object.values(HOUSE_WALLS) as readonly HouseWall[]
-    assert.ok(onWindow(READING_ANCHORS[form].window, drawnAlways) && onWindow(spotPinPoint('windows', form, null), drawnAlways), `${form}: the whole-home window marks stand on a window every view draws`)
+    assert.ok(onWindow(READING_ANCHORS[form].window, drawnAlways), `${form}: the whole-home window reading stands on a window every view draws`)
     // With the windows framed the house is held closed, so the window reading stands on the window their Look inside opens;
     // every other framing keeps the whole home's.
     const opened = (point: Vec3) => onWindow(point, [LOOK_INSIDE_WINDOW.wall]) && Math.abs(point[0] - LOOK_INSIDE_WINDOW.opening.along) <= LOOK_INSIDE_WINDOW.opening.width / 2
@@ -3692,12 +3696,6 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
       const { target } = SYSTEM_CAMERA_VIEWS.windows(form, shape, 0, { type: 'central', scale: 1 })
       assert.ok(onWindow(target, [LOOK_INSIDE_WINDOW.wall]) && Math.abs(target[0] - LOOK_INSIDE_WINDOW.opening.along) <= LOOK_INSIDE_WINDOW.opening.width / 2, `${form} ${shape}: the windows' view aims at the front window`)
     }
-    const [cx, cy, cz] = systemPartFocus('heating-cooling', form, 'condenser', 0, [], NO_RUN)!
-    const [condenserX, condenserY, condenserZ] = spotPinPoint('heating-cooling', form, 'central')
-    assert.ok(condenserX === cx && condenserZ === cz && condenserY > cy, `${form}: heating & cooling's stands over the condenser`)
-    const [ux, uy, uz] = systemPartFocus('heating-cooling', form, 'package-unit', 0, [], NO_RUN)!
-    const [unitX, unitY, unitZ] = spotPinPoint('heating-cooling', form, 'package-unit')
-    assert.ok(unitX === ux && unitZ === uz && unitY > uy, `${form}: and over the package unit on a package home`)
   }
   // A house tap that answers itself claims the gesture, and the claim lasts until the next press.
   const claim = createTapClaim()
