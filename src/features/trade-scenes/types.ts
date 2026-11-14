@@ -494,6 +494,8 @@ export interface HomeSystemRows {
 export interface PaintLook {
   color: string
   trim: string
+  // The tone of the sun's fade patches on the body.
+  fade: string
   wear: number
   paintWear: PaintWear
 }

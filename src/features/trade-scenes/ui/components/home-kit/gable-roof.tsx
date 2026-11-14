@@ -90,8 +90,8 @@ export function GableRoof({ covering, deck, underlayment, radiantBarrier, ridgeV
   const cracks = useMemo(() => gableCracks(crackShare), [crackShare])
   const stains = useMemo(() => {
     const { left, right } = paintedSurfaceStains('pitched', stainShare, fadeShare).gables
-    return { left: surfaceStainLists(left, stainShare, fadeShare), right: surfaceStainLists(right, stainShare, fadeShare) }
-  }, [stainShare, fadeShare])
+    return { left: surfaceStainLists(left, stainShare, fadeShare, paint.fade), right: surfaceStainLists(right, stainShare, fadeShare, paint.fade) }
+  }, [stainShare, fadeShare, paint.fade])
   const peeling = useMemo(() => roofPeeling('pitched', peelingShare).gables, [peelingShare])
   const skin = wallSkinLook(lit, paint.color, stucco)
   const marks = useMemo(() => {

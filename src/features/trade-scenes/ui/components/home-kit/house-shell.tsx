@@ -189,12 +189,12 @@ export function HouseShell({ glazing, glass: glassLook, frame: framePart, window
     ]
     const { sides, front } = paintedSurfaceStains(roofForm, stainShare, fadeShare).walls
     return {
-      sides: surfaceStainLists(sides, stainShare, fadeShare),
-      front: [...surfaceStainLists(front, stainShare, fadeShare), ...gutterWallStains],
+      sides: surfaceStainLists(sides, stainShare, fadeShare, paint.fade),
+      front: [...surfaceStainLists(front, stainShare, fadeShare, paint.fade), ...gutterWallStains],
       sidesSplash: splash(STAIN_WALLS.map(({ wall }) => wall)),
       frontSplash: splash([FRONT_STAIN_WALL], FRONT_OPENINGS),
     }
-  }, [roofForm, stainShare, fadeShare, gutterWallStains])
+  }, [roofForm, stainShare, fadeShare, paint.fade, gutterWallStains])
 
   return (
     <group>

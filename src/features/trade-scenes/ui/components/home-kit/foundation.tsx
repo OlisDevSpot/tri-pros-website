@@ -105,10 +105,10 @@ export function Foundation({ ground, floorInsulation, paint, stucco, thermal, li
     const look = WEAR_LOOKS.paint
     const on = (walls: readonly { wall: HouseWall, seed: number }[]): StainBoxes[] => [
       { cell: 'splash', boxes: walls.flatMap(({ wall }) => splashBand(wall, 0, stainShare, wall.openings, RAISED_GROUND_STRETCH)), color: look.splashColor, alpha: Math.min(1, look.splashAlpha * stainShare) },
-      { cell: 'blotch', boxes: walls.flatMap(({ wall, seed }) => fadeBlotches(wall, 0, UNDER_FLOOR, fadeShare, seed, sunlit(wall), wall.openings, RAISED_GROUND_STRETCH)), color: look.blotchColor, alpha: Math.min(1, look.blotchAlpha * fadeShare) },
+      { cell: 'blotch', boxes: walls.flatMap(({ wall, seed }) => fadeBlotches(wall, 0, UNDER_FLOOR, fadeShare, seed, sunlit(wall), wall.openings, RAISED_GROUND_STRETCH)), color: paint.fade, alpha: Math.min(1, look.blotchAlpha * fadeShare) },
     ]
     return { kept: on(SKIRT_STAIN_WALLS), front: on([FRONT_SKIRT_STAIN_WALL]) }
-  }, [stainShare, fadeShare])
+  }, [stainShare, fadeShare, paint.fade])
 
   return (
     <group>
