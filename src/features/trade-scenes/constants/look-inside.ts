@@ -53,9 +53,9 @@ export const UNSTEPPED_SYSTEM_PARTS = ['ridge-vent', 'attic-fan', 'radiant-barri
 // seen from the front yard, where the side yard's fence never stands in the way.
 export const LOOK_INSIDE_WINDOW = { wall: FRONT_WALL, opening: FRONT_WALL.openings[1] } as const
 
-// The framed window stands in the front wall, which only the Complete house draws and every Look inside ghosts, so each of its
-// system parts is tagged to light over that faded front.
-export const LOOK_INSIDE_WINDOW_TAG = { overFront: true } as const
+// Every window in the front wall, the framed one and the plain one beside it, stands in a wall only the Complete house draws and
+// every Look inside ghosts, so each of their system parts is tagged to light over that faded front.
+export const FRONT_WALL_WINDOW_TAG = { overFront: true } as const
 
 // Where the window's heat lanes cross every one of its parts, along its wall: in the glass, clear of the frame's bars and of
 // the pins down the glass's other side. A working number, set by screenshot.

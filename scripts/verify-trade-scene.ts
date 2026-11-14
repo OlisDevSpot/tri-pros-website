@@ -42,7 +42,7 @@ import { BUILD_ROW_PART_IDS, HOME_SYSTEMS, LOOK_INSIDE_SYSTEM_IDS, SPOT_OF } fro
 import { CRAWL_AIR } from '@/features/trade-scenes/constants/home-temperatures'
 import { HOME_PAINT_KEYS } from '@/features/trade-scenes/constants/home-thermal-zones'
 import { DEFAULT_LAYOUT } from '@/features/trade-scenes/constants/layout-fixtures'
-import { ATTIC_DUST, CUTAWAY_FLOW, CUTAWAY_ROT, DUCT_PIN_RISE, LOOK_INSIDE, LOOK_INSIDE_DUCT_RUN, LOOK_INSIDE_WALL, LOOK_INSIDE_WINDOW, LOOK_INSIDE_WINDOW_TAG, PART_PIECES, STEP_CUTS, STEP_DEPTHS, WINDOW_LANE_ALONG, WINDOW_SPREAD } from '@/features/trade-scenes/constants/look-inside'
+import { ATTIC_DUST, CUTAWAY_FLOW, CUTAWAY_ROT, DUCT_PIN_RISE, FRONT_WALL_WINDOW_TAG, LOOK_INSIDE, LOOK_INSIDE_DUCT_RUN, LOOK_INSIDE_WALL, LOOK_INSIDE_WINDOW, PART_PIECES, STEP_CUTS, STEP_DEPTHS, WINDOW_LANE_ALONG, WINDOW_SPREAD } from '@/features/trade-scenes/constants/look-inside'
 import { STUCCO_TEXTURE } from '@/features/trade-scenes/constants/material-textures'
 import { FASCIA_ROT, PAINT_WEAR_SHARE, PAINT_WEAR_START, PEELING_SEEDS, STAIN_SEEDS } from '@/features/trade-scenes/constants/paint-wear'
 import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-categories'
@@ -3498,6 +3498,17 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   assert.ok(roofLit().shown.has('deck') && !roofLit().shown.has('ceiling'), 'the fixture: a dry roof shows its deck, not the ceiling')
   assert.equal(systemPartOpacity(systemPartTag('covering'), false, roofLit(), ghost), 1, 'a shown roof system part stays solid')
   assert.equal(systemPartOpacity(systemPartTag('attic-insulation'), false, roofLit(), ghost), ghost, 'an attic part under a lit roof takes the ghost')
+  const windowsLit = { system: 'windows', shown: new Set(['frame', 'glazing']), emphasized: null } as SystemLit
+  assert.equal(systemPartOpacity(systemPartTag('frame', FRONT_WALL_WINDOW_TAG), true, windowsLit, ghost), 1, 'the left front window\'s frame stays solid while the windows look inside')
+  assert.equal(systemPartOpacity(systemPartTag('glazing', FRONT_WALL_WINDOW_TAG), true, windowsLit, ghost), 1, 'and its glass')
+  assert.equal(systemPartOpacity(systemPartTag('frame'), true, windowsLit, ghost), ghost, 'an untagged Complete-only frame still ghosts')
+  {
+    const shellSource = readFileSync('src/features/trade-scenes/ui/components/home-kit/house-shell.tsx', 'utf8')
+    const completeGroup = shellSource.slice(shellSource.indexOf('userData={HOME_FADE_TAGS.complete}'))
+    const windowTags = [...completeGroup.matchAll(/systemPartTag\('(frame|glazing)'[^)]*\)/g)].map(match => match[0])
+    assert.ok(windowTags.length >= 3, 'the Complete-only group draws the front frame, the framed window\'s frame and the glass')
+    assert.ok(windowTags.every(tag => tag.includes('FRONT_WALL_WINDOW_TAG')), `every front-wall window piece is tagged over the front: ${windowTags.join(', ')}`)
+  }
   assert.equal(systemPartOpacity(systemPartTag('covering'), true, roofLit(), ghost), ghost, 'a roof part only the Complete house draws takes the ghost')
   assert.equal(systemPartOpacity(systemPartTag('ceiling'), false, roofLit(), ghost), ghost, 'a ceiling the roof does not show takes the ghost')
   assert.equal(systemPartOpacity({}, false, roofLit(), ghost), ghost, 'an untagged mesh takes the ghost')
@@ -3590,7 +3601,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   const restDropped = readdirSync(kitDir).flatMap(file => [...readFileSync(join(kitDir, file), 'utf8').matchAll(/<AtticSteps [^>]*boxes=\{(\w+)\}[^>]*keepsRest=\{false\}/g)].map(match => `${file}: ${match[1]}`))
   assert.deepEqual(restDropped, ['attic-floor.tsx: openDebris', 'attic-floor.tsx: completeDebris'], 'up close only the blanket\'s debris drops what lies past the cut')
   for (const file of ['window-panes.tsx', 'window-seals.tsx']) {
-    assert.match(readFileSync(join(kitDir, file), 'utf8'), /userData=\{systemPartTag\(id, LOOK_INSIDE_WINDOW_TAG\)\}/, `${file}: each piece tags itself, over the front`)
+    assert.match(readFileSync(join(kitDir, file), 'utf8'), /userData=\{systemPartTag\(id, FRONT_WALL_WINDOW_TAG\)\}/, `${file}: each piece tags itself, over the front`)
   }
   assert.ok([...kitTagged].every(id => upClose.some(entry => entry.id === id)), `the house tags only system parts shown up close: ${[...kitTagged].join(', ')}`)
   // Every surface the paint coats is the walls' own: the body reads its colour through the wall's skin and sits under the
@@ -4060,7 +4071,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
 
     // Under Thermal the ghost writes each mesh's opacity onto its paint, so a lit piece on a ghosted piece's surface would read
     // as whichever was walked last: the front face, lit, before the door leaf, ghosted, in the same zone and fades.
-    const thermalPieces: readonly SystemPartTagData[] = [systemPartTag('paint'), systemPartTag('stucco'), systemPartTag('siding'), systemPartTag('eaves-trim'), {}, systemPartTag('frame'), systemPartTag('frame', LOOK_INSIDE_WINDOW_TAG), systemPartTag('covering')]
+    const thermalPieces: readonly SystemPartTagData[] = [systemPartTag('paint'), systemPartTag('stucco'), systemPartTag('siding'), systemPartTag('eaves-trim'), {}, systemPartTag('frame'), systemPartTag('frame', FRONT_WALL_WINDOW_TAG), systemPartTag('covering')]
     const wallLits = [systemLit('walls', wallRows, null), trimPicked, stuccoPicked, paintPicked]
     const wallsTag = (tag: SystemPartTagData) => tag.scenePart !== undefined && wallShown.has(tag.scenePart)
     for (const [index, one] of thermalPieces.entries()) {
@@ -4209,15 +4220,15 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     assert.equal(PART_COPY.pull, 'Pull it apart')
     assert.equal(PART_COPY.together, 'Put it back together')
 
-    // The window stands in the front wall, which only the Complete house draws and Look inside ghosts: its parts carry the
+    // The front wall's windows stand in a wall only the Complete house draws and Look inside ghosts: their parts carry the
     // over-the-front mark, so each lights under a windows pick while the front around it fades.
-    assert.equal(LOOK_INSIDE_WINDOW_TAG.overFront, true)
+    assert.equal(FRONT_WALL_WINDOW_TAG.overFront, true)
     const shell = readFileSync('src/features/trade-scenes/ui/components/home-kit/house-shell.tsx', 'utf8')
-    assert.ok(/systemPartTag\('frame', LOOK_INSIDE_WINDOW_TAG\)\}>\s*<FramedWindowFrame[^>]*\/>\s*<WindowSeals/.test(shell), 'the framed window\'s frame and seals stand under the frame tag marked over the front')
+    assert.ok(/systemPartTag\('frame', FRONT_WALL_WINDOW_TAG\)\}>\s*<FramedWindowFrame[^>]*\/>\s*<WindowSeals/.test(shell), 'the framed window\'s frame and seals stand under the frame tag marked over the front')
     const newRows = systemPartRows('windows', newWindow)
     for (const { id } of listedRows(newRows)) {
-      assert.equal(systemPartOpacity(systemPartTag(id, LOOK_INSIDE_WINDOW_TAG), true, systemLit('windows', newRows, id), LOOK_INSIDE.ghostOpacity), 1, `the front window lights over the faded front: ${id}`)
-      assert.equal(systemPartOpacity(systemPartTag(id, LOOK_INSIDE_WINDOW_TAG), true, systemLit('windows', newRows, null), LOOK_INSIDE.ghostOpacity), 1, `the front window lights over the faded front: ${id}, no pick`)
+      assert.equal(systemPartOpacity(systemPartTag(id, FRONT_WALL_WINDOW_TAG), true, systemLit('windows', newRows, id), LOOK_INSIDE.ghostOpacity), 1, `the front window lights over the faded front: ${id}`)
+      assert.equal(systemPartOpacity(systemPartTag(id, FRONT_WALL_WINDOW_TAG), true, systemLit('windows', newRows, null), LOOK_INSIDE.ghostOpacity), 1, `the front window lights over the faded front: ${id}, no pick`)
     }
 
     // The flashing hides behind the frame: it lies no further out than the frame's outer face, and in the opening's plane it

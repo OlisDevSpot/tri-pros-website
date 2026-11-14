@@ -14,7 +14,7 @@ import { useMemo } from 'react'
 import { HOME_FADE_TAGS } from '@/features/trade-scenes/constants/home-fades'
 import { FRONT_CORNERS, FRONT_OPENINGS, FRONT_WALL, HOUSE, HOUSE_WALLS, SIDE_SKIN_FROM, WALL_TOP_Y, WINDOW_FRAMES } from '@/features/trade-scenes/constants/home-geometry'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
-import { LOOK_INSIDE_WINDOW, LOOK_INSIDE_WINDOW_TAG } from '@/features/trade-scenes/constants/look-inside'
+import { FRONT_WALL_WINDOW_TAG, LOOK_INSIDE_WINDOW } from '@/features/trade-scenes/constants/look-inside'
 import { PAINT_WEAR_SHARE, PEELING_SEEDS } from '@/features/trade-scenes/constants/paint-wear'
 import { WEAR_LOOKS } from '@/features/trade-scenes/constants/wear-looks'
 import { facesSummerSun } from '@/features/trade-scenes/lib/faces-summer-sun'
@@ -261,7 +261,7 @@ export function HouseShell({ glazing, glass: glassLook, frame: framePart, window
             <PaintStains lists={stains.frontSplash} thermal={thermal} />
           </group>
         </group>
-        <group onClick={onWindowTap} userData={systemPartTag('frame')}>
+        <group onClick={onWindowTap} userData={systemPartTag('frame', FRONT_WALL_WINDOW_TAG)}>
           {twoTone
             ? (
                 <>
@@ -272,13 +272,13 @@ export function HouseShell({ glazing, glass: glassLook, frame: framePart, window
             : <MergedBoxes boxes={front.frames} color={frameLook.outside} radius={0.01} roughness={frameLook.roughness} metalness={frameLook.metalness} />}
         </group>
         {opened !== null && (
-          <group onClick={onWindowTap} userData={systemPartTag('frame', LOOK_INSIDE_WINDOW_TAG)}>
+          <group onClick={onWindowTap} userData={systemPartTag('frame', FRONT_WALL_WINDOW_TAG)}>
             <FramedWindowFrame frame={frame} frameLook={frameLook} lit={opened} />
             <WindowSeals frame={framePart} size={frame} lit={opened} />
           </group>
         )}
         <group userData={thermalTag('window')}>
-          <group onClick={onWindowTap} userData={systemPartTag('glazing')}>
+          <group onClick={onWindowTap} userData={systemPartTag('glazing', FRONT_WALL_WINDOW_TAG)}>
             <MergedBoxes boxes={opened === null ? front.glass : front.unframedGlass} color={glassLook.color} roughness={glassLook.roughness} opacity={glassLook.opacity} emissive={HOME_PALETTE.glassGlow} emissiveIntensity={windowGlow} />
             {opened !== null && <WindowPanes glass={glassLook} frame={frame} lit={opened} glow={windowGlow} />}
           </group>
