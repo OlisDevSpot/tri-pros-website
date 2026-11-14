@@ -159,9 +159,10 @@ export const WEAR_LOOKS = {
     // At Failing the kept front run's rake end comes off its hangers: this long, this far down and out, rolled forward this many
     // radians. A working number, set by shot.
     pulled: { length: 1.2, drop: 0.18, out: 0.06, tilt: 0.2 },
-    // The water that spills behind the pulled end, stained down the fascia and the wall: its strength and its width in metres.
-    // A working number, set by shot.
-    overflow: { alpha: 0.6, width: 0.9 },
+    // The water that spills behind the pulled end, stained down the fascia and the wall in separate dark runs across `width`
+    // metres: `tracks` of them, each `trackWidth` wide and reaching down `reach` of the wall's height, so the wall reads as
+    // streaked by the water rather than washed. A working number, set by shot.
+    overflow: { alpha: 0.55, width: 0.9, tracks: 6, trackWidth: [0.03, 0.11] as const, reach: [0.3, 0.85] as const },
   },
   crawlBattSag: 0.07,
 } as const

@@ -5940,11 +5940,24 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
       assert.deepEqual(wall, [], `${wear}: the gutter stains nothing below Failing`)
       continue
     }
-    assert.ok(stains.length === 1 && stains[0]!.boxes.length === 1, 'a failing gutter stains the fascia under its pulled end')
-    assert.ok(wall.length === 1 && wall[0]!.boxes.length === 1, 'and the wall under it')
-    const [stain] = wall[0]!.boxes
-    assert.ok(stain!.position[0] + stain!.size[0] / 2 <= FRONT_STAIN_WALL.to + 1e-9, 'the wall\'s overflow stain ends at or before the wall\'s end')
-    assert.ok(stain!.size[0] > 0, 'and has a width')
+    const { overflow, pulled: pulledEnd } = WEAR_LOOKS.gutter
+    const spill = [ROOF_HALF_LENGTH - pulledEnd.length / 2 - overflow.width / 2, ROOF_HALF_LENGTH - pulledEnd.length / 2 + overflow.width / 2] as const
+    assert.ok(stains.length === 1 && stains[0]!.boxes.length === overflow.tracks, 'a failing gutter stains the fascia under its pulled end in separate runs')
+    assert.ok(wall.length === 1 && wall[0]!.boxes.length > 1 && wall[0]!.boxes.length <= overflow.tracks, 'and the wall under it, never as one sheet')
+    for (const [label, boxes, top, height] of [['fascia', stains[0]!.boxes, Math.max(...stains[0]!.boxes.map(box => box.position[1] + box.size[1] / 2)), ROOF_TRIM.fascia.height], ['wall', wall[0]!.boxes, WALL_TOP_Y, WALL_TOP_Y - HOUSE.floorY]] as const) {
+      const reaches = boxes.map(box => box.size[1])
+      for (const box of boxes) {
+        const [left, right] = [box.position[0] - box.size[0] / 2, box.position[0] + box.size[0] / 2]
+        assert.ok(left >= spill[0] - 1e-9 && right <= spill[1] + 1e-9, `${label}: each overflow run lies under the spill`)
+        assert.ok(box.size[0] > 0 && box.size[0] <= overflow.trackWidth[1] + 1e-9, `${label}: each run is narrow (${box.size[0].toFixed(3)} m)`)
+        near(box.position[1] + box.size[1] / 2, top, 1e-9, `${label}: each run hangs from the top, where the water comes over`)
+      }
+      if (label === 'wall') {
+        assert.ok(boxes.every(box => box.position[0] + box.size[0] / 2 <= FRONT_STAIN_WALL.to + 1e-9), 'the wall\'s overflow runs end at or before the wall\'s end')
+        assert.ok(Math.max(...reaches) <= overflow.reach[1] * height + 1e-9, 'none runs the wall\'s whole height')
+        assert.ok(Math.max(...reaches) - Math.min(...reaches) >= 0.2 * height, 'and they run down to different lengths')
+      }
+    }
   }
 }
 
