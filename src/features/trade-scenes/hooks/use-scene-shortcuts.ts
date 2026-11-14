@@ -28,7 +28,7 @@ function isShortcutKey(key: string): key is SceneShortcutKey {
 // On `window` in the bubble phase, as the meeting flow's keys are: a key React or Radix already used arrives prevented,
 // and a tap on the canvas leaves focus on `body`, which the guard takes as the stage's.
 export function useSceneShortcuts(stageRef: RefObject<HTMLElement | null>, openSheet: () => void): void {
-  const { open, focus, openSection, close, flip, focusSystem, setQuery } = useSceneControls()
+  const { open, picked, openSection, close, flip, pickSystem, setQuery } = useSceneControls()
   const store = useSceneInputsApi<TradeSceneInputs>()
   const cameraStore = useSceneCameraApi()
   const loadStore = useSceneLoadApi()
@@ -57,7 +57,7 @@ export function useSceneShortcuts(stageRef: RefObject<HTMLElement | null>, openS
       // Areas is no Radix layer, so its Escape is ours; a window's is its dialog's, and a menu's its popover's, which
       // take it first. A press with no layer of ours to step back is left to whatever else listens for it.
       const step = action === 'wholeHome'
-        ? escapeStep({ menu: stage.querySelector('[data-value-menu]') !== null, drawing: lot?.mode === 'draw', lookInside: state.lookInside, focus, open, pins: state.tappedSpot !== null, yard: (lot?.yard ?? null) !== null, thing: (lot?.selected ?? null) !== null })
+        ? escapeStep({ menu: stage.querySelector('[data-value-menu]') !== null, drawing: lot?.mode === 'draw', lookInside: state.lookInside, picked, open, pins: state.tappedSpot !== null, yard: (lot?.yard ?? null) !== null, thing: (lot?.selected ?? null) !== null })
         : null
       if (action === 'wholeHome' && step === null) {
         return
@@ -98,7 +98,7 @@ export function useSceneShortcuts(stageRef: RefObject<HTMLElement | null>, openS
           openSection('modify')
           return
         case 'wholeHome': {
-          // One layer a press: drawing, up close, the thing in focus, the yard or the system in focus, then Areas, or over
+          // One layer a press: drawing, up close, the selected thing, the yard or the picked system, then Areas, or over
           // the bare scene the pins at a spot. Focus the layer took with it goes to the way back in: the yard card's draw
           // button, Look inside, the yard's or the system's rail chip, then the Areas button. A menu's popover closes itself.
           const held = document.activeElement
@@ -122,11 +122,11 @@ export function useSceneShortcuts(stageRef: RefObject<HTMLElement | null>, openS
               stage.querySelector<HTMLElement>(`[data-rail-chip="${lot!.yard}"]`)!.focus()
             }
           }
-          else if (step === 'focus') {
+          else if (step === 'card') {
             // eslint-disable-next-line react-dom/no-flush-sync -- the card leaves only once this write renders
-            flushSync(() => focusSystem(null))
+            flushSync(() => pickSystem(null))
             if (focusFell(held)) {
-              stage.querySelector<HTMLElement>(`[data-rail-chip="${focus}"]`)!.focus()
+              stage.querySelector<HTMLElement>(`[data-rail-chip="${picked}"]`)!.focus()
             }
           }
           else if (step === 'pins') {
@@ -143,7 +143,7 @@ export function useSceneShortcuts(stageRef: RefObject<HTMLElement | null>, openS
         }
         case 'recenter':
           if (state.cameraFocus !== null) {
-            focusSystem(null)
+            pickSystem(null)
           }
           recenterCamera(cameraStore)
           return
@@ -156,5 +156,5 @@ export function useSceneShortcuts(stageRef: RefObject<HTMLElement | null>, openS
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [stageRef, openSheet, open, focus, openSection, close, flip, focusSystem, setQuery, store, cameraStore, loadStore, editor, markInUse])
+  }, [stageRef, openSheet, open, picked, openSection, close, flip, pickSystem, setQuery, store, cameraStore, loadStore, editor, markInUse])
 }

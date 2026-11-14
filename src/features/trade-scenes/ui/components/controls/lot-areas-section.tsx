@@ -10,7 +10,7 @@ import { DrawBar } from '@/features/trade-scenes/ui/components/controls/draw-bar
 import { SystemCard } from '@/features/trade-scenes/ui/components/controls/system-card'
 
 // The yard Areas holds on the Lot group, and its card, or the draw bar while the lot is drawn on. Leaving the group or
-// Areas by any door ends drawing and lets the yard and anything focused in it go, so the camera is handed back and the
+// Areas by any door ends drawing and lets the yard and anything selected in it go, so the camera is handed back and the
 // outline never outlives the card. Mounted only where the lot is data.
 export function LotAreasSection() {
   const { group, close } = useSceneControls()
@@ -38,5 +38,5 @@ export function LotAreasSection() {
   if (drawing) {
     return <DrawBar />
   }
-  return yard !== null ? <SystemCard key={yard} focus={yard} /> : null
+  return yard !== null ? <SystemCard key={yard} subject={yard} /> : null
 }

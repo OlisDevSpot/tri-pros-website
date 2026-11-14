@@ -2,12 +2,12 @@ import type { EditorSelection } from '@/features/trade-scenes/lib/create-layout-
 import type { FenceLine, LotLayout, LotOrigin, ResolvedLayout, YardId } from '@/features/trade-scenes/types'
 import { YARD_IDS } from '@/features/trade-scenes/constants/yards'
 import { fenceCellTiles } from '@/features/trade-scenes/lib/fence-cells'
-import { isFocusableRegion, regionAt } from '@/features/trade-scenes/lib/lot-regions'
+import { isSelectableRegion, regionAt } from '@/features/trade-scenes/lib/lot-regions'
 
 export interface LotHit { tile: readonly [col: number, row: number] | null, fenceId: string | null }
 
-// Base ground the build keeps is the yard itself, so it opens the yard unfocused; anything drawn on it, or changed by the
-// build, is a thing to focus.
+// Base ground the build keeps is the yard itself, so it opens the yard with nothing selected; anything drawn on it, or changed by the
+// build, is a thing to select.
 export function lotTapTarget(hit: LotHit, resolved: Pick<ResolvedLayout, 'layout' | 'mask' | 'yards' | 'regions' | 'fences'>): { yard: YardId, selected: EditorSelection | null } | null {
   if (!hit.tile) {
     return null
@@ -23,7 +23,7 @@ export function lotTapTarget(hit: LotHit, resolved: Pick<ResolvedLayout, 'layout
     return { yard, selected: { type: 'fence', id: hit.fenceId } }
   }
   const region = regionAt(resolved.regions, lot, resolved.mask, resolved.yards, col, row)
-  return { yard, selected: region && isFocusableRegion(region) ? { type: 'region', id: region.id } : null }
+  return { yard, selected: region && isSelectableRegion(region) ? { type: 'region', id: region.id } : null }
 }
 
 // The tile on the hit's side of the fence opens its yard. A lot line has open ground on one side only, and a house face on

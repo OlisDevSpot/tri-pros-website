@@ -1,13 +1,13 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import type { AreaGroupId, ControlsSection, FactsTab, HomeSystemId, SystemsFocus, TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { AreaGroupId, ControlsSection, FactsTab, HomeSystemId, SystemsPick, TradeSceneInputs } from '@/features/trade-scenes/types'
 
 import { createContext, use, useMemo, useState } from 'react'
 
 import { LEAVE_LOOK_INSIDE } from '@/features/trade-scenes/constants/scene-controls'
 import { SceneTapClaimProvider } from '@/features/trade-scenes/contexts/scene-tap-claim-context'
-import { flipView, pressFocus, pressPin, pressSection } from '@/features/trade-scenes/lib/controls-press'
+import { flipView, pressChip, pressPick, pressSection } from '@/features/trade-scenes/lib/controls-press'
 import { useSceneInputs, useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inputs-context'
 
 type RailGroup = Exclude<AreaGroupId, 'interior'>
@@ -16,7 +16,7 @@ interface SceneControlsValue {
   open: ControlsSection | null
   factsTab: FactsTab
   query: string
-  focus: SystemsFocus
+  picked: SystemsPick
   // The Areas rail's group. Interior holds nothing yet, so it is never chosen.
   group: RailGroup
   // Bumps each time the toast should play again.
@@ -24,7 +24,7 @@ interface SceneControlsValue {
   openSection: (section: ControlsSection) => void
   close: () => void
   flip: () => void
-  focusSystem: (focus: SystemsFocus) => void
+  pickSystem: (pick: SystemsPick) => void
   // A pin on the house: its system's rail chip, and the pins go with the pick.
   pickFromPin: (system: HomeSystemId) => void
   setQuery: (query: string) => void
@@ -41,7 +41,7 @@ interface SceneControlsProviderProps {
   children: ReactNode
 }
 
-// UI state only. A system in focus is the store's cameraFocus, which the camera rig already reads; Year built holds no
+// UI state only. The picked system is the store's cameraFocus, which the camera rig already reads; Year built holds no
 // camera view, so it is held here.
 export function SceneControlsProvider({ children }: SceneControlsProviderProps) {
   const [open, setOpen] = useState<ControlsSection | null>(null)
@@ -52,21 +52,21 @@ export function SceneControlsProvider({ children }: SceneControlsProviderProps) 
   const [group, setGroupState] = useState<RailGroup>('exterior')
   const cameraFocus = useSceneInputs((state: TradeSceneInputs) => state.cameraFocus)
   const store = useSceneInputsApi<TradeSceneInputs>()
-  const focus: SystemsFocus = yearBuilt ? 'year-built' : cameraFocus
+  const picked: SystemsPick = yearBuilt ? 'year-built' : cameraFocus
 
   const value = useMemo<SceneControlsValue>(() => {
-    const now = () => ({ open, focus, view: store.getState().view })
+    const now = () => ({ open, picked, view: store.getState().view })
     const apply = (next: ReturnType<typeof pressSection>, also: Partial<TradeSceneInputs> = {}) => {
       setOpen(next.open)
-      setYearBuilt(next.focus === 'year-built')
-      // A system or Year built is on the Exterior group, wherever it was put in focus from: a pin, a key.
-      if (next.focus !== null) {
+      setYearBuilt(next.picked === 'year-built')
+      // A system or Year built is on the Exterior group, wherever it was picked from: a pin, a key.
+      if (next.picked !== null) {
         setGroupState('exterior')
       }
       // One write, so the camera's glide and the side shown start on the same frame. Up close is a step into the system in
-      // focus, so letting that system go, for another or for none, comes back out of it.
+      // the card, so letting that system go, for another or for none, comes back out of it.
       const { lookInside, cameraFocus: held } = store.getState()
-      const cameraFocus = next.focus === 'year-built' ? null : next.focus
+      const cameraFocus = next.picked === 'year-built' ? null : next.picked
       store.setState({ view: next.view, cameraFocus, ...(lookInside && cameraFocus !== held ? LEAVE_LOOK_INSIDE : {}), ...also })
       if (next.toast) {
         setToast(count => count + 1)
@@ -76,25 +76,25 @@ export function SceneControlsProvider({ children }: SceneControlsProviderProps) 
       open,
       factsTab,
       query,
-      focus,
+      picked,
       group,
       toast,
       openSection: section => apply(pressSection(now(), section)),
-      close: () => apply({ ...now(), open: null, focus: null, toast: false }),
+      close: () => apply({ ...now(), open: null, picked: null, toast: false }),
       flip: () => apply(flipView(now())),
-      focusSystem: next => apply(pressFocus(now(), next)),
-      pickFromPin: system => apply(pressPin(now(), system), { tappedSpot: null }),
+      pickSystem: next => apply(pressPick(now(), next)),
+      pickFromPin: system => apply(pressChip(now(), system), { tappedSpot: null }),
       setQuery,
       setFactsTab,
-      // The Lot group's yards are no camera view, so the system in focus goes.
+      // The Lot group's yards are no camera view, so the picked system goes.
       setGroup: (next) => {
         setGroupState(next)
         if (next === 'lot') {
-          apply(pressFocus(now(), null))
+          apply(pressPick(now(), null))
         }
       },
     }
-  }, [open, factsTab, query, focus, group, toast, store])
+  }, [open, factsTab, query, picked, group, toast, store])
 
   return (
     <SceneControlsContext value={value}>

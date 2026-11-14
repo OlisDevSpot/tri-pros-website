@@ -3609,13 +3609,13 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   }
 }
 
-// Look inside: up close is a step into the system in focus, on the one house and the one card.
+// Look inside: up close is a step into the picked system, on the one house and the one card.
 {
   // Escape steps back one layer a press, the innermost first; a window owns its own.
-  const bare = { menu: false, drawing: false, lookInside: false, focus: null, open: null, pins: false, yard: false, thing: false } as const
-  assert.equal(escapeStep({ ...bare, menu: true, lookInside: true, open: 'systems', focus: 'roof' }), 'menu', 'an open menu goes first')
-  assert.equal(escapeStep({ ...bare, lookInside: true, open: 'systems', focus: 'roof' }), 'look-inside', 'up close goes before the system')
-  assert.equal(escapeStep({ ...bare, open: 'systems', focus: 'roof' }), 'focus')
+  const bare = { menu: false, drawing: false, lookInside: false, picked: null, open: null, pins: false, yard: false, thing: false } as const
+  assert.equal(escapeStep({ ...bare, menu: true, lookInside: true, open: 'systems', picked: 'roof' }), 'menu', 'an open menu goes first')
+  assert.equal(escapeStep({ ...bare, lookInside: true, open: 'systems', picked: 'roof' }), 'look-inside', 'up close goes before the system')
+  assert.equal(escapeStep({ ...bare, open: 'systems', picked: 'roof' }), 'card')
   assert.equal(escapeStep({ ...bare, open: 'systems' }), 'systems', 'Systems with no system in focus')
   assert.equal(escapeStep({ ...bare, open: 'systems', yard: true, thing: true }), 'thing', 'the focused thing goes before the yard')
   assert.equal(escapeStep({ ...bare, open: 'systems', yard: true }), 'yard', 'the yard goes before Areas')
@@ -3651,8 +3651,8 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     }))
     const drawnAlways = Object.values(HOUSE_WALLS) as readonly HouseWall[]
     assert.ok(onWindow(READING_ANCHORS[form].window, drawnAlways) && onWindow(spotPinPoint('windows', form, null), drawnAlways), `${form}: the whole-home window marks stand on a window every view draws`)
-    // With the windows in focus the house is held closed, so the window reading stands on the window their Look inside opens;
-    // every other focus keeps the whole home's.
+    // With the windows framed the house is held closed, so the window reading stands on the window their Look inside opens;
+    // every other framing keeps the whole home's.
     const opened = (point: Vec3) => onWindow(point, [LOOK_INSIDE_WINDOW.wall]) && Math.abs(point[0] - LOOK_INSIDE_WINDOW.opening.along) <= LOOK_INSIDE_WINDOW.opening.width / 2
     assert.ok(opened(readingAnchors(form, 'windows').window), `${form}: up close, the window reading stands on the window it opens`)
     for (const focus of [null, 'roof', 'attic', 'walls', 'heating-cooling', 'foundation'] as const) {
@@ -4696,7 +4696,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   const STAGES = { landscape: { width: 1194, height: 834, cardBottom: 620 }, portrait: { width: 834, height: 1194, cardBottom: 453 } } as const
   const stageNdc = (framing: CameraFraming, point: Vec3, shape: keyof typeof STAGES): [number, number] => {
     const { width, height, cardBottom } = STAGES[shape]
-    const area = sceneVisibleAreaFor({ shape: shape as StageShape, width, height, focusCardBottom: cardBottom })
+    const area = sceneVisibleAreaFor({ shape: shape as StageShape, width, height, openCardBottom: cardBottom })
     const [shownWidth, shownHeight] = [width - area.left - area.right, height - area.top - area.bottom]
     const camera = new PerspectiveCamera(widenFovForAspect(framing.fov, shownWidth / shownHeight), shownWidth / shownHeight)
     camera.setViewOffset(shownWidth, shownHeight, -area.left, -area.top, width, height)

@@ -18,7 +18,7 @@ interface SystemsSectionProps {
 // card's system. The yard is the lot's, so only where the lot is data; there the lot's section owns the tap-away, since
 // drawing on the lot turns it off.
 export function SystemsSection({ railId }: SystemsSectionProps) {
-  const { open, focus, close } = useSceneControls()
+  const { open, picked, close } = useSceneControls()
   const shown = open === 'systems'
   const lotIsData = useLotIsData()
   useSceneTapAway(shown && !lotIsData, close)
@@ -28,8 +28,8 @@ export function SystemsSection({ railId }: SystemsSectionProps) {
   }
   return (
     <>
-      <FocusPing focus={focus} />
-      {focus !== null && <SystemCard key={focus} focus={focus} />}
+      <FocusPing focus={picked} />
+      {picked !== null && <SystemCard key={picked} subject={picked} />}
       {lotIsData && <LotAreasSection />}
       <SystemsRail id={railId} />
     </>

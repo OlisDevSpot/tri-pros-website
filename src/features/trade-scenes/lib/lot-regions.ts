@@ -114,8 +114,8 @@ export function regionTileIndices(regions: readonly LotRegion[], lot: LotLayout,
   return indices
 }
 
-// Base ground the build keeps is the yard itself, not a thing in it, so it is never focused.
-export function isFocusableRegion(region: LotRegion): boolean {
+// Base ground the build keeps is the yard itself, not a thing in it, so it is never selected.
+export function isSelectableRegion(region: LotRegion): boolean {
   return !region.base || region.proposed !== null
 }
 

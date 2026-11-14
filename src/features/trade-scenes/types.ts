@@ -648,8 +648,8 @@ export interface TintedBoxes {
 
 export type ControlsSection = 'facts' | 'systems' | 'modify' | 'benefits'
 
-// A system in focus holds the camera (the store's cameraFocus); Year built is a card with no camera view.
-export type SystemsFocus = HomeSystemId | 'year-built' | null
+// A picked system holds the camera (the store's cameraFocus); Year built is a card with no camera view.
+export type SystemsPick = HomeSystemId | 'year-built' | null
 
 // Which of the stain atlas's soft shapes a stain draws: the band at a wall's foot, a runoff streak, or a fade blotch.
 export type StainCell = 'splash' | 'streak' | 'blotch'

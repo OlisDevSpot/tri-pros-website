@@ -185,7 +185,7 @@ export function undoLayout(inputs: StoreApi<TradeSceneInputs>, editor: StoreApi<
   if (!previous) {
     return
   }
-  // The focused thing may not stand in the layout stepped back to.
+  // The selected thing may not stand in the layout stepped back to.
   editor.setState({ undo: undo.slice(0, -1), selected: null })
   inputs.setState({ layout: previous })
 }

@@ -975,7 +975,7 @@ const copySource = readFileSync('src/features/trade-scenes/constants/layout-edit
 assert.ok(!copySource.includes(`'${SCENE_VIEW_LABELS.existing}'`) && !copySource.includes(`'${SCENE_VIEW_LABELS.proposed}'`), 'the panel\'s copy holds no view label of its own')
 const editorDir = 'src/features/trade-scenes/ui/components/layout-editor'
 const measurers = filesUnder('src/features/trade-scenes').filter(path => /\bregion(?:PerimeterM|AreaM2)\b/.test(readFileSync(path, 'utf8'))).sort()
-assert.deepEqual(measurers, ['src/features/trade-scenes/ui/components/controls/yard-focus-body.tsx', 'src/features/trade-scenes/lib/lot-regions.ts'].sort(), 'a region\'s perimeter and area are shown, never passed on')
+assert.deepEqual(measurers, ['src/features/trade-scenes/ui/components/controls/yard-selection-body.tsx', 'src/features/trade-scenes/lib/lot-regions.ts'].sort(), 'a region\'s perimeter and area are shown, never passed on')
 assert.deepEqual([...perimeterKindsFor('front')], FENCE_KIND_IDS.filter(id => FENCE_KINDS[id].sets.includes('existing') && !FENCE_KINDS[id].gate && id !== 'blockWall'), 'the front offers every today kind but gates and the block wall')
 assert.deepEqual([...perimeterKindsFor('left')], FENCE_KIND_IDS.filter(id => FENCE_KINDS[id].sets.includes('existing') && !FENCE_KINDS[id].gate), 'a side offers every today kind but gates')
 const perimeterFields = readFileSync('src/features/trade-scenes/ui/components/controls/lot-perimeter-fields.tsx', 'utf8')
@@ -988,7 +988,7 @@ assert.ok(editorPanel.includes('\'dark absolute'), 'the panel carries the stage\
 assert.ok(!editorPanel.includes('useMediaQuery'), 'the panel\'s shape comes from the stage\'s width, not the viewport')
 assert.ok(labView.includes('useStageSize(frame)') && labView.includes('className="relative h-full"'), 'the lab view measures the box the panel and the stage share')
 const fenceMeasurers = filesUnder('src/features/trade-scenes').filter(path => /\bfenceLengthM\b/.test(readFileSync(path, 'utf8'))).sort()
-assert.deepEqual(fenceMeasurers, ['src/features/trade-scenes/ui/components/controls/yard-focus-body.tsx', 'src/features/trade-scenes/lib/lot-fences.ts'].sort(), 'a fence line\'s length is shown, never passed on')
+assert.deepEqual(fenceMeasurers, ['src/features/trade-scenes/ui/components/controls/yard-selection-body.tsx', 'src/features/trade-scenes/lib/lot-fences.ts'].sort(), 'a fence line\'s length is shown, never passed on')
 
 {
   const fenceMask = cellMask
@@ -1140,7 +1140,7 @@ assert.deepEqual(fenceMeasurers, ['src/features/trade-scenes/ui/components/contr
   assert.deepEqual(lotTapTarget({ tile: [1, lot.rows - 1], fenceId: wall.id }, resolvedDefault), { yard: 'back-yard', selected: { type: 'fence', id: wall.id } }, 'a fence tap is the fence, not the ground under it')
   const resolvedTurf = resolvePropertyLayout(applyStroke(DEFAULT_LAYOUT, back.slice(0, 2), { existing: null, proposed: 'turf' }))
   assert.equal(lotTapTarget({ tile: lawnTile, fenceId: null }, resolvedTurf)!.selected?.type, 'region', 'base ground the build changes can be opened and removed')
-  // The focused card follows its region after a write the way a tap would find it, so ground painted back to the yard's base lets the focus go.
+  // The selection card follows its region after a write the way a tap would find it, so ground painted back to the yard's base lets the selection go.
   const mulchTiles = regionTileIndices(resolvedDefault.regions, lot, resolvedDefault.mask, resolvedDefault.yards, mulchRegion.id)
   assert.equal(regionSelectionAt(applyStroke(DEFAULT_LAYOUT, mulchTiles, { existing: 'sod', proposed: null, wear: 'good' }), Number(mulchRegion.id)), null, 'mulch painted to sod at Good is the yard again')
   assert.equal(regionSelectionAt(applyStroke(DEFAULT_LAYOUT, mulchTiles, { existing: 'sod', proposed: 'turf', wear: 'good' }), Number(mulchRegion.id))?.type, 'region', 'base ground the build changes stays focused')
@@ -1149,7 +1149,7 @@ assert.deepEqual(fenceMeasurers, ['src/features/trade-scenes/ui/components/contr
   const wallX = tapOrigin.originX + (wall.from + 0.5) * tapOrigin.tile
   assert.deepEqual(fenceTapTile(tapOrigin, lot, yards, wall, wallX, tapOrigin.frontZ - (wall.line - 0.2) * tapOrigin.tile), [wall.from, lot.rows - 1], 'the hit inside the lot line')
   assert.deepEqual(fenceTapTile(tapOrigin, lot, yards, wall, wallX, tapOrigin.frontZ - (wall.line + 0.2) * tapOrigin.tile), [wall.from, lot.rows - 1], 'a hit past the lot line still finds the yard')
-  // The scene's two tap handlers and the focused card.
+  // The scene's two tap handlers and the selection card.
   const lotTaps = readFileSync('src/features/trade-scenes/hooks/use-lot-tap-handlers.ts', 'utf8')
   assert.ok(lotTaps.includes('isNearestSolidHit(') && !lotTaps.includes('intersectObjects('), 'a lot tap counts only where the ground or the fence is the nearest solid hit')
   assert.ok(lotTaps.includes('fenceLineNear(') && !lotTaps.includes('fenceLineAt('), 'a mesh tap and a ground tap find their fence line through the one shared rule')
@@ -1160,10 +1160,10 @@ assert.deepEqual(fenceMeasurers, ['src/features/trade-scenes/ui/components/contr
   assert.ok(lotFile.includes('useLotTapHandlers(') && !lotFile.includes('useFenceTapHandlers'), 'the lot mounts the tap handlers')
   assert.ok(!existsSync('src/features/trade-scenes/hooks/use-fence-tap-handlers.ts'), 'the draw-mode fence tap is gone')
   assert.ok(['region-card.tsx', 'fence-card.tsx'].every(name => !existsSync(`${editorDir}/${name}`)) && !/<(?:Region|Fence)Card\b/.test(editorPanel), 'the lab cards are gone; the yard card focuses instead')
-  const focusBody = readFileSync('src/features/trade-scenes/ui/components/controls/yard-focus-body.tsx', 'utf8')
-  assert.ok(focusBody.includes('data-yard-focus={selected.type}') && focusBody.includes('removeRegion(') && focusBody.includes('removeFenceLine(') && focusBody.includes('regionSelectionAt(') && focusBody.includes('fenceSelectionAt('), 'the focused card removes its thing and follows it after each write')
-  assert.ok(focusBody.includes('variant="destructive"') && focusBody.includes('LOT_COPY.wholeYard'), 'Remove is destructive; Whole yard returns to the yard')
-  assert.ok(readFileSync('src/features/trade-scenes/ui/components/controls/yard-card-body.tsx', 'utf8').includes('<YardFocusBody'), 'the yard card focuses on a tapped thing')
+  const selectionBody = readFileSync('src/features/trade-scenes/ui/components/controls/yard-selection-body.tsx', 'utf8')
+  assert.ok(selectionBody.includes('data-yard-focus={selected.type}') && selectionBody.includes('removeRegion(') && selectionBody.includes('removeFenceLine(') && selectionBody.includes('regionSelectionAt(') && selectionBody.includes('fenceSelectionAt('), 'the focused card removes its thing and follows it after each write')
+  assert.ok(selectionBody.includes('variant="destructive"') && selectionBody.includes('LOT_COPY.wholeYard'), 'Remove is destructive; Whole yard returns to the yard')
+  assert.ok(readFileSync('src/features/trade-scenes/ui/components/controls/yard-card-body.tsx', 'utf8').includes('<YardSelectionBody'), 'the yard card focuses on a tapped thing')
   assert.ok(editorPanel.includes('undoLayout(') && editorPanel.includes('selected: null'), 'the panel\'s Undo and Reset let the focused thing go')
   // Drawing starts from a yard card and is steered from the bar; the brush is the bar's pick, read for the view shown.
   assert.deepEqual(groundBrushFor('pavers', 'existing'), { existing: 'pavers', proposed: null })

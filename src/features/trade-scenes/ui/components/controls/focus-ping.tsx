@@ -1,6 +1,6 @@
 'use client'
 
-import type { SystemsFocus } from '@/features/trade-scenes/types'
+import type { SystemsPick } from '@/features/trade-scenes/types'
 
 import { motion, useReducedMotion } from 'motion/react'
 import { useState } from 'react'
@@ -8,7 +8,7 @@ import { useState } from 'react'
 import { useSceneVisibleArea } from '@/features/trade-scenes/contexts/scene-visible-area-context'
 
 interface FocusPingProps {
-  focus: SystemsFocus
+  focus: SystemsPick
 }
 
 // One ring at the middle of what the camera frames, once the glide has brought the system there, so the eye finds it.

@@ -20,14 +20,14 @@ import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-
 import { recenterCamera } from '@/shared/components/scene/lib/create-scene-camera'
 import { cn } from '@/shared/lib/utils'
 
-// Comes in at the group's right end once the camera has left its framing, a system in focus included. A window over the
+// Comes in at the group's right end once the camera has left its framing, a picked system included. A window over the
 // scene stops the camera moving, so it steps out while one is open; Systems is no window. It stays mounted so it can
 // leave as it came; while away it is out of the tab order and the accessibility tree.
 export function ControlsRecenter() {
   const moved = useSceneCamera(state => state.moved)
   const systemHeld = useSceneInputs((state: TradeSceneInputs) => state.cameraFocus !== null)
   const camera = useSceneCameraApi()
-  const { open, focusSystem } = useSceneControls()
+  const { open, pickSystem } = useSceneControls()
   const { shape } = useSceneVisibleArea()
   const reduceMotion = useReducedMotion()
   const shown = (moved || systemHeld) && (open === null || open === 'systems')
@@ -56,7 +56,7 @@ export function ControlsRecenter() {
         aria-keyshortcuts={SCENE_SHORTCUT_KEYS.recenter}
         onClick={() => {
           if (systemHeld) {
-            focusSystem(null)
+            pickSystem(null)
           }
           recenterCamera(camera)
         }}

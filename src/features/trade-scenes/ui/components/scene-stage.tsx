@@ -37,7 +37,7 @@ export function SceneStage({ children }: SceneStageProps) {
   const systemHeld = useSceneInputs((state: TradeSceneInputs) => state.cameraFocus !== null)
   const { bottom: systemCardBottom } = useSystemCardBottom()
   // Only a system that holds the camera is framed clear of its card.
-  const focusCardBottom = systemHeld ? systemCardBottom : null
+  const openCardBottom = systemHeld ? systemCardBottom : null
   const shape = stageShapeOf(stage.width, stage.height)
   const [sheetOpen, setSheetOpen] = useState(false)
   const phase = useSceneLoad(state => state.phase)
@@ -56,13 +56,13 @@ export function SceneStage({ children }: SceneStageProps) {
   }, [])
   const layout = useMemo<SceneVisibleAreaValue>(
     () => ({
-      area: sceneVisibleAreaFor({ shape, width: stage.width, height: stage.height, focusCardBottom }),
+      area: sceneVisibleAreaFor({ shape, width: stage.width, height: stage.height, openCardBottom }),
       shape,
       stage: { width: stage.width, height: stage.height },
       canvasOverhang: Math.max(0, Math.round(stage.right - stage.width)),
       stageElement,
     }),
-    [shape, focusCardBottom, stage, stageElement],
+    [shape, openCardBottom, stage, stageElement],
   )
   const { area, canvasOverhang } = layout
   const visibleNarrow = stage.width - area.left - area.right < SCENE_LAYOUT.calloutNarrowBelow

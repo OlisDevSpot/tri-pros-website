@@ -28,16 +28,16 @@ import { cn } from '@/shared/lib/utils'
 
 interface SystemCardProps {
   // A yard is the Lot group's, and only where the lot is data.
-  focus: HomeSystemId | 'year-built' | YardId
+  subject: HomeSystemId | 'year-built' | YardId
 }
 
-// Mounted once per focus, so a pick inside never replays its rise while a new system does. Beside the system on a wide
+// Mounted once per subject, so a pick inside never replays its rise while a new system does. Beside the system on a wide
 // stage, clear of the dock. A narrower stage has no room beside it, so the card spans the top (clear of the dock, which
 // the phone has no width to spare for) and the camera frames the system below it, by its measured bottom, since its
 // height follows its chips. Either way it stops short of what it must leave in sight (the rail, or the system below it),
 // and its body scrolls. A yard takes the same card: its rows are the yard's systems.
-export function SystemCard({ focus }: SystemCardProps) {
-  const { focusSystem } = useSceneControls()
+export function SystemCard({ subject }: SystemCardProps) {
+  const { pickSystem } = useSceneControls()
   const { shape, stage, stageElement } = useSceneVisibleArea()
   const { setBottom } = useSystemCardBottom()
   const editor = useLayoutEditorStore()
@@ -46,9 +46,9 @@ export function SystemCard({ focus }: SystemCardProps) {
   const card = useRef<HTMLElement>(null)
   const portrait = shape === 'portrait'
   const topStrip = shape !== 'landscape'
-  const yearBuilt = focus === 'year-built'
-  const system = HOME_SYSTEM_IDS.find(id => id === focus) ?? null
-  const yard = YARD_IDS.find(id => id === focus) ?? null
+  const yearBuilt = subject === 'year-built'
+  const system = HOME_SYSTEM_IDS.find(id => id === subject) ?? null
+  const yard = YARD_IDS.find(id => id === subject) ?? null
   const title = system !== null ? HOME_SYSTEM_LABELS[system] : yard !== null ? YARD_LABELS[yard] : CONTROLS_COPY.systems.yearBuilt
   const Icon = system !== null ? HOME_SYSTEM_ICONS[system] : yard !== null ? YARD_ICON : YEAR_BUILT_ICON
   const { controls, dock, systemCard } = SCENE_LAYOUT
@@ -61,7 +61,7 @@ export function SystemCard({ focus }: SystemCardProps) {
   const letGo = () => {
     const held = document.activeElement
     // eslint-disable-next-line react-dom/no-flush-sync -- the card leaves only once this write renders
-    flushSync(() => yard === null ? focusSystem(null) : editor?.setState({ yard: null, selected: null }))
+    flushSync(() => yard === null ? pickSystem(null) : editor?.setState({ yard: null, selected: null }))
     if (focusFell(held)) {
       stageElement!.querySelector<HTMLElement>(`[data-rail-chip="${focus}"]`)!.focus()
     }
@@ -87,7 +87,7 @@ export function SystemCard({ focus }: SystemCardProps) {
   return (
     <motion.section
       ref={card}
-      data-system-card={focus}
+      data-system-card={subject}
       aria-label={title}
       initial={reduceMotion ? false : { opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}

@@ -17,7 +17,7 @@ import { setYardBuild, setYardFence, setYardGround, yardFence, yardGroundBuild, 
 import { ControlsChip } from '@/features/trade-scenes/ui/components/controls/controls-chip'
 import { LotPickChip } from '@/features/trade-scenes/ui/components/controls/lot-pick-chip'
 import { SystemCardRow } from '@/features/trade-scenes/ui/components/controls/system-card-row'
-import { YardFocusBody } from '@/features/trade-scenes/ui/components/controls/yard-focus-body'
+import { YardSelectionBody } from '@/features/trade-scenes/ui/components/controls/yard-selection-body'
 import { GroundAppearancePicks } from '@/features/trade-scenes/ui/components/panel/ground-appearance-picks'
 import { useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inputs-context'
 import { Button } from '@/shared/components/ui/button'
@@ -27,8 +27,8 @@ interface YardCardBodyProps {
 }
 
 // A yard's systems, as a system card's rows: Today has a chip per system the yard has, the build one per system it can
-// take there. Each chip acts on the yard's whole share of its system; a region or fence line tapped in the scene focuses the
-// card on that one thing, and a region or fence of its own is drawn. A system the yard lacks today is added by drawing it in
+// take there. Each chip acts on the yard's whole share of its system; a region or fence line tapped in the scene is the
+// card's one thing, and a region or fence of its own is drawn. A system the yard lacks today is added by drawing it in
 // the build. Mounted only where the lot is data.
 export function YardCardBody({ yard }: YardCardBodyProps) {
   const inputs = useSceneInputsApi<TradeSceneInputs>()
@@ -36,9 +36,9 @@ export function YardCardBody({ yard }: YardCardBodyProps) {
   const selected = useLayoutEditor(state => state.selected)
   const { layout, yards, regions, fences } = useResolvedLayout()
   // A selection can outlive its thing: an undo or a write elsewhere may have painted it away.
-  const focused = selected !== null && (selected.type === 'region' ? regions : fences).some(thing => thing.id === selected.id)
-  if (focused) {
-    return <YardFocusBody yard={yard} selected={selected} />
+  const stands = selected !== null && (selected.type === 'region' ? regions : fences).some(thing => thing.id === selected.id)
+  if (stands) {
+    return <YardSelectionBody yard={yard} selected={selected} />
   }
   const { lot } = layout
   const commit = (write: (current: PropertyLayout) => PropertyLayout) => commitLayout(inputs, editor, write(inputs.getState().layout))

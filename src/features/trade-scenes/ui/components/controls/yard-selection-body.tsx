@@ -25,14 +25,14 @@ import { GroundAppearancePicks } from '@/features/trade-scenes/ui/components/pan
 import { useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inputs-context'
 import { Button } from '@/shared/components/ui/button'
 
-interface YardFocusBodyProps {
+interface YardSelectionBodyProps {
   yard: YardId
   selected: EditorSelection
 }
 
 // The yard card on one region or one fence line: its chips change that thing only, and Remove takes it out of Today and the
 // build at once. Mounted only from the yard card, where the lot is data.
-export function YardFocusBody({ yard, selected }: YardFocusBodyProps) {
+export function YardSelectionBody({ yard, selected }: YardSelectionBodyProps) {
   const inputs = useSceneInputsApi<TradeSceneInputs>()
   const editor = useLayoutEditorApi()
   const resolved = useResolvedLayout()

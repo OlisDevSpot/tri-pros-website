@@ -1,4 +1,4 @@
-import type { ControlsSection, StageShape, SystemsFocus, TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { ControlsSection, StageShape, SystemsPick, TradeSceneInputs } from '@/features/trade-scenes/types'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
 import type { ScopeId } from '@/shared/modules/construction/core/constants/scope-ids'
 import type { TradeSlug } from '@/shared/modules/construction/core/constants/trade-slugs'
@@ -16,7 +16,7 @@ import { SCENE_SHORTCUTS, SHORTCUT_SHEET_ROWS } from '@/features/trade-scenes/co
 import { SCOPE_VERBS } from '@/features/trade-scenes/constants/scope-verbs'
 import { AREA_GROUP_IDS, YARD_IDS } from '@/features/trade-scenes/constants/yards'
 import { applySceneChange } from '@/features/trade-scenes/lib/apply-scene-change'
-import { flipView, pressFocus, pressPin, pressSection } from '@/features/trade-scenes/lib/controls-press'
+import { flipView, pressChip, pressPick, pressSection } from '@/features/trade-scenes/lib/controls-press'
 import { dockHeightFor, dockLayoutFor, dockRegionFor } from '@/features/trade-scenes/lib/dock-layout-for'
 import { efficiencyUpgradePatch } from '@/features/trade-scenes/lib/efficiency-upgrade-patch'
 import { homeHeat } from '@/features/trade-scenes/lib/home-heat'
@@ -356,20 +356,20 @@ const roofRow = (efficiencyUpgrades: EfficiencyUpgradeId[]) => upgradeRows(facts
 assert.equal(roofRow(['cool-roof']).kinds[SCOPE_IDS.roofTearOff], 'saves-energy')
 assert.equal(roofRow([]).kinds[SCOPE_IDS.roofTearOff], 'like-for-like', 'cool off: like for like')
 
-const at = (open: ControlsSection | null, focus: SystemsFocus = null, view: 'existing' | 'proposed' = 'existing') => ({ open, focus, view })
+const at = (open: ControlsSection | null, picked: SystemsPick = null, view: 'existing' | 'proposed' = 'existing') => ({ open, picked, view })
 assert.deepEqual(pressSection(at('facts'), 'facts'), { ...at(null), toast: false }, 'pressing the open section closes it')
 assert.deepEqual(pressSection(at('systems', 'roof'), 'modify'), { ...at('modify'), toast: false }, 'leaving Systems lets the system go')
 assert.deepEqual(pressSection(at(null), 'benefits'), { ...at('benefits', null, 'proposed'), toast: true }, 'Benefits on Today flips first')
 assert.deepEqual(pressSection(at(null, null, 'proposed'), 'benefits'), { ...at('benefits', null, 'proposed'), toast: false })
 assert.deepEqual(flipView(at('benefits', null, 'proposed')), { ...at(null), toast: false }, 'flipping to Today closes Benefits')
-assert.deepEqual(flipView(at('systems', 'roof')), { ...at('systems', 'roof', 'proposed'), toast: false }, 'a flip keeps the system in focus')
-assert.deepEqual(pressFocus(at('systems', 'roof'), 'roof'), { ...at('systems'), toast: false }, 'the same system again lets it go')
-assert.deepEqual(pressFocus(at('systems', 'roof'), 'attic'), { ...at('systems', 'attic'), toast: false })
-assert.deepEqual(pressPin({ open: null, focus: null, view: 'existing' }, 'roof'), { open: 'systems', focus: 'roof', view: 'existing', toast: false }, 'a pin opens Systems on its system')
+assert.deepEqual(flipView(at('systems', 'roof')), { ...at('systems', 'roof', 'proposed'), toast: false }, 'a flip keeps the picked system')
+assert.deepEqual(pressPick(at('systems', 'roof'), 'roof'), { ...at('systems'), toast: false }, 'the same system again lets it go')
+assert.deepEqual(pressPick(at('systems', 'roof'), 'attic'), { ...at('systems', 'attic'), toast: false })
+assert.deepEqual(pressChip({ open: null, picked: null, view: 'existing' }, 'roof'), { open: 'systems', picked: 'roof', view: 'existing', toast: false }, 'a pin opens Systems on its system')
 // A pin is exactly its rail chip: open Systems, then press the chip.
 for (const [from, system] of [[at(null), 'roof'], [at(null, null, 'proposed'), 'attic'], [at('systems'), 'windows'], [at('systems', 'roof'), 'heating-cooling']] as const) {
   const opened = from.open === 'systems' ? from : pressSection(from, 'systems')
-  assert.deepEqual(pressPin(from, system), pressFocus(opened, system), `from ${from.open ?? 'nothing'} on ${from.view}: the ${system} pin is its rail chip`)
+  assert.deepEqual(pressChip(from, system), pressPick(opened, system), `from ${from.open ?? 'nothing'} on ${from.view}: the ${system} pin is its rail chip`)
 }
 assert.equal(stageShapeOf(1440, 900), 'landscape')
 assert.equal(stageShapeOf(768, 700), 'narrow')
@@ -377,7 +377,7 @@ assert.equal(stageShapeOf(820, 1180), 'portrait')
 assert.equal(stageShapeOf(764, 1000), 'portrait')
 assert.equal(stageShapeOf(390, 844), 'portrait')
 assert.equal(stageShapeOf(599, 300), 'portrait')
-const area = (shape: StageShape, width: number, height: number, focusCardBottom: number | null = null) => sceneVisibleAreaFor({ shape, width, height, focusCardBottom })
+const area = (shape: StageShape, width: number, height: number, openCardBottom: number | null = null) => sceneVisibleAreaFor({ shape, width, height, openCardBottom })
 assert.deepEqual(area('landscape', 1180, 820), { left: 0, right: 94, bottom: 80, top: 0 })
 assert.deepEqual(area('portrait', 390, 844), { left: 0, right: 94, bottom: 76, top: 0 })
 assert.deepEqual(area('landscape', 1180, 820, 400), { left: 0, right: 94 + 10 + 440, bottom: 80, top: 0 }, 'the card beside the system')
@@ -387,7 +387,7 @@ assert.deepEqual(area('narrow', 760, 560, 220), { left: 0, right: 94, bottom: 80
 // bottom is all that moves it, and on portrait the card stops at its share of the stage, the system still in sight below.
 for (const [shape, width, height, bottom] of [['landscape', 1180, 820, 520], ['narrow', 760, 560, 280], ['portrait', 390, 844, 422]] as const) {
   // @ts-expect-error up close asks nothing of its own of the area
-  const upCloseArea = sceneVisibleAreaFor({ shape, width, height, focusCardBottom: bottom, lookInside: true })
+  const upCloseArea = sceneVisibleAreaFor({ shape, width, height, openCardBottom: bottom, lookInside: true })
   assert.deepEqual(upCloseArea, area(shape, width, height, bottom), `${shape}: up close frames the system as its focus does`)
 }
 const cardCap = Math.round(844 * SCENE_LAYOUT.systemCard.topShare)

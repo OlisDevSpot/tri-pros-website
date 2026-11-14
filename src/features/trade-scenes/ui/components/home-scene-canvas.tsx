@@ -79,7 +79,7 @@ export function HomeSceneCanvas() {
 
   const form = homeRoofForm(targets.assemblies[HOME_PRIMARY_ASSEMBLY]?.form)
   const open = houseOpen({ homeView: inputs.homeView, cameraFocus })
-  // Looking inside always has a system in focus.
+  // Looking inside always has a system picked.
   const system = lookInside ? cameraFocus : null
   const rows = useMemo(() => system === null ? [] : systemPartRows(system, targets), [system, targets])
   // The one place the emphasis meets the rows: the house, the camera and the pins all take it from here.

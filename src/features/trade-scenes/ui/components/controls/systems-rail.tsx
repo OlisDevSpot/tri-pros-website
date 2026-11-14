@@ -31,9 +31,9 @@ interface SystemsRailProps {
 
 // Where the lot is data, the group switch first, and the Lot group holds the yards. Exterior is Year built first, as it
 // sets what the systems start from, then each system in the order the build lists them, marked where the build changes
-// it. A stage too narrow for it scrolls it, and the system in focus is brought to its middle.
+// it. A stage too narrow for it scrolls it, and the picked system is brought to its middle.
 export function SystemsRail({ id }: SystemsRailProps) {
-  const { focus, focusSystem, group } = useSceneControls()
+  const { picked, pickSystem, group } = useSceneControls()
   const lotIsData = useLotIsData()
   const { shape } = useSceneVisibleArea()
   const reduceMotion = useReducedMotion()
@@ -52,7 +52,7 @@ export function SystemsRail({ id }: SystemsRailProps) {
     if (pressed) {
       element.scrollLeft = pressed.offsetLeft - (element.clientWidth - pressed.offsetWidth) / 2
     }
-  }, [focus, group, portrait])
+  }, [picked, group, portrait])
 
   return (
     <Toolbar.Root asChild aria-label={CONTROLS_COPY.systems.title}>
@@ -81,8 +81,8 @@ export function SystemsRail({ id }: SystemsRailProps) {
               <>
                 <Toolbar.Button
                   data-rail-chip="year-built"
-                  aria-pressed={focus === 'year-built'}
-                  onClick={() => focusSystem('year-built')}
+                  aria-pressed={picked === 'year-built'}
+                  onClick={() => pickSystem('year-built')}
                   className={cn(CONTROLS_CLASSES.railChip, 'text-foreground')}
                 >
                   <YearIcon aria-hidden />
@@ -98,8 +98,8 @@ export function SystemsRail({ id }: SystemsRailProps) {
                     id={system}
                     label={HOME_SYSTEM_LABELS[system]}
                     changed={changed.includes(system)}
-                    pressed={focus === system}
-                    onPress={() => focusSystem(system)}
+                    pressed={picked === system}
+                    onPress={() => pickSystem(system)}
                   />
                 ))}
               </>
