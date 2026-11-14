@@ -83,7 +83,7 @@ export function PropertyLayoutLabView() {
     <LayoutEditorProvider store={editor}>
       <ResolvedLayoutProvider store={store}>
         <div ref={frame} className="relative h-full">
-          <div className="dark absolute top-4 left-4 z-20 text-foreground">
+          <div data-lab-badge className="dark absolute top-4 left-4 z-20 text-foreground">
             <span className={cn(CONTROLS_CLASSES.tag, 'border-warning bg-warning/15 text-warning')}>{PROPERTY_LAYOUT_LAB_COPY.badge}</span>
           </div>
           {/* The scene mounts its own inputs provider inside; the panel sits beside the scene, so it is given the same store here. */}

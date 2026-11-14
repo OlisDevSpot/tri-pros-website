@@ -118,6 +118,15 @@ export const READING_COPY = {
   disclosure: (climate: Climate, weather: HeatWeather) => `Estimate for a typical ${READING_CLIMATE_PHRASE[climate]} ${READING_SEASON_PHRASE[weather]}. Real temperatures vary.`,
 } as const
 
+// What the top-left pill says aloud: a read-only status, so the words are all a screen reader gets of its icons.
+export const SUMMARY_COPY = {
+  label: ({ weather, outside, thermal }: { weather: Weather, outside: number | null, thermal: boolean }) => [
+    WEATHER_LABELS[weather],
+    ...(outside === null ? [] : [`${outside}${READING_COPY.unit} outside`]),
+    ...(thermal ? [`${DOCK_COPY.thermal.toLowerCase()} on`] : []),
+  ].join(', '),
+} as const
+
 // Placeholders until the owner's copy pass.
 export const REPAIRS_COPY = {
   notSet: 'not set',

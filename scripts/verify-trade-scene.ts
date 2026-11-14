@@ -37,7 +37,7 @@ import { LEAK } from '@/features/trade-scenes/constants/home-life'
 import { GARAGE, LOT } from '@/features/trade-scenes/constants/home-lot'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import * as HOME_SCENE_COPY from '@/features/trade-scenes/constants/home-scene-copy'
-import { CONTROLS_COPY, EAVES_TRIM_DETAILS, EFFICIENCY_UPGRADE_LABELS, HOME_SYSTEM_LABELS, PAINT_COLOR_COPY, PAINT_WEAR_LABELS, PANEL_COPY, PART_COPY, QUICK_EDIT_COPY, SYSTEM_PART_DETAILS, SYSTEM_PART_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
+import { CONTROLS_COPY, EAVES_TRIM_DETAILS, EFFICIENCY_UPGRADE_LABELS, HOME_SYSTEM_LABELS, PAINT_COLOR_COPY, PAINT_WEAR_LABELS, PANEL_COPY, PART_COPY, QUICK_EDIT_COPY, SUMMARY_COPY, SYSTEM_PART_DETAILS, SYSTEM_PART_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
 import { BUILD_ROW_PART_IDS, HOME_SPOT_IDS, HOME_SYSTEM_IDS, HOME_SYSTEMS, LOOK_INSIDE_SYSTEM_IDS, SPOT_OF } from '@/features/trade-scenes/constants/home-systems'
 import { CRAWL_AIR } from '@/features/trade-scenes/constants/home-temperatures'
@@ -123,6 +123,7 @@ import { materialInputGroupIds } from '@/features/trade-scenes/lib/material-inpu
 import { existingDuctChoices, hasAcUnit, roofTypeChoices, showsEquipment } from '@/features/trade-scenes/lib/material-option-choices'
 import { missingFacts } from '@/features/trade-scenes/lib/missing-facts'
 import { openPeel } from '@/features/trade-scenes/lib/open-peel'
+import { outsideTemperature } from '@/features/trade-scenes/lib/outside-temperature'
 import { overflowStains } from '@/features/trade-scenes/lib/overflow-stains'
 import { packageUnitDrop, packageUnitPlacement } from '@/features/trade-scenes/lib/package-unit-placement'
 import { paintComboState } from '@/features/trade-scenes/lib/paint-combo-state'
@@ -5669,5 +5670,13 @@ assert.ok(!('SYSTEM_PIN_LABELS' in HOME_SCENE_COPY), 'the pin labels are gone')
   assert.deepEqual([shrunk.top, shrunk.maxHeight], [273, 327], 'a smaller free region never moves it; only its room shrinks')
   assert.deepEqual(spotChipFree({ stage: { width: 1194, height: 834 }, area: { left: 0, right: 94, top: 0, bottom: 80 }, railShown: true, portrait: false }), { left: 12, right: 1088, top: 12, bottom: 690 }, 'the free region leaves the rail out')
 }
+
+// The quick summary: the outside temperature and its words.
+assert.equal(outsideTemperature({ weather: 'summer', climate: 'inland' }), 100, 'inland summer')
+assert.equal(outsideTemperature({ weather: 'winter', climate: 'coastal' }), 45, 'coastal winter')
+assert.equal(outsideTemperature({ weather: 'normal', climate: null }), CLIMATE_PRESETS[CLIMATE_FALLBACK].normal.outside, 'no climate falls back')
+assert.equal(outsideTemperature({ weather: 'rain', climate: 'inland' }), null, 'rain has no temperature')
+assert.equal(SUMMARY_COPY.label({ weather: 'summer', outside: 100, thermal: true }), 'Summer, 100°F outside, thermal on', 'the summary\'s words')
+assert.equal(SUMMARY_COPY.label({ weather: 'rain', outside: null, thermal: false }), 'Rain', 'rain says only rain')
 
 console.log('verify-trade-scene: ok')

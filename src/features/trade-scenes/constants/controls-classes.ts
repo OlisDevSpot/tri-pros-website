@@ -1,6 +1,14 @@
 // Lint holds type to Tailwind's steps with text-xs (12 px) as the floor, and weights to font-bold: no arbitrary sizes, no
 // heavier weights.
 export const CONTROLS_CLASSES = {
+  // The read-only overlay look the thermal legend wears: a scrim with media-safe text, never a blur or a muted tone.
+  summaryPill: 'pointer-events-auto absolute z-10 flex items-center overflow-hidden rounded-full bg-scrim/70 px-3 whitespace-nowrap text-on-media',
+  summaryRow: 'flex items-center',
+  summarySlot: 'relative flex overflow-hidden',
+  summaryIcon: 'block shrink-0',
+  summaryNumber: 'block pl-1.75 text-sm leading-none font-bold tabular-nums [text-box:trim-both_cap_alphabetic]',
+  summaryFlame: 'flex overflow-hidden',
+  summaryFlameInner: 'flex pl-3',
   // The chip a tap leaves at the house: the controls' own surface, the card's radius family at a row's height.
   spotChip: 'absolute box-content overflow-hidden rounded-[26px] border bg-card shadow-2xl',
   // The name row is 54 px tall: the name's 44 and 5 px round it.

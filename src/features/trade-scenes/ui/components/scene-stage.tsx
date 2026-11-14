@@ -15,6 +15,7 @@ import { useStageSize } from '@/features/trade-scenes/hooks/use-stage-size'
 import { sceneVisibleAreaFor } from '@/features/trade-scenes/lib/scene-visible-area-for'
 import { stageShapeOf } from '@/features/trade-scenes/lib/stage-shape-of'
 import { SceneShortcuts } from '@/features/trade-scenes/ui/components/scene-shortcuts'
+import { SceneSummary } from '@/features/trade-scenes/ui/components/scene-summary/scene-summary'
 import { ShortcutKeysDialog } from '@/features/trade-scenes/ui/components/shortcut-keys-dialog'
 
 interface SceneStageProps {
@@ -84,6 +85,7 @@ export function SceneStage({ children }: SceneStageProps) {
     >
       <SceneVisibleAreaProvider value={layout}>
         <ShortcutSheetProvider openSheet={openSheet}>{children(layout)}</ShortcutSheetProvider>
+        {stage.width > 0 && <SceneSummary />}
       </SceneVisibleAreaProvider>
       <SceneShortcuts stageRef={ref} openSheet={openSheet} />
       <ShortcutKeysDialog open={sheetOpen} onOpenChange={setSheetOpen} onCloseAutoFocus={returnFocus} />
