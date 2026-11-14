@@ -492,11 +492,11 @@ export const EAVES_TRIM_DETAILS = {
 // Placeholder copy until the owner's copy pass.
 export const SYSTEM_ACTION_COPY = { focus: 'Focus', lookInside: 'Look inside' } as const
 
-export const SYSTEM_PIN_LABELS = {
-  'roof': `${HOME_SYSTEM_LABELS.roof} system`,
-  'attic': `${HOME_SYSTEM_LABELS.attic} system`,
-  'windows': `${HOME_SYSTEM_LABELS.windows} system`,
-  'walls': `${HOME_SYSTEM_LABELS.walls} system`,
-  'heating-cooling': `${HOME_SYSTEM_LABELS['heating-cooling']} system`,
-  'foundation': `${HOME_SYSTEM_LABELS.foundation} system`,
-} as const satisfies Record<HomeSystemId, string>
+export const QUICK_EDIT_COPY = {
+  edit: (label: string) => `Quick edit ${label}`,
+  done: 'Done editing',
+  openCard: (label: string) => `Open the ${label} system`,
+  wearFold: { 'exterior-paint': 'Paint wear', 'roof': 'Roof wear' },
+  nothingInBuild: (label: string) => `Nothing for ${label.toLowerCase()} in the build yet.`,
+  addInCard: 'Add in the system card',
+} as const

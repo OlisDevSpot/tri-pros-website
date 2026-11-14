@@ -32,7 +32,7 @@ interface SceneControlsValue {
   // Up close is a step into the picked system; pressed again it comes back out.
   toggleLookInside: () => void
   // A pin on the house: its system's rail chip, and the pins go with the pick.
-  pickFromPin: (system: HomeSystemId) => void
+  pickFromChip: (system: HomeSystemId) => void
   setQuery: (query: string) => void
   setFactsTab: (tab: FactsTab) => void
   setGroup: (group: RailGroup) => void
@@ -99,7 +99,7 @@ export function SceneControlsProvider({ children }: SceneControlsProviderProps) 
       close: () => apply({ ...now(), open: null, picked: null, toast: false }),
       flip: () => apply(flipView(now())),
       pickSystem: next => apply(pressPick(now(), next)),
-      pickFromPin: system => apply(pressChip(now(), system), { tappedSpot: null }),
+      pickFromChip: system => apply(pressChip(now(), system), { tappedSpot: null }),
       // The rig glides only on a framing-key or recenter change, and after a hand pan released the held framing equals the
       // system's own, so framing it again needs the recenter bump to move at all.
       focusCamera: () => {

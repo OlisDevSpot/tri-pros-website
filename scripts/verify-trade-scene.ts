@@ -37,7 +37,7 @@ import { LEAK } from '@/features/trade-scenes/constants/home-life'
 import { GARAGE, LOT } from '@/features/trade-scenes/constants/home-lot'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import * as HOME_SCENE_COPY from '@/features/trade-scenes/constants/home-scene-copy'
-import { CONTROLS_COPY, EAVES_TRIM_DETAILS, EFFICIENCY_UPGRADE_LABELS, HOME_SYSTEM_LABELS, PAINT_COLOR_COPY, PANEL_COPY, PART_COPY, SYSTEM_PART_DETAILS, SYSTEM_PART_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
+import { CONTROLS_COPY, EAVES_TRIM_DETAILS, EFFICIENCY_UPGRADE_LABELS, HOME_SYSTEM_LABELS, PAINT_COLOR_COPY, PANEL_COPY, PART_COPY, QUICK_EDIT_COPY, SYSTEM_PART_DETAILS, SYSTEM_PART_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
 import { BUILD_ROW_PART_IDS, HOME_SPOT_IDS, HOME_SYSTEM_IDS, HOME_SYSTEMS, LOOK_INSIDE_SYSTEM_IDS, SPOT_OF } from '@/features/trade-scenes/constants/home-systems'
 import { CRAWL_AIR } from '@/features/trade-scenes/constants/home-temperatures'
@@ -3715,7 +3715,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   assert.equal(claim.claimed(), false, 'the next press lets it go')
   // A pin over the canvas is a pick, like a rail chip: its tap is a tap on the scene too, so each claims it before it picks,
   // or the tap-away would close Systems (and leave Look inside) on the same click.
-  for (const [file, pick] of [['src/features/trade-scenes/ui/components/panel/part-pins.tsx', 'emphasize(partId)'], ['src/features/trade-scenes/ui/components/spot-pin.tsx', 'pickFromPin(system)']] as const) {
+  for (const [file, pick] of [['src/features/trade-scenes/ui/components/panel/part-pins.tsx', 'emphasize(partId)'], ['src/features/trade-scenes/ui/components/spot-chip/spot-chip-head.tsx', 'pickFromChip(system)']] as const) {
     const code = readFileSync(file, 'utf8')
     assert.match(code, new RegExp(String.raw`claimTap\(\)\s*\n\s*${pick.replace(/[()]/g, String.raw`\$&`)}`), `${file}: the pin claims its tap before it picks`)
   }
@@ -5622,6 +5622,14 @@ assert.match(readFileSync('src/shared/components/scene/ui/camera-rig.tsx', 'utf8
 }
 
 // Where a spot chip stands: beside the point, pinned once, lifting at most once.
+assert.equal(QUICK_EDIT_COPY.openCard(HOME_SYSTEM_LABELS.walls), 'Open the Walls system', 'the chip\'s name opens the card')
+assert.ok(!('SYSTEM_PIN_LABELS' in HOME_SCENE_COPY), 'the pin labels are gone')
+{
+  const head = readFileSync('src/features/trade-scenes/ui/components/spot-chip/spot-chip-head.tsx', 'utf8')
+  assert.match(head, /HOME_SYSTEM_LABELS\[system\]/, 'the chip shows the system\'s own label')
+  assert.doesNotMatch(head, /cardTitle/, 'the chip never says system')
+  assert.match(readFileSync('src/shared/components/scene/ui/scene-pins-projector.tsx', 'utf8'), /data-off-stage/, 'the projector marks a point off the stage')
+}
 {
   const pick = <T extends object>(value: T, keys: (keyof T)[]) => Object.fromEntries(keys.map(key => [key, value[key]]))
   const free = { left: 12, right: 1104, top: 12, bottom: 742 }

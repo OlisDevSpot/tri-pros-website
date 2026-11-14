@@ -16,7 +16,7 @@ export const SCENE_LAYOUT = {
   // still shows below it up close, where its parts list scrolls; the share is a working number.
   systemCard: { top: 140, width: 440, dockGap: 10, portraitTop: 12, portraitSide: 10, visibleGap: 12, topShare: 0.5 },
   // The spot chip stands `gap` from the tapped point with its name row level with it; `margin` keeps it off the free region's edges.
-  spotChip: { gap: 28, nameRowHalf: 27, margin: 12, stackStep: 48, markRadius: 10, lineInset: 20, sizeMs: 260, enterMs: 220 },
+  spotChip: { gap: 28, nameRowHalf: 27, margin: 12, stackStep: 48, markRadius: 10, lineInset: 20, sizeMs: 260, enterMs: 220, widest: 360, slide: 8 },
 } as const
 
 export const CONTROLS_EASE = [0.2, 0.8, 0.2, 1] as const

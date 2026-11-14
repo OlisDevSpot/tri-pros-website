@@ -10,7 +10,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { CLIMATE_FALLBACK } from '@/features/trade-scenes/constants/climate-bills'
 import { INSIDE_READING_IDS, READING_CALLOUTS } from '@/features/trade-scenes/constants/home-anchors'
 import { HOME_CAMERA_FAR } from '@/features/trade-scenes/constants/home-geometry'
-import { READING_COPY, SCENE_COPY, SYSTEM_PIN_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
+import { READING_COPY, SCENE_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_PRIMARY_ASSEMBLY } from '@/features/trade-scenes/constants/scene-controls'
 import { useControlsOpen } from '@/features/trade-scenes/contexts/scene-controls-context'
 import { useSceneLoad, useSceneLoadApi } from '@/features/trade-scenes/contexts/scene-load-context'
@@ -21,14 +21,12 @@ import { advanceSceneLoad } from '@/features/trade-scenes/lib/create-scene-load'
 import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { houseOpen } from '@/features/trade-scenes/lib/house-open'
 import { isCutawaySystem } from '@/features/trade-scenes/lib/is-cutaway-system'
-import { homeSpotContext } from '@/features/trade-scenes/lib/keep-look-inside'
 import { listedRows } from '@/features/trade-scenes/lib/listed-rows'
 import { readingFromPinId } from '@/features/trade-scenes/lib/reading-pin-id'
 import { sceneBurstKey } from '@/features/trade-scenes/lib/scene-burst-key'
 import { spotFromPinId } from '@/features/trade-scenes/lib/spot-pin-id'
 import { systemLit } from '@/features/trade-scenes/lib/system-lit'
 import { systemPartRows } from '@/features/trade-scenes/lib/system-parts-shown'
-import { systemsAtSpot } from '@/features/trade-scenes/lib/systems-at-spot'
 import { BlueprintPass } from '@/features/trade-scenes/ui/components/blueprint/blueprint-pass'
 import { SceneReadySignal } from '@/features/trade-scenes/ui/components/blueprint/scene-ready-signal'
 import { CalloutPin } from '@/features/trade-scenes/ui/components/callout-pin'
@@ -39,7 +37,7 @@ import { PartPins } from '@/features/trade-scenes/ui/components/panel/part-pins'
 import { ThermalLegend } from '@/features/trade-scenes/ui/components/panel/thermal-legend'
 import { ReadingPin } from '@/features/trade-scenes/ui/components/reading-pin'
 import { SceneCursor } from '@/features/trade-scenes/ui/components/scene-cursor'
-import { SpotPin } from '@/features/trade-scenes/ui/components/spot-pin'
+import { SpotChips } from '@/features/trade-scenes/ui/components/spot-chip/spot-chips'
 import { SCENE_DEFAULT_CAMERA } from '@/shared/components/scene/constants/scene-camera'
 import { useSceneInputs, useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inputs-context'
 import { ScenePinsContext } from '@/shared/components/scene/contexts/scene-pins-context'
@@ -160,7 +158,7 @@ export function HomeSceneCanvas() {
               return renderReading(reading)
             }
             const spot = spotFromPinId(id)
-            return spot && systemsAtSpot(spot, homeSpotContext(store.getState())).map((system, stackIndex) => <SpotPin key={system} system={system} label={SYSTEM_PIN_LABELS[system]} stackIndex={stackIndex} />)
+            return spot && tappedSpot !== null ? <SpotChips key={tappedSpot.id} spot={spot} /> : null
           }}
         />
       )}

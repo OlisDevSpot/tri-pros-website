@@ -1,6 +1,8 @@
 // Lint holds type to Tailwind's steps with text-xs (12 px) as the floor, and weights to font-bold: no arbitrary sizes, no
 // heavier weights.
 export const CONTROLS_CLASSES = {
+  // The chip a tap leaves at the house: the controls' own surface, the card's radius family at a row's height.
+  spotChip: 'absolute flex w-max items-center gap-1 rounded-[26px] border bg-card p-1.25 shadow-2xl',
   // A button in the bottom group, 44 px tall on every shape; portrait lets an icon-only button narrow to 40.
   barItem: {
     base: 'relative inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 [&_svg]:size-4 [&_svg]:shrink-0',

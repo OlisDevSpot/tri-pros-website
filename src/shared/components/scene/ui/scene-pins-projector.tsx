@@ -29,6 +29,13 @@ export function ScenePinsProjector() {
       const y = ((1 - point.y) / 2) * size.height
       element.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`
       element.setAttribute('data-anchored', '')
+      // A pin offset from its point would show after the point leaves; the pins' clip only holds what is itself past the edge.
+      if (x < 0 || x > size.width || y < 0 || y > size.height) {
+        element.setAttribute('data-off-stage', '')
+      }
+      else {
+        element.removeAttribute('data-off-stage')
+      }
     }
   })
 
