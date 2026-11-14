@@ -2,7 +2,6 @@
 
 import type { CSSProperties, ReactNode } from 'react'
 import type { SceneVisibleAreaValue } from '@/features/trade-scenes/contexts/scene-visible-area-context'
-import type { TradeSceneInputs } from '@/features/trade-scenes/types'
 
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
@@ -17,7 +16,6 @@ import { sceneVisibleAreaFor } from '@/features/trade-scenes/lib/scene-visible-a
 import { stageShapeOf } from '@/features/trade-scenes/lib/stage-shape-of'
 import { SceneShortcuts } from '@/features/trade-scenes/ui/components/scene-shortcuts'
 import { ShortcutKeysDialog } from '@/features/trade-scenes/ui/components/shortcut-keys-dialog'
-import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-context'
 
 interface SceneStageProps {
   // Handed the measure as well as given it through context: the stage's own children place themselves by it.
@@ -34,10 +32,9 @@ export function SceneStage({ children }: SceneStageProps) {
     // eslint-disable-next-line react-hooks-extra/no-direct-set-state-in-use-effect -- the element exists only once mounted, and the portals need it before paint
     setStageElement(ref.current)
   }, [])
-  const systemHeld = useSceneInputs((state: TradeSceneInputs) => state.cameraFocus !== null)
   const { bottom: systemCardBottom } = useSystemCardBottom()
-  // Only a system that holds the camera is framed clear of its card.
-  const openCardBottom = systemHeld ? systemCardBottom : null
+  // The card reports null when it unmounts, so an open card slides the picture aside without re-aiming and closing it slides it back.
+  const openCardBottom = systemCardBottom
   const shape = stageShapeOf(stage.width, stage.height)
   const [sheetOpen, setSheetOpen] = useState(false)
   const phase = useSceneLoad(state => state.phase)

@@ -580,6 +580,8 @@ const drawingOnly: { [K in DrawingOnlyKey]: K extends keyof SceneResolveInputs['
 assert.ok(Object.values(drawingOnly).every(Boolean))
 const cameraFocusIsDrawingOnly: 'cameraFocus' extends keyof SceneResolveInputs ? never : true = true
 assert.ok(cameraFocusIsDrawingOnly)
+const pickedSystemIsDrawingOnly: 'pickedSystem' extends keyof SceneResolveInputs ? never : true = true
+assert.ok(pickedSystemIsDrawingOnly, 'a pick is drawing-only')
 const gutterWearIsAnInput: 'gutterWear' extends keyof SceneResolveInputs['homeMaterials'] ? true : never = true
 assert.ok(gutterWearIsAnInput)
 assert.ok(shallowEqual(select({ existingGutterColor: 'white' }), select({ existingGutterColor: 'black', proposedGutterColor: 'clay' })), 'no gutter colour pick re-resolves the scene')
@@ -992,20 +994,24 @@ const homeViewIsDrawingOnly: 'homeView' extends keyof SceneResolveInputs ? never
 assert.ok(homeViewIsDrawingOnly)
 const partlyOpen: TradeSceneInputs = { ...HOME_SCENE_DEFAULTS, homeView: 'partly-open' }
 assert.notEqual(sceneBurstKey(partlyOpen), sceneBurstKey(HOME_SCENE_DEFAULTS), 'opening the house wakes the home')
-assert.equal(houseOpen({ homeView: 'complete', cameraFocus: 'attic' }), true, 'the attic in focus opens a Complete house')
-assert.equal(houseOpen({ homeView: 'complete', cameraFocus: 'heating-cooling' }), true, 'heating & cooling in focus opens it too')
-assert.equal(houseOpen({ homeView: 'complete', cameraFocus: 'roof' }), false, 'the roof keeps the rep\'s Complete')
-assert.equal(houseOpen({ homeView: 'complete', cameraFocus: null }), false, 'leaving the system puts Complete back')
-assert.equal(houseOpen({ homeView: 'partly-open', cameraFocus: null }), true, 'the rep\'s own Partly open stays')
-assert.equal(houseOpen({ homeView: 'partly-open', cameraFocus: 'windows' }), false, 'the windows in focus hold a Partly open house closed, so the front window stands in its wall')
-assert.equal(houseOpen({ homeView: 'complete', cameraFocus: 'windows' }), false, 'and keep a Complete house closed')
-assert.equal(houseOpen({ homeView: 'partly-open', cameraFocus: 'walls' }), false, 'the walls in focus hold a Partly open house closed, so the whole skin the paint coats stands, the front too')
-assert.equal(houseOpen({ homeView: 'partly-open', cameraFocus: 'attic' }), true, 'the attic in focus keeps a Partly open house open')
-assert.equal(houseOpen({ homeView: 'partly-open', cameraFocus: 'heating-cooling' }), true, 'so does heating & cooling')
-assert.equal(houseOpen({ homeView: 'partly-open', cameraFocus: 'roof' }), true, 'any other system follows the rep\'s Partly open')
+assert.equal(houseOpen({ homeView: 'complete', pickedSystem: 'attic', tappedSpot: null }), true, 'the attic in focus opens a Complete house')
+assert.equal(houseOpen({ homeView: 'complete', pickedSystem: 'heating-cooling', tappedSpot: null }), true, 'heating & cooling in focus opens it too')
+assert.equal(houseOpen({ homeView: 'complete', pickedSystem: 'roof', tappedSpot: null }), false, 'the roof keeps the rep\'s Complete')
+assert.equal(houseOpen({ homeView: 'complete', pickedSystem: null, tappedSpot: null }), false, 'leaving the system puts Complete back')
+assert.equal(houseOpen({ homeView: 'partly-open', pickedSystem: null, tappedSpot: null }), true, 'the rep\'s own Partly open stays')
+assert.equal(houseOpen({ homeView: 'partly-open', pickedSystem: 'windows', tappedSpot: null }), false, 'the windows in focus hold a Partly open house closed, so the front window stands in its wall')
+assert.equal(houseOpen({ homeView: 'complete', pickedSystem: 'windows', tappedSpot: null }), false, 'and keep a Complete house closed')
+assert.equal(houseOpen({ homeView: 'partly-open', pickedSystem: 'walls', tappedSpot: null }), false, 'the walls in focus hold a Partly open house closed, so the whole skin the paint coats stands, the front too')
+assert.equal(houseOpen({ homeView: 'partly-open', pickedSystem: 'attic', tappedSpot: null }), true, 'the attic in focus keeps a Partly open house open')
+assert.equal(houseOpen({ homeView: 'partly-open', pickedSystem: 'heating-cooling', tappedSpot: null }), true, 'so does heating & cooling')
+assert.equal(houseOpen({ homeView: 'partly-open', pickedSystem: 'roof', tappedSpot: null }), true, 'any other system follows the rep\'s Partly open')
+assert.equal(houseOpen({ homeView: 'complete', pickedSystem: 'foundation', tappedSpot: null }), true, 'the foundation picked opens a Complete house')
+assert.equal(houseOpen({ homeView: 'complete', pickedSystem: null, tappedSpot: null }), false, 'closing the card puts Complete back')
+const cameraFocusAlone: Pick<TradeSceneInputs, 'cameraFocus' | 'pickedSystem'> = { cameraFocus: 'attic', pickedSystem: null }
+assert.equal(houseOpen({ homeView: 'complete', ...cameraFocusAlone, tappedSpot: null }), false, 'the camera framing the attic does not open the house; the pick does')
 assert.ok(!/homeView === 'partly-open'/.test(readFileSync('src/features/trade-scenes/ui/components/home-scene-canvas.tsx', 'utf8')) && !/homeView === 'partly-open'/.test(readFileSync('src/features/trade-scenes/ui/components/home-kit/home-camera-rig.tsx', 'utf8')), 'the canvas and the camera ask houseOpen, never the pick alone')
-assert.notEqual(sceneBurstKey({ ...HOME_SCENE_DEFAULTS, homeView: 'complete', cameraFocus: null }), sceneBurstKey({ ...HOME_SCENE_DEFAULTS, homeView: 'complete', cameraFocus: 'attic' }), 'focus that opens the house wakes the home')
-assert.equal(sceneBurstKey({ ...HOME_SCENE_DEFAULTS, homeView: 'complete', cameraFocus: 'attic' }), sceneBurstKey({ ...HOME_SCENE_DEFAULTS, homeView: 'complete', cameraFocus: 'heating-cooling' }), 'no frame closes between the attic and heating & cooling')
+assert.notEqual(sceneBurstKey({ ...HOME_SCENE_DEFAULTS, homeView: 'complete', pickedSystem: null }), sceneBurstKey({ ...HOME_SCENE_DEFAULTS, homeView: 'complete', pickedSystem: 'attic' }), 'a pick that opens the house wakes the home')
+assert.equal(sceneBurstKey({ ...HOME_SCENE_DEFAULTS, homeView: 'complete', pickedSystem: 'attic' }), sceneBurstKey({ ...HOME_SCENE_DEFAULTS, homeView: 'complete', pickedSystem: 'heating-cooling' }), 'no frame closes between the attic and heating & cooling')
 
 for (const form of ['pitched', 'low-slope'] as const) {
   for (const id of READING_IDS) {
@@ -3688,24 +3694,25 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     assert.deepEqual(keepLookInside(state), {}, `${label}: up close holds before the change`)
     const next = { ...state, ...applySceneChange(state, change, YEAR) }
     assert.deepEqual([next.lookInside, next.peel, next.emphasizedPart, next.cameraFocus], [false, 0, null, state.cameraFocus], `${label}: back to the system, still in focus`)
+    assert.equal(next.pickedSystem, state.pickedSystem, `${label}: the pick stays`)
   }
   const flatHome = profile({ yearBuilt: '1950-1978', roofType: 'flat', insulationLevel: 'r11', hvacType: 'central' })
   const flatRows = upgradeRows({ property: flatHome, materials: HOME_MATERIAL_FACTS_UNSET, year: YEAR }, [TORCH_DOWN, REDECK], []).flatMap(system => system.rows)
   const deckOffer = flatRows.find(row => row.offer.partId === 'deck')!.offer
   const upClose = { lookInside: true, peel: 0.6 } as const
-  stepsBack('a flat attic losing its redeck', inputs({ property: flatHome, view: 'proposed', proposedScopeIds: [TORCH_DOWN, REDECK], cameraFocus: 'attic', ...upClose, emphasizedPart: 'attic-insulation' }), { kind: 'scope', offer: deckOffer, scopeId: null })
-  stepsBack('heating & cooling turning to a wall unit', inputs({ property: profile({ hvacType: 'central' }), cameraFocus: 'heating-cooling', ...upClose, emphasizedPart: 'duct-runs' }), { kind: 'property', patch: { hvacType: 'wall-mounted' } })
-  stepsBack('a pitched attic turning flat', inputs({ property: profile({ roofType: 'shingle' }), cameraFocus: 'attic', ...upClose, emphasizedPart: null }), { kind: 'roof-form', form: 'low-slope' })
-  const roofUpClose = inputs({ property: profile({ roofType: 'shingle' }), cameraFocus: 'roof', ...upClose, emphasizedPart: 'covering' })
+  stepsBack('a flat attic losing its redeck', inputs({ property: flatHome, view: 'proposed', proposedScopeIds: [TORCH_DOWN, REDECK], cameraFocus: 'attic', pickedSystem: 'attic', ...upClose, emphasizedPart: 'attic-insulation' }), { kind: 'scope', offer: deckOffer, scopeId: null })
+  stepsBack('heating & cooling turning to a wall unit', inputs({ property: profile({ hvacType: 'central' }), cameraFocus: 'heating-cooling', pickedSystem: 'heating-cooling', ...upClose, emphasizedPart: 'duct-runs' }), { kind: 'property', patch: { hvacType: 'wall-mounted' } })
+  stepsBack('a pitched attic turning flat', inputs({ property: profile({ roofType: 'shingle' }), cameraFocus: 'attic', pickedSystem: 'attic', ...upClose, emphasizedPart: null }), { kind: 'roof-form', form: 'low-slope' })
+  const roofUpClose = inputs({ property: profile({ roofType: 'shingle' }), cameraFocus: 'roof', pickedSystem: 'roof', ...upClose, emphasizedPart: 'covering' })
   assert.deepEqual(applySceneChange(roofUpClose, { kind: 'roof-form', form: 'low-slope' }, YEAR).lookInside, undefined, 'a flat roof still opens its roof, so the change leaves up close alone')
-  assert.deepEqual(keepLookInside({ ...roofUpClose, lookInside: false, property: profile({ hvacType: 'wall-mounted' }), cameraFocus: 'heating-cooling' }), {}, 'off up close nothing is asked')
+  assert.deepEqual(keepLookInside({ ...roofUpClose, lookInside: false, property: profile({ hvacType: 'wall-mounted' }), cameraFocus: 'heating-cooling', pickedSystem: 'heating-cooling' }), {}, 'off up close nothing is asked')
   assert.deepEqual(LEAVE_LOOK_INSIDE, { lookInside: false, peel: 0, emphasizedPart: null })
 
   // An emphasis holds only while its part is shown: once Today, a weather or a pick takes the part away, the system is whole
   // again, and the part comes back emphasised with what draws it.
   const litIn = (system: HomeSystemId, state: TradeSceneInputs) => systemLit(system, systemPartRows(system, targetsOf(state)), state.emphasizedPart)
   const barrierProperty = profile({ roofType: 'shingle' })
-  const barrierBuild = inputs({ property: barrierProperty, view: 'proposed', proposedScopeIds: [ATTIC_REPLACEMENT, RADIANT_BARRIER], bills: BILLS, cameraFocus: 'attic', ...upClose, emphasizedPart: 'radiant-barrier' })
+  const barrierBuild = inputs({ property: barrierProperty, view: 'proposed', proposedScopeIds: [ATTIC_REPLACEMENT, RADIANT_BARRIER], bills: BILLS, cameraFocus: 'attic', pickedSystem: 'attic', ...upClose, emphasizedPart: 'radiant-barrier' })
   assert.equal(litIn('attic', barrierBuild).emphasized, 'radiant-barrier', 'the build\'s radiant barrier is emphasised')
   const barrierToday = { ...barrierBuild, view: 'existing' as const }
   assert.ok(!litIn('attic', barrierToday).shown.has('radiant-barrier'), 'the fixture has no barrier today')
@@ -3715,7 +3722,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   const barrierOffer = upgradeRows({ property: barrierProperty, materials: HOME_MATERIAL_FACTS_UNSET, year: YEAR }, [ATTIC_REPLACEMENT, RADIANT_BARRIER], []).flatMap(system => system.rows).find(row => row.offer.partId === 'radiant-barrier')!.offer
   const barrierDropped = { ...barrierBuild, ...applySceneChange(barrierBuild, { kind: 'scope', offer: barrierOffer, scopeId: null }, YEAR) }
   assert.deepEqual([barrierDropped.lookInside, litIn('attic', barrierDropped).emphasized], [true, null], 'a pick that drops the barrier keeps up close and lets its emphasis go')
-  const rainCeiling = inputs({ property: profile({ roofType: 'shingle' }), weather: 'rain', view: 'existing', cameraFocus: 'roof', ...upClose, emphasizedPart: 'ceiling' })
+  const rainCeiling = inputs({ property: profile({ roofType: 'shingle' }), weather: 'rain', view: 'existing', cameraFocus: 'roof', pickedSystem: 'roof', ...upClose, emphasizedPart: 'ceiling' })
   assert.equal(litIn('roof', rainCeiling).emphasized, 'ceiling', 'the leak story emphasises the roof\'s ceiling in the rain')
   assert.equal(litIn('roof', { ...rainCeiling, weather: 'normal' }).emphasized, null, 'out of the rain the roof draws no ceiling, so it lets the emphasis go')
   assert.equal(HOME_SCENE_DEFAULTS.lookInside, false, 'the scene opens on the whole home')

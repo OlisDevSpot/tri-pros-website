@@ -91,7 +91,10 @@ export interface TradeSceneInputs {
   efficiencyUpgrades: EfficiencyUpgradeId[]
   installStyles: InstallStyleId[]
   homeMaterials: HomeMaterialFacts
+  // What the camera frames; only Focus and Look inside write it.
   cameraFocus: HomeSystemId | null
+  // The system whose action card is open; a pick never moves the camera.
+  pickedSystem: HomeSystemId | null
   peel: number
   emphasizedPart: SystemPartId | null
   // Where the house was last tapped; its systems' pins show until a pick, a tap away, Escape or a home-view change.
@@ -648,7 +651,7 @@ export interface TintedBoxes {
 
 export type ControlsSection = 'facts' | 'systems' | 'modify' | 'benefits'
 
-// A picked system holds the camera (the store's cameraFocus); Year built is a card with no camera view.
+// A picked system is the store's pickedSystem; Year built is a card with no system, held in the controls.
 export type SystemsPick = HomeSystemId | 'year-built' | null
 
 // Which of the stain atlas's soft shapes a stain draws: the band at a wall's foot, a runoff streak, or a fade blotch.

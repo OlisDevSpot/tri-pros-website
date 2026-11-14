@@ -20,7 +20,7 @@ export const HOME_SYSTEMS: readonly { id: HomeSystemId, rows: readonly { assembl
 export const LOOK_INSIDE_SYSTEM_IDS = ['roof', 'attic', 'windows', 'walls', 'heating-cooling'] as const satisfies readonly HomeSystemId[]
 
 // The systems whose parts sit under the roof, so the house opens while one is picked.
-export const HOUSE_OPENING_SYSTEM_IDS = ['attic', 'heating-cooling'] as const satisfies readonly HomeSystemId[]
+export const HOUSE_OPENING_SYSTEM_IDS = ['attic', 'heating-cooling', 'foundation'] as const satisfies readonly HomeSystemId[]
 
 // The systems whose parts stand in the front wall, which only the Complete house draws, so the house stays closed while one
 // is picked, whatever home view the rep chose: the window its Look inside opens, and the walls' whole painted skin.

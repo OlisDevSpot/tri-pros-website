@@ -10,7 +10,7 @@ import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-
 // Sticky: once a system has been looked into its textures stay loaded, so closing it again never drops what was fetched.
 export function useSystemOpened(system: HomeSystemId): boolean {
   const opened = useRef(false)
-  const now = useSceneInputs((state: TradeSceneInputs) => state.cameraFocus === system || houseOpen(state))
+  const now = useSceneInputs((state: TradeSceneInputs) => state.pickedSystem === system || houseOpen(state))
   if (now) {
     opened.current = true
   }

@@ -1,6 +1,6 @@
 'use client'
 
-import type { SystemsPick } from '@/features/trade-scenes/types'
+import type { HomeSystemId } from '@/features/trade-scenes/types'
 
 import { motion, useReducedMotion } from 'motion/react'
 import { useState } from 'react'
@@ -8,16 +8,16 @@ import { useState } from 'react'
 import { useSceneVisibleArea } from '@/features/trade-scenes/contexts/scene-visible-area-context'
 
 interface FocusPingProps {
-  focus: SystemsPick
+  framed: HomeSystemId | null
 }
 
 // One ring at the middle of what the camera frames, once the glide has brought the system there, so the eye finds it.
-// Each new system plays it once; a pick in the card, or Year built, which holds no camera view, never does. The count of
-// plays is kept on the element.
-export function FocusPing({ focus }: FocusPingProps) {
+// Each newly framed system plays it once; a pick, which never moves the camera, does not. The count of plays is kept on
+// the element.
+export function FocusPing({ framed }: FocusPingProps) {
   const { area, stage } = useSceneVisibleArea()
   const reduceMotion = useReducedMotion()
-  const system = focus === 'year-built' ? null : focus
+  const system = framed
   const [plays, setPlays] = useState({ system, count: system === null ? 0 : 1 })
   if (plays.system !== system) {
     setPlays({ system, count: system === null ? plays.count : plays.count + 1 })

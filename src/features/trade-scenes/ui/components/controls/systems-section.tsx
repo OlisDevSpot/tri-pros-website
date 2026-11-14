@@ -1,5 +1,7 @@
 'use client'
 
+import type { TradeSceneInputs } from '@/features/trade-scenes/types'
+
 import { useLotIsData } from '@/features/trade-scenes/contexts/layout-editor-context'
 import { useSceneControls } from '@/features/trade-scenes/contexts/scene-controls-context'
 import { useSceneTapAway } from '@/features/trade-scenes/hooks/use-scene-tap-away'
@@ -7,6 +9,7 @@ import { FocusPing } from '@/features/trade-scenes/ui/components/controls/focus-
 import { LotAreasSection } from '@/features/trade-scenes/ui/components/controls/lot-areas-section'
 import { SystemCard } from '@/features/trade-scenes/ui/components/controls/system-card'
 import { SystemsRail } from '@/features/trade-scenes/ui/components/controls/systems-rail'
+import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-context'
 
 interface SystemsSectionProps {
   // The rail's id, which the group's Areas button controls.
@@ -19,6 +22,7 @@ interface SystemsSectionProps {
 // drawing on the lot turns it off.
 export function SystemsSection({ railId }: SystemsSectionProps) {
   const { open, picked, close } = useSceneControls()
+  const cameraFocus = useSceneInputs((state: TradeSceneInputs) => state.cameraFocus)
   const shown = open === 'systems'
   const lotIsData = useLotIsData()
   useSceneTapAway(shown && !lotIsData, close)
@@ -28,7 +32,7 @@ export function SystemsSection({ railId }: SystemsSectionProps) {
   }
   return (
     <>
-      <FocusPing focus={picked} />
+      <FocusPing framed={cameraFocus} />
       {picked !== null && <SystemCard key={picked} subject={picked} />}
       {lotIsData && <LotAreasSection />}
       <SystemsRail id={railId} />

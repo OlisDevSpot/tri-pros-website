@@ -7,6 +7,7 @@ import type { TradeSceneInputs } from '@/features/trade-scenes/types'
 import { useEffect } from 'react'
 import { flushSync } from 'react-dom'
 
+import { LEAVE_LOOK_INSIDE } from '@/features/trade-scenes/constants/scene-controls'
 import { SCENE_SHORTCUTS } from '@/features/trade-scenes/constants/scene-shortcuts'
 import { useLayoutEditorStore } from '@/features/trade-scenes/contexts/layout-editor-context'
 import { useSceneControls } from '@/features/trade-scenes/contexts/scene-controls-context'
@@ -62,7 +63,7 @@ export function useSceneShortcuts(stageRef: RefObject<HTMLElement | null>, openS
       if (action === 'wholeHome' && step === null) {
         return
       }
-      // With the camera on its framing and no system holding it, there is nothing to go back to, so a press is no sign
+      // With the camera on its framing and no system framed, there is nothing to go back to, so a press is no sign
       // the rep uses keys.
       if (action === 'recenter' && !cameraStore.getState().moved && state.cameraFocus === null) {
         return
@@ -142,9 +143,7 @@ export function useSceneShortcuts(stageRef: RefObject<HTMLElement | null>, openS
           return
         }
         case 'recenter':
-          if (state.cameraFocus !== null) {
-            pickSystem(null)
-          }
+          store.setState({ cameraFocus: null, ...(state.lookInside ? LEAVE_LOOK_INSIDE : {}) })
           recenterCamera(cameraStore)
           return
         case 'sheet':

@@ -59,7 +59,8 @@ export function HomeSceneCanvas() {
   const targets = useSceneTargets()
   const inputs = useSceneInputs(useShallow(selectHomeKitInputs))
   const lookInside = useSceneInputs((state: TradeSceneInputs) => state.lookInside)
-  const cameraFocus = useSceneInputs((state: TradeSceneInputs) => state.cameraFocus)
+  const pickedSystem = useSceneInputs((state: TradeSceneInputs) => state.pickedSystem)
+  const tappedSpot = useSceneInputs((state: TradeSceneInputs) => state.tappedSpot)
   const emphasizedPart = useSceneInputs((state: TradeSceneInputs) => state.emphasizedPart)
   const thermal = useSceneInputs((state: TradeSceneInputs) => state.thermalCamera)
   const inputKey = useSceneInputs(sceneBurstKey)
@@ -78,9 +79,9 @@ export function HomeSceneCanvas() {
   const burstKey = `${inputKey}|${touches}|${live}`
 
   const form = homeRoofForm(targets.assemblies[HOME_PRIMARY_ASSEMBLY]?.form)
-  const open = houseOpen({ homeView: inputs.homeView, cameraFocus })
+  const open = houseOpen({ homeView: inputs.homeView, pickedSystem, tappedSpot })
   // Looking inside always has a system picked.
-  const system = lookInside ? cameraFocus : null
+  const system = lookInside ? pickedSystem : null
   const rows = useMemo(() => system === null ? [] : systemPartRows(system, targets), [system, targets])
   // The one place the emphasis meets the rows: the house, the camera and the pins all take it from here.
   const lit = useMemo(() => system === null ? null : systemLit(system, rows, emphasizedPart), [system, rows, emphasizedPart])

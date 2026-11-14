@@ -67,10 +67,10 @@ export function TradeSceneView({ inputs }: TradeSceneViewProps) {
   return (
     <SceneInputsProvider store={store}>
       <SceneTargetsProvider>
-        <SceneControlsProvider>
-          <BenefitsProvider>
-            <SystemCardBottomProvider>
-              <SceneCameraProvider store={camera}>
+        <SceneCameraProvider store={camera}>
+          <SceneControlsProvider>
+            <BenefitsProvider>
+              <SystemCardBottomProvider>
                 <SceneLoadProvider store={load} lines={lines}>
                   {/* `inert` takes the stage out of the accessibility tree, so the status sits beside it. */}
                   {loading && <p role="status" className="sr-only">{SCENE_COPY.loading}</p>}
@@ -128,10 +128,10 @@ export function TradeSceneView({ inputs }: TradeSceneViewProps) {
                     )}
                   </SceneStage>
                 </SceneLoadProvider>
-              </SceneCameraProvider>
-            </SystemCardBottomProvider>
-          </BenefitsProvider>
-        </SceneControlsProvider>
+              </SystemCardBottomProvider>
+            </BenefitsProvider>
+          </SceneControlsProvider>
+        </SceneCameraProvider>
       </SceneTargetsProvider>
     </SceneInputsProvider>
   )

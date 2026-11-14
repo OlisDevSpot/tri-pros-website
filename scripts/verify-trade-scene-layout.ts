@@ -365,7 +365,7 @@ assert.deepEqual(flipView(at('benefits', null, 'proposed')), { ...at(null), toas
 assert.deepEqual(flipView(at('systems', 'roof')), { ...at('systems', 'roof', 'proposed'), toast: false }, 'a flip keeps the picked system')
 assert.deepEqual(pressPick(at('systems', 'roof'), 'roof'), { ...at('systems'), toast: false }, 'the same system again lets it go')
 assert.deepEqual(pressPick(at('systems', 'roof'), 'attic'), { ...at('systems', 'attic'), toast: false })
-assert.deepEqual(pressChip({ open: null, picked: null, view: 'existing' }, 'roof'), { open: 'systems', picked: 'roof', view: 'existing', toast: false }, 'a pin opens Systems on its system')
+assert.deepEqual(pressChip({ open: null, picked: null, view: 'existing' }, 'roof'), { open: 'systems', picked: 'roof', view: 'existing', toast: false }, 'a chip\'s name opens Systems on its system')
 // A pin is exactly its rail chip: open Systems, then press the chip.
 for (const [from, system] of [[at(null), 'roof'], [at(null, null, 'proposed'), 'attic'], [at('systems'), 'windows'], [at('systems', 'roof'), 'heating-cooling']] as const) {
   const opened = from.open === 'systems' ? from : pressSection(from, 'systems')

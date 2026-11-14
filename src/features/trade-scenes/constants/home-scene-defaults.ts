@@ -26,6 +26,7 @@ export const HOME_SCENE_DEFAULTS: TradeSceneInputs = {
   installStyles: [],
   homeMaterials: HOME_MATERIAL_FACTS_UNSET,
   cameraFocus: null,
+  pickedSystem: null,
   peel: 0,
   emphasizedPart: null,
   tappedSpot: null,
