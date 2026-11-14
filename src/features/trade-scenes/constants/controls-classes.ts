@@ -2,7 +2,18 @@
 // heavier weights.
 export const CONTROLS_CLASSES = {
   // The chip a tap leaves at the house: the controls' own surface, the card's radius family at a row's height.
-  spotChip: 'absolute flex w-max items-center gap-1 rounded-[26px] border bg-card p-1.25 shadow-2xl',
+  spotChip: 'absolute box-content overflow-hidden rounded-[26px] border bg-card shadow-2xl',
+  // The name row is 54 px tall: the name's 44 and 5 px round it.
+  spotChipHead: 'flex items-center gap-1 p-1.25',
+  spotChipInner: 'flex flex-col',
+  quickEditBody: 'min-h-0 overflow-y-auto overscroll-contain',
+  quickEditContent: 'grid gap-4 px-3.5 pb-3.5',
+  quickEditSection: 'grid justify-items-start gap-2',
+  quickEditSide: 'text-xs font-bold tracking-[.12em] text-muted-foreground uppercase',
+  quickEditSideProposed: 'text-(--presentation-accent)',
+  wearFold: 'flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-lg text-left text-sm font-bold text-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+  wearFoldSummary: 'min-w-0 flex-1 truncate text-xs font-normal text-muted-foreground',
+  wearFoldChevron: 'size-4 shrink-0 text-muted-foreground transition-transform duration-200 motion-reduce:transition-none',
   // A button in the bottom group, 44 px tall on every shape; portrait lets an icon-only button narrow to 40.
   barItem: {
     base: 'relative inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 [&_svg]:size-4 [&_svg]:shrink-0',

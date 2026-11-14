@@ -58,7 +58,7 @@ export function useSceneShortcuts(stageRef: RefObject<HTMLElement | null>, openS
       // Areas is no Radix layer, so its Escape is ours; a window's is its dialog's, and a menu's its popover's, which
       // take it first. A press with no layer of ours to step back is left to whatever else listens for it.
       const step = action === 'wholeHome'
-        ? escapeStep({ menu: stage.querySelector('[data-value-menu]') !== null, drawing: lot?.mode === 'draw', lookInside: state.lookInside, picked, open, pins: state.tappedSpot !== null, yard: (lot?.yard ?? null) !== null, thing: (lot?.selected ?? null) !== null })
+        ? escapeStep({ menu: stage.querySelector('[data-value-menu]') !== null, drawing: lot?.mode === 'draw', lookInside: state.lookInside, picked, open, spotChip: state.tappedSpot !== null, editing: state.tappedSpot?.editing != null, fold: stage.querySelector('[data-wear-fold][data-state="open"]') !== null, yard: (lot?.yard ?? null) !== null, thing: (lot?.selected ?? null) !== null })
         : null
       if (action === 'wholeHome' && step === null) {
         return
@@ -99,9 +99,10 @@ export function useSceneShortcuts(stageRef: RefObject<HTMLElement | null>, openS
           openSection('modify')
           return
         case 'wholeHome': {
-          // One layer a press: drawing, up close, the selected thing, the yard or the picked system, then Areas, or over
-          // the bare scene the pins at a spot. Focus the layer took with it goes to the way back in: the yard card's draw
-          // button, Look inside, the yard's or the system's rail chip, then the Areas button. A menu's popover closes itself.
+          // One layer a press: drawing, over the bare scene a spot chip's fold, quick edit and the chip, then up close, the
+          // selected thing, the yard or the picked system, then Areas. Focus the layer took with it goes to the way back in:
+          // the yard card's draw button, Look inside, the yard's or the system's rail chip, the chip's pencil, then the Areas
+          // button. A menu's popover closes itself.
           const held = document.activeElement
           if (step === 'drawing') {
             // eslint-disable-next-line react-dom/no-flush-sync -- the yard card is back only once this write renders
@@ -130,7 +131,16 @@ export function useSceneShortcuts(stageRef: RefObject<HTMLElement | null>, openS
               stage.querySelector<HTMLElement>(`[data-rail-chip="${picked}"]`)!.focus()
             }
           }
-          else if (step === 'pins') {
+          else if (step === 'fold') {
+            stage.querySelector<HTMLElement>('[data-wear-fold][data-state="open"]')!.click()
+          }
+          else if (step === 'quick-edit') {
+            const editingSystem = state.tappedSpot!.editing!
+            // eslint-disable-next-line react-dom/no-flush-sync -- the pencil is back only once this write renders
+            flushSync(() => store.setState({ tappedSpot: { ...state.tappedSpot!, editing: null } }))
+            stage.querySelector<HTMLElement>(`[data-spot-edit="${editingSystem}"]`)?.focus()
+          }
+          else if (step === 'spot-chip') {
             store.setState({ tappedSpot: null })
           }
           else if (step === 'systems') {

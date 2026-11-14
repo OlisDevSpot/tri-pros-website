@@ -1,8 +1,6 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import type { BuildSwitchId } from '@/features/trade-scenes/lib/system-build-entries'
-import type { WorkDetailsKind } from '@/features/trade-scenes/lib/work-details-kind'
 
 import type { HomeSystemId, TradeSceneInputs } from '@/features/trade-scenes/types'
 import { CONTROLS_COPY, PART_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
@@ -16,13 +14,13 @@ import { systemInputSlotIds } from '@/features/trade-scenes/lib/system-input-slo
 import { upgradeRowBlockedLine } from '@/features/trade-scenes/lib/upgrade-row-state'
 import { upgradeRows } from '@/features/trade-scenes/lib/upgrade-rows'
 import { workDetailsKind } from '@/features/trade-scenes/lib/work-details-kind'
+import { BuildSwitch } from '@/features/trade-scenes/ui/components/controls/build-switch'
+import { EntryWorkDetails } from '@/features/trade-scenes/ui/components/controls/entry-work-details'
 import { ExistingChip } from '@/features/trade-scenes/ui/components/controls/existing-chip'
 import { LookInsideBody } from '@/features/trade-scenes/ui/components/controls/look-inside-body'
 import { MissingChip } from '@/features/trade-scenes/ui/components/controls/missing-chip'
 import { ProposedChip } from '@/features/trade-scenes/ui/components/controls/proposed-chip'
 import { SystemCardRow } from '@/features/trade-scenes/ui/components/controls/system-card-row'
-import { UpgradeSwitch } from '@/features/trade-scenes/ui/components/controls/upgrade-switch'
-import { WorkDetails } from '@/features/trade-scenes/ui/components/controls/work-details'
 import { useSceneInputs } from '@/shared/components/scene/contexts/scene-inputs-context'
 
 interface SystemCardBodyProps {
@@ -43,33 +41,6 @@ export function SystemCardBody({ system }: SystemCardBodyProps) {
   const existing = systemInputSlotIds(system, targets.home, slots).map(({ slotId, material }) => (
     <ExistingChip key={slotId} slot={slotOf(slotId)!} slots={slots} material={material} />
   ))
-
-  const details = (kind: WorkDetailsKind) => (
-    <WorkDetails kind={kind} upgrade={kind === 'vinyl-frame' || kind === 'gutter' ? null : slotOf(kind === 'paint' ? 'upgrade:cool-paint' : 'upgrade:cool-roof') ?? null} />
-  )
-
-  // Batts are a look on a picked replace only; before one is picked the menu beside it already offers the replace. The fascia
-  // replacement is offered only while the rep has set rot to replace.
-  const toggleSwitch = (id: 'style:batts' | 'replace:fascia') => {
-    const switchSlot = slotOf(id)!
-    const on = switchSlot.current === 'on'
-    return switchSlot.unavailable === null && <ProposedChip key={switchSlot.id} id={switchSlot.id} kind="toggle" text={switchSlot.name} on={on} onToggle={() => applyChange(switchSlot.change(on ? 'off' : 'on'))} />
-  }
-  const switchChip = (id: BuildSwitchId) => {
-    switch (id) {
-      case 'replace:fascia':
-      case 'style:batts':
-        return toggleSwitch(id)
-      case 'upgrade:cool-roof':
-        return <UpgradeSwitch key={id} slot={slotOf(id)!} upgrade="cool-roof" saysWhy />
-      case 'upgrade:r8-ducts':
-        return <UpgradeSwitch key={id} slot={slotOf(id)!} upgrade="r8-ducts" saysWhy={false} />
-      case 'upgrade:cool-paint':
-        return <UpgradeSwitch key={id} slot={slotOf(id)!} upgrade="cool-paint" saysWhy={false} />
-      case 'upgrade:r38-insulation':
-        return <UpgradeSwitch key={id} slot={slotOf(id)!} upgrade="r38-insulation" saysWhy={false} />
-    }
-  }
 
   const proposed = systemBuildEntries(rows, picks, state.efficiencyUpgrades).flatMap(({ row, kind, switches }): ReactNode[] => {
     const id = `build:${row.part}` as const
@@ -95,7 +66,7 @@ export function SystemCardBody({ system }: SystemCardBodyProps) {
             staysOpenOn={value => workDetailsKind(value) !== null}
             // Inside the menu the colours line up with its header, and the line pill, which wraps at the menu's width,
             // keeps a radius that reads at two rows.
-            extra={kind !== null && <div className="px-1.5 pb-1.5 [&_[data-slot=toggle-group]]:rounded-[18px]">{details(kind)}</div>}
+            extra={kind !== null && <div className="px-1.5 pb-1.5 [&_[data-slot=toggle-group]]:rounded-[18px]"><EntryWorkDetails kind={kind} slots={slots} /></div>}
           />
         )
       : (
@@ -108,7 +79,7 @@ export function SystemCardBody({ system }: SystemCardBodyProps) {
             onToggle={() => applyChange(slot.change(slot.current === NO_CHANGE_CHOICE ? row.scopeIds[0] : NO_CHANGE_CHOICE))}
           />
         )
-    return [chip, ...switches.map(switchChip)]
+    return [chip, ...switches.map(id => <BuildSwitch key={id} id={id} slot={slotOf(id)!} />)]
   })
 
   const note = (text: string) => <span className="text-xs text-muted-foreground">{text}</span>

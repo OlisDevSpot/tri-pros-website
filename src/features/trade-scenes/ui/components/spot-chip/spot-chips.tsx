@@ -3,7 +3,7 @@
 import type { SpotChipPlacement } from '@/features/trade-scenes/lib/spot-chip-placement'
 import type { HomeSpotId, TradeSceneInputs } from '@/features/trade-scenes/types'
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 
 import { SCENE_LAYOUT } from '@/features/trade-scenes/constants/scene-layout'
@@ -40,6 +40,7 @@ interface Line {
 export function SpotChips({ spot }: SpotChipsProps) {
   const systems = useSceneInputs(useShallow((state: TradeSceneInputs) => systemsAtSpot(spot, homeSpotContext(state))))
   const { stageElement } = useSceneVisibleArea()
+  const editing = useSceneInputs((state: TradeSceneInputs) => state.tappedSpot?.editing ?? null)
   const free = useSpotChipFree()
   const latestFree = useRef(free)
   latestFree.current = free
@@ -82,27 +83,57 @@ export function SpotChips({ spot }: SpotChipsProps) {
       }
       lineDrawn.current = true
       const { placement, point } = stood.current
+      const { nameRowHalf, edge } = SCENE_LAYOUT.spotChip
       const width = Math.min(surface.offsetWidth, placement.width)
       const standing = { ...placement, width, left: placement.side === 'left' ? placement.left + placement.width - width : placement.left }
-      const { from, to } = spotChipLine(point, standing, { height: surface.offsetHeight })
+      const { from, to } = spotChipLine(point, standing, { height: 2 * (nameRowHalf + edge) })
       setLine({ from: { x: from.x - point.x, y: from.y - point.y }, to: { x: to.x - point.x, y: to.y - point.y } })
     }
     const observer = new MutationObserver(read)
     observer.observe(pin, { attributes: true, attributeFilter: ['data-anchored'] })
-    return () => observer.disconnect()
+    // An attribute already there fires no mutation; the read waits for a frame so no state is set in this effect's body.
+    const frame = pin.hasAttribute('data-anchored') ? requestAnimationFrame(read) : null
+    return () => {
+      observer.disconnect()
+      if (frame !== null) {
+        cancelAnimationFrame(frame)
+      }
+    }
   }, [stageElement])
 
+  // Quick edit opening, or flipping sides while open, runs the placement again with the held one: the side, corner and top
+  // stay, and the top lifts only if the folded height no longer fits under it.
+  const onFolded = useCallback((foldedHeight: number) => {
+    const held = stood.current
+    if (held === null) {
+      return
+    }
+    const placement = spotChipPlacement({ point: held.point, free: latestFree.current, widest: SCENE_LAYOUT.spotChip.widest, foldedHeight, current: held.placement })
+    if (placement.top !== held.placement.top || placement.maxHeight !== held.placement.maxHeight) {
+      stood.current = { ...held, placement }
+      // The line met the chip where it stood; the next frame draws it to where it stands now.
+      lineDrawn.current = false
+      setPlaced(stood.current)
+    }
+  }, [])
+
   const { stackStep } = SCENE_LAYOUT.spotChip
+  // The chip in quick edit stands alone, in the stack's first place.
+  const shown = editing === null ? systems : systems.filter(system => system === editing)
   return (
     <div ref={root} inert={offStage} className={cn('relative size-0 transition-opacity duration-150', offStage && 'pointer-events-none')} style={{ opacity: offStage ? 0 : 1 }}>
       {placed && (
         <>
           <SpotChipMark line={line} />
-          {systems.map((system, stackIndex) => (
+          {shown.map((system, stackIndex) => (
             <SpotChip
               key={system}
               system={system}
               side={placed.placement.side}
+              width={placed.placement.width}
+              maxHeight={placed.placement.maxHeight}
+              editing={system === editing}
+              onFolded={onFolded}
               offset={{
                 left: (placed.placement.side === 'left' ? placed.placement.left + placed.placement.width : placed.placement.left) - placed.point.x,
                 top: placed.placement.top - placed.point.y + stackIndex * stackStep,

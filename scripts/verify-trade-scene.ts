@@ -37,7 +37,7 @@ import { LEAK } from '@/features/trade-scenes/constants/home-life'
 import { GARAGE, LOT } from '@/features/trade-scenes/constants/home-lot'
 import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import * as HOME_SCENE_COPY from '@/features/trade-scenes/constants/home-scene-copy'
-import { CONTROLS_COPY, EAVES_TRIM_DETAILS, EFFICIENCY_UPGRADE_LABELS, HOME_SYSTEM_LABELS, PAINT_COLOR_COPY, PANEL_COPY, PART_COPY, QUICK_EDIT_COPY, SYSTEM_PART_DETAILS, SYSTEM_PART_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
+import { CONTROLS_COPY, EAVES_TRIM_DETAILS, EFFICIENCY_UPGRADE_LABELS, HOME_SYSTEM_LABELS, PAINT_COLOR_COPY, PAINT_WEAR_LABELS, PANEL_COPY, PART_COPY, QUICK_EDIT_COPY, SYSTEM_PART_DETAILS, SYSTEM_PART_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
 import { BUILD_ROW_PART_IDS, HOME_SPOT_IDS, HOME_SYSTEM_IDS, HOME_SYSTEMS, LOOK_INSIDE_SYSTEM_IDS, SPOT_OF } from '@/features/trade-scenes/constants/home-systems'
 import { CRAWL_AIR } from '@/features/trade-scenes/constants/home-temperatures'
@@ -128,6 +128,7 @@ import { packageUnitDrop, packageUnitPlacement } from '@/features/trade-scenes/l
 import { paintComboState } from '@/features/trade-scenes/lib/paint-combo-state'
 import { paintHexes } from '@/features/trade-scenes/lib/paint-hexes'
 import { doorFramePeeling, fasciaPeeling, wallPeeling } from '@/features/trade-scenes/lib/paint-peeling'
+import { paintWearInForce } from '@/features/trade-scenes/lib/paint-wear-in-force'
 import { FRONT_STAIN_WALL, gableVentOpening, paintedSurfaceStains, paintTopEdge, roofPeeling, splitAlong, splitAtSeam, STAIN_WALLS } from '@/features/trade-scenes/lib/painted-surface-stains'
 import { partOffers } from '@/features/trade-scenes/lib/part-offers'
 import { partPaintTemperatures } from '@/features/trade-scenes/lib/part-paint-temperatures'
@@ -179,6 +180,7 @@ import { upgradeRowBlockedLine } from '@/features/trade-scenes/lib/upgrade-row-s
 import { upgradeRows } from '@/features/trade-scenes/lib/upgrade-rows'
 import { upgradeScope, withUpgradeScopes } from '@/features/trade-scenes/lib/upgrade-scopes'
 import { ventPipeStubCylinders } from '@/features/trade-scenes/lib/vent-pipe-stub-cylinders'
+import { wearFoldSummary, wearSummary } from '@/features/trade-scenes/lib/wear-summary'
 import { sillLedgeBox, windowBoxes } from '@/features/trade-scenes/lib/window-boxes'
 import { flashingBoxes } from '@/features/trade-scenes/lib/window-flashing-boxes'
 import { windowPieceBoxes } from '@/features/trade-scenes/lib/window-piece-boxes'
@@ -3650,7 +3652,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
 // Look inside: up close is a step into the picked system, on the one house and the one card.
 {
   // Escape steps back one layer a press, the innermost first; a window owns its own.
-  const bare = { menu: false, drawing: false, lookInside: false, picked: null, open: null, pins: false, yard: false, thing: false } as const
+  const bare = { menu: false, drawing: false, lookInside: false, picked: null, open: null, spotChip: false, editing: false, fold: false, yard: false, thing: false } as const
   assert.equal(escapeStep({ ...bare, menu: true, lookInside: true, open: 'systems', picked: 'roof' }), 'menu', 'an open menu goes first')
   assert.equal(escapeStep({ ...bare, lookInside: true, open: 'systems', picked: 'roof' }), 'look-inside', 'up close goes before the system')
   assert.equal(escapeStep({ ...bare, open: 'systems', picked: 'roof' }), 'card')
@@ -3659,10 +3661,26 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   assert.equal(escapeStep({ ...bare, open: 'systems', yard: true }), 'yard', 'the yard goes before Areas')
   assert.equal(escapeStep({ ...bare, open: 'systems', drawing: true, yard: true, thing: true }), 'drawing', 'drawing goes before the thing')
   assert.equal(escapeStep({ ...bare, open: 'systems', drawing: true, menu: true }), 'menu', 'a menu on the draw bar goes before drawing')
-  assert.equal(escapeStep({ ...bare, open: 'systems', pins: true }), 'systems', 'pins count only with nothing open')
-  assert.equal(escapeStep({ ...bare, pins: true }), 'pins', 'the pins at a spot, over the bare scene')
-  assert.equal(escapeStep({ ...bare, open: 'modify', pins: true }), null, 'a window owns its Escape')
+  assert.equal(escapeStep({ ...bare, open: 'systems', spotChip: true }), 'systems', 'the spot chip counts only with nothing open')
+  assert.equal(escapeStep({ ...bare, open: 'modify', spotChip: true }), null, 'a window owns its Escape')
   assert.equal(escapeStep(bare), null, 'nothing to step back')
+  {
+    const bareChip = { ...bare, spotChip: false, editing: false, fold: false }
+    assert.equal(escapeStep({ ...bareChip, menu: true, spotChip: true, editing: true, fold: true }), 'menu', 'a value menu inside quick edit closes first')
+    assert.equal(escapeStep({ ...bareChip, spotChip: true, editing: true, fold: true }), 'fold', 'then the fold')
+    assert.equal(escapeStep({ ...bareChip, spotChip: true, editing: true }), 'quick-edit', 'then quick edit')
+    assert.equal(escapeStep({ ...bareChip, spotChip: true }), 'spot-chip', 'then the chip')
+    assert.equal(escapeStep({ ...bareChip, spotChip: true, lookInside: true }), 'spot-chip', 'the chip goes before up close')
+    const wearFacts = (wear: 'failing' | 'new') => ({ property: profile({ yearBuilt: '1950-1978', roofType: 'shingle' }), materials: { ...HOME_MATERIAL_FACTS_UNSET, wear: { 'exterior-paint': wear } }, year: YEAR })
+    const poorPaint = resolveHomeMaterials(wearFacts('failing'))['exterior-paint']
+    const newPaint = resolveHomeMaterials(wearFacts('new'))['exterior-paint']
+    assert.equal(wearSummary({ cracks: 'moderate', stains: 'light', peeling: 'none' }, PAINT_WEAR_LABELS), 'Cracks moderate · Stains light', 'the fold reads its set levels')
+    assert.equal(wearSummary({}, PAINT_WEAR_LABELS), 'None', 'with none set it says None')
+    assert.equal(wearFoldSummary(poorPaint, {}, 'paint', 'shingle'), wearSummary(paintWearInForce(poorPaint, {}), PAINT_WEAR_LABELS), 'the fold reads the levels in force, as its fields do')
+    assert.notEqual(wearFoldSummary(poorPaint, {}, 'paint', 'shingle'), 'None', 'a poor paint with nothing recorded never reads None')
+    assert.equal(wearFoldSummary(newPaint, {}, 'paint', 'shingle'), null, 'new paint has no fold')
+    assert.equal(wearFoldSummary(undefined, {}, 'paint', 'shingle'), null, 'no material has no fold')
+  }
 
   // A tap on the house pins its systems where it was tapped, under ids no part or reading pin takes.
   for (const spot of HOME_SPOT_IDS) {
