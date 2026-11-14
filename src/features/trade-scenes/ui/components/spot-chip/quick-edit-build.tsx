@@ -52,7 +52,7 @@ export function QuickEditBuild({ system, rise }: QuickEditBuildProps) {
   return entries.map(({ row, kind, switches }, index) => {
     const slot = slotOf(`build:${row.part}`)
     // A pick is taken back in the system's card; here it only changes.
-    const wayOptions = slot.options.filter(option => row.scopeIds.includes(option.value))
+    const wayOptions = slot.options.filter(option => (row.scopeIds as readonly string[]).includes(option.value))
     return (
       <QuickEditSection key={row.part} index={index} rise={rise}>
         <div className={CONTROLS_CLASSES.capsLabel}>{PART_LABELS[row.part]}</div>
