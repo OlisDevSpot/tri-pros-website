@@ -8,7 +8,7 @@ interface EscapeContext {
   lookInside: boolean
   picked: SystemsPick
   open: ControlsSection | null
-  // A spot chip stands at a tapped spot, in quick edit or not, and its Wear fold is open or shut.
+  // A spot chip stands at a tapped spot, in quick edit or not, and its Paint wear / Roof wear fold is open or shut.
   spotChip: boolean
   editing: boolean
   fold: boolean

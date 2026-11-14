@@ -48,7 +48,7 @@ export function QuickEdit({ system, maxHeight, onFolded }: QuickEditProps) {
   }, [chrome, onFolded])
 
   return (
-    <div className={CONTROLS_CLASSES.quickEditBody} style={{ maxHeight: maxHeight - chrome }}>
+    <div data-quick-edit-body className={CONTROLS_CLASSES.quickEditBody} style={{ maxHeight: maxHeight - chrome }}>
       <div key={view} ref={measure} className={CONTROLS_CLASSES.quickEditContent}>
         <span className={cn(CONTROLS_CLASSES.quickEditSide, view === 'proposed' && CONTROLS_CLASSES.quickEditSideProposed)}>{SCENE_VIEW_LABELS[view]}</span>
         {view === 'existing' ? <QuickEditToday system={system} rise={rise} /> : <QuickEditBuild system={system} rise={rise} />}

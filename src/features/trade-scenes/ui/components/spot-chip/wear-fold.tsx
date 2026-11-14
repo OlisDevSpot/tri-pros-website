@@ -36,11 +36,23 @@ export function WearFold({ id, material, children }: WearFoldProps) {
   if (summary === null) {
     return null
   }
+  // Only the chip's body scrolls: the chip's own box is still growing, and scrolling it would shift the name row.
+  const scrollRowsIn = () => {
+    const rows = fields.current
+    const body = rows?.closest<HTMLElement>('[data-quick-edit-body]')
+    if (!rows || !body) {
+      return
+    }
+    const past = rows.getBoundingClientRect().bottom - body.getBoundingClientRect().bottom
+    if (past > 0) {
+      body.scrollTo({ top: body.scrollTop + past, behavior: reduced ? 'instant' : 'smooth' })
+    }
+  }
   // Opened past the room left, the rows come into view once the region has grown to hold them.
   const toggle = () => {
     clearTimeout(scrollTimer.current)
     if (!open) {
-      scrollTimer.current = setTimeout(() => fields.current?.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' }), reduced ? 0 : SCENE_LAYOUT.spotChip.sizeMs)
+      scrollTimer.current = setTimeout(scrollRowsIn, reduced ? 0 : SCENE_LAYOUT.spotChip.sizeMs)
     }
     setOpen(!open)
   }

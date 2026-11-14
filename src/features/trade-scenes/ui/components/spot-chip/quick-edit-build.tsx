@@ -36,10 +36,8 @@ export function QuickEditBuild({ system, rise }: QuickEditBuildProps) {
   const rows = upgradeRows({ property: state.property, materials: state.homeMaterials, year }, picks, state.efficiencyUpgrades).find(entry => entry.id === system)?.rows ?? []
   const note = (text: string) => <span className="text-xs text-muted-foreground">{text}</span>
 
-  if (system === 'foundation' && state.property.foundationType === null) {
-    return note(CONTROLS_COPY.systems.foundationFirst)
-  }
-  if (rows.length === 0) {
+  // An unset foundation has no rows yet, which reads as nothing in the build, not as a slab.
+  if (rows.length === 0 && (system !== 'foundation' || state.property.foundationType !== null)) {
     return note(CONTROLS_COPY.systems.noneOnSlab)
   }
   const entries = systemBuildEntries(rows, picks, state.efficiencyUpgrades).filter(entry => entry.picked !== null)
@@ -53,6 +51,8 @@ export function QuickEditBuild({ system, rise }: QuickEditBuildProps) {
   }
   return entries.map(({ row, kind, switches }, index) => {
     const slot = slotOf(`build:${row.part}`)
+    // A pick is taken back in the system's card; here it only changes.
+    const wayOptions = slot.options.filter(option => row.scopeIds.includes(option.value))
     return (
       <QuickEditSection key={row.part} index={index} rise={rise}>
         <div className={CONTROLS_CLASSES.capsLabel}>{PART_LABELS[row.part]}</div>
@@ -60,8 +60,8 @@ export function QuickEditBuild({ system, rise }: QuickEditBuildProps) {
           <ChoicePill
             label={PART_LABELS[row.part]}
             value={slot.current}
-            options={slot.options.map(option => option.value)}
-            labels={Object.fromEntries(slot.options.map(option => [option.value, option.label]))}
+            options={wayOptions.map(option => option.value)}
+            labels={Object.fromEntries(wayOptions.map(option => [option.value, option.label]))}
             onChange={value => applyChange(slot.change(value))}
           />
         )}

@@ -1,11 +1,13 @@
 'use client'
 
 import type { HomeSystemId, TradeSceneInputs } from '@/features/trade-scenes/types'
+import type { Wear } from '@/shared/modules/construction/core/constants/enums'
 
 import { CONTROLS_CLASSES } from '@/features/trade-scenes/constants/controls-classes'
 import { CONTROLS_COPY } from '@/features/trade-scenes/constants/home-scene-copy'
 import { useApplySceneChange } from '@/features/trade-scenes/hooks/use-apply-scene-change'
 import { useSceneTargets } from '@/features/trade-scenes/hooks/use-scene-targets'
+import { conditionTitle } from '@/features/trade-scenes/lib/condition-title'
 import { currentYear } from '@/features/trade-scenes/lib/current-year'
 import { materialInputGroupHeader, materialInputGroupIds, ratedMaterial, ridingSlot } from '@/features/trade-scenes/lib/material-input-groups'
 import { sceneChangeSlots } from '@/features/trade-scenes/lib/scene-change-slots'
@@ -60,14 +62,21 @@ export function QuickEditToday({ system, rise }: QuickEditTodayProps) {
         {materialInputGroupIds(slot, slots, material).map((id) => {
           const input = <MaterialInputGroup id={id} slot={slot} slots={slots} material={material} />
           if (id === 'condition') {
-            return <div key={id} className="grid justify-items-start gap-2">{input}</div>
+            const gutterWear = slot.id === 'gutters' ? ridingSlot(slots, 'gutter-wear') : null
+            return (
+              <div key={id} className="grid justify-items-start gap-1">
+                <div className={CONTROLS_CLASSES.groupTitle}>{conditionTitle(rated?.wear ?? (gutterWear?.current as Wear | null | undefined) ?? null)}</div>
+                {input}
+              </div>
+            )
           }
           if (id === 'wear') {
             return (rated?.id === 'exterior-paint' || rated?.id === 'roof') && <WearFold key={id} id={rated.id} material={rated}>{input}</WearFold>
           }
+          const header = materialInputGroupHeader(id, ridingSlot(slots, id) ?? slot)
           return (
             <div key={id} className="grid justify-items-start gap-1">
-              <div className={CONTROLS_CLASSES.groupTitle}>{materialInputGroupHeader(id, ridingSlot(slots, id) ?? slot)}</div>
+              {header !== null && <div className={CONTROLS_CLASSES.groupTitle}>{header}</div>}
               {input}
             </div>
           )

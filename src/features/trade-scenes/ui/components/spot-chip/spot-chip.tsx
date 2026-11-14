@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { CONTROLS_CLASSES } from '@/features/trade-scenes/constants/controls-classes'
 import { CONTROLS_EASE, SCENE_LAYOUT } from '@/features/trade-scenes/constants/scene-layout'
+import { useSceneTapClaim } from '@/features/trade-scenes/hooks/use-scene-tap-claim'
 import { QuickEdit } from '@/features/trade-scenes/ui/components/spot-chip/quick-edit'
 import { SpotChipHead } from '@/features/trade-scenes/ui/components/spot-chip/spot-chip-head'
 
@@ -25,6 +26,7 @@ interface SpotChipProps {
 
 export function SpotChip({ system, offset, side, width, maxHeight, editing, onFolded }: SpotChipProps) {
   const reduced = useReducedMotion()
+  const { claimTap } = useSceneTapClaim()
   const { enterMs, slide, sizeMs, edge } = SCENE_LAYOUT.spotChip
   const from = side === 'right' ? -slide : side === 'left' ? slide : 0
   const inner = useRef<HTMLDivElement>(null)
@@ -48,6 +50,7 @@ export function SpotChip({ system, offset, side, width, maxHeight, editing, onFo
     <motion.div className="absolute" style={{ left: offset.left }} initial={false} animate={{ top: offset.top }} transition={sizing}>
       <motion.div
         data-spot-chip-surface={system}
+        onClickCapture={claimTap}
         initial={reduced ? false : { opacity: 0, x: from }}
         animate={{ opacity: 1, x: 0, ...size }}
         transition={{ duration: enterMs / 1000, ease: CONTROLS_EASE, width: sizing, height: sizing }}

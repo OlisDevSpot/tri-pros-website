@@ -132,7 +132,13 @@ export function useSceneShortcuts(stageRef: RefObject<HTMLElement | null>, openS
             }
           }
           else if (step === 'fold') {
-            stage.querySelector<HTMLElement>('[data-wear-fold][data-state="open"]')!.click()
+            const trigger = stage.querySelector<HTMLElement>('[data-wear-fold][data-state="open"]')!
+            const inside = trigger.parentElement!.contains(held)
+            // eslint-disable-next-line react-dom/no-flush-sync -- the fold's rows leave only once this write renders
+            flushSync(() => trigger.click())
+            if (inside || focusFell(held)) {
+              trigger.focus()
+            }
           }
           else if (step === 'quick-edit') {
             const editingSystem = state.tappedSpot!.editing!
