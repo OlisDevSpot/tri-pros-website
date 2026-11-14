@@ -119,6 +119,7 @@ import { leanPoint } from '@/features/trade-scenes/lib/lean-point'
 import { liftedFraming } from '@/features/trade-scenes/lib/lifted-framing'
 import { listedRows } from '@/features/trade-scenes/lib/listed-rows'
 import { lowSlopeRoofBoxes } from '@/features/trade-scenes/lib/low-slope-roof-boxes'
+import { materialInputGroupIds } from '@/features/trade-scenes/lib/material-input-groups'
 import { existingDuctChoices, hasAcUnit, roofTypeChoices, showsEquipment } from '@/features/trade-scenes/lib/material-option-choices'
 import { missingFacts } from '@/features/trade-scenes/lib/missing-facts'
 import { openPeel } from '@/features/trade-scenes/lib/open-peel'
@@ -159,7 +160,9 @@ import { fadeBlotches, runoffStreaks, sillDirt, splashBand } from '@/features/tr
 import { clipBoxes, stepBottom, stepCutBack, stepOrder, stepStarts } from '@/features/trade-scenes/lib/step-cut-back'
 import { stuccoCracks } from '@/features/trade-scenes/lib/stucco-cracks'
 import { systemActions } from '@/features/trade-scenes/lib/system-actions'
+import { systemBuildEntries } from '@/features/trade-scenes/lib/system-build-entries'
 import { systemCuts } from '@/features/trade-scenes/lib/system-cuts'
+import { systemInputSlotIds } from '@/features/trade-scenes/lib/system-input-slots'
 import { systemLit } from '@/features/trade-scenes/lib/system-lit'
 import { systemMaterialIds } from '@/features/trade-scenes/lib/system-material-ids'
 import { systemOfPart } from '@/features/trade-scenes/lib/system-of-part'
@@ -5594,6 +5597,27 @@ assert.match(readFileSync('src/shared/components/scene/ui/camera-rig.tsx', 'utf8
   assert.deepEqual(ids(systemActions('year-built', at(), noop)), [], 'Year built has no actions')
   assert.deepEqual(ids(systemActions('back-yard', at(), noop)), [['draw-region', null], ['draw-fence', null]], 'a yard draws')
   assert.equal(CONTROLS_COPY.systems.cardTitle(HOME_SYSTEM_LABELS.walls), 'Walls system', 'the card says system')
+}
+
+// A material's inputs and a system's lists come from one place: the card's chip menu and the spot chip's quick edit read them.
+{
+  const scene = resolveScene(HOME_SCENE_DEFAULTS, cuts, YEAR)
+  const home = scene.home
+  const slots = sceneChangeSlots(HOME_SCENE_DEFAULTS, scene, YEAR)
+  const slotOf = (id: string) => slots.find(candidate => candidate.id === id)!
+  const facts = { property: { ...HOME_SCENE_DEFAULTS.property, roofType: 'shingle' as const }, materials: HOME_SCENE_DEFAULTS.homeMaterials, year: YEAR }
+  const roofRows = upgradeRows(facts, [], []).find(entry => entry.id === 'roof')!.rows
+  assert.deepEqual(materialInputGroupIds(slotOf('heating-cooling'), slots, home['heating-cooling']!), ['hvac-components', 'ac-tons', 'condition'], 'heating & cooling: equipment, AC size, condition')
+  assert.deepEqual(materialInputGroupIds(slotOf('exterior-paint'), slots, home['exterior-paint']!), ['paint-colors', 'condition', 'wear'], 'paint: colours, condition, then its paint wear')
+  assert.deepEqual(materialInputGroupIds(slotOf('roof'), slots, home.roof!), ['condition', 'wear'], 'the roof: condition, then its roof wear')
+  assert.deepEqual(materialInputGroupIds(slotOf('gutters'), slots, null), [], 'gutters the home does not have: no colours or condition to set')
+  const guttered = { ...HOME_SCENE_DEFAULTS, homeMaterials: { ...HOME_SCENE_DEFAULTS.homeMaterials, gutters: 'present' as const } }
+  const gutteredSlots = sceneChangeSlots(guttered, resolveScene(guttered, cuts, YEAR), YEAR)
+  assert.deepEqual(materialInputGroupIds(gutteredSlots.find(candidate => candidate.id === 'gutters')!, gutteredSlots, null), ['gutter-colors', 'condition'], 'gutters: colours then condition')
+  assert.deepEqual(materialInputGroupIds(slotOf('air-sealing'), slots, null), [], 'air sealing has nothing to ride')
+  assert.deepEqual(systemInputSlotIds('roof', home, slots).map(entry => entry.slotId), ['roof', 'gutters'], 'the roof brings the gutters')
+  assert.deepEqual(systemBuildEntries(roofRows, [], []).filter(entry => entry.picked !== null), [], 'nothing picked, nothing in the build')
+  assert.deepEqual(systemBuildEntries(roofRows, [SCOPE_IDS.roofTearOff], []).filter(entry => entry.picked !== null).map(entry => entry.picked), [SCOPE_IDS.roofTearOff], 'a pick shows its row')
 }
 
 console.log('verify-trade-scene: ok')
