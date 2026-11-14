@@ -23,7 +23,7 @@ import { WearDots } from '@/features/trade-scenes/ui/components/panel/wear-dots'
 interface ExistingChipProps {
   // The material's own slot, or gutters' or air sealing's.
   slot: SceneChangeSlot
-  // Every slot, for the ones that ride with heating & cooling: its equipment and AC size.
+  // Every slot, for the ones that ride with heating & cooling: its indoor unit's location, equipment, AC size and heads.
   slots: readonly SceneChangeSlot[]
   // Null for gutters and air sealing, whose Condition rides on a slot of its own; an absent material has none either.
   material: ResolvedHomeMaterial | null
@@ -45,8 +45,11 @@ function currentLabel(slot: SceneChangeSlot): string {
 export function ExistingChip({ slot, slots, material }: ExistingChipProps) {
   const applyChange = useApplySceneChange()
   const riding = (id: string) => slots.find(candidate => candidate.id === id) ?? null
-  const equipment = slot.id === 'heating-cooling' ? riding('hvac-components') : null
-  const acTons = slot.id === 'heating-cooling' ? riding('ac-tons') : null
+  const hvac = slot.id === 'heating-cooling'
+  const location = hvac ? riding('hvac-location') : null
+  const equipment = hvac ? riding('hvac-components') : null
+  const acTons = hvac ? riding('ac-tons') : null
+  const heads = hvac ? riding('mini-split-heads') : null
   const gutterWearSlot = slot.id === 'gutters' ? riding('gutter-wear') : null
   const rated = material !== null && !material.absent ? material : null
   const wear = rated?.wear ?? (gutterWearSlot?.current as Wear | null | undefined) ?? null
@@ -62,8 +65,10 @@ export function ExistingChip({ slot, slots, material }: ExistingChipProps) {
     />
   )
   const groups = [
+    location && { id: location.id, header: location.name, body: pill(location) },
     equipment && { id: equipment.id, header: equipment.name, body: pill(equipment) },
     acTons && { id: acTons.id, header: acTons.name, body: pill(acTons) },
+    heads && { id: heads.id, header: heads.name, body: pill(heads) },
     slot.id === 'exterior-paint' ? { id: 'colors', header: PAINT_COLOR_COPY.colors, body: <PaintColors side="existing" /> } : null,
     gutterWearSlot && { id: 'colors', header: GUTTER_COLOR_COPY.header, body: <GutterColors side="existing" /> },
     (rated || gutterWearSlot) && {

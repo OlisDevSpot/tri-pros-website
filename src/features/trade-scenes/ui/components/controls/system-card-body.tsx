@@ -6,11 +6,13 @@ import type { WorkDetailsKind } from '@/features/trade-scenes/lib/work-details-k
 import type { HomeSystemId, SceneChangeSlotId, TradeSceneInputs } from '@/features/trade-scenes/types'
 import { CONTROLS_CLASSES } from '@/features/trade-scenes/constants/controls-classes'
 import { CONTROLS_COPY, PART_LABELS, SCENE_VIEW_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
-import { NO_CHANGE_CHOICE } from '@/features/trade-scenes/constants/scene-controls'
+import { HOME_PRIMARY_ASSEMBLY, NO_CHANGE_CHOICE } from '@/features/trade-scenes/constants/scene-controls'
 import { CONTROLS_EASE_CSS } from '@/features/trade-scenes/constants/scene-layout'
 import { useApplySceneChange } from '@/features/trade-scenes/hooks/use-apply-scene-change'
 import { useSceneTargets } from '@/features/trade-scenes/hooks/use-scene-targets'
 import { currentYear } from '@/features/trade-scenes/lib/current-year'
+import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
+import { moveToAtticOffered } from '@/features/trade-scenes/lib/indoor-location'
 import { sceneChangeSlots } from '@/features/trade-scenes/lib/scene-change-slots'
 import { systemMaterialIds } from '@/features/trade-scenes/lib/system-material-ids'
 import { upgradeRowBlockedLine, upgradeRowState } from '@/features/trade-scenes/lib/upgrade-row-state'
@@ -29,6 +31,9 @@ import { cn } from '@/shared/lib/utils'
 interface SystemCardBodyProps {
   system: HomeSystemId
 }
+
+// The switch a pick's details hold, if any.
+const DETAILS_SWITCH: Record<WorkDetailsKind, SceneChangeSlotId | null> = { 'shingle': 'upgrade:cool-roof', 'membrane': 'upgrade:cool-roof', 'paint': 'upgrade:cool-paint', 'vinyl-frame': null, 'gutter': null, 'indoor-unit': 'move:indoor-unit', 'mini-split': null }
 
 // Today and the Tri Pros build, one row each, then the way up close. The side the scene is not showing dims, but its chips
 // still work.
@@ -49,9 +54,14 @@ export function SystemCardBody({ system }: SystemCardBodyProps) {
     ...id === 'attic-insulation' && slotOf('air-sealing') ? [<ExistingChip key="air-sealing" slot={slotOf('air-sealing')!} slots={slots} material={null} />] : [],
   ])
 
-  const details = (kind: WorkDetailsKind) => (
-    <WorkDetails kind={kind} upgrade={kind === 'vinyl-frame' || kind === 'gutter' ? null : slotOf(kind === 'paint' ? 'upgrade:cool-paint' : 'upgrade:cool-roof') ?? null} />
-  )
+  const details = (kind: WorkDetailsKind) => {
+    const id = DETAILS_SWITCH[kind]
+    return <WorkDetails kind={kind} upgrade={id === null ? null : slotOf(id) ?? null} />
+  }
+  // A whole new system has a choice only where its unit could move to the attic, so elsewhere its menu closes on the pick
+  // like any other.
+  const moveOffered = moveToAtticOffered(state.homeMaterials, homeRoofForm(targets.assemblies[HOME_PRIMARY_ASSEMBLY]?.form))
+  const hasDetails = (kind: WorkDetailsKind | null): kind is WorkDetailsKind => kind !== null && (kind !== 'indoor-unit' || moveOffered)
 
   const proposed = rows.flatMap((row): ReactNode[] => {
     const id = `build:${row.part}` as const
@@ -77,10 +87,10 @@ export function SystemCardBody({ system }: SystemCardBodyProps) {
               add={words.add}
               short={words.short}
               slot={slot}
-              staysOpenOn={value => workDetailsKind(value) !== null}
+              staysOpenOn={value => hasDetails(workDetailsKind(value))}
               // Inside the menu the colours line up with its header, and the line pill, which wraps at the menu's width,
               // keeps a radius that reads at two rows.
-              extra={kind !== null && <div className="px-1.5 pb-1.5 [&_[data-slot=toggle-group]]:rounded-[18px]">{details(kind)}</div>}
+              extra={hasDetails(kind) && <div className="px-1.5 pb-1.5 [&_[data-slot=toggle-group]]:rounded-[18px]">{details(kind)}</div>}
             />
           )
         : (
