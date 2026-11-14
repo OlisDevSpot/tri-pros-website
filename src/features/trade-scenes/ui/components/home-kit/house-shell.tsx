@@ -3,6 +3,7 @@
 import type { ThreeEvent } from '@react-three/fiber'
 import type { PartState } from '@/features/trade-scenes/lib/part-state'
 import type { BoxSpec, HouseWall, PaintLook, StainBoxes, SystemLit, WallOpening } from '@/features/trade-scenes/types'
+import type { SpotHover } from '@/features/trade-scenes/ui/components/home-kit/spot-hover'
 import type { GlassLook } from '@/features/trade-scenes/ui/lib/glass-look'
 import type { WallSkinSpec } from '@/features/trade-scenes/ui/lib/wall-skin-geometry'
 import type { PaintWearLevel } from '@/shared/modules/construction/core/constants/enums'
@@ -61,6 +62,7 @@ interface HouseShellProps {
   onWindowTap: (event: ThreeEvent<MouseEvent>) => void
   // A tap on the stucco, its corners or its paint's wear asks which systems are there; the glass and frame take theirs first.
   onWallTap: (event: ThreeEvent<MouseEvent>) => void
+  hover: SpotHover
 }
 
 const WALLS = Object.values(HOUSE_WALLS)
@@ -117,7 +119,7 @@ function wallCracks(share: number, patchWidth?: number) {
   return { sides: WALLS.flatMap((wall, index) => crack(wall, 11 + index)), front: crack(FRONT_WALL, 5, FRONT_OPENINGS) }
 }
 
-export function HouseShell({ glazing, glass: glassLook, frame: framePart, windowFrameColor, paint, patchedCracks, roofForm, stucco, gutterWallStains, windowGlow, thermal, lit, onWindowTap, onWallTap }: HouseShellProps) {
+export function HouseShell({ glazing, glass: glassLook, frame: framePart, windowFrameColor, paint, patchedCracks, roofForm, stucco, gutterWallStains, windowGlow, thermal, lit, onWindowTap, onWallTap, hover }: HouseShellProps) {
   // Unknown glazing draws as single: the common case in the homes we visit, and the one the work changes.
   const double = glazing.material === 'double-pane'
   const frame = WINDOW_FRAMES[double ? 'double' : 'single']
@@ -198,7 +200,7 @@ export function HouseShell({ glazing, glass: glassLook, frame: framePart, window
 
   return (
     <group>
-      <group onClick={onWallTap}>
+      <group onClick={onWallTap} {...hover}>
         <group userData={skin.tag}>
           <group userData={thermalTag('sunlit')}>
             <WallSkin skins={SUNLIT_STUCCO} color={skin.color} texture={skin.texture} castShadow receiveShadow />
@@ -217,7 +219,7 @@ export function HouseShell({ glazing, glass: glassLook, frame: framePart, window
           <PaintStains lists={stains.sidesSplash} thermal={thermal} />
         </group>
       </group>
-      <group onClick={onWindowTap} userData={systemPartTag('frame')}>
+      <group onClick={onWindowTap} {...hover} userData={systemPartTag('frame')}>
         {twoTone
           ? (
               <>
@@ -228,12 +230,12 @@ export function HouseShell({ glazing, glass: glassLook, frame: framePart, window
           : <MergedBoxes boxes={frames} color={frameLook.outside} radius={0.01} roughness={frameLook.roughness} metalness={frameLook.metalness} />}
       </group>
       <group userData={thermalTag('window')}>
-        <group onClick={onWindowTap} userData={systemPartTag('glazing')}>
+        <group onClick={onWindowTap} {...hover} userData={systemPartTag('glazing')}>
           <MergedBoxes boxes={glass} color={glassLook.color} roughness={glassLook.roughness} opacity={glassLook.opacity} emissive={HOME_PALETTE.glassGlow} emissiveIntensity={windowGlow} />
         </group>
       </group>
       <group userData={HOME_FADE_TAGS.complete}>
-        <group onClick={onWallTap}>
+        <group onClick={onWallTap} {...hover}>
           <group userData={skin.tag}>
             <group userData={thermalTag('sunlit')}>
               <MergedBoxes boxes={SUNLIT_CORNERS} color={skin.color} texture={skin.texture} castShadow receiveShadow />
@@ -261,7 +263,7 @@ export function HouseShell({ glazing, glass: glassLook, frame: framePart, window
             <PaintStains lists={stains.frontSplash} thermal={thermal} />
           </group>
         </group>
-        <group onClick={onWindowTap} userData={systemPartTag('frame', FRONT_WALL_WINDOW_TAG)}>
+        <group onClick={onWindowTap} {...hover} userData={systemPartTag('frame', FRONT_WALL_WINDOW_TAG)}>
           {twoTone
             ? (
                 <>
@@ -272,13 +274,13 @@ export function HouseShell({ glazing, glass: glassLook, frame: framePart, window
             : <MergedBoxes boxes={front.frames} color={frameLook.outside} radius={0.01} roughness={frameLook.roughness} metalness={frameLook.metalness} />}
         </group>
         {opened !== null && (
-          <group onClick={onWindowTap} userData={systemPartTag('frame', FRONT_WALL_WINDOW_TAG)}>
+          <group onClick={onWindowTap} {...hover} userData={systemPartTag('frame', FRONT_WALL_WINDOW_TAG)}>
             <FramedWindowFrame frame={frame} frameLook={frameLook} lit={opened} />
             <WindowSeals frame={framePart} size={frame} lit={opened} />
           </group>
         )}
         <group userData={thermalTag('window')}>
-          <group onClick={onWindowTap} userData={systemPartTag('glazing', FRONT_WALL_WINDOW_TAG)}>
+          <group onClick={onWindowTap} {...hover} userData={systemPartTag('glazing', FRONT_WALL_WINDOW_TAG)}>
             <MergedBoxes boxes={opened === null ? front.glass : front.unframedGlass} color={glassLook.color} roughness={glassLook.roughness} opacity={glassLook.opacity} emissive={HOME_PALETTE.glassGlow} emissiveIntensity={windowGlow} />
             {opened !== null && <WindowPanes glass={glassLook} frame={frame} lit={opened} glow={windowGlow} />}
           </group>

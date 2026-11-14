@@ -4,6 +4,7 @@ import type { ThreeEvent } from '@react-three/fiber'
 import type { Ref } from 'react'
 import type { Group } from 'three'
 import type { CoveringWear, DrawnGutter, PaintLook, SystemLit } from '@/features/trade-scenes/types'
+import type { SpotHover } from '@/features/trade-scenes/ui/components/home-kit/spot-hover'
 import type { SceneBurst } from '@/shared/components/scene/types'
 import type { Wear } from '@/shared/modules/construction/core/constants/enums'
 import type { ResolvedPart, ShingleColorId } from '@/shared/modules/construction/core/types'
@@ -29,6 +30,7 @@ interface HouseRoofProps {
   coveringWear: CoveringWear
   // A tap on the roof asks which systems are there.
   onTap: (event: ThreeEvent<MouseEvent>) => void
+  hover: SpotHover
   // Holds the attic floor, which the home hides whenever nothing can see into the attic.
   attic: Ref<Group>
   // Holds a flat roof's front fascia marks, which the home hides while the closed front parapet covers them.
@@ -58,7 +60,7 @@ interface HouseRoofProps {
 }
 
 // The form and every part come from the resolved roof, never the profile: metal arrives here already drawn as its nearest covering.
-export function HouseRoof({ form, parts, coveringWear, onTap, attic, behindParapet, shingleColor, gutterHex, paint, stucco, fasciaBoards, fasciaOverflow, thermal, atticFanRunning, burst, ducted, airSealed, dusty, lit }: HouseRoofProps) {
+export function HouseRoof({ form, parts, coveringWear, onTap, hover, attic, behindParapet, shingleColor, gutterHex, paint, stucco, fasciaBoards, fasciaOverflow, thermal, atticFanRunning, burst, ducted, airSealed, dusty, lit }: HouseRoofProps) {
   const lowSlope = form === 'low-slope'
   const covering = useMemo(() => coveringLook(parts, coveringWear), [parts, coveringWear])
   const deck = partState(parts, 'deck')
@@ -70,7 +72,7 @@ export function HouseRoof({ form, parts, coveringWear, onTap, attic, behindParap
   const underlayment = partState(parts, 'underlayment')
 
   return (
-    <group onClick={onTap} userData={thermalTag('roof')}>
+    <group onClick={onTap} {...hover} userData={thermalTag('roof')}>
       <group ref={attic}>
         <AtticFloor lowSlope={lowSlope} insulation={insulation} over={over} lit={lit} dusty={dusty} ducted={ducted} thermal={thermal} />
         <group userData={thermalTag('attic')}>

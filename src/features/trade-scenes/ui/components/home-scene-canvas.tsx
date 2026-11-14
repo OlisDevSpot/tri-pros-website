@@ -38,6 +38,7 @@ import { HomeSceneFallback } from '@/features/trade-scenes/ui/components/home-sc
 import { PartPins } from '@/features/trade-scenes/ui/components/panel/part-pins'
 import { ThermalLegend } from '@/features/trade-scenes/ui/components/panel/thermal-legend'
 import { ReadingPin } from '@/features/trade-scenes/ui/components/reading-pin'
+import { SceneCursor } from '@/features/trade-scenes/ui/components/scene-cursor'
 import { SpotPin } from '@/features/trade-scenes/ui/components/spot-pin'
 import { SCENE_DEFAULT_CAMERA } from '@/shared/components/scene/constants/scene-camera'
 import { useSceneInputs, useSceneInputsApi } from '@/shared/components/scene/contexts/scene-inputs-context'
@@ -133,9 +134,11 @@ export function HomeSceneCanvas() {
           </>
         )}
       >
-        <HomeCameraRig lit={lit} />
-        {/* Up close leaves the home view as the homeowner picked it: the system's own fade shows what is inside. */}
-        <HomeKit targets={targets} inputs={inputs} burstKey={burstKey} lit={lit} open={open} thermal={thermal} onSpotTap={tapSpot} />
+        <SceneCursor>
+          <HomeCameraRig lit={lit} />
+          {/* Up close leaves the home view as the homeowner picked it: the system's own fade shows what is inside. */}
+          <HomeKit targets={targets} inputs={inputs} burstKey={burstKey} lit={lit} open={open} thermal={thermal} onSpotTap={tapSpot} />
+        </SceneCursor>
         <ScenePinsProjector />
         {/* Last, and the pass before the signal: equal-priority frames run in mount order, so the copy is taken before a
             real frame draws over it in the same frame. The pass stays through the handover, so a resize or a sidebar fold

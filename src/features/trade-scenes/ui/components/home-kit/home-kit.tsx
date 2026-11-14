@@ -4,6 +4,7 @@ import type { ThreeEvent } from '@react-three/fiber'
 import type { RefObject } from 'react'
 import type { Group, Object3D } from 'three'
 import type { CeilingOpening, HomeFade, HomeKitInputs, HomeSpotId, PartPaint, SceneTargets, StainBoxes, SystemLit, SystemPartId, SystemPartTagData, Vec3 } from '@/features/trade-scenes/types'
+import type { SpotHover } from '@/features/trade-scenes/ui/components/home-kit/spot-hover'
 import type { ResolvedPart } from '@/shared/modules/construction/core/types'
 
 import { useThree } from '@react-three/fiber'
@@ -22,6 +23,7 @@ import { isStuccoFinish } from '@/features/trade-scenes/constants/system-parts'
 import { WEATHER_SKIES } from '@/features/trade-scenes/constants/weather-skies'
 import { LookInsideFadeContext } from '@/features/trade-scenes/contexts/look-inside-fade-context'
 import { useLotSlot } from '@/features/trade-scenes/contexts/lot-slot-context'
+import { useSceneCursorHover } from '@/features/trade-scenes/contexts/scene-cursor-hover-context'
 import { useEmphasizePart } from '@/features/trade-scenes/hooks/use-emphasize-part'
 import { useSceneScan } from '@/features/trade-scenes/hooks/use-scene-scan'
 import { useSceneTapClaim } from '@/features/trade-scenes/hooks/use-scene-tap-claim'
@@ -330,11 +332,38 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
     const { x, y, z } = riding.worldToLocal(event.point.clone())
     onSpotTap(spot, [x, y, z], rides)
   }
+  // Hover only says a part is tappable; it draws nothing. Up close a tap is not a spot's, so the cursor stays the scene's;
+  // a part already hovered when a system opens still lets go.
+  const setHover = useSceneCursorHover()
+  const hover: SpotHover = {
+    onPointerOver: (event) => {
+      if (lit === null) {
+        event.stopPropagation()
+        setHover(true)
+      }
+    },
+    onPointerOut: (event) => {
+      event.stopPropagation()
+      setHover(false)
+    },
+  }
   // The package unit is drawn among the ducts and the rest of the equipment, and only the unit is a spot.
   const packageUnitTap = (event: ThreeEvent<MouseEvent>) => {
     if (scenePartOf(event.object) === 'package-unit') {
       spotTap('equipment')(event)
     }
+  }
+  const packageUnitHover: SpotHover = {
+    onPointerOver: (event) => {
+      if (scenePartOf(event.object) === 'package-unit') {
+        hover.onPointerOver(event)
+      }
+    },
+    onPointerOut: (event) => {
+      if (scenePartOf(event.object) === 'package-unit') {
+        hover.onPointerOut(event)
+      }
+    },
   }
   // Up close a tap on a shown system part emphasises it, as its pin and its row in the card do. R3F hands the tap to every
   // mesh under the pointer, nearest first, so a ghosted part in front lets it through to the lit one behind.
@@ -365,7 +394,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
         <SpotPinsLayer rides="ground" />
         {hasOutdoorUnit(property.hvacType, property.hvacComponents) && (
           <group userData={thermalTag(side ?? 'interior')}>
-            <CondenserUnit load={coolingLoad} burst={burst} wear={partState(hvacParts, 'condenser').wear} scale={acScale} onTap={spotTap('equipment', 'ground')} />
+            <CondenserUnit load={coolingLoad} burst={burst} wear={partState(hvacParts, 'condenser').wear} scale={acScale} onTap={spotTap('equipment', 'ground')} hover={hover} />
           </group>
         )}
       </group>
@@ -379,7 +408,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
       <group ref={lift} onClick={partTap}>
         {/* Outside air is the thermal camera's reading for any part of the house no group below names otherwise. */}
         <group ref={house} userData={HOUSE_TAG}>
-          <Foundation onTap={spotTap('foundation')} ground={ground} floorInsulation={floorInsulation} paint={paint} stucco={stucco} thermal={thermal} lit={held} />
+          <Foundation onTap={spotTap('foundation')} hover={hover} ground={ground} floorInsulation={floorInsulation} paint={paint} stucco={stucco} thermal={thermal} lit={held} />
           <HouseShell
             glazing={partState(windowParts, 'glazing')}
             glass={glassLook(windowParts.find(part => part.id === 'glazing'))}
@@ -395,15 +424,16 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
             lit={held}
             onWindowTap={spotTap('window')}
             onWallTap={spotTap('wall')}
+            hover={hover}
           />
           <group ref={rooms}>
             <Rooms roomLight={sky.roomLight} form={roofForm} lit={held} />
           </group>
-          <HouseRoof form={form} parts={parts} coveringWear={coveringWear} onTap={spotTap('roof')} attic={attic} behindParapet={behindParapet} shingleColor={homeMaterials.shingleColor} gutterHex={gutterColour} paint={paint} stucco={stucco} fasciaBoards={fasciaBoards} fasciaOverflow={overflow.fascia} thermal={thermal} atticFanRunning={heat?.atticFanRunning ?? false} burst={burst} ducted={ducted} airSealed={airSealed} dusty={dusty} lit={held} />
+          <HouseRoof form={form} parts={parts} coveringWear={coveringWear} onTap={spotTap('roof')} hover={hover} attic={attic} behindParapet={behindParapet} shingleColor={homeMaterials.shingleColor} gutterHex={gutterColour} paint={paint} stucco={stucco} fasciaBoards={fasciaBoards} fasciaOverflow={overflow.fascia} thermal={thermal} atticFanRunning={heat?.atticFanRunning ?? false} burst={burst} ducted={ducted} airSealed={airSealed} dusty={dusty} lit={held} />
           {cutawaySystem !== null && held !== null && (
             <CutawayRotMarks form={roofForm} parts={parts} water={roof?.water ?? null} weather={weather} system={cutawaySystem} lit={held} thermal={thermal} />
           )}
-          <group onClick={packageUnitTap}>
+          <group onClick={packageUnitTap} {...packageUnitHover}>
             <HomeEquipment
               hvacType={property.hvacType}
               hvacComponents={property.hvacComponents}

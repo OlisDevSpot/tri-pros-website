@@ -13,7 +13,7 @@ import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
-import { BoxGeometry, Color, Euler, FrontSide, Group, Mesh, MeshStandardMaterial, PerspectiveCamera, SRGBColorSpace, Vector3 } from 'three'
+import { BoxGeometry, Color, Euler, FrontSide, Group, Mesh, MeshStandardMaterial, MOUSE, PerspectiveCamera, SRGBColorSpace, TOUCH, Vector3 } from 'three'
 
 import { REMODEL_ROI_CONFIG_DEFAULTS } from '@/features/calculators/remodel-roi-calculator/constants/config-defaults'
 import { createRemodelRoiDefaults, createTradePicks } from '@/features/calculators/remodel-roi-calculator/constants/form-defaults'
@@ -47,6 +47,7 @@ import { STUCCO_TEXTURE } from '@/features/trade-scenes/constants/material-textu
 import { FASCIA_ROT, PAINT_WEAR_SHARE, PAINT_WEAR_START, PEELING_SEEDS, STAIN_SEEDS } from '@/features/trade-scenes/constants/paint-wear'
 import { SAVINGS_CATEGORIES } from '@/features/trade-scenes/constants/savings-categories'
 import { HOME_VIEWS, LEAVE_LOOK_INSIDE, NO_CHANGE_CHOICE, SCENE_WEATHERS } from '@/features/trade-scenes/constants/scene-controls'
+import { SPIN_CURSOR } from '@/features/trade-scenes/constants/scene-cursors'
 import { SCOPE_VERBS } from '@/features/trade-scenes/constants/scope-verbs'
 import { lookInsideView, partLookInsideView, SYSTEM_CAMERA_VIEWS } from '@/features/trade-scenes/constants/system-camera-views'
 import { DUCT_WRAP_LOOKS, FRAME_LOOKS, ORIGINAL_FRAME_LOOK, PANE_LOOKS, SCREEN_STANDOFF } from '@/features/trade-scenes/constants/system-part-looks'
@@ -145,6 +146,7 @@ import { rotMarkGroups } from '@/features/trade-scenes/lib/rot-mark-groups'
 import { rotStainBoxes } from '@/features/trade-scenes/lib/rot-stain-boxes'
 import { sceneBurstKey } from '@/features/trade-scenes/lib/scene-burst-key'
 import { sceneChangeSlots } from '@/features/trade-scenes/lib/scene-change-slots'
+import { sceneCursor } from '@/features/trade-scenes/lib/scene-cursor'
 import { selectResolveInputs } from '@/features/trade-scenes/lib/scene-resolve-inputs'
 import { sceneVisibleAreaFor } from '@/features/trade-scenes/lib/scene-visible-area-for'
 import { offersEfficiencyUpgrade } from '@/features/trade-scenes/lib/scope-chip-options'
@@ -195,6 +197,7 @@ import { wallSkinLook } from '@/features/trade-scenes/ui/lib/wall-skin-look'
 import { watchSubtree } from '@/features/trade-scenes/ui/lib/watch-subtree'
 import { windowFrameLook } from '@/features/trade-scenes/ui/lib/window-frame-look'
 import { wornColor } from '@/features/trade-scenes/ui/lib/worn-color'
+import { CAMERA_GESTURE_MAPS } from '@/shared/components/scene/constants/camera-gesture-maps'
 import { normalizeOnScale } from '@/shared/components/scene/lib/normalize-on-scale'
 import { widenFovForAspect } from '@/shared/components/scene/lib/widen-fov-for-aspect'
 import { formatAsDollars } from '@/shared/lib/formatters'
@@ -5565,5 +5568,15 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
     assert.deepEqual(overflowOf(existing), { wall: drawn, fascia: drawn }, `${wear}: the existing view stains as the gutter it draws`)
   }
 }
+
+// A drag pans, Shift spins, and the cursor says which.
+assert.equal(sceneCursor({ overPart: false, shift: false, dragging: null }), 'move', 'over the scene a drag pans')
+assert.equal(sceneCursor({ overPart: true, shift: false, dragging: null }), 'pointer', 'over a tappable part')
+assert.equal(sceneCursor({ overPart: true, shift: false, dragging: 'pan' }), 'grabbing', 'while panning')
+assert.equal(sceneCursor({ overPart: false, shift: true, dragging: null }), SPIN_CURSOR, 'Shift held says a drag spins')
+assert.equal(sceneCursor({ overPart: true, shift: true, dragging: null }), SPIN_CURSOR, 'Shift wins over a part')
+assert.equal(sceneCursor({ overPart: false, shift: false, dragging: 'spin' }), SPIN_CURSOR, 'while spinning')
+assert.deepEqual(CAMERA_GESTURE_MAPS['pan-first'], { mouseButtons: { LEFT: MOUSE.PAN, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.ROTATE }, touches: { ONE: TOUCH.PAN, TWO: TOUCH.DOLLY_ROTATE } }, 'pan-first maps the buttons and fingers')
+assert.match(readFileSync('src/shared/components/scene/ui/camera-rig.tsx', 'utf8'), /mouseButtons=\{[^}]*CAMERA_GESTURE_MAPS/, 'the rig passes the maps to OrbitControls')
 
 console.log('verify-trade-scene: ok')

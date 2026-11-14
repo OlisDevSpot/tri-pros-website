@@ -101,5 +101,5 @@ export function HomeCameraRig({ lit }: HomeCameraRigProps) {
   const framing = partFraming ?? leaned ?? crawl ?? resting.framing
   // Up close a tap already leans toward a part, so a double-tap looks at a spot only outside it, the crawl view included.
   const pan = { box: homePanBox(lift), doubleTapDistance: up ? null : HOME_PAN.doubleTapDistance }
-  return <CameraRig framing={framing} orbit={HOME_ORBIT} visibleArea={visibleArea} pan={pan} />
+  return <CameraRig framing={framing} orbit={HOME_ORBIT} visibleArea={visibleArea} pan={pan} gestures="pan-first" />
 }

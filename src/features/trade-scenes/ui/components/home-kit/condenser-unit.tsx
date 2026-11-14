@@ -2,6 +2,7 @@
 
 import type { ThreeEvent } from '@react-three/fiber'
 import type { BoxSpec, FurniturePlacement } from '@/features/trade-scenes/types'
+import type { SpotHover } from '@/features/trade-scenes/ui/components/home-kit/spot-hover'
 import type { SceneBurst } from '@/shared/components/scene/types'
 
 import { useMemo } from 'react'
@@ -32,6 +33,7 @@ interface CondenserUnitProps {
   scale: number
   // A tap on the unit, its pad or its lines asks which systems are there.
   onTap: (event: ThreeEvent<MouseEvent>) => void
+  hover: SpotHover
 }
 
 const [x, , z] = EQUIPMENT.condenser.position
@@ -59,11 +61,11 @@ function dustyPlacement(wear: number): FurniturePlacement {
   }
 }
 
-export function CondenserUnit({ load, burst, wear, scale, onTap }: CondenserUnitProps) {
+export function CondenserUnit({ load, burst, wear, scale, onTap, hover }: CondenserUnitProps) {
   const shake = useStrainShake(load, burst)
   const placement = useMemo(() => dustyPlacement(wear), [wear])
   return (
-    <group onClick={onTap}>
+    <group onClick={onTap} {...hover}>
       <group userData={thermalTag('exterior')}>
         {/* The pad is set with the unit, so it lights with it. */}
         <group userData={systemPartTag('condenser')}>
