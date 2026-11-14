@@ -100,6 +100,7 @@ import { bounceArrowLane, heatArrowLane } from '@/features/trade-scenes/lib/heat
 import { heatLaneFlows } from '@/features/trade-scenes/lib/heat-lane-flows'
 import { homeFadeNeeded } from '@/features/trade-scenes/lib/home-fade-needed'
 import { homeFloorY } from '@/features/trade-scenes/lib/home-floor-y'
+import { homeFramingFor } from '@/features/trade-scenes/lib/home-framing-for'
 import { homeHeat } from '@/features/trade-scenes/lib/home-heat'
 import { coveringStandoff, homeHeatLanes } from '@/features/trade-scenes/lib/home-heat-lanes'
 import { homeLift } from '@/features/trade-scenes/lib/home-lift'
@@ -137,6 +138,7 @@ import { railGroups } from '@/features/trade-scenes/lib/rail-groups'
 import { readingPinId } from '@/features/trade-scenes/lib/reading-pin-id'
 import { repairsRows } from '@/features/trade-scenes/lib/repairs-rows'
 import { resolveScene } from '@/features/trade-scenes/lib/resolve-scene'
+import { restingFraming } from '@/features/trade-scenes/lib/resting-framing'
 import { gableCracks, LEFT_PARAPET_CUT, parapetCracks } from '@/features/trade-scenes/lib/roof-cracks'
 import { roofUndersideY } from '@/features/trade-scenes/lib/roof-underside'
 import { rotMarkGroups } from '@/features/trade-scenes/lib/rot-mark-groups'
@@ -3613,6 +3615,17 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
       }
     }
   }
+}
+
+// Releasing focus holds the pose; only Recenter goes home.
+{
+  const F = SYSTEM_CAMERA_VIEWS.roof('pitched', 'landscape', 0, { type: null, scale: 1 })
+  const H = homeFramingFor(1.4)
+  assert.deepEqual(restingFraming({ focus: F, held: null, home: H, recentered: false }), { framing: F, held: F, away: false }, 'Focus frames the system and remembers it')
+  assert.deepEqual(restingFraming({ focus: null, held: F, home: H, recentered: false }), { framing: F, held: F, away: true }, 'releasing Focus keeps the framing, so nothing glides, and Recenter stays')
+  assert.deepEqual(restingFraming({ focus: null, held: F, home: H, recentered: true }), { framing: H, held: null, away: false }, 'Recenter goes home')
+  assert.deepEqual(restingFraming({ focus: F, held: F, home: H, recentered: true }), { framing: F, held: F, away: false }, 'Focus pressed again after a pan wins over its own recenter bump')
+  assert.deepEqual(restingFraming({ focus: null, held: null, home: H, recentered: false }), { framing: H, held: null, away: false }, 'with nothing held the home framing stands')
 }
 
 // Look inside: up close is a step into the picked system, on the one house and the one card.
