@@ -191,12 +191,12 @@ export function HouseShell({ glazing, glass: glassLook, frame: framePart, window
     const wetOn = (wall: HouseWall, spans: GutterWetSpans['front'], openings: readonly WallOpening[]) => spans.flatMap(span => wetBandBoxes(wall, span, STUCCO_BOTTOM, wetBand.height, openings))
     const { sides, front } = paintedSurfaceStains(roofForm, stainShare, fadeShare).walls
     return {
-      sides: surfaceStainLists(sides, stainShare, fadeShare),
-      front: [...surfaceStainLists(front, stainShare, fadeShare), ...gutterWallStains],
+      sides: surfaceStainLists(sides, stainShare, fadeShare, paint.fade),
+      front: [...surfaceStainLists(front, stainShare, fadeShare, paint.fade), ...gutterWallStains],
       sidesSplash: splash(STAIN_WALLS.map(({ wall }) => wall), wetOn(HOUSE_WALLS.back, wetSpans.back, HOUSE_WALLS.back.openings)),
       frontSplash: splash([FRONT_STAIN_WALL], wetOn(FRONT_STAIN_WALL, wetSpans.front, FRONT_OPENINGS), FRONT_OPENINGS),
     }
-  }, [roofForm, stainShare, fadeShare, gutterWallStains, wetSpans])
+  }, [roofForm, stainShare, fadeShare, paint.fade, gutterWallStains, wetSpans])
 
   return (
     <group>

@@ -121,8 +121,8 @@ export function LowSlopeRoof({ covering, deck, underlayment, gutter, paint, fasc
   const cracks = useMemo(() => parapetCracks(crackShare), [crackShare])
   const stains = useMemo(() => {
     const { kept, complete } = paintedSurfaceStains('low-slope', stainShare, fadeShare).parapets
-    return { kept: surfaceStainLists(kept, stainShare, fadeShare), complete: surfaceStainLists(complete, stainShare, fadeShare) }
-  }, [stainShare, fadeShare])
+    return { kept: surfaceStainLists(kept, stainShare, fadeShare, paint.fade), complete: surfaceStainLists(complete, stainShare, fadeShare, paint.fade) }
+  }, [stainShare, fadeShare, paint.fade])
   const peeling = useMemo(() => roofPeeling('low-slope', peelingShare).parapets, [peelingShare])
   const skin = wallSkinLook(lit, paint.color)
   const marks = useMemo(() => {

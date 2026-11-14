@@ -188,7 +188,7 @@ import { glassLook } from '@/features/trade-scenes/ui/lib/glass-look'
 import { gutterGeometry } from '@/features/trade-scenes/ui/lib/gutter-geometry'
 import { gutterLook } from '@/features/trade-scenes/ui/lib/gutter-look'
 import { mergeBoxes } from '@/features/trade-scenes/ui/lib/merge-boxes'
-import { paintChalk } from '@/features/trade-scenes/ui/lib/paint-chalk'
+import { paintChalk, paintFade } from '@/features/trade-scenes/ui/lib/paint-chalk'
 import { paintLook } from '@/features/trade-scenes/ui/lib/paint-look'
 import { riseFadeGroup } from '@/features/trade-scenes/ui/lib/rise-fade-group'
 import { roofSheenGeometry } from '@/features/trade-scenes/ui/lib/roof-sheen-geometry'
@@ -5306,6 +5306,17 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   const fromTan = Math.abs(hueDegrees(wornBody(tan)) - hueDegrees(tan))
   const fromChalk = Math.abs(hueDegrees(wornBody(tan)) - hueDegrees(WEAR_LOOKS.paint.chalk))
   assert.ok(fromTan <= 4 && fromTan < fromChalk, `worn Tailored Tan keeps its own hue (${fromTan.toFixed(1)}° from tan, ${fromChalk.toFixed(1)}° from the chalk)`)
+
+  // The sun's fade patches are the body's own paint gone further: lighter, in its hue, never one cream laid on every colour.
+  const stuccoFade = channels(paintFade(HOME_PALETTE.stucco))
+  channels(WEAR_LOOKS.paint.blotchColor).forEach((channel, index) => assert.ok(Math.abs(channel - stuccoFade[index]!) <= 1, `the default wall fades to the hand-tuned blotch (${paintFade(HOME_PALETTE.stucco)} against ${WEAR_LOOKS.paint.blotchColor})`))
+  const fadeOf = (body: string) => paintLook({ material: 'standard', wear: WEAR_AMOUNT.worn }, PAINT_WEAR_START.worn, { body, trim: HOME_PALETTE.trim }).fade
+  const navy = COOL_LIFE_COLORS.find(color => color.id === 'queen-of-the-night')!.hex
+  const lightness = (hex: string) => new Color(hex).getHSL({ h: 0, s: 0, l: 0 }, SRGBColorSpace).l
+  const navyHueShift = Math.abs(hueDegrees(fadeOf(navy)) - hueDegrees(navy))
+  assert.ok(navyHueShift <= 6, `a navy wall's fade stays navy (${navyHueShift.toFixed(1)}° off)`)
+  assert.ok(lightness(fadeOf(navy)) > lightness(navy) && lightness(fadeOf(navy)) - lightness(navy) < 0.2, `a navy wall's fade is a lighter navy, not a pale disc (${navy} to ${fadeOf(navy)})`)
+  assert.notEqual(fadeOf(navy), fadeOf(tan), 'two homes with different colours fade differently')
 }
 
 // Replace rotted fascia: a scope that installs no part, switched on the Walls card, drawn as new board lengths where the rot was.

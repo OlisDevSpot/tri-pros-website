@@ -63,7 +63,8 @@ export const WEAR_LOOKS = {
     // A dusty layer on each sill ledge's top.
     sillDirt: '#776c5c',
     sillDirtThickness: 0.004,
-    // The Condition's fade, uneven: pale soft patches, more of them on the walls the summer sun falls on.
+    // The Condition's fade, uneven: pale soft patches, more of them on the walls the summer sun falls on. The colour is the
+    // default wall's; any other body takes the same move from its own colour.
     blotchColor: '#f3eee3',
     blotchAlpha: 0.45,
     blotchWidth: [0.7, 1.4],

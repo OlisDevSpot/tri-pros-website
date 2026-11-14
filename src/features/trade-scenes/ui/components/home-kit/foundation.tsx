@@ -102,11 +102,11 @@ export function Foundation({ ground, floorInsulation, paint, thermal, lit, wetSp
     const on = (walls: readonly { wall: HouseWall, seed: number }[], wet: readonly BoxSpec[]): StainBoxes[] => [
       { cell: 'splash', boxes: walls.flatMap(({ wall }) => splashBand(wall, 0, stainShare, wall.openings, RAISED_GROUND_STRETCH)), color: look.splashColor, alpha: Math.min(1, look.splashAlpha * stainShare) },
       { cell: 'splash', boxes: wet, color: wetBand.color, alpha: wetBand.alpha },
-      { cell: 'blotch', boxes: walls.flatMap(({ wall, seed }) => fadeBlotches(wall, 0, UNDER_FLOOR, fadeShare, seed, sunlit(wall), wall.openings, RAISED_GROUND_STRETCH)), color: look.blotchColor, alpha: Math.min(1, look.blotchAlpha * fadeShare) },
+      { cell: 'blotch', boxes: walls.flatMap(({ wall, seed }) => fadeBlotches(wall, 0, UNDER_FLOOR, fadeShare, seed, sunlit(wall), wall.openings, RAISED_GROUND_STRETCH)), color: paint.fade, alpha: Math.min(1, look.blotchAlpha * fadeShare) },
     ]
     const wetOn = ({ wall }: { wall: HouseWall }, spans: GutterWetSpans['front']) => spans.flatMap(span => wetBandBoxes(wall, span, 0, wetBand.height, wall.openings, RAISED_GROUND_STRETCH))
     return { kept: on(SKIRT_STAIN_WALLS, wetOn(BACK_SKIRT_STAIN_WALL, wetSpans.back)), front: on([FRONT_SKIRT_STAIN_WALL], wetOn(FRONT_SKIRT_STAIN_WALL, wetSpans.front)) }
-  }, [stainShare, fadeShare, wetSpans])
+  }, [stainShare, fadeShare, paint.fade, wetSpans])
 
   return (
     <group>
