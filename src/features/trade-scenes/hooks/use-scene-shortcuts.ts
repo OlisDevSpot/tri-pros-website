@@ -147,7 +147,12 @@ export function useSceneShortcuts(stageRef: RefObject<HTMLElement | null>, openS
             stage.querySelector<HTMLElement>(`[data-spot-edit="${editingSystem}"]`)?.focus()
           }
           else if (step === 'spot-chip') {
-            store.setState({ tappedSpot: null })
+            // eslint-disable-next-line react-dom/no-flush-sync -- the chip leaves only once this write renders
+            flushSync(() => store.setState({ tappedSpot: null }))
+            // The chip came from a tap on the scene, so no control holds the way back; Systems is the stage's entry to its controls.
+            if (focusFell(held)) {
+              stage.querySelector<HTMLElement>('[data-section-button="systems"]')?.focus()
+            }
           }
           else if (step === 'systems') {
             // eslint-disable-next-line react-dom/no-flush-sync -- the rail leaves only once this write renders

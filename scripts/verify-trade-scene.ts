@@ -3662,7 +3662,9 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   assert.equal(escapeStep({ ...bare, open: 'systems', yard: true }), 'yard', 'the yard goes before Areas')
   assert.equal(escapeStep({ ...bare, open: 'systems', drawing: true, yard: true, thing: true }), 'drawing', 'drawing goes before the thing')
   assert.equal(escapeStep({ ...bare, open: 'systems', drawing: true, menu: true }), 'menu', 'a menu on the draw bar goes before drawing')
-  assert.equal(escapeStep({ ...bare, open: 'systems', spotChip: true }), 'systems', 'the spot chip counts only with nothing open')
+  assert.equal(escapeStep({ ...bare, open: 'systems', spotChip: true }), 'spot-chip', 'a chip under the open Systems section goes before the section')
+  assert.equal(escapeStep({ ...bare, open: 'systems', spotChip: true, editing: true, fold: true }), 'fold', 'quick edit under the open Systems section still folds first')
+  assert.equal(escapeStep({ ...bare, open: 'systems', spotChip: false, picked: 'roof' }), 'card', 'with no chip the card goes as before')
   assert.equal(escapeStep({ ...bare, open: 'modify', spotChip: true }), null, 'a window owns its Escape')
   assert.equal(escapeStep(bare), null, 'nothing to step back')
   {

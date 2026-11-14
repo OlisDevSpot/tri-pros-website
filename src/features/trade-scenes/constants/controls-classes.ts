@@ -1,5 +1,7 @@
 // Lint holds type to Tailwind's steps with text-xs (12 px) as the floor, and weights to font-bold: no arbitrary sizes, no
 // heavier weights.
+const RAIL_CHIP = 'inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.75 rounded-full px-3.5 text-sm font-bold whitespace-nowrap text-muted-foreground outline-none hover:text-foreground not-aria-pressed:hover:bg-hover pressed:bg-press focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-pressed:bg-muted aria-pressed:text-foreground aria-pressed:inset-ring aria-pressed:inset-ring-primary [&_svg]:size-4 [&_svg]:shrink-0'
+
 export const CONTROLS_CLASSES = {
   // The read-only overlay look the thermal legend wears: a scrim with media-safe text, never a blur or a muted tone.
   summaryPill: 'pointer-events-auto absolute z-10 flex items-center overflow-hidden rounded-full bg-scrim/70 px-3 whitespace-nowrap text-on-media',
@@ -39,9 +41,9 @@ export const CONTROLS_CLASSES = {
   // chosen side, so a menu longer than that scrolls instead of running off the stage.
   menu: 'z-40 grid max-h-(--radix-popover-content-available-height) max-w-80 min-w-52.5 gap-px overflow-y-auto overscroll-contain rounded-xl border border-border-strong bg-popover p-1.5 text-sm text-popover-foreground shadow-2xl outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[side=bottom]:slide-in-from-top-1 data-[side=top]:slide-in-from-bottom-1 duration-140 ease-out motion-reduce:animate-none',
   // A chip on the Systems rail: 40 px, quiet until pressed, when it takes the raised fill and a primary ring.
-  railChip: 'inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.75 rounded-full px-3.5 text-sm font-bold whitespace-nowrap text-muted-foreground outline-none hover:text-foreground not-aria-pressed:hover:bg-hover pressed:bg-press focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-pressed:bg-muted aria-pressed:text-foreground aria-pressed:inset-ring aria-pressed:inset-ring-primary [&_svg]:size-4 [&_svg]:shrink-0',
+  railChip: RAIL_CHIP,
   // A card's action under its title, in the rail chip's pressed look.
-  actionButton: 'inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.75 rounded-full px-3.5 text-sm font-bold whitespace-nowrap text-muted-foreground outline-none hover:text-foreground not-aria-pressed:hover:bg-hover pressed:bg-press focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-pressed:bg-muted aria-pressed:text-foreground aria-pressed:inset-ring aria-pressed:inset-ring-primary [&_svg]:size-4 [&_svg]:shrink-0',
+  actionButton: RAIL_CHIP,
   menuHeader: 'px-2.5 pt-1.5 pb-1 text-xs font-bold tracking-[.14em] text-muted-foreground uppercase',
   menuItem: 'relative flex min-h-10 items-center gap-2.5 rounded-lg px-2.5 text-left font-bold',
   // A transparent radio over the drawn row, as the wear dots are drawn: the row keeps its check and label as plain elements.

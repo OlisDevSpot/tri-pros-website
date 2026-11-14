@@ -18,7 +18,7 @@ interface EscapeContext {
 }
 
 // One layer a press, the innermost first. A window owns its own Escape, so with one open nothing here steps back; the
-// spot chip's layers only count over the bare scene, and a chip and up close never stand together.
+// spot chip's layers count over the bare scene and over the Systems section, ahead of its card, and a chip and up close never stand together.
 export function escapeStep({ menu, drawing, lookInside, picked, open, spotChip, editing, fold, yard, thing }: EscapeContext): 'menu' | 'drawing' | 'fold' | 'quick-edit' | 'spot-chip' | 'look-inside' | 'thing' | 'yard' | 'card' | 'systems' | null {
   if (menu) {
     return 'menu'
@@ -26,7 +26,7 @@ export function escapeStep({ menu, drawing, lookInside, picked, open, spotChip, 
   if (drawing) {
     return 'drawing'
   }
-  if (open === null && spotChip) {
+  if ((open === null || open === 'systems') && spotChip) {
     return fold ? 'fold' : editing ? 'quick-edit' : 'spot-chip'
   }
   if (lookInside) {

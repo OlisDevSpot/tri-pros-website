@@ -35,7 +35,7 @@ interface SpotChipPlacementInput {
 
 // A bound pair can cross on a narrow stage; the lower bound is the one that holds.
 function clamp(value: number, lo: number, hi: number): number {
-  return Math.min(Math.max(value, lo), hi)
+  return Math.max(lo, Math.min(value, hi))
 }
 
 // The visible area never reserves the systems rail, so it is added here.
