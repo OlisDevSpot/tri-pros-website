@@ -5628,7 +5628,8 @@ assert.ok(!('SYSTEM_PIN_LABELS' in HOME_SCENE_COPY), 'the pin labels are gone')
   const head = readFileSync('src/features/trade-scenes/ui/components/spot-chip/spot-chip-head.tsx', 'utf8')
   assert.match(head, /HOME_SYSTEM_LABELS\[system\]/, 'the chip shows the system\'s own label')
   assert.doesNotMatch(head, /cardTitle/, 'the chip never says system')
-  assert.match(readFileSync('src/shared/components/scene/ui/scene-pins-projector.tsx', 'utf8'), /data-off-stage/, 'the projector marks a point off the stage')
+  const chips = readFileSync('src/features/trade-scenes/ui/components/spot-chip/spot-chips.tsx', 'utf8')
+  assert.match(chips, /stageElement\.getBoundingClientRect\(\)[\s\S]*?at\.left < stage\.left[\s\S]*?at\.top > stage\.bottom/, 'the chip host hides when its point leaves the stage')
 }
 {
   const pick = <T extends object>(value: T, keys: (keyof T)[]) => Object.fromEntries(keys.map(key => [key, value[key]]))
