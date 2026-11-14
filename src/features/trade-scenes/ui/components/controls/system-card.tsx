@@ -63,7 +63,7 @@ export function SystemCard({ subject }: SystemCardProps) {
     // eslint-disable-next-line react-dom/no-flush-sync -- the card leaves only once this write renders
     flushSync(() => yard === null ? pickSystem(null) : editor?.setState({ yard: null, selected: null }))
     if (focusFell(held)) {
-      stageElement!.querySelector<HTMLElement>(`[data-rail-chip="${focus}"]`)!.focus()
+      stageElement!.querySelector<HTMLElement>(`[data-rail-chip="${subject}"]`)!.focus()
     }
   }
 
