@@ -33,7 +33,7 @@ interface SystemCardProps {
 
 // Mounted once per subject, so a pick inside never replays its rise while a new system does. Beside the system on a wide
 // stage, clear of the dock. A narrower stage has no room beside it, so the card spans the top (clear of the dock, which
-// the phone has no width to spare for) and the camera frames the system below it, by its measured bottom, since its
+// the phone has no width to spare for) and the picture's room follows the card, by its measured bottom, since its
 // height follows its chips. Either way it stops short of what it must leave in sight (the rail, or the system below it),
 // and its body scrolls. A yard takes the same card: its rows are the yard's systems.
 export function SystemCard({ subject }: SystemCardProps) {
@@ -67,12 +67,8 @@ export function SystemCard({ subject }: SystemCardProps) {
     }
   }
 
-  // Year built and a yard hold no camera view, so they leave the visible area alone.
-  const framed = system !== null
+  // Every card makes its room, so the picture slides aside for it and back when it closes.
   useLayoutEffect(() => {
-    if (!framed) {
-      return
-    }
     const element = card.current!
     const measure = () => setBottom(element.offsetTop + element.offsetHeight)
     measure()
@@ -82,7 +78,7 @@ export function SystemCard({ subject }: SystemCardProps) {
       observer.disconnect()
       setBottom(null)
     }
-  }, [framed, setBottom])
+  }, [setBottom])
 
   return (
     <motion.section

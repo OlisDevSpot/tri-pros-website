@@ -16,7 +16,7 @@ interface SystemsSectionProps {
   railId: string
 }
 
-// Areas is no window: the rail above the group, and the card beside the system the camera holds or for the yard held. The
+// Areas is no window: the rail above the group, and the card beside the picked system or for the yard held. The
 // scene stays bright and the camera stays in hand, so only a tap on the scene puts it away; Look inside is a step into the
 // card's system. The yard is the lot's, so only where the lot is data; there the lot's section owns the tap-away, since
 // drawing on the lot turns it off.

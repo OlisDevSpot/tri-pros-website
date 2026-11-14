@@ -32,9 +32,8 @@ export function SceneStage({ children }: SceneStageProps) {
     // eslint-disable-next-line react-hooks-extra/no-direct-set-state-in-use-effect -- the element exists only once mounted, and the portals need it before paint
     setStageElement(ref.current)
   }, [])
-  const { bottom: systemCardBottom } = useSystemCardBottom()
+  const { bottom: openCardBottom } = useSystemCardBottom()
   // The card reports null when it unmounts, so an open card slides the picture aside without re-aiming and closing it slides it back.
-  const openCardBottom = systemCardBottom
   const shape = stageShapeOf(stage.width, stage.height)
   const [sheetOpen, setSheetOpen] = useState(false)
   const phase = useSceneLoad(state => state.phase)
