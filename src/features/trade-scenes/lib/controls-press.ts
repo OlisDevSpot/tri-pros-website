@@ -31,13 +31,13 @@ export function pressPick(state: ControlsPressState, pick: SystemsPick): Control
   return { open: state.open, picked: state.picked === pick ? null : pick, view: state.view, toast: false }
 }
 
-// A pin on the house is the system's rail chip: Systems opens with that system picked, whatever was open, and never steps
+// A spot chip's system button does what the system's rail chip does: Systems opens with that system picked, whatever was open, and never steps
 // inside it.
 export function pressChip(state: ControlsPressState, system: HomeSystemId): ControlsPressResult {
   return { open: 'systems', picked: system, view: state.view, toast: false }
 }
 
-// The pins at a spot belong to the house as it was tapped, so turning it lets them go.
+// The spot chip belongs to the house as it was tapped, so turning it lets the chip go.
 export function pressHomeView(homeView: TradeSceneInputs['homeView']): Pick<TradeSceneInputs, 'homeView' | 'tappedSpot'> {
   return { homeView: homeView === 'complete' ? 'partly-open' : 'complete', tappedSpot: null }
 }

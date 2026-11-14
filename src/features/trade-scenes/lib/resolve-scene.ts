@@ -68,7 +68,7 @@ function resolveHomeAssembly(id: Exclude<AssemblyId, 'yard-ground'>, inputs: Sce
   }
 }
 
-// One call composes the construction model for every surface (home, system card, Benefits), so a colour, a reading, a ribbon width and a
+// One call composes the construction model for every surface (home, system action card, Benefits), so a colour, a reading, a ribbon width and a
 // dollar figure can never disagree.
 export function resolveScene(inputs: SceneResolveInputs, cuts: TradeBillCuts, year: number = currentYear()): SceneTargets {
   const climate = inputs.climate ?? CLIMATE_FALLBACK

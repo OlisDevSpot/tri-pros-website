@@ -6,7 +6,7 @@ interface SceneVisibleAreaInput {
   shape: StageShape
   width: number
   height: number
-  // The system card's measured bottom, in stage px, while a system holds the camera; else null.
+  // The open card's measured bottom, in stage px, whichever card is open (system, Year built, yard); else null.
   openCardBottom: number | null
 }
 
@@ -14,7 +14,7 @@ interface SceneVisibleAreaInput {
 const NOTHING_COVERED: SceneVisibleArea = { left: 0, right: 0, bottom: 0, top: 0 }
 
 // Modals are passing layers over the scene, so only what stays put covers it: the dock, the band the bottom group stands
-// in, and the system card beside the system it frames, or above it where the stage is too narrow. Up close the same card
+// in, and the open action card, beside the picture or above it where the stage is too narrow. Up close the same card
 // holds the system's parts, so it covers no more.
 export function sceneVisibleAreaFor({ shape, width, height, openCardBottom }: SceneVisibleAreaInput): SceneVisibleArea {
   if (width === 0 || height === 0) {

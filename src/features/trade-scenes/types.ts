@@ -705,7 +705,7 @@ export interface SceneChangeResult {
 // The change Modify last applied, counted so its row's flash replays on each apply.
 export type AppliedSceneChange = { id: string, count: number } | null
 
-// A part a system card's build row offers.
+// A part a system action card's build row offers.
 export type BuildRowPartId = typeof BUILD_ROW_PART_IDS[number]
 
 export type SceneChangeSlotId

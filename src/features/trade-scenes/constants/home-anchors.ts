@@ -18,7 +18,7 @@ const SHARED_ANCHORS: Omit<Record<HomeAnchorId, HomeAnchor>, 'roof'> = {
   'under-floor': { position: [0, HOUSE.floorY / 2, HOUSE.halfDepth - 0.4] },
 }
 
-// Where a system's view looks and, for the roof and the attic, where its spot pin stands, so the pin and the pick that
+// Where a system's view looks and, for the roof and the attic, where its spot chip is anchored, so the chip and the pick that
 // follows it land on the same spot. Pitched: mid-slope on the cut edge of the near slope, on the covering. Low-slope: the
 // same point of the cut, on the membrane.
 export const HOME_ANCHORS: Record<RoofForm, Record<HomeAnchorId, HomeAnchor>> = {

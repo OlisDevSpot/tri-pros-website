@@ -12,7 +12,7 @@ interface BuildSwitchProps {
   slot: SceneChangeSlot
 }
 
-// A build row's switch, the same on the system card and in a spot chip's quick edit. Batts are a look on a picked replace
+// A build row's switch, the same on the system action card and in a spot chip's quick edit. Batts are a look on a picked replace
 // only; before one is picked the menu beside it already offers the replace. The fascia replacement is offered only while the
 // rep has set rot to replace.
 export function BuildSwitch({ id, slot }: BuildSwitchProps) {

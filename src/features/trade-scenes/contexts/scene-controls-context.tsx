@@ -31,7 +31,7 @@ interface SceneControlsValue {
   focusCamera: () => void
   // Up close is a step into the picked system; pressed again it comes back out.
   toggleLookInside: () => void
-  // A pin on the house: its system's rail chip, and the pins go with the pick.
+  // A spot chip's system button: it picks that system, and the chip goes with the pick.
   pickFromChip: (system: HomeSystemId) => void
   setQuery: (query: string) => void
   setFactsTab: (tab: FactsTab) => void
@@ -75,7 +75,7 @@ export function SceneControlsProvider({ children }: SceneControlsProviderProps) 
       const { lookInside, pickedSystem: held } = store.getState()
       const pick = next.picked === 'year-built' ? null : next.picked
       const changed = pick !== held
-      // A card never sits under a chip, so a press that opens one lets the pins go; closing leaves them alone.
+      // A card never sits under a chip, so a press that opens one lets the chip go; closing leaves it alone.
       const opens = next.picked !== null && next.picked !== now().picked
       store.setState({
         view: next.view,

@@ -2,7 +2,7 @@ import type { HomeSpotId } from '@/features/trade-scenes/types'
 
 import { HOME_SPOT_IDS } from '@/features/trade-scenes/constants/home-systems'
 
-// Spot pins share one pin registry with the part pins and the readings, so their ids carry a prefix neither uses.
+// The spot chip's anchor shares one pin registry with the part pins and the readings, so its id carries a prefix neither uses.
 const PREFIX = 'spot:'
 
 export function spotPinId(spot: HomeSpotId): string {

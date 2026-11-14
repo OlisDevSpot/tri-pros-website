@@ -94,7 +94,7 @@ function materialSlots(id: HomeMaterialId, material: ResolvedHomeMaterial, state
 }
 
 // Every change Modify can make, in the order it lists them. The system card reads the same slots, so an option list is
-// worked out once. Paint wear has no slot: it is set in the system card only.
+// worked out once. Paint wear has no slot: it is set in the action card and in quick edit, not here.
 export function sceneChangeSlots(state: TradeSceneInputs, targets: SceneTargets, year: number): SceneChangeSlot[] {
   const { property, household } = state
   const facts: HomeFacts = { property, materials: state.homeMaterials, year }

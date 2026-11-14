@@ -34,7 +34,7 @@ interface SystemActionCardProps {
 // Mounted once per subject, so a pick inside never replays its rise while a new system does. Beside the system on a wide
 // stage, clear of the dock. A narrower stage has no room beside it, so the card spans the top (clear of the dock, which
 // the phone has no width to spare for) and the picture's room follows the card, by its measured bottom, since its
-// height follows its chips. Either way it stops short of what it must leave in sight (the rail, or the system below it),
+// height follows its chips. Either way it stops short of what it must leave in sight (the rail, or the picture's system beneath it),
 // and its body scrolls. A yard takes the same card: its rows are the yard's systems.
 export function SystemActionCard({ subject }: SystemActionCardProps) {
   const { pickSystem } = useSceneControls()

@@ -5,7 +5,7 @@ export const HOME_SYSTEM_IDS = ['roof', 'attic', 'windows', 'walls', 'heating-co
 
 export const BUILD_ROW_PART_IDS = ['covering', 'deck', 'gutter', 'radiant-barrier', 'attic-insulation', 'air-sealing', 'attic-fan', 'glazing', 'paint', 'air-handler', 'package-unit', 'duct-runs', 'floor-insulation'] as const
 
-// A system card's build row lists these parts, grouped the way the owner names a home's systems, so a part sits under the
+// A system action card's build row lists these parts, grouped the way the owner names a home's systems, so a part sits under the
 // system a rep would look for it in.
 export const HOME_SYSTEMS: readonly { id: HomeSystemId, rows: readonly { assembly: AssemblyId, part: BuildRowPartId }[] }[] = [
   { id: 'roof', rows: [{ assembly: 'roof-attic', part: 'covering' }, { assembly: 'roof-attic', part: 'deck' }, { assembly: 'roof-attic', part: 'gutter' }] },

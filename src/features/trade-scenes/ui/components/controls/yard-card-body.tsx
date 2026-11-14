@@ -25,7 +25,7 @@ interface YardCardBodyProps {
   yard: YardId
 }
 
-// A yard's systems, as a system card's rows: Today has a chip per system the yard has, the build one per system it can
+// A yard's systems, as a system action card's rows: Today has a chip per system the yard has, the build one per system it can
 // take there. Each chip acts on the yard's whole share of its system; a region or fence line tapped in the scene is the
 // card's one thing, and a region or fence of its own is drawn. A system the yard lacks today is added by drawing it in
 // the build. Mounted only where the lot is data.

@@ -57,7 +57,7 @@ export const SCENE_COPY = {
   recenter: 'Recenter',
 } as const
 
-// Placeholder copy until the owner's copy pass. What a system card says about the parts up close.
+// Placeholder copy until the owner's copy pass. What a system action card says about the parts up close.
 export const PART_COPY = {
   listLabel: 'What is up there',
   peel: 'Peel it apart',

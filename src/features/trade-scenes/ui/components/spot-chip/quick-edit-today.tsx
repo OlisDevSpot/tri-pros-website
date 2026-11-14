@@ -24,7 +24,7 @@ interface QuickEditTodayProps {
   rise: boolean
 }
 
-// What the home has today, one section per material the system holds: the same list the system card reads, its inputs
+// What the home has today, one section per material the system holds: the same list the system action card reads, its inputs
 // open instead of behind a chip's menu.
 export function QuickEditToday({ system, rise }: QuickEditTodayProps) {
   const state = useSceneInputs((inputs: TradeSceneInputs) => inputs)
