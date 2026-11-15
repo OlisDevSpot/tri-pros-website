@@ -1,15 +1,18 @@
-import type { HomeSystemId, Vec3 } from '@/features/trade-scenes/types'
+import type { HomeSpotId, HomeSystemId, Vec3 } from '@/features/trade-scenes/types'
 import type { HVACType } from '@/shared/modules/construction/core/constants/enums'
 import type { RoofForm } from '@/shared/modules/construction/core/constants/roof-forms'
 
 import { HOME_ANCHORS, READING_ANCHORS } from '@/features/trade-scenes/constants/home-anchors'
 import { PACKAGE_UNIT } from '@/features/trade-scenes/constants/home-equipment-sizes'
+import { EQUIPMENT } from '@/features/trade-scenes/constants/home-geometry'
 import { systemPartFocus } from '@/features/trade-scenes/lib/system-part-focus'
 
 // Over the unit's top, clear of its fan: the condenser's from the point its parts' pins take, the package unit's from its
 // base on the curb. Working numbers, set by eye.
 const OVER_THE_CONDENSER = 0.75
 const OVER_THE_PACKAGE_UNIT = PACKAGE_UNIT.size[1] + 0.35
+// At the roof, over the plenum box where the air leaves into the attic, clear of its top. A working number, set by eye.
+const OVER_THE_PLENUM = EQUIPMENT.plenum.size[1] / 2 + 0.35
 // The wall's pin stands this far over the exterior-wall reading's own dot, so Thermal's dot and the pin never share a point.
 // A working number.
 const OVER_THE_WALL_READING = 0.55
@@ -17,8 +20,10 @@ const OVER_THE_WALL_READING = 0.55
 const AT_REST = [0, [], []] as const
 
 // Where a system's pin stands when its spot is tapped, before the foundation lifts it: where its camera view looks, so the
-// pin and the pick that follows it land on the same thing. Only the systems a spot opens have one.
-export function spotPinPoint(system: HomeSystemId, form: RoofForm, hvacType: HVACType | null): Vec3 {
+// pin and the pick that follows it land on the same thing. Only the systems a spot opens have one. At the roof, heating &
+// cooling's stands where every home the roof offers it on sends its air into the attic: an attic unit's plenum, or the trunk
+// a closet or a package unit brings there.
+export function spotPinPoint(system: HomeSystemId, form: RoofForm, hvacType: HVACType | null, spot: HomeSpotId = 'equipment'): Vec3 {
   switch (system) {
     case 'roof':
     case 'attic':
@@ -26,6 +31,10 @@ export function spotPinPoint(system: HomeSystemId, form: RoofForm, hvacType: HVA
     case 'windows':
       return systemPartFocus(system, form, 'glazing', ...AT_REST)!
     case 'heating-cooling': {
+      if (spot === 'roof') {
+        const [x, y, z] = EQUIPMENT.plenum.position
+        return [x, y + OVER_THE_PLENUM, z]
+      }
       if (hvacType === 'package-unit') {
         const [x, y, z] = systemPartFocus(system, form, 'package-unit', ...AT_REST)!
         return [x, y + OVER_THE_PACKAGE_UNIT, z]

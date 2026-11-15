@@ -28,10 +28,11 @@ function selectSpotSystems(state: TradeSceneInputs): readonly HomeSystemId[] {
 // On the house's lift, so each pin rises with the system it names.
 export function SpotPinsLayer({ form, hvacType }: SpotPinsLayerProps) {
   const systems = useSceneInputs(useShallow(selectSpotSystems))
+  const spot = useSceneInputs((state: TradeSceneInputs) => state.tappedSpot)
   const roofForm = homeRoofForm(form)
   return (
     <>
-      {systems.map(system => <SceneAnchor key={system} id={spotPinId(system)} position={[...spotPinPoint(system, roofForm, hvacType)]} />)}
+      {spot !== null && systems.map(system => <SceneAnchor key={system} id={spotPinId(system)} position={[...spotPinPoint(system, roofForm, hvacType, spot)]} />)}
     </>
   )
 }
