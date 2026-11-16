@@ -41,6 +41,7 @@ import { hvacRunning, runningZone } from '@/features/trade-scenes/lib/hvac-runni
 import { indoorSide } from '@/features/trade-scenes/lib/indoor-side'
 import { installedShingleTone } from '@/features/trade-scenes/lib/installed-shingle-tone'
 import { isCutawayFaceSystem, isCutawaySystem } from '@/features/trade-scenes/lib/is-cutaway-system'
+import { outdoorUnitOf } from '@/features/trade-scenes/lib/outdoor-unit-of'
 import { overflowStains } from '@/features/trade-scenes/lib/overflow-stains'
 import { paintHexes } from '@/features/trade-scenes/lib/paint-hexes'
 import { paintWearInForce } from '@/features/trade-scenes/lib/paint-wear-in-force'
@@ -446,7 +447,7 @@ export function HomeKit({ targets, inputs, burstKey, lit, open, thermal, onSpotT
           </group>
         </group>
         <PartAnchorsLayer form={form} lit={lit} ductRun={ductRun} location={hvac.indoor?.location ?? 'attic'} />
-        <SpotPinsLayer form={form} hvacType={property.hvacType} />
+        <SpotPinsLayer form={form} outdoor={outdoorUnitOf(hvac)} />
         {/* Up close on the roof or the attic the readings pin on the steps instead, with the flows. */}
         {thermal && targets.heat !== null && cutawaySystem === null && <ReadingLabels form={form} />}
         {/* Outside the house group, so neither the ghost nor the thermal paint touches them. */}

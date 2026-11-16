@@ -44,6 +44,7 @@ import { homeSpotContext } from '@/features/trade-scenes/lib/keep-look-inside'
 import { listedRows } from '@/features/trade-scenes/lib/listed-rows'
 import { miniSplitHeadCount } from '@/features/trade-scenes/lib/mini-split-head-count'
 import { lineSetBoxes, miniSplitLineSet } from '@/features/trade-scenes/lib/mini-split-line-set'
+import { outdoorUnitOf } from '@/features/trade-scenes/lib/outdoor-unit-of'
 import { packageUnitPlacement } from '@/features/trade-scenes/lib/package-unit-placement'
 import { partRowWord } from '@/features/trade-scenes/lib/part-row-word'
 import { propertyPatch } from '@/features/trade-scenes/lib/property-patch'
@@ -252,7 +253,8 @@ for (const id of ['return', 'blower', 'furnace', 'coil', 'plenum', 'duct-runs', 
   assert.equal(part?.added, true, `a wall home gains its ${id}`)
 }
 
-// Cooling earns on the electric bill and heating on gas, new ducts land only on a bill the home already pays, and no bill goes up
+// Cooling earns on the electric bill and heating on gas, new ducts land only on a bill the home pays both before and after
+// the build, and no bill goes up
 const split = SCOPE_IDS.splitSystemReplacement
 const ductsScope = SCOPE_IDS.airDuctsReplacement
 const centralBothProperty: Partial<PropertyProfile> = { hvacType: 'central', hvacComponents: 'both' }
@@ -725,11 +727,34 @@ assert.equal(canLookInside('heating-cooling', spotAt('low-slope', 'central')), t
 assert.deepEqual(homeSpotContext(inputs({ hvacType: 'central', hvacComponents: 'ac' })).hvacComponents, 'ac', 'the spots read the home\'s components')
 
 const [plenumX, plenumY, plenumZ] = EQUIPMENT.plenum.position
-for (const hvacType of ['central', 'package-unit', null] as const) {
-  const [x, y, z] = spotPinPoint('heating-cooling', 'pitched', hvacType, 'roof')
-  assert.ok(x === plenumX && z === plenumZ && y > plenumY, `${hvacType}: at the roof, heating & cooling's pin stands over where the air leaves into the attic`)
+for (const outdoor of ['condenser', 'package-unit', 'mini-split-outdoor', null] as const) {
+  const [x, y, z] = spotPinPoint('heating-cooling', 'pitched', outdoor, 'roof')
+  assert.ok(x === plenumX && z === plenumZ && y > plenumY, `${outdoor}: at the roof, heating & cooling's pin stands over where the air leaves into the attic`)
 }
-assert.deepEqual(spotPinPoint('heating-cooling', 'pitched', 'central'), spotPinPoint('heating-cooling', 'pitched', 'central', 'equipment'), 'the equipment spot\'s pin stays over the condenser')
+assert.deepEqual(spotPinPoint('heating-cooling', 'pitched', 'condenser'), spotPinPoint('heating-cooling', 'pitched', 'condenser', 'equipment'), 'the equipment spot\'s pin stays over the condenser')
+
+// The equipment spot's pin stands over the outdoor unit the side on show draws: mini-splits' own when no condenser stands
+const equipmentPin = (property: Partial<PropertyProfile>, options: SceneOptions = {}) => spotPinPoint('heating-cooling', 'pitched', outdoorUnitOf(drawn(property, options)), 'equipment')
+const standsOver = (pin: Vec3, unit: Vec3) => pin[0] === unit[0] && pin[2] === unit[2] && pin[1] > unit[1]
+for (const [name, property, options] of [
+  ['mini-split', { hvacType: 'mini-split' }, {}],
+  ['wall furnace with mini-splits added', wallFurnace, build([SCOPE_IDS.miniSplitInstallation])],
+  ['furnace alone with mini-splits added', centralFurnaceProperty, build([SCOPE_IDS.miniSplitInstallation])],
+] as const) {
+  assert.ok(standsOver(equipmentPin(property, options), MINI_SPLIT_OUTDOOR.position), `${name}: the equipment pin stands over the mini-split outdoor unit`)
+}
+const condenserFocus = systemPartFocus('heating-cooling', 'pitched', 'condenser', 0, [], [])!
+for (const [name, property, options] of [
+  ['unknown', {}, {}],
+  ['central both', centralBothProperty, {}],
+  ['central both with mini-splits added', centralBothProperty, build([SCOPE_IDS.miniSplitInstallation])],
+  ['furnace alone with a whole system', centralFurnaceProperty, build([split])],
+] as const) {
+  assert.ok(standsOver(equipmentPin(property, options), condenserFocus), `${name}: the equipment pin stands over the condenser`)
+}
+for (const options of [{}, build([SCOPE_IDS.miniSplitInstallation])]) {
+  assert.ok(standsOver(equipmentPin({ hvacType: 'package-unit' }, options), systemPartFocus('heating-cooling', 'pitched', 'package-unit', 0, [], [])!), 'a package home\'s equipment pin stands over its package unit')
+}
 
 assert.deepEqual([...emphasizedParts('coil')].sort(), ['coil', 'condenser', 'refrigerant-lines'], 'the coil lights the line set and the condenser with it')
 assert.deepEqual([...emphasizedParts('plenum')], ['plenum'], 'any other part lights alone')
@@ -1101,6 +1126,8 @@ assert.equal(heatPumpMovable.unavailable, null, 'a pitched closet home with a he
 const heatPumpCuts: [string, Partial<PropertyProfile>, string[], number, number][] = [
   ['central both', centralBothProperty, [heatPump], 0.25, 0],
   ['central furnace', centralFurnaceProperty, [heatPump], 0, 0],
+  ['central both', centralBothProperty, [heatPump, ductsScope], 0.2875, 0],
+  ['central furnace', centralFurnaceProperty, [heatPump, ductsScope], 0, 0],
   ['wall-mounted', wallFurnace, [heatPumpNew], 0, 0],
 ]
 for (const [home, property, scopes, electric, gas] of heatPumpCuts) {

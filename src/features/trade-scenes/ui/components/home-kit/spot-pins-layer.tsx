@@ -1,7 +1,7 @@
 'use client'
 
+import type { OutdoorUnitId } from '@/features/trade-scenes/lib/outdoor-unit-of'
 import type { HomeSystemId, TradeSceneInputs } from '@/features/trade-scenes/types'
-import type { HVACType } from '@/shared/modules/construction/core/constants/enums'
 
 import { useShallow } from 'zustand/react/shallow'
 
@@ -15,7 +15,7 @@ import { SceneAnchor } from '@/shared/components/scene/ui/scene-anchor'
 
 interface SpotPinsLayerProps {
   form: string | null
-  hvacType: HVACType | null
+  outdoor: OutdoorUnitId | null
 }
 
 const NO_SYSTEMS: readonly HomeSystemId[] = []
@@ -26,13 +26,13 @@ function selectSpotSystems(state: TradeSceneInputs): readonly HomeSystemId[] {
 }
 
 // On the house's lift, so each pin rises with the system it names.
-export function SpotPinsLayer({ form, hvacType }: SpotPinsLayerProps) {
+export function SpotPinsLayer({ form, outdoor }: SpotPinsLayerProps) {
   const systems = useSceneInputs(useShallow(selectSpotSystems))
   const spot = useSceneInputs((state: TradeSceneInputs) => state.tappedSpot)
   const roofForm = homeRoofForm(form)
   return (
     <>
-      {spot !== null && systems.map(system => <SceneAnchor key={system} id={spotPinId(system)} position={[...spotPinPoint(system, roofForm, hvacType, spot)]} />)}
+      {spot !== null && systems.map(system => <SceneAnchor key={system} id={spotPinId(system)} position={[...spotPinPoint(system, roofForm, outdoor, spot)]} />)}
     </>
   )
 }

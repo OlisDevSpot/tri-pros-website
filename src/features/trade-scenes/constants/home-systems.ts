@@ -1,4 +1,4 @@
-import type { BuildRowPartId, HomeSpotId, HomeSystemId } from '@/features/trade-scenes/types'
+import type { BuildRowPartId, HomeSystemId } from '@/features/trade-scenes/types'
 import type { AssemblyId } from '@/shared/modules/construction/core/constants/assembly-ids'
 
 export const HOME_SYSTEM_IDS = ['roof', 'attic', 'windows', 'walls', 'heating-cooling', 'foundation'] as const
@@ -31,5 +31,3 @@ export const HOUSE_CLOSING_SYSTEM_IDS = ['windows', 'walls'] as const satisfies 
 export const HVAC_SYSTEM_CHOICES = ['central', 'package-unit', 'wall-furnace', 'wall-unit', 'portable', 'mini-split'] as const
 
 export const HOME_SPOT_IDS = ['roof', 'window', 'wall', 'equipment'] as const
-
-export const SPOT_OF: Record<(typeof LOOK_INSIDE_SYSTEM_IDS)[number], HomeSpotId> = { 'roof': 'roof', 'attic': 'roof', 'windows': 'window', 'walls': 'wall', 'heating-cooling': 'equipment' }

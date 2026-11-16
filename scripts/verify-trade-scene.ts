@@ -1,7 +1,7 @@
 import type { ShaderMaterial } from 'three'
 import type { RemodelRoiFormValues } from '@/features/calculators/remodel-roi-calculator/schemas/form'
 import type { HomePaintKey } from '@/features/trade-scenes/constants/home-thermal-zones'
-import type { ArrowLane, BenefitsState, BoxSpec, CeilingOpening, CompleteWallLane, CoveringWear, CutawaySteps, CutawaySystemId, FasciaRotSpot, FasciaRun, GutterRun, HomeReadings, HomeShell, HomeSystemId, HouseWall, PeelingBoxes, RoofHeatLane, SceneChange, SceneResolveInputs, StageShape, StainBox, SurfaceStains, SystemLit, SystemPart, SystemPartId, SystemPartTagData, TradeSceneInputs, Vec3, WallHeatLane, WallOpening } from '@/features/trade-scenes/types'
+import type { ArrowLane, BenefitsState, BoxSpec, CeilingOpening, CompleteWallLane, CoveringWear, CutawaySteps, CutawaySystemId, FasciaRotSpot, FasciaRun, GutterRun, HomeReadings, HomeShell, HomeSpotContext, HomeSystemId, HouseWall, PeelingBoxes, RoofHeatLane, SceneChange, SceneResolveInputs, StageShape, StainBox, SurfaceStains, SystemLit, SystemPart, SystemPartId, SystemPartTagData, TradeSceneInputs, Vec3, WallHeatLane, WallOpening } from '@/features/trade-scenes/types'
 import type { CameraFraming, PieceLayout, RainColumn } from '@/shared/components/scene/types'
 import type { Climate } from '@/shared/modules/construction/core/constants/climate-presets'
 import type { EfficiencyUpgradeId } from '@/shared/modules/construction/core/constants/efficiency-upgrades'
@@ -38,7 +38,7 @@ import { HOME_PALETTE } from '@/features/trade-scenes/constants/home-palette'
 import * as HOME_SCENE_COPY from '@/features/trade-scenes/constants/home-scene-copy'
 import { CONTROLS_COPY, EAVES_TRIM_DETAILS, EFFICIENCY_UPGRADE_LABELS, PAINT_COLOR_COPY, PANEL_COPY, PART_COPY, SYSTEM_PART_DETAILS, SYSTEM_PART_LABELS, SYSTEM_PIN_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
 import { HOME_SCENE_DEFAULTS } from '@/features/trade-scenes/constants/home-scene-defaults'
-import { BUILD_ROW_PART_IDS, HOME_SYSTEMS, LOOK_INSIDE_SYSTEM_IDS, SPOT_OF } from '@/features/trade-scenes/constants/home-systems'
+import { BUILD_ROW_PART_IDS, HOME_SPOT_IDS, HOME_SYSTEMS, LOOK_INSIDE_SYSTEM_IDS } from '@/features/trade-scenes/constants/home-systems'
 import { CRAWL_AIR } from '@/features/trade-scenes/constants/home-temperatures'
 import { HOME_PAINT_KEYS } from '@/features/trade-scenes/constants/home-thermal-zones'
 import { ATTIC_DUST, CUTAWAY_FLOW, CUTAWAY_ROT, DUCT_PIN_RISE, LOOK_INSIDE, LOOK_INSIDE_DUCT_RUN, LOOK_INSIDE_WALL, LOOK_INSIDE_WINDOW, LOOK_INSIDE_WINDOW_TAG, PART_PIECES, STEP_CUTS, STEP_DEPTHS, WINDOW_LANE_ALONG, WINDOW_SPREAD } from '@/features/trade-scenes/constants/look-inside'
@@ -3562,7 +3562,27 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
   assert.ok(/onClick=\{onWindowTap\}/.test(houseShellCode) && /onClick=\{onWallTap\}/.test(houseShellCode), 'the glass and frame take their own tap, the wall its own')
   assert.equal(canLookInside('attic', { ...lowSlope, picks: [TORCH_DOWN] }), false, 'a flat roof\'s attic opens only with a redeck')
   assert.equal(canLookInside('attic', { ...lowSlope, picks: [TORCH_DOWN, REDECK] }), true)
-  assert.deepEqual(LOOK_INSIDE_SYSTEM_IDS.map(id => SPOT_OF[id]), ['roof', 'roof', 'window', 'wall', 'equipment'])
+  // Every Look-inside system opens from some spot on a home that has it to show: a ducted or outdoor system under either roof,
+  // a flat roof's attic once its joists are opened. A home with only a wall or window unit has no heating & cooling to look
+  // inside until a build puts a system in.
+  const offeredAnywhere = (ctx: HomeSpotContext) => new Set(HOME_SPOT_IDS.flatMap(spot => systemsAtSpot(spot, ctx)))
+  const representativeHomes: [string, HomeSpotContext][] = [
+    ...(['central', 'package-unit', 'mini-split', null] as const).flatMap((hvacType): [string, HomeSpotContext][] => [
+      [`pitched ${hvacType}`, { form: 'pitched', picks: [], hvacType, hvacComponents: null }],
+      [`flat ${hvacType} with a redeck`, { form: 'low-slope', picks: [TORCH_DOWN, REDECK], hvacType, hvacComponents: null }],
+    ]),
+    ['pitched furnace alone', { form: 'pitched', picks: [], hvacType: 'central', hvacComponents: 'furnace' }],
+    ...(['wall-mounted', 'portable'] as const).map((hvacType): [string, HomeSpotContext] => [`pitched ${hvacType} with a new system`, { form: 'pitched', picks: [SCOPE_IDS.splitSystemNewCut], hvacType, hvacComponents: null }]),
+  ]
+  for (const [name, ctx] of representativeHomes) {
+    const offered = offeredAnywhere(ctx)
+    for (const system of LOOK_INSIDE_SYSTEM_IDS) {
+      assert.ok(offered.has(system), `${name}: ${system} opens from some spot`)
+    }
+  }
+  for (const hvacType of ['wall-mounted', 'portable'] as const) {
+    assert.deepEqual([...offeredAnywhere({ form: 'pitched', picks: [], hvacType, hvacComponents: null })].sort(), LOOK_INSIDE_SYSTEM_IDS.filter(id => id !== 'heating-cooling').sort(), `${hvacType}: every other system still opens from some spot`)
+  }
 
   // A part two systems share shows in each only for the story it tells there.
   const shownIds = (system: HomeSystemId, scene: ReturnType<typeof resolveScene>) => systemPartsShown(system, partsByAssembly(scene), systemStory(scene)).map(entry => entry.id)
@@ -3780,7 +3800,7 @@ assert.deepEqual(upgradeRowBlockedLine(shakeDeck, shakeFacts, [TEAR_OFF]), { inc
       assert.ok(onWindow(target, [LOOK_INSIDE_WINDOW.wall]) && Math.abs(target[0] - LOOK_INSIDE_WINDOW.opening.along) <= LOOK_INSIDE_WINDOW.opening.width / 2, `${form} ${shape}: the windows' view aims at the front window`)
     }
     const [cx, cy, cz] = systemPartFocus('heating-cooling', form, 'condenser', 0, [], NO_RUN)!
-    const [condenserX, condenserY, condenserZ] = spotPinPoint('heating-cooling', form, 'central', 'equipment')
+    const [condenserX, condenserY, condenserZ] = spotPinPoint('heating-cooling', form, 'condenser', 'equipment')
     assert.ok(condenserX === cx && condenserZ === cz && condenserY > cy, `${form}: heating & cooling's stands over the condenser`)
     const [ux, uy, uz] = systemPartFocus('heating-cooling', form, 'package-unit', 0, [], NO_RUN)!
     const [unitX, unitY, unitZ] = spotPinPoint('heating-cooling', form, 'package-unit', 'equipment')
