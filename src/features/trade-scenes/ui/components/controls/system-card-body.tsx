@@ -6,14 +6,15 @@ import type { WorkDetailsKind } from '@/features/trade-scenes/lib/work-details-k
 import type { HomeSystemId, SceneChangeSlotId, TradeSceneInputs } from '@/features/trade-scenes/types'
 import { CONTROLS_CLASSES } from '@/features/trade-scenes/constants/controls-classes'
 import { CONTROLS_COPY, PART_LABELS, SCENE_VIEW_LABELS } from '@/features/trade-scenes/constants/home-scene-copy'
-import { HOME_PRIMARY_ASSEMBLY, NO_CHANGE_CHOICE } from '@/features/trade-scenes/constants/scene-controls'
+import { NO_CHANGE_CHOICE } from '@/features/trade-scenes/constants/scene-controls'
 import { CONTROLS_EASE_CSS } from '@/features/trade-scenes/constants/scene-layout'
+import { DETAILS_SWITCH } from '@/features/trade-scenes/constants/work-details-switches'
 import { useApplySceneChange } from '@/features/trade-scenes/hooks/use-apply-scene-change'
 import { useSceneTargets } from '@/features/trade-scenes/hooks/use-scene-targets'
 import { currentYear } from '@/features/trade-scenes/lib/current-year'
-import { homeRoofForm } from '@/features/trade-scenes/lib/home-roof-form'
 import { moveToAtticOffered } from '@/features/trade-scenes/lib/indoor-location'
 import { sceneChangeSlots } from '@/features/trade-scenes/lib/scene-change-slots'
+import { sceneRoofForm } from '@/features/trade-scenes/lib/scene-roof-form'
 import { systemMaterialIds } from '@/features/trade-scenes/lib/system-material-ids'
 import { upgradeRowBlockedLine, upgradeRowState } from '@/features/trade-scenes/lib/upgrade-row-state'
 import { upgradeRows } from '@/features/trade-scenes/lib/upgrade-rows'
@@ -31,9 +32,6 @@ import { cn } from '@/shared/lib/utils'
 interface SystemCardBodyProps {
   system: HomeSystemId
 }
-
-// The switch a pick's details hold, if any.
-const DETAILS_SWITCH: Record<WorkDetailsKind, SceneChangeSlotId | null> = { 'shingle': 'upgrade:cool-roof', 'membrane': 'upgrade:cool-roof', 'paint': 'upgrade:cool-paint', 'vinyl-frame': null, 'gutter': null, 'indoor-unit': 'move:indoor-unit', 'mini-split': null }
 
 // Today and the Tri Pros build, one row each, then the way up close. The side the scene is not showing dims, but its chips
 // still work.
@@ -60,7 +58,7 @@ export function SystemCardBody({ system }: SystemCardBodyProps) {
   }
   // A whole new system has a choice only where its unit could move to the attic, so elsewhere its menu closes on the pick
   // like any other.
-  const moveOffered = moveToAtticOffered(state.homeMaterials, homeRoofForm(targets.assemblies[HOME_PRIMARY_ASSEMBLY]?.form))
+  const moveOffered = moveToAtticOffered(state.homeMaterials, sceneRoofForm(targets))
   const hasDetails = (kind: WorkDetailsKind | null): kind is WorkDetailsKind => kind !== null && (kind !== 'indoor-unit' || moveOffered)
 
   const proposed = rows.flatMap((row): ReactNode[] => {
