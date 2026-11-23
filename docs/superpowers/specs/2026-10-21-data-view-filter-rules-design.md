@@ -6,7 +6,7 @@
 
 ## 1. Intent
 
-Every data view (CONTEXT.md: one surface listing one entity's records through `useDataViewQuery`) can be narrowed with the same builder: add a filter rule, pick a field from a dropdown, choose **is** or **is not**, pick values, and combine filter rules with AND / OR in filter groups. Quick filters speak the business's own categories: one tap on **Sat** or **Positive** selects exactly the outcomes the app already classifies that way (`MEETING_OUTCOME_SIT`, `MEETING_OUTCOME_SENTIMENT`), shown in the Outcome control and editable there (O15).
+Every data view (GLOSSARY.md: one surface listing one entity's records through `useDataViewQuery`) can be narrowed with the same builder: add a filter rule, pick a field from a dropdown, choose **is** or **is not**, pick values, and combine filter rules with AND / OR in filter groups. Quick filters speak the business's own categories: one tap on **Sat** or **Positive** selects exactly the outcomes the app already classifies that way (`MEETING_OUTCOME_SIT`, `MEETING_OUTCOME_SENTIMENT`), shown in the Outcome control and editable there (O15).
 
 The owner's trigger questions are instances, not the scope:
 - "Leave out 1 of 10 values" → **is not** on any field.
@@ -262,7 +262,7 @@ New filter rule defaults: the first filterable field not yet used, is, empty val
 - O6. A filter rule can use every field the viewer's role may filter by; per-view `toolbar` lists go; the gate is enforced on the server.
 - O7. A project visit is a sit of that meeting; "Sits" leaves project meetings out.
 - "Real meetings" = sits; Not set is its own group; filters use the app's existing classifications; "terminal negative" dropped; systems, not single use cases.
-- **O8 (2026-10-22). Names:** keep the original names, prefixed with `filter` so they read as filter machinery: **filter rule**, **filter group**, **filter rule tree**, ~~filter grouping field~~ (dropped by O15) (CONTEXT.md, Data view terms). Code: `FilterRule`, `FilterGroup`, `FilterRuleTree`, `filterRuleTreeSchema`, `filterRules` / `setFilterRules` / `filterRulesKey`, `addFilterRule` …
+- **O8 (2026-10-22). Names:** keep the original names, prefixed with `filter` so they read as filter machinery: **filter rule**, **filter group**, **filter rule tree**, ~~filter grouping field~~ (dropped by O15) (GLOSSARY.md, Data view terms). Code: `FilterRule`, `FilterGroup`, `FilterRuleTree`, `filterRuleTreeSchema`, `filterRules` / `setFilterRules` / `filterRulesKey`, `addFilterRule` …
 - **O9 (2026-10-22). Old filter links are dropped:** flat-key links open unfiltered; no compatibility layer.
 - **O10 (2026-10-22). View opt-outs:** `filters: false` on views with no filters (the six dashboard lists), `omit: ['pipeline']` on the kanban.
 - **O11 (2026-10-22). Sort is gated** by the same per-field gate as filtering.
