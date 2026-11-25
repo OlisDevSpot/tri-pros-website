@@ -1,6 +1,15 @@
 # Data-view filter rules — Epic Tracker
 
-> **Status:** 🌱 **OPENED 2026-10-21.** FR1 picked; FR2 spec approved 2026-10-22 (O8–O14), revised 2026-10-23 by O15 (a quick filter is a preset of an existing field's values). FR0 built 2026-10-23 on branch `feat/filter-rules` (rebuilt 2026-11-13 on `feat/data-views`), unmerged. FR4+FR5 plan written and stress-tested 2026-10-23 (`docs/superpowers/plans/2026-10-23-filter-rules-core-and-builder.md`, O16–O22); builds after DV4 and FR0 are on main.
+> **Status**
+> - Stage: plan · FR4 · FR5 plan stress-tested 2026-10-23, a month older than main; FR0 built
+> - Built on: `feat/filter-rules` (stacked on `feat/data-views`) · Verified at: `feat/filter-rules@4dfb2fcfd` (2026-11-25) · page: https://claude.ai/artifact/7D8kgccA7iy6f8ATWzLdqS#lane-filter-rules
+> - Done: FR0 #364 (built, unmerged) · FR1 · FR2 · FR3
+> - Next: #308 ships → merge `origin/main` → re-check the FR4 · FR5 plan against main (#309, 7/10) → `/implement #309`
+> - Open: FR7 own spec? · saved views in v1? (board)
+> - Blocked: FR4 · FR5 #309 on #308
+
+Epic: [#355](https://github.com/OlisDevSpot/tri-pros-website/issues/355). Its body is the contract; everything that changes lives here.
+
 > **Started:** 2026-10-21, from the owner: "we should be able to quickly filter by *had a sit*" on the schedule page, which led to the deeper ask, a rule-based filter (add a rule, group by AND / OR, IS / IS NOT, fields picked from a dropdown) that every entity in every data view can use.
 > **This file is the live index of the order.** It holds no design. Cite its IDs (FR0…) in specs, plans and commits, and update it as each step lands.
 > **Baseline:** local `main` at `d914445cd` (2026-10-21).
