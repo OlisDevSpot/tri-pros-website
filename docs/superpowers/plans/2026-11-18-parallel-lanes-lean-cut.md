@@ -1,12 +1,12 @@
 # Parallel Lanes Lean Cut Implementation Plan
 
 > **Status**
-> - Stage: review · Tasks 1–7 built; final branch review passed; draft PR #292 open
+> - Stage: shipped · Tasks 1–7 merged with PR #292 on 2026-11-21; Task 8 Steps 3–4 open
 > - Built on: `chore/dev-flow-foundation` (stacked on `release/2026-11-13-drain`, PR #289) · Verified at: `chore/dev-flow-foundation@4f6488b4a` 2026-11-18 · page: https://claude.ai/artifact/7D8kgccA7iy6f8ATWzLdqS (lane `foundation`)
 > - Done: `pnpm review` (slot `.worktrees/review` set up, hand run on `data-views` passed), dev server idles at 5 min + `dev.mjs` lint, all `CLAUDE.md` lines, lane hook edit (orient spec §4.7, owner chose to land it here), Task 1 (Preview DB = dev endpoint `ep-mute-sunset`; `DEV_LOGIN_SECRET` in Preview; wall on + one bypass secret per consumer; Playwright check passed on PR #292's preview 2026-11-20)
-> - Next: Oliver merges #289, then reviews and merges #292. Task 8: PR #293 merged 2026-11-20; Oliver finishes Step 3 (local + ngrok sign-in, prod session recount) then Step 4 (remove localhost redirect URIs)
+> - Next: Oliver finishes Task 8 Step 3 (local + ngrok sign-in, prod session recount); Step 4 is parent Task 12 Step 5 (`docs/superpowers/plans/2026-11-01-worktree-pr-flow.md`)
 > - Open: deferred minors: atomic `.env.local` write, failed install keeps the previous `.env.local`, `git diff origin/main` throw hides the summary, dirty listing `trimEnd`
-> - Blocked: #292 merges after #289
+> - Blocked: none
 
 > **Shared with the ship-board build (2026-11-18):** the session building `docs/superpowers/plans/2026-11-15-orient-lane-briefing.md` on local main owns `~/.claude/hooks/lane-context.sh`, `session-capture`, `/orient`, the board page, and every lane's `brief`. This plan writes only `pr`, `stage`, `next`, `move` on `lanes/foundation`. Its `CLAUDE.md` edits leave the `/orient` line to that plan. Oliver keeps Task 1's Vercel steps and that plan's board backfill in separate sittings. A handoff that says to write `brief.statusBlock` is overridden here.
 
