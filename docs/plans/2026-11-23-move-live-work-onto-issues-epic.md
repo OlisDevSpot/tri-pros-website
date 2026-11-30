@@ -108,6 +108,8 @@ This epic is the first run of the 12-stage flow. Each gap it hits goes here when
 14. Shaping results lived only in a transcript: the grill finished at 17:38Z with "run `/to-spec #336` next", and nothing on `main` or the board recorded that. Copied into **Shaping outcome** 2026-11-24.
 15. A bucket ran its GitHub writes before its epic was specced or sliced: buckets 1 and 2 (2026-11-25) produced epics #354 and #355 with no #336 plan issue to hang them on, and skipped the shaped tooling (Q8) without a ruling. Nothing in the flow stops stage-5 work on an epic still at stage 2. Settled after the fact by SL2 and SL5.
 16. The 12-stage flow has one path, built for code (worktree, spec, plan issues, PR, preview). Work that only reads the repo and acts on outside services with our tokens (this epic) had to borrow it, and the borrowed stages added cost without covering the real risks. Owner 2026-11-25: #369 under #315, piloted here (SL5).
+17. **Apply** (ship checkpoints step 1, 2026-11-30): `main` moved between the dry run and "apply". Another session pushed `36463de42` (rulings EP1–EP5), which touched 4 of the unit's 9 files and 2 of its 8 memories. The apply-time re-read caught it and the edits were rebuilt on the new `main`, but #369's stages name re-reading only the live GitHub objects. Re-reading also means `git fetch` and diffing each staged file's base against `origin/main`, memory files included.
+18. **Inventory** (same unit): two sessions edited the same flow docs on the same day (`CLAUDE.md`, `docs/agents/issue-tracker.md`, the #315 tracker, `MEMORY.md`), each without knowing about the other. A no-code unit has no board row (#369, open), so neither could see the other's work in flight.
 
 ## Rulings
 
