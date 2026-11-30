@@ -192,7 +192,7 @@ The proposal's bill-savings projection and the Remodel ROI calculator share thes
 
 How work moves from an issue to prod, in the words the ship board uses (board UI spec, #316; owner 2026-11-21, 2026-11-23 and ADR-0007). GitHub issues are the record of all work; an issue's spec and **Tracker** are committed files its body links to.
 
-- **Epic** — a GitHub issue labelled `epic`. Its short body says what it solves, when it is done, and links to its tracker, spec and references; its sub-issues are its plans. An epic is also a lane: its own board row, branch and checkpoint PR.
+- **Epic** — a GitHub issue of type `Epic` (the `epic` label is being retired). It groups its plans and is never worked or dispatched itself. Its short body says what it solves, when it is done, and links to its tracker, spec and references; its sub-issues are its plans. An epic is also a lane: its own board row, branch and checkpoint PR.
 - **Plan** — a GitHub issue for one piece of work, a sub-issue of an epic or standalone. Its short body gives its steps at a high level and links to its **Tracker**, where its tasks live, never as sub-issues. A plan in an epic opens its PR against the epic branch.
 - **Slice** — what `/to-tickets` cuts work into: on an epic, its plans (sub-issues, each rated for readiness); on a plan, its tasks (rows in its tracker). Never a task sub-issue.
 - **Lane** — one issue being worked on now: its own worktree, branch `{type}/{issue}-{slug}`, draft PR, preview and board row. One lane carries one issue. _Avoid_: lane for a kanban stage (Pipeline terms).
