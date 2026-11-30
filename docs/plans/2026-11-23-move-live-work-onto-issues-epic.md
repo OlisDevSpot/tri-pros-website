@@ -64,7 +64,7 @@ Owner's list, 2026-11-24 (memory `project-dev-flow-rework.md`, "REVERSAL settled
 | Close #324, #325, #327–#334 as not planned (#323, #326 are done, leave them) | closed (checked 2026-11-24) |
 | #316 back to `docs/superpowers/specs/2026-11-21-ship-board-ui-design.md` from its current body (git copy lacks ~12 KB, decisions 32–35); undo only amendments 13/14/21/22 + vocab/§4 rows | open |
 | WF1–WF15 from the comments on #311 back into its plan's rulings table (WF8/WF14 edited since #317), and the plan's pointer line | open |
-| R0–R8 from #315's body into a new dev-cycle tracker (e.g. `docs/plans/2026-11-24-dev-cycle-epic.md`); #315's body to the contract | open |
+| R0–R8 from #315's body into a new dev-cycle tracker (e.g. `docs/plans/2026-11-24-dev-cycle-epic.md`); #315's body to the contract | done 2026-11-29: `docs/plans/2026-11-29-dev-cycle-epic.md`; body 10,602 → 1,297 characters |
 
 ### Epics that break the body contract
 
@@ -137,6 +137,7 @@ This epic is the first run of the 12-stage flow. Each gap it hits goes here when
 - **2026-11-25** Buckets 1 and 2 on GitHub, owner's go, from the data-view orchestrator session ([comment](https://github.com/OlisDevSpot/tri-pros-website/issues/336#issuecomment-7175755410)). Epic #354 Data views: #308 rewritten to DV3; #356 DV3a and #357 DV4 (closed by PR #297 with #308); #358 DV5, #359 DV6, #360 DV8, #361 DV9, #362 DV10, #363 DV11 as `needs-info` with ratings (owner: every DVx is a sub-issue). Epic #355 Data-view filter rules: #364 FR0; #309 rewritten to FR4 · FR5, 7/10 → `needs-info` (its plan is a month older than main). Blocked by: #309, #358, #359, #360 ← #308; #361 ← #360; #362 ← #359; #305 ← #308 unchanged. Bodies follow the epic body contract and the plan body shape; links point at the lane branches. #43, #153 and #110 overlap DV9 / #354: commented, left for `/triage`. Still open for both buckets: the tracker and memory moves.
 - **2026-11-25** Slicing rulings SL1–SL4 (owner, from the `/grill-with-docs #336` handoff): one plan issue per bucket; no tooling; #335 edge dropped; #354 and #355 stay top-level. Gap 15 logged.
 - **2026-11-25** Owner: the code flow is too heavy for #336. #369 opened under #315 for a flow for work that changes no code; #336 is its pilot (SL5). SL1 struck: no plan issues, buckets stay sections of this tracker. Gap 16 logged.
+- **2026-11-29** Bucket 0: R0–R8 moved from #315's body into `docs/plans/2026-11-29-dev-cycle-epic.md`; #315's body brought to the contract. Still open in bucket 0: #316's spec file, #311's WF table.
 
 ## Original request: the 2026-11-22 handoff (live parts)
 
