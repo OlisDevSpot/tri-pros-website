@@ -68,6 +68,8 @@ git diff --stat <baseline>..<ref> -- <files>            # only when a commit nee
 
 Group the commits: made by this plan's tasks (message or files match a task) · made by something else. The second group is the **divergence list**; each entry keeps its sha and a five-word summary. `shipped` and `built` come from `git merge-base --is-ancestor <sha> origin/main`.
 
+**PRs the block names.** For every `#N` the status block calls open or draft, run `gh pr view N --json state,mergedAt`. If GitHub says it's merged or closed, the block is stale: add a `⚠️ Stale ref` watch line naming the PR and its merge date, and write the regenerated block from GitHub's state. Example: the lean-cut plan's block said "draft PR #292 open" for days after #292 merged on 2026-11-21.
+
 ### 3. Requirements against the delta
 
 For each spec decision or requirement ID (D1, K7, EI-D12, M3 …) and each ruling in the tracker's table:

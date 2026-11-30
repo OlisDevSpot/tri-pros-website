@@ -127,8 +127,8 @@ Out of scope: webhooks (Twilio, QStash) still reach local via the single ngrok t
 
 ### 6. Agent git duties and conflict safety
 
-- **Merge strategy (owner confirmed 2026-11-01 as the standard way to ship for now):** PRs **squash-merge** on GitHub; branches update by **merging `main` into the branch** (no rebase, no force-push). Simplest model for a git-novice owner, linear history on `main`, nothing rewritten.
-- **After the merge:** local `main` catches up with `git pull --ff-only origin main` and nothing else. Nobody commits on local `main` in this flow, so it always fast-forwards; a refusal means it has commits of its own and is a stop-and-look, never a merge. The branch and worktree stay (WF6, 2026-11-21): a lane may ship when good enough and keep going, and merges `origin/main` into the branch right after the squash so the next PR shows only new work. Squash-merge stays a convention, not a repo setting (WF3).
+- **Merge strategy:** each PR merges with the method on its `Merge with:` line: a checkpoint PR (epic branch into `main`) with a merge commit; a plan PR, a plain lane and a hotfix by squash (`docs/agents/shipping.md`, PR). Branches update by **merging their base into the branch** (no rebase, no force-push). ~~**Merge strategy (owner confirmed 2026-11-01 as the standard way to ship for now):** PRs **squash-merge** on GitHub; branches update by merging `main` into the branch (no rebase, no force-push). Simplest model for a git-novice owner, linear history on `main`, nothing rewritten.~~ Deprecated 2026-11-30 (ruling SC2, `docs/plans/2026-11-29-dev-cycle-epic.md`)
+- **After the merge:** local `main` catches up with `git pull --ff-only origin main` and nothing else. Nobody commits on local `main` in this flow, so it always fast-forwards; a refusal means it has commits of its own and is a stop-and-look, never a merge. The branch and worktree stay (WF6, 2026-11-21): a lane may ship when good enough and keep going, and merges `origin/main` into the branch right after the squash so the next PR shows only new work. The merge method is the PR's `Merge with:` line, not a repo setting; merge commits take the PR's title and body (SC2–SC4). ~~Squash-merge stays a convention, not a repo setting (WF3).~~ Deprecated 2026-11-30 (ruling SC2, `docs/plans/2026-11-29-dev-cycle-epic.md`)
 - **When to sync:** at PR open, and whenever `main` moves while the PR is open.
 - **Overlap warnings:** before opening a PR and on demand, list other open PRs/worktree branches touching the same files, in plain words. Extend the existing `merge-risk` skill for this rather than writing a new tool.
 - **One automated review per PR:** `ponytail-review`, run by the agent before opening the PR, findings fixed or listed in the PR body. (A hosted GitHub review action is a possible later step; not in this project.)
@@ -208,7 +208,7 @@ The env audit in the transition also covers `NEXT_PUBLIC_BASE_URL`, `NGROK_URL`,
 ## Calls I made (owner to confirm while reading)
 
 1. Worktree/preview databases fork from production + immediate fail-closed scrub, not from `development` (section 2).
-2. Squash-merge PRs; update branches by merging `main` in, never rebase (section 6).
+2. Merge each PR with its `Merge with:` method (checkpoint PRs by merge commit, the rest by squash); update branches by merging their base in, never rebase (section 6). ~~2. Squash-merge PRs; update branches by merging `main` in, never rebase (section 6).~~ Deprecated 2026-11-30 (ruling SC2, `docs/plans/2026-11-29-dev-cycle-epic.md`)
 3. The one automated review is `ponytail-review` run locally by the agent, not a hosted GitHub action (section 6).
 4. ~~`db:push:dev` survives for local experiments~~ Changed 2026-11-02: `db:push` is retired everywhere, because a push leaves the database out of step with its migration record (section 3).
 5. ~~Hotfix machinery is deleted outright~~ Changed 2026-11-21 (WF4): `hotfix.sh` is rewritten as a small `fix/` lane starter (section 8).

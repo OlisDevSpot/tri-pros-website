@@ -130,9 +130,10 @@ Look option ids up by name as above; don't hard-code them. `item-add` returns th
 
 ## Branches and PRs
 
-- Branch: `{feat|fix|refactor|chore|docs}/<issue-number>-<slug>`. The number in the branch is how a session finds its issue and its ship-board row.
-- PR body carries `Closes #<n>` for every issue it finishes, so merging closes them. A PR that ships part of a lane that keeps going carries `Refs #<n>` instead, and the issue stays open.
-- Epic folders (trial, `CLAUDE.md`): the epic's draft checkpoint PR into `main` opens with the epic branch and carries `Refs #<epic>`. A plan's PR targets the epic branch with `Closes #<plan>`, but GitHub closes issues only on merges into the default branch: close the plan issue by hand when its PR merges into the epic branch.
+- Branch names, and which changes take no branch: `docs/agents/shipping.md` (Open the lane, Changes that take no lane). The number in the branch is how a session finds its issue and its ship-board row.
+- A PR body opens with `Merge with: Squash` or `Merge with: Merge commit`, then `Schema change: yes / no` (`.github/pull_request_template.md`). Which method, and when a schema change needs Oliver's prod step: `docs/agents/shipping.md` (PR).
+- PR body carries `Closes #<n>` for every issue it finishes, one keyword per issue (`Closes #308, closes #356`), so merging into `main` closes them. A PR that ships part of a lane that keeps going carries `Refs #<n>` instead, and the issue stays open.
+- A plan PR into its epic branch carries `Refs #<plan>`: GitHub closes issues only on merges into the default branch. The epic's checkpoint PR carries `Closes #<plan>` for every plan it ships, plus `Refs #<epic>`, so a closed plan is on prod. Nobody closes a plan issue by hand.
 
 ## What each stage writes
 
@@ -145,9 +146,9 @@ The flow's stages are listed in `CLAUDE.md` (GitHub workflow). Each one keeps th
 | Slice | On an epic, `/to-tickets` opens one sub-issue per plan with `blocked_by` links, rated as in **Plan readiness**. On a plan, the tasks go in its tracker and the plan becomes `ready-for-agent` |
 | Open the lane | Assignee; Status `In Progress`; branch `{type}/{n}-{slug}` |
 | Build | Comments at milestones only. Draft PR with `Closes #n` or `Refs #n` |
-| Verify, PR | Status `In Review`. The "what to check" list goes on the PR |
+| Verify, PR | Status `In Review`. The PR and the issue link to the lane's board page, where the review flows live; they hold no copy |
 | Review | The owner's notes on the PR or preview; each decision written as a row in the tracker's rulings table. Approach rejected: PR back to draft with a comment saying why |
-| Merge | Automatic: `Closes` closes the issue and sets `Done` |
+| Merge | Automatic on merges into `main`: `Closes` closes the issue and sets `Done`. A plan PR into its epic branch closes nothing; its plan closes when the checkpoint PR merges |
 | Catch up | Confirm the issue closed (after a `Refs` merge, Status back to `In Progress`); check the epic's sub-issue progress; report issues whose `blocked_by` reached 0 |
 | Learn | Each `/retro` finding becomes a guard in the lane's PR or a `chore` issue labelled `needs-triage` |
 

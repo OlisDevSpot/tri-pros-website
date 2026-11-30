@@ -1,7 +1,13 @@
+Merge with: <Squash | Merge commit>
+<!-- Squash: a plain lane, a hotfix, or a plan PR into its epic branch. Merge commit: a checkpoint PR (epic branch into main), or a plan PR into main whose commits its epic branch already carries. docs/agents/shipping.md (PR). -->
+Schema change: <yes | no>
+<!-- yes: Oliver runs the prod schema step before merging; agents never do. -->
+
 ## Summary
 What this PR does and why (2-3 sentences).
 
 Closes #<issue-number>
+<!-- Closes on a PR into main that finishes the issue, one keyword per issue (Closes #1, closes #2). Refs on a plan PR into its epic branch, and on a lane that keeps going. -->
 
 ## Changes
 -
@@ -13,11 +19,11 @@ Closes #<issue-number>
 
 ## Self-Review
 - [ ] Lint passes (`pnpm lint`)
-- [ ] Build passes (`pnpm build`)
+- [ ] Type-check passes (`pnpm tsc`)
 - [ ] Coding conventions followed (one component per file, named exports, etc.)
 - [ ] Vercel preview deployment works
 - **Concerns / trade-offs:**
 - **Areas needing human attention:**
 
-## Test Plan
-How to verify this works (manual steps or test commands).
+## Review flows
+The lane's board page: <link to the lane page>. The flows live there, run on the preview with screenshots; this PR holds no copy.
