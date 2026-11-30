@@ -12,7 +12,7 @@ The skills speak in five canonical triage roles and two category roles. This map
 | `ready-for-human` | `ready-for-human` | Specified, but needs the owner (judgement, external access, manual testing) |
 | `wontfix` | `wontfix` | Will not be actioned; the issue is closed as not planned |
 
-Every open issue that isn't an epic or a wayfinder issue carries exactly one state label. Once claimed, the state label stays as it is and Project 3 Status takes over (see `docs/agents/issue-tracker.md`).
+Every open issue that isn't an epic (type `Epic`) or a wayfinder issue carries exactly one state label. Once claimed, the state label stays as it is and Project 3 Status takes over (see `docs/agents/issue-tracker.md`).
 
 ## Category roles
 
@@ -27,6 +27,7 @@ Every triaged issue carries exactly one category label.
 
 ## Other labels (outside triage)
 
-- `epic`: parent issue whose sub-issues are its plans (a plan has no sub-issues; its tasks are in its tracker file, ADR-0007). Carries a category, no state label.
+- `epic`: being retired for the `Epic` issue type (owner 2026-11-30; `docs/agents/issue-tracker.md`, Epics and sub-issues). An epic keeps the label only until the ship board reads the type. An epic carries a category, no state label.
 - `wayfinder:map`, `wayfinder:research|prototype|grilling|task`: `/wayfinder` only; no other labels.
-- `area:*` and `P0`–`P3`: area and priority, set at triage.
+- `area:*`: area, set at triage.
+- `P0`–`P3`: priority, exactly one, set by the owner. Required before `ready-for-agent`: the ready queue orders by it.
