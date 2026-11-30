@@ -6,8 +6,8 @@ Tracker for epic #315 (ADR-0007). The issue body is the contract; everything tha
 > - Stage: building, plan by plan (sub-issues of #315)
 > - Built on: `main` · Verified at: — · page: https://claude.ai/artifact/7D8kgccA7iy6f8ATWzLdqS (row `issue-315`)
 > - Done: tracker created from #315's old body, body brought to the epic contract (2026-11-29; #336 bucket 0)
-> - Next: the ship checkpoints docs push (`docs/plans/2026-11-26-ship-checkpoints-handoff.md`, step 1) · #373 (run the flow as loops) to `/triage`
-> - Open: R5.1 overridden by SC2 here before the ship docs carry it (step 1 of the handoff writes them) · `Ruling <ID>:` comments on #315 (DC1) stay until #336 moves them
+> - Next: the owner creates the `Epic` issue type and upgrades `gh` (EP1, EP4) · existing epics and plans brought to EP1–EP3 (handoff, 2026-11-30) · the ship checkpoints docs push (`docs/plans/2026-11-26-ship-checkpoints-handoff.md`, step 1) · #373 (run the flow as loops) to `/triage`
+> - Open: whether a plan that can ship alone goes straight to `main` instead of through an epic branch (EP5, for the `/retro` after #302's first checkpoint PR) · R5.1 overridden by SC2 here before the ship docs carry it (step 1 of the handoff writes them) · `Ruling <ID>:` comments on #315 (DC1) stay until #336 moves them
 > - Blocked: —
 
 ## Context
@@ -16,10 +16,6 @@ Tracker for epic #315 (ADR-0007). The issue body is the contract; everything tha
 - **Where an epic's facts live** (ADR-0007, owner 2026-11-24): the epic and each plan are GitHub issues, an epic's plans are its sub-issues, blocking is GitHub's native "blocked by" links. Tasks, the status block, requirements and rulings live in committed tracker files like this one. This replaced the owner's 2026-11-23 shape (requirements in the body, rulings as comments, no trackers), reversed the next day.
 - **Plans:** the sub-issues of #315 on GitHub are the list; this file does not copy it. The sync skill that keeps GitHub issues and the board in step (#321) comes before the board UI build (#316) (owner order, 2026-11-21).
 - **Board:** v7 is live (#295); its next design is the board UI sub-issue (#316).
-
-## Requirements` in the epic's body; rulings as issue comments, one per ruling, starting `Ruling <ID>:`; plans as sub-issues; blocking as GitHub's native "blocked by" links. Trackers under `docs/plans/` are retired for this epic.
-- **Plans (sub-issues):** the worktree → PR flow (#311), the confidence scorer (#312), the board UI. The sync skill that keeps GitHub issues and the board in step comes before the board UI build (owner order, 2026-11-21).
-- **Board:** v7 is live (#295); its next design is the board UI sub-issue.
 
 ## Requirements
 
@@ -104,9 +100,15 @@ You run the parallel ship flow from the iPad or phone as well as the laptop: see
 
 | ID | Ruling | Date |
 |---|---|---|
+| EP1 | An epic stays a GitHub issue, as the `Epic` issue type in place of the `epic` label. It groups its plans the way an epic folder groups their worktrees and is never worked or dispatched itself. Owner: "do all four", on the four changes proposed from the 2026-11-30 research (GitHub has no other container that holds a contract, a progress rollup and blocker links; the loop systems surveyed read only readiness and blocking links, never hierarchy). Rule: `docs/agents/issue-tracker.md`, Epics and sub-issues. | 2026-11-30 |
+| EP2 | Every order between two issues is a native blocked-by link; an order written only in prose does not exist. Same owner word as EP1. | 2026-11-30 |
+| EP3 | Every plan and standalone issue carries one of `P0`–`P3`, set by the owner, before it is `ready-for-agent`. The labels stay; GitHub's new Priority issue field is not adopted (the repo has no issue fields, and `gh issue list --label` already reads the labels). Same owner word as EP1. | 2026-11-30 |
+| EP4 | `gh` moves from 2.67 to 2.94 or later (`--parent`, `--blocked-by`, `--type`). Same owner word as EP1. Until the owner upgrades it, the `gh api` forms in `docs/agents/issue-tracker.md` stay. | 2026-11-30 |
+| EP5 | "epic branch goes to the retro": whether a plan that can ship alone goes straight to `main` is judged at the `/retro` after #302's first checkpoint PR, with the epic folders trial (R1.1). R1.4 stands until then. | 2026-11-30 |
 
 Rulings posted on #315 as `Ruling <ID>:` comments before ADR-0007 (DC1) stay there until #336 moves them.
 
 ## Log
 
 - **2026-11-29** Tracker created: R0–R8 and the context moved here from #315's body (10,602 characters), which now holds only the epic contract (#336 bucket 0). R4.1 and R5.1 overridden in place (ADR-0007, SC2). #373 opened under #315: run the parallel ship flow as loops.
+- **2026-11-30** Research on how to model an epic and on issue-to-agent loops (GitHub docs, Linear, Jira; Symphony, Beads, Sandcastle, `claude-code-action`). Rulings EP1–EP5. The ready queue is written in `docs/agents/issue-tracker.md`; it is the pick rule #373 builds on. The stale fragment under **Context** (requirements in the body, rulings as comments) deleted. Not done here: the `Epic` type itself (the shell's token lacks the `user` scope) and the `gh` upgrade.

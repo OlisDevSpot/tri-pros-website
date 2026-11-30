@@ -66,8 +66,8 @@ One issue = one lane = one worktree branch = one PR. `main` is prod. GitHub issu
 
 1. **Capture and triage:** an issue form (Bug, Feature, Epic) or `gh issue create`, then `/triage` (you) sets readiness. An epic's body is a contract: lead paragraph, Done when, Out of scope, Links, nothing else (`docs/agents/issue-tracker.md`, Epic body). A small, clear issue skips to 4.
 2. **Shape:** `/grill-with-docs` then `/to-spec` (you): the spec is a file under `docs/superpowers/specs/` and the issue body links to it (ADR-0007). An epic is shaped once as a whole; its tracker holds the requirements and rulings every plan serves. Foggy epic: `/wayfinder` (you) first. Screen changes: `/ui-warmup`, `/ui-exploration`. Glossary and ADR edits go straight to `main` the same sitting (Docs, below).
-3. **Slice:** `/to-tickets` (you). On an epic: its plans as sub-issues with blocking links, each rated on whether a fresh session can build it from what it has: 8/10 or higher is `ready-for-agent`; below is `needs-info` and goes back through stage 2, against the epic, before its lane opens. On a plan: its tasks go in its tracker file, never sub-issues. `/stress-test-plan` checks them.
-4. **Open the lane:** one `ready-for-agent` issue: assign it, Project 3 Status `In Progress`, then Start / Base / Branch below and a board row keyed by the issue number.
+3. **Slice:** `/to-tickets` (you). On an epic: its plans as sub-issues, every order between them a native blocked-by link, each rated on whether a fresh session can build it from what it has: 8/10 or higher is `ready-for-agent` once the owner sets its priority; below is `needs-info` and goes back through stage 2, against the epic, before its lane opens. On a plan: its tasks go in its tracker file, never sub-issues. `/stress-test-plan` checks them.
+4. **Open the lane:** one issue from the ready queue (`docs/agents/issue-tracker.md`: `ready-for-agent`, unblocked, unassigned, never an epic; by priority, then oldest): assign it, Project 3 Status `In Progress`, then Start / Base / Branch below and a board row keyed by the issue number.
 5. **Build:** `/implement #N` (you): `tdd` test-first, Matt's `code-review` at the end. Bugs: `diagnosing-bugs`. Draft PR early (below).
 6. **Verify** and 7. **PR:** below. Status moves to `In Review` only when the PR is ready for Oliver.
 8. **Review** and 9. **Merge:** Oliver, on the iPad preview; Squash and merge.
@@ -97,11 +97,11 @@ One issue = one lane = one worktree branch = one PR. `main` is prod. GitHub issu
 
 ### Issue tracker
 
-GitHub issues are the record of all work; specs and trackers are committed files the issue body links to (ADR-0007), readiness in labels, flight in Project 3 Status. See `docs/agents/issue-tracker.md`.
+GitHub issues are the record of all work; specs and trackers are committed files the issue body links to (ADR-0007), an epic is the `Epic` issue type, order is blocked-by links, readiness in labels, flight in Project 3 Status. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
-Matt Pocock's five state labels plus `bug` / `enhancement` / `refactor` / `chore`; `area:*` and `P0`–`P3` kept. See `docs/agents/triage-labels.md`.
+Matt Pocock's five state labels plus `bug` / `enhancement` / `refactor` / `chore`; `area:*`, and one of `P0`–`P3` on every issue before it is `ready-for-agent`. See `docs/agents/triage-labels.md`.
 
 ### Domain docs
 

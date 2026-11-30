@@ -6,18 +6,21 @@ GitHub issues on `OlisDevSpot/tri-pros-website` are the record of all work: ever
 
 | Fact | Home |
 |---|---|
+| Kind (epic or not) | Issue type: an epic is type `Epic`. Nothing works or dispatches an epic; its plans are the work |
+| Order between issues | Native "blocked by" links, nothing else. An order written only in a tracker's prose does not exist for a session or a loop |
 | Readiness before work (needs-triage … ready-for-human) | Triage labels, see `docs/agents/triage-labels.md` |
 | Claimed | Assignee. Assign first, before any work, so other sessions skip it |
 | In flight | Project 3 Status: `In Progress` → `In Review` → `Done` |
 | Done | Issue closed (the merged PR closes it; Project 3 sets `Done` by itself) |
 | Rejected | Closed as not planned, with `wontfix` |
-| Area / priority | `area:*`, `P0`–`P3` labels |
+| Area | `area:*` labels |
+| Priority | Exactly one of `P0`–`P3`, set by the owner at triage or when approving a breakdown, never invented. An issue is not `ready-for-agent` without one |
 
 Project 3 Status has no Backlog or Ready: an open issue with no Status is not in flight. Never write readiness into Status or flight into labels.
 
 ## Conventions
 
-- **Create**: `gh issue create --title "..." --body-file <file> --label needs-triage --label <bug|enhancement|refactor|chore>` (heredoc or file for multi-line bodies). Every new issue starts as `needs-triage` plus one category; an epic takes `epic` instead of `needs-triage`. On GitHub itself, the Bug and Feature issue forms apply the same labels; the Epic form applies `epic` only, so add the epic's category by hand.
+- **Create**: `gh issue create --title "..." --body-file <file> --label needs-triage --label <bug|enhancement|refactor|chore>` (heredoc or file for multi-line bodies). Every new issue starts as `needs-triage` plus one category; an epic takes the `Epic` type (see **Epics and sub-issues**) instead of `needs-triage`. On GitHub itself, the Bug and Feature issue forms apply the same labels; the Epic form applies the `epic` label only, so add the epic's category and set its type by hand.
 - **Read**: `gh issue view <n> --json number,title,body,labels,assignees,comments`.
 - **List**: `gh issue list --state open --json number,title,labels,assignees --limit 200` with `--label` filters.
 - **Comment**: `gh issue comment <n> --body-file <file>`.
@@ -59,7 +62,15 @@ Everything that changes as the work goes on goes in the tracker: context and rea
 
 ## Epics and sub-issues
 
-An epic is an issue labelled `epic` whose plans are native sub-issues. Sub-issues stay one level: a plan's tasks live in its tracker, never as sub-issues.
+An epic is an issue of type `Epic` whose plans are native sub-issues (owner 2026-11-30). It groups its plans the way an epic folder groups their worktrees: it holds the contract and the list, and is never claimed, worked or dispatched itself. Sub-issues stay one level: a plan's tasks live in its tracker, never as sub-issues.
+
+```bash
+epic_type=$(gh api graphql -f query='{repository(owner:"OlisDevSpot",name:"tri-pros-website"){issueTypes(first:25){nodes{id name}}}}' --jq '.data.repository.issueTypes.nodes[] | select(.name=="Epic") | .id')
+node=$(gh api repos/OlisDevSpot/tri-pros-website/issues/<n> --jq .node_id)
+gh api graphql -f query='mutation($i:ID!,$t:ID!){updateIssueIssueType(input:{issueId:$i,issueTypeId:$t}){issue{number issueType{name}}}}' -f i="$node" -f t="$epic_type"
+```
+
+An epic also keeps the `epic` label for as long as the ship board finds epics by it (`hasLabel(issue, "epic")` in `.claude/skills/ship-board/lane-core.js`); the label goes when that code reads the type. Issue types are created in the account's settings (Planning → Issue types); the API needs the `user` token scope, which the shell's `gh` token does not have.
 
 ```bash
 child_id=$(gh api repos/OlisDevSpot/tri-pros-website/issues/<child> --jq .id)
@@ -79,14 +90,25 @@ gh api --method POST repos/OlisDevSpot/tri-pros-website/issues/<blocked>/depende
 gh api repos/OlisDevSpot/tri-pros-website/issues/<n> --jq .issue_dependencies_summary.blocked_by   # open blockers
 ```
 
-An issue is unblocked when `blocked_by` is 0. Create every issue first, then wire edges in a second pass with real numbers: a placeholder `#<n>` links to an unrelated issue.
+An issue is unblocked when `blocked_by` is 0. Every order between two issues is one of these links: when a tracker or the owner says "A before B", write the link the same sitting. Sub-issue order under an epic is for reading, not for sequencing. Create every issue first, then wire edges in a second pass with real numbers: a placeholder `#<n>` links to an unrelated issue.
+
+## The ready queue
+
+What a session or a loop may pick up next (owner 2026-11-30). An issue is ready when all of these hold:
+
+- open, and not type `Epic` (nor a wayfinder map)
+- labelled `ready-for-agent`
+- `blocked_by` is 0
+- no assignee
+
+Ready issues are taken by priority (`P0` first), then oldest first. The claim is the first write: assignee, then Project 3 Status. A plan inside an epic is ready on its own terms; the epic's state never gates it.
 
 ## Plan readiness
 
 `/to-tickets` labels every ticket `ready-for-agent` by default. Here each plan it opens under an epic is rated instead (owner 2026-11-23):
 
 - The plan issue ends with `**Confidence: N/10**` and one line on why: how sure a fresh session can build it from what it has, against the epic.
-- 8/10 or higher: `ready-for-agent`. Below: `needs-info`, with the open questions under `## Open questions` in the body.
+- 8/10 or higher: `ready-for-agent`, once the owner has given it a priority. Below: `needs-info`, with the open questions under `## Open questions` in the body.
 - A `needs-info` plan is shaped before its lane opens: `/grill-with-docs #n` against the epic, `/to-spec #n`, its tasks into its tracker, `/stress-test-plan`, then `ready-for-agent`.
 - The owner can move any plan either way when approving the breakdown.
 
