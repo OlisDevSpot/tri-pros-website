@@ -205,7 +205,9 @@ How work moves from an issue to prod, in the words the ship board uses (board UI
 - **Lane** — one issue being worked on now: its own worktree, branch `{type}/{issue}-{slug}`, draft PR, preview and board row. One lane carries one issue. _Avoid_: lane for a kanban stage (Pipeline terms).
 - **Orchestrator** — the one Claude Code session that runs a lane and its subagents.
 - **Journey** — an epic's plans in its sub-issue order, in four steps: **On prod** (the sub-issue is closed) · **This release** (open, and its PR merged into the epic branch, or its lane in flight) · **Next** (open, no lane, P0 or P1) · **Later** (open, no lane, P2, P3 or no priority). A lane page shows only its own plan's steps; the four step names are the same everywhere.
-- **Checkpoint PR** — an epic branch's PR into `main`: how an epic's merged plans reach prod.
+- **Checkpoint PR** — an epic branch's PR into `main`: how an epic's merged plans reach prod. One per release: it merges with a merge commit and closes, the epic branch keeps going, and the next one opens when the first plan PR merges into the epic branch after it. _Avoid_: a checkpoint PR that stays open across releases.
+- **Plan PR** — a plan's PR into its epic branch. It squash-merges and carries `Refs #<plan>`; the plan issue closes when the checkpoint PR that ships it merges.
+- **Plain lane** — a lane that is neither an epic nor a plan in one: its PR goes straight into `main` and squash-merges.
 - **Backlog** — open issues with no lane row, folded under the board's map. Not a Project 3 Status (Project 3 has none).
 - **Start on issue** — the action on a Backlog row: a copyable one-line command that starts a worktree session on that issue. It starts no agent and writes no row; the session it starts creates the lane row `issue-<n>`. _Avoid_: pull into flight.
 - **Gone quiet** — a lane on the agent's move with no commit, push, preview build or check-in for 4 days or more.
