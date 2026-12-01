@@ -85,15 +85,15 @@ One HTML page, three working mocks, one private link. Load the `artifact-design`
 
 ---
 
-## Phase 3 — Parallel lanes: research, root causes, mock corrections
+## Phase 3 — Parallel tracks: research, root causes, mock corrections
 
-Once a direction is chosen, run the independent lanes at once (`superpowers:dispatching-parallel-agents`):
+Once a direction is chosen, run the independent tracks at once: one subagent each, all sent in one message, each with its own files so none shares state with another:
 
-- **Research lane** for any technique with a wrong way to do it (scroll snap, drag-and-drop, virtualization, gesture handling): `mattpocock-skills:research` with a precise question naming the stack ("React 19 + Next.js 15 + motion/react v12"). The agent writes `docs/plans/YYYY-MM-DD-<topic>-research.md` from primary sources (spec, MDN, the library's docs via context7) with a Recommendation, an Unverified list, and Sources. Before relaying it, verify its one framework-specific claim against the installed version (the Tailwind utility, the motion export).
-- **Root-cause lane** for any shell symptom the user reported alongside the ask (padding, chrome, title bars). Trace the layout chain from the app template down; fix the cause in the shell, in its own lane worktree (it is app code), and measure before and after.
-- **Mock lane**: the corrections from Phase 2.
+- **Research track** for any technique with a wrong way to do it (scroll snap, drag-and-drop, virtualization, gesture handling): `mattpocock-skills:research` with a precise question naming the stack ("React 19 + Next.js 15 + motion/react v12"). The agent writes `docs/plans/YYYY-MM-DD-<topic>-research.md` from primary sources (spec, MDN, the library's docs via context7) with a Recommendation, an Unverified list, and Sources. Before relaying it, verify its one framework-specific claim against the installed version (the Tailwind utility, the motion export).
+- **Root-cause track** for any shell symptom the user reported alongside the ask (padding, chrome, title bars). Trace the layout chain from the app template down; fix the cause in the shell, in its own lane worktree (it is app code), and measure before and after.
+- **Mock track**: the corrections from Phase 2.
 
-Report all lanes in one message, each with its evidence.
+Report all tracks in one message, each with its evidence.
 
 ---
 
@@ -119,7 +119,7 @@ Present the spec with "choices worth your eye" (three to five bullets) and wait 
 
 ## Phase 5 — Plan and execution choice
 
-Slice the approved spec the way `docs/agents/shipping.md` (Slice) says: `/to-tickets` (the user) makes the plan issues; each plan's tasks go in its tracker file, and `/stress-test-plan` checks it. What follows is what a UI plan's tracker carries.
+Slice the approved spec the way `docs/agents/shipping.md` (Slice) says: `/to-tickets` (the user) makes the plans; each plan's tasks go in its tracker file, and `/stress-test-plan` checks it. What follows is what a UI plan's tracker carries.
 
 **Global Constraints block** (copy and adapt the Who We Are plan's): pnpm and no build; shared-tree rules; work in the plan's lane worktree with pathspec commits; coding conventions (one component per file, no file-level constants in component or view files, named exports, contexts in `contexts/`); company facts rule; the design system's binding choices; the research note's technique rules; reduced motion; the verification recipe with the Playwright auth URL and the dev meeting URL. Add a **"Files off limits"** line listing the DAL, tRPC, schema, and service paths the tasks may not touch.
 
@@ -139,7 +139,7 @@ End with a self-review against the spec.
 - The task brief path and a "resolutions of things the brief cannot know" list (facts the controller verified in the repo).
 - The shared-tree block and the pathspec-commit rule from Ground rule 5, plus the never-touch file list from the plan.
 - "You do not dispatch subagents" and "report BLOCKED or NEEDS_CONTEXT rather than guessing."
-- A report path under `.superpowers/sdd/<plan>/`.
+- A report path in the session's scratchpad.
 
 Reviewers get the base and head commits and a diff file, plus the global constraints that bind the task.
 
@@ -196,7 +196,7 @@ The user verifies by hand on the device the surface is for. That check is the on
 | Operate-surface audit | playbook Phase 2: `ui-ux-pro-max` → `web-design-guidelines` → `impeccable` |
 | Studies page | `artifact-design`, then the Artifact tool |
 | Technique research | `mattpocock-skills:research` + context7 for library docs |
-| Independent lanes | `superpowers:dispatching-parallel-agents` |
+| Independent tracks | parallel subagents, one message |
 | Spec | written by hand from the grilling, sections above |
 | Plan | `/to-tickets` (user); tasks in each plan's tracker file; `/stress-test-plan` |
 | Build | `/implement #N` (user), in the plan's lane worktree |
