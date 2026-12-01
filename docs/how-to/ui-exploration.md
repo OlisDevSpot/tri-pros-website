@@ -22,7 +22,7 @@ Do not use it for a bounded fix inside an existing flow. The playbook's three ph
 4. **Company facts come only from `src/shared/constants/company/` or an existing typed constant.** Anything inline (a count, a promise, a warranty term) is excluded from mocks and the build, and listed as a follow-up. Verified as recently as the Who We Are build: the workmanship warranty must not appear.
 5. **Shared tree.** The working tree is Oliver's live editor. No `git stash`, `git checkout <ref> -- .`, `git restore` beyond a task's own files, `git reset`, `git add -A`, `git add .`, or `git add -u`. Every commit is `git commit -m "…" -- <explicit paths>` and is confirmed with `git show --stat HEAD`. Memory: `feedback-subagent-shared-tree-safety`.
 6. **Verification is `pnpm tsc` + `pnpm lint` + a rendered Playwright check.** Never `pnpm build`.
-7. **Docs and mocks are not auto-committed.** Specs, plans, research notes, and follow-up docs stay uncommitted until the user says otherwise. Code commits happen only after the user answers the commit question in Phase 5.
+7. **Docs land on `main` as they are written; code lands in a lane.** The spec, research note and follow-ups are committed on `main` by explicit path the moment each is written, the spec's status block saying draft until the user approves it (`docs/agents/shipping.md`, Changes that take no lane). App code is built only in the plan's lane worktree (`docs/agents/shipping.md`, Open the lane). Mocks live in artifacts, with sources in `~/claude-archive/<date>-<surface>/`.
 
 ---
 
@@ -90,7 +90,7 @@ One HTML page, three working mocks, one private link. Load the `artifact-design`
 Once a direction is chosen, run the independent lanes at once (`superpowers:dispatching-parallel-agents`):
 
 - **Research lane** for any technique with a wrong way to do it (scroll snap, drag-and-drop, virtualization, gesture handling): `mattpocock-skills:research` with a precise question naming the stack ("React 19 + Next.js 15 + motion/react v12"). The agent writes `docs/plans/YYYY-MM-DD-<topic>-research.md` from primary sources (spec, MDN, the library's docs via context7) with a Recommendation, an Unverified list, and Sources. Before relaying it, verify its one framework-specific claim against the installed version (the Tailwind utility, the motion export).
-- **Root-cause lane** for any shell symptom the user reported alongside the ask (padding, chrome, title bars). Trace the layout chain from the app template down; fix the cause in the shell, measure before and after, leave it uncommitted for the user.
+- **Root-cause lane** for any shell symptom the user reported alongside the ask (padding, chrome, title bars). Trace the layout chain from the app template down; fix the cause in the shell, in its own lane worktree (it is app code), and measure before and after.
 - **Mock lane**: the corrections from Phase 2.
 
 Report all lanes in one message, each with its evidence.
@@ -119,23 +119,23 @@ Present the spec with "choices worth your eye" (three to five bullets) and wait 
 
 ## Phase 5 — Plan and execution choice
 
-`superpowers:writing-plans` → `docs/superpowers/plans/YYYY-MM-DD-<surface>.md`.
+Slice the approved spec the way `docs/agents/shipping.md` (Slice) says: `/to-tickets` (the user) makes the plan issues; each plan's tasks go in its tracker file, and `/stress-test-plan` checks it. What follows is what a UI plan's tracker carries.
 
-**Global Constraints block** (copy and adapt the Who We Are plan's): pnpm and no build; shared-tree rules; work on `main` with pathspec commits; coding conventions (one component per file, no file-level constants in component or view files, named exports, contexts in `contexts/`); company facts rule; the design system's binding choices; the research note's technique rules; reduced motion; the verification recipe with the Playwright auth URL and the dev meeting URL. Add a **"Files off limits"** line listing the DAL, tRPC, schema, and service paths the tasks may not touch.
+**Global Constraints block** (copy and adapt the Who We Are plan's): pnpm and no build; shared-tree rules; work in the plan's lane worktree with pathspec commits; coding conventions (one component per file, no file-level constants in component or view files, named exports, contexts in `contexts/`); company facts rule; the design system's binding choices; the research note's technique rules; reduced motion; the verification recipe with the Playwright auth URL and the dev meeting URL. Add a **"Files off limits"** line listing the DAL, tRPC, schema, and service paths the tasks may not touch.
 
 **Task order that worked:** foundation (types, config flag, tokens, data) → primitive → atoms → sections → compose and wire the view, retire the old step → responsive pass and audits. Tasks that depend on a user-run data change go **last, behind a "USER GATE" heading**, and the plan says what the user must run before they start.
 
 End with a self-review against the spec.
 
-**Ask** with `AskUserQuestion`: execution mode (subagent-driven vs inline) and whether each task commits to `main` when it passes.
+**Ask** with `AskUserQuestion` which plan's lane opens first.
 
 ---
 
 ## Phase 6 — Build
 
-`superpowers:subagent-driven-development` with the plan. Fresh implementer per task, a spec-plus-quality reviewer per task, re-review after each fix round, a whole-branch review at the end followed by a fix wave and its re-review, then `superpowers:finishing-a-development-branch`.
+`/implement #N` (the user) in the plan's lane worktree, then Verify and PR as `docs/agents/shipping.md` says.
 
-**Every dispatch, implementer and reviewer, carries:**
+**When the build dispatches subagents, every dispatch, implementer and reviewer, carries:**
 - The task brief path and a "resolutions of things the brief cannot know" list (facts the controller verified in the repo).
 - The shared-tree block and the pathspec-commit rule from Ground rule 5, plus the never-touch file list from the plan.
 - "You do not dispatch subagents" and "report BLOCKED or NEEDS_CONTEXT rather than guessing."
@@ -170,7 +170,7 @@ The user verifies by hand on the device the surface is for. That check is the on
 
 - **Follow-up issues document**: `docs/plans/YYYY-MM-DD-<surface>-follow-ups.md`. An introduction per issue (what it is, why it matters, the ideal solution), no code, written for a grilling session. Include the open user decisions the build made on their behalf.
 - **Memory**: a `project-<surface>` memory with the shipped range, the open decisions, and the follow-ups, plus one line in `MEMORY.md`.
-- **Docs**: spec, plan, research note, and follow-ups stay uncommitted until the user says to commit them.
+- **Docs**: already on `main` (Ground rule 7); commit the follow-ups document the same way.
 
 ---
 
@@ -181,7 +181,7 @@ The user verifies by hand on the device the surface is for. That check is the on
 | Direction | 1 → 2 | A, B, or C, plus scene and assets. "Show me first" routes through the studies page. |
 | Mock corrections | 2 | Named study, named change. Republished before the spec. |
 | Spec | 4 | Approve or amend the "choices worth your eye." |
-| Execution | 5 | Subagent-driven or inline; commit per task or stage only. |
+| First lane | 5 → 6 | Which plan's lane opens first. |
 | Data access | 5 → 6 | The user runs the aggregated DAL, tRPC, schema, or seed changes before the gated tasks start. |
 | Hands-on | 7 | The user verifies on the real device. |
 
@@ -198,9 +198,9 @@ The user verifies by hand on the device the surface is for. That check is the on
 | Technique research | `mattpocock-skills:research` + context7 for library docs |
 | Independent lanes | `superpowers:dispatching-parallel-agents` |
 | Spec | written by hand from the brainstorm, sections above |
-| Plan | `superpowers:writing-plans <spec path>` |
-| Build | `superpowers:subagent-driven-development <plan path>` |
-| Finish | `superpowers:finishing-a-development-branch` |
+| Plan | `/to-tickets` (user); tasks in each plan's tracker file; `/stress-test-plan` |
+| Build | `/implement #N` (user), in the plan's lane worktree |
+| Finish | PR and merge per `docs/agents/shipping.md` |
 | Polish | `/impeccable polish <dir>` |
 | Verify | `pnpm tsc`, `pnpm lint`, Playwright capture script |
 
