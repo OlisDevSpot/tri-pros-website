@@ -30,4 +30,4 @@ Every triaged issue carries exactly one category label.
 - `epic`: being retired for the `Epic` issue type (owner 2026-11-30; `docs/agents/issue-tracker.md`, Epics and sub-issues). An epic keeps the label only until the ship board reads the type. An epic carries a category, no state label.
 - `wayfinder:map`, `wayfinder:research|prototype|grilling|task`: `/wayfinder` only; no other labels.
 - `area:*`: area, set at triage.
-- `P0`–`P3`: priority, exactly one, set by the owner. Required before `ready-for-agent`: the ready queue orders by it.
+- `P0`–`P3`: being retired for the `Priority` issue field (owner 2026-12-01; `docs/agents/issue-tracker.md`, Issue fields). A priority is required before `ready-for-agent`: the ready queue orders by it.
