@@ -167,3 +167,13 @@ test("review fixes: a group holds an intro and its table, and the preamble holds
       "### How the work runs has text after its table: \"#### A sub-heading\"; a group holds an intro paragraph and its table."]);
   assert.deepEqual(broken("> **Status**", "| a | b |\n|---|---|\n| 1 | 2 |\n\n> **Status**"), ["A table sits before the first section; only a # title, an intro and the status block go there."]);
 });
+
+// Epic trackers already moved to the standard stay in it: an edit that breaks the shape fails here.
+const STANDARD_EPIC_TRACKERS = ["docs/plans/2026-10-16-trade-scenes-epic.md"];
+for (const path of STANDARD_EPIC_TRACKERS) {
+  test(`${path} is in the standard epic tracker shape`, () => {
+    const md = readFileSync(new URL("../../../../" + path, import.meta.url), "utf8");
+    assert.deepEqual(C.checkEpicTracker(md), []);
+    assert.ok(C.parseTracker(md).requirements.groups.length > 0);
+  });
+}
