@@ -19,23 +19,24 @@ while IFS= read -r line; do
     "") ;;
     *) continue ;;
   esac
-  [ -n "$line" ] && continue
-  [[ "$wt" == "$MAIN_ROOT/.worktrees/"* ]] || continue
-  name="${wt#"$MAIN_ROOT/.worktrees/"}"
+  [ -n "$line" ] || [ -z "$wt" ] && continue
+  cur="$wt"; wt=""
+  [[ "$cur" == "$MAIN_ROOT/.worktrees/"* ]] || continue
+  name="${cur#"$MAIN_ROOT/.worktrees/"}"
 
   if [ -z "$branch" ]; then skipped+=("$name: detached HEAD"); continue; fi
-  gd="$(git -C "$wt" rev-parse --absolute-git-dir)"
+  gd="$(git -C "$cur" rev-parse --absolute-git-dir)"
   if [ -f "$gd/MERGE_HEAD" ]; then skipped+=("$name: mid-merge"); continue; fi
   if [ -d "$gd/rebase-merge" ] || [ -d "$gd/rebase-apply" ]; then skipped+=("$name: mid-rebase"); continue; fi
-  if git -C "$wt" merge-base --is-ancestor origin/main HEAD; then current+=("$name"); continue; fi
+  if git -C "$cur" merge-base --is-ancestor origin/main HEAD; then current+=("$name"); continue; fi
 
-  if out="$(git -C "$wt" merge --no-edit origin/main 2>&1)"; then
+  if out="$(git -C "$cur" merge --no-edit origin/main 2>&1)"; then
     merged+=("$name ($branch)")
     continue
   fi
   if [ -f "$gd/MERGE_HEAD" ]; then
-    files="$(git -C "$wt" diff --name-only --diff-filter=U | tr '\n' ' ')"
-    git -C "$wt" merge --abort
+    files="$(git -C "$cur" diff --name-only --diff-filter=U | tr '\n' ' ')"
+    git -C "$cur" merge --abort
     refused+=("$name: conflict, aborted: $files")
   else
     # Git refused before starting: uncommitted or untracked files in the way.
