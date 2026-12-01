@@ -1,12 +1,12 @@
 # Flow Records Plan
 
 > **Status**
-> - Stage: building; tasks 1 to 6 done (#376, P1, `ready-for-agent`)
+> - Stage: review · all seven tasks built 2026-12-01; the owner's read is owed (#376, P1)
 > - Built on: `main` (docs, skills, hooks and a read-only script; no lane) · Verified at: — · issue #376, a plan under the dev cycle epic (#315)
-> - Done: spec `docs/superpowers/specs/2026-12-01-flow-untangle-design.md` (the model, piece 1, and the drift check, gate, hook and handoff decisions); this tracker; task 1, the drift check `pnpm flow:check` (baseline: 7 findings offline, 9 online)
-> - Next: task 7 (machine cleanup)
-> - Open: whether task 4 waits for the epic tracker standard plan (#375, task 6) or lands its rows now · the three proposed designs marked "proposed" in tasks 1, 5 and 6
-> - Blocked: —
+> - Done: tasks 1 to 7. `pnpm flow:check` (baseline 7 findings offline, 9 online; now 0 and 0); the flow docs; the memory pass; the dev cycle tracker's rulings FU1 to FU24; the handoff rule, `session-capture` and `/orient`; the gate and the lane hook; the machine cleanup. Issue #335 (gate judges the commit) is closed by task 6
+> - Next: the owner reads the result and answers the open points · `bash scripts/catch-up-worktrees.sh` so every lane gets the new hook and docs · a fresh session to confirm task 7's check (no superpowers block, one `grill-with-docs`) and task 5's (a new session resumes a lane from its `## Handoff` comment)
+> - Open: where a decision is recorded for a small issue with no tracker (task 2) · the three designs built as proposed stand unless the owner changes them: the gate runs the drift check offline only; docs-only means every path is `.md` or under `docs/`; the handoff is one `## Handoff` comment edited in place · task 4 landed its rows in today's shape; the dev cycle sort (#375 task 6) reshapes them · the stage words: the glossary now has the board's eight, older status blocks keep the six until rewritten, and the epic tracker shape guard uses a third list for a requirement's status
+> - Blocked: task 6's last box (the hook stops asking for board rows) waits for the board UI plan (#316)
 
 > **For agentic workers:** build with `/implement #376`; review with `mattpocock-skills:code-review`. Steps use checkbox (`- [ ]`) syntax for tracking. There is no test suite: each task ends with the check named under it.
 
@@ -230,7 +230,13 @@ Owner, 2026-12-01, unless dated otherwise. Each is the answer in `answers.md` wi
 
 **Blocked by:** none. **Files:** `~/.claude/skills/`, `~/.claude/settings.json`. Nothing in the repo.
 
-- [ ] Copy to `~/claude-archive/`, then delete: the April copies of `grill-with-docs` and `grill-me`, `ponytail-review` and `merge-risk`. Check first where each is linked from (`05-skills.md` §3 names an `AGENTS` folder behind the April copies).
-- [ ] Disable the superpowers plugin. `05-skills.md` §3 says two places still use it on purpose; read them first and tell Oliver if either breaks.
-- [ ] Remove from the flow docs any line that names one of these (task 2 should have left none).
+- [x] Copy to `~/claude-archive/`, then delete: the April copies of `grill-with-docs` and `grill-me`, `ponytail-review` and `merge-risk`. Check first where each is linked from (`05-skills.md` §3 names an `AGENTS` folder behind the April copies).
+- [x] Disable the superpowers plugin. `05-skills.md` §3 says two places still use it on purpose; read them first and tell Oliver if either breaks.
+- [x] Remove from the flow docs any line that names one of these (task 2 should have left none).
 - **Check:** a fresh session's skill list shows one `grill-with-docs`, no superpowers skills, no `ponytail-review` and no `merge-risk`; its first message carries no "You have superpowers" block.
+
+**Worked, 2026-12-01.** Backups in `~/claude-archive/2026-12-01-skills-backup/`. Removed: the `grill-with-docs` and `grill-me` links in `~/.claude/skills/` and the April folders behind them in `~/.agents/skills/`, and the `ponytail-review` and `merge-risk` skills. Superpowers is off in `~/.claude/settings.json`. Its two intended uses: UI exploration's parallel dispatch is now plain parallel subagents in `docs/how-to/ui-exploration.md`; the board's Verify card still names `verification-before-completion` in the board's database (#316).
+
+**One change to how UI exploration grills.** The April `grill-with-docs` had been made loadable by sessions earlier the same day so `/ui-exploration` could run it. With it gone, `docs/how-to/ui-exploration.md` loads `mattpocock-skills:grilling` and `mattpocock-skills:domain-modeling`, the two skills the plugin's `/grill-with-docs` is made of and which a session can load. The memory about the hand edit is deleted.
+
+**Left:** `~/.agents/.skill-lock.json` still lists `grill-me` and `grill-with-docs`, so a skills update there may reinstall them; `~/.agents/skills/` still holds other April skills that are not linked and so not loaded (`tdd`, `diagnose`, `triage`, `to-issues`, `to-prd`, `write-a-skill` and more). **The check** needs a fresh session: this one was started before the change.

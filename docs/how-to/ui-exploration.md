@@ -28,7 +28,7 @@ Do not use it for a bounded fix inside an existing flow. The playbook's three ph
 
 ## Phase 0 — Frame and baseline
 
-**Skills to load, in this order:** `/impeccable layout <target dir>` (or `critique` when the ask is evaluate-only), then `grill-with-docs` (its CONTEXT.md is `GLOSSARY.md` here, per `docs/agents/domain.md`; each doc edit is pushed as it settles, `docs/agents/shipping.md`, Shape). Run the impeccable `context.mjs` once with `--target` on the step's directory; follow its directives.
+**Skills to load, in this order:** `/impeccable layout <target dir>` (or `critique` when the ask is evaluate-only), then `mattpocock-skills:grilling` and `mattpocock-skills:domain-modeling` together (the two skills `/grill-with-docs` is made of; a session can load them, while `/grill-with-docs` itself is typed by the user; the glossary is `GLOSSARY.md`, per `docs/agents/domain.md`; each doc edit is pushed as it settles, `docs/agents/shipping.md`, Shape). Run the impeccable `context.mjs` once with `--target` on the step's directory; follow its directives.
 
 **Read before forming an opinion:**
 - The playbook's Phase 1 user-flow questions (who, when, what they need this moment, most probable scenario, what makes their life easier, where the eye lands). Answer them in text.
@@ -192,7 +192,7 @@ The user verifies by hand on the device the surface is for. That check is the on
 | Moment | Command or skill |
 |---|---|
 | Frame the critique | `/impeccable layout <dir>` or `/impeccable critique <dir>` |
-| Run the exploration | `grill-with-docs` (classify out loud) |
+| Run the exploration | `mattpocock-skills:grilling` + `mattpocock-skills:domain-modeling` (classify out loud) |
 | Operate-surface audit | playbook Phase 2: `ui-ux-pro-max` → `web-design-guidelines` → `impeccable` |
 | Studies page | `artifact-design`, then the Artifact tool |
 | Technique research | `mattpocock-skills:research` + context7 for library docs |
