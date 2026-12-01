@@ -4,7 +4,7 @@
 > - Stage: spec · approved by the owner 2026-12-01
 > - Built on: `main` · Verified at: — · page: https://claude.ai/artifact/7D8kgccA7iy6f8ATWzLdqS
 > - Done: warm-up rounds 1–2 (https://claude.ai/artifact/K7RH2RBZFSSom3U9rhA3K4), studies page (https://claude.ai/artifact/AEJFjUYgYY1cLTQA26mx8A)
-> - Next: migrate the trade scenes tracker to the standard shape (its own planning session, on `feat/302-trade-scenes`), then the build plan for #316 task 9
+> - Next: migrate the trade scenes tracker to the standard shape (its own planning session; the tracker moves to `main`), then the build plan for #316 task 9
 > - Open: none (order and the migration in §10)
 > - Blocked: none
 
@@ -119,8 +119,8 @@ UI adaptations at the edge: a tracker read failure, a tracker over the connector
 
 - Modify: `.claude/skills/ship-board/lane-core.js`, `lane-view.js`, `page.html`, `SKILL.md` (tool list), `scripts/check-brief.mjs`; tests and fixtures under `test/`.
 - Modify: `.claude/skills/orient/SKILL.md`, `REFERENCE.md` (epic-altitude brief fields).
-- Modify (docs push, its own task): `docs/plans/2026-10-16-trade-scenes-epic.md` on `feat/302-trade-scenes` (migration).
-- All of it ships on `main` as skill code and docs (owner 2026-11-29, 2026-11-30), except the tracker migration, which lands on the epic branch where the tracker lives and reaches `main` with the epic.
+- Modify (docs push, its own task): `docs/plans/2026-10-16-trade-scenes-epic.md` on `main` (migration), and #302's tracker link repointed at `main`.
+- All of it ships on `main` as skill code and docs (owner 2026-11-29, 2026-11-30), the tracker migration included: an epic's tracker lives on `main` and is merged into the worktrees of the epic's plans (owner 2026-12-01).
 
 ## 9. Out of scope and follow-ups
 
@@ -132,6 +132,6 @@ UI adaptations at the edge: a tracker read failure, a tracker over the connector
 ## 10. Order and the migration
 
 - **#302 first** (owner 2026-12-01). The trade scenes tracker migration is on the critical path: it lands before the overview's verification, and #302 is the first epic the owner looks at, with all six tabs filled. The dev cycle epic (#315), already in the standard shape, is a second fixture for the parser tests.
-- **The migration is its own task** (owner 2026-12-01): a grilling session with the register in front of the owner decides how the 331 R-rows group under `## Requirements` and which entries form `## Rulings`. It runs as a docs push on `feat/302-trade-scenes`, where the tracker lives, and the overview's verification tasks wait on it.
+- **The migration is its own task** (owner 2026-12-01): a grilling session with the register in front of the owner decides how the 331 R-rows group under `## Requirements` and which entries form `## Rulings`. It runs as a docs push on `main`, where an epic's tracker lives (owner 2026-12-01), with #302's tracker link moved from the epic branch to `main`, and the overview's verification tasks wait on it.
 
 Nothing else is open.
