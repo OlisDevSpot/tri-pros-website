@@ -5,7 +5,7 @@ description: Use when updating or republishing the Parallel Ship Flow board, rea
 
 # ship-board
 
-The Parallel Ship Flow board: one claude.ai artifact whose source lives here. Lane sessions and `/orient` write lane and decision docs to its db; the page draws them.
+The Parallel Ship Flow board: one claude.ai artifact whose source lives here. Lane sessions write lane and decision docs to its db; the page draws them. The owner ruled the board a view, mostly read-only, that draws lanes from GitHub and git (2026-12-01); the board UI plan (#316) builds that, and until then these writes stand.
 
 - Board: https://claude.ai/artifact/7D8kgccA7iy6f8ATWzLdqS
 - Source: `/home/olis-solutions/olis-v3/nextjs/tri-pros-website/.claude/skills/ship-board/` (`page.html`, `lane-core.js`, `lane-view.js`)
@@ -19,7 +19,7 @@ Clearing a field: the page writes `null` (its db's `update` merges and has no de
 ## Vocabulary
 
 - **Lane**: one issue being worked on, on its own branch and worktree, doc id = lane id (`lanes/<id>`): `issue-<n>` for a lane started on an issue (the lane hook creates it); older lanes keep their slug id and carry `issue`.
-- **Brief**: the lane's `brief` object, written by the sync skill (#321) and, until it ships, by `/orient`; the lane page reads it.
+- **Brief**: the lane's `brief` object, written by the sync skill (#321) once it ships; `/orient` no longer writes it (owner 2026-12-01), so a brief is as old as its `briefAt`. The lane page reads it.
 - **Decision**: a question only the owner can answer (`kind: "decision"`), with options or free text.
 - **Owner check**: something only the owner can verify (`kind: "check"`); open until `done`.
 - **Review flow**: one user flow the owner walks on the lane's preview before merging (`kind: "flow"` in `decisions`, numbered `no`, steps named `F<no>.<step>`). It is drawn in the lane page's Review flows section, never in the Decisions tab, and answered Works / Not right / Skip; a Not right carries the owner's note and is work for the lane's agent, closed like any answer below. Preview links use the branch alias Vercel's bot posts on the lane's PR (the address GitHub shows; long branch names are hashed, so it is never built by hand), then `brief.preview`, then the newest deploy's own URL.
@@ -28,7 +28,7 @@ Clearing a field: the page writes `null` (its db's `update` merges and has no de
 
 ## How to apply answers
 
-This is the one home of these rules; `/orient`, the lane hook and `session-capture` point here.
+This is the one home of these rules; the lane hook points here.
 
 1. **Which docs.** `decisions` docs whose `lane` matches the lane in hand, that have an `answer` or a `note`, and no `appliedOn` (absent or null). A doc with no `lane` is applied only when the owner asks, never by a lane run.
 2. **Ruling target.** A row in the rulings table of the lane's tracker, the file its issue (the row's `issue`) links to (ADR-0007), in the owner's words, with the date. A ruling that changes an earlier one edits that row in place: the new text takes over under the same id, the old text stays, struck through and marked `Deprecated <date>`; no new id stacked on top (owner 2026-11-23). Rulings already posted as `Ruling <ID>:` issue comments stay until #336 moves them. No tracker: the doc alone. Never edit the spec.

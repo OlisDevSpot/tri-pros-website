@@ -147,6 +147,20 @@ Ready issues are taken by `Priority` (`P0` first, none last), then oldest first.
 - A `needs-info` plan is shaped before its lane opens: `/grill-with-docs #n` against the epic, `/to-spec #n`, its tasks into its tracker, `/stress-test-plan`, then `ready-for-agent`.
 - The owner can move any plan either way when approving the breakdown.
 
+## Handoff
+
+A lane's handoff lives on its issue (owner 2026-12-01), so the next session finds it where it finds the work.
+
+- **One comment**, opening with `## Handoff`, written by `session-capture` at session end and edited in place by each later session: there is one current handoff, and GitHub keeps the comment's history. It says what is done, what is next, what is waiting on Oliver, and the branch with its last commit.
+- **Work with no lane** (docs, skills and hooks on `main`) hands off through the status block of its tracker.
+- No loose handoff file, and no handoff in an issue body.
+
+```bash
+id=$(gh api repos/OlisDevSpot/tri-pros-website/issues/<n>/comments --paginate --jq '[.[] | select(.body | startswith("## Handoff"))][0].id // empty')
+[ -n "$id" ] && gh api -X PATCH repos/OlisDevSpot/tri-pros-website/issues/comments/$id -F body=@<file> --jq .html_url \
+  || gh issue comment <n> --body-file <file>
+```
+
 ## Project 3 Status (in flight only)
 
 ```bash

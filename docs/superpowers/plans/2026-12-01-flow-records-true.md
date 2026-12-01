@@ -1,10 +1,10 @@
 # Flow Records Plan
 
 > **Status**
-> - Stage: building; tasks 1 to 4 done (#376, P1, `ready-for-agent`)
+> - Stage: building; tasks 1 to 6 done (#376, P1, `ready-for-agent`)
 > - Built on: `main` (docs, skills, hooks and a read-only script; no lane) · Verified at: — · issue #376, a plan under the dev cycle epic (#315)
 > - Done: spec `docs/superpowers/specs/2026-12-01-flow-untangle-design.md` (the model, piece 1, and the drift check, gate, hook and handoff decisions); this tracker; task 1, the drift check `pnpm flow:check` (baseline: 7 findings offline, 9 online)
-> - Next: task 5 (handoff), 6 (the gate), 7 (machine cleanup)
+> - Next: task 7 (machine cleanup)
 > - Open: whether task 4 waits for the epic tracker standard plan (#375, task 6) or lands its rows now · the three proposed designs marked "proposed" in tasks 1, 5 and 6
 > - Blocked: —
 
@@ -197,24 +197,34 @@ Owner, 2026-12-01, unless dated otherwise. Each is the answer in `answers.md` wi
 
 **Blocked by:** task 2. **Files:** `~/.claude/skills/session-capture/`, `.claude/skills/orient/`, `docs/agents/issue-tracker.md`, `docs/agents/shipping.md`, the roadmap artifact memory.
 
-- [ ] `issue-tracker.md` gets the rule: a lane's handoff is on its issue. Proposed: one comment that opens with `## Handoff`, edited in place by each session, so there is one current handoff and GitHub keeps the history. Work with no lane (docs on `main`) hands off through the status block of its tracker.
-- [ ] `session-capture` writes that comment: what is done, what is next, what is waiting on Oliver, the branch and its last commit. It stops writing a loose handoff file and stops writing the board row.
-- [ ] `/handoff` is no longer named in `CLAUDE.md` or `shipping.md` (it ships with the plugin and cannot be removed).
-- [ ] `/orient` does one job: verify a tracker against the tree and git, and write the status block. Its board briefing, its apply-answers step and its roadmap read go.
-- [ ] The roadmap artifact: its answers are exported to one file under `~/claude-archive/`, its memory says frozen, and nothing in the flow docs or skills reads it.
+- [x] `issue-tracker.md` gets the rule: a lane's handoff is on its issue. Built as proposed: one comment that opens with `## Handoff`, edited in place by each session, so there is one current handoff and GitHub keeps the history. Work with no lane (docs on `main`) hands off through the status block of its tracker.
+- [x] `session-capture` writes that comment: what is done, what is next, what is waiting on Oliver, the branch and its last commit. It stops writing a loose handoff file and stops writing the board row.
+- [x] `/handoff` is no longer named in `CLAUDE.md` or `shipping.md` (it ships with the plugin and cannot be removed).
+- [x] `/orient` does one job: verify a tracker against the tree and git, and write the status block. Its board briefing, its apply-answers step and its roadmap read go.
+- [x] The roadmap artifact: its answers are exported to one file under `~/claude-archive/`, its memory says frozen, and nothing in the flow docs or skills reads it.
 - **Check:** a live run at the end of this plan's own session: `session-capture` writes the handoff on issue #376, and a fresh session given only "resume issue #376" states the right next step.
+
+**Worked, 2026-12-01.** The rule is `docs/agents/issue-tracker.md` (Handoff), with the command that edits the comment in place. `session-capture` (backup in `~/claude-archive/2026-12-01-skills-backup/`) writes that comment for a lane and the tracker's status block for work with no lane; it no longer writes the board row, decision docs or applies board answers. `/orient` is 45 lines: verify, write the status block, report in chat; its brief, pictures, board-write and dry-output reference sections are gone, so nothing writes a lane's `brief` until the sync skill (#321). `/handoff` is named nowhere in the flow docs. The roadmap artifact's 374 decisions are in `~/claude-archive/2026-12-01-roadmap-export/roadmap-decisions.md`: 59 answered (23 by the owner, 36 settled from git during its last refresh), 315 never answered; its memory says frozen.
+
+**Not done:** nobody checked the 23 owner answers against their epics' trackers. **The check as written** asked for the handoff on issue #376, but this plan has no lane, so by the rule its handoff is this status block.
 
 ### Task 6: The gate enforces it
 
 **Blocked by:** tasks 1, 2 and 3. **Files:** `.claude/hooks/pre-commit-gate.sh`, a new `.claude/hooks/lane-context.sh`, `.claude/settings.json`, `~/.claude/settings.json`, `docs/agents/shipping.md`.
 
-- [ ] The gate reads which paths the commit carries: the pathspec after `--`, else the staged index, plus tracked changes for `-a`.
-- [ ] Proposed split: a commit whose every path is a `.md` file or sits under `docs/` is docs-only; anything else is code. Docs-only: no tsc, no lint, no `node_modules` needed; the drift check runs when a path is one the check reads. Code: the Verify list's commands run, and missing `node_modules` blocks only here, with the install command in the message.
-- [ ] The gate's commands are the Verify list in `shipping.md`, and the list says the gate and CI run it. If `.github/workflows/pr-checks.yml` runs something different, write the difference on issue #374 (the ship checkpoints lane, which already edits workflows); do not edit the workflow here.
-- [ ] The lane hook moves from `~/.claude/hooks/` into the repo and is registered in the project's settings; the home registration is removed. It uses the project directory, not a hard-coded path.
-- [ ] On `main` it says: docs, skills, hooks and safe scripts go straight to `main`; code takes a lane; the steps are in `shipping.md`. In a lane it names the issue and says to read its handoff comment and tracker.
+- [x] The gate reads which paths the commit carries: the pathspec after `--`, else the staged index, plus tracked changes for `-a`.
+- [x] Built as proposed: a commit whose every path is a `.md` file or sits under `docs/` is docs-only; anything else is code. Docs-only: no tsc, no lint, no `node_modules` needed; the drift check runs when a path is one the check reads. Code: the Verify list's commands run, and missing `node_modules` blocks only here, with the install command in the message.
+- [x] The gate's commands are the Verify list in `shipping.md`, and the list says the gate and CI run it. If `.github/workflows/pr-checks.yml` runs something different, write the difference on issue #374 (the ship checkpoints lane, which already edits workflows); do not edit the workflow here.
+- [x] The lane hook moves from `~/.claude/hooks/` into the repo and is registered in the project's settings; the home registration is removed. It uses the project directory, not a hard-coded path.
+- [x] On `main` it says: docs, skills, hooks and safe scripts go straight to `main`; code takes a lane; the steps are in `shipping.md`. In a lane it names the issue and says to read its handoff comment and tracker.
 - [ ] It stops telling sessions to write board rows once the board draws lanes live (#316). Until then that paragraph stays, marked with the issue that removes it. This box stays open when the plan closes and moves to #316.
 - **Check:** a dry run of four commits, read against the rule: docs-only from a checkout with no `node_modules` (passes); docs-only naming a skill that does not exist (blocked, the finding shown); a code commit with a type error (blocked); a clean code commit (passes). A new session on `main` and one in a lane each print the right lines. Merging this closes issue #335 (pre-commit gate judges the commit).
+
+**Worked, 2026-12-01.** The gate finds a commit after `cd <dir> &&` and `git -C <dir>`, takes its paths from the pathspec, else the staged index (plus tracked changes for `-a`), and runs the drift check on those paths for every commit. A commit whose earlier part runs `git add` is judged as code, because its files are not staged when the hook runs. The lane hook is `.claude/hooks/lane-context.sh`, registered in `.claude/settings.json`; the home registration and the home copy are removed (both backed up in `~/claude-archive/2026-12-01-skills-backup/`). A lane's worktree gets the hook when catch-up brings this commit in. It no longer has sessions apply board answers.
+
+**Dry runs:** docs-only from a repo with no `node_modules` passes; docs-only naming `/no-such-skill` is blocked with the finding, by pathspec and by staged index after `cd`; a code commit with no `node_modules` is blocked with the install command; a code commit with a type error is blocked by tsc; a clean code commit passes. The hook printed the right lines on `main` and in a lane (issue #365's worktree) and nothing outside the repo.
+
+**Known limit:** the gate also fires on a commit command quoted inside another command. The CI differences are a comment on issue #374.
 
 ### Task 7: Machine cleanup
 

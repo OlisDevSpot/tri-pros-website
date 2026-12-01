@@ -38,7 +38,7 @@ There is no skill for this step yet; every bullet is done by hand until `/add-la
 - **Epic plans:** an epic has an epic branch with no checkout. Each plan is an ordinary worktree, `.worktrees/<N>-<slug>`, on a branch off the epic branch (or the plan it stacks on), and opens its PR against the epic branch. A conflict "Update branch" can't take is resolved in a temporary worktree, deleted after.
 - **Neon copies:** only a plan that changes the schema gets one, and only when Oliver chooses it: `wt/<N>-<slug>`, forked from `development` by hand (no command makes one), deleted with its worktree. An epic gets none; two plans never share a copy (`drizzle-kit push` drops the other's columns). The source becomes a masked copy of prod in #379.
 - **Hotfix:** a small lane. Open its issue, then start it like any lane on `fix/<N>-<slug>` from `origin/main` and change only the fix. A schema change is never a hotfix: it is a lane with its own Neon copy.
-- **The board row:** the SessionStart hook has each lane's session write its row on the ship board, until the board draws lanes from GitHub and git (#316).
+- **The SessionStart hook** (`.claude/hooks/lane-context.sh`) tells a lane's session its issue, where its handoff is, and that its tracker is on `main`; on `main` it says what goes straight to `main`. It also has each lane's session write its row on the ship board, until the board draws lanes from GitHub and git (#316).
 
 ## Build
 
@@ -60,7 +60,8 @@ The one Verify list. The commit gate and the PR template point here.
 4. The lane's own check scripts: every `scripts/verify-*.ts` it added or whose subject it touched.
 5. A visual smoke test: Playwright against the lane's preview. First navigation to `/api/dev/playwright-session?secret=<DEV_LOGIN_SECRET>&x-vercel-protection-bypass=<VERCEL_AUTOMATION_BYPASS_SECRET>&x-vercel-set-bypass-cookie=true` (both secrets in `.env.local`). No dev server needed.
 
-- The commit gate (`.claude/hooks/pre-commit-gate.sh`) runs 1 to 3. PR Checks (`.github/workflows/pr-checks.yml`) runs `pnpm lint` and a build, on PRs into `main` only: a plan PR into an epic branch has only the gate. Bringing CI to this list is on #374.
+- **The commit gate** (`.claude/hooks/pre-commit-gate.sh`) judges each commit by the paths it carries, in the checkout it commits to. A commit whose every path is a `.md` file or sits under `docs/` is docs-only: no tsc, no lint, no `node_modules` needed. Any other commit is code: it runs 1 to 3, and needs `node_modules` to do it. Either kind is blocked when one of its files names a skill, repo path, `pnpm` command or memory file that does not exist (`pnpm flow:check`; `--online` adds labels, fields, Status values and issue numbers, and is run by hand).
+- PR Checks (`.github/workflows/pr-checks.yml`) runs `pnpm lint` and a build, on PRs into `main` only: a plan PR into an epic branch has only the gate. Bringing CI to this list is on #374.
 - Review flows live on the lane's board page (#365): written and run with Playwright on the preview, each with a screenshot. The PR and the issue link to the lane page and hold no copy.
 - A review-flow step that writes data is Oliver's: agents never write to the shared dev database to prove a flow.
 - Vercel Authentication stays on for previews; each consumer that must get past it has its own bypass secret.
@@ -114,7 +115,8 @@ No skill does this step yet. Until `/finish-merge` (#374) it is done by hand: by
 ## Learn
 
 - `/retro` (Oliver); each finding becomes a guard or a `chore` issue.
-- `session-capture` at session end.
+- `session-capture` at session end: it writes the lane's handoff on its issue (`docs/agents/issue-tracker.md`, Handoff).
+- `/orient <tracker>` at any time checks a tracker against the tree and git and rewrites its status block. It is a utility, not a step.
 
 ## One skill per job
 
@@ -148,6 +150,6 @@ The scenarios' intake (an in-app report button, a triage Action, a WhatsApp aler
 - **How:** commit on `main` by explicit path, `git push origin main`, then `bash scripts/catch-up-worktrees.sh`: it merges `origin/main` into every branch checked out under `.worktrees/`, skips `review` (detached) and any worktree mid-merge or mid-rebase, aborts a conflict, skips a worktree whose uncommitted edits are in the way (never stash), and lists each one it could not merge; tell Oliver about those. An epic branch with no checkout catches up through "Update branch" on its open checkpoint PR, or when its next PR opens.
 - Keeping lanes current is this script's job, never Oliver's and never an ad-hoc sweep.
 - **Known gap:** the script merges `origin/main` straight into a plan branch whose base is an epic branch, so that plan's PR shows `main`'s commits. The ruled order is `main` into the epic branch, then the epic branch into its plans (owner 2026-12-01); #378 changes the script.
-- The commit gate runs on a docs commit too.
+- The commit gate checks a docs commit only for names that do not exist (Verify, above).
 - When the main checkout is on another branch or holds someone's edits, build the commit from `origin/main` with a temporary index and `git commit-tree`, push it to `main`, then `git fetch origin main:main`.
 - **Local main** mirrors prod and moves only by `git pull --ff-only origin main` or a docs push. Code is never committed in the main checkout. That is a habit, not a guard: the owner refused a hook that blocks commits on `main`.
