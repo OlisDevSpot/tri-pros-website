@@ -15,7 +15,7 @@ This file wins over any older plan, spec or memory that says otherwise ("work on
 - `/grill-with-docs` then `/to-spec` (Oliver): the spec is a file under `docs/superpowers/specs/` and the issue body links to it (ADR-0007).
 - An epic is shaped once as a whole; its tracker holds the requirements and rulings every plan serves, and lives on `main` (Changes that take no lane, below).
 - A foggy epic gets `/wayfinder` (Oliver) first. Screen changes: `/ui-warmup`, `/ui-exploration`.
-- Glossary and ADR edits go straight to `main` the same sitting (Changes that take no lane, below).
+- Glossary and ADR edits, and any ruling written into a doc, are committed and pushed to `main` the moment the owner agrees each one, not at the end of the session: parallel sessions read `main`, never each other's working copies (Changes that take no lane, below).
 
 ## Slice
 
