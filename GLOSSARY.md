@@ -190,13 +190,15 @@ The proposal's bill-savings projection and the Remodel ROI calculator share thes
 
 How work moves from an issue to prod, in the words the ship board uses (board UI spec, #316; owner 2026-11-21, 2026-11-23 and ADR-0007). GitHub issues are the record of all work; an issue's spec and **Tracker** are committed files its body links to.
 
-- **Epic** — a GitHub issue labelled `epic`. Its short body says what it solves, when it is done, and links to its tracker, spec and references; its sub-issues are its plans. An epic is also a lane: its own board row, branch and checkpoint PR.
+- **Epic** — a GitHub issue of type `Epic` (the `epic` label is being retired). It groups its plans and is never worked or dispatched itself. Its short body says what it solves, when it is done, and links to its tracker, spec and references; its sub-issues are its plans. An epic is also a lane: its own board row, branch and checkpoint PR.
 - **Plan** — a GitHub issue for one piece of work, a sub-issue of an epic or standalone. Its short body gives its steps at a high level and links to its **Tracker**, where its tasks live, never as sub-issues. A plan in an epic opens its PR against the epic branch.
 - **Slice** — what `/to-tickets` cuts work into: on an epic, its plans (sub-issues, each rated for readiness); on a plan, its tasks (rows in its tracker). Never a task sub-issue.
 - **Lane** — one issue being worked on now: its own worktree, branch `{type}/{issue}-{slug}`, draft PR, preview and board row. One lane carries one issue. _Avoid_: lane for a kanban stage (Pipeline terms).
 - **Orchestrator** — the one Claude Code session that runs a lane and its subagents.
 - **Journey** — an epic's plans in its sub-issue order, in four steps: **On prod** (the sub-issue is closed) · **This release** (open, and its PR merged into the epic branch, or its lane in flight) · **Next** (open, no lane, P0 or P1) · **Later** (open, no lane, P2, P3 or no priority). A lane page shows only its own plan's steps; the four step names are the same everywhere.
-- **Checkpoint PR** — an epic branch's PR into `main`: how an epic's merged plans reach prod.
+- **Checkpoint PR** — an epic branch's PR into `main`: how an epic's merged plans reach prod. One per release: it merges with a merge commit and closes, the epic branch keeps going, and the next one opens when the first plan PR merges into the epic branch after it. _Avoid_: a checkpoint PR that stays open across releases.
+- **Plan PR** — a plan's PR into its epic branch. It squash-merges and carries `Refs #<plan>`; the plan issue closes when the checkpoint PR that ships it merges.
+- **Plain lane** — a lane that is neither an epic nor a plan in one: its PR goes straight into `main` and squash-merges.
 - **Backlog** — open issues with no lane row, folded under the board's map. Not a Project 3 Status (Project 3 has none).
 - **Start on issue** — the action on a Backlog row: a copyable one-line command that starts a worktree session on that issue. It starts no agent and writes no row; the session it starts creates the lane row `issue-<n>`. _Avoid_: pull into flight.
 - **Gone quiet** — a lane on the agent's move with no commit, push, preview build or check-in for 4 days or more.

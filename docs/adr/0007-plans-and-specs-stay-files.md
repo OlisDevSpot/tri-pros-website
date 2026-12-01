@@ -6,7 +6,7 @@ Accepted, 2026-11-24 (owner, shaping #336). It reverses the 2026-11-23 rulings t
 
 ## Decision
 
-An epic or a plan is a GitHub issue: an epic carries the `epic` label and its plans are its sub-issues. Its working detail stays in a committed **tracker** file: the order or tasks, the status block and the rulings table. The issue is short. An epic's body says what it solves, when it is done, and links to its tracker, spec and references. A plan's body gives its steps at a high level, each with what it solves, and links to its tracker. A plan has no task sub-issues. A spec stays a file under `docs/superpowers/specs/`. While a lane is open, its issue links to the tracker on the lane's branch; before that, to `main`.
+An epic or a plan is a GitHub issue: an epic carries the `Epic` issue type (the `epic` label until 2026-11-30) and its plans are its sub-issues. Its working detail stays in a committed **tracker** file: the order or tasks, the status block and the rulings table. The issue is short. An epic's body says what it solves, when it is done, and links to its tracker, spec and references. A plan's body gives its steps at a high level, each with what it solves, and links to its tracker. A plan has no task sub-issues. A spec stays a file under `docs/superpowers/specs/`. While a lane is open, its issue links to the tracker on the lane's branch; before that, to `main`.
 
 ## Why
 
