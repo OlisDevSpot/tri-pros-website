@@ -2,7 +2,7 @@
 
 How every issue moves from an idea to prod: twelve steps, one section each, one bullet per rule. This file is the one home of the steps. What each step writes to issues and PRs is in `docs/agents/issue-tracker.md`; the words are in `GLOSSARY.md` (Dev flow terms). A lane's stage is one of the ship board's eight words (`GLOSSARY.md`, Stage); the twelve sections here are steps, not stages.
 
-This file wins over any older plan, spec or memory that says otherwise ("work on main", "the workbench", "stage on local main", `/pre-ship`, `pnpm hotfix`, "squash and merge only"). `pnpm hotfix` is still in `package.json` until the lane tools plan (#378) removes it: never run it. The requirements behind this file are in `docs/plans/2026-11-29-dev-cycle-epic.md` (epic #315).
+This file wins over any older plan, spec or memory that says otherwise ("work on main", "the workbench", "stage on local main", `/pre-ship`, `pnpm hotfix`, "squash and merge only"). The requirements behind this file are in `docs/plans/2026-11-29-dev-cycle-epic.md` (epic #315).
 
 A step whose skill is not built is written here as done by hand, with the issue that builds the skill.
 
