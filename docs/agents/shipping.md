@@ -13,7 +13,7 @@ This file wins over any older plan, spec or memory that says otherwise ("work on
 ## Shape
 
 - `/grill-with-docs` then `/to-spec` (Oliver): the spec is a file under `docs/superpowers/specs/` and the issue body links to it (ADR-0007).
-- An epic is shaped once as a whole; its tracker holds the requirements and rulings every plan serves.
+- An epic is shaped once as a whole; its tracker holds the requirements and rulings every plan serves, and lives on `main` (Changes that take no lane, below).
 - A foggy epic gets `/wayfinder` (Oliver) first. Screen changes: `/ui-warmup`, `/ui-exploration`.
 - Glossary and ADR edits go straight to `main` the same sitting (Changes that take no lane, below).
 
@@ -87,6 +87,7 @@ This file wins over any older plan, spec or memory that says otherwise ("work on
 ## Changes that take no lane
 
 - **What goes on main (WF16, owner 2026-11-24, widened 2026-11-29 and 2026-11-30):** docs and anything not critical to the codebase or to real-world infrastructure: anything under `docs/`, `CLAUDE.md`, `GLOSSARY.md`, skills under `.claude/skills/` (prose, scripts, page sources, tests), issue forms under `.github/ISSUE_TEMPLATE/`, and `.github/pull_request_template.md`. No branch, worktree or PR.
+- **An epic's tracker lives on `main` (owner 2026-12-01)**, for as long as the epic runs: one copy, never edited on the epic branch or a plan's branch, and the epic issue links `main`'s copy. Each edit is a docs push, and its catch-up merges it into the worktrees of the epic's plans. A plan's own tracker still travels on its lane branch (`docs/agents/issue-tracker.md`, Links).
 - **What takes a lane:** app code, config, `package.json`, real-world infrastructure such as GitHub Actions, and a dangerous script (one that writes to a database or changes the schema), however small. A lane is a worktree; never a branch in the main checkout.
 - **Scripts and hooks (owner 2026-11-30):** `.claude/hooks/` go on main. A script under `scripts/` that only reads, or does nothing dangerous, goes on main too; only a dangerous one takes a lane.
 - **How:** commit on `main` by explicit path, `git push origin main`, then `bash scripts/catch-up-worktrees.sh`: it merges `origin/main` into every branch checked out under `.worktrees/` (epic-folder plans included), skips `review` (detached) and any worktree mid-merge or mid-rebase, aborts a conflict, skips a worktree whose uncommitted edits are in the way (never stash), and lists each one it could not merge; tell Oliver about those. An epic branch with no checkout catches up through "Update branch" on its open checkpoint PR, or when its next PR opens.

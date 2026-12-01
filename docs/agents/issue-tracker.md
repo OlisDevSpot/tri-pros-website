@@ -44,7 +44,7 @@ An epic or a plan is a GitHub issue; its working detail stays in committed files
 
 - **Epic body:** the contract in **Epic body** below.
 - **Plan body:** its steps at a high level (`| Step | Solves | Notes |`, from the tracker's task headings) and a link to its tracker. No status in the body; rulings are linked, not copied.
-- **Links** point at `main` until the lane opens, then at the lane branch's copy (`blob/<lane-branch>/…`), switched once at Open the lane.
+- **Links** point at `main` until the lane opens, then at the lane branch's copy (`blob/<lane-branch>/…`), switched once at Open the lane. An epic's tracker link always points at `main` (`docs/agents/shipping.md`, Changes that take no lane).
 - **Rulings** are rows in the tracker's rulings table, in the owner's words with the date. An override edits its row in place: new text on top, the old struck through as deprecated. No ruling comments; those already posted stay until #336 moves them.
 - **A small, clear issue** needs no files; its body is enough.
 - **Shipped:** trackers and specs are deleted once their leftovers have a home and nothing points at them; git history keeps them.
