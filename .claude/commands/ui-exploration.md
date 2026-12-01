@@ -6,7 +6,7 @@ description: "Run a UI exploration on a surface: baseline → critique with thre
 
 Read `docs/how-to/ui-exploration.md` in full and run it against: $ARGUMENTS
 
-Start at Phase 0. Load `/impeccable layout` (or `critique` when the ask is evaluate-only) and `superpowers:brainstorming` before reading any code. Classify the request out loud.
+Start at Phase 0. Load `/impeccable layout` (or `critique` when the ask is evaluate-only) and run `grill-with-docs` from its `SKILL.md` (the how-to's Phase 0 says how), before reading any code. Classify the request out loud.
 
 Rules that bind the whole run:
 

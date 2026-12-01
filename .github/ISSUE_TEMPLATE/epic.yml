@@ -1,7 +1,6 @@
 name: Epic
 description: A large piece of work that ships as plans (sub-issues)
 title: "Epic: "
-labels: [epic]
 type: Epic
 body:
   - type: markdown
