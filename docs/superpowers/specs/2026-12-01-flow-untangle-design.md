@@ -4,7 +4,7 @@ Spec for the dev cycle epic (#315): one home for every fact of the dev flow, the
 
 - **Written 2026-12-01** from a grilling session with Oliver (51 answers) and ten read-only audits run the same day.
 - **Sources, on this machine:** `~/claude-archive/2026-12-01-flow-untangle/`. `answers.md` holds Oliver's answers in his order; reports `01` to `10` hold the evidence with file and line. A code in brackets below, such as (Q7), is the answer's number in `answers.md`.
-- **Not yet sliced.** `/to-tickets` opens the plans under #315. The six pieces under **Solution** are the proposed plans, in the order Oliver set (Q49).
+- **Sliced 2026-12-01 into four plans under #315** (see **Plans** under Further Notes). The six pieces under **Solution** are the work in the order Oliver set (Q49); they are tasks inside those plans, not plans themselves.
 - **`main` moved during the audits.** Another session was fixing flow docs the same day (the `CLAUDE.md` stage list, the glossary's tracker entry, the epic tracker standard, #375). Every plan re-reads the live files before it edits; a finding already fixed is skipped.
 
 ## Problem Statement
@@ -45,7 +45,7 @@ The board is not in this table. It is Oliver's view of the table, and it stores 
 
 1. **Docs truth pass.** Straight to `main`. Single homes, overruled text removed, the dev cycle tracker in the new shape, memories corrected, skills renamed.
 2. **GitHub cleanup.** Types, labels, fields, the triage backlog, epics that break the contract, Project 3 automations.
-3. **Chore lane.** The retired scripts, the `package.json` prune, the lane hook, the catch-up fix, the drift check, the deny list.
+3. **Tools cleanup.** Straight to `main`. The retired scripts, the `package.json` prune, the lane hook, the catch-up fix, the drift check, the deny list.
 4. **The board.** Lanes drawn live, epics and their plans as the centre, a copy command that continues a plan or an epic, the Flow tab from `shipping.md`.
 5. **Skills.** `/add-lane`, `/ship-lane`, `/finish-merge`, `/sync-lane`, and thin wrappers that carry the repo's rules into Matt Pocock's stage skills.
 6. **Plan-file cull.** Shipped files deleted, each proven shipped first; every live tracker gets an issue.
@@ -164,8 +164,9 @@ The board is not in this table. It is Oliver's view of the table, and it stores 
 - **Impossible states fixed:** issue #304 (heating and cooling), open and `Done`; issue #309 (filter rules core), `needs-info` and `In Progress`; issue #285 (CASL scope compiler phase 0), back to the backlog with its links repaired (Q24).
 - **Trade scenes (Q37).** PR #291 (trade-scene release 3) merges with a merge commit. The checkpoint PR for the trade scenes epic branch opens after it.
 
-### Piece 3: chore lane
+### Piece 3: tools cleanup
 
+- **No lane.** A `package.json` edit alone is not a reason for a lane (owner 2026-12-01; `docs/agents/shipping.md`, Changes that take no lane), and nothing else here needs one.
 - **Retired (Q11).** The dispatch script, the hotfix script, `docs/workflow.md` and their `package.json` entries. Legacy one-off commands are pruned from `package.json` in the same change (Q40).
 - **Lane hook (Q33).** Moves from the home folder into the repo. It stops writing board rows. On `main` it states the docs-straight-to-main rule.
 - **Catch-up (Q35).** `origin/main` into each epic branch first, then each epic branch into its plans. Never `main` straight into a plan under an epic.
@@ -243,5 +244,10 @@ The app has no test suite and this work adds none (Q26). A good check here prove
 
 - **What was done on 1 December, before this spec.** Three branches that existed only on the laptop were pushed (`feat/home-visit-messages`, `feat/office-tv-mode`, `feat/filter-rules`; 96 commits). The board's database and published files were backed up. Nothing else was changed.
 - **Owed by Oliver.** Whether the office TV branch push stands (an earlier session recorded that he had declined to push it). Priorities for the three guard bugs once they are filed. The type and field deletions in GitHub settings.
-- **Overlap with open work.** #374 (ship checkpoints tooling) builds `/ship-lane`, `/finish-merge` and the Flow tab. #375 (epic tracker standard) moves trackers to the new shape, the trade scenes tracker first. #321 is `/sync-lane`. #336 (move live work onto issues) overlaps pieces 2 and 6. `/to-tickets` should fold this spec's pieces into those issues where they already cover the work, and open new plans only for what is uncovered.
+- **Plans.** Oliver's rule (2026-12-01): an epic gets a handful of plans, with related work folded together, because each plan pays the whole cycle. The work is four new plans under #315, with the rest folded into open issues:
+  - **#376, the flow's records are true:** pieces 1 and the drift check, gate, handoff and machine cleanup. Straight to `main`.
+  - **#377, GitHub matches the rules:** piece 2, less the off-contract epics.
+  - **#378, lane tools:** piece 3's scripts and catch-up fix, `/add-lane` and the stage-skill wrappers. Straight to `main`.
+  - **#379, dev can't reach real customers:** the masked golden branch and the three guards. Needs its own grilling.
+  - **#316 (board UI)** takes all of piece 4. **#374** builds `/ship-lane`, `/finish-merge` and the Flow tab. **#321** is `/sync-lane`. **#375** moves trackers to the new shape. **#336** (move live work onto issues) takes piece 6 and the off-contract epics. **#335** (pre-commit gate) closes with the first plan.
 - **Counts in this spec are from 1 December** and will have moved. The reports give each count's query.
