@@ -1,13 +1,12 @@
 # Epic Tracker Standard Plan
 
 > **Status**
-> - Stage: building · task 1 done, task 2 awaiting the owner's review (#375, P1)
-> - Built on: `main` (WF16; task 5 also writes one commit on `feat/302-trade-scenes`) · Verified at: `main@458b0d092` 2026-12-01 (89 ship-board unit tests pass) · issue #375, a plan under the dev cycle epic (#315)
-> - Done: rulings ET1–ET12; `GLOSSARY.md` Requirement, Ruling and Tracker (`8c64e9649`); `shipping.md`, `issue-tracker.md`, the epic overview spec and `/orient` amended to match; study page https://claude.ai/artifact/WgDdCM3mW7Hiu3XiF8XMrk (version 1: the register under three groupings, before these rulings)
-> - Done (tasks): 1 `parseTracker`, `statusWord`, `checkEpicTracker` (`458b0d092`; the dev cycle snapshot reports 19 problems, for task 6) · 2 the sort, `mapping.json` (`7550dd197`): 544 entries, 38 requirements (R332–R336 new, three proposed), 48 to specs, 36 issues, 19 log events, 384 retired; a dry-run tracker from it passes `checkEpicTracker` (38 rows, about 15 KB)
-> - Next: the owner reviews the sort on the study page (version 2): the requirements in full, the 35 flagged rows and the 36 issues by exception; then task 3
+> - Stage: building · tasks 1–5 done 2026-12-01 (#375, P1); tasks 6 and 7 left
+> - Built on: `main` (WF16), plus one commit on `feat/302-trade-scenes` (`404a88ae1`) · Verified at: `main@0e1f46794` 2026-12-01 (90 ship-board unit tests pass; `build.mjs` checks pass; the tracker byte-identical on both branches)
+> - Done: rulings ET1–ET12 and the glossary (`8c64e9649`); docs amended (`47c18ac9e`); task 1 parser and shape check (`458b0d092`); task 2 sort, accepted by the owner as it stood ("Proceed", 2026-12-01; `7550dd197`); task 3 every spec-bound row confirmed in its spec (no spec edit needed), issues #380 and #381 (plans under #302), #382–#414 (Feature Requests), #415 (chore); task 4 `build.mjs` wrote the tracker, 760 lines to 107; task 5 landed on `main` (`0e1f46794`) and the epic branch (`404a88ae1`), #302's tracker link on `main` and its Done when lines citing #380 and #381, a ship-board test keeping the tracker in shape
+> - Next: task 6, the dev cycle tracker (#315) to the standard (`checkEpicTracker` lists its 19 problems; re-read it live first) · the owner's word on R333–R335 (proposed) in the trade scenes tracker
 > - Open: none
-> - Blocked: the overview's verification (#316 task 9) waits on task 5
+> - Blocked: none
 
 > **For agentic workers:** build task 1 with `/implement` and `mattpocock-skills:tdd`; review with `mattpocock-skills:code-review`. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -88,34 +87,34 @@ Tracker for issue #N (ADR-0007). One sentence: the body is the contract, this fi
 
 **Files:** `docs/superpowers/plans/2026-12-01-epic-tracker-standard/mapping.json`; the study page (republish the same artifact).
 
-- [ ] Every entry gets one destination: a requirement in a named group (with its trimmed text); a named spec (one plan); a named issue to open (plan sub-issue, `Feature Request` or `chore`); a log event (with its one line); or retired. Entries:
+- [x] Every entry gets one destination: a requirement in a named group (with its trimmed text); a named spec (one plan); a named issue to open (plan sub-issue, `Feature Request` or `chore`); a log event (with its one line); or retired. Entries:
   - R1–R331;
   - T1–T23 and the declined tally row;
   - the 142 log rows, kept as events or retired;
   - §2 Order's rows that are not done;
   - §2a's 23 bullets;
   - §3a's six items.
-- [ ] Draft the Context paragraph (what the epic is for and how it should feel) from #302's lead paragraph and the register's purpose rows, in the owner's words where they exist; it is reviewed with the kept requirements.
-- [ ] Republish the study page: filters by destination; kept requirements in full with old text beside trimmed text; borderline rows flagged; the issues to open listed with their source rows; the tally with a strike-out column for the owner.
-- [ ] Owner review: the kept requirements in full, the rest by exception in chat. Each answer goes into `mapping.json` the same sitting.
+- [x] Draft the Context paragraph (what the epic is for and how it should feel) from #302's lead paragraph and the register's purpose rows, in the owner's words where they exist; it is reviewed with the kept requirements.
+- [x] Republish the study page: filters by destination; kept requirements in full with old text beside trimmed text; borderline rows flagged; the issues to open listed with their source rows; the tally with a strike-out column for the owner.
+- [x] Owner review: the kept requirements in full, the rest by exception in chat. Each answer goes into `mapping.json` the same sitting.
 
 ### Task 3: Homes for what leaves
 
-- [ ] For each row bound for a spec: confirm the spec holds it (by ID or by content). A missing one is added to the spec, by explicit path, on the branch or branches where that spec lives (Review Focus 4).
-- [ ] Open the two plan sub-issues under #302 named in its Done when: the lot on the prod page, and the scene opening from a meeting (TS4 design 2). Both `needs-info`, `enhancement`, `area:sales-flow`, `--parent 302`; the owner sets their priority.
-- [ ] Open each reviewed `Feature Request` (type `Feature Request`, not a sub-issue, body `Refs #302` plus its quoted rows) and the frozen-columns `chore` (T23).
-- [ ] Record every issue number in `mapping.json`.
+- [x] For each row bound for a spec: confirm the spec holds it (by ID or by content). A missing one is added to the spec, by explicit path, on the branch or branches where that spec lives (Review Focus 4).
+- [x] Open the two plan sub-issues under #302 named in its Done when: the lot on the prod page, and the scene opening from a meeting (TS4 design 2). Both `needs-info`, `enhancement`, `area:sales-flow`, `--parent 302`; the owner sets their priority.
+- [x] Open each reviewed `Feature Request` (type `Feature Request`, not a sub-issue, body `Refs #302` plus its quoted rows) and the frozen-columns `chore` (T23).
+- [x] Record every issue number in `mapping.json`.
 
 ### Task 4: Write the reshaped tracker
 
 **Files:** `docs/superpowers/plans/2026-12-01-epic-tracker-standard/build.mjs` (one-off), output `docs/plans/2026-10-16-trade-scenes-epic.md`.
 
-- [ ] The generator reads the source at `9fe2d1e32` and `mapping.json`, and writes the tracker in the shape above.
+- [x] The generator reads the source at `9fe2d1e32` and `mapping.json`, and writes the tracker in the shape above.
   - **Status block:** rewritten for the new shape; Next is the next move across #302's plans.
   - **Context:** the reviewed paragraph; links to the foundation, home scene and current specs; the pointer "Requirements and log entries retired in the 2026-12-01 reshape (#375) are in the full register at `9fe2d1e32`: `git show 9fe2d1e32:docs/plans/2026-10-16-trade-scenes-epic.md`".
   - **Requirements:** the kept rows in the five groups, sorted by ID inside each.
   - **Log:** the kept events, oldest first, ending with "2026-12-01 Reshaped to the epic tracker standard (#375)".
-- [ ] Checks, all of which must pass:
+- [x] Checks, all of which must pass:
   - `checkEpicTracker` on the output returns nothing;
   - the accounting check (Review Focus 2);
   - the trim check (Review Focus 3);
@@ -123,11 +122,11 @@ Tracker for issue #N (ADR-0007). One sentence: the body is the contract, this fi
 
 ### Task 5: Land it
 
-- [ ] Re-read #302's body live; repoint its Tracker link to `blob/main/docs/plans/2026-10-16-trade-scenes-epic.md`; change nothing else.
-- [ ] Docs push on `main`: the tracker (replacing the 25 Nov rescue copy) by explicit path; push; `bash scripts/catch-up-worktrees.sh`.
-- [ ] Epic branch: from `origin/feat/302-trade-scenes`, a temporary index (`GIT_INDEX_FILE`), `git read-tree`, `git update-index --cacheinfo` with the blob just pushed to `main`, `git write-tree`, `git commit-tree -p origin/feat/302-trade-scenes`, `git push origin <sha>:refs/heads/feat/302-trade-scenes`. No checkout. Then Review Focus 5.
-- [ ] Add the reshaped tracker as the second parser fixture in task 1's tests.
-- [ ] Update the #302 lane row on the board (next step), the overview spec's status block, and this tracker's status block.
+- [x] Re-read #302's body live; repoint its Tracker link to `blob/main/docs/plans/2026-10-16-trade-scenes-epic.md`; change nothing else.
+- [x] Docs push on `main`: the tracker (replacing the 25 Nov rescue copy) by explicit path; push; `bash scripts/catch-up-worktrees.sh`.
+- [x] Epic branch: from `origin/feat/302-trade-scenes`, a temporary index (`GIT_INDEX_FILE`), `git read-tree`, `git update-index --cacheinfo` with the blob just pushed to `main`, `git write-tree`, `git commit-tree -p origin/feat/302-trade-scenes`, `git push origin <sha>:refs/heads/feat/302-trade-scenes`. No checkout. Then Review Focus 5.
+- [x] Add the reshaped tracker as the second parser fixture in task 1's tests.
+- [x] Update the #302 lane row on the board (next step), the overview spec's status block, and this tracker's status block.
 
 ### Task 6: Dev cycle tracker to the standard
 

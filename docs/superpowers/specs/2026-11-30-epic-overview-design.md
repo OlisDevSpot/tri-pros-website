@@ -3,8 +3,8 @@
 > **Status**
 > - Stage: spec · approved by the owner 2026-12-01
 > - Built on: `main` · Verified at: — · page: https://claude.ai/artifact/7D8kgccA7iy6f8ATWzLdqS
-> - Done: warm-up rounds 1–2 (https://claude.ai/artifact/K7RH2RBZFSSom3U9rhA3K4), studies page (https://claude.ai/artifact/AEJFjUYgYY1cLTQA26mx8A)
-> - Next: migrate the trade scenes tracker to the standard shape (its own planning session; the tracker moves to `main`), then the build plan for #316 task 9
+> - Done: warm-up rounds 1–2 (https://claude.ai/artifact/K7RH2RBZFSSom3U9rhA3K4), studies page (https://claude.ai/artifact/AEJFjUYgYY1cLTQA26mx8A), the trade scenes tracker in the standard shape on `main` (#375, `0e1f46794`, 2026-12-01; `parseTracker`, `statusWord` and `checkEpicTracker` built in `lane-core.js`)
+> - Next: the build plan for #316 task 9; its parser functions exist already (#375 task 1)
 > - Open: none (order and the migration in §10)
 > - Blocked: none
 

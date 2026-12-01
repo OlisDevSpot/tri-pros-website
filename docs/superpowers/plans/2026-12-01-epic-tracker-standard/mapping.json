@@ -15,7 +15,8 @@
    "sources": [
     "order:Layout",
     "R149"
-   ]
+   ],
+   "number": 380
   },
   "P2": {
    "kind": "plan",
@@ -23,7 +24,8 @@
    "sources": [
     "order:TS4",
     "R153"
-   ]
+   ],
+   "number": 381
   },
   "FR1": {
    "kind": "feature",
@@ -32,7 +34,8 @@
     "R52",
     "R55",
     "order:TS3b.5"
-   ]
+   ],
+   "number": 382
   },
   "FR2": {
    "kind": "feature",
@@ -43,7 +46,8 @@
     "R97",
     "R104",
     "order:TS3b.7"
-   ]
+   ],
+   "number": 383
   },
   "FR3": {
    "kind": "feature",
@@ -52,7 +56,8 @@
     "R114",
     "R115",
     "order:Product proof"
-   ]
+   ],
+   "number": 384
   },
   "FR4": {
    "kind": "feature",
@@ -61,7 +66,8 @@
     "R320",
     "R322",
     "order:TS3b.6"
-   ]
+   ],
+   "number": 385
   },
   "FR5": {
    "kind": "feature",
@@ -69,49 +75,56 @@
    "sources": [
     "R116",
     "R267"
-   ]
+   ],
+   "number": 386
   },
   "FR6": {
    "kind": "feature",
    "title": "Gamify the walkthrough",
    "sources": [
     "R96"
-   ]
+   ],
+   "number": 387
   },
   "FR7": {
    "kind": "feature",
    "title": "AC size from the home's size",
    "sources": [
     "R98"
-   ]
+   ],
+   "number": 388
   },
   "FR8": {
    "kind": "feature",
    "title": "The AI foundation, then AI in Omni Modify",
    "sources": [
     "R152"
-   ]
+   ],
+   "number": 389
   },
   "FR9": {
    "kind": "feature",
    "title": "Hip (pyramid) roofs",
    "sources": [
     "R195"
-   ]
+   ],
+   "number": 390
   },
   "FR10": {
    "kind": "feature",
    "title": "Systems become Areas",
    "sources": [
     "R230"
-   ]
+   ],
+   "number": 391
   },
   "FR11": {
    "kind": "feature",
    "title": "Thermal arrows only where they are",
    "sources": [
     "R113"
-   ]
+   ],
+   "number": 392
   },
   "FR12": {
    "kind": "feature",
@@ -119,7 +132,8 @@
    "sources": [
     "R131",
     "T19"
-   ]
+   ],
+   "number": 393
   },
   "FR13": {
    "kind": "feature",
@@ -127,14 +141,16 @@
    "sources": [
     "R291",
     "T21"
-   ]
+   ],
+   "number": 394
   },
   "FR14": {
    "kind": "feature",
    "title": "Residents and props that look real",
    "sources": [
     "R34"
-   ]
+   ],
+   "number": 395
   },
   "FR15": {
    "kind": "feature",
@@ -142,14 +158,16 @@
    "sources": [
     "R325",
     "R326"
-   ]
+   ],
+   "number": 396
   },
   "FR16": {
    "kind": "feature",
    "title": "Puddles where the roof's water lands",
    "sources": [
     "R317"
-   ]
+   ],
+   "number": 397
   },
   "FR17": {
    "kind": "feature",
@@ -157,126 +175,144 @@
    "sources": [
     "R329",
     "R330"
-   ]
+   ],
+   "number": 398
   },
   "FR18": {
    "kind": "feature",
    "title": "Metal roofs as their own covering",
    "sources": [
     "T1"
-   ]
+   ],
+   "number": 399
   },
   "FR19": {
    "kind": "feature",
    "title": "A draggable thermal lens",
    "sources": [
     "T2"
-   ]
+   ],
+   "number": 400
   },
   "FR20": {
    "kind": "feature",
    "title": "Dryscaping section kit",
    "sources": [
     "T4"
-   ]
+   ],
+   "number": 401
   },
   "FR21": {
    "kind": "feature",
    "title": "Pavers section kit",
    "sources": [
     "T5"
-   ]
+   ],
+   "number": 402
   },
   "FR22": {
    "kind": "feature",
    "title": "Exterior wall section kit",
    "sources": [
     "T6"
-   ]
+   ],
+   "number": 403
   },
   "FR23": {
    "kind": "feature",
    "title": "Crawl space section kit",
    "sources": [
     "T7"
-   ]
+   ],
+   "number": 404
   },
   "FR24": {
    "kind": "feature",
    "title": "Form conversions drawn (flat to pitched, torch-down on a pitched home)",
    "sources": [
     "T9"
-   ]
+   ],
+   "number": 405
   },
   "FR25": {
    "kind": "feature",
    "title": "WebGPU port of the thermal paint and ribbons",
    "sources": [
     "T11"
-   ]
+   ],
+   "number": 406
   },
   "FR26": {
    "kind": "feature",
    "title": "Second-screen mirror over Ably",
    "sources": [
     "T12"
-   ]
+   ],
+   "number": 407
   },
   "FR27": {
    "kind": "feature",
    "title": "Sun & Energy on their lot",
    "sources": [
     "T13"
-   ]
+   ],
+   "number": 408
   },
   "FR28": {
    "kind": "feature",
    "title": "Two-story homes",
    "sources": [
     "T15"
-   ]
+   ],
+   "number": 409
   },
   "FR29": {
    "kind": "feature",
    "title": "A commissioned asset set",
    "sources": [
     "T16"
-   ]
+   ],
+   "number": 410
   },
   "FR30": {
    "kind": "feature",
    "title": "Engineering carry-overs from the scene foundation",
    "sources": [
     "T17"
-   ]
+   ],
+   "number": 411
   },
   "FR31": {
    "kind": "feature",
    "title": "The flat-roof patch repair drawn in rain",
    "sources": [
     "T18"
-   ]
+   ],
+   "number": 412
   },
   "FR32": {
    "kind": "feature",
    "title": "Satellite zoom into the scene",
    "sources": [
     "T20"
-   ]
+   ],
+   "number": 413
   },
   "FR33": {
    "kind": "feature",
    "title": "Change the envelope material",
    "sources": [
     "T22"
-   ]
+   ],
+   "number": 414
   },
   "C1": {
    "kind": "chore",
    "title": "Drop the eight frozen property columns on customer_profiles",
    "sources": [
     "T23"
-   ]
+   ],
+   "number": 415
   }
  },
  "extraEvents": [
@@ -766,7 +802,8 @@
    "src": "R80",
    "text": "Stories and a garage. The number of stories, and a garage that is none, attached or detached, as structure inputs (R79), drawn in the scene.",
    "dest": "spec",
-   "spec": "docs/superpowers/plans/2026-11-01-ts3b6b-garage-joins-the-house.md"
+   "spec": "docs/superpowers/specs/2026-11-02-scene-layout-design.md",
+   "held": "by content"
   },
   {
    "src": "R81",
@@ -842,7 +879,8 @@
    "src": "R95",
    "text": "The new inputs live in the scene for now; tying them to a customer or a meeting comes with the meeting integration (TS4).",
    "dest": "spec",
-   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md"
+   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md",
+   "held": "by content"
   },
   {
    "src": "R96",
@@ -1022,7 +1060,8 @@
    "text": "The package unit sits on the far slope, tied to the ducts. On a pitched roof the package unit belongs on the other slope, close to where the central system's plenum is (back of the attic), and it connects down to the plenum and ducts, so the rep sees the one unit feeding the same duct system. Today it sits on the near slope (`PACKAGE_UNIT.gableZ = HOUSE.halfDepth - 1.5`, chosen so it never fades with the rooms in Partly open) and connects to nothing. A fix to the home as drawn. It stays solid on its curb in every view (owner, 2026-10-30, \"for now\"); the far slope never opens in Partly open (only the near slope's end does, `gable-roof.tsx`), so no slope opens around it. Claude first said the far slope opens; it does not.",
    "dest": "spec",
    "spec": "docs/superpowers/specs/2026-11-18-hvac-real-world-models-design.md",
-   "flag": "open placement question (package unit on the far slope); heating & cooling realism or its own issue?"
+   "flag": "open placement question (package unit on the far slope); heating & cooling realism or its own issue?",
+   "held": "by content"
   },
   {
    "src": "R126",
@@ -1049,7 +1088,8 @@
    "src": "R129",
    "text": "The garage is unconditioned space. A garage usually has no insulation, so it runs much hotter than the house in summer and much colder in winter. It counts as an outside space, but at its own temperature, not the outside air's, and the scene shows the real physics: on a hot day (picture 105 °F) the garage heats up and pushes heat into the rooms through the wall it shares with the house, the way a hot attic heats the rooms below it, so in summer heat arrows run from the garage into the house; in winter the home's heat runs out into the cold garage. Its figures are hand-tuned like the rest (R43).",
    "dest": "spec",
-   "spec": "docs/superpowers/plans/2026-11-01-ts3b6b-garage-joins-the-house.md"
+   "spec": "docs/superpowers/plans/2026-11-01-ts3b6b-garage-joins-the-house.md",
+   "held": "by ID"
   },
   {
    "src": "R130",
@@ -1132,7 +1172,8 @@
    "src": "R144",
    "text": "Every home gets the attached two-car garage for now; the none / attached / detached input waits for R80.",
    "dest": "spec",
-   "spec": "docs/superpowers/plans/2026-11-01-ts3b6b-garage-joins-the-house.md"
+   "spec": "docs/superpowers/plans/2026-11-01-ts3b6b-garage-joins-the-house.md",
+   "held": "by ID"
   },
   {
    "src": "R145",
@@ -1143,7 +1184,8 @@
    "src": "R146",
    "text": "The garage's heat (6-B). The wall the garage shares with the house lets in a little less heat than a sunny outside wall, but the unconditioned garage is much hotter than the rooms in summer (colder in winter), so heat comes into the house through it. The garage has no attic and no windows; its roof heats it directly. Cool Life paint and a cool roof passively cool the garage in summer (and keep it warmer in winter), so its temperature, and its arrows into the house, follow those upgrades. Withdraws the spec's \"no upgrade touches the garage\" and \"the two attics connect\".",
    "dest": "spec",
-   "spec": "docs/superpowers/plans/2026-11-01-ts3b6b-garage-joins-the-house.md"
+   "spec": "docs/superpowers/plans/2026-11-01-ts3b6b-garage-joins-the-house.md",
+   "held": "by ID"
   },
   {
    "src": "R147",
@@ -1197,7 +1239,8 @@
    "src": "R156",
    "text": "Location, mapped from the property's place in Southern California: coastal or inland, the utility company (LADWP, SCE and the rest), wind and similar facts, read from maps Tri Pros keeps, so the rep stops picking them by hand. For now only a placeholder named Area, a sibling of Lot under Property.",
    "dest": "spec",
-   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md"
+   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md",
+   "held": "by content"
   },
   {
    "src": "R157",
@@ -1400,49 +1443,57 @@
    "src": "R196",
    "text": "The garage reads as outside space. Under Thermal it is a hot volume in summer that heats the house through the shared wall and a cold volume in winter that pulls the home's heat out through it; Cool Life paint and a cool roof soften that, never making it a room. The story applies to an attached garage only; a detached garage (later, R80) has no thermal story.",
    "dest": "spec",
-   "spec": "docs/superpowers/plans/2026-11-01-ts3b6b-garage-joins-the-house.md"
+   "spec": "docs/superpowers/plans/2026-11-01-ts3b6b-garage-joins-the-house.md",
+   "held": "by ID"
   },
   {
    "src": "R197",
    "text": "The garage shows its temperature as a number, a reading pin like the rooms' and the attic's.",
    "dest": "spec",
-   "spec": "docs/superpowers/plans/2026-11-01-ts3b6b-garage-joins-the-house.md"
+   "spec": "docs/superpowers/plans/2026-11-01-ts3b6b-garage-joins-the-house.md",
+   "held": "by ID"
   },
   {
    "src": "R198",
    "text": "The covered gable loses its vent; a tear-off adds roof vents. With the garage attached, the house attic vents only through the remaining (left) gable vent, the common under-ventilated case. A new roof (tear-off) adds roof vents (no whirlybirds for now), and the extra ventilation cools the attic: it moves the scene's attic reading and arrows only, with no bill cut for now. A tile reset adds none.",
    "dest": "spec",
-   "spec": "docs/superpowers/plans/2026-11-01-ts3b6b-garage-joins-the-house.md"
+   "spec": "docs/superpowers/plans/2026-11-01-ts3b6b-garage-joins-the-house.md",
+   "held": "by ID"
   },
   {
    "src": "R199",
    "text": "The roof vents are the code's. Code has required them on a re-roof since 2014: one roof vent per 400 sq ft, which for the scene's house draws two vents on each roof face. They come with every pitched tear-off, not as an add-on.",
    "dest": "spec",
-   "spec": "docs/superpowers/plans/2026-11-01-ts3b6b-garage-joins-the-house.md"
+   "spec": "docs/superpowers/plans/2026-11-01-ts3b6b-garage-joins-the-house.md",
+   "held": "by ID"
   },
   {
    "src": "R200",
    "text": "The ridge vent is an extra add-on, off by default. The code installs it with every shingle tear-off today (`scope-installs.ts`); 6-B takes it out of the default tear-off. The add-on the rep can switch on is for later.",
    "dest": "spec",
-   "spec": "docs/superpowers/plans/2026-11-01-ts3b6b-garage-joins-the-house.md"
+   "spec": "docs/superpowers/plans/2026-11-01-ts3b6b-garage-joins-the-house.md",
+   "held": "by ID"
   },
   {
    "src": "R201",
    "text": "The roof vents cool the attic before the fan's thermostat reads it, and the fan may idle because of them. The vents' effect is a part effect like every other; the fan decides on the vented attic. In a few mixes (coastal Summer with a cool roof, radiant barrier and fan) the vents keep the attic under the fan's 100 °F switch-on point, so the fan idles and the tear-off's attic reads warmer than the same home without vents (96 °F against 84 °F). Accepted over the recommendation to let the fan decide first.",
    "dest": "spec",
-   "spec": "docs/superpowers/plans/2026-11-01-ts3b6b-garage-joins-the-house.md"
+   "spec": "docs/superpowers/plans/2026-11-01-ts3b6b-garage-joins-the-house.md",
+   "held": "by ID"
   },
   {
    "src": "R202",
    "text": "The door from the rooms into an attached garage is the house door to the garage (code `HOUSE_GARAGE_DOOR`). \"Garage door\" stays the car's roll-up door (`GARAGE.door`).",
    "dest": "spec",
-   "spec": "docs/superpowers/plans/2026-11-01-ts3b6b-garage-joins-the-house.md"
+   "spec": "docs/superpowers/plans/2026-11-01-ts3b6b-garage-joins-the-house.md",
+   "held": "by ID"
   },
   {
    "src": "R203",
    "text": "The garage's walls wear like the house's. Its paint shows the same cracks, stains and peeling as the house walls, at the same levels. Already in the 6-B design (§8: same placement functions, the house's paint colour, condition and levels, no settings of its own).",
    "dest": "spec",
-   "spec": "docs/superpowers/plans/2026-11-01-ts3b6b-garage-joins-the-house.md"
+   "spec": "docs/superpowers/plans/2026-11-01-ts3b6b-garage-joins-the-house.md",
+   "held": "by content"
   },
   {
    "src": "R204",
@@ -1478,13 +1529,15 @@
    "src": "R208",
    "text": "A draft on command. Property data (county parcels; Realie if wanted) + Google Solar (roof segments, building mask) + Google Static Maps satellite + one vision grid pass draft the layout; the rep corrects it. Google is used for this test despite its terms (owner's call; research §4.1). First draft covers the service area: Encino up through the Antelope Valley, LA, Riverside, Orange; no San Diego.",
    "dest": "spec",
-   "spec": "docs/superpowers/specs/2026-11-02-scene-layout-design.md"
+   "spec": "docs/superpowers/specs/2026-11-02-scene-layout-design.md",
+   "held": "by content"
   },
   {
    "src": "R209",
    "text": "The rep can correct the house layout too (move and resize masses, add a wing or garage, attach by snapping, stories, roof shape), not only the yard.",
    "dest": "spec",
-   "spec": "docs/superpowers/specs/2026-11-02-scene-layout-design.md"
+   "spec": "docs/superpowers/specs/2026-11-02-scene-layout-design.md",
+   "held": "by content"
   },
   {
    "src": "R210",
@@ -1517,7 +1570,8 @@
    "src": "R213",
    "text": "Partly open on a two-story home exposes the first story too: both floors cut like today's ground floor, the upper slab cut forward of the ridge so the ground rooms read from above; kitchen and living downstairs, bedrooms upstairs.",
    "dest": "spec",
-   "spec": "docs/superpowers/specs/2026-11-02-scene-layout-design.md"
+   "spec": "docs/superpowers/specs/2026-11-02-scene-layout-design.md",
+   "held": "by content"
   },
   {
    "src": "R214",
@@ -1651,25 +1705,29 @@
    "src": "R237",
    "text": "The property configures itself from its address. Any fact the address can answer is looked up, not picked by the rep; the rep corrects what is wrong; the system keeps track of which aspects it configured. \"We should just really use the property data to our advantage.\" Folds into the property enrichment already planned (the ATTOM handoff of 2026-10-16, the layout draft R208, Location R156): one design, never a second pipeline.",
    "dest": "spec",
-   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md"
+   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md",
+   "held": "by ID"
   },
   {
    "src": "R238",
    "text": "The electric utility is detected from the address. \"Since we know the address, we should know the utility.\" LADWP and Southern California Edison cover about 99% of homes; PG&E is the third, extremely rare, listed for completeness. Amended 2026-11-05: the city-run utilities are legitimate answers too (owner: \"these are legitimate\"). The detected utility is whichever one serves the address, not one of three: Burbank, Glendale, Pasadena, Riverside, Anaheim and the others the lookup returns (Vernon, Azusa, Colton, Banning, the Imperial Irrigation District in the Coachella Valley, among those tested; `docs/plans/2026-11-05-property-data-sources-research.md` §B.2). Sharpens R156.",
    "dest": "spec",
-   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md"
+   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md",
+   "held": "by ID"
   },
   {
    "src": "R239",
    "text": "Aspects to configure, not a closed list: the utility, lot size, the type of roof, the type of fence; satellite or aerial imagery cross-referenced with the data to deduce more (e.g. where the garage sits on the lot); area facts: average temperature, average precipitation, highs, lows, ultraviolet radiation and others like them.",
    "dest": "spec",
-   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md"
+   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md",
+   "held": "by content"
   },
   {
    "src": "R240",
    "text": "Easiest first. The aspects are ordered from the easiest to get to the most complex. A lookup from an address (UV, temperature) is easy; anything that changes the 3D model's shape or layout is harder and waits on the composable layout (Layout L3+).",
    "dest": "spec",
-   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md"
+   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md",
+   "held": "by content"
   },
   {
    "src": "R241",
@@ -1696,13 +1754,15 @@
    "src": "R243",
    "text": "The home is saved with an explicit Save, and shows on any device after a reload. Not every tap is written, so changes stay responsive; a Save button persists the home to the customer. No live sync between devices: a second device shows what was saved when it loads or reloads, the way a meeting flow opens on any device today. The phone is the setup tool on the walkthrough; the presentation runs on a laptop or a tablet; filling a few things with the homeowner watching is fine (Modify), but as much as possible is configured beforehand. Settles the device half of R153.",
    "dest": "spec",
-   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md"
+   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md",
+   "held": "by ID"
   },
   {
    "src": "R244",
    "text": "A paid property lookup is allowed, and it runs only when asked. \"This should NOT run by default, rather we should have an option when the trade scene first loads for the customer to fetch the data just-in-time. By doing that, the scene will start off the same ALWAYS, and if this fetch did not run yet for this customer we should be able to fetch it.\" Sharpens R237 and the \"when the lookup runs\" part of R242. ⚠️ Not yet squared with the 2026-11-05 log line under R243 (\"the lookup has run before the visit\"): the owner's words cover the paid lookup; whether the free rungs 0–2 (map point, utility, climate) also wait for the tap is open.",
    "dest": "spec",
-   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md"
+   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md",
+   "held": "by ID"
   },
   {
    "src": "R245",
@@ -1718,7 +1778,8 @@
    "src": "R246",
    "text": "How the looked-up data is stored is brainstormed, not assumed. The owner leans to JSONB, \"though I might be wrong. We'll need to really brainstorm any data persistence pattern.\" Stored per customer (a customer has one address). Weigh it with ADR 0005: the house precedent for a 1:1 fact cluster written by another actor is a child table keyed by the customer (`customer_profiles`), and for a provider's raw answer an immutable JSONB snapshot beside typed columns (`customer_lead_attribution.capture_json`).",
    "dest": "spec",
-   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md"
+   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md",
+   "held": "by ID"
   },
   {
    "src": "R247",
@@ -1754,67 +1815,78 @@
    "src": "R253",
    "text": "Save keeps both sides of the scene: the home as it stands and the build lined up so far. On the walkthrough the rep configures the home and starts lining up what Tri Pros would build; most of the build is picked at the table with the homeowner, on a laptop or a tablet. The Save button shows when something is unsaved, and leaving with unsaved changes asks first. A reload on the same device restores the working copy from session storage (the layout lab's project 4, \"session storage replaces URL state\"); Save is the only write to the customer. Widens R242: the first design saves the build picks too, and the second ties them to the selected proposal. Where the lined-up build is kept until then is a call inside the design.",
    "dest": "spec",
-   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md"
+   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md",
+   "held": "by ID"
   },
   {
    "src": "R254",
    "text": "The free address facts run for every customer by themselves; only the paid lookup waits for the tap. The map point, the electric utility, the climate zone and the climate numbers cost nothing per address, so they run when a customer is added (a new lead), with no tap, as a background job (the owner suggests a QStash job). Closes R244's open point: R244 covers the paid lookup only. The owner also confirmed R244–R246 inside the TS4 session. Replaces the 2026-11-05 log line's \"the lookup has run before the visit\" for the paid part.",
    "dest": "spec",
-   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md"
+   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md",
+   "held": "by ID"
   },
   {
    "src": "R255",
    "text": "Most leads arrive with no street address, and the customers already on file are not looked up in one run. Most leads come from Bina with a city, a ZIP and a state only; the dispatcher enters the street address once an appointment is set. So the free facts run when the street address lands, which for most customers is at appointment time, not at lead time (sharpens R254). No run across the customers on record: \"allow us somewhere to manually run the property enrichment\" for those that have not had it, all the old customers. Where that sits, and whether the manual run includes the paid lookup, is a call inside the design.",
    "dest": "spec",
-   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md"
+   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md",
+   "held": "by ID"
   },
   {
    "src": "R256",
    "text": "Two lookups, fetched apart: the free facts and the paid facts. The manual run on a customer fetches the free facts only. \"Paid facts should only be via the presentation for now (or even better, split the 2 and allow for fetching either or both).\" So the free lookup and the paid lookup are two separate runs, each on its own or both; the scene offers both, the customer's manual run offers the free one for now. Settles R255's open point.",
    "dest": "spec",
-   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md"
+   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md",
+   "held": "by ID"
   },
   {
    "src": "R257",
    "text": "A lookup run on purpose may replace what a person set on the home, after a warning. \"If we refetch it will only be ON PURPOSE, so as long as some changes were made already a confirmation modal should alert us that this will override all the changes made to the 'today' build.\" So a lookup is not barred from overwriting the rep (the ATTOM handoff's \"never overwrite; show beside\" does not hold): when changes were already made to the home, fetching again asks first, then overrides. What the lookup returned is still kept on file. How far the override reaches (only the facts the lookup returned, or the whole Today side) is open.",
    "dest": "spec",
-   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md"
+   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md",
+   "held": "by ID"
   },
   {
    "src": "R258",
    "text": "A fetch overrides only the facts it returned that the scene uses. A fact the lookup returns empty never wipes what a person entered; the wear and the other home aspects the lookup cannot know are filled on site by the rep and are untouched; facts the lookup returns that the scene does not draw from are kept on file and override nothing. The warning (R257) lists the facts that will change. Context from the owner: the customer facts are mostly empty today and are rarely entered before the visit, \"realistically cannot be collected until an in person meeting\". Settles R257's open point.",
    "dest": "spec",
-   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md"
+   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md",
+   "held": "by ID"
   },
   {
    "src": "R259",
    "text": "Home facts are not filtered or counted; they are wanted for personalized copy. \"I wouldn't care for these numbers for analytics. I would care for copy (personalized emails, sms etc), but not for aggregations / filtering.\" So nothing in ADR 0005's column rule (filter, sort, group) pulls the home facts into columns: the home is read whole for one customer, by the scene and later by copy. Feeds R246.",
    "dest": "spec",
-   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md"
+   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md",
+   "held": "by ID"
   },
   {
    "src": "R260",
    "text": "A customer's home opens through a meeting, and the meeting stores the rep's updates. \"Opens a customer's home through a meeting. The meeting can store the updates to the original property data we have for the home (as we're already building it in a way of 'these are the enrichment facts' and 'these are the trade-scene input facts').\" Two layers: the facts the lookups returned, kept for the customer, and the trade-scene inputs, kept on the meeting. In line with R153 (the specs are saved to the meeting). Standing instruction with it: \"Must think in terms of single source of truth, referencing the same primitives, adhering to common interfaces, and all our other coding conventions. Especially when it comes to db schema work.\" Open: what a later meeting for the same customer starts from, and how this sits with R210 (the layout belongs to the customer) and the property facts already on `customer_profiles`.",
    "dest": "spec",
-   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md"
+   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md",
+   "held": "by content"
   },
   {
    "src": "R261",
    "text": "A customer has many saved builds, and one set of ground truths about the property. \"One-to-many instead of one-to-one.\" The ground truths sit with the customer: the property as we know it through the property enrichment, and \"anything that is currently on the customer profile that is construction-related, like roof type, year built, etc., is … the actual truth of the home currently\". A build is \"a single version of the agent-driven inputs, whether it's to the today or to the after build\"; a customer has a timeline of them, each meeting introducing new ones, the first starting from the ground truths. Stored per customer as \"the build JSON, maybe various JSONB fields instead of one big JSONB field\". The owner calls it rough at the edges, to be dug into. Replaces R260's \"the meeting stores the updates\" and the one-lined-up-build-per-customer call under R253; the scene still opens through a meeting. ⚠️ Term: `CONTEXT.md` already uses \"proposed build\" for one side of the scene and \"both builds\" for Today and Build, so the saved version needs its name agreed before a table is named.",
    "dest": "spec",
-   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md"
+   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md",
+   "held": "by ID"
   },
   {
    "src": "R262",
    "text": "A new build starts from the original or from an earlier build. \"When we start a new build, we can choose to either start it from the original or to start it from one of the previous builds. That will ensure that if we start it from the most recent build, then we would have the most recent changes.\" So a build is a whole copy of the rep's inputs, Today side included: a correction made inside a build stays in that build and is carried on by starting the next one from it; it does not change the customer's ground truths. Settles R261's first edge.",
    "dest": "spec",
-   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md"
+   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md",
+   "held": "by ID"
   },
   {
    "src": "R263",
    "text": "The customer holds the home facts that never change; everything else is delegated to the builds. A looked-up layout is never a build's default. \"There are some home facts that we will never change about the home (number of stories, year built, foundation type, roof type ie we will never go from shingles to wood shakes, etc). These go on the customer (not per meeting) and help us get the original starting point of the property. Next, we delegate to the builds created by our agents, who would most likely be trained to start a new build from the most recent meeting build anyways.\" The owner's concern on the layout: \"importing a terrible layout from our property enrichment, rendering the build unusable by default\". So the original starts from the customer's never-changing facts, and a layout drafted from the address (rung 5, R208) is never put into a build by itself. Claude's reading, put to the owner: the rep's layout is part of the build, which refines R210.",
    "dest": "spec",
-   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md"
+   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md",
+   "held": "by ID"
   },
   {
    "src": "R264",
@@ -1857,7 +1929,8 @@
    "text": "Names for the home on file: Build, Property facts, Property lookup. A saved version of the rep's inputs is a Build (\"Build 2\"); its two sides stay Today and Build. The customer's never-changing facts are Property facts, the name the scene's Home facts section takes under R236 (owner: \"We changed it to 'property facts' in our scene layout worktree, which is more accurate\"). A fetch from the address is a Property lookup, free or paid; \"enrichment\" stays the funnel answers (`customer_enrichment`). Entries added to `CONTEXT.md`. Found in code: the R236 rename is ruled, not built; the copy reads \"Home facts\" in every worktree (`home-scene-copy.ts`).",
    "dest": "spec",
    "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md",
-   "flag": "names (Build, Property facts, Property lookup): check GLOSSARY.md holds them"
+   "flag": "names (Build, Property facts, Property lookup): check GLOSSARY.md holds them",
+   "held": "by ID"
   },
   {
    "src": "R270",
@@ -1883,49 +1956,57 @@
    "src": "R272",
    "text": "Utilities. The one electric utility list in code (`electricProviders`) grows to every utility the state's service-area map returns in the service area; a lookup stores only a value from it. The gas utility is stored too, as a Property fact, from the same kind of lookup. Stale glossary line fixed: `CONTEXT.md` said \"LADWP or SCE\" and \"gas is always SoCalGas\" while the code enum lists seven and the research found city utilities and non-SoCalGas areas (Long Beach, Vernon).",
    "dest": "spec",
-   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md"
+   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md",
+   "held": "by ID"
   },
   {
    "src": "R273",
    "text": "The paid lookup's guard. Any rep who can open the meeting can run it; once per address, after which the button reads \"Looked up <date>\" and does nothing; a changed address brings the button back; a repeat on the same address is for the owner or an admin only, and never past the $1 cap (R241).",
    "dest": "spec",
-   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md"
+   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md",
+   "held": "by ID"
   },
   {
    "src": "R274",
    "text": "A customer's Builds are seen by any rep who sits in a meeting with that customer, locked outside their own meeting. Wider than proposals, which a rep reads only through a meeting they sit in; a Build is read through the customer and written through its meeting. Option not taken: Builds follow the proposal rule, so a second rep at a later meeting starts from the original.",
    "dest": "spec",
-   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md"
+   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md",
+   "held": "by ID"
   },
   {
    "src": "R275",
    "text": "HVAC type and components, windows type and insulation level leave the customer profile and the meeting's context panel; they are set in the scene only. \"I like C - leave the profile (not needed there anymore).\" They live in the Build's Today side and nowhere else; the original starts them unset. Refines R264 (no profile seed) and R265 (all eight property columns leave `customer_profiles`: year built, roof type, foundation type and HOA move to Property facts, the other four are dropped). Options not taken: the profile values as a seed only; all of them as Property facts on the customer.",
    "dest": "spec",
-   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md"
+   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md",
+   "held": "by ID"
   },
   {
    "src": "R276",
    "text": "The area's climate numbers are shown to the homeowner, tied to the ZIP code, even though the scene does not draw from them. \"I still want to display them somewhere, even if it doesn't affect the scene (will make the homeowner see how much research we are doing into their home). Important to connect it to their zipcode (as these factors change per zip code). Will make them feel unique and heard.\" Claude's design call: one generated file with a row per service-area ZIP (no lookup, nothing stored per customer), shown in the scene's Area tab; the source's commercial terms are checked before release (PRISM, unverified in the research). Keeps R242 and R254's rung 2 in design 1.",
    "dest": "spec",
-   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md"
+   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md",
+   "held": "by ID"
   },
   {
    "src": "R277",
    "text": "The area facts are edited in the Area tab and displayed on the scene itself. \"It should show up in the area tab for sure, so that we can also change it ourselves and can override it if needed. But it should be displayed neatly and nicely somewhere on the page itself, on the scene itself, very similar to how we have the temperature gauge when we see the thermal mode.\" So the Area tab is where a rep changes or overrides them; a readout on the scene, in the manner of the thermal camera's readings (`ReadingPin`), is where the homeowner sees them. Refines R276. Open: whether an override of a climate number is for one customer's home or for a whole ZIP code, which decides where the numbers are kept (the owner is weighing the database over a generated file, for performance and memory).",
    "dest": "spec",
-   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md"
+   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md",
+   "held": "by ID"
   },
   {
    "src": "R278",
    "text": "Two notes on the design from the owner's review. (1) The four fields dropped from the profile and the context panel (R275) carry no data worth keeping: \"We currently don't need any of these home facts in our previous customers.\" No count or export step. (2) The climate numbers' source terms are not checked for now: \"don't worry about anything that has to do with commercial use for now, as we're not using it commercially.\"",
    "dest": "spec",
-   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md"
+   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md",
+   "held": "by ID"
   },
   {
    "src": "R279",
    "text": "The climate numbers live in a generated file by ZIP code; an override is for one customer's home and is saved with that customer's Property facts. \"Go with the first, we will not need to change the whole zip. So no need for database.\" Only the override is stored; empty means the home follows its ZIP. Option not taken: a database table of ZIP numbers editable from the app. Settles R277's open point.",
    "dest": "spec",
-   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md"
+   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md",
+   "held": "by ID"
   },
   {
    "src": "R280",
@@ -1936,13 +2017,15 @@
    "src": "R281",
    "text": "No property data is kept from existing customers, and the dock's UI waits for the layout changes. (1) \"You can drop the other fields as well (no property data is important for us to keep from old customers as of now. This build is the first time we start caring for these facts).\" So year built, roof type, foundation type and HOA are not copied to Property facts either; no copy script. Widens R278. (2) The home and lot grouping of areas and systems is the layout lab's brainstorm (`feat/scene-layout-lab`: options shown to the owner, not implemented): \"Forget about it for now, simply note that the UI for our dock will change once layout changes come in.\" Corrects R280's note. (3) The owner wants the eight old columns dropped without breaking the other worktrees, and not forgotten: the plan drops them on dev only after the other branches have merged `main`, tracked by a board issue.",
    "dest": "spec",
-   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md"
+   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md",
+   "held": "by ID"
   },
   {
    "src": "R282",
    "text": "The eight old property columns on `customer_profiles` are not dropped for now; they must be dropped eventually (T23). \"Let's continue with (for now) not dropping the columns for simplicity sake but noting that they must be dropped eventually in this epic tracker.\" Plan 1 freezes them as `Deprecated` columns with no reader and no writer (the precedent: the three profile blobs before their drop). Why: every worktree's `.env` points at one dev database, so a drop breaks each branch that still selects the columns. The owner finds that limit wrong for the standing flow (\"work in a worktree … db schema changes with the flow of worktree->dev->prod\") and has asked for a separate session to find the right pattern for schema changes across worktrees, with this case as its use-case. Replaces R281 (3).",
    "dest": "spec",
-   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md"
+   "spec": "docs/superpowers/specs/2026-11-06-home-on-file-design.md",
+   "held": "by ID"
   },
   {
    "src": "R283",
@@ -2075,7 +2158,8 @@
    "text": "A heat pump can replace the gas furnace on any central build (full replacement, furnace-only home, from scratch). The owner's \"just an electric furnace\" was corrected in the session: a heat pump heats and cools with one outdoor unit. No heat pump scope exists in Notion yet.",
    "dest": "spec",
    "spec": "docs/superpowers/specs/2026-11-11-heating-and-cooling-system-design.md",
-   "flag": "open question inside the built heating & cooling spec"
+   "flag": "open question inside the built heating & cooling spec",
+   "held": "by ID"
   },
   {
    "src": "R308",
