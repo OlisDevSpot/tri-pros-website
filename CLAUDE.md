@@ -4,7 +4,7 @@ Auto-loaded every session. Address book + commands. Keep it short.
 
 ## Working principles (non-negotiable)
 
-**The code is the source of truth.** Read the implementation, not a description of it. Prose about how the code works drifts. Do not write new `DOCS.md` files or convention docs; encode rules in schemas, guards and helpers. A plan or spec is deleted once it ships (git history keeps it); the docs it alone depended on go with it. Executed plans were pruned 2026-09-23 after a per-file audit; what remains under `docs/` is live, pending, or still cited by pending work.
+**The code is the source of truth.** Read the implementation, not a description of it. Prose about how the code works drifts. Do not write new `DOCS.md` files or convention docs; encode rules in schemas, guards and helpers. A plan or spec is deleted once it ships (git history keeps it); the docs it alone depended on go with it.
 
 **Trust but verify.** Before quoting any rule from a doc, memory, or comment, check the code still matches. If it doesn't, STOP and tell the user: "⚠️ Stale ref — `<doc>:<line>` says `X`, but code at `<path>` does `Y`." Favor the code; propose the doc fix. Never silently work around drift.
 
@@ -48,7 +48,7 @@ Package manager: **pnpm**. Path alias: `@/` → `src/`.
 - `/orient <path|words>` — verified orientation on a plan or epic tracker (tasks vs tree, plan vs git, requirements vs delta), a briefing on the lane's board page, and the structured status block written back; `session-capture` writes the same block at session end so `/orient <path>` is a fresh session's whole prompt.
 
 **Session memory**
-- `memory/MEMORY.md` — auto-loaded index; `reference-github-workflow.md` for ops details
+- The memory index is auto-loaded. It lives outside the repo, under `~/.claude/projects/`. A memory holds a reason and a pointer to the file that owns the rule, never the steps.
 
 ## Mobile testing
 
@@ -62,27 +62,19 @@ DevTools mobile viewport: Chrome `Cmd-Shift-M` / Safari Develop → Responsive D
 
 ## GitHub workflow
 
-One issue = one lane = one worktree branch = one PR. `main` is prod. GitHub issues are the record of all work. "(you)" = Oliver types the command.
-
-**The steps live in `docs/agents/shipping.md`**: one section per stage (1 Capture and triage · 2 Shape · 3 Slice · 4 Open the lane · 5 Build · 6 Verify · 7 PR · 8 Review · 9 Merge · 10 Release · 11 Catch up · 12 Learn), the merge method per PR, what takes a lane and what goes straight to `main`. It wins over any older plan, spec or memory.
-What each stage writes to issues and PRs: `docs/agents/issue-tracker.md`. The rulings behind both: `docs/plans/2026-11-29-dev-cycle-epic.md` (epic #315).
-The board's Flow tab draws `shipping.md`; its Skills tab lists the skills in stage order.
-
-**Commands you type:** `/triage` (1) · `/grill-with-docs`, `/to-spec`, `/wayfinder` for a foggy epic (2) · `/to-tickets` (3) · `/implement #N` (5) · `/retro` (12) · `/handoff` at any stage. Sessions run `/stress-test-plan` (3), pick the next issue with `bash scripts/ready-queue.sh` (4) and run `session-capture` at session end. Oliver reviews and merges (8, 9).
-
-**One skill per job.** Shaping = `/grill-with-docs`; plan = its tracker file (an epic's plans are its sub-issues); build = `/implement` with `mattpocock-skills:tdd`; debugging = `mattpocock-skills:diagnosing-bugs`; review = `mattpocock-skills:code-review`. In this flow they take the place of superpowers brainstorming, writing-plans, subagent-driven-development, executing-plans, test-driven-development and systematic-debugging, of `/grill-me`, `/ponytail-review`, the convention-auditor and the built-in `/code-review`. `/implement-spec` is unused: epics ship plan by plan.
-
-- **Board / issues:** lane status lives on the lane board https://claude.ai/artifact/7D8kgccA7iy6f8ATWzLdqS (each session keeps its row current; the SessionStart hook says how) · issues: https://github.com/OlisDevSpot/tri-pros-website/issues, the record of all work (see Agent skills below) · in flight: https://github.com/users/OlisDevSpot/projects/3 · board IDs, automations: `memory/reference-github-workflow.md`
+`main` is prod, and GitHub issues are the record of all work. Code ships through a lane (a worktree, a branch, a PR that Oliver merges); docs, skills, hooks and safe scripts go straight to `main`.
+The steps, one section each: `docs/agents/shipping.md`. It wins over any older plan, spec or memory.
+What each step writes to issues and PRs, and where each fact lives: `docs/agents/issue-tracker.md`. The requirements behind both: `docs/plans/2026-11-29-dev-cycle-epic.md` (epic #315).
 
 ## Agent skills
 
 ### Issue tracker
 
-GitHub issues are the record of all work; specs and trackers are committed files the issue body links to (ADR-0007), an epic is the `Epic` issue type, order is blocked-by links, readiness in labels, flight in Project 3 Status. See `docs/agents/issue-tracker.md`.
+GitHub issues, with specs and trackers as committed files the issue body links to (ADR-0007). See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
-Matt Pocock's five state labels plus `bug` / `enhancement` / `refactor` / `chore`; `area:*`. Priority, touches-schema and plan confidence are issue fields (`docs/agents/issue-tracker.md`, Issue fields); a priority is required before `ready-for-agent`. See `docs/agents/triage-labels.md`.
+See `docs/agents/triage-labels.md`.
 
 ### Domain docs
 

@@ -1,10 +1,10 @@
 # Flow Records Plan
 
 > **Status**
-> - Stage: building; task 1 done (#376, P1, `ready-for-agent`)
+> - Stage: building; tasks 1 and 2 done (#376, P1, `ready-for-agent`)
 > - Built on: `main` (docs, skills, hooks and a read-only script; no lane) · Verified at: — · issue #376, a plan under the dev cycle epic (#315)
 > - Done: spec `docs/superpowers/specs/2026-12-01-flow-untangle-design.md` (the model, piece 1, and the drift check, gate, hook and handoff decisions); this tracker; task 1, the drift check `pnpm flow:check` (baseline: 7 findings offline, 9 online)
-> - Next: task 2 (flow docs), then 3; task 7 any time
+> - Next: task 3 (memory), then 5 and 6; task 7 any time
 > - Open: whether task 4 waits for the epic tracker standard plan (#375, task 6) or lands its rows now · the three proposed designs marked "proposed" in tasks 1, 5 and 6
 > - Blocked: —
 
@@ -101,16 +101,61 @@ Owner, 2026-12-01, unless dated otherwise. Each is the answer in `answers.md` wi
 
 **Blocked by:** none. **Files:** `docs/agents/shipping.md`, `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md`, `CLAUDE.md`, `GLOSSARY.md`, `docs/adr/0007-*`, `.github/pull_request_template.md`, the ship checkpoints spec and plan (#374), the ship-board skill, the board's skill cards.
 
-- [ ] **Work the reports.** `02-flow-docs.md` §2 (C1 to C22), §3, §4 and §5, and the rows of `01-rulings.md` classed as overruled-but-surviving or stale-in-one-place. Tick each off in a list under this task as fixed, already fixed, or handed to a named issue.
-- [ ] **The model** (FR4 to FR7): an epic is not a lane ("an epic is a lane with its own branch" goes); a lane carries one or more plans of one epic ("one issue = one lane" goes from `CLAUDE.md` and the glossary); every tracker lives on `main` (ADR-0007's per-branch copy and the link switch at Open the lane go; so does "a plan's own tracker still travels on its lane branch"); the three Status meanings; the epic-folders paragraph and every other mention of the trial go.
-- [ ] **Only what exists** (FR3): `/ship-lane` and `/finish-merge` steps are written as done by hand, naming the issue that builds them (#374); "the Flow tab draws this file" and any claim that `main` is protected go until true; the `gh` 2.67 sentence at the top of `issue-tracker.md` goes.
-- [ ] **Verify and Build** (FR8, FR9): one Verify list in `shipping.md` (lint, tsc, the theme check, visual smoke tests on the preview, the lane's scripts); "the lane's tests" and `tdd` go wherever they appear; `pnpm review` gets one line under Review; the eight stage names are the board's and the twelve sections are called steps, in `shipping.md`, `issue-tracker.md` and `CLAUDE.md`.
-- [ ] **Names and words** (FR10, FR21): `/after-merge` becomes `/finish-merge`, `/new-lane` becomes `/add-lane`, `/lane-sync` becomes `/sync-lane`, in the docs, the PR template, the ship checkpoints spec and plan, and the board's skill cards (re-read the cards live first); "plan issue" and "epic issue" become "plan" and "epic".
-- [ ] **Reversals** (FR18): `.env` (review focus 3); a second-agent review step is allowed; `wontfix` is no longer required on a close as not planned; `convention-auditor` is no longer called replaced.
-- [ ] **`CLAUDE.md`** (FR11): the GitHub workflow section becomes three lines pointing at `shipping.md` and `issue-tracker.md`. The one-skill-per-job paragraph moves to `shipping.md`; the board line and the dated prune claim go.
-- [ ] **Rules from the board** move into `shipping.md`: the hard gate, approach comparison, approach rejected, and the scenarios. Merge order is dropped.
-- [ ] **Stale facts in passing:** the ship-board skill's Rollback section names a backup that would erase a week of content; point it at `~/claude-archive/2026-12-01-board-backup/`.
+- [x] **Work the reports.** `02-flow-docs.md` §2 (C1 to C22), §3, §4 and §5, and the rows of `01-rulings.md` classed as overruled-but-surviving or stale-in-one-place. Tick each off in a list under this task as fixed, already fixed, or handed to a named issue.
+- [x] **The model** (FR4 to FR7): an epic is not a lane ("an epic is a lane with its own branch" goes); a lane carries one or more plans of one epic ("one issue = one lane" goes from `CLAUDE.md` and the glossary); every tracker lives on `main` (ADR-0007's per-branch copy and the link switch at Open the lane go; so does "a plan's own tracker still travels on its lane branch"); the three Status meanings; the epic-folders paragraph and every other mention of the trial go.
+- [x] **Only what exists** (FR3): `/ship-lane` and `/finish-merge` steps are written as done by hand, naming the issue that builds them (#374); "the Flow tab draws this file" and any claim that `main` is protected go until true; the `gh` 2.67 sentence at the top of `issue-tracker.md` goes.
+- [x] **Verify and Build** (FR8, FR9): one Verify list in `shipping.md` (lint, tsc, the theme check, visual smoke tests on the preview, the lane's scripts); "the lane's tests" and `tdd` go wherever they appear; `pnpm review` gets one line under Review; the eight stage names are the board's and the twelve sections are called steps, in `shipping.md`, `issue-tracker.md` and `CLAUDE.md`.
+- [x] **Names and words** (FR10, FR21): `/after-merge` becomes `/finish-merge`, `/new-lane` becomes `/add-lane`, `/lane-sync` becomes `/sync-lane`, in the docs, the PR template, the ship checkpoints spec and plan, and the board's skill cards (re-read the cards live first); "plan issue" and "epic issue" become "plan" and "epic".
+- [x] **Reversals** (FR18): `.env` (review focus 3); a second-agent review step is allowed; `wontfix` is no longer required on a close as not planned; `convention-auditor` is no longer called replaced.
+- [x] **`CLAUDE.md`** (FR11): the GitHub workflow section becomes three lines pointing at `shipping.md` and `issue-tracker.md`. The one-skill-per-job paragraph moves to `shipping.md`; the board line and the dated prune claim go.
+- [x] **Rules from the board** move into `shipping.md`: the hard gate, approach comparison, approach rejected, and the scenarios. Merge order is dropped.
+- [x] **Stale facts in passing:** the ship-board skill's Rollback section names a backup that would erase a week of content; point it at `~/claude-archive/2026-12-01-board-backup/`.
 - **Check:** task 1's script, with `--online`, lists nothing in the files this task owns. `grep` finds none of: `after-merge`, `new-lane`, `lane-sync`, `Epic folders`, `plan issue`, `epic issue`, `tdd` in the flow docs.
+
+**Worked, 2026-12-01.** Against `02-flow-docs.md`:
+
+| Finding | Outcome |
+|---|---|
+| Which `gh` (C1, X5, D13) | fixed: the 2.67 sentence is gone |
+| What an epic tracker holds (C2) | already fixed in the glossary; `shipping.md` and ADR-0007 now point at it. The dev cycle tracker's own Rulings table waits for the epic tracker standard plan (#375) |
+| Is an epic a lane (C3), one lane one PR (C16), the three names for an epic's place (V16) | fixed: not a lane; a lane carries one or more plans of one epic; the epic-folders trial is gone |
+| Where a plan's tracker is edited (C4) | fixed: `main`, one copy, in `shipping.md`, `issue-tracker.md`, ADR-0007 and the glossary |
+| What a plan branch catches up with (C5) | written as a known gap; the script change is the lane tools plan (#378) |
+| Where review notes go (C6), a decision with no tracker (C7) | fixed in `shipping.md` (Review): preview comments or the board's review-flow note; decisions recorded with the lane's issue. A small issue with no tracker still has no written place: open, see below |
+| Who does the after-merge work (C8) | fixed: the lane's agent, else the next session on that lane, until `/finish-merge` (#374) |
+| Hotfix command (C9, X12, V13, V14) | the doc says never run it; the script and entry go in #378 |
+| The dispatch flow (C10, X9 to X11) | already fixed by another session |
+| What verified means (C11, X7) | fixed: one Verify list; the CI difference is named and handed to #374 |
+| When a worktree is deleted (C12) | fixed with the trial's removal |
+| Branch types (C13), the hook's "from CLAUDE.md" (X6) | the docs agree; the hook's `docs` type and its wording are task 6 |
+| How a lane starts (C14) | `shipping.md` says by hand until `/add-lane` (#378). The board's Start command is #316 |
+| Ruling comments, the WF rulings (C15, X3) | `shipping.md` no longer names a WF table; the rows are task 4 |
+| The `Feature Request` type (C17) | handed to the GitHub plan (#377), which types plans and parks ideas |
+| The review slot (C18) | fixed: one line under Review |
+| Stale "squash only" copies (C19) | in two plan files outside the flow docs; handed to the plan-file cull (#336) |
+| "Main is protected" (C20) | `shipping.md` says it is not and why; the tracker's row is task 4; the deny list is #378 |
+| `CLAUDE.md` against the single-source ruling (C21, D10 to D12, X4, X13) | fixed: three lines; the `memory/` paths and the one-skill paragraph moved or went |
+| The `epic` label (C22) | the docs agree it is retired; deleting the label is #377 |
+| Missing skills written as live (X1) | fixed |
+| The Flow tab claim (X2) | removed |
+| The wayfinder labels (X8) | the docs say they are not there yet; on the check's planned list under #377 |
+| The gate's reach and its cost on docs commits (X14, X15), the hook outside the repo (X16, X21) | task 6 |
+| The Neon copy has no command (X17) | fixed: "by hand" |
+| `docs/README.md` (X18) | not a flow doc; left |
+| "The board" for Project 3 (X19) | left: the sentence reads correctly in its section |
+| The template's default `Closes` line (X20) | fixed |
+| The Project 3 automation (X22) | still unverified from the shell; the doc names it and #377 turns its sibling off |
+| Duplicates D1 to D9, D14, D15 | `Closes` and `Refs`, the ready queue, plan readiness, the epic body and Status moves now live in `issue-tracker.md` with a pointer from `shipping.md`; merge method and the schema line stay in `shipping.md`. The glossary still states the merge method inside its PR terms (D1): left, it defines the three PR kinds |
+| Vocabulary V1 | fixed: one Stage list, the board's eight; the twelve sections are steps |
+| Vocabulary V2 to V12, V15 | left: each word is defined once in the glossary, and the collisions are between sections, which the glossary's flagged-ambiguities list already covers |
+
+**Renames:** done in the docs, the PR template, the ship checkpoints spec and plan, the dev cycle tracker, and the names on the board's three skill cards (other cards still mention the old names in their text; #316). **Board rules:** the hard gate, approach comparison, approach rejected and the scenarios are in `shipping.md`; merge order is dropped. **`.env`:** `.worktreeinclude` copies it today, so the doc says so and names `/add-lane` (#378) for the symlink. **Superpowers:** `docs/how-to/ui-exploration.md` no longer calls it.
+
+**Checks:** `pnpm flow:check --online` lists nothing. The grep finds only the glossary's two `_Avoid_` notes ("plan issue", "epic issue"), which are the rule itself.
+
+**From `01-rulings.md`, overruled text that survives outside the flow docs:** the Epic form row (EB5) in the move-live-work tracker, the branch-with-`git switch -c` comment (WF5) and the sync-skill comment (BU33) on issue #311, decisions 31 and 36 in issue #316's body, and the squash-only habits (K2) in the parallel lanes spec and plan. All handed to the plan-file and issue-body cleanup (#336).
+
+**Left open:** where a decision is recorded for a small issue that has no tracker. The owner's answer says "on the lane's issue" and the tracker rule says "no ruling comments"; nothing was written for that case.
 
 ### Task 3: Memory rules move into the flow docs
 

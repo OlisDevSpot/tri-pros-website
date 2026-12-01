@@ -48,7 +48,7 @@ The Map shows no epic blocks, with plan lanes under Standalone: that list came b
 
 ## Rollback
 
-Delete the docs the change created, `set` each lane and decision back from the pinned backup in `~/claude-archive/2026-11-23-board-ui/` (`db/<collection>/<id>.json`, made by #323), then republish its `published-page.html` with `published-files/` and the whole `capabilities.json` object.
+Delete the docs the change created, `set` each lane and decision back from the newest backup, `~/claude-archive/2026-12-01-board-backup/` (`db/<collection>/<id>.json`; its README has the steps), then republish its `published-files/index.html` with the other two published files and the whole `capabilities.json` object. The 23 November backup is older than the scenarios, the review flows and the ship checkpoint content: restoring it would erase them.
 
 ## Tests
 
