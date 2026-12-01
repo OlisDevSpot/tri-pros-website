@@ -115,7 +115,7 @@ The built-in `/ship` and `/steward` aren't used in this flow, because they don't
 42. As a lane agent, I want one `/ship-lane` that holds every ship step in order, so that I don't merge three step lists from memory.
 43. As a lane agent, I want `/ship-lane` to find my lane from the branch name the way the lane hook does, or from an issue number I pass it, so that a branch without a number still ships.
 44. As a lane agent, I want `/ship-lane` to merge `origin/<branch>` and then the base into my branch, never rebasing, so that the PR shows only my work and nothing is force-pushed.
-45. As a lane agent, I want `/ship-lane` to run lint, the type check and the lane's tests before anything goes to Oliver.
+45. As a lane agent, I want `/ship-lane` to run the commands of the Verify list (the type check, lint, the theme check, the lane's check scripts) before anything goes to Oliver.
 46. As a lane agent, I want `/ship-lane` to run Matt's code review on what changed since `/implement`'s review, so that late changes get reviewed too.
 47. As a lane agent, I want `/ship-lane` to write the PR body through the REST API, so that the Projects-classic GraphQL error that breaks `gh pr edit` doesn't stop me.
 48. As a lane agent, I want `/ship-lane` to set Project 3 Status to `In Review` and the board row's move to Oliver only at the end, so that nothing reaches Oliver half done.
@@ -200,7 +200,7 @@ The built-in `/ship` and `/steward` aren't used in this flow, because they don't
 
 ### The `shipping.md` shape and bullet anchors
 
-- **Stages:** the twelve stages and their node ids live once, in `LaneCore`: triage, shape, plan (the Slice section), open, build, verify, pr, review, merge, release, catchup, learn. "Changes that take no lane" follows them and is drawn apart from the track.
+- **Steps:** the twelve steps and their node ids live once, in `LaneCore`: triage, shape, plan (the Slice section), open, build, verify, pr, review, merge, release, catchup, learn. "Changes that take no lane" follows them and is drawn apart from the track.
 - **Bullets:** every bullet opens with a bold label (`- **Merge with:** …`). Today 27 of the 50 have none; they get labels in the docs push that lands the reader (LF file; check `git diff --shortstat` after a scripted edit).
 - **Anchors:** a bullet's anchor is `<section slug>/<label slug>`. It survives rewording; it changes when its label or its section heading is renamed. Nested sub-bullets belong to their parent bullet.
 - **The shape test** runs on the real `shipping.md` and fails when:
@@ -215,7 +215,7 @@ The built-in `/ship` and `/steward` aren't used in this flow, because they don't
   - It reads the file from `main` through the board's GitHub connector (`get_file_contents`), the grant the epic overview spec adds. Whichever republish lands first adds it, passing the whole capabilities object.
   - One cached file reader (one-off call, five-minute cache, base64 then UTF-8 decode) is shared with the overview's tracker reads.
   - Read failures show "GitHub isn't connected" (existing copy) or "Couldn't read shipping.md" with the reason.
-- **What it draws:** the twelve stages as the track, each stage's bullets as its rules, each rule with its rating. Ratings with no matching anchor are listed as "Orphan ratings"; that check is the page's, tested in the harness.
+- **What it draws:** the twelve steps as the track, each step's bullets as its rules, each rule with its rating. Ratings with no matching anchor are listed as "Orphan ratings"; that check is the page's, tested in the harness.
 - **Ratings:** stay in `flow_nodes`, one document per stage under its node id, keyed by bullet anchor (status, "how" note, date).
   - The heading and wording come from `shipping.md`, and wording leaves the database (SC14): name, summary, requirement text, outputs, prevents.
   - Structure fields the page draws stay until a follow-up: order, actor, gate, loops, skills.
@@ -251,10 +251,10 @@ One `SKILL.md` in the repo's skills folder. It merges three step lists: the boar
 2. **Catch up:**
    - Merge `origin/<branch>`, then the base (`origin/main`, or the epic branch for a plan). Never rebase. On a conflict, stop and resolve it in the worktree.
    - #311's migration-journal and `wt:db` re-link steps join here once its Tasks 9–10 land.
-3. **Checks:** lint, the type check, the lane's tests.
+3. **Checks:** the Verify list's commands in `docs/agents/shipping.md`: the type check, lint, the theme check, the lane's check scripts.
 4. **Review:**
    - Matt's code review on what changed since `/implement`'s review, along two axes: our standards, and the issue's spec.
-   - The `merge-risk` skill's verdict on the PR (#311 item 5).
+   - A merge-risk verdict on the PR, written by the skill itself (#311 item 5; the separate `merge-risk` skill was removed 2026-12-01).
 5. **Review flows (SC12):**
    - Write them on the lane's board page.
    - Run each with Playwright on the lane's preview, through the signed-in playwright-session route, with a screenshot each.
@@ -364,7 +364,7 @@ A scheduled task, run before `/ship-lane` takes PR #297 to Oliver (SC16 step 4).
 
 ## Out of Scope
 
-- PR Checks on PRs into epic branches. It remains the separate chore the epic-folders trial owes.
+- PR Checks on PRs into epic branches. It remains a separate chore.
 - A CI check for the epic scan (owner 2026-12-01).
 - A "Merge with" issue field (owner 2026-12-01: PRs carry no issue fields; the method is computed per PR).
 - Moving the board's proposed-skills list into a repo file (retro finding R1). It is its own chore issue.

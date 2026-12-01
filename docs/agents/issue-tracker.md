@@ -196,7 +196,7 @@ The flow's twelve steps are the sections of `docs/agents/shipping.md`. Each one 
 | Open the lane | Assignee; Status `In Progress`; branch `{type}/{n}-{slug}`. Never on an epic |
 | Build | Comments at milestones only. Draft PR with `Closes #n` or `Refs #n` |
 | Verify, PR | Status `In Review`. The PR and the issue link to the lane's board page, where the review flows live; they hold no copy |
-| Review | The owner's notes arrive on the preview or the lane's board page; each decision is written as a row in the plan tracker's rulings table, or as a requirement row in the epic's tracker when it binds two or more plans. A bug found in review: a new issue linked to the PR. Approach rejected: PR back to draft with a comment saying why |
+| Review | Each decision becomes a ruling or requirement row (**Specs and trackers live in files**, Rulings). A bug found in review: a new issue linked to the PR. Approach rejected: PR back to draft with a comment saying why |
 | Merge | Automatic on merges into `main`: `Closes` closes the issue and sets `Done`. A plan PR into its epic branch closes nothing; its plan closes when the checkpoint PR merges |
 | Catch up | Confirm the issue closed (after a `Refs` merge, Status back to `In Progress`); reopen an epic the merge closed; check the epic's sub-issue progress; report issues whose `blocked_by` reached 0 |
 | Learn | Each `/retro` finding becomes a guard in the lane's PR or a `chore` issue labelled `needs-triage` |

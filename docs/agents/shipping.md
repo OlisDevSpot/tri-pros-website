@@ -121,7 +121,7 @@ No skill does this step yet. Until `/finish-merge` (#374) it is done by hand: by
 ## One skill per job
 
 - Shaping = `/grill-with-docs`. A plan = its tracker file (an epic's plans are its sub-issues). Build = `/implement`. Debugging = `mattpocock-skills:diagnosing-bugs`. Review = `mattpocock-skills:code-review`, the one review skill. `/stress-test-plan` sends its conventions lens to the `convention-auditor` agent.
-- In this flow they take the place of superpowers brainstorming, writing-plans, subagent-driven-development, executing-plans, test-driven-development and systematic-debugging, of `/grill-me` and of the built-in `/code-review`. `/implement-spec` is unused: epics ship plan by plan.
+- The built-in `/code-review` and `/implement-spec` are not used: one review skill, and epics ship plan by plan. The superpowers plugin is off (owner 2026-12-01).
 
 ## Scenarios
 
