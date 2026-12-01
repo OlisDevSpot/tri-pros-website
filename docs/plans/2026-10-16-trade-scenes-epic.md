@@ -17,7 +17,7 @@ In the living room, the homeowner sees their own home, feels the heat (or the le
 - **Contract:** issue #302 holds the goal, Done when and out of scope. Its plans are its sub-issues, ordered by blocked-by links.
 - **Design:** the foundation spec `docs/superpowers/specs/2026-10-15-3d-presentation-scenes-and-assembly-cutaway-design.md` and the home scene spec `docs/superpowers/specs/2026-10-16-home-scene-design.md`; each plan's issue links its own spec and tracker.
 - **Retired register:** the requirements, tally rows and log entries retired in the 2026-12-01 reshape (#375) are in the full register at `9fe2d1e32`: `git show 9fe2d1e32:docs/plans/2026-10-16-trade-scenes-epic.md`. IDs are never reused; new requirements start at R337.
-- **Ideas not yet plans:** `Feature Request` issues that ref #302 (#382–#414).
+- **Ideas not yet plans:** `Feature Request` issues that ref #302, one per theme: #383 (the home over time), #384 (Product proof), #385 (realism, next round), #387 (meeting extras), #390 (the house, still to draw), #392 (light and the thermal lens), #401 (the yard and new trades).
 
 ## Requirements
 
