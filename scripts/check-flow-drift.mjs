@@ -24,6 +24,11 @@ const PLANNED = [
   { kind: 'skill', name: '/finish-merge', issue: 374 },
   { kind: 'skill', name: '/add-lane', issue: 378 },
   { kind: 'skill', name: '/sync-lane', issue: 321 },
+  { kind: 'label', name: 'wayfinder:map', issue: 377 },
+  { kind: 'label', name: 'wayfinder:research', issue: 377 },
+  { kind: 'label', name: 'wayfinder:prototype', issue: 377 },
+  { kind: 'label', name: 'wayfinder:grilling', issue: 377 },
+  { kind: 'label', name: 'wayfinder:task', issue: 377 },
 ]
 
 // A name the docs mention only to say it is gone. Missing passes. One that

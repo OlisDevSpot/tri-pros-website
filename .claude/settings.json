@@ -453,7 +453,18 @@
             "type": "command",
             "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/pre-commit-gate.sh\"",
             "timeout": 120,
-            "statusMessage": "Running pre-commit checks (tsc + lint + theme:check)..."
+            "statusMessage": "Checking the commit (docs: names resolve; code: tsc + lint + theme:check)..."
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/bin/sh \"$CLAUDE_PROJECT_DIR/.claude/hooks/lane-context.sh\" 2>/dev/null || true",
+            "timeout": 10
           }
         ]
       }
