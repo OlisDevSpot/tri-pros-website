@@ -29,4 +29,4 @@ Every triaged issue carries exactly one category label.
 
 - `wayfinder:map`, `wayfinder:research|prototype|grilling|task`: `/wayfinder` only; no other labels.
 - `area:*`: area, set at triage.
-- `P0`–`P3`: being retired for the `Priority` issue field (owner 2026-12-01; `docs/agents/issue-tracker.md`, Issue fields). A priority is required before `ready-for-agent`: the ready queue orders by it.
+- Priority is not a label: it is the `Priority` issue field (`docs/agents/issue-tracker.md`, Issue fields). The `P0`–`P3` labels were deleted 2026-12-01. A priority is required before `ready-for-agent`: the ready queue orders by it.
