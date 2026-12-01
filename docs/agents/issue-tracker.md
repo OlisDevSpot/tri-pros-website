@@ -24,7 +24,7 @@ Project 3 Status has no Backlog or Ready: an open issue with no Status is not in
 
 ## Conventions
 
-- **Create**: `gh issue create --title "..." --body-file <file> --label needs-triage --label <bug|enhancement|refactor|chore>` (heredoc or file for multi-line bodies). Every new issue starts as `needs-triage` plus one category; an epic takes the `Epic` type (`--type Epic`, see **Epics and sub-issues**) instead of `needs-triage`. A plan opened under an epic adds `--parent <epic>`, and `--blocked-by <n>,<n>` for each order it has. On GitHub itself, the Bug and Feature issue forms apply the same labels; the Epic form applies the `epic` label only, so add the epic's category and set its type by hand.
+- **Create**: `gh issue create --title "..." --body-file <file> --label needs-triage --label <bug|enhancement|refactor|chore>` (heredoc or file for multi-line bodies). Every new issue starts as `needs-triage` plus one category; an epic takes the `Epic` type (`--type Epic`, see **Epics and sub-issues**) instead of `needs-triage`. A plan opened under an epic adds `--parent <epic>`, and `--blocked-by <n>,<n>` for each order it has. On GitHub itself, the Bug and Feature issue forms apply the same labels; the Feature form sets type `Feature Request` and the Epic form sets type `Epic` and no label, so add the epic's category by hand.
 - **Read**: `gh issue view <n> --json number,title,body,labels,assignees,comments,issueType,parent,subIssues,blockedBy`.
 - **List**: `gh issue list --state open --json number,title,labels,assignees,issueType --limit 200` with `--label` and `--type` filters.
 - **Comment**: `gh issue comment <n> --body-file <file>`.
@@ -44,7 +44,7 @@ An epic or a plan is a GitHub issue; its working detail stays in committed files
 
 - **Epic body:** the contract in **Epic body** below.
 - **Plan body:** its steps at a high level (`| Step | Solves | Notes |`, from the tracker's task headings) and a link to its tracker. No status in the body; rulings are linked, not copied.
-- **Links** point at `main` until the lane opens, then at the lane branch's copy (`blob/<lane-branch>/…`), switched once at Open the lane.
+- **Links** point at `main` until the lane opens, then at the lane branch's copy (`blob/<lane-branch>/…`), switched once at Open the lane. An epic's tracker link always points at `main` (`docs/agents/shipping.md`, Changes that take no lane).
 - **Rulings** are rows in the tracker's rulings table, in the owner's words with the date. An override edits its row in place: new text on top, the old struck through as deprecated. No ruling comments; those already posted stay until #336 moves them.
 - **A small, clear issue** needs no files; its body is enough.
 - **Shipped:** trackers and specs are deleted once their leftovers have a home and nothing points at them; git history keeps them.
@@ -73,7 +73,7 @@ gh issue edit <n> --type Epic          # set; --remove-type clears it
 gh issue list --type Epic --state open  # every open epic
 ```
 
-An epic also keeps the `epic` label for as long as the ship board finds epics by it (`hasLabel(issue, "epic")` in `.claude/skills/ship-board/lane-core.js`); the label goes when that code reads the type. The GitHub connector's `list_issues` returns no issue type and has no type filter; its `search_issues` does both (query `type:Epic is:open`, field `type`; checked 2026-12-01), and so does its single-issue read (`issue_read`, `issue_type`). Issue types are created in the account's settings (Planning → Issue types); the API needs the `user` token scope, which the shell's `gh` token does not have.
+The `epic` label is retired (owner 2026-12-01; removed from every issue the same day): the type alone marks an epic, and the ship board finds epics by it (`isEpicIssue` in `.claude/skills/ship-board/lane-core.js`). The GitHub connector's `list_issues` returns no issue type and has no type filter; its `search_issues` does both (query `type:Epic is:open`, field `type`; checked 2026-12-01), and so does its single-issue read (`issue_read`, `issue_type`). Issue types are created in the account's settings (Planning → Issue types); the API needs the `user` token scope, which the shell's `gh` token does not have.
 
 ```bash
 gh issue edit <child> --parent <parent>     # --remove-parent undoes it

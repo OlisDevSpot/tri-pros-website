@@ -66,7 +66,8 @@
      "title",
      "state",
      "labels",
-     "updated_at"
+     "updated_at",
+     "field_values"
     ]
    },
    "payload": {
@@ -84,8 +85,7 @@
      {
       "labels": [
        "area:infrastructure",
-       "chore",
-       "epic"
+       "chore"
       ],
       "number": 336,
       "state": "OPEN",
@@ -150,8 +150,7 @@
      {
       "labels": [
        "area:infrastructure",
-       "chore",
-       "epic"
+       "chore"
       ],
       "number": 315,
       "state": "OPEN",
@@ -161,8 +160,7 @@
      {
       "labels": [
        "area:sales-flow",
-       "enhancement",
-       "epic"
+       "enhancement"
       ],
       "number": 313,
       "state": "OPEN",
@@ -249,8 +247,7 @@
      {
       "labels": [
        "area:sales-flow",
-       "enhancement",
-       "epic"
+       "enhancement"
       ],
       "number": 305,
       "state": "OPEN",
@@ -282,8 +279,7 @@
      {
       "labels": [
        "area:sales-flow",
-       "enhancement",
-       "epic"
+       "enhancement"
       ],
       "number": 302,
       "state": "OPEN",
@@ -353,8 +349,7 @@
      {
       "labels": [
        "area:frontend",
-       "P1",
-       "epic"
+       "P1"
       ],
       "number": 265,
       "state": "OPEN",
@@ -377,8 +372,7 @@
      {
       "labels": [
        "P0",
-       "area:seo",
-       "epic"
+       "area:seo"
       ],
       "number": 222,
       "state": "OPEN",
@@ -408,171 +402,164 @@
    }
   },
   {
-   "tool": "list_issues",
+   "tool": "search_issues",
    "input": {
+    "query": "type:Epic is:open",
     "owner": "OlisDevSpot",
     "repo": "tri-pros-website",
-    "state": "OPEN",
     "perPage": 100,
     "fields": [
      "number",
      "title",
      "state",
      "labels",
+     "type",
      "updated_at"
-    ],
-    "labels": [
-     "epic"
     ]
    },
    "payload": {
-    "issues": [
+    "incomplete_results": false,
+    "items": [
      {
       "labels": [
        "area:infrastructure",
-       "chore",
-       "epic"
+       "chore"
       ],
       "number": 336,
       "state": "OPEN",
       "title": "Epic: Move live work onto GitHub issues",
-      "updated_at": "2026-11-24T06:07:29Z"
+      "updated_at": "2026-11-24T06:07:29Z",
+      "type": "Epic"
      },
      {
       "labels": [
        "area:infrastructure",
-       "chore",
-       "epic"
+       "chore"
       ],
       "number": 315,
       "state": "OPEN",
       "title": "Epic: Dev cycle — Parallel Ship",
-      "updated_at": "2026-11-24T05:44:33Z"
+      "updated_at": "2026-11-24T05:44:33Z",
+      "type": "Epic"
      },
      {
       "labels": [
        "area:sales-flow",
-       "enhancement",
-       "epic"
+       "enhancement"
       ],
       "number": 313,
       "state": "OPEN",
       "title": "Epic: Home visit messages (HV5–HV7)",
-      "updated_at": "2026-11-23T04:52:08Z"
+      "updated_at": "2026-11-23T04:52:08Z",
+      "type": "Epic"
      },
      {
       "labels": [
        "area:sales-flow",
-       "enhancement",
-       "epic"
+       "enhancement"
       ],
       "number": 305,
       "state": "OPEN",
       "title": "Epic: Proposal page + Scope chapter",
-      "updated_at": "2026-11-23T04:50:50Z"
+      "updated_at": "2026-11-23T04:50:50Z",
+      "type": "Epic"
      },
      {
       "labels": [
        "area:sales-flow",
-       "enhancement",
-       "epic"
+       "enhancement"
       ],
       "number": 302,
       "state": "OPEN",
       "title": "Epic: 3D trade scenes",
-      "updated_at": "2026-11-23T04:50:35Z"
+      "updated_at": "2026-11-23T04:50:35Z",
+      "type": "Epic"
      },
      {
       "labels": [
        "area:frontend",
-       "P1",
-       "epic"
+       "P1"
       ],
       "number": 265,
       "state": "OPEN",
       "title": "Epic: Funnel engine completion — shell architecture, hardening, and the complete-interior funnel",
-      "updated_at": "2026-07-18T16:15:33Z"
+      "updated_at": "2026-07-18T16:15:33Z",
+      "type": "Epic"
      },
      {
       "labels": [
        "area:backend",
-       "P1",
-       "epic"
+       "P1"
       ],
       "number": 256,
       "state": "OPEN",
       "title": "Epic: Database standardization — JSONB decomposition + proposal calculation standard",
-      "updated_at": "2026-07-24T23:37:18Z"
+      "updated_at": "2026-07-24T23:37:18Z",
+      "type": "Epic"
      },
      {
       "labels": [
        "area:backend",
        "area:integrations",
-       "refactor",
-       "epic"
+       "refactor"
       ],
       "number": 248,
       "state": "OPEN",
       "title": "Epic: Provider & service single-entrypoint boundary refactor",
-      "updated_at": "2026-08-20T22:23:27Z"
+      "updated_at": "2026-08-20T22:23:27Z",
+      "type": "Epic"
      },
      {
       "labels": [
        "area:frontend",
        "area:backend",
        "P2",
-       "refactor",
-       "epic"
+       "refactor"
       ],
       "number": 240,
       "state": "OPEN",
       "title": "Codebase cleanup sweep: post-proposal/contract-independence follow-ups",
-      "updated_at": "2026-05-28T22:29:01Z"
+      "updated_at": "2026-05-28T22:29:01Z",
+      "type": "Epic"
      },
      {
       "labels": [
        "area:frontend",
        "area:backend",
        "P1",
-       "refactor",
-       "epic"
+       "refactor"
       ],
       "number": 233,
       "state": "OPEN",
       "title": "refactor(domain): rename Customer → Contact across schema, entity, tRPC, CASL, features, docs",
-      "updated_at": "2026-11-23T03:21:16Z"
+      "updated_at": "2026-11-23T03:21:16Z",
+      "type": "Epic"
      },
      {
       "labels": [
        "P0",
-       "area:seo",
-       "epic"
+       "area:seo"
       ],
       "number": 222,
       "state": "OPEN",
       "title": "[SEO] ROOT: Tri Pros Remodeling SEO Program — 12-Month Master Tracker",
-      "updated_at": "2026-05-20T23:16:39Z"
+      "updated_at": "2026-05-20T23:16:39Z",
+      "type": "Epic"
      },
      {
       "labels": [
        "area:integrations",
        "P3",
-       "enhancement",
-       "epic"
+       "enhancement"
       ],
       "number": 3,
       "state": "OPEN",
       "title": "Epic: Meta ads in-house",
-      "updated_at": "2026-11-23T04:52:14Z"
+      "updated_at": "2026-11-23T04:52:14Z",
+      "type": "Epic"
      }
     ],
-    "pageInfo": {
-     "endCursor": "Y3Vyc29yOnYyOpK0",
-     "hasNextPage": false,
-     "hasPreviousPage": false,
-     "startCursor": "Y3Vyc29yOnYyOpK0"
-    },
-    "totalCount": 12
+    "total_count": 12
    }
   },
   {
@@ -587,7 +574,8 @@
      "title",
      "state",
      "labels",
-     "updated_at"
+     "updated_at",
+     "field_values"
     ],
     "labels": [
      "bug"
