@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
-# Claude Code PreToolUse hook (Bash). Judges a `git commit` by the paths it
-# carries, in the checkout it commits to: a lane is judged by its own code, and
-# a docs commit never waits on tsc or needs node_modules.
-# The rule this enforces is the Verify list in docs/agents/shipping.md.
+# Claude Code PreToolUse hook (Bash). A commit is judged by the paths it carries,
+# in the checkout it commits to, so a docs commit never waits on tsc and a lane
+# is never judged by the main checkout's code.
 set -uo pipefail
 
 input="$(cat)"
@@ -12,55 +11,126 @@ block() {
   exit 0
 }
 
-# Prints the commit's directory on line 1, then one path per line.
-# Line 2 is "?" when the paths cannot be known before the command runs.
+# The hook sees the command's text before it runs, so the commit is found by
+# reading that text the way a shell would. Output: "none", or "unknown <why>",
+# or the checkout's top, then "docs" or "code", then the paths.
 parsed="$(printf '%s' "$input" | node -e '
-const j = JSON.parse(require("fs").readFileSync(0, "utf8"))
-const cmd = String(j.tool_input?.command ?? "")
-const m = cmd.match(/(?:^|&&|;|\|\|)\s*git(?:\s+-C\s+(?:\x27([^\x27]*)\x27|"([^"]*)"|(\S+)))?\s+commit\b([\s\S]*)$/)
-if (!m) process.exit(1)
+const { execFileSync } = require("child_process")
+const fs = require("fs")
 const path = require("path")
-// A `cd <dir> &&` earlier in the command moves where the commit runs.
+const j = JSON.parse(fs.readFileSync(0, "utf8"))
+const text = String(j.tool_input?.command ?? "")
+const say = (...lines) => { process.stdout.write(lines.join("\n")); process.exit(0) }
+
+// Split into simple commands, each a list of words, honouring quotes.
+const commands = [[]]
+let word = null
+const endWord = () => { if (word !== null) { commands.at(-1).push(word); word = null } }
+const endCommand = () => { endWord(); if (commands.at(-1).length) commands.push([]) }
+for (let i = 0; i < text.length; i++) {
+  const c = text[i]
+  if (c === "\x27") {
+    const end = text.indexOf("\x27", i + 1)
+    word = (word ?? "") + text.slice(i + 1, end < 0 ? text.length : end)
+    i = end < 0 ? text.length : end
+  }
+  else if (c === "\"") {
+    word ??= ""
+    for (i++; i < text.length && text[i] !== "\""; i++) {
+      if (text[i] === "\\" && i + 1 < text.length) i++
+      word += text[i]
+    }
+  }
+  else if (c === "\\" && i + 1 < text.length) word = (word ?? "") + text[++i]
+  else if (/[ \t]/.test(c)) endWord()
+  else if (/[\n;|&()]/.test(c)) endCommand()
+  else word = (word ?? "") + c
+}
+endCommand()
+
+const home = process.env.HOME ?? ""
+const expand = p => p.replace(/^~(?=\/|$)/, home).replace(/\$\{?HOME\}?/g, home)
+const TAKES_VALUE = new Set(["-m", "-F", "-C", "-c", "-t", "--message", "--file", "--author", "--date", "--reuse-message", "--reedit-message", "--fixup", "--squash", "--template", "--cleanup", "--trailer"])
+const INDEX_WRITERS = new Set(["mv", "rm", "restore", "reset", "apply", "stash", "checkout", "switch", "merge", "cherry-pick", "revert", "pull", "read-tree", "update-index"])
+
 let base = String(j.cwd ?? ".")
-for (const c of cmd.slice(0, m.index + 1).matchAll(/(?:^|&&|;)\s*cd\s+(?:\x27([^\x27]*)\x27|"([^"]*)"|(\S+))/g)) base = path.resolve(base, c[1] ?? c[2] ?? c[3])
-const dir = path.resolve(base, m[1] ?? m[2] ?? m[3] ?? ".")
-const rest = m[4]
-const out = [dir]
-// Files staged by an earlier part of the same command are not staged yet.
-if (/\bgit\b[^&;|]*\badd\b/.test(cmd.slice(0, m.index + 1))) out.push("?")
-const spec = rest.lastIndexOf(" -- ")
-if (spec >= 0) out.push("pathspec", ...rest.slice(spec + 4).trim().split(/\s+/).filter(Boolean).map(p => p.replace(/^["\x27]|["\x27]$/g, "")))
-else out.push(/(^|\s)(-[a-zA-Z]*a[a-zA-Z]*|--all)(\s|$)/.test(rest.replace(/(["\x27])[\s\S]*?\1/g, "")) ? "all" : "index")
-process.stdout.write(out.join("\n"))
+let indexMoved = false
+const added = []
+for (const words of commands) {
+  let w = words.slice()
+  while (w.length && /^[A-Za-z_]\w*=/.test(w[0])) w.shift()
+  if (w[0] === "cd" && w[1]) { base = path.resolve(base, expand(w[1])); continue }
+  if (w[0] !== "git") continue
+  let dir = base
+  let k = 1
+  for (; k < w.length && w[k].startsWith("-"); k++) {
+    if (w[k] === "-C") dir = path.resolve(dir, expand(w[++k] ?? "."))
+    else if (w[k] === "-c" || w[k] === "--git-dir" || w[k] === "--work-tree") k++
+  }
+  const sub = w[k]
+  if (sub === "add") {
+    const named = w.slice(k + 1).filter(a => a !== "--")
+    if (!named.length || named.some(a => a.startsWith("-") || a === "." || /[*?\[]/.test(a))) indexMoved = true
+    else added.push(...named.map(p => path.resolve(dir, p)))
+    continue
+  }
+  if (sub !== "commit") { if (INDEX_WRITERS.has(sub)) indexMoved = true; continue }
+  if (dir.includes("$") || dir.includes("`")) say("unknown the commit runs in a directory this gate cannot read from the command: use git -C with a plain path")
+
+  let all = false
+  let fromFile = false
+  const spec = []
+  const args = w.slice(k + 1)
+  for (let a = 0; a < args.length; a++) {
+    const arg = args[a]
+    if (arg === "--") { spec.push(...args.slice(a + 1)); break }
+    if (arg === "--all") all = true
+    else if (arg.startsWith("--pathspec-from-file")) fromFile = true
+    else if (arg.startsWith("--")) { if (TAKES_VALUE.has(arg)) a++ }
+    else if (arg.startsWith("-") && arg.length > 1) {
+      const letters = arg.slice(1)
+      const valueAt = [...letters].findIndex(l => TAKES_VALUE.has("-" + l))
+      if ((valueAt < 0 ? letters : letters.slice(0, valueAt)).includes("a")) all = true
+      if (valueAt === letters.length - 1) a++
+    }
+    else spec.push(arg)
+  }
+
+  let top
+  try { top = execFileSync("git", ["-C", dir, "rev-parse", "--show-toplevel"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim() }
+  catch { say("none") }
+  const git = (...a) => execFileSync("git", ["-C", top, ...a], { encoding: "utf8" }).split("\n").filter(Boolean)
+  let paths
+  if (spec.length) paths = spec.map(p => path.relative(top, path.resolve(dir, p)))
+  else paths = [...new Set([...git("diff", "--cached", "--name-only"), ...(all ? git("diff", "--name-only") : []), ...added.map(p => path.relative(top, p))])]
+
+  // Code unless every path is known and is a .md file or under docs/. What an
+  // earlier part of the same command stages is not staged yet: named `git add`
+  // paths are counted, anything vaguer makes the commit code.
+  const known = p => fs.existsSync(path.join(top, p)) || (() => { try { git("ls-files", "--error-unmatch", "--", p); return true } catch { return false } })()
+  const docsOnly = paths.length > 0 && !fromFile && !(indexMoved && !spec.length)
+    && paths.every(p => !p.startsWith("..") && known(p) && (p.endsWith(".md") || p.startsWith("docs/")))
+  say(top, docsOnly ? "docs" : "code", ...paths.filter(p => !p.startsWith("..") && known(p)))
+}
+say("none")
 ' 2>/dev/null)" || exit 0
 
-dir="$(printf '%s\n' "$parsed" | sed -n 1p)"
-mode="$(printf '%s\n' "$parsed" | sed -n 2p)"
-top="$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null)" || exit 0
-cd "$top" || exit 0
-
-paths=()
-case "$mode" in
-  pathspec) while IFS= read -r p; do [[ -n "$p" ]] && paths+=("$p"); done < <(printf '%s\n' "$parsed" | sed 1,2d) ;;
-  index) while IFS= read -r p; do paths+=("$p"); done < <(git diff --cached --name-only) ;;
-  all) while IFS= read -r p; do paths+=("$p"); done < <({ git diff --cached --name-only; git diff --name-only; } | sort -u) ;;
+first="$(printf '%s\n' "$parsed" | sed -n 1p)"
+case "$first" in
+  none | "") exit 0 ;;
+  unknown*) block "Pre-commit gate: ${first#unknown }." ;;
 esac
 
-# Docs-only: every path is a .md file or sits under docs/. A path git does not
-# know (a mis-read message, a glob) and an empty list both count as code.
-kind=docs
-rels=()
-(( ${#paths[@]} )) || kind=code
-for p in ${paths[@]+"${paths[@]}"}; do
-  rel="$p"
-  [[ "$mode" == pathspec ]] && rel="$(realpath -m --relative-to="$top" -- "$dir/$p" 2>/dev/null || printf '%s' "$p")"
-  rels+=("$rel")
-  if [[ ! -e "$top/$rel" ]] && ! git ls-files --error-unmatch -- "$rel" >/dev/null 2>&1; then kind=code; continue; fi
-  case "$rel" in *.md | docs/*) ;; *) kind=code ;; esac
-done
+top="$first"
+kind="$(printf '%s\n' "$parsed" | sed -n 2p)"
+paths=()
+while IFS= read -r p; do [[ -n "$p" ]] && paths+=("$p"); done < <(printf '%s\n' "$parsed" | sed 1,2d)
+cd "$top" || exit 0
 
-if [[ -f scripts/check-flow-drift.mjs ]] && (( ${#rels[@]} )); then
-  if ! out="$(node scripts/check-flow-drift.mjs "${rels[@]}" 2>&1)"; then
+if [[ -f scripts/check-flow-drift.mjs ]] && (( ${#paths[@]} )); then
+  out="$(node scripts/check-flow-drift.mjs "${paths[@]}" 2>&1)"
+  # Exit 1 is findings; any other failure is the check itself breaking, which must not hold a commit.
+  if [[ $? -eq 1 ]]; then
     block "Pre-commit gate in $top: this commit's files name something that does not exist. Fix the name, or add it to the planned or retired list in scripts/check-flow-drift.mjs.
 $(printf '%s' "$out" | tail -n 20)"
   fi
