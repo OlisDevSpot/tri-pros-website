@@ -191,7 +191,7 @@ Owner, 2026-12-01, unless dated otherwise. Each is the answer in `answers.md` wi
 - [x] `shipping.md`'s second paragraph stops naming a Rulings table once #375 task 6 removes it.
 - **Check:** `checkEpicTracker` (the ship-board skill's shape guard) reports no new problem from these rows. Every row's Decided column names Oliver and the date.
 
-**Worked, 2026-12-01, in today's shape** (the recommended answer to the open question; the dev cycle sort in #375 reshapes the rows). Rulings FU1 to FU24 added to the tracker's Rulings table, each naming the owner and the answer it comes from. Overridden in place: R1.1, R1.4, R3.3, R3.4, R4.1, R4.3, R5.1, R7.3. From #311's comments: WF5 (with its 25 November override), WF6, WF15 and WF16 (with its widenings) are rows now; WF7 to WF14 are that plan's own and stay with it; WF1 to WF4 are done or overruled. The owner's 2026-10-29 goal and the six bottlenecks are in Context. `checkEpicTracker` reported 19 problems before and 18 after (the `trial` status is gone); none is new. One box stays open: `shipping.md` already no longer names a Rulings table.
+**Worked, 2026-12-01, in today's shape** (the recommended answer to the open question; the dev cycle sort in #375 reshapes the rows). Rulings FU1 to FU24 added to the tracker's Rulings table, each naming the owner and the answer it comes from. Overridden in place: R1.1, R1.4, R3.3, R3.4, R4.1, R4.3, R5.1, R7.3. From #311's comments: WF5 (with its 25 November override), WF6, WF15 and WF16 (with its widenings) are rows now; WF7 to WF14 are that plan's own and stay with it; WF1 to WF4 are done or overruled. The owner's 2026-10-29 goal and the six bottlenecks are in Context. `checkEpicTracker` reported 19 problems before and 18 after (the `trial` status is gone); none is new. The last box is met early: `shipping.md` no longer names a Rulings table. The rows have no Decided column because the Rulings table has none; each row names the owner and the answer in its text, and the dev cycle sort (#375) gives them the column.
 
 ### Task 5: Handoff lives on the issue
 
@@ -240,3 +240,21 @@ Owner, 2026-12-01, unless dated otherwise. Each is the answer in `answers.md` wi
 **One change to how UI exploration grills.** The April `grill-with-docs` had been made loadable by sessions earlier the same day so `/ui-exploration` could run it. With it gone, `docs/how-to/ui-exploration.md` loads `mattpocock-skills:grilling` and `mattpocock-skills:domain-modeling`, the two skills the plugin's `/grill-with-docs` is made of and which a session can load. The memory about the hand edit is deleted.
 
 **Left:** `~/.agents/.skill-lock.json` still lists `grill-me` and `grill-with-docs`, so a skills update there may reinstall them; `~/.agents/skills/` still holds other April skills that are not linked and so not loaded (`tdd`, `diagnose`, `triage`, `to-issues`, `to-prd`, `write-a-skill` and more). **The check** needs a fresh session: this one was started before the change.
+
+---
+
+## Review, 2026-12-01
+
+`mattpocock-skills:code-review` since `07424d64c`, two readers. Fixed in the same sitting:
+
+- **The gate could judge a code commit as docs-only**, from a ` -- ` inside the message or in a later command, and from a pathspec given without `--`. It also missed a commit on a second line, after `cd ~/…`, after `git -c`, behind an env prefix and inside a subshell. It now reads the command word by word the way a shell would. Named `git add <paths>` earlier in the same command are counted; a vaguer add, or anything else that moves the index, makes the commit code. A commit quoted inside another command no longer fires it. Twenty-five command shapes were run against it.
+- **The drift check:** a planned name fails when it exists and when no doc names it any more (review focus 1); the `bug` and `enhancement` labels left the retired list because the docs still prescribe them until the GitHub plan (#377); a name from a disabled plugin now fails; a crash of the check no longer blocks a commit.
+- **The lane hook** told a branch with no issue number it was not a lane; lanes opened before 2026-12-01 keep their names, so it now says how to find the issue.
+- **Stale text the first pass missed:** the trial in the dev cycle tracker's EP1 and EP5 rows; "twelve stages", "the lane's tests", the removed `merge-risk` skill and the trial in the ship checkpoints spec and plan; superpowers and `/grill-me` in `shipping.md`.
+
+Left, and why:
+
+- **The gate is a text reader.** `git commit` inside `eval`, a script file or `$(…)` is not seen, and neither is a commit typed in a plain terminal.
+- **The drift check reads any one-segment backticked `/word` as a slash command.** A route such as `/dashboard` goes on its short not-a-skill list.
+- **Rules still stated in more than one home:** what a lane and an epic are (`shipping.md`, `issue-tracker.md`, the glossary) and the Verify items in the PR template's checklist. Each copy is one line; the glossary's is the definition.
+- **Written without an owner answer behind it,** for the owner to confirm or strike: catch-up after a merge falls to the next session on that lane when the merging session is gone (`shipping.md`, Catch up); work with no lane hands off through its tracker's status block, and no handoff goes in an issue body (`issue-tracker.md`, Handoff).
