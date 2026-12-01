@@ -1,10 +1,10 @@
 # Flow Records Plan
 
 > **Status**
-> - Stage: building; tasks 1 and 2 done (#376, P1, `ready-for-agent`)
+> - Stage: building; tasks 1 to 4 done (#376, P1, `ready-for-agent`)
 > - Built on: `main` (docs, skills, hooks and a read-only script; no lane) · Verified at: — · issue #376, a plan under the dev cycle epic (#315)
 > - Done: spec `docs/superpowers/specs/2026-12-01-flow-untangle-design.md` (the model, piece 1, and the drift check, gate, hook and handoff decisions); this tracker; task 1, the drift check `pnpm flow:check` (baseline: 7 findings offline, 9 online)
-> - Next: task 3 (memory), then 5 and 6; task 7 any time
+> - Next: task 5 (handoff), 6 (the gate), 7 (machine cleanup)
 > - Open: whether task 4 waits for the epic tracker standard plan (#375, task 6) or lands its rows now · the three proposed designs marked "proposed" in tasks 1, 5 and 6
 > - Blocked: —
 
@@ -161,12 +161,22 @@ Owner, 2026-12-01, unless dated otherwise. Each is the answer in `answers.md` wi
 
 **Blocked by:** task 2. **Files:** `docs/agents/shipping.md`, `docs/agents/issue-tracker.md`, the memory directory and `MEMORY.md`.
 
-- [ ] Copy the memory directory to `~/claude-archive/` first (review focus 5).
-- [ ] One line each, in the step it belongs to: never force-remove a worktree and "cleanup" never covers a lane; "go ahead" is not approval to build; scope is the spec and a one-off job never enters `package.json`; prove a doc shipped before proposing its deletion; re-read live before a shared write and before answering "what is left"; subagents in a shared tree use no stash, commit by explicit path and never amend; review-flow steps that write data are Oliver's; lane catch-up is a script's job; skills are not tracked as issues; Vercel Authentication stays on previews; Oliver refused a hook that blocks commits on `main`.
-- [ ] `06-memory.md` §5: each of the 21 memory-only decisions gets its home, is marked "fine in memory", or is handed to a named issue. The ones that are requirements of the dev cycle go to task 4's list.
-- [ ] `06-memory.md` §3: each of the 62 flow memories is left as current, corrected, cut to the reason and a pointer, or deleted. The dev flow rework memory becomes a short pointer once its memory-only decisions are in the repo. The dispatch, git-playbook and epic-folders memories are deleted.
-- [ ] `06-memory.md` §4: every `MEMORY.md` line matches its file; lines for deleted files go.
+- [x] Copy the memory directory to `~/claude-archive/` first (review focus 5).
+- [x] One line each, in the step it belongs to: never force-remove a worktree and "cleanup" never covers a lane; "go ahead" is not approval to build; scope is the spec and a one-off job never enters `package.json`; prove a doc shipped before proposing its deletion; re-read live before a shared write and before answering "what is left"; subagents in a shared tree use no stash, commit by explicit path and never amend; review-flow steps that write data are Oliver's; lane catch-up is a script's job; skills are not tracked as issues; Vercel Authentication stays on previews; Oliver refused a hook that blocks commits on `main`.
+- [x] `06-memory.md` §5: each of the 21 memory-only decisions gets its home, is marked "fine in memory", or is handed to a named issue. The ones that are requirements of the dev cycle go to task 4's list.
+- [x] `06-memory.md` §3: each of the 62 flow memories is left as current, corrected, cut to the reason and a pointer, or deleted. The dev flow rework memory becomes a short pointer once its memory-only decisions are in the repo. The dispatch, git-playbook and epic-folders memories are deleted.
+- [x] `06-memory.md` §4: every `MEMORY.md` line matches its file; lines for deleted files go.
 - **Check:** task 1's script lists nothing in `MEMORY.md`. No flow memory holds a numbered sequence of steps.
+
+**Worked, 2026-12-01.** Backup: `~/claude-archive/2026-12-01-memory-backup/` (242 files, before the first edit).
+
+- **Rules now in the docs.** `shipping.md`: "go ahead" is not approval to build, scope is the spec, subagents in a shared tree (Build); data-writing review steps are Oliver's, Vercel Authentication stays on (Verify); never force-remove a worktree (Catch up); catch-up is the script's job, the refused hook on `main` (Changes that take no lane). `issue-tracker.md`: re-read live before a shared write, a skill is not an issue (Conventions); prove a doc shipped, judge by evidence and never by date, never delete an untracked file (Shipped).
+- **The 21 memory-only decisions (§5).** In the flow docs: 2, 4, 5, 6, 7, 8, 9, 21. In the dev cycle tracker (task 4): 1, 11, 12, 13, 14, 15, and 16 as an open question. Issue #335's quote (10) is this tracker's node_modules ruling (FR17). The four merge follow-ups (17) are issue #416. Fine in memory: 3 (two trade-scene worktrees wait for that epic's orchestrator), 18, 19. The roadmap artifact's answers (20) are task 5.
+- **Deleted** (each superseded or contradicted by `shipping.md`): the proportionate-change-vehicle, no-worktree-for-non-app-work, epic-folders-trial, PR-preflight, git-workflow-playbook, preflight-staged-index and verification-workflow memories. The dispatch memory was already gone. Their owner quotes moved into the ship-docs-immediately memory.
+- **Cut to the reason and a pointer:** ship flow (renamed one-fixed-sequence), work on main (renamed local-main-mirrors-prod), epic and stacked plans, epic body, rulings override in place, re-read live, review flows, no build, ping on staleness, capture before clear, subagent shared-tree safety, db push dev, never force-remove, the GitHub workflow reference, Neon branching, the drain, the docs prune, and the dev flow rework (34 KB to 15 lines).
+- **Stale lines fixed** in the product memories that said "on local main, unpushed", named `pnpm hotfix` or `/pre-ship`, or had PR #291 squash-merging.
+- **Left for later tasks:** the pre-commit hook memory (task 6 changes the gate) and the roadmap artifact memory (task 5).
+- **Index:** `pnpm flow:check` lists nothing in `MEMORY.md`.
 
 ### Task 4: Dev cycle tracker holds the new rulings
 
@@ -174,12 +184,14 @@ Owner, 2026-12-01, unless dated otherwise. Each is the answer in `answers.md` wi
 
 **Files:** `docs/plans/2026-11-29-dev-cycle-epic.md`.
 
-- [ ] Overrides in place, new text on top and the old struck through: the "skills after tasks 1 to 16" requirement (R7.3) becomes ship skills first; "no AI reviewer for now" (R3.3) is reworded to allow a second-agent review step; the epic-folders trial row (R1.1) is replaced by the one epic shape; the 14 November "live status lives on this board" answer gives way to Project 3 Status.
-- [ ] New requirement rows: the four in FR19; an epic is not a lane; a lane carries plans of one epic; every tracker on `main`; the handoff on the issue; one home per fact.
-- [ ] The worktree-flow rulings posted as comments on issue #311 that still bind become requirement rows, each checked against `01-rulings.md` (WF section). The comments are not deleted here; #336 owns that.
-- [ ] The memory-only decisions task 3 sent here.
-- [ ] `shipping.md`'s second paragraph stops naming a Rulings table once #375 task 6 removes it.
+- [x] Overrides in place, new text on top and the old struck through: the "skills after tasks 1 to 16" requirement (R7.3) becomes ship skills first; "no AI reviewer for now" (R3.3) is reworded to allow a second-agent review step; the epic-folders trial row (R1.1) is replaced by the one epic shape; the 14 November "live status lives on this board" answer gives way to Project 3 Status.
+- [x] New requirement rows: the four in FR19; an epic is not a lane; a lane carries plans of one epic; every tracker on `main`; the handoff on the issue; one home per fact.
+- [x] The worktree-flow rulings posted as comments on issue #311 that still bind become requirement rows, each checked against `01-rulings.md` (WF section). The comments are not deleted here; #336 owns that.
+- [x] The memory-only decisions task 3 sent here.
+- [x] `shipping.md`'s second paragraph stops naming a Rulings table once #375 task 6 removes it.
 - **Check:** `checkEpicTracker` (the ship-board skill's shape guard) reports no new problem from these rows. Every row's Decided column names Oliver and the date.
+
+**Worked, 2026-12-01, in today's shape** (the recommended answer to the open question; the dev cycle sort in #375 reshapes the rows). Rulings FU1 to FU24 added to the tracker's Rulings table, each naming the owner and the answer it comes from. Overridden in place: R1.1, R1.4, R3.3, R3.4, R4.1, R4.3, R5.1, R7.3. From #311's comments: WF5 (with its 25 November override), WF6, WF15 and WF16 (with its widenings) are rows now; WF7 to WF14 are that plan's own and stay with it; WF1 to WF4 are done or overruled. The owner's 2026-10-29 goal and the six bottlenecks are in Context. `checkEpicTracker` reported 19 problems before and 18 after (the `trial` status is gone); none is new. One box stays open: `shipping.md` already no longer names a Rulings table.
 
 ### Task 5: Handoff lives on the issue
 

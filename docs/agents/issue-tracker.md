@@ -31,6 +31,8 @@ Project 3 Status has no Backlog or Ready: an open issue with no Status is not in
 - **Labels**: `gh issue edit <n> --add-label "..." --remove-label "..."`.
 - **Close done**: `gh issue close <n> --comment "..."`. **Close rejected**: `gh issue close <n> --reason "not planned" --comment "..."`.
 - **Claim**: `gh issue edit <n> --add-assignee @me`.
+- **Re-read live before a shared write:** before editing an issue body, a ruling or a flow doc, read the live copy, compare it with the one you started from, and check whether another session is in it. The same before answering "what is left": read the issue and the tracker now, not from memory of them.
+- **A skill is not an issue:** a skill is built as a task of the plan that needs it, never tracked as an issue of its own.
 - **`gh` version**: these commands need 2.94 or later (2.106 installed 2026-12-01 at `~/.local/bin/gh`; the 2.67 binary is beside it as `gh-2.67.0.bak`). Issue fields still need `gh api` (see **Issue fields**).
 
 ## Specs and trackers live in files
@@ -47,7 +49,7 @@ An epic or a plan is a GitHub issue; its working detail stays in committed files
 - **Links** to a tracker or a spec always point at `main`: every tracker lives there in one copy (`docs/agents/shipping.md`, Changes that take no lane).
 - **Rulings** are rows in a plan tracker's rulings table, in the owner's words with the date; in an epic tracker the same decision is a requirement row (#375: an epic tracker not yet moved keeps its rulings table until it is). An override edits its row in place: new text on top, the old struck through as deprecated. No ruling comments; those already posted stay until #336 moves them.
 - **A small, clear issue** needs no files; its body is enough.
-- **Shipped:** trackers and specs are deleted once their leftovers have a home and nothing points at them; git history keeps them.
+- **Shipped:** trackers and specs are deleted once their leftovers have a home and nothing points at them; git history keeps them. Before proposing a deletion, prove the work shipped: its status block, its issue, its merged PR, and what still cites the file. Judge each file on that evidence, never by its date. An untracked file is never deleted by an agent: it has no git history.
 
 Skills that say "publish the spec to the issue tracker" write the spec file and the short body above. Skills that say "publish the tickets" on a plan write them as tasks in its tracker.
 
