@@ -71,7 +71,7 @@ Shared rule SC2, the `mergeWith` brief field, and the dispatcher the skills call
 **Blocked by:** none.
 
 - [ ] One `##` section splitter and one slug helper, shared with the epic overview's tracker parser (#316 task 9). The doc-id code uses the slug helper and its tests still pass.
-- [ ] The twelve stages and their node ids, once in `LaneCore`: triage, shape, plan (the Slice section), open, build, verify, pr, review, merge, release, catchup, learn. "Changes that take no lane" is read as a separate section.
+- [ ] The twelve steps and their node ids, once in `LaneCore`: triage, shape, plan (the Slice section), open, build, verify, pr, review, merge, release, catchup, learn. "Changes that take no lane" is read as a separate section.
 - [ ] The reader returns the sections in order, each with its bullets (anchor `<section slug>/<label slug>`, label, text; nested sub-bullets belong to their parent), plus shape errors: a stage missing or out of order, an unlabelled bullet, two labels in one section with the same slug.
 - [ ] Docs push: every unlabelled bullet in `shipping.md` gets a bold label (27 of 50 today). Wording otherwise unchanged; `git diff --shortstat` checked.
 - [ ] The shape test runs on the real file and on fixtures (missing stage, unlabelled bullet, duplicate labels).
@@ -109,7 +109,7 @@ Shared rule SC2, the `mergeWith` brief field, and the dispatcher the skills call
 **Blocked by:** task 3.
 
 - [ ] One cached file reader through the GitHub connector's `get_file_contents` (one-off call, five-minute cache, base64 then UTF-8), shared with the overview's tracker reads. The `get_file_contents` grant is added unless #316's republish already did.
-- [ ] The Flow tab draws the twelve stages from the reader, each rule with its rating; "Orphan ratings" lists ratings with no matching anchor. Read failures show "GitHub isn't connected" or "Couldn't read shipping.md" with the reason.
+- [ ] The Flow tab draws the twelve steps from the reader, each rule with its rating; "Orphan ratings" lists ratings with no matching anchor. Read failures show "GitHub isn't connected" or "Couldn't read shipping.md" with the reason.
 - [ ] Edit changes a rating only (logged to `flow_changes`); "Change the wording" files a board decision.
 - [ ] Stack card: parent merges with its `Merge with:` method, `/finish-merge` retargets the child, the child merges its new base once; the "delete branch after merge" note goes. Reference tab: "squash-merge only" becomes the SC2 methods; squash-then-delete rows say "merged". Harness baseline updated.
 - [ ] Harness: `shipping.md` and `flow_nodes` fixtures, GitHub denied, read failure, orphan ratings, the Stack card and Reference text; 1280, 820 and 390, light and dark, no overflow, no console errors.
