@@ -40,12 +40,12 @@ An epic or a plan is a GitHub issue; its working detail stays in committed files
 | File | Where | Holds |
 |---|---|---|
 | Spec | `docs/superpowers/specs/` | The settled design |
-| Tracker | an epic: `docs/plans/*-epic.md`; a plan: its file under `docs/superpowers/plans/` | Tasks or order, the status block, the rulings table |
+| Tracker | an epic: `docs/plans/*-epic.md` on `main`; a plan: its file under `docs/superpowers/plans/` | An epic: the status block, `## Context`, `## Requirements` in the five groups and `## Log` of events; never order, plans or future work (`GLOSSARY.md`, Tracker, Requirement). A plan: its tasks, status block and rulings table |
 
 - **Epic body:** the contract in **Epic body** below.
 - **Plan body:** its steps at a high level (`| Step | Solves | Notes |`, from the tracker's task headings) and a link to its tracker. No status in the body; rulings are linked, not copied.
 - **Links** point at `main` until the lane opens, then at the lane branch's copy (`blob/<lane-branch>/…`), switched once at Open the lane. An epic's tracker link always points at `main` (`docs/agents/shipping.md`, Changes that take no lane).
-- **Rulings** are rows in the tracker's rulings table, in the owner's words with the date. An override edits its row in place: new text on top, the old struck through as deprecated. No ruling comments; those already posted stay until #336 moves them.
+- **Rulings** are rows in a plan tracker's rulings table, in the owner's words with the date; in an epic tracker the same decision is a requirement row (#375: an epic tracker not yet moved keeps its rulings table until it is). An override edits its row in place: new text on top, the old struck through as deprecated. No ruling comments; those already posted stay until #336 moves them.
 - **A small, clear issue** needs no files; its body is enough.
 - **Shipped:** trackers and specs are deleted once their leftovers have a home and nothing points at them; git history keeps them.
 
@@ -62,7 +62,7 @@ Every session and the board read an epic's body first, so it is a contract (owne
 
 Nothing else goes in the body, and it changes only when the scope does. Keep it under about 2,000 characters. Bodies opened from the Epic form carry these as `###` headings, which is fine.
 
-Everything that changes as the work goes on goes in the tracker: context and realizations, gaps found, requirements, rulings, open questions, the status block, and a dated log. Never fold an old body or a handoff into the body; the tracker keeps what is still live, and the issue's edit history keeps the rest. A comment on an epic is a short dated milestone note that links the commit or tracker section; what it reports is written in the tracker. A `/wayfinder` map is not an epic; its body follows `/wayfinder`.
+What binds the epic's plans as the work goes on goes in its tracker: context, the requirements (its rulings included), open questions, the status block, and a log of its events. Build detail goes in the plan's tracker; future work becomes an issue: a plan sub-issue when the Done when names it, otherwise a `Feature Request` that refs the epic. Never fold an old body or a handoff into the body; the tracker keeps what is still live, and the issue's edit history keeps the rest. A comment on an epic is a short dated milestone note that links the commit or tracker section; what it reports is written in the tracker. A `/wayfinder` map is not an epic; its body follows `/wayfinder`.
 
 ## Epics and sub-issues
 
@@ -180,7 +180,7 @@ The flow's stages are listed in `CLAUDE.md` (GitHub workflow). Each one keeps th
 | Open the lane | Assignee; Status `In Progress`; branch `{type}/{n}-{slug}` |
 | Build | Comments at milestones only. Draft PR with `Closes #n` or `Refs #n` |
 | Verify, PR | Status `In Review`. The PR and the issue link to the lane's board page, where the review flows live; they hold no copy |
-| Review | The owner's notes on the PR or preview; each decision written as a row in the tracker's rulings table. Approach rejected: PR back to draft with a comment saying why |
+| Review | The owner's notes on the PR or preview; each decision written as a row in the plan tracker's rulings table, or as a requirement row in the epic's tracker when it binds two or more plans. Approach rejected: PR back to draft with a comment saying why |
 | Merge | Automatic on merges into `main`: `Closes` closes the issue and sets `Done`. A plan PR into its epic branch closes nothing; its plan closes when the checkpoint PR merges |
 | Catch up | Confirm the issue closed (after a `Refs` merge, Status back to `In Progress`); check the epic's sub-issue progress; report issues whose `blocked_by` reached 0 |
 | Learn | Each `/retro` finding becomes a guard in the lane's PR or a `chore` issue labelled `needs-triage` |
