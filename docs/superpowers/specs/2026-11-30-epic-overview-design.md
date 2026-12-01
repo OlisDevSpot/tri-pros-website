@@ -24,11 +24,11 @@ It lives inside the lane board, never as a separate page per epic (orient's stan
 | 2 | Home: the lane board, fed by `/orient` at epic altitude; the warm-up artifacts are studies for #316 task 9. | owner 2026-11-29 |
 | 3 | Layout: round 2's B1 as the Journey tab (contract ring, next 3 steps with action buttons, epic timeline, plan cards with readiness meters), B2's swimlanes plus "days since anything moved" as a Timeline tab. | owner 2026-11-30 |
 | 4 | Requirements and decisions come from the tracker files the issues link to (ADR-0007), the epic's and every plan's. | owner 2026-11-30 |
-| 5 | **Standard tracker shape only.** The overview reads `## Requirements` (`###` groups of `| ID | Requirement | Status | … |` tables) and `## Rulings` (`| ID | Ruling | Date |`), the shape of `docs/plans/2026-11-29-dev-cycle-epic.md`. An older tracker is reshaped into those sections by a docs push before its epic gets an overview; trade scenes first. | owner 2026-11-30 |
+| 5 | **Standard tracker shape only.** An epic tracker has `## Context`, `## Requirements` and `## Log`, and no `## Rulings`: its rulings are requirement rows. Requirements sit under up to five fixed `###` groups (Scope · Rules · Constraints · Decisions · How the work runs) in `| ID | Requirement | Status | Decided |` tables, status agreed, open or proposed. An older tracker is reshaped by a docs push before its epic gets an overview; trade scenes first (#375). ~~The overview reads `## Requirements` (`###` groups of `| ID | Requirement | Status | … |` tables) and `## Rulings` (`| ID | Ruling | Date |`), the shape of `docs/plans/2026-11-29-dev-cycle-epic.md`.~~ Deprecated 2026-12-01 | owner 2026-11-30, amended 2026-12-01 (#375 ET5–ET8) |
 | 6 | Tabs: Journey · Timeline · Your move · Requirements · Decisions · Threads. The prototype's Rows tab goes (the standard shape has no order table). | studies page, owner "write the spec" 2026-11-30 |
 | 7 | The board's own tokens and faces; "you" is amber. | warm-up round 1 |
 | 8 | Steps everywhere: On prod · This release · Next · Later. A plan is On prod when its PR merged into `main`, or into the epic branch before a checkpoint PR merged; never because its issue is closed. This release: its PR merged into the epic branch, or a PR open, or its lane in flight. Next: open, no lane, `Priority` field `P0` or `P1`. Later: the rest. A plan closed before prod sits where its PR puts it, with a note on its card. | #316 decisions 16, 27, 28; ruling SC8 |
-| 9 | An epic's tracker holds the requirements every plan serves; a plan's tracker holds its tasks and rulings. So Requirements reads the epic's tracker only; Decisions reads the `## Rulings` of the epic's tracker and of every plan's. | `docs/agents/shipping.md` (Shape) |
+| 9 | An epic's tracker holds the requirements every plan serves, its rulings included; a plan's tracker holds its tasks and rulings. So Requirements reads the epic's tracker only; Decisions reads the `## Rulings` of every plan's tracker. | `docs/agents/shipping.md` (Shape) |
 
 ## 3. Content
 
@@ -67,7 +67,7 @@ Header (all tabs): crumb `epic · #<n> · <areas> · branch <epic branch>`, the 
 - Groups as folds (the `###` headings), each with a mini status bar and counts; rows show ID, text (two lines, whole on tap with its source columns), status chip.
 - Empty state: "No `## Requirements` section yet" (a tracker in an older shape), linking the file.
 
-**Decisions**: every `## Rulings` row of the epic's tracker and of each plan's tracker (a plan's `Plan:` link, or a `Tracker:` link that is not the epic's), with a tracker chip per source, newest first, grouped by month: date, ID, tracker chip, text (three lines, whole on tap). A ruling overridden in place shows its current text and folds the struck-through text under "Earlier wording". Search over ID and text.
+**Decisions**: every `## Rulings` row of each plan's tracker (a plan's `Plan:` link, or a `Tracker:` link that is not the epic's), with a tracker chip per source, newest first, grouped by month: date, ID, tracker chip, text (three lines, whole on tap). A ruling overridden in place shows its current text and folds the struck-through text under "Earlier wording". Search over ID and text.
 
 **Threads**: three counted cards: Open questions, Not in an issue yet, Watch out.
 
@@ -77,7 +77,7 @@ Header (all tabs): crumb `epic · #<n> · <areas> · branch <epic branch>`, the 
 - **Pure rules in `lane-core.js`**, each unit-tested:
   - `trackerLinks(epicIssue, subIssues)` → `[{issue, label, path, ref, kind: "epic" | "plan" | "none"}]`: the epic's `Tracker:` link; a plan's `Plan:` link, or a `Tracker:` link that is not the epic's; else `none`.
   - `parseTracker(markdown)` → `{requirements: {found, groups: [{title, intro, rows: [{id, text, status, cells}]}]}, rulings: {found, rows: [{id, text, date, earlier}]}}`. It reads only `## Requirements` and `## Rulings`, up to the next `## `; tables by header (`ID` and `Requirement` columns; `ID`, `Ruling`, `Date`); a malformed row is kept as text, never dropped.
-  - `statusWord(cell)` → the first word, lower-cased; agreed, open, proposed, built, done, changed and absorbed get a colour, anything else shows as written in grey (Claude's call: no fixed list).
+  - `statusWord(cell)` → the first word, lower-cased; agreed, open and proposed get a colour (the epic tracker's three words, #375 ET8); anything else shows as written in grey.
   - `planStep(plan, prs, epicBranch)` per decision 8, and `lineStep(line, plans)`.
 - **Data, types and validation.** `validateBrief` gains the epic-altitude fields (§5); `scripts/check-brief.mjs` checks them.
 - **Charts.** Hand-written SVG, the board's tokens only, a hover and focus tooltip on every mark, a text label or legend beside every colour. No chart library.
@@ -97,7 +97,7 @@ Reads as-is (board GitHub connector, `list_issues`, `issue_read get / get_sub_is
    - `lines: [{text, short, step?, holder: "you" | "agent" | "blocked", since, segments: [{from, to, kind, label}], events: [{date, kind, label}]}]` for the Done when lines and the Timeline tab (`text` is the join key, §3).
    - `threads: {open: [{ref, text}], unplaced: [...], watch: [...]}`.
 3. **`/orient` (skill prose, `REFERENCE.md`):** at epic altitude, write the fields above; derive `lines` from git and the tracker's dated rows; read nothing it does not already read except per-plan PR dates.
-4. **Tracker migration (docs push, decision 5):** the trade scenes tracker gets `## Requirements` and `## Rulings` in the standard shape before #302's overview shows them. The migration is its own task with its own owner questions (§10).
+4. **Tracker migration (docs push, decision 5):** the trade scenes tracker takes the standard shape (decision 5) before #302's overview shows it: issue #375, a plan under #315, with `checkEpicTracker` as its guard (§10).
 
 UI adaptations at the edge: a tracker read failure, a tracker over the connector's limit (GitHub serves contents up to 1 MB) or a missing section renders the tab's empty state; the rest of the panel stands.
 
@@ -130,7 +130,7 @@ UI adaptations at the edge: a tracker read failure, a tracker over the connector
 
 ## 10. Order and the migration
 
-- **#302 first** (owner 2026-12-01). The trade scenes tracker migration is on the critical path: it lands before the overview's verification, and #302 is the first epic the owner looks at, with all six tabs filled. The dev cycle epic (#315), already in the standard shape, is a second fixture for the parser tests.
-- **The migration is its own task** (owner 2026-12-01): a grilling session with the register in front of the owner decides how the 331 R-rows group under `## Requirements` and which entries form `## Rulings`. It runs as a docs push on `main`, where an epic's tracker lives (owner 2026-12-01), with #302's tracker link moved from the epic branch to `main`, and the overview's verification tasks wait on it.
+- **#302 first** (owner 2026-12-01). The trade scenes tracker migration is on the critical path: it lands before the overview's verification, and #302 is the first epic the owner looks at, with all six tabs filled. The dev cycle epic (#315) is a second fixture for the parser tests once #375 task 6 moves it to the standard shape.
+- **The migration is its own task** (owner 2026-12-01): a grilling session with the register in front of the owner decided how the register is pruned and grouped (owner 2026-12-01, rulings ET1–ET12 in `docs/superpowers/plans/2026-12-01-epic-tracker-standard.md`). It runs as a docs push on `main`, where an epic's tracker lives (owner 2026-12-01), with #302's tracker link moved from the epic branch to `main`, and the overview's verification tasks wait on it.
 
 Nothing else is open.
