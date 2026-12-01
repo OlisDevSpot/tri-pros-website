@@ -321,13 +321,13 @@ A scheduled task, run before `/ship-lane` takes PR #297 to Oliver (SC16 step 4).
 
 - **Rulings overridden in place in the dev cycle tracker:**
   - **SC9** (done 2026-12-01).
-  - **SC10:** the PR line is written from `Touches Schema` and checked against the diff.
-  - **SC16 (3):** the workflow ships in a lane; the rest goes on `main`; the data views migration comes before step 4.
+  - **SC10** (done 2026-12-01): the PR line is written from `Touches Schema` and checked against the diff.
+  - **SC16 (3)** (done 2026-12-01): the workflow ships in a lane; the rest goes on `main`; the data views migration comes before step 4.
 - **`shipping.md`:**
   - Every bullet gets its bold label.
   - The Catch up clause "Until CI does this step" goes once the workflow is live.
   - The scan bullet already names `/ship-lane`.
-- **The PR template:** its comments say `/ship-lane` writes both lines, and that `Schema change:` comes from `Touches Schema`.
+- **The PR template** (done 2026-12-01): its comments say `/ship-lane` writes both lines, and that `Schema change:` comes from `Touches Schema`.
 - **`CLAUDE.md`:** the one-skill-per-job line adds `/ship-lane` and `/after-merge` and lists the built-in `/ship` and `/steward` as replaced.
 - **The board's `skills` docs** for both skills move to built, with a pointer to their files.
 - **`GLOSSARY.md`:** no new term. The spec uses "Base into branch" and "Checkpoint PR" as `shipping.md` and the glossary have them. "The checkpoint's plans" is a phrase, not a term; it differs from the Journey's "This release" on purpose (that one counts lanes in flight).
