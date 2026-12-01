@@ -97,7 +97,7 @@ An issue is unblocked when it has no open blocker. Every order between two issue
 
 Structured facts a session or a loop reads off an issue (owner 2026-12-01): `Priority`, `Touches Schema`, `Confidence`. Readiness stays a triage label and links stay links. These three are the only fields: GitHub's defaults `Effort`, `Start date` and `Target date` are removed (owner 2026-12-01) and are never set.
 
-- **Defined** on the account, for every repo: GitHub settings → Planning → Issue fields. Creating one by API (`createIssueField`) needs the `user` token scope, which the shell's `gh` token does not have.
+- **Defined** on the account, for every repo. Creating, renaming or deleting an issue field or an issue type is Oliver's, in GitHub settings → Planning: every such mutation needs the `user` token scope, which the shell's `gh` token does not have. Ask him; setting a type or a field value on an issue works with this token.
 - **`gh` has no field support** in any version (checked to 2.106): no `--json` key, no edit flag. Use `gh api`.
 - **Write:** GraphQL `setIssueFieldValue(issueId, issueFields: [{fieldId, singleSelectOptionId | numberValue}])`. It also takes `suggest`, `rationale` and `confidence`, for a value proposed for the owner to accept.
 - **Read:** `issueFieldValues` on the issue. **Filter:** `repository.issues(filterBy: {issueFieldValues: [{fieldName, singleSelectOptionValue | numberValue}]})`; in GitHub's search box, `field.priority:P0`.
@@ -131,13 +131,10 @@ What a session or a loop may pick up next (owner 2026-11-30). An issue is ready 
 - no assignee
 
 ```bash
-gh issue list --state open --label ready-for-agent --limit 100 --json number,title,createdAt,issueType,assignees,blockedBy \
-  --jq '[.[] | select(.issueType.name != "Epic" and (.assignees | length == 0) and ([.blockedBy.nodes[]? | select(.state == "OPEN")] | length == 0))]'
+bash scripts/ready-queue.sh          # pick order, one line per issue; --json for a loop
 ```
 
-`gh` cannot read the `Priority` field, so order the result with the field read under **Issue fields**.
-
-Ready issues are taken by `Priority` (`P0` first), then oldest first. The claim is the first write: assignee, then Project 3 Status. A plan inside an epic is ready on its own terms; the epic's state never gates it.
+Ready issues are taken by `Priority` (`P0` first, none last), then oldest first. The claim is the first write: assignee, then Project 3 Status. A plan inside an epic is ready on its own terms; the epic's state never gates it.
 
 ## Plan readiness
 
