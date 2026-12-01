@@ -1,10 +1,10 @@
 # Flow Records Plan
 
 > **Status**
-> - Stage: sliced, not started (#376, P1, `ready-for-agent`)
+> - Stage: building; task 1 done (#376, P1, `ready-for-agent`)
 > - Built on: `main` (docs, skills, hooks and a read-only script; no lane) · Verified at: — · issue #376, a plan under the dev cycle epic (#315)
-> - Done: spec `docs/superpowers/specs/2026-12-01-flow-untangle-design.md` (the model, piece 1, and the drift check, gate, hook and handoff decisions); this tracker
-> - Next: task 1 (drift check, report only) and task 2 (flow docs), in either order; task 7 any time
+> - Done: spec `docs/superpowers/specs/2026-12-01-flow-untangle-design.md` (the model, piece 1, and the drift check, gate, hook and handoff decisions); this tracker; task 1, the drift check `pnpm flow:check` (baseline: 7 findings offline, 9 online)
+> - Next: task 2 (flow docs), then 3; task 7 any time
 > - Open: whether task 4 waits for the epic tracker standard plan (#375, task 6) or lands its rows now · the three proposed designs marked "proposed" in tasks 1, 5 and 6
 > - Blocked: —
 
@@ -78,18 +78,24 @@ Owner, 2026-12-01, unless dated otherwise. Each is the answer in `answers.md` wi
 
 ### Task 1: Drift check, report only
 
-**Blocked by:** none. **Files:** a new read-only script under `scripts/` and its `package.json` entry.
+**Blocked by:** none. **Files:** `scripts/check-flow-drift.mjs`, run as `pnpm flow:check` (`--online`, `--summary`, or file paths to narrow it).
 
-- [ ] A script that reads the flow docs (`CLAUDE.md`, `GLOSSARY.md`, `docs/agents/`, ADR-0007, the PR template, the dev cycle tracker), every project skill's `SKILL.md`, and the memory index, and lists every name that does not resolve:
+- [x] A script that reads the flow docs (`CLAUDE.md`, `GLOSSARY.md`, `docs/agents/`, ADR-0007, the PR template, the dev cycle tracker), every project skill's `SKILL.md`, and the memory index, and lists every name that does not resolve:
   - a `/skill` against project skills, user skills, enabled plugins' skills and the built-in commands;
   - a repo path (`scripts/…`, `docs/…`, `.claude/…`, `src/…`) against the tree;
   - a `pnpm <name>` against `package.json`;
   - a memory index link against the memory directory.
-- [ ] With `--online` it also checks, through `gh`: a label against the repo's labels, an issue field against the account's fields, and an issue or PR number against GitHub. Proposed: the gate runs without `--online`, so a commit never waits on the network; `--online` is run by hand at the end of tasks 2 and 3.
-- [ ] A planned list in the script: a name, and the issue that builds it. A planned name that is missing passes; a planned name that now exists fails with "remove it from the planned list" (review focus 1). A retired list works the same way for names the docs mention only as retired (review focus 2).
-- [ ] Output is one line per finding: file, line, the name, what kind of thing it was read as. Exit code 1 when anything is listed.
-- [ ] Run it on `main` before task 2 touches anything and paste the count by kind into this tracker's status block. That run is the baseline.
+- [x] With `--online` it also checks, through `gh`: a label against the repo's labels, an issue field against the account's fields, and an issue or PR number against GitHub. Proposed: the gate runs without `--online`, so a commit never waits on the network; `--online` is run by hand at the end of tasks 2 and 3.
+- [x] A planned list in the script: a name, and the issue that builds it. A planned name that is missing passes; a planned name that now exists fails with "remove it from the planned list" (review focus 1). A retired list works the same way for names the docs mention only as retired (review focus 2).
+- [x] Output is one line per finding: file, line, the name, what kind of thing it was read as. Exit code 1 when anything is listed.
+- [x] Run it on `main` before task 2 touches anything and paste the count by kind into this tracker's status block. That run is the baseline.
 - **Check:** every dangling statement in `02-flow-docs.md` §3 that is still live appears in the output, or its absence is explained in one line here.
+
+**Baseline, 2026-12-01, before task 2:** offline 7 findings (5 skill: `/after-merge`, once in `shipping.md` and four times in the dev cycle tracker; 2 path: `memory/MEMORY.md` and `memory/reference-github-workflow.md` in `CLAUDE.md`). With `--online` 9: the same plus the `wayfinder:map` label in `issue-tracker.md` and `triage-labels.md`. Notices that do not fail the run: `pnpm hotfix` and `scripts/hotfix.sh` named as retired and still there (issue #378), and the `epic`, `bug` and `enhancement` labels named as retired and still there (issue #377).
+
+**Against §3:** the missing skills (X1), the `memory/` paths (X4) and the wayfinder labels (X8) are listed; `/ship-lane` passes as planned. The dispatch, hotfix-header and `docs/workflow.md` statements (X9 to X12) are gone with their files. The lane hook's lines (X6, X16, X21) are outside the repo until task 6 moves it in. `docs/README.md` (X18) is not a flow doc. The rest are sentences about behaviour with no name to resolve (the Flow tab claim X2, the WF rulings X3, the `gh` version X5, "the lane's tests" X7, the deny list X13, the gate's reach X14 and X15, the Neon copy X17, "the board" X19, the template's default line X20, the Project 3 automation X22): task 2 fixes those by hand.
+
+**Two things the check does beyond the task text:** a retired name that still exists is a notice, not a failure, when the retired list names the issue that removes it; and a planned name that no doc mentions is a notice.
 
 ### Task 2: Flow docs state only what exists
 

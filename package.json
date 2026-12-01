@@ -13,6 +13,7 @@
     "lint:fix": "next lint --fix",
     "tsc": "tsc --noEmit",
     "theme:check": "tsx scripts/check-theme-contrast.ts",
+    "flow:check": "node scripts/check-flow-drift.mjs",
     "db:generate": "drizzle-kit generate",
     "db:push:prod": "DRIZZLE_TARGET=prod drizzle-kit push",
     "db:push:dev": "DRIZZLE_TARGET=dev drizzle-kit push",
