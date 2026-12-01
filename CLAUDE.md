@@ -91,7 +91,7 @@ GitHub issues are the record of all work; specs and trackers are committed files
 
 ### Triage labels
 
-Matt Pocock's five state labels plus `bug` / `enhancement` / `refactor` / `chore`; `area:*`, and one of `P0`–`P3` on every issue before it is `ready-for-agent`. See `docs/agents/triage-labels.md`.
+Matt Pocock's five state labels plus `bug` / `enhancement` / `refactor` / `chore`; `area:*`. Priority, touches-schema and plan confidence are issue fields (`docs/agents/issue-tracker.md`, Issue fields); a priority is required before `ready-for-agent`. See `docs/agents/triage-labels.md`.
 
 ### Domain docs
 
