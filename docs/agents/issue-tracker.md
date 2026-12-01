@@ -15,7 +15,7 @@ GitHub issues on `OlisDevSpot/tri-pros-website` are the record of all work: ever
 | Done | Issue closed (the merged PR closes it; Project 3 sets `Done` by itself) |
 | Rejected | Closed as not planned, with `wontfix` |
 | Area | `area:*` labels |
-| Priority | The `Priority` issue field (`P0`–`P3`), set by the owner at triage or when approving a breakdown, never invented. An issue is not `ready-for-agent` without one. The `P0`–`P3` labels are its old home: copied into the field on every open issue 2026-12-01, and they stay, read where the field is empty, until the owner retires them |
+| Priority | The `Priority` issue field (`P0`–`P3`), set by the owner at triage or when approving a breakdown, never invented. An issue is not `ready-for-agent` without one. The `P0`–`P3` labels were retired 2026-12-01, after their values were copied into the field on every issue, open and closed |
 | Touches schema | The `Touches Schema` issue field (Yes / No). Yes means a lane with its own Neon copy, never a hotfix |
 | Plan confidence | The `Confidence` issue field (1–10), beside the `**Confidence: N/10**` line and its reason in the plan body |
 | Link to another issue | Sub-issue and blocked-by links, never a field: a field holds a value, not an issue |
