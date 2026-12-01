@@ -4,7 +4,7 @@
 > - Stage: built · DV3 · DV3a · DV4 in review (PR #297, review flows on the board); DV5–DV11 not planned
 > - Built on: `feat/data-views` · Verified at: `feat/data-views@cb0a592c4` (2026-11-25) · page: https://claude.ai/artifact/7D8kgccA7iy6f8ATWzLdqS#lane-data-views
 > - Done: DV0, DV1 (prod) · DV2 spec · DV3 #308, DV3a #356, DV4 #357 (PR #297, with D70 and D71)
-> - Next: owner walks #297's review flows → squash-merge → DV5 #358 and DV6 #359 plans (both after #308)
+> - Next: the ship checkpoints tooling (#374) is built → owner walks #297's review flows → merges with a merge commit (SC2, SC16 in the dev cycle tracker) → DV5 #358 and DV6 #359 plans (both after #308)
 > - Open: A1 prod check · A3 glossary · skeleton rows under the error fallback (owner)
 > - Blocked: DV5 #358, DV6 #359, DV8 #360 on #308 · DV9 #361 on DV8 · DV10 #362 on DV6
 
