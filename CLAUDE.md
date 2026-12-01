@@ -64,20 +64,11 @@ DevTools mobile viewport: Chrome `Cmd-Shift-M` / Safari Develop → Responsive D
 
 One issue = one lane = one worktree branch = one PR. `main` is prod. GitHub issues are the record of all work. "(you)" = Oliver types the command.
 
-**The steps live in `docs/agents/shipping.md`**: one section per stage below, the merge method per PR, what takes a lane and what goes straight to `main`. It wins over any older plan, spec or memory.
+**The steps live in `docs/agents/shipping.md`**: one section per stage (1 Capture and triage · 2 Shape · 3 Slice · 4 Open the lane · 5 Build · 6 Verify · 7 PR · 8 Review · 9 Merge · 10 Release · 11 Catch up · 12 Learn), the merge method per PR, what takes a lane and what goes straight to `main`. It wins over any older plan, spec or memory.
 What each stage writes to issues and PRs: `docs/agents/issue-tracker.md`. The rulings behind both: `docs/plans/2026-11-29-dev-cycle-epic.md` (epic #315).
 The board's Flow tab draws `shipping.md`; its Skills tab lists the skills in stage order.
 
-1. **Capture and triage:** an issue form or `gh issue create`, then `/triage` (you).
-2. **Shape:** `/grill-with-docs` then `/to-spec` (you); `/wayfinder` (you) for a foggy epic.
-3. **Slice:** `/to-tickets` (you): plans as sub-issues, every order a blocked-by link, `ready-for-agent` only with an owner-set priority; `/stress-test-plan` checks the plan.
-4. **Open the lane:** one issue from the ready queue (`docs/agents/issue-tracker.md`), a worktree and branch off `origin/main` (or the epic branch), Status `In Progress`, a board row.
-5. **Build:** `/implement #N` (you); draft PR at the first working screen.
-6. **Verify:** lint, tsc, tests, Playwright and review flows on the preview.
-7. **PR:** the template's `Merge with:` and `Schema change:` lines; Status `In Review`.
-8. **Review** and 9. **Merge:** Oliver, on the iPad preview, with the method on the PR's `Merge with:` line.
-10. **Release** and 11. **Catch up:** prod deploys; merge the base into the branch; the lane keeps going or ends.
-12. **Learn:** `/retro` (you). `session-capture` at session end; `/handoff` (you) at any stage.
+**Commands you type:** `/triage` (1) · `/grill-with-docs`, `/to-spec`, `/wayfinder` for a foggy epic (2) · `/to-tickets` (3) · `/implement #N` (5) · `/retro` (12) · `/handoff` at any stage. Sessions run `/stress-test-plan` (3), pick the next issue with `bash scripts/ready-queue.sh` (4) and run `session-capture` at session end. Oliver reviews and merges (8, 9).
 
 **One skill per job.** Shaping = `/grill-with-docs`; plan = its tracker file (an epic's plans are its sub-issues); build = `/implement` with `mattpocock-skills:tdd`; debugging = `mattpocock-skills:diagnosing-bugs`; review = `mattpocock-skills:code-review`. In this flow they take the place of superpowers brainstorming, writing-plans, subagent-driven-development, executing-plans, test-driven-development and systematic-debugging, of `/grill-me`, `/ponytail-review`, the convention-auditor and the built-in `/code-review`. `/implement-spec` is unused: epics ship plan by plan.
 
