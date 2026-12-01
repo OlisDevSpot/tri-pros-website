@@ -13,7 +13,7 @@ This file wins over any older plan, spec or memory that says otherwise ("work on
 ## Shape
 
 - `/grill-with-docs` then `/to-spec` (Oliver): the spec is a file under `docs/superpowers/specs/` and the issue body links to it (ADR-0007).
-- An epic is shaped once as a whole; its tracker holds the requirements and rulings every plan serves, and lives on `main` (Changes that take no lane, below).
+- An epic is shaped once as a whole; its tracker holds the requirements every plan serves (an epic's rulings are requirement rows; `GLOSSARY.md`, Requirement), and lives on `main` (Changes that take no lane, below).
 - A foggy epic gets `/wayfinder` (Oliver) first. Screen changes: `/ui-warmup`, `/ui-exploration`.
 - Glossary and ADR edits, and any ruling written into a doc, are committed and pushed to `main` the moment the owner agrees each one, not at the end of the session: parallel sessions read `main`, never each other's working copies (Changes that take no lane, below).
 
@@ -59,7 +59,7 @@ This file wins over any older plan, spec or memory that says otherwise ("work on
 
 ## Review
 
-- Oliver, on the iPad preview, walking the review flows on the lane's board page. Notes go on the preview or the board; each decision is a row in the tracker's rulings table.
+- Oliver, on the iPad preview, walking the review flows on the lane's board page. Notes go on the preview or the board; each decision is a row in the plan tracker's rulings table, or, when it binds two or more of an epic's plans, a requirement row in the epic's tracker (#375: an epic tracker not yet moved keeps its rulings table until it is).
 
 ## Merge
 
