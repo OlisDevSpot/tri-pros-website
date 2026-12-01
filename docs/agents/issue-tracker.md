@@ -14,7 +14,10 @@ GitHub issues on `OlisDevSpot/tri-pros-website` are the record of all work: ever
 | Done | Issue closed (the merged PR closes it; Project 3 sets `Done` by itself) |
 | Rejected | Closed as not planned, with `wontfix` |
 | Area | `area:*` labels |
-| Priority | Exactly one of `P0`–`P3`, set by the owner at triage or when approving a breakdown, never invented. An issue is not `ready-for-agent` without one |
+| Priority | The `Priority` issue field (`P0`–`P3`), set by the owner at triage or when approving a breakdown, never invented. An issue is not `ready-for-agent` without one. The `P0`–`P3` labels are its old home: read the label where the field is empty, until the labels are copied over and retired |
+| Touches schema | The `Touches schema` issue field (Yes / No). Yes means a lane with its own Neon copy, never a hotfix |
+| Plan confidence | The `Confidence` issue field (1–10), beside the `**Confidence: N/10**` line and its reason in the plan body |
+| Link to another issue | Sub-issue and blocked-by links, never a field: a field holds a value, not an issue |
 
 Project 3 Status has no Backlog or Ready: an open issue with no Status is not in flight. Never write readiness into Status or flight into labels.
 
@@ -92,6 +95,18 @@ gh api repos/OlisDevSpot/tri-pros-website/issues/<n> --jq .issue_dependencies_su
 
 An issue is unblocked when `blocked_by` is 0. Every order between two issues is one of these links: when a tracker or the owner says "A before B", write the link the same sitting. Sub-issue order under an epic is for reading, not for sequencing. Create every issue first, then wire edges in a second pass with real numbers: a placeholder `#<n>` links to an unrelated issue.
 
+## Issue fields
+
+Structured facts a session or a loop reads off an issue (owner 2026-12-01): `Priority`, `Touches schema`, `Confidence`. Readiness stays a triage label and links stay links.
+
+- **Defined** on the account, for every repo: GitHub settings → Planning → Issue fields. Creating one by API (`createIssueField`) needs the `user` token scope, which the shell's `gh` token does not have.
+- **`gh` has no field support** in any version (checked to 2.106): no `--json` key, no edit flag. Use `gh api`.
+- **Write:** GraphQL `setIssueFieldValue(issueId, issueFields: [{fieldId, singleSelectOptionId | numberValue}])`. It also takes `suggest`, `rationale` and `confidence`, for a value proposed for the owner to accept.
+- **Read:** `issueFieldValues` on the issue. **Filter:** `repository.issues(filterBy: {issueFieldValues: [{fieldName, singleSelectOptionValue | numberValue}]})`; in GitHub's search box, `field.priority:P0`.
+- **Issue forms** cannot set a field.
+
+The write and the filter are read from the API schema and GitHub's docs; neither had been run when this was written, because no field existed yet. Whoever first runs them replaces this paragraph with the working commands.
+
 ## The ready queue
 
 What a session or a loop may pick up next (owner 2026-11-30). An issue is ready when all of these hold:
@@ -101,7 +116,7 @@ What a session or a loop may pick up next (owner 2026-11-30). An issue is ready 
 - `blocked_by` is 0
 - no assignee
 
-Ready issues are taken by priority (`P0` first), then oldest first. The claim is the first write: assignee, then Project 3 Status. A plan inside an epic is ready on its own terms; the epic's state never gates it.
+Ready issues are taken by `Priority` (`P0` first), then oldest first. The claim is the first write: assignee, then Project 3 Status. A plan inside an epic is ready on its own terms; the epic's state never gates it.
 
 ## Plan readiness
 
