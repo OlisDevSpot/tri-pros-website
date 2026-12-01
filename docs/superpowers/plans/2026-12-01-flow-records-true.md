@@ -1,0 +1,163 @@
+# Flow Records Plan
+
+> **Status**
+> - Stage: sliced, not started (#376, P1, `ready-for-agent`)
+> - Built on: `main` (docs, skills, hooks and a read-only script; no lane) · Verified at: — · issue #376, a plan under the dev cycle epic (#315)
+> - Done: spec `docs/superpowers/specs/2026-12-01-flow-untangle-design.md` (the model, piece 1, and the drift check, gate, hook and handoff decisions); this tracker
+> - Next: task 1 (drift check, report only) and task 2 (flow docs), in either order; task 7 any time
+> - Open: whether task 4 waits for the epic tracker standard plan (#375, task 6) or lands its rows now · the three proposed designs marked "proposed" in tasks 1, 5 and 6
+> - Blocked: —
+
+> **For agentic workers:** build with `/implement #376`; review with `mattpocock-skills:code-review`. Steps use checkbox (`- [ ]`) syntax for tracking. There is no test suite: each task ends with the check named under it.
+
+**Goal:** every fact of the dev flow has one home, and every other place points at it. The flow docs, the memory directory and the dev cycle tracker stop disagreeing, overruled text is gone, and a check in the commit gate fails any docs commit that names a skill, script, command, label, field, file or issue that does not exist.
+
+**The one-home table** is in the spec (Solution). It decides every edit below: a rule found in two places loses one copy, and the copy that stays is the one in the home the table names.
+
+**Evidence, on this machine:** `~/claude-archive/2026-12-01-flow-untangle/`. `answers.md` holds Oliver's 51 answers; a code such as (Q7) is its number there. The audit reports give each finding with file and line:
+
+| Report | Used by |
+|---|---|
+| `01-rulings.md`: every ruling against what implements it | tasks 2, 4 |
+| `02-flow-docs.md`: 22 contradictions (C1 to C22), 22 dangling statements, 15 duplicated rules, 16 vocabulary collisions | tasks 1, 2 |
+| `05-skills.md`: skills, hooks and scripts the flow names | tasks 1, 5, 6, 7 |
+| `06-memory.md`: 62 flow memories file by file, the index lines, 21 decisions held only in memory | task 3 |
+
+Line numbers in the reports are from the morning of 2026-12-01 and have moved.
+
+## Rulings
+
+Owner, 2026-12-01, unless dated otherwise. Each is the answer in `answers.md` with that number.
+
+| ID | Ruling | Date |
+|---|---|---|
+| FR1 | One home per kind of fact; every other place points at it and never restates it. A rule found in two places loses one copy (Q1). | 2026-12-01 |
+| FR2 | Overruled text is removed from every operative document. A ruling is finished only when every copy is updated in the same sitting (Q4, Q23). | 2026-12-01 |
+| FR3 | Docs state only what exists. A step whose skill is not built is written as done by hand (Q12). | 2026-12-01 |
+| FR4 | An epic is not a lane: never worked, no Status, no assignee. A lane is one worktree, one branch, one PR, carrying one or more plans of the same epic (Q8, Q9). | 2026-12-01 |
+| FR5 | Every tracker, an epic's and a plan's, lives on `main` in one copy. ADR-0007 is amended to match (Q41). | 2026-12-01 |
+| FR6 | Project 3 Status is the one home of flight: `In Progress` = a worktree exists, `In Review` = a PR is waiting on the owner, `Done` = on prod (Q10). | 2026-12-01 |
+| FR7 | The epic-folders trial is dropped. One shape: an epic branch with no checkout, plans as ordinary worktrees stacked on it (Q36). | 2026-12-01 |
+| FR8 | Verify is lint, tsc, visual smoke tests and scripts. "We don't have tests in our app." `mattpocock-skills:tdd` leaves Build (Q26, Q31). | 2026-12-01 |
+| FR9 | One set of stage names, the board's eight; `shipping.md`'s twelve sections are steps. `shipping.md` holds the single Verify list the commit gate and CI follow (Q44). | 2026-12-01 |
+| FR10 | Skill names are verb first: `/add-lane`, `/ship-lane`, `/finish-merge`, `/sync-lane` (Q43, Q51). | 2026-12-01 |
+| FR11 | `CLAUDE.md`'s workflow section is cut to a three-line pointer at `shipping.md` (Q34). | 2026-12-01 |
+| FR12 | Memory-only flow rules become one line each in `shipping.md` or `issue-tracker.md`; each flow memory is rewritten to the reason plus a pointer (Q21). | 2026-12-01 |
+| FR13 | A drift check verifies that every named skill, script, label, field, file and issue link exists, and runs in the pre-commit gate for docs commits (Q13). | 2026-12-01 |
+| FR14 | A lane's handoff lives on its issue, written by `session-capture`. `/handoff` and loose handoff files leave the flow (Q14). | 2026-12-01 |
+| FR15 | `/orient` shrinks to verifying a tracker against the tree and git and writing the status block. The roadmap artifact is frozen and dropped from `/orient` (Q19, Q42). | 2026-12-01 |
+| FR16 | The lane hook moves into the repo, stops writing board rows, and speaks on `main` too (Q33). | 2026-12-01 |
+| FR17 | The gate's `node_modules` rule is removed: it "just shouldn't be a rule in the gate" (Q39; first said 2026-11-23, issue #335). | 2026-12-01 |
+| FR18 | Reversals: a lane's `.env` is a symlink; a review step by a second agent is allowed; closing as not planned needs no `wontfix` label (Q39). | 2026-12-01 |
+| FR19 | New requirements for the dev cycle tracker: explain, compare and defend before each setup task; pages lead with pictures and data; a bug found in review becomes an issue attached to its PR; board work is done only when republished and visible (Q40). | 2026-12-01 |
+| FR20 | Delete the April `grill-with-docs` and `grill-me` copies; disable superpowers; one review skill, `mattpocock-skills:code-review`; `convention-auditor` stays (Q25). | 2026-12-01 |
+| FR21 | Say "plan" and "epic", never "plan issue" or "epic issue" (Q15). | 2026-12-01 |
+| FR22 | A `package.json` edit alone is not a reason for a lane. | 2026-12-01 |
+
+## Global Constraints
+
+- **Vehicle:** everything here goes straight to `main` (`docs/agents/shipping.md`, Changes that take no lane): commit by explicit path, push, then `bash scripts/catch-up-worktrees.sh` and report the worktrees it refuses. Tasks 3, 5 and 7 also edit files outside the repo (the memory directory, `~/.claude/skills/`, `~/.claude/settings.json`); copy each to `~/claude-archive/` before changing or deleting it.
+- **Re-read live before every edit.** Another session fixed several findings on 2026-12-01 (the dispatch script and `docs/workflow.md` are already gone; the `P0` to `P3` labels are retired) and may still be writing flow docs. A finding already fixed is skipped and ticked. Commit only your own paths.
+- **A finding is fixed in its one home.** Never fix a contradiction by making two copies agree: delete one and leave a pointer.
+- **Each ruling lands in one sitting:** the home is edited, every other copy is removed, and the push follows.
+- Never stash, checkout, reset, rebase or force-push. Never start a dev server, never `pnpm build`, no database writes.
+- **Not this plan's:** GitHub labels, fields, Status values and automations (#377); `scripts/hotfix.sh`, the `package.json` prune, the catch-up order and the deny list (#378); board pages and the Flow tab (#316, #374); the epic tracker shape (#375); deleting plan files (#336). Where a doc sentence depends on one of those, write what is true today and name the issue that changes it.
+- Issues, PRs, requirements and rulings are named in words with the code as a handle. Comments say why, never what. No new `DOCS.md` or convention doc.
+
+## Review Focus
+
+1. **The drift check must not be satisfied by deleting the mention of something that should exist.** A name the docs need but that is not built yet (`/ship-lane`, `/finish-merge`, `/add-lane`, `/sync-lane`) sits in the check's planned list with the issue that builds it. The check fails when a planned name now exists, so the list cannot go stale. Task 1.
+2. **Retired names are still named once**, in the line of `shipping.md` that says this file wins over them. The check has to let a doc name a thing as retired. Task 1.
+3. **`.env` in a lane.** Q39 says symlink; `shipping.md` says `.worktreeinclude` copies it. Read what Orca and `claude --worktree` do today before writing either. If the machinery copies, the doc says "copies today" and #378 gets the change. Task 2.
+4. **"Closing sets `Done`"** stays true only for merges into `main`. The "PR merged sets Done" automation is turned off in #377, not here; until then the doc says a plan merged into an epic branch is set back by hand. Task 2.
+5. **Memory is not in git.** A deleted memory is gone unless it was copied first. Task 3 copies the whole directory before its first edit.
+6. **The gate judges the commit, not the checkout.** A docs-only commit from a checkout with no `node_modules` passes. A pathspec commit is judged by its pathspec, not by the working tree. Task 6.
+7. **The hook must never break a session:** every path exits 0, and it is silent outside this repo. Task 6.
+
+---
+
+### Task 1: Drift check, report only
+
+**Blocked by:** none. **Files:** a new read-only script under `scripts/` and its `package.json` entry.
+
+- [ ] A script that reads the flow docs (`CLAUDE.md`, `GLOSSARY.md`, `docs/agents/`, ADR-0007, the PR template, the dev cycle tracker), every project skill's `SKILL.md`, and the memory index, and lists every name that does not resolve:
+  - a `/skill` against project skills, user skills, enabled plugins' skills and the built-in commands;
+  - a repo path (`scripts/…`, `docs/…`, `.claude/…`, `src/…`) against the tree;
+  - a `pnpm <name>` against `package.json`;
+  - a memory index link against the memory directory.
+- [ ] With `--online` it also checks, through `gh`: a label against the repo's labels, an issue field against the account's fields, and an issue or PR number against GitHub. Proposed: the gate runs without `--online`, so a commit never waits on the network; `--online` is run by hand at the end of tasks 2 and 3.
+- [ ] A planned list in the script: a name, and the issue that builds it. A planned name that is missing passes; a planned name that now exists fails with "remove it from the planned list" (review focus 1). A retired list works the same way for names the docs mention only as retired (review focus 2).
+- [ ] Output is one line per finding: file, line, the name, what kind of thing it was read as. Exit code 1 when anything is listed.
+- [ ] Run it on `main` before task 2 touches anything and paste the count by kind into this tracker's status block. That run is the baseline.
+- **Check:** every dangling statement in `02-flow-docs.md` §3 that is still live appears in the output, or its absence is explained in one line here.
+
+### Task 2: Flow docs state only what exists
+
+**Blocked by:** none. **Files:** `docs/agents/shipping.md`, `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md`, `CLAUDE.md`, `GLOSSARY.md`, `docs/adr/0007-*`, `.github/pull_request_template.md`, the ship checkpoints spec and plan (#374), the ship-board skill, the board's skill cards.
+
+- [ ] **Work the reports.** `02-flow-docs.md` §2 (C1 to C22), §3, §4 and §5, and the rows of `01-rulings.md` classed as overruled-but-surviving or stale-in-one-place. Tick each off in a list under this task as fixed, already fixed, or handed to a named issue.
+- [ ] **The model** (FR4 to FR7): an epic is not a lane ("an epic is a lane with its own branch" goes); a lane carries one or more plans of one epic ("one issue = one lane" goes from `CLAUDE.md` and the glossary); every tracker lives on `main` (ADR-0007's per-branch copy and the link switch at Open the lane go; so does "a plan's own tracker still travels on its lane branch"); the three Status meanings; the epic-folders paragraph and every other mention of the trial go.
+- [ ] **Only what exists** (FR3): `/ship-lane` and `/finish-merge` steps are written as done by hand, naming the issue that builds them (#374); "the Flow tab draws this file" and any claim that `main` is protected go until true; the `gh` 2.67 sentence at the top of `issue-tracker.md` goes.
+- [ ] **Verify and Build** (FR8, FR9): one Verify list in `shipping.md` (lint, tsc, the theme check, visual smoke tests on the preview, the lane's scripts); "the lane's tests" and `tdd` go wherever they appear; `pnpm review` gets one line under Review; the eight stage names are the board's and the twelve sections are called steps, in `shipping.md`, `issue-tracker.md` and `CLAUDE.md`.
+- [ ] **Names and words** (FR10, FR21): `/after-merge` becomes `/finish-merge`, `/new-lane` becomes `/add-lane`, `/lane-sync` becomes `/sync-lane`, in the docs, the PR template, the ship checkpoints spec and plan, and the board's skill cards (re-read the cards live first); "plan issue" and "epic issue" become "plan" and "epic".
+- [ ] **Reversals** (FR18): `.env` (review focus 3); a second-agent review step is allowed; `wontfix` is no longer required on a close as not planned; `convention-auditor` is no longer called replaced.
+- [ ] **`CLAUDE.md`** (FR11): the GitHub workflow section becomes three lines pointing at `shipping.md` and `issue-tracker.md`. The one-skill-per-job paragraph moves to `shipping.md`; the board line and the dated prune claim go.
+- [ ] **Rules from the board** move into `shipping.md`: the hard gate, approach comparison, approach rejected, and the scenarios. Merge order is dropped.
+- [ ] **Stale facts in passing:** the ship-board skill's Rollback section names a backup that would erase a week of content; point it at `~/claude-archive/2026-12-01-board-backup/`.
+- **Check:** task 1's script, with `--online`, lists nothing in the files this task owns. `grep` finds none of: `after-merge`, `new-lane`, `lane-sync`, `Epic folders`, `plan issue`, `epic issue`, `tdd` in the flow docs.
+
+### Task 3: Memory rules move into the flow docs
+
+**Blocked by:** task 2. **Files:** `docs/agents/shipping.md`, `docs/agents/issue-tracker.md`, the memory directory and `MEMORY.md`.
+
+- [ ] Copy the memory directory to `~/claude-archive/` first (review focus 5).
+- [ ] One line each, in the step it belongs to: never force-remove a worktree and "cleanup" never covers a lane; "go ahead" is not approval to build; scope is the spec and a one-off job never enters `package.json`; prove a doc shipped before proposing its deletion; re-read live before a shared write and before answering "what is left"; subagents in a shared tree use no stash, commit by explicit path and never amend; review-flow steps that write data are Oliver's; lane catch-up is a script's job; skills are not tracked as issues; Vercel Authentication stays on previews; Oliver refused a hook that blocks commits on `main`.
+- [ ] `06-memory.md` §5: each of the 21 memory-only decisions gets its home, is marked "fine in memory", or is handed to a named issue. The ones that are requirements of the dev cycle go to task 4's list.
+- [ ] `06-memory.md` §3: each of the 62 flow memories is left as current, corrected, cut to the reason and a pointer, or deleted. The dev flow rework memory becomes a short pointer once its memory-only decisions are in the repo. The dispatch, git-playbook and epic-folders memories are deleted.
+- [ ] `06-memory.md` §4: every `MEMORY.md` line matches its file; lines for deleted files go.
+- **Check:** task 1's script lists nothing in `MEMORY.md`. No flow memory holds a numbered sequence of steps.
+
+### Task 4: Dev cycle tracker holds the new rulings
+
+**Blocked by:** the epic tracker standard plan (#375), task 6, which sorts this tracker into the standard shape. Open: land the rows below in today's shape now and let that task sort them (recommended, so the tracker is not wrong while it waits), or wait.
+
+**Files:** `docs/plans/2026-11-29-dev-cycle-epic.md`.
+
+- [ ] Overrides in place, new text on top and the old struck through: the "skills after tasks 1 to 16" requirement (R7.3) becomes ship skills first; "no AI reviewer for now" (R3.3) is reworded to allow a second-agent review step; the epic-folders trial row (R1.1) is replaced by the one epic shape; the 14 November "live status lives on this board" answer gives way to Project 3 Status.
+- [ ] New requirement rows: the four in FR19; an epic is not a lane; a lane carries plans of one epic; every tracker on `main`; the handoff on the issue; one home per fact.
+- [ ] The worktree-flow rulings posted as comments on issue #311 that still bind become requirement rows, each checked against `01-rulings.md` (WF section). The comments are not deleted here; #336 owns that.
+- [ ] The memory-only decisions task 3 sent here.
+- [ ] `shipping.md`'s second paragraph stops naming a Rulings table once #375 task 6 removes it.
+- **Check:** `checkEpicTracker` (the ship-board skill's shape guard) reports no new problem from these rows. Every row's Decided column names Oliver and the date.
+
+### Task 5: Handoff lives on the issue
+
+**Blocked by:** task 2. **Files:** `~/.claude/skills/session-capture/`, `.claude/skills/orient/`, `docs/agents/issue-tracker.md`, `docs/agents/shipping.md`, the roadmap artifact memory.
+
+- [ ] `issue-tracker.md` gets the rule: a lane's handoff is on its issue. Proposed: one comment that opens with `## Handoff`, edited in place by each session, so there is one current handoff and GitHub keeps the history. Work with no lane (docs on `main`) hands off through the status block of its tracker.
+- [ ] `session-capture` writes that comment: what is done, what is next, what is waiting on Oliver, the branch and its last commit. It stops writing a loose handoff file and stops writing the board row.
+- [ ] `/handoff` is no longer named in `CLAUDE.md` or `shipping.md` (it ships with the plugin and cannot be removed).
+- [ ] `/orient` does one job: verify a tracker against the tree and git, and write the status block. Its board briefing, its apply-answers step and its roadmap read go.
+- [ ] The roadmap artifact: its answers are exported to one file under `~/claude-archive/`, its memory says frozen, and nothing in the flow docs or skills reads it.
+- **Check:** a live run at the end of this plan's own session: `session-capture` writes the handoff on issue #376, and a fresh session given only "resume issue #376" states the right next step.
+
+### Task 6: The gate enforces it
+
+**Blocked by:** tasks 1, 2 and 3. **Files:** `.claude/hooks/pre-commit-gate.sh`, a new `.claude/hooks/lane-context.sh`, `.claude/settings.json`, `~/.claude/settings.json`, `docs/agents/shipping.md`.
+
+- [ ] The gate reads which paths the commit carries: the pathspec after `--`, else the staged index, plus tracked changes for `-a`.
+- [ ] Proposed split: a commit whose every path is a `.md` file or sits under `docs/` is docs-only; anything else is code. Docs-only: no tsc, no lint, no `node_modules` needed; the drift check runs when a path is one the check reads. Code: the Verify list's commands run, and missing `node_modules` blocks only here, with the install command in the message.
+- [ ] The gate's commands are the Verify list in `shipping.md`, and the list says the gate and CI run it. If `.github/workflows/pr-checks.yml` runs something different, write the difference on issue #374 (the ship checkpoints lane, which already edits workflows); do not edit the workflow here.
+- [ ] The lane hook moves from `~/.claude/hooks/` into the repo and is registered in the project's settings; the home registration is removed. It uses the project directory, not a hard-coded path.
+- [ ] On `main` it says: docs, skills, hooks and safe scripts go straight to `main`; code takes a lane; the steps are in `shipping.md`. In a lane it names the issue and says to read its handoff comment and tracker.
+- [ ] It stops telling sessions to write board rows once the board draws lanes live (#316). Until then that paragraph stays, marked with the issue that removes it. This box stays open when the plan closes and moves to #316.
+- **Check:** a dry run of four commits, read against the rule: docs-only from a checkout with no `node_modules` (passes); docs-only naming a skill that does not exist (blocked, the finding shown); a code commit with a type error (blocked); a clean code commit (passes). A new session on `main` and one in a lane each print the right lines. Merging this closes issue #335 (pre-commit gate judges the commit).
+
+### Task 7: Machine cleanup
+
+**Blocked by:** none. **Files:** `~/.claude/skills/`, `~/.claude/settings.json`. Nothing in the repo.
+
+- [ ] Copy to `~/claude-archive/`, then delete: the April copies of `grill-with-docs` and `grill-me`, `ponytail-review` and `merge-risk`. Check first where each is linked from (`05-skills.md` §3 names an `AGENTS` folder behind the April copies).
+- [ ] Disable the superpowers plugin. `05-skills.md` §3 says two places still use it on purpose; read them first and tell Oliver if either breaks.
+- [ ] Remove from the flow docs any line that names one of these (task 2 should have left none).
+- **Check:** a fresh session's skill list shows one `grill-with-docs`, no superpowers skills, no `ponytail-review` and no `merge-risk`; its first message carries no "You have superpowers" block.
