@@ -866,7 +866,8 @@ function groupBlock(key,title,count,ls,m,note){
 function ghIssueLink(i){return LaneCore.safeLink(i.html_url)||LaneCore.safeLink(GH.web+"/issues/"+Number(i.number))}
 function backlogRow(i){
   const open=M.start===i.number,cmd=open?LaneCore.startCommand(i):null;
-  const kinds=LaneCore.labelNames(i).filter(x=>x==="epic"||x==="bug"||/^P[0-3]$/.test(x)||x.startsWith("area:")).map(x=>x.replace(/^area:/,""));
+  const names=LaneCore.labelNames(i),prio=(Array.isArray(i.field_values)?i.field_values:[]).find(f=>f&&f.field==="Priority")?.value;
+  const kinds=[LaneCore.isEpicIssue(i)?"epic":null,names.includes("bug")?"bug":null,typeof prio==="string"?prio:names.find(x=>/^P[0-3]$/.test(x)),...names.filter(x=>x.startsWith("area:")).map(x=>x.replace(/^area:/,""))].filter(Boolean);
   const row=el("div",{class:"bl-row","data-issue":i.number},
     el("div",{class:"bl-main"},el("i",{class:"sdot parked"}),el("a",{class:"bl-num",href:ghIssueLink(i),target:"_blank",rel:"noopener",text:"#"+i.number}),el("span",{class:"bl-title",text:String(i.title||"")}),kinds.length?el("span",{class:"bl-labels",text:kinds.join(" · ")}):null),
     el("button",{type:"button","aria-expanded":open?"true":"false",onclick:()=>{M.start=open?null:i.number;renderMap()}},open?"Hide command":"Start on issue"));
@@ -903,9 +904,11 @@ function renderMap(){
 // GitHub connector: the display name is the one string the page calls it by.
 const GH={server:"github",owner:"OlisDevSpot",repo:"tri-pros-website",web:"https://github.com/OlisDevSpot/tri-pros-website"};
 S.gh={state:"connecting",open:null,epics:null,bugs:null,subs:{},failed:new Set(),storedAt:null};
-const GH_FIELDS=["number","title","state","labels","updated_at"];
+const GH_FIELDS=["number","title","state","labels","updated_at","field_values"];
 const ghList=extra=>({owner:GH.owner,repo:GH.repo,state:"OPEN",perPage:100,fields:GH_FIELDS,...extra});
-const GH_LISTS={open:ghList({}),epics:ghList({labels:["epic"]}),bugs:ghList({labels:["bug"]})};
+const GH_LISTS={open:ghList({}),bugs:ghList({labels:["bug"]})};
+// Epics are the Epic issue type. list_issues neither returns nor filters the type, so they come from search_issues; its matching is loose, so ghIngest keeps only issues whose type is Epic.
+const GH_EPICS={query:"type:Epic is:open",owner:GH.owner,repo:GH.repo,perPage:100,fields:["number","title","state","labels","type","updated_at"]};
 const ghSubsInput=n=>({method:"get_sub_issues",owner:GH.owner,repo:GH.repo,issue_number:n,perPage:100});
 const GH_MSG={server_not_connected:"GitHub isn't connected for you. Add it at claude.ai → Settings → Connectors.",server_not_found:"GitHub isn't connected for you. Add it at claude.ai → Settings → Connectors.",needs_reauth:"GitHub needs you to sign in again at claude.ai → Settings → Connectors.",selection_required:"Pick which GitHub connector this page should use at claude.ai.",not_in_manifest:"This page isn't allowed to read GitHub for you. Turn GitHub on in this page's permissions.",not_granted:"This page wasn't allowed to read GitHub. Reload to be asked again.",approval_required:"GitHub access is waiting for your approval.",blocked_by_policy:"Your organization blocks a GitHub tool this page reads.",capability_disabled:"Connectors are off in this view.",rate_limited:"GitHub is rate-limiting; it retries on its own.",server_unavailable:"GitHub didn't answer; it retries on its own.",upstream_error:"GitHub didn't answer; it retries on its own.",tool_error:"GitHub returned an error for one of the board's reads.",unavailable:"Live GitHub data needs the page open on claude.ai."};
 const GH_KEEP=["rate_limited","server_unavailable","upstream_error","tool_error"];
@@ -915,6 +918,7 @@ function ghIngest(key,result){
   const p=result?.payload;
   if(key.startsWith("sub:"))S.gh.subs[key.slice(4)]=Array.isArray(p?.sub_issues)?p.sub_issues:[];
   else if(key==="open")S.gh.open=p&&Array.isArray(p.issues)?p:{issues:[],totalCount:0,pageInfo:{}};
+  else if(key==="epics")S.gh.epics=(Array.isArray(p?.items)?p.items:[]).filter(LaneCore.isEpicIssue);
   else S.gh[key]=Array.isArray(p?.issues)?p.issues:[];
   S.gh.failed.delete(key);S.gh.state="ok";
   const at=result?.cache?.storedAt;if(at&&(!S.gh.storedAt||at<S.gh.storedAt))S.gh.storedAt=at;
@@ -986,6 +990,7 @@ async function startConnectors(){
   if(!mcp){S.vc={...S.vc,state:"unavailable"};S.gh={...S.gh,state:"unavailable"};renderLive();renderGhLive();renderMap();return}
   S.mcp=mcp;if(S.lane)renderLaneView();
   for(const k of Object.keys(GH_LISTS))ghWatch(k,"list_issues",GH_LISTS[k]);
+  ghWatch("epics","search_issues",GH_EPICS);
   syncGhSubs();
   mcp.watchTool(VC.server,"list_deployments",{projectId:VC.project,teamId:VC.team,limit:60},ev=>{
     if(ev.type==="data"){ingestVercel(ev.result?.payload);renderLive();renderMap();renderLaneLive()}
