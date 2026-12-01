@@ -16,7 +16,7 @@ Do not use it for a bounded fix inside an existing flow. The playbook's three ph
 
 ## Ground rules (bind every phase)
 
-1. **No code before the user picks a direction and approves the spec.** The brainstorming skill's hard gate applies to the whole exploration. Mocks are throwaway HTML, never app code.
+1. **No code before the user picks a direction and approves the spec.** This gate binds the whole exploration. Mocks are throwaway HTML, never app code.
 2. **UI only.** An exploration changes `ui/`, `constants/`, `contexts/`, feature-local `types/`, and edge mappers in `lib/`. It never touches DAL, `src/trpc/`, schema, seeds, or entity services. Every data-access change the new UI needs is **aggregated** in the spec's "Data access" section and **run by the user first**; build tasks that depend on it sit behind a user gate. Where the current API's shape does not fit the new UI, the UI adapts at the edge (a mapper in `lib/`) or renders a labeled placeholder, and the gap is listed. No invented fields in mocks.
 3. **Root cause, never per-instance.** If a symptom repeats (padding on every row, text at the top of every section), find the one cause (a template that already pads, a stylesheet that never regenerated) and fix that. Fixing each instance is a failed exploration step.
 4. **Company facts come only from `src/shared/constants/company/` or an existing typed constant.** Anything inline (a count, a promise, a warranty term) is excluded from mocks and the build, and listed as a follow-up. Verified as recently as the Who We Are build: the workmanship warranty must not appear.
@@ -28,7 +28,7 @@ Do not use it for a bounded fix inside an existing flow. The playbook's three ph
 
 ## Phase 0 — Frame and baseline
 
-**Skills to load, in this order:** `/impeccable layout <target dir>` (or `critique` when the ask is evaluate-only), then `superpowers:brainstorming`. Run the impeccable `context.mjs` once with `--target` on the step's directory; follow its directives.
+**Skills to load, in this order:** `/impeccable layout <target dir>` (or `critique` when the ask is evaluate-only), then read `~/.claude/skills/grill-with-docs/SKILL.md` and run it in place (it is a user-only skill, so a session follows the file rather than calling it): one question at a time, each with your recommended answer, the codebase answering what it can, and `GLOSSARY.md` and ADR edits made as decisions settle (`docs/agents/domain.md`). Run the impeccable `context.mjs` once with `--target` on the step's directory; follow its directives.
 
 **Read before forming an opinion:**
 - The playbook's Phase 1 user-flow questions (who, when, what they need this moment, most probable scenario, what makes their life easier, where the eye lands). Answer them in text.
@@ -40,7 +40,7 @@ Do not use it for a bounded fix inside an existing flow. The playbook's three ph
 - Full-page screenshots at desktop 1440 and phone 390, both color schemes.
 - A "what renders today" table: page height, what is visible when the step opens, the size of any document or image, in each viewport.
 
-**Classify out loud** as the brainstorming skill requires: spike, bounded, or architectural. An exploration is almost always architectural (new information architecture, new primitive), which means spec and plan, not a design in chat.
+**Classify out loud:** spike, bounded, or architectural. An exploration is almost always architectural (new information architecture, new primitive), which means spec and plan, not a design in chat.
 
 **Data-access inventory** (mandatory when the step reads or writes, which every step after Who We Are does):
 - Grep the step's directory for `useQuery`, `useMutation`, `useSuspenseQuery`, `trpc.`, and feature hooks. List every read and write: procedure, the fields the UI uses, the mutation the UI triggers, and the invalidations.
@@ -192,12 +192,12 @@ The user verifies by hand on the device the surface is for. That check is the on
 | Moment | Command or skill |
 |---|---|
 | Frame the critique | `/impeccable layout <dir>` or `/impeccable critique <dir>` |
-| Run the exploration | `superpowers:brainstorming` (classify out loud) |
+| Run the exploration | `grill-with-docs`, read from its `SKILL.md` (classify out loud) |
 | Operate-surface audit | playbook Phase 2: `ui-ux-pro-max` → `web-design-guidelines` → `impeccable` |
 | Studies page | `artifact-design`, then the Artifact tool |
 | Technique research | `mattpocock-skills:research` + context7 for library docs |
 | Independent lanes | `superpowers:dispatching-parallel-agents` |
-| Spec | written by hand from the brainstorm, sections above |
+| Spec | written by hand from the grilling, sections above |
 | Plan | `/to-tickets` (user); tasks in each plan's tracker file; `/stress-test-plan` |
 | Build | `/implement #N` (user), in the plan's lane worktree |
 | Finish | PR and merge per `docs/agents/shipping.md` |

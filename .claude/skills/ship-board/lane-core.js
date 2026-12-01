@@ -370,28 +370,32 @@
   // GitHub returns labels as names from list_issues and get_sub_issues, as {name} objects from some other tools.
   const labelNames = (issue) => ((issue && issue.labels) || []).map((x) => (typeof x === "string" ? x : x && x.name)).filter(Boolean);
   const hasLabel = (issue, name) => labelNames(issue).includes(name);
+  // An epic is the `Epic` issue type. list_issues does not return the type; search_issues (`type`) and the single-issue read (`issue_type`) do.
+  const isEpicIssue = (issue) => { const t = issue && (issue.type ?? issue.issue_type); return (t && typeof t === "object" ? t.name : t) === "Epic"; };
 
   // parentOf(n) answers an epic's number, null for no parent, undefined while some epic's sub-issues are unknown.
   function kindOf(row, issue, parentOf) {
     if (!row || row.issue == null) return "standalone";
     if (!issue) return null;
-    if (hasLabel(issue, "epic")) return "epic";
+    if (isEpicIssue(issue)) return "epic";
     const p = parentOf(row.issue);
     if (p === undefined) return null;
     if (p !== null) return "epic";
     return hasLabel(issue, "bug") ? "bug" : "standalone";
   }
 
-  // gh: {open: list_issues payload | null, epics: issues | null, bugs: issues | null, subs: {epicNumber: sub_issues}}.
+  // gh: {open: list_issues payload | null, epics: issues of type Epic | null, bugs: issues | null, subs: {epicNumber: sub_issues}}.
   // A missing list or epic means "not answered yet": the rows it would place wait in `unplaced`, never guessed.
   function mapBlocks(rows, gh) {
     const g = gh || {};
     const known = new Map();
-    for (const list of [g.open && g.open.issues, g.epics, g.bugs]) for (const i of list || []) if (!known.has(i.number)) known.set(i.number, i);
-    // Both label lists are complete, so an open issue missing from them (a later page, or closed) carries neither label.
+    for (const list of [g.open && g.open.issues, g.bugs]) for (const i of list || []) if (!known.has(i.number)) known.set(i.number, i);
+    // The epics list is the only one that carries the type, so its copy of an issue wins.
+    for (const i of g.epics || []) known.set(i.number, { ...known.get(i.number), ...i });
+    // The epic and bug lists are complete, so an open issue missing from them (a later page, or closed) is neither.
     const issueOf = (n) => known.get(n) || (g.epics && g.bugs ? { number: n, labels: [] } : undefined);
     const live = rows.filter((r) => r.stage !== "shipped").sort((a, b) => (a.order ?? 99) - (b.order ?? 99) || String(a.id).localeCompare(String(b.id)));
-    const epicRows = live.filter((r) => r.issue != null && hasLabel(issueOf(r.issue), "epic"));
+    const epicRows = live.filter((r) => r.issue != null && isEpicIssue(issueOf(r.issue)));
     const subs = g.subs || {};
     const parentOf = (n) => {
       const e = epicRows.find((r) => (subs[r.issue] || []).some((s) => s.number === n));
@@ -415,7 +419,7 @@
     if (g.open) {
       const withRow = new Set(rows.map((r) => r.issue).filter((n) => n != null));
       const free = [...known.values()].filter((i) => !withRow.has(i.number));
-      const issues = [...free.filter((i) => hasLabel(i, "epic")), ...free.filter((i) => !hasLabel(i, "epic"))];
+      const issues = [...free.filter(isEpicIssue), ...free.filter((i) => !isEpicIssue(i))];
       const total = g.open.totalCount, nextPage = g.open.pageInfo && g.open.pageInfo.hasNextPage;
       // Issues past the first page are counted from GitHub's total; the known ones are already in `issues`.
       const unseen = nextPage && typeof total === "number" ? Math.max(0, total - known.size) : 0;
@@ -452,5 +456,5 @@
     return h === "github.com" || h === "vercel.app" || h.endsWith(".vercel.app") ? u.href : null;
   }
 
-  globalThis.LaneCore = { deps, noLane, activeDeps, resolveDeps, isLive, stateOf, findCycle, layoutBlockerMap, localDay, hasStepMap, normalizeOptions, laneDecisions, openCount, answerPatch, FLOW_ANSWERS, laneFlows, flowsToWalk, flowAnswerPatch, previewHref, previewFromComments, stepFor, pinsByStep, waitGap, collisionAsOf, collisionStale, validateBrief, validateLane, validateDecision, docId, migrateBrief, labelNames, kindOf, mapBlocks, startCommand, safeLink };
+  globalThis.LaneCore = { deps, noLane, activeDeps, resolveDeps, isLive, stateOf, findCycle, layoutBlockerMap, localDay, hasStepMap, normalizeOptions, laneDecisions, openCount, answerPatch, FLOW_ANSWERS, laneFlows, flowsToWalk, flowAnswerPatch, previewHref, previewFromComments, stepFor, pinsByStep, waitGap, collisionAsOf, collisionStale, validateBrief, validateLane, validateDecision, docId, migrateBrief, labelNames, isEpicIssue, kindOf, mapBlocks, startCommand, safeLink };
 })();

@@ -36,6 +36,12 @@ This is the one home of these rules; `/orient`, the lane hook and `session-captu
 4. **Guard.** Write into another session's worktree only when `git -C <worktree> diff --quiet -- <file>` is clean, and only the rulings table and status block. Otherwise leave the file to the lane session and say so in `reply`.
 5. **Close the loop.** Set `reply` (one or two plain sentences: what the agent will do, or the question it still has), `replyOn`, and `appliedOn`.
 
+## How the Map finds epics
+
+An epic is a GitHub issue of type `Epic` (`isEpicIssue` in `lane-core.js`); the `epic` label is gone. The connector's `list_issues` neither returns nor filters the type, so the page's `epics` list is one `search_issues` watch (`GH_EPICS` in `page.html`, query `type:Epic is:open`), kept to the issues whose `type` is `Epic`. Every epic block, plan placement and sub-issue watch hangs off that list.
+
+The Map shows no epic blocks, with plan lanes under Standalone: that list came back empty or failed. Check in this order: the GitHub notice on the Map (a permission or connector message); `search_issues` in the artifact's stored `mcp` tools (the `files` listing shows the declaration); the query's answer in a session (`search_issues` with `type:Epic is:open` and `fields` including `type`); the epic itself (`gh issue list --type Epic`). If the search stops filtering by type, the fallback is one `issue_read` `get` per board row, which returns `issue_type`.
+
 ## Republish
 
 `Artifact` publish with `file_path: page.html`, `url` the board URL, and `files: {"lane-core.js": "<abs path>", "lane-view.js": "<abs path>"}`. Omit `capabilities` by default so `{db, user, mcp}` carry forward; passing a partial set revokes the rest. The publish that adds a connector (GitHub beside Vercel) is the exception and passes the whole object: `db` with v7's current rules read back first and restated, `user`, and `mcp` with every server, Vercel included, each under the display name the publish result states. Read the live artifact first when this session has not published it.
