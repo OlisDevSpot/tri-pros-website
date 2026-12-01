@@ -24,14 +24,14 @@ Project 3 Status has no Backlog or Ready: an open issue with no Status is not in
 
 ## Conventions
 
-- **Create**: `gh issue create --title "..." --body-file <file> --label needs-triage --label <bug|enhancement|refactor|chore>` (heredoc or file for multi-line bodies). Every new issue starts as `needs-triage` plus one category; an epic takes the `Epic` type (see **Epics and sub-issues**) instead of `needs-triage`. On GitHub itself, the Bug and Feature issue forms apply the same labels; the Epic form applies the `epic` label only, so add the epic's category and set its type by hand.
-- **Read**: `gh issue view <n> --json number,title,body,labels,assignees,comments`.
-- **List**: `gh issue list --state open --json number,title,labels,assignees --limit 200` with `--label` filters.
+- **Create**: `gh issue create --title "..." --body-file <file> --label needs-triage --label <bug|enhancement|refactor|chore>` (heredoc or file for multi-line bodies). Every new issue starts as `needs-triage` plus one category; an epic takes the `Epic` type (`--type Epic`, see **Epics and sub-issues**) instead of `needs-triage`. A plan opened under an epic adds `--parent <epic>`, and `--blocked-by <n>,<n>` for each order it has. On GitHub itself, the Bug and Feature issue forms apply the same labels; the Epic form applies the `epic` label only, so add the epic's category and set its type by hand.
+- **Read**: `gh issue view <n> --json number,title,body,labels,assignees,comments,issueType,parent,subIssues,blockedBy`.
+- **List**: `gh issue list --state open --json number,title,labels,assignees,issueType --limit 200` with `--label` and `--type` filters.
 - **Comment**: `gh issue comment <n> --body-file <file>`.
 - **Labels**: `gh issue edit <n> --add-label "..." --remove-label "..."`.
 - **Close done**: `gh issue close <n> --comment "..."`. **Close rejected**: `gh issue close <n> --reason "not planned" --comment "..."` and add `wontfix`.
 - **Claim**: `gh issue edit <n> --add-assignee @me`.
-- **Database id** (needed by sub-issue and blocking calls, not the `#number`): `gh api repos/OlisDevSpot/tri-pros-website/issues/<n> --jq .id`.
+- **`gh` version**: these commands need 2.94 or later (2.106 installed 2026-12-01 at `~/.local/bin/gh`; the 2.67 binary is beside it as `gh-2.67.0.bak`). Issue fields still need `gh api` (see **Issue fields**).
 
 ## Specs and trackers live in files
 
@@ -69,32 +69,29 @@ Everything that changes as the work goes on goes in the tracker: context and rea
 An epic is an issue of type `Epic` whose plans are native sub-issues (owner 2026-11-30). It groups its plans the way an epic folder groups their worktrees: it holds the contract and the list, and is never claimed, worked or dispatched itself. Sub-issues stay one level: a plan's tasks live in its tracker, never as sub-issues.
 
 ```bash
-epic_type=$(gh api graphql -f query='{repository(owner:"OlisDevSpot",name:"tri-pros-website"){issueTypes(first:25){nodes{id name}}}}' --jq '.data.repository.issueTypes.nodes[] | select(.name=="Epic") | .id')
-node=$(gh api repos/OlisDevSpot/tri-pros-website/issues/<n> --jq .node_id)
-gh api graphql -f query='mutation($i:ID!,$t:ID!){updateIssueIssueType(input:{issueId:$i,issueTypeId:$t}){issue{number issueType{name}}}}' -f i="$node" -f t="$epic_type"
+gh issue edit <n> --type Epic          # set; --remove-type clears it
+gh issue list --type Epic --state open  # every open epic
 ```
 
-An epic also keeps the `epic` label for as long as the ship board finds epics by it (`hasLabel(issue, "epic")` in `.claude/skills/ship-board/lane-core.js`); the label goes when that code reads the type. The board cannot read it yet: the GitHub connector's `list_issues` returns no issue type and has no type filter (checked 2026-12-01 on an issue of type `Epic`); only its single-issue read (`issue_read`, `issue_type`) carries it. Issue types are created in the account's settings (Planning → Issue types); the API needs the `user` token scope, which the shell's `gh` token does not have.
+An epic also keeps the `epic` label for as long as the ship board finds epics by it (`hasLabel(issue, "epic")` in `.claude/skills/ship-board/lane-core.js`); the label goes when that code reads the type. The GitHub connector's `list_issues` returns no issue type and has no type filter; its `search_issues` does both (query `type:Epic is:open`, field `type`; checked 2026-12-01), and so does its single-issue read (`issue_read`, `issue_type`). Issue types are created in the account's settings (Planning → Issue types); the API needs the `user` token scope, which the shell's `gh` token does not have.
 
 ```bash
-child_id=$(gh api repos/OlisDevSpot/tri-pros-website/issues/<child> --jq .id)
-gh api --method POST repos/OlisDevSpot/tri-pros-website/issues/<parent>/sub_issues -F sub_issue_id="$child_id"
-gh api repos/OlisDevSpot/tri-pros-website/issues/<parent>/sub_issues --jq '.[] | "#\(.number) \(.title)"'
+gh issue edit <child> --parent <parent>     # --remove-parent undoes it
+gh issue view <parent> --json subIssues --jq '.subIssues.nodes[] | "#\(.number) \(.state) \(.title)"'
 ```
 
-Use `-F`, not `-f`: the id must be sent as an integer or the API returns 422. Never close or rewrite a parent when adding children.
+Never close or rewrite a parent when adding children.
 
 ## Blocking
 
 Native issue dependencies, visible in GitHub's UI.
 
 ```bash
-blocker_id=$(gh api repos/OlisDevSpot/tri-pros-website/issues/<blocker> --jq .id)
-gh api --method POST repos/OlisDevSpot/tri-pros-website/issues/<blocked>/dependencies/blocked_by -F issue_id="$blocker_id"
-gh api repos/OlisDevSpot/tri-pros-website/issues/<n> --jq .issue_dependencies_summary.blocked_by   # open blockers
+gh issue edit <blocked> --add-blocked-by <blocker>     # --remove-blocked-by undoes it
+gh issue view <n> --json blockedBy --jq '[.blockedBy.nodes[] | select(.state=="OPEN") | .number]'   # open blockers
 ```
 
-An issue is unblocked when `blocked_by` is 0. Every order between two issues is one of these links: when a tracker or the owner says "A before B", write the link the same sitting. Sub-issue order under an epic is for reading, not for sequencing. Create every issue first, then wire edges in a second pass with real numbers: a placeholder `#<n>` links to an unrelated issue.
+An issue is unblocked when it has no open blocker. Every order between two issues is one of these links: when a tracker or the owner says "A before B", write the link the same sitting. Sub-issue order under an epic is for reading, not for sequencing. Create every issue first, then wire edges in a second pass with real numbers: a placeholder `#<n>` links to an unrelated issue.
 
 ## Issue fields
 
@@ -130,8 +127,15 @@ What a session or a loop may pick up next (owner 2026-11-30). An issue is ready 
 
 - open, and not type `Epic` (nor a wayfinder map)
 - labelled `ready-for-agent`
-- `blocked_by` is 0
+- no open blocker
 - no assignee
+
+```bash
+gh issue list --state open --label ready-for-agent --limit 100 --json number,title,createdAt,issueType,assignees,blockedBy \
+  --jq '[.[] | select(.issueType.name != "Epic" and (.assignees | length == 0) and ([.blockedBy.nodes[]? | select(.state == "OPEN")] | length == 0))]'
+```
+
+`gh` cannot read the `Priority` field, so order the result with the field read under **Issue fields**.
 
 Ready issues are taken by `Priority` (`P0` first), then oldest first. The claim is the first write: assignee, then Project 3 Status. A plan inside an epic is ready on its own terms; the epic's state never gates it.
 
