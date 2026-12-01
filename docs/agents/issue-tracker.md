@@ -7,6 +7,7 @@ GitHub issues on `OlisDevSpot/tri-pros-website` are the record of all work: ever
 | Fact | Home |
 |---|---|
 | Kind (epic or not) | Issue type: an epic is type `Epic`. Nothing works or dispatches an epic; its plans are the work |
+| How far along an idea is | Issue type (owner 2026-12-01). `Feature Request`: a captured idea not yet thought through, kept so good ideas have a home. `Epic`: long-running active work split into plans (sub-issues). An issue can start as a `Feature Request` and become an `Epic` when it is picked up and broken into plans |
 | Order between issues | Native "blocked by" links, nothing else. An order written only in a tracker's prose does not exist for a session or a loop |
 | Readiness before work (needs-triage … ready-for-human) | Triage labels, see `docs/agents/triage-labels.md` |
 | Claimed | Assignee. Assign first, before any work, so other sessions skip it |
@@ -14,8 +15,8 @@ GitHub issues on `OlisDevSpot/tri-pros-website` are the record of all work: ever
 | Done | Issue closed (the merged PR closes it; Project 3 sets `Done` by itself) |
 | Rejected | Closed as not planned, with `wontfix` |
 | Area | `area:*` labels |
-| Priority | The `Priority` issue field (`P0`–`P3`), set by the owner at triage or when approving a breakdown, never invented. An issue is not `ready-for-agent` without one. The `P0`–`P3` labels are its old home: read the label where the field is empty, until the labels are copied over and retired |
-| Touches schema | The `Touches schema` issue field (Yes / No). Yes means a lane with its own Neon copy, never a hotfix |
+| Priority | The `Priority` issue field (`P0`–`P3`), set by the owner at triage or when approving a breakdown, never invented. An issue is not `ready-for-agent` without one. The `P0`–`P3` labels are its old home: copied into the field on every open issue 2026-12-01, and they stay, read where the field is empty, until the owner retires them |
+| Touches schema | The `Touches Schema` issue field (Yes / No). Yes means a lane with its own Neon copy, never a hotfix |
 | Plan confidence | The `Confidence` issue field (1–10), beside the `**Confidence: N/10**` line and its reason in the plan body |
 | Link to another issue | Sub-issue and blocked-by links, never a field: a field holds a value, not an issue |
 
@@ -73,7 +74,7 @@ node=$(gh api repos/OlisDevSpot/tri-pros-website/issues/<n> --jq .node_id)
 gh api graphql -f query='mutation($i:ID!,$t:ID!){updateIssueIssueType(input:{issueId:$i,issueTypeId:$t}){issue{number issueType{name}}}}' -f i="$node" -f t="$epic_type"
 ```
 
-An epic also keeps the `epic` label for as long as the ship board finds epics by it (`hasLabel(issue, "epic")` in `.claude/skills/ship-board/lane-core.js`); the label goes when that code reads the type. Issue types are created in the account's settings (Planning → Issue types); the API needs the `user` token scope, which the shell's `gh` token does not have.
+An epic also keeps the `epic` label for as long as the ship board finds epics by it (`hasLabel(issue, "epic")` in `.claude/skills/ship-board/lane-core.js`); the label goes when that code reads the type. The board cannot read it yet: the GitHub connector's `list_issues` returns no issue type and has no type filter (checked 2026-12-01 on an issue of type `Epic`); only its single-issue read (`issue_read`, `issue_type`) carries it. Issue types are created in the account's settings (Planning → Issue types); the API needs the `user` token scope, which the shell's `gh` token does not have.
 
 ```bash
 child_id=$(gh api repos/OlisDevSpot/tri-pros-website/issues/<child> --jq .id)
@@ -97,15 +98,31 @@ An issue is unblocked when `blocked_by` is 0. Every order between two issues is 
 
 ## Issue fields
 
-Structured facts a session or a loop reads off an issue (owner 2026-12-01): `Priority`, `Touches schema`, `Confidence`. Readiness stays a triage label and links stay links.
+Structured facts a session or a loop reads off an issue (owner 2026-12-01): `Priority`, `Touches Schema`, `Confidence`. Readiness stays a triage label and links stay links.
 
 - **Defined** on the account, for every repo: GitHub settings → Planning → Issue fields. Creating one by API (`createIssueField`) needs the `user` token scope, which the shell's `gh` token does not have.
 - **`gh` has no field support** in any version (checked to 2.106): no `--json` key, no edit flag. Use `gh api`.
 - **Write:** GraphQL `setIssueFieldValue(issueId, issueFields: [{fieldId, singleSelectOptionId | numberValue}])`. It also takes `suggest`, `rationale` and `confidence`, for a value proposed for the owner to accept.
 - **Read:** `issueFieldValues` on the issue. **Filter:** `repository.issues(filterBy: {issueFieldValues: [{fieldName, singleSelectOptionValue | numberValue}]})`; in GitHub's search box, `field.priority:P0`.
 - **Issue forms** cannot set a field.
+- **The GitHub connector** (`list_issues`) returns them as `field_values` and filters with `field_filters: [{field_name, value}]`.
 
-The write and the filter are read from the API schema and GitHub's docs; neither had been run when this was written, because no field existed yet. Whoever first runs them replaces this paragraph with the working commands.
+Run 2026-12-01 with the shell's token. Field and option ids are looked up by name, never hard-coded:
+
+```bash
+R=OlisDevSpot/tri-pros-website
+# ids: every field, with the options of the single-select ones
+gh api graphql -f query='{repository(owner:"OlisDevSpot",name:"tri-pros-website"){issueFields(first:20){nodes{... on IssueFieldSingleSelect{id name options{id name}} ... on IssueFieldNumber{id name}}}}}'
+node=$(gh api repos/$R/issues/<n> --jq .node_id)
+# write a single-select value (Priority, Touches Schema)
+gh api graphql -f query='mutation($i:ID!,$f:ID!,$o:ID){setIssueFieldValue(input:{issueId:$i,issueFields:[{fieldId:$f,singleSelectOptionId:$o}]}){issue{number}}}' -f i="$node" -f f="<field id>" -f o="<option id>"
+# write a number (Confidence): -F, so it is sent as a number
+gh api graphql -f query='mutation($i:ID!,$f:ID!,$n:Float){setIssueFieldValue(input:{issueId:$i,issueFields:[{fieldId:$f,numberValue:$n}]}){issue{number}}}' -f i="$node" -f f="<field id>" -F n=7
+# filter
+gh api graphql -f query='{repository(owner:"OlisDevSpot",name:"tri-pros-website"){issues(first:50,states:OPEN,filterBy:{issueFieldValues:[{fieldName:"Priority",singleSelectOptionValue:"P1"}]}){nodes{number title}}}}'
+# read on an issue
+gh api graphql -f query='{repository(owner:"OlisDevSpot",name:"tri-pros-website"){issue(number:<n>){issueFieldValues(first:10){nodes{... on IssueFieldSingleSelectValue{name field{... on IssueFieldSingleSelect{name}}} ... on IssueFieldNumberValue{value field{... on IssueFieldNumber{name}}}}}}}}'
+```
 
 ## The ready queue
 
