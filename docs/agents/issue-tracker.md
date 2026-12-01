@@ -95,7 +95,7 @@ An issue is unblocked when it has no open blocker. Every order between two issue
 
 ## Issue fields
 
-Structured facts a session or a loop reads off an issue (owner 2026-12-01): `Priority`, `Touches Schema`, `Confidence`. Readiness stays a triage label and links stay links.
+Structured facts a session or a loop reads off an issue (owner 2026-12-01): `Priority`, `Touches Schema`, `Confidence`. Readiness stays a triage label and links stay links. These three are the only fields: GitHub's defaults `Effort`, `Start date` and `Target date` are removed (owner 2026-12-01) and are never set.
 
 - **Defined** on the account, for every repo: GitHub settings → Planning → Issue fields. Creating one by API (`createIssueField`) needs the `user` token scope, which the shell's `gh` token does not have.
 - **`gh` has no field support** in any version (checked to 2.106): no `--json` key, no edit flag. Use `gh api`.
