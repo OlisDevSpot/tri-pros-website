@@ -1,7 +1,5 @@
 #!/bin/sh
-# SessionStart: tell a session where it is in the flow. On main: what goes
-# straight to main and what takes a lane. In a lane: its issue, handoff and tracker.
-# Registered in this repo's settings only, so it is silent everywhere else.
+# SessionStart hook. Registered in this repo's settings only, so it is silent everywhere else.
 # Must never break a session: every path exits 0.
 BOARD="https://claude.ai/artifact/7D8kgccA7iy6f8ATWzLdqS"
 GH_REPO="OlisDevSpot/tri-pros-website"
@@ -32,7 +30,7 @@ fi
 now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 today=$(date +%Y-%m-%d)
 
-# {type}/{issue}-{slug} (docs/agents/shipping.md, Open the lane). A dated slug (chore/2026-11-23-x) is not an issue number.
+# A dated slug (chore/2026-11-23-x) is not an issue number.
 issue=$(printf '%s\n' "$branch" | sed -nE 's#^(feat|fix|refactor|chore)/([1-9][0-9]*)(-.*)?$#\2#p')
 case "$branch" in */[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*) issue= ;; esac
 
@@ -42,11 +40,10 @@ Before starting work, read the issue with its comments (\`gh issue view $issue -
   find="1. Now: ArtifactData query collection \`lanes\` where issue == $issue (a number), not by branch. One match: that row is the lane. Several: use \`issue-$issue\` if it is among them, else the first, and tell the owner issue #$issue has more than one row.
    No match: ArtifactData get \`lanes\` doc \`issue-$issue\`. Only if that is missing too, create exactly that one row with one \`set\` (no if_version): {issue: $issue, branch: \"$branch\", name: <the issue's title>, stage: \"build\" unless the issue says it is at another stage (idea|spec|plan|build|review|preview|ready|shipped), move: \"agent\", order: 99, updated: \"$today\"}. A refused set means another session created it first: get it and use it. Create no other row."
 else
-  head="This session works branch \`$branch\` in \`$cwd\`. The branch name carries no issue number, so it is not a lane by the naming rule (\`docs/agents/shipping.md\`, Open the lane): ask the owner which issue this work belongs to before building on it. Every tracker lives on \`main\` in one copy, at \`$main_checkout\`."
+  head="This session works branch \`$branch\` in \`$cwd\`. Its name carries no issue number (a lane opened before 2026-12-01 keeps its name), so find its issue from its open PR (\`gh pr list -R $GH_REPO --head $branch\`) or its board row, and ask the owner if neither names one. Then read that issue with its comments: the comment that opens with \`## Handoff\` is where the last session left off. Every tracker lives on \`main\` in one copy, at \`$main_checkout\`. The steps are in \`docs/agents/shipping.md\`."
   find="1. Now: ArtifactData query collection \`lanes\` where branch == \"$branch\". No match: tell the owner this branch has no lane row and ask before adding one."
 fi
 
-# The board rows below go once the board draws lanes from GitHub and git (issue #316).
 emit "$head
 
 Until the ship board draws lanes itself (issue #316), also keep this lane's row on it ($BOARD, through the ArtifactData tool):
