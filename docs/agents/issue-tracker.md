@@ -1,6 +1,6 @@
 # Issue tracker: GitHub
 
-GitHub issues on `OlisDevSpot/tri-pros-website` are the record of all work: every epic, plan, bug and lane. An issue's spec and tracker are committed files its body links to (ADR-0007). Use the `gh` CLI. `gh` here is 2.67: it has no `--parent` or `--add-sub-issue`, so sub-issues and blocking go through `gh api` as shown.
+GitHub issues on `OlisDevSpot/tri-pros-website` are the record of all work: every epic, plan, bug and lane. An issue's spec and tracker are committed files its body links to (ADR-0007). Use the `gh` CLI.
 
 ## Where state lives
 
@@ -11,9 +11,9 @@ GitHub issues on `OlisDevSpot/tri-pros-website` are the record of all work: ever
 | Order between issues | Native "blocked by" links, nothing else. An order written only in a tracker's prose does not exist for a session or a loop |
 | Readiness before work (needs-triage … ready-for-human) | Triage labels, see `docs/agents/triage-labels.md` |
 | Claimed | Assignee. Assign first, before any work, so other sessions skip it |
-| In flight | Project 3 Status: `In Progress` → `In Review` → `Done` |
-| Done | Issue closed (the merged PR closes it; Project 3 sets `Done` by itself) |
-| Rejected | Closed as not planned, with `wontfix` |
+| In flight | Project 3 Status, the one home of flight (owner 2026-12-01): `In Progress` = a worktree exists · `In Review` = a PR is waiting on the owner · `Done` = on prod. An epic has no Status |
+| Done | Issue closed: the PR merged into `main` closes it, and Project 3 sets `Done` by itself |
+| Rejected | Closed as not planned. No label is needed |
 | Area | `area:*` labels |
 | Priority | The `Priority` issue field (`P0`–`P3`), set by the owner at triage or when approving a breakdown, never invented. An issue is not `ready-for-agent` without one. The `P0`–`P3` labels were retired 2026-12-01, after their values were copied into the field on every issue, open and closed |
 | Touches schema | The `Touches Schema` issue field (Yes / No). Yes means a lane with its own Neon copy, never a hotfix |
@@ -29,8 +29,10 @@ Project 3 Status has no Backlog or Ready: an open issue with no Status is not in
 - **List**: `gh issue list --state open --json number,title,labels,assignees,issueType --limit 200` with `--label` and `--type` filters.
 - **Comment**: `gh issue comment <n> --body-file <file>`.
 - **Labels**: `gh issue edit <n> --add-label "..." --remove-label "..."`.
-- **Close done**: `gh issue close <n> --comment "..."`. **Close rejected**: `gh issue close <n> --reason "not planned" --comment "..."` and add `wontfix`.
+- **Close done**: `gh issue close <n> --comment "..."`. **Close rejected**: `gh issue close <n> --reason "not planned" --comment "..."`.
 - **Claim**: `gh issue edit <n> --add-assignee @me`.
+- **Re-read live before a shared write:** before editing an issue body, a ruling or a flow doc, read the live copy, compare it with the one you started from, and check whether another session is in it. The same before answering "what is left": read the issue and the tracker now, not from memory of them.
+- **A skill is not an issue:** a skill is built as a task of the plan that needs it, never tracked as an issue of its own.
 - **`gh` version**: these commands need 2.94 or later (2.106 installed 2026-12-01 at `~/.local/bin/gh`; the 2.67 binary is beside it as `gh-2.67.0.bak`). Issue fields still need `gh api` (see **Issue fields**).
 
 ## Specs and trackers live in files
@@ -40,14 +42,14 @@ An epic or a plan is a GitHub issue; its working detail stays in committed files
 | File | Where | Holds |
 |---|---|---|
 | Spec | `docs/superpowers/specs/` | The settled design |
-| Tracker | an epic: `docs/plans/*-epic.md` on `main`; a plan: its file under `docs/superpowers/plans/` | An epic: the status block, `## Context`, `## Requirements` in the five groups and `## Log` of events; never order, plans or future work (`GLOSSARY.md`, Tracker, Requirement). A plan: its tasks, status block and rulings table |
+| Tracker | on `main`, one copy. An epic: `docs/plans/*-epic.md`; a plan: its file under `docs/superpowers/plans/` | An epic: the status block, `## Context`, `## Requirements` in the five groups and `## Log` of events; never order, plans or future work (`GLOSSARY.md`, Tracker, Requirement). A plan: its tasks, status block and rulings table |
 
 - **Epic body:** the contract in **Epic body** below.
 - **Plan body:** its steps at a high level (`| Step | Solves | Notes |`, from the tracker's task headings) and a link to its tracker. No status in the body; rulings are linked, not copied.
-- **Links** point at `main` until the lane opens, then at the lane branch's copy (`blob/<lane-branch>/…`), switched once at Open the lane. An epic's tracker link always points at `main` (`docs/agents/shipping.md`, Changes that take no lane).
+- **Links** to a tracker or a spec always point at `main`: every tracker lives there in one copy (`docs/agents/shipping.md`, Changes that take no lane).
 - **Rulings** are rows in a plan tracker's rulings table, in the owner's words with the date; in an epic tracker the same decision is a requirement row (#375: an epic tracker not yet moved keeps its rulings table until it is). An override edits its row in place: new text on top, the old struck through as deprecated. No ruling comments; those already posted stay until #336 moves them.
 - **A small, clear issue** needs no files; its body is enough.
-- **Shipped:** trackers and specs are deleted once their leftovers have a home and nothing points at them; git history keeps them.
+- **Shipped:** trackers and specs are deleted once their leftovers have a home and nothing points at them; git history keeps them. Before proposing a deletion, prove the work shipped: its status block, its issue, its merged PR, and what still cites the file. Judge each file on that evidence, never by its date. An untracked file is never deleted by an agent: it has no git history.
 
 Skills that say "publish the spec to the issue tracker" write the spec file and the short body above. Skills that say "publish the tickets" on a plan write them as tasks in its tracker.
 
@@ -66,7 +68,7 @@ What binds the epic's plans as the work goes on goes in its tracker: context, th
 
 ## Epics and sub-issues
 
-An epic is an issue of type `Epic` whose plans are native sub-issues (owner 2026-11-30). It groups its plans the way an epic folder groups their worktrees: it holds the contract and the list, and is never claimed, worked or dispatched itself. Sub-issues stay one level: a plan's tasks live in its tracker, never as sub-issues.
+An epic is an issue of type `Epic` whose plans are native sub-issues (owner 2026-11-30). It holds the contract and the list, and is never claimed, worked or dispatched itself: an epic is not a lane, and has no assignee and no Status. Sub-issues stay one level: a plan's tasks live in its tracker, never as sub-issues.
 
 ```bash
 gh issue edit <n> --type Epic          # set; --remove-type clears it
@@ -140,10 +142,24 @@ Ready issues are taken by `Priority` (`P0` first, none last), then oldest first.
 
 `/to-tickets` labels every ticket `ready-for-agent` by default. Here each plan it opens under an epic is rated instead (owner 2026-11-23):
 
-- The plan issue ends with `**Confidence: N/10**` and one line on why: how sure a fresh session can build it from what it has, against the epic.
+- The plan's body ends with `**Confidence: N/10**` and one line on why: how sure a fresh session can build it from what it has, against the epic.
 - 8/10 or higher: `ready-for-agent`, once the owner has given it a priority. Below: `needs-info`, with the open questions under `## Open questions` in the body.
 - A `needs-info` plan is shaped before its lane opens: `/grill-with-docs #n` against the epic, `/to-spec #n`, its tasks into its tracker, `/stress-test-plan`, then `ready-for-agent`.
 - The owner can move any plan either way when approving the breakdown.
+
+## Handoff
+
+A lane's handoff lives on its issue (owner 2026-12-01), so the next session finds it where it finds the work.
+
+- **One comment**, opening with `## Handoff`, written by `session-capture` at session end and edited in place by each later session: there is one current handoff, and GitHub keeps the comment's history. It says what is done, what is next, what is waiting on Oliver, and the branch with its last commit.
+- **Work with no lane** (docs, skills and hooks on `main`) hands off through the status block of its tracker.
+- No loose handoff file, and no handoff in an issue body.
+
+```bash
+id=$(gh api repos/OlisDevSpot/tri-pros-website/issues/<n>/comments --paginate --jq '[.[] | select(.body | startswith("## Handoff"))][0].id // empty')
+[ -n "$id" ] && gh api -X PATCH repos/OlisDevSpot/tri-pros-website/issues/comments/$id -F body=@<file> --jq .html_url \
+  || gh issue comment <n> --body-file <file>
+```
 
 ## Project 3 Status (in flight only)
 
@@ -156,33 +172,33 @@ gh project item-edit --id "$item" --project-id PVT_kwHOCqZfGM4BSgDZ --field-id "
 
 Look option ids up by name as above; don't hard-code them. `item-add` returns the existing item when the issue is already on the board.
 
-- Claimed and work starts: `In Progress`. The "Pull request linked to issue" automation also sets `In Progress`, so opening a draft PR leaves it there.
-- PR ready for the owner: `In Review`, set by hand (later `/ship-lane`); nothing else moves it there.
-- Merged with `Closes`: nothing to do; closing sets `Done`.
-- Merged with `Refs` (the lane keeps going): set it back to `In Progress`.
+- Claimed and its worktree exists: `In Progress`. The "Pull request linked to issue" automation also sets `In Progress`, so opening a draft PR leaves it there.
+- PR ready for the owner: `In Review`, set by hand until `/ship-lane` (#374); nothing else moves it there.
+- Merged into `main` with `Closes`: nothing to do; closing sets `Done`, and `Done` means on prod.
+- Merged with `Refs` (a lane that keeps going, or a plan PR into its epic branch): the work is not finished or not on prod, so set it back to `In Progress` by hand. The project's "pull request merged" automation sets `Done` on such a merge until #377 turns it off.
 
 ## Branches and PRs
 
-- Branch names, and which changes take no branch: `docs/agents/shipping.md` (Open the lane, Changes that take no lane). The number in the branch is how a session finds its issue and its ship-board row.
+- Branch names, and which changes take no branch: `docs/agents/shipping.md` (Open the lane, Changes that take no lane). The number in the branch is how a session finds its issue.
 - A PR body opens with `Merge with: Squash` or `Merge with: Merge commit`, then `Schema change: yes / no` (`.github/pull_request_template.md`). Which method, and when a schema change needs Oliver's prod step: `docs/agents/shipping.md` (PR).
 - PR body carries `Closes #<n>` for every issue it finishes, one keyword per issue (`Closes #308, closes #356`), so merging into `main` closes them. A PR that ships part of a lane that keeps going carries `Refs #<n>` instead, and the issue stays open.
-- A plan PR into its epic branch carries `Refs #<plan>`: GitHub closes issues only on merges into the default branch. The epic's checkpoint PR carries `Closes #<plan>` for every plan it ships, plus `Refs #<epic>`, so a closed plan is on prod. Nobody closes a plan issue by hand.
+- A plan PR into its epic branch carries `Refs #<plan>`: GitHub closes issues only on merges into the default branch. The epic's checkpoint PR carries `Closes #<plan>` for every plan it ships, plus `Refs #<epic>`, so a closed plan is on prod. Nobody closes a plan by hand.
 
-## What each stage writes
+## What each step writes
 
-The flow's stages are listed in `CLAUDE.md` (GitHub workflow). Each one keeps the issue in step:
+The flow's twelve steps are the sections of `docs/agents/shipping.md`. Each one keeps the issue in step:
 
-| Stage | GitHub write |
+| Step | GitHub write |
 |---|---|
 | Capture and triage | Issue created as `needs-triage` + category. `/triage` sets the readiness label; a small issue gets an agent brief comment |
 | Shape | `/to-spec` writes the spec file and the short body that links to it. `/wayfinder` opens a map issue instead |
 | Slice | On an epic, `/to-tickets` opens one sub-issue per plan with `blocked_by` links, rated as in **Plan readiness**. On a plan, the tasks go in its tracker and the plan becomes `ready-for-agent` |
-| Open the lane | Assignee; Status `In Progress`; branch `{type}/{n}-{slug}` |
+| Open the lane | Assignee; Status `In Progress`; branch `{type}/{n}-{slug}`. Never on an epic |
 | Build | Comments at milestones only. Draft PR with `Closes #n` or `Refs #n` |
 | Verify, PR | Status `In Review`. The PR and the issue link to the lane's board page, where the review flows live; they hold no copy |
-| Review | The owner's notes on the PR or preview; each decision written as a row in the plan tracker's rulings table, or as a requirement row in the epic's tracker when it binds two or more plans. Approach rejected: PR back to draft with a comment saying why |
+| Review | The owner's notes arrive on the preview or the lane's board page; each decision is written as a row in the plan tracker's rulings table, or as a requirement row in the epic's tracker when it binds two or more plans. A bug found in review: a new issue linked to the PR. Approach rejected: PR back to draft with a comment saying why |
 | Merge | Automatic on merges into `main`: `Closes` closes the issue and sets `Done`. A plan PR into its epic branch closes nothing; its plan closes when the checkpoint PR merges |
-| Catch up | Confirm the issue closed (after a `Refs` merge, Status back to `In Progress`); check the epic's sub-issue progress; report issues whose `blocked_by` reached 0 |
+| Catch up | Confirm the issue closed (after a `Refs` merge, Status back to `In Progress`); reopen an epic the merge closed; check the epic's sub-issue progress; report issues whose `blocked_by` reached 0 |
 | Learn | Each `/retro` finding becomes a guard in the lane's PR or a `chore` issue labelled `needs-triage` |
 
 ## Pull requests as a triage surface
@@ -201,6 +217,7 @@ Read it as in **Read** above.
 
 Used by `/wayfinder`. The **map** is a single issue with **child** issues as tickets.
 
+- **Labels**: the `wayfinder:*` labels below are not in the repo yet (#377 creates them); `gh issue create --label` fails on a missing label.
 - **Map**: one issue labelled `wayfinder:map`, holding Destination / Notes / Decisions so far / Not yet specified / Out of scope.
 - **Child ticket**: a native sub-issue of the map (see **Epics and sub-issues**), labelled `wayfinder:<research|prototype|grilling|task>` and nothing else. Maps and their tickets carry no triage labels and no Project 3 Status.
 - **Blocking**: native dependencies (see **Blocking**).
