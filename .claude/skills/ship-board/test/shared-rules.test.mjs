@@ -125,7 +125,7 @@ test("hasStepMap: five or more phases get the step map, whatever the lane is lab
   assert.equal(C.hasStepMap(live("pe4").brief), false);
   assert.equal(C.hasStepMap(live("google-preview-signin").brief), false);
   assert.equal(C.hasStepMap(live("issue-316").brief), false);
-  assert.equal(C.isEpic, undefined, "epic means the GitHub label only");
+  assert.equal(C.isEpic, undefined, "epic means the GitHub issue type only (isEpicIssue reads an issue, never a lane)");
 });
 
 test("validateBrief takes an issue as the brief's anchor", () => {

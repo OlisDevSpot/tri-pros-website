@@ -32,7 +32,7 @@ export default async function ({ page, hash, viewport, scheme, opt, skillDir }) 
 
   const notice = await page.evaluate(() => document.getElementById("gh-live").textContent);
   const watches = await page.evaluate(() => window.__mcpWatches);
-  // Three issue lists and Vercel's deployments; one sub-issue list per epic row (4) once GitHub names the epics.
+  // Two issue lists, the epics search and Vercel's deployments; one sub-issue list per epic row (4) once GitHub names the epics.
   const want = denied || asking ? 4 : 8;
   expect(watches === want, "the map holds " + want + " watches: " + watches);
 

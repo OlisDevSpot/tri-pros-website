@@ -6,10 +6,10 @@ const LANES = loadLanes();
 const GH = loadConnectors().find((c) => c.key === "github");
 const call = (tool, pick) => GH.calls.find((c) => c.tool === tool && pick(c.input)).payload;
 const openList = call("list_issues", (i) => !i.labels);
-const epicList = call("list_issues", (i) => i.labels?.[0] === "epic");
+const epicList = call("search_issues", (i) => /type:Epic/.test(i.query));
 const bugList = call("list_issues", (i) => i.labels?.[0] === "bug");
 const subsOf = (n) => call("issue_read", (i) => i.method === "get_sub_issues" && i.issue_number === n).sub_issues;
-const fullGh = () => ({ open: openList, epics: epicList.issues, bugs: bugList.issues, subs: { 315: subsOf(315), 302: subsOf(302), 305: subsOf(305), 313: subsOf(313) } });
+const fullGh = () => ({ open: openList, epics: epicList.items, bugs: bugList.issues, subs: { 315: subsOf(315), 302: subsOf(302), 305: subsOf(305), 313: subsOf(313) } });
 const ids = (rows) => rows.map((r) => r.id);
 const row = (issue, extra = {}) => ({ id: issue ? "issue-" + issue : "x", issue, order: 1, stage: "build", ...extra });
 
@@ -22,8 +22,11 @@ test("kindOf: an issue GitHub has not answered for cannot be placed", () => {
   assert.equal(C.kindOf(row(308), undefined, () => null), null);
 });
 
-test("kindOf: the epic label makes the row an epic, before any parent is known", () => {
-  assert.equal(C.kindOf(row(305), { number: 305, labels: ["area:sales-flow", "enhancement", "epic"] }, () => undefined), "epic");
+test("kindOf: the Epic issue type makes the row an epic, before any parent is known; the old epic label does not", () => {
+  assert.equal(C.kindOf(row(305), { number: 305, labels: ["area:sales-flow", "enhancement"], type: "Epic" }, () => undefined), "epic");
+  assert.equal(C.kindOf(row(305), { number: 305, labels: [], issue_type: "Epic" }, () => undefined), "epic");
+  assert.equal(C.kindOf(row(305), { number: 305, labels: [], type: { name: "Epic" } }, () => undefined), "epic");
+  assert.equal(C.kindOf(row(305), { number: 305, labels: ["epic"] }, () => null), "standalone");
 });
 
 test("kindOf: a plan's epic is its GitHub parent; the parent wins over the bug label", () => {
@@ -100,7 +103,7 @@ test("mapBlocks: an epic whose sub-issues have not answered holds back every lan
   assert.deepEqual(ids(m.unplaced), ["issue-223", "data-views", "filter-rules", "office-tv", "casl-285"]);
 });
 
-test("mapBlocks: an issue on a page not fetched is neither epic nor bug once both label lists answered", () => {
+test("mapBlocks: an issue on a page not fetched is neither epic nor bug once the epic and bug lists answered", () => {
   const gh = fullGh();
   gh.open = { ...gh.open, issues: gh.open.issues.filter((i) => i.number !== 308) };
   assert.ok(C.mapBlocks(LANES, gh).standalone.some((r) => r.id === "data-views"));
@@ -109,7 +112,7 @@ test("mapBlocks: an issue on a page not fetched is neither epic nor bug once bot
 });
 
 test("startCommand: the branch follows {type}/{issue}-{slug} so the lane hook finds the issue", () => {
-  const by = (n) => [...openList.issues, ...epicList.issues, ...bugList.issues].find((i) => i.number === n);
+  const by = (n) => [...openList.issues, ...epicList.items, ...bugList.issues].find((i) => i.number === n);
   assert.equal(C.startCommand(by(336)).branch, "chore/336-move-live-work-onto-github-issues");
   assert.equal(C.startCommand(by(223)).branch, "fix/223-schedule-cron-observability-stop-silent");
   assert.equal(C.startCommand(by(279)).branch, "chore/279-facade-final-review-follow-ups-untracked");

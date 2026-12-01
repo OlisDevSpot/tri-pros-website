@@ -27,7 +27,7 @@ It lives inside the lane board, never as a separate page per epic (orient's stan
 | 5 | **Standard tracker shape only.** The overview reads `## Requirements` (`###` groups of `| ID | Requirement | Status | … |` tables) and `## Rulings` (`| ID | Ruling | Date |`), the shape of `docs/plans/2026-11-29-dev-cycle-epic.md`. An older tracker is reshaped into those sections by a docs push before its epic gets an overview; trade scenes first. | owner 2026-11-30 |
 | 6 | Tabs: Journey · Timeline · Your move · Requirements · Decisions · Threads. The prototype's Rows tab goes (the standard shape has no order table). | studies page, owner "write the spec" 2026-11-30 |
 | 7 | The board's own tokens and faces; "you" is amber. | warm-up round 1 |
-| 8 | Steps everywhere: On prod · This release · Next · Later. A plan is On prod when its PR merged into `main`, or into the epic branch before a checkpoint PR merged; never because its issue is closed. This release: its PR merged into the epic branch, or a PR open, or its lane in flight. Next: open, no lane, `P0` or `P1`. Later: the rest. A plan closed before prod sits where its PR puts it, with a note on its card. | #316 decisions 16, 27, 28; ruling SC8 |
+| 8 | Steps everywhere: On prod · This release · Next · Later. A plan is On prod when its PR merged into `main`, or into the epic branch before a checkpoint PR merged; never because its issue is closed. This release: its PR merged into the epic branch, or a PR open, or its lane in flight. Next: open, no lane, `Priority` field `P0` or `P1`. Later: the rest. A plan closed before prod sits where its PR puts it, with a note on its card. | #316 decisions 16, 27, 28; ruling SC8 |
 | 9 | An epic's tracker holds the requirements every plan serves; a plan's tracker holds its tasks and rulings. So Requirements reads the epic's tracker only; Decisions reads the `## Rulings` of the epic's tracker and of every plan's. | `docs/agents/shipping.md` (Shape) |
 
 ## 3. Content
@@ -87,7 +87,7 @@ Header (all tabs): crumb `epic · #<n> · <areas> · branch <epic branch>`, the 
 
 ## 5. Data access
 
-Reads as-is (board GitHub connector, `list_issues`, `issue_read get / get_sub_issues`, `list_pull_requests`, already in the manifest since #341): the epic issue body (goal, Done when), sub-issues (state, labels, body links), PRs into `main` and the epic branch.
+Reads as-is (board GitHub connector, `list_issues`, `issue_read get / get_sub_issues`, `list_pull_requests`, already in the manifest since #341): the epic issue body (goal, Done when), sub-issues (state, labels, `field_values` for `Priority`, body links), PRs into `main` and the epic branch.
 
 **Required changes, run before the gated tasks:**
 1. **Manifest:** the board's GitHub server adds `get_file_contents`. The republish passes the whole capabilities object (ship-board SKILL.md, Republish), with the live `db` rules read back first. The owner allows it once on the page.
@@ -126,7 +126,6 @@ UI adaptations at the edge: a tracker read failure, a tracker over the connector
 
 - The prototype artifact (https://claude.ai/artifact/YQGFzUZkzpGWmyJnD89aoC) stays as a frozen reference; it is not maintained.
 - Migrating other trackers (meeting flow, analytics, CASL, records): each before its epic's overview is used.
-- The board's Map still lists epics by the `epic` label; ADR-0007 now names the `Epic` issue type (owner 2026-11-30). Its own fix, not this task.
 - B3's unblock map: considered; its idea lives in each move's "unblocks" line.
 
 ## 10. Order and the migration
