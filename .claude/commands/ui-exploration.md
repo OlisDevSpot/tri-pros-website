@@ -1,5 +1,5 @@
 ---
-description: "Run a UI exploration on a surface: baseline → critique with three directions → studies page the user can open → spec → plan issues → lane build → Playwright verify → /impeccable polish. Use when the user wants to redesign, re-conceive, or explore directions for a meeting-flow step, page, or screen — e.g. 'explore layouts for the specialties tab', 'redesign the portfolio step', 'run the ui exploration on X'."
+description: "Run a UI exploration on a surface: baseline → critique with three directions → studies page the user can open → spec → plans → lane build → Playwright verify → /impeccable polish. Use when the user wants to redesign, re-conceive, or explore directions for a meeting-flow step, page, or screen — e.g. 'explore layouts for the specialties tab', 'redesign the portfolio step', 'run the ui exploration on X'."
 ---
 
 # UI Exploration

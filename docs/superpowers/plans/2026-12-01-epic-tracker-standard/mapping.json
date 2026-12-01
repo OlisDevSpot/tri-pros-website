@@ -35,7 +35,8 @@
     "R55",
     "order:TS3b.5"
    ],
-   "number": 382
+   "number": 382,
+   "closed": "completed: already built"
   },
   "FR2": {
    "kind": "feature",
@@ -76,7 +77,8 @@
     "R116",
     "R267"
    ],
-   "number": 386
+   "number": 386,
+   "closed": "completed: already built"
   },
   "FR6": {
    "kind": "feature",
@@ -92,7 +94,8 @@
    "sources": [
     "R98"
    ],
-   "number": 388
+   "number": 388,
+   "foldedInto": 390
   },
   "FR8": {
    "kind": "feature",
@@ -100,7 +103,8 @@
    "sources": [
     "R152"
    ],
-   "number": 389
+   "number": 389,
+   "foldedInto": 387
   },
   "FR9": {
    "kind": "feature",
@@ -116,7 +120,8 @@
    "sources": [
     "R230"
    ],
-   "number": 391
+   "number": 391,
+   "foldedInto": 390
   },
   "FR11": {
    "kind": "feature",
@@ -133,7 +138,8 @@
     "R131",
     "T19"
    ],
-   "number": 393
+   "number": 393,
+   "foldedInto": 392
   },
   "FR13": {
    "kind": "feature",
@@ -142,7 +148,8 @@
     "R291",
     "T21"
    ],
-   "number": 394
+   "number": 394,
+   "foldedInto": 387
   },
   "FR14": {
    "kind": "feature",
@@ -150,7 +157,8 @@
    "sources": [
     "R34"
    ],
-   "number": 395
+   "number": 395,
+   "foldedInto": 385
   },
   "FR15": {
    "kind": "feature",
@@ -159,7 +167,8 @@
     "R325",
     "R326"
    ],
-   "number": 396
+   "number": 396,
+   "closed": "completed: already built"
   },
   "FR16": {
    "kind": "feature",
@@ -167,7 +176,8 @@
    "sources": [
     "R317"
    ],
-   "number": 397
+   "number": 397,
+   "foldedInto": 401
   },
   "FR17": {
    "kind": "feature",
@@ -176,7 +186,8 @@
     "R329",
     "R330"
    ],
-   "number": 398
+   "number": 398,
+   "foldedInto": 390
   },
   "FR18": {
    "kind": "feature",
@@ -184,7 +195,8 @@
    "sources": [
     "T1"
    ],
-   "number": 399
+   "number": 399,
+   "foldedInto": 390
   },
   "FR19": {
    "kind": "feature",
@@ -192,7 +204,8 @@
    "sources": [
     "T2"
    ],
-   "number": 400
+   "number": 400,
+   "foldedInto": 392
   },
   "FR20": {
    "kind": "feature",
@@ -208,7 +221,8 @@
    "sources": [
     "T5"
    ],
-   "number": 402
+   "number": 402,
+   "foldedInto": 401
   },
   "FR22": {
    "kind": "feature",
@@ -216,7 +230,8 @@
    "sources": [
     "T6"
    ],
-   "number": 403
+   "number": 403,
+   "closed": "completed: already built"
   },
   "FR23": {
    "kind": "feature",
@@ -224,7 +239,8 @@
    "sources": [
     "T7"
    ],
-   "number": 404
+   "number": 404,
+   "foldedInto": 390
   },
   "FR24": {
    "kind": "feature",
@@ -232,7 +248,8 @@
    "sources": [
     "T9"
    ],
-   "number": 405
+   "number": 405,
+   "foldedInto": 390
   },
   "FR25": {
    "kind": "feature",
@@ -240,7 +257,8 @@
    "sources": [
     "T11"
    ],
-   "number": 406
+   "number": 406,
+   "closed": "not planned"
   },
   "FR26": {
    "kind": "feature",
@@ -248,7 +266,8 @@
    "sources": [
     "T12"
    ],
-   "number": 407
+   "number": 407,
+   "foldedInto": 387
   },
   "FR27": {
    "kind": "feature",
@@ -256,7 +275,8 @@
    "sources": [
     "T13"
    ],
-   "number": 408
+   "number": 408,
+   "foldedInto": 401
   },
   "FR28": {
    "kind": "feature",
@@ -264,7 +284,8 @@
    "sources": [
     "T15"
    ],
-   "number": 409
+   "number": 409,
+   "foldedInto": 390
   },
   "FR29": {
    "kind": "feature",
@@ -272,7 +293,8 @@
    "sources": [
     "T16"
    ],
-   "number": 410
+   "number": 410,
+   "closed": "not planned"
   },
   "FR30": {
    "kind": "feature",
@@ -280,7 +302,8 @@
    "sources": [
     "T17"
    ],
-   "number": 411
+   "number": 411,
+   "closed": "completed: already built"
   },
   "FR31": {
    "kind": "feature",
@@ -288,7 +311,8 @@
    "sources": [
     "T18"
    ],
-   "number": 412
+   "number": 412,
+   "foldedInto": 390
   },
   "FR32": {
    "kind": "feature",
@@ -296,7 +320,8 @@
    "sources": [
     "T20"
    ],
-   "number": 413
+   "number": 413,
+   "foldedInto": 387
   },
   "FR33": {
    "kind": "feature",
@@ -304,7 +329,8 @@
    "sources": [
     "T22"
    ],
-   "number": 414
+   "number": 414,
+   "foldedInto": 390
   },
   "C1": {
    "kind": "chore",

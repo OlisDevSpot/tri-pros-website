@@ -8,9 +8,9 @@
 > - Open: none
 > - Blocked: none
 
-> **For agentic workers:** build each task with `/implement` and `mattpocock-skills:tdd`; review with `mattpocock-skills:code-review`. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** build each task with `/implement`; review with `mattpocock-skills:code-review`. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** the ship steps in `docs/agents/shipping.md` stop being done from memory. A workflow merges a merged PR's base back into its head branch; `/ship-lane` takes a lane to Oliver with the right `Merge with:`, `Schema change:` and `Closes` lines; `/after-merge` tidies up after Oliver merges; the board's Flow tab draws `shipping.md` itself. The data views checkpoint (PR #297) is the first live run.
+**Goal:** the ship steps in `docs/agents/shipping.md` stop being done from memory. A workflow merges a merged PR's base back into its head branch; `/ship-lane` takes a lane to Oliver with the right `Merge with:`, `Schema change:` and `Closes` lines; `/finish-merge` tidies up after Oliver merges; the board's Flow tab draws `shipping.md` itself. The data views checkpoint (PR #297) is the first live run.
 
 **Spec:** `docs/superpowers/specs/2026-12-01-ship-checkpoints-tooling-design.md`. Issue #374, a plan under the dev cycle epic (#315); rulings SC1–SC16 in `docs/plans/2026-11-29-dev-cycle-epic.md`.
 
@@ -32,7 +32,7 @@
 4. **The pre-commit gate checks the working tree.** A pathspec commit (`git commit -- docs/agents/shipping.md`) stages at commit time, so the shape test runs when `shipping.md` differs from `HEAD` in the index or the working tree, not only when it is staged. Test in task 3.
 5. **The data views shape:** no plan PRs were ever opened into `feat/data-views`. Its plans are known only from PR #297's `Closes` line, and the checkpoint's-plans function must read that line as a source. Test in task 2, live in task 8.
 6. **The workflow never pushes to `main` or a fork.** The guards are job conditions, so a failing guard skips the job. Checked in task 7.
-7. **`/after-merge` twice changes nothing.** Every step reads current state first; a 422 "already exists" on the draft checkpoint counts as done. Live in task 9.
+7. **`/finish-merge` twice changes nothing.** Every step reads current state first; a 422 "already exists" on the draft checkpoint counts as done. Live in task 9.
 
 ---
 
@@ -90,16 +90,16 @@ Shared rule SC2, the `mergeWith` brief field, and the dispatcher the skills call
 - [ ] Board `skills` doc for `ship-lane` → built, with its file path. #311's handover list item 5 gets a pointer, written in #311's own copy under the apply-answers guard.
 - [ ] Commit on `main`, push, catch up worktrees.
 
-### Task 5: `/after-merge`
+### Task 5: `/finish-merge`
 
-**Files:** `.claude/skills/after-merge/SKILL.md`; `check-brief.mjs` and `validateLane`; board `skills` docs; `CLAUDE.md`.
+**Files:** `.claude/skills/finish-merge/SKILL.md`; `check-brief.mjs` and `validateLane`; board `skills` docs; `CLAUDE.md`.
 
 **Blocked by:** tasks 1, 2.
 
 - [ ] `check-brief` accepts a lane row and runs `validateLane`, which checks `stage` against the lane stages; valid and invalid cases tested.
 - [ ] The eight idempotent steps as in the spec: read the PR; pull local main `--ff-only` when the base is `main`; catch up (find the `base-into-branch #<PR>` run, wait, confirm, or redo it under `shipping.md`'s guards in the lane worktree or a temporary one, deleted after; when the workflow isn't live yet, the run is missing and it redoes it); retarget stacked PRs; epic repair only when the `closed` event's commit is in the merged range; the draft checkpoint (open it, a 422 counts as done, or rewrite the open one's `Closes`, `Schema change:` and scan); the issue (closed check, `In Progress` after a `Refs` ship, unblocked issues reported); the board row through `check-brief`.
 - [ ] Every step states the read it makes before it writes.
-- [ ] Board `skills` doc for `after-merge` → built. `CLAUDE.md`'s one-skill-per-job line adds `/ship-lane` and `/after-merge` and lists the built-in `/ship` and `/steward` as replaced.
+- [ ] Board `skills` doc for `finish-merge` → built. `CLAUDE.md`'s one-skill-per-job line adds `/ship-lane` and `/finish-merge` and lists the built-in `/ship` and `/steward` as replaced.
 - [ ] Commit on `main`, push, catch up worktrees.
 
 ### Task 6: Flow tab reads `shipping.md`, plus board cleanup
@@ -111,7 +111,7 @@ Shared rule SC2, the `mergeWith` brief field, and the dispatcher the skills call
 - [ ] One cached file reader through the GitHub connector's `get_file_contents` (one-off call, five-minute cache, base64 then UTF-8), shared with the overview's tracker reads. The `get_file_contents` grant is added unless #316's republish already did.
 - [ ] The Flow tab draws the twelve stages from the reader, each rule with its rating; "Orphan ratings" lists ratings with no matching anchor. Read failures show "GitHub isn't connected" or "Couldn't read shipping.md" with the reason.
 - [ ] Edit changes a rating only (logged to `flow_changes`); "Change the wording" files a board decision.
-- [ ] Stack card: parent merges with its `Merge with:` method, `/after-merge` retargets the child, the child merges its new base once; the "delete branch after merge" note goes. Reference tab: "squash-merge only" becomes the SC2 methods; squash-then-delete rows say "merged". Harness baseline updated.
+- [ ] Stack card: parent merges with its `Merge with:` method, `/finish-merge` retargets the child, the child merges its new base once; the "delete branch after merge" note goes. Reference tab: "squash-merge only" becomes the SC2 methods; squash-then-delete rows say "merged". Harness baseline updated.
 - [ ] Harness: `shipping.md` and `flow_nodes` fixtures, GitHub denied, read failure, orphan ratings, the Stack card and Reference text; 1280, 820 and 390, light and dark, no overflow, no console errors.
 - [ ] Migration: back up `flow_nodes` and `flow_changes` under `~/claude-archive/`; re-key each rating by anchor; drop the wording fields (name, summary, requirement text, outputs, prevents) and keep the structure fields; put every unmatched requirement into one board decision (fold into `shipping.md` or drop); delete no rating until it is answered. Logged in the tracker.
 - [ ] Commit on `main`, push, catch up worktrees; republish the board; check the live Flow tab in a browser at 390 and 1280.
@@ -147,6 +147,6 @@ Shared rule SC2, the `mergeWith` brief field, and the dispatcher the skills call
 
 - [ ] `/ship-lane #354` takes PR #297 (data views checkpoint) to Oliver: `Merge with: Merge commit`, `Schema change:` from the plans, `Closes` line, epic scan clean or warned.
 - [ ] Oliver merges PR #297 with a merge commit. The CI catch-up fast-forwards `feat/data-views` and the preview rebuilds.
-- [ ] `/after-merge 297` finds nothing to redo; a second run changes nothing.
+- [ ] `/finish-merge 297` finds nothing to redo; a second run changes nothing.
 - [ ] **Second check, when it happens:** the first data views plan PR into `feat/data-views` shows the catch-up from the epic branch into the plan branch and the next draft checkpoint opening; the plan after it shows the draft kept current. Recorded in the tracker when it happens; it doesn't hold this plan open.
 - [ ] Conflict path and epic repair are covered by the unit cases and the skills' prose; not staged live.
