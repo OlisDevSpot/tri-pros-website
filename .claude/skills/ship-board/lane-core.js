@@ -456,5 +456,174 @@
     return h === "github.com" || h === "vercel.app" || h.endsWith(".vercel.app") ? u.href : null;
   }
 
-  globalThis.LaneCore = { deps, noLane, activeDeps, resolveDeps, isLive, stateOf, findCycle, layoutBlockerMap, localDay, hasStepMap, normalizeOptions, laneDecisions, openCount, answerPatch, FLOW_ANSWERS, laneFlows, flowsToWalk, flowAnswerPatch, previewHref, previewFromComments, stepFor, pinsByStep, waitGap, collisionAsOf, collisionStale, validateBrief, validateLane, validateDecision, docId, migrateBrief, labelNames, isEpicIssue, kindOf, mapBlocks, startCommand, safeLink };
+  const STRUCK = /~~([\s\S]*?)~~/g;
+  const unstruck = (s) => String(s || "").replace(STRUCK, " ").replace(/\s+/g, " ").trim();
+  // A status overridden in place reads as its new word, not the struck one.
+  function statusWord(cell) {
+    const word = (unstruck(cell).replace(/[*_`]/g, "").split(" ")[0] || "").toLowerCase();
+    return word.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "") || word;
+  }
+
+  // A heading inside a code fence is text. A fence closes only on its own marker, at least as long (CommonMark),
+  // so a ``` line quoted inside a ```` fence does not end it.
+  function trackerLines(markdown) {
+    let open = null;
+    return String(markdown || "").split(/\r?\n/).map((text, i) => {
+      const m = /^ {0,3}(`{3,}|~{3,})/.exec(text);
+      const fenced = open !== null || !!m;
+      if (m && open === null) open = m[1];
+      else if (m && m[1][0] === open[0] && m[1].length >= open.length && !text.trim().slice(m[1].length).trim()) open = null;
+      return { text, n: i + 1, fenced };
+    });
+  }
+  const headingOf = (l, level) => !l.fenced && l.text.startsWith("#".repeat(level) + " ") ? l.text.slice(level + 1).trim() : null;
+  function sectionsOf(lines) {
+    const out = [];
+    for (const l of lines) {
+      const h = headingOf(l, 2);
+      if (h !== null) out.push({ title: h, n: l.n, lines: [] });
+      else if (out.length) out[out.length - 1].lines.push(l);
+    }
+    return out;
+  }
+  const isTableLine = (l) => !l.fenced && l.text.trim().startsWith("|");
+  // Markdown lets a row inside a table drop its leading pipe.
+  const continuesTable = (l) => !l.fenced && /(^|[^\\])\|/.test(l.text);
+  // `\|` is a pipe inside a cell ("Before \| After"), never a column break.
+  function splitRow(text) {
+    const s = text.trim().replace(/^\|/, "");
+    const cells = [];
+    let cur = "";
+    for (let i = 0; i < s.length; i++) {
+      if (s[i] === "\\" && s[i + 1] === "|") { cur += "|"; i++; }
+      else if (s[i] === "|") { cells.push(cur.trim()); cur = ""; }
+      else cur += s[i];
+    }
+    if (cur.trim()) cells.push(cur.trim());
+    return cells;
+  }
+  const isDivider = (cells) => cells.length > 0 && cells.every((c) => /^:?-+:?$/.test(c));
+
+  // One section's ### groups; lines before the first ### sit in a group with a null title.
+  function groupsOf(section) {
+    const groups = [{ title: null, n: section.n, intro: [], tables: [], after: [] }];
+    let table = null;
+    for (const l of section.lines) {
+      const h = headingOf(l, 3);
+      const g = groups[groups.length - 1];
+      if (h !== null) { groups.push({ title: h, n: l.n, intro: [], tables: [], after: [] }); table = null; continue; }
+      if (isTableLine(l) || (table && continuesTable(l))) {
+        const cells = splitRow(l.text);
+        if (!table) { table = { header: cells, n: l.n, rows: [] }; g.tables.push(table); }
+        else if (!(table.rows.length === 0 && isDivider(cells))) table.rows.push({ cells, text: l.text.trim(), n: l.n });
+        continue;
+      }
+      table = null;
+      if (!g.tables.length) g.intro.push(l.text);
+      else if (l.text.trim()) g.after.push(l.text.trim());
+    }
+    return groups.map((g) => ({ ...g, intro: g.intro.join("\n").trim() }));
+  }
+  const hasColumns = (table, names) => names.every((c) => table.header.includes(c));
+  const struckParts = (s) => [...String(s || "").matchAll(STRUCK)].map((m) => m[1].trim());
+  // A row whose cells do not line up with the header keeps its whole line as text, so nothing is silently lost.
+  function rowOf(table, row, textCol) {
+    if (row.cells.length !== table.header.length) return { id: row.cells[0] || null, text: row.text, cells: {}, earlier: [], malformed: true };
+    const cells = Object.fromEntries(table.header.map((h, i) => [h, row.cells[i]]));
+    return { id: cells.ID, text: unstruck(cells[textCol]), cells, earlier: struckParts(cells[textCol]), malformed: false };
+  }
+
+  function parseTracker(markdown) {
+    const sections = sectionsOf(trackerLines(markdown));
+    const find = (name) => sections.find((s) => s.title === name);
+    const req = find("Requirements"), rul = find("Rulings");
+    const requirements = { found: !!req, groups: [] };
+    if (req) for (const g of groupsOf(req)) {
+      const rows = g.tables.filter((t) => hasColumns(t, ["ID", "Requirement"])).flatMap((t) => t.rows.map((r) => {
+        const row = rowOf(t, r, "Requirement");
+        return { ...row, status: row.malformed || !("Status" in row.cells) ? null : statusWord(row.cells.Status) };
+      }));
+      if (g.title !== null || rows.length) requirements.groups.push({ title: g.title, intro: g.intro, rows });
+    }
+    const rulings = { found: !!rul, rows: [] };
+    if (rul) for (const g of groupsOf(rul)) for (const t of g.tables.filter((t) => hasColumns(t, ["ID", "Ruling", "Date"]))) {
+      for (const r of t.rows) {
+        const { cells, malformed, ...row } = rowOf(t, r, "Ruling");
+        rulings.rows.push({ ...row, date: malformed ? null : cells.Date, malformed });
+      }
+    }
+    return { requirements, rulings };
+  }
+
+  const EPIC_SECTIONS = ["Context", "Requirements", "Log"];
+  const REQUIREMENT_GROUPS = ["Scope", "Rules", "Constraints", "Decisions", "How the work runs"];
+  const REQUIREMENT_COLUMNS = ["ID", "Requirement", "Status", "Decided"];
+  const STATUS_WORDS = ["agreed", "open", "proposed"];
+  const LOG_LINE = /^- \*\*\d{4}-\d{2}-\d{2}\*\*/;
+  function checkEpicTracker(markdown) {
+    const p = [];
+    const lines = trackerLines(markdown);
+    const start = lines.findIndex((l) => headingOf(l, 2) !== null);
+    const preamble = start < 0 ? lines : lines.slice(0, start);
+    const first = preamble.find((l) => l.text.trim());
+    if (!first || headingOf(first, 1) === null) p.push("The file does not open with a # title.");
+    const before = " sits before the first section; only a # title, an intro and the status block go there.";
+    for (const l of preamble) if (l !== first && !l.fenced && /^#{1,6} /.test(l.text)) p.push(l.text.trim() + before);
+    if (preamble.some(isTableLine)) p.push("A table" + before);
+
+    const sections = sectionsOf(lines);
+    const seen = new Set();
+    for (const s of sections) {
+      if (s.title === "Rulings") p.push("## Rulings is not allowed in an epic tracker: each ruling is a requirement row, overridden in place.");
+      else if (!EPIC_SECTIONS.includes(s.title)) p.push("## " + s.title + " is not one of the sections: " + EPIC_SECTIONS.join(", ") + ".");
+      else if (seen.has(s.title)) p.push("## " + s.title + " appears twice.");
+      seen.add(s.title);
+    }
+    for (const name of EPIC_SECTIONS) if (!seen.has(name)) p.push("## " + name + " is missing.");
+    const order = [...new Set(sections.map((s) => s.title).filter((t) => EPIC_SECTIONS.includes(t)))];
+    if (order.some((t, i) => i && EPIC_SECTIONS.indexOf(t) < EPIC_SECTIONS.indexOf(order[i - 1]))) p.push("The sections are in the wrong order: " + order.join(", ") + "; the order is " + EPIC_SECTIONS.join(", ") + ".");
+
+    for (const s of sections.filter((x) => x.title === "Requirements")) {
+      const [loose, ...groups] = groupsOf(s);
+      if (loose.intro || loose.tables.length) p.push("Requirements has text before its first group; every requirement sits in a ### group.");
+      const had = new Set();
+      let last = -1;
+      for (const g of groups) {
+        const at = REQUIREMENT_GROUPS.indexOf(g.title);
+        if (at < 0) p.push("### " + g.title + " under Requirements is not one of the groups: " + REQUIREMENT_GROUPS.join(", ") + ".");
+        else if (had.has(g.title)) p.push("### " + g.title + " appears twice under Requirements.");
+        else if (at < last) p.push("### " + g.title + " comes after ### " + REQUIREMENT_GROUPS[last] + "; the order is " + REQUIREMENT_GROUPS.join(", ") + ".");
+        if (at >= 0) { had.add(g.title); last = Math.max(last, at); }
+        if (!g.tables.some((t) => t.rows.length)) p.push("### " + g.title + " has no rows; leave an empty group out.");
+        for (const text of g.after) p.push("### " + g.title + " has text after its table: \"" + text + "\"; a group holds an intro paragraph and its table.");
+        for (const t of g.tables) {
+          if (t.header.join("|") !== REQUIREMENT_COLUMNS.join("|")) p.push("The table under ### " + g.title + " has the columns " + t.header.join(", ") + "; the standard is " + REQUIREMENT_COLUMNS.join(", ") + ".");
+          for (const r of t.rows) {
+            const row = rowOf(t, r, "Requirement");
+            const id = r.cells[0] || "A row";
+            if (row.malformed) { p.push(id + " under ### " + g.title + " has " + r.cells.length + " cells, its table has " + t.header.length + " columns: \"" + r.text + "\"."); continue; }
+            if (!("Status" in row.cells)) continue;
+            const word = statusWord(row.cells.Status);
+            if (!word) p.push(id + " has no status; use agreed, open or proposed.");
+            else if (!STATUS_WORDS.includes(word)) p.push(id + " has the status \"" + word + "\"; use agreed, open or proposed.");
+          }
+        }
+      }
+    }
+
+    // Every table with an ID column counts, so a requirement cannot reuse an ID from anywhere in the file.
+    const uses = new Map();
+    for (const t of groupsOf({ n: 0, lines }).flatMap((g) => g.tables)) {
+      const at = t.header.indexOf("ID");
+      if (at >= 0) for (const r of t.rows) if (r.cells[at]) uses.set(r.cells[at], (uses.get(r.cells[at]) || 0) + 1);
+    }
+    for (const [id, n] of uses) if (n > 1) p.push(id + " is used " + n + " times.");
+
+    for (const s of sections.filter((x) => x.title === "Log")) {
+      for (const l of s.lines) if (l.text.trim() && !LOG_LINE.test(l.text)) p.push("Line " + l.n + " under ## Log does not start \"- **YYYY-MM-DD**\": \"" + l.text + "\".");
+    }
+    return p;
+  }
+
+  globalThis.LaneCore = { deps, noLane, activeDeps, resolveDeps, isLive, stateOf, findCycle, layoutBlockerMap, localDay, hasStepMap, normalizeOptions, laneDecisions, openCount, answerPatch, FLOW_ANSWERS, laneFlows, flowsToWalk, flowAnswerPatch, previewHref, previewFromComments, stepFor, pinsByStep, waitGap, collisionAsOf, collisionStale, validateBrief, validateLane, validateDecision, docId, migrateBrief, labelNames, isEpicIssue, kindOf, mapBlocks, startCommand, safeLink, statusWord, parseTracker, checkEpicTracker };
 })();
