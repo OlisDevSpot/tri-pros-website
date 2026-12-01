@@ -7,7 +7,7 @@ Tracker for issue #302, the 3D trade scenes epic (ADR-0007). The issue body is t
 > - Built on: `feat/302-trade-scenes` (the epic branch; this tracker lives on `main`) · Verified at: `feat/302-trade-scenes@b5ee9d8d8` (2026-11-25) · issue #302, its plans are its sub-issues
 > - Done: releases 1 and 2 on prod; release 3 built (#303, PR #291); heating & cooling merged into the epic branch (#304, PR #368); tracker reshaped to the standard (#375, 2026-12-01)
 > - Next: the owner's iPad check of PR #291 (release 3), then Squash and merge and a prod redeploy with the build cache off · `/to-tickets` on heating & cooling equipment realism, phase 1 (#370) · shaping the lot on the prod page (#380) and the home on file (#366)
-> - Open: claims to check before release (R61, R336) · R333, R334 and R335 proposed, awaiting the owner
+> - Open: claims to check before release (R61, R336)
 > - Blocked: the garage joins the house (#367) on the layout swap (R211) · realistic windows (#346) on R132's path
 
 ## Context
@@ -17,7 +17,7 @@ In the living room, the homeowner sees their own home, feels the heat (or the le
 - **Contract:** issue #302 holds the goal, Done when and out of scope. Its plans are its sub-issues, ordered by blocked-by links.
 - **Design:** the foundation spec `docs/superpowers/specs/2026-10-15-3d-presentation-scenes-and-assembly-cutaway-design.md` and the home scene spec `docs/superpowers/specs/2026-10-16-home-scene-design.md`; each plan's issue links its own spec and tracker.
 - **Retired register:** the requirements, tally rows and log entries retired in the 2026-12-01 reshape (#375) are in the full register at `9fe2d1e32`: `git show 9fe2d1e32:docs/plans/2026-10-16-trade-scenes-epic.md`. IDs are never reused; new requirements start at R337.
-- **Ideas not yet plans:** `Feature Request` issues that ref #302 (#382–#414).
+- **Ideas not yet plans:** `Feature Request` issues that ref #302, one per theme: #383 (the home over time), #384 (Product proof), #385 (realism, next round), #387 (meeting extras), #390 (the house, still to draw), #392 (light and the thermal lens), #401 (the yard and new trades).
 
 ## Requirements
 
@@ -50,7 +50,7 @@ In the living room, the homeowner sees their own home, feels the heat (or the le
 | R23 | Bursts of life, then rest. After any change (toggle, tap, zoom) the home comes alive for about 2 minutes (residents react, AC strains, meter spins, rain falls), then eases to a calm still frame; any touch wakes it. Keeps the iPad cool through a 1–2 h meeting and keeps the foundation's "no frames while idle" rule. | agreed | owner, 2026-10-16; 2 minutes 2026-10-25 |
 | R241 | Budget: $1 per address for now, every source added together; raised when a reason shows. | agreed | owner, 2026-11-05 |
 | R332 | The bar is landscape in the installed app with the app nav folded; portrait must work. | agreed | owner, 2026-10-28 |
-| R333 | The scene stays within its iPad budget on the default view: at most 177 draw calls, 91.1k triangles and 8 MB of textures; a plan that adds geometry measures against it. | proposed | Claude, from TS3b.6-A |
+| R333 | The scene stays within its iPad budget on the default view: at most 177 draw calls, 91.1k triangles and 8 MB of textures; a plan that adds geometry measures against it. | agreed | Claude, from TS3b.6-A; owner agreed 2026-12-01 |
 
 ### Decisions
 
@@ -81,8 +81,8 @@ In the living room, the homeowner sees their own home, feels the heat (or the le
 | R21 | Keep the original roof cutaway (`/dashboard/labs/roof-cutaway`) frozen as a stable reference. | agreed | owner, 2026-10-16 |
 | R211 | The layout object comes before 6-B: the working scene is untouched until the layout kit reaches parity, then one change swaps it in and 6-B is re-planned as an attached garage mass. | agreed | owner, 2026-11-02 |
 | R242 | TS4 is two designs, in this order. (1) The home on file: what is kept about a customer's home (the rep's entries and what the address told us, which one wins, when the lookup runs, the $1 cap); the scene opens for a customer and saves; ships with ladder rungs 0–2 (the map point, the utility, coastal or inland, the climate numbers); covers R153, R210, R237–R241. (2) The scene in the meeting: where it sits, the Build side against the selected proposal, holding up in a living room, who can open it; designed with the multi-proposal meeting flow epic. Rungs 3–5 follow as their own plans and write into the first design's record. Saving the rep's own facts belongs to the first design, not the meeting one. | agreed | owner, 2026-11-05 (TS4 brainstorm, call 1) |
-| R334 | Never sweep the scene in a software-rendered browser; screenshots and visual checks run in a GPU-backed browser. | proposed | Claude, from the release ships |
-| R335 | Each plan builds to match its approved studies page as closely as possible, with no defensive code. | proposed | Claude, from the Controls plan rules (owner, 2026-11-01) |
+| R334 | Never sweep the scene in a software-rendered browser; screenshots and visual checks run in a GPU-backed browser. | agreed | Claude, from the release ships; owner agreed 2026-12-01 |
+| R335 | Each plan builds to match its approved studies page as closely as possible, with no defensive code. | agreed | Claude, from the Controls plan rules (owner, 2026-11-01); owner agreed 2026-12-01 |
 
 ## Log
 

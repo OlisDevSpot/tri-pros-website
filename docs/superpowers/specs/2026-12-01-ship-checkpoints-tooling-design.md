@@ -40,7 +40,7 @@ Six pieces, built as one plan:
    - It catches up with the base, checks, reviews, runs the review flows on the preview, and writes the PR body.
    - The body carries a computed `Merge with:` line and a `Schema change:` line taken from the `Touches Schema` field.
    - On a checkpoint PR it also writes the `Closes` list and runs the epic scan.
-3. **`/after-merge`** (stages 10 Release and 11 Catch up). One skill, run after Oliver merges. It:
+3. **`/finish-merge`** (stages 10 Release and 11 Catch up). One skill, run after Oliver merges. It:
    - confirms the CI catch-up ran, or redoes it;
    - retargets stacked PRs;
    - reopens an epic a checkpoint closed by accident;
@@ -80,17 +80,17 @@ The built-in `/ship` and `/steward` aren't used in this flow, because they don't
 
 17. As Oliver, I want the merged PR's head branch to catch up with its base without anyone at the laptop, so that the lane's next PR shows only new work.
 18. As Oliver, I want the catch-up workflow never to push to `main` or to a fork's branch, so that it can never deploy prod.
-19. As Oliver, I want a catch-up that conflicts to fail loudly and be picked up by `/after-merge`, so that a conflict is never silently skipped.
+19. As Oliver, I want a catch-up that conflicts to fail loudly and be picked up by `/finish-merge`, so that a conflict is never silently skipped.
 20. As Oliver, I want the next draft checkpoint PR to open when the first plan merges into the epic branch after a checkpoint, so that every release has a PR I can watch.
 21. As Oliver, I want an open draft checkpoint's `Closes` list and epic scan brought up to date every time a plan merges into the epic branch, so that the checkpoint is always ready to hand over.
 22. As Oliver, I want no empty marker commits to hold a checkpoint PR open, so that the epic's history stays honest.
 23. As Oliver, I want an epic that a checkpoint's commit closed by accident reopened with a comment naming the commit, so that the board and Project 3 never show a live epic as done.
-24. As Oliver, I want an epic I closed on purpose left closed, so that rerunning `/after-merge` never undoes my decision.
+24. As Oliver, I want an epic I closed on purpose left closed, so that rerunning `/finish-merge` never undoes my decision.
 25. As Oliver, I want a PR stacked on the merged branch retargeted to that branch's base, so that I never merge a child into a dead branch.
 26. As Oliver, I want the lane marked shipped or continuing on the board after a merge, so that the board matches what happened.
 27. As Oliver, I want a lane that shipped with `Refs` to go back to `In Progress` in Project 3, so that the project shows it is still being worked.
-28. As Oliver, I want `/after-merge` to tell me which issues the merge unblocked, so that I can open the next lane.
-29. As Oliver, I want `/after-merge` to be safe to run twice, so that rerunning it does no harm and a later loop (#373) can run it on the merge event.
+28. As Oliver, I want `/finish-merge` to tell me which issues the merge unblocked, so that I can open the next lane.
+29. As Oliver, I want `/finish-merge` to be safe to run twice, so that rerunning it does no harm and a later loop (#373) can run it on the merge event.
 
 ### Oliver, on the board
 
@@ -102,7 +102,7 @@ The built-in `/ship` and `/steward` aren't used in this flow, because they don't
 35. As Oliver, I want wording changes to a rule to go through a board decision that an agent applies to `shipping.md`, so that the file stays the one source.
 36. As Oliver, I want the "Stack on the branch" card to stop saying it needs "delete branch after merge" on (SC5, SC15).
 37. As Oliver, I want the Reference tab's squash-only line gone, so that the research notes match SC2.
-38. As Oliver, I want the board's `/ship-lane` and `/after-merge` skill cards to show as built once their skill files exist.
+38. As Oliver, I want the board's `/ship-lane` and `/finish-merge` skill cards to show as built once their skill files exist.
 
 ### The data views epic
 
@@ -119,7 +119,7 @@ The built-in `/ship` and `/steward` aren't used in this flow, because they don't
 46. As a lane agent, I want `/ship-lane` to run Matt's code review on what changed since `/implement`'s review, so that late changes get reviewed too.
 47. As a lane agent, I want `/ship-lane` to write the PR body through the REST API, so that the Projects-classic GraphQL error that breaks `gh pr edit` doesn't stop me.
 48. As a lane agent, I want `/ship-lane` to set Project 3 Status to `In Review` and the board row's move to Oliver only at the end, so that nothing reaches Oliver half done.
-49. As a lane agent, I want `/after-merge` to wait for a catch-up run that's still going, and to redo a failed one in the lane's worktree under `shipping.md`'s guards (skip a dirty or mid-merge tree, abort on conflict, never stash), so that a conflict is resolved by someone who can see the code.
+49. As a lane agent, I want `/finish-merge` to wait for a catch-up run that's still going, and to redo a failed one in the lane's worktree under `shipping.md`'s guards (skip a dirty or mid-merge tree, abort on conflict, never stash), so that a conflict is resolved by someone who can see the code.
 50. As a lane agent whose worktree is behind GitHub, I want to merge `origin/<branch>` before my next commit (SC7), so that the catch-up commit never makes my push fail.
 
 ### Maintainers of the flow
@@ -128,7 +128,7 @@ The built-in `/ship` and `/steward` aren't used in this flow, because they don't
 52. As whoever edits `shipping.md`, I want the shape rule stated in one line in the failure message.
 53. As whoever maintains the board, I want one function for "the plans a checkpoint ships", used by the epic overview's `planStep` and by both skills, so that the board and the PR never disagree.
 54. As whoever maintains the board, I want the merge-method rule to be one function used by `/ship-lane`. The lane page shows the line `/ship-lane` stored, because the page can't read issue types or commit history.
-55. As whoever runs the sync skill later (#321), I want `/after-merge`'s board write to go through ship-board's validation, so that #321 can take it over without a second write path.
+55. As whoever runs the sync skill later (#321), I want `/finish-merge`'s board write to go through ship-board's validation, so that #321 can take it over without a second write path.
 
 ## Implementation Decisions
 
@@ -141,7 +141,7 @@ The built-in `/ship` and `/steward` aren't used in this flow, because they don't
 
 ### Base into branch (CI)
 
-- **Trigger:** a new workflow, separate from PR Checks, on `pull_request` `closed` for every base branch, with `run-name: base-into-branch #<PR>`, so `/after-merge` can find its run.
+- **Trigger:** a new workflow, separate from PR Checks, on `pull_request` `closed` for every base branch, with `run-name: base-into-branch #<PR>`, so `/finish-merge` can find its run.
 - **Guards, as conditions in the workflow:**
   - the PR merged;
   - its head repo is this repo;
@@ -158,7 +158,7 @@ The built-in `/ship` and `/steward` aren't used in this flow, because they don't
 - **Token:** the workflow's own `GITHUB_TOKEN`, with `contents: write` (the repo's default workflow permission is read-only).
   - A push made with it starts no other workflow run.
   - Vercel deploys from its own GitHub App webhook, so the branch's preview rebuilds.
-  - Unverified: the token probably can't push a merge that brings in changed workflow files. That run fails, and `/after-merge` redoes it.
+  - Unverified: the token probably can't push a merge that brings in changed workflow files. That run fails, and `/finish-merge` redoes it.
 - **Where the workflow runs from:** it runs from the file in the base branch. An epic branch that hasn't merged `main` since the workflow landed won't run it.
   - The plan's last step brings each live epic branch up to date once: Update branch on its open checkpoint PR, or a temporary worktree.
 - **Branch protection (#311 T16):** the planned ruleset covers only `main`, and the guards keep this workflow off `main`. A later ruleset on epic branches must let this workflow push.
@@ -181,7 +181,7 @@ The built-in `/ship` and `/steward` aren't used in this flow, because they don't
 - **The checkpoint's plans:** the epic's sub-issues that are either:
   - plans whose PR merged into the epic branch after the last merged checkpoint PR, or
   - plans named in the open checkpoint PR's `Closes` line.
-  - `/after-merge` keeps that line current, so it is the running record. The data views migration seeds it.
+  - `/finish-merge` keeps that line current, so it is the running record. The data views migration seeds it.
   - The overview's `planStep` reuses this function for its "merged into the epic branch" case (decision 8), and keeps its own wider "This release" (open PRs, lanes in flight) for the board. Whichever lands first, this plan or #316 task 9, builds it.
 - **The `Closes` line:**
   - From the checkpoint's plans: `Closes #a, closes #b, …`, one keyword per issue, plus `Refs #<epic>`.
@@ -230,13 +230,13 @@ The built-in `/ship` and `/steward` aren't used in this flow, because they don't
 ### Board fields
 
 - **The merge method on the lane page:** a new brief field, `mergeWith` (Squash or Merge commit). `/ship-lane` writes it, `validateBrief` validates it, and a test covers it. It is built first, before either skill writes it.
-- **`check-brief`** also accepts a lane row and runs `validateLane`, which gains a check on `stage` against the lane stages. `/after-merge` writes through it.
+- **`check-brief`** also accepts a lane row and runs `validateLane`, which gains a check on `stage` against the lane stages. `/finish-merge` writes through it.
 
 ### Board cleanup (SC15)
 
 - **The "Stack on the branch" card:**
   - The parent PR merges with the method on its `Merge with:` line.
-  - `/after-merge` retargets the child to the parent's base.
+  - `/finish-merge` retargets the child to the parent's base.
   - The child merges its new base in once.
   - The "Needs 'delete branch after merge' on" note goes; branch deletion stays manual (SC5).
 - **The Reference tab:** its research intro drops "squash-merge only" for the SC2 methods; stacking rows that assume squash-then-delete say "merged". The Reference baseline text in the harness is updated with it.
@@ -273,7 +273,7 @@ One `SKILL.md` in the repo's skills folder. It merges three step lists: the boar
    - Mark the PR ready if it was a draft.
    - Set Project 3 Status to `In Review`, using the snippet in `issue-tracker.md`.
 
-### `/after-merge`
+### `/finish-merge`
 
 One `SKILL.md`, idempotent: each step checks the current state first. Input: the merged PR's number.
 
@@ -285,7 +285,7 @@ One `SKILL.md`, idempotent: each step checks the current state first. Input: the
    - If it's green, confirm the head contains the base.
    - If it's red or missing (a guard skip excepted), redo the merge under the guards in `shipping.md` ("Changes that take no lane", How):
      - in the lane's worktree when it is clean and not mid-merge;
-     - else in a temporary worktree (`_sync` under an epic folder, or under `.worktrees/`), deleted after;
+     - else in a temporary worktree (under `.worktrees/`), deleted after;
      - on a conflict, `git merge --abort` and report to Oliver.
 4. **Stacked PRs:** retarget every open PR whose base is the merged head to the merged PR's base, and say so on each.
 5. **Epic repair:** for each open epic the epic scan named, reopen it and comment the commit, but only when its `closed` timeline event points at a commit inside the merged range. An epic closed any other way stays closed.
@@ -299,7 +299,7 @@ One `SKILL.md`, idempotent: each step checks the current state first. Input: the
    - Report the issues the merge unblocked. Reopening an epic needs no Status write: Project 3's built-in "reopened" workflow restores it.
 8. **The board row:** `stage: "shipped"` (lane finished) or kept live with a "continuing" timeline entry, written through `check-brief`.
 
-What `/after-merge` doesn't do: smoke-check prod screens, run `/collisions` (not built), or catch up other idle lanes (each lane does that before its next commit, SC7).
+What `/finish-merge` doesn't do: smoke-check prod screens, run `/collisions` (not built), or catch up other idle lanes (each lane does that before its next commit, SC7).
 
 ### The data views migration (owner 2026-12-01)
 
@@ -313,8 +313,8 @@ A scheduled task, run before `/ship-lane` takes PR #297 to Oliver (SC16 step 4).
 
 ### Fit with the open sibling plans
 
-- **#321, the sync skill:** `/after-merge` writes only the merged lane's row, through the same validation. When #321 ships, its general sync replaces that write. Neither skill needs `/lane-sync` first.
-- **#373, the flow as loops:** `/after-merge` is its candidate loop 2. Being idempotent and taking the PR number as its only input is what lets a merge event run it later. Nothing here starts a loop.
+- **#321, the sync skill:** `/finish-merge` writes only the merged lane's row, through the same validation. When #321 ships, its general sync replaces that write. Neither skill needs `/sync-lane` first.
+- **#373, the flow as loops:** `/finish-merge` is its candidate loop 2. Being idempotent and taking the PR number as its only input is what lets a merge event run it later. Nothing here starts a loop.
 - **#311 T16, branch protection:** no change, as above. #311's item 5 is absorbed into `/ship-lane`; #311's handover list gets a pointer, written in #311's own copy under the board's apply-answers guard.
 
 ### Docs and records, on `main`
@@ -328,7 +328,7 @@ A scheduled task, run before `/ship-lane` takes PR #297 to Oliver (SC16 step 4).
   - The Catch up clause "Until CI does this step" goes once the workflow is live.
   - The scan bullet already names `/ship-lane`.
 - **The PR template** (done 2026-12-01): its comments say `/ship-lane` writes both lines, and that `Schema change:` comes from `Touches Schema`.
-- **`CLAUDE.md`:** the one-skill-per-job line adds `/ship-lane` and `/after-merge` and lists the built-in `/ship` and `/steward` as replaced.
+- **`CLAUDE.md`:** the one-skill-per-job line adds `/ship-lane` and `/finish-merge` and lists the built-in `/ship` and `/steward` as replaced.
 - **The board's `skills` docs** for both skills move to built, with a pointer to their files.
 - **`GLOSSARY.md`:** no new term. The spec uses "Base into branch" and "Checkpoint PR" as `shipping.md` and the glossary have them. "The checkpoint's plans" is a phrase, not a term; it differs from the Journey's "This release" on purpose (that one counts lanes in flight).
 
@@ -355,7 +355,7 @@ A scheduled task, run before `/ship-lane` takes PR #297 to Oliver (SC16 step 4).
      - `/ship-lane #354` takes PR #297 to Oliver.
      - Oliver merges it with a merge commit.
      - The CI catch-up fast-forwards `feat/data-views`, and Vercel rebuilds its preview.
-     - `/after-merge` finds nothing to redo; a second run changes nothing.
+     - `/finish-merge` finds nothing to redo; a second run changes nothing.
   2. **The first data views plan PR into `feat/data-views`** proves what #297 can't:
      - the catch-up from the epic branch into the plan branch;
      - opening the next draft checkpoint;
@@ -368,11 +368,11 @@ A scheduled task, run before `/ship-lane` takes PR #297 to Oliver (SC16 step 4).
 - A CI check for the epic scan (owner 2026-12-01).
 - A "Merge with" issue field (owner 2026-12-01: PRs carry no issue fields; the method is computed per PR).
 - Moving the board's proposed-skills list into a repo file (retro finding R1). It is its own chore issue.
-- The general board sync (#321), loops (#373), the review-load cap, and running `/after-merge` on the merge event.
+- The general board sync (#321), loops (#373), the review-load cap, and running `/finish-merge` on the merge event.
 - Branch protection itself (#311 T16).
-- `/after-merge` smoke-checking prod, running `/collisions`, or catching up other idle lanes.
+- `/finish-merge` smoke-checking prod, running `/collisions`, or catching up other idle lanes.
 - Migration-journal regeneration and `wt:db` re-linking in `/ship-lane`, until #311 Tasks 9–10.
-- Renaming `feat/data-views`, and the epic folders trial's own ship-board change.
+- Renaming `feat/data-views`.
 
 ## Further Notes
 
