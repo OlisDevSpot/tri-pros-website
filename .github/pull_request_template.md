@@ -1,7 +1,7 @@
 Merge with: <Squash | Merge commit>
-<!-- Squash: a plain lane, a hotfix, or a plan PR into its epic branch. Merge commit: a checkpoint PR (epic branch into main), or a plan PR into main whose commits its epic branch already carries. docs/agents/shipping.md (PR). -->
+<!-- /ship-lane (#374) writes this line and the next; until it lands, the lane's agent does. Squash: a plain lane, a hotfix, or a plan PR into its epic branch. Merge commit: a checkpoint PR (epic branch into main), or a plan PR into main whose commits its epic branch already carries. docs/agents/shipping.md (PR). -->
 Schema change: <yes | no>
-<!-- yes: Oliver runs the prod schema step before merging; agents never do. -->
+<!-- From the issue's Touches Schema field (a checkpoint PR: yes when any of its plans is Yes), checked against the PR's schema and migration changes. yes: Oliver runs the prod schema step before merging; agents never do. -->
 
 ## Summary
 What this PR does and why (2-3 sentences).
