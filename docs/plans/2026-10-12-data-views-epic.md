@@ -5,7 +5,7 @@
 > - Built on: `feat/data-views` · Verified at: `feat/data-views@cb0a592c4` (2026-11-25) · page: https://claude.ai/artifact/7D8kgccA7iy6f8ATWzLdqS#lane-data-views
 > - Done: DV0, DV1 (prod) · DV2 spec · DV3 #308, DV3a #356, DV4 #357 (PR #297, with D70 and D71)
 > - Next: the ship checkpoints tooling (#374) is built → owner walks #297's review flows → merges with a merge commit (SC2, SC16 in the dev cycle tracker) → DV5 #358 and DV6 #359 plans (both after #308)
-> - Open: A1 prod check · A3 glossary · skeleton rows under the error fallback (owner)
+> - Open: A1 prod check · A3 glossary · the placeholder rows under the error fallback are ruled (R10) and not built
 > - Blocked: DV5 #358, DV6 #359, DV8 #360 on #308 · DV9 #361 on DV8 · DV10 #362 on DV6
 
 Epic: [#354](https://github.com/OlisDevSpot/tri-pros-website/issues/354). Its body is the contract; everything that changes lives here.
@@ -105,6 +105,7 @@ The data-view spec's decisions are in its §11, #1–#16.
 | R7 | A data view's error fallback stays row-less (`DataViewPendingContext` is `'error'`), so rows that failed to render never escape their boundary. |
 | R8 | Home's loading screen greets by name from the client session. |
 | R9 | The R4 rule lives in the two shared read hooks, so every data view inherits it. |
+| R10 | When a table fails to load, the grey placeholder rows under "This section failed to load." go too, in PR #297. Owner, 2026-11-26: "Hide them on error, in this PR". Not built yet. |
 
 ---
 
