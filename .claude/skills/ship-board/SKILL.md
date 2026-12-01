@@ -55,4 +55,5 @@ Delete the docs the change created, `set` each lane and decision back from the p
 Never write to the board from a test; the harness runs the page on a mock store built from `test/fixtures/`.
 
 - Unit: `node --test '.claude/skills/ship-board/test/*.test.mjs'` (quoted glob; a folder argument fails on Node 24)
+- Tracker shape: `tracker.test.mjs` runs `parseTracker` and `checkEpicTracker` on markdown fixtures in `test/fixtures/trackers/`; the dev cycle file there is a dated snapshot, never the live tracker.
 - Page: `node .claude/skills/ship-board/test/harness.mjs now decisions reference lane-data-views`; review flows and preview links: `lane-data-views lane-r19 lane-drain decisions map --script=test/flows.checks.mjs`; flags `--viewport=WxH`, `--scheme=light|dark`, `--brief=<laneId>=<file>`, `--order=lanes,decisions,collisions`, `--delay=<collection>=<ms>`, `--reject-next[=code]`, `--read-only`, `--script=<file.mjs>`. Each state prints one JSON line; screenshots go to `test/shots/`.
