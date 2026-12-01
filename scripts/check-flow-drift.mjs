@@ -1,7 +1,5 @@
 #!/usr/bin/env node
-// Reads the dev-flow docs, the project skills and the memory index, and lists
-// every name that resolves to nothing. No dependencies: the commit gate runs it
-// from a checkout that may have no node_modules.
+// No dependencies: the commit gate runs this from a checkout that may have no node_modules.
 //
 //   node scripts/check-flow-drift.mjs            offline: skills, repo paths, pnpm commands, links
 //   node scripts/check-flow-drift.mjs --online   also labels, issue fields, Status values, issue numbers (gh)
@@ -17,18 +15,15 @@ import process from 'node:process'
 const GH_REPO = 'OlisDevSpot/tri-pros-website'
 const PROJECT_NUMBER = 3
 
-// A name the docs need before it is built. Missing passes; once it exists the
-// entry fails, so this list cannot outlive the work it waits for.
+// A name the docs need before it is built. Missing passes. The entry fails once
+// the name exists, and when no doc names it any more, so the list cannot go stale
+// and a missing thing cannot be hidden by deleting its mention.
 const PLANNED = [
   { kind: 'skill', name: '/ship-lane', issue: 374 },
   { kind: 'skill', name: '/finish-merge', issue: 374 },
   { kind: 'skill', name: '/add-lane', issue: 378 },
   { kind: 'skill', name: '/sync-lane', issue: 321 },
   { kind: 'label', name: 'wayfinder:map', issue: 377 },
-  { kind: 'label', name: 'wayfinder:research', issue: 377 },
-  { kind: 'label', name: 'wayfinder:prototype', issue: 377 },
-  { kind: 'label', name: 'wayfinder:grilling', issue: 377 },
-  { kind: 'label', name: 'wayfinder:task', issue: 377 },
 ]
 
 // A name the docs mention only to say it is gone. Missing passes. One that
@@ -46,8 +41,6 @@ const RETIRED = [
   { kind: 'label', name: 'P1' },
   { kind: 'label', name: 'P2' },
   { kind: 'label', name: 'P3' },
-  { kind: 'label', name: 'bug', issue: 377 },
-  { kind: 'label', name: 'enhancement', issue: 377 },
   { kind: 'label', name: 'claude' },
   { kind: 'field', name: 'Effort', issue: 377 },
   { kind: 'field', name: 'Start date', issue: 377 },
@@ -59,7 +52,9 @@ const BUILT_IN = new Set(`agents clear code-review compact config context cost d
   loop mcp memory model permissions plugin resume review rewind schedule security-review ship simplify
   status steward ultrareview workflows`.split(/\s+/))
 
-const PNPM_OWN = new Set(`add dlx exec i install list remove run store tsx update why`.split(/\s+/))
+const PNPM_OWN = new Set(`add approve-builds audit create dlx exec i install link list ls outdated remove run store tsx up update why`.split(/\s+/))
+// One-segment paths that are routes or folders, not slash commands.
+const NOT_SKILLS = new Set(['/tmp', '/dashboard', '/api'])
 const PATH_ROOTS = ['scripts/', 'docs/', '.claude/', 'src/', '.github/', 'memory/']
 const LABEL_FAMILIES = /^(?:area|wayfinder|type|feature):[a-z0-9-]+$/
 const LABEL_STATES = /^(?:needs-[a-z-]+|ready-for-(?:agent|human)|wontfix)$/
@@ -97,7 +92,8 @@ function findSkillDirs(dir, depth = 0) {
 
 // name -> where it comes from. Plugin skills answer to both `/name` and `plugin:name`.
 const skills = new Map()
-const plugins = new Set()
+// Every installed plugin, enabled or not: a name from a disabled one resolves to nothing.
+const installedPlugins = new Set(ls(join(home, 'plugins', 'cache')).flatMap(market => ls(join(home, 'plugins', 'cache', market))))
 const addSkill = (name, from) => skills.has(name) || skills.set(name, from)
 for (const base of [join(root, '.claude'), home]) {
   for (const name of ls(join(base, 'skills'))) addSkill(stem(name), relative(homedir(), join(base, 'skills')))
@@ -109,7 +105,6 @@ try {
     if (!on)
       continue
     const [plugin, market] = id.split('@')
-    plugins.add(plugin)
     const versions = join(home, 'plugins', 'cache', market, plugin)
     for (const version of ls(versions)) {
       for (const name of findSkillDirs(join(versions, version, 'skills'))) {
@@ -214,10 +209,10 @@ function scan(file) {
 
     for (const span of spans) {
       const skill = !fenced && span.match(/^(\/[a-z][a-z0-9-]*(?::[a-z0-9-]+)?)(?=$|\s)/)
-      if (skill)
+      if (skill && !NOT_SKILLS.has(skill[1]))
         judge(rel, n, 'skill', skill[1])
       const plugin = span.match(/^([a-z][a-z0-9-]*):([a-z][a-z0-9-]*)$/)
-      if (plugin && plugins.has(plugin[1]))
+      if (plugin && installedPlugins.has(plugin[1]))
         judge(rel, n, 'skill', `/${span}`)
 
       for (const m of span.matchAll(/\bpnpm\s+((?:(?:run|--[a-z-]+)\s+)*)([a-z][a-z0-9:-]*)/g)) {
@@ -268,8 +263,12 @@ function scan(file) {
 files.forEach(scan)
 
 for (const entry of PLANNED) {
-  if (!seenPlanned.has(entry) && !only.length)
-    notices.push({ file: 'scripts/check-flow-drift.mjs', line: 0, kind: entry.kind, name: entry.name, why: 'on the planned list, named in no doc' })
+  if (!exists[entry.kind] || seenPlanned.has(entry))
+    continue
+  const why = exists[entry.kind](entry.name)
+    ? `now exists: remove it from the planned list (issue #${entry.issue})`
+    : 'on the planned list but named in no doc: restore the mention or remove the entry'
+  findings.push({ file: 'scripts/check-flow-drift.mjs', line: 0, kind: entry.kind, name: entry.name, why })
 }
 
 const wanted = f => !only.length || only.includes(resolve(root, f.file.replace(/^~/, homedir())))
