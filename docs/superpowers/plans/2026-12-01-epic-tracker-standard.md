@@ -1,10 +1,11 @@
 # Epic Tracker Standard Plan
 
 > **Status**
-> - Stage: plan · rulings ET1–ET12 from the owner's `/grill-with-docs`, 2026-12-01
-> - Built on: `main` (WF16; task 5 also writes one commit on `feat/302-trade-scenes`) · Verified at: `main@8c64e9649` 2026-12-01 · issue #375, a plan under the dev cycle epic (#315)
+> - Stage: building · task 1 done, task 2 awaiting the owner's review (#375, P1)
+> - Built on: `main` (WF16; task 5 also writes one commit on `feat/302-trade-scenes`) · Verified at: `main@458b0d092` 2026-12-01 (89 ship-board unit tests pass) · issue #375, a plan under the dev cycle epic (#315)
 > - Done: rulings ET1–ET12; `GLOSSARY.md` Requirement, Ruling and Tracker (`8c64e9649`); `shipping.md`, `issue-tracker.md`, the epic overview spec and `/orient` amended to match; study page https://claude.ai/artifact/WgDdCM3mW7Hiu3XiF8XMrk (version 1: the register under three groupings, before these rulings)
-> - Next: the owner sets #375's priority · tasks 1 and 2 can start at once
+> - Done (tasks): 1 `parseTracker`, `statusWord`, `checkEpicTracker` (`458b0d092`; the dev cycle snapshot reports 19 problems, for task 6) · 2 the sort, `mapping.json` (`7550dd197`): 544 entries, 38 requirements (R332–R336 new, three proposed), 48 to specs, 36 issues, 19 log events, 384 retired; a dry-run tracker from it passes `checkEpicTracker` (38 rows, about 15 KB)
+> - Next: the owner reviews the sort on the study page (version 2): the requirements in full, the 35 flagged rows and the 36 issues by exception; then task 3
 > - Open: none
 > - Blocked: the overview's verification (#316 task 9) waits on task 5
 
@@ -71,17 +72,17 @@ Tracker for issue #N (ADR-0007). One sentence: the body is the contract, this fi
 
 **Files:** `.claude/skills/ship-board/lane-core.js`, `.claude/skills/ship-board/test/lane-core.test.mjs` (or a new `tracker.test.mjs`), fixtures under `test/fixtures/`.
 
-- [ ] `parseTracker(markdown)` as the overview spec §4 defines it: reads only `## Requirements` and `## Rulings`, each up to the next `## `; tables found by header; groups from `###` headings with their intro paragraph; `\|` kept as text; a malformed row kept as text, never dropped. It still reads `## Rulings`, because plan trackers keep them (ET6).
-- [ ] `statusWord(cell)`: the first word, lower-cased.
-- [ ] `checkEpicTracker(markdown)` → a list of problems, empty when the tracker is in the standard shape:
+- [x] `parseTracker(markdown)` as the overview spec §4 defines it: reads only `## Requirements` and `## Rulings`, each up to the next `## `; tables found by header; groups from `###` headings with their intro paragraph; `\|` kept as text; a malformed row kept as text, never dropped. It still reads `## Rulings`, because plan trackers keep them (ET6).
+- [x] `statusWord(cell)`: the first word, lower-cased.
+- [x] `checkEpicTracker(markdown)` → a list of problems, empty when the tracker is in the standard shape:
   - the sections are Context, Requirements and Log, with no `## Rulings` and no other `##`;
   - `###` groups only from the five names, in their order;
   - every table header is exactly `| ID | Requirement | Status | Decided |`;
   - every status word is agreed, open or proposed;
   - IDs are unique;
   - every log line starts `- **YYYY-MM-DD**`.
-- [ ] Tests: a minimal valid tracker; one fixture per rule broken; the escaped pipe; the dev cycle tracker (#315) as it stands, asserting the problems it has today (`## Rulings`, its group names, its extra columns), so task 6 turns that test green.
-- [ ] Check: `node --test '.claude/skills/ship-board/test/*.test.mjs'` passes.
+- [x] Tests: a minimal valid tracker; one fixture per rule broken; the escaped pipe; the dev cycle tracker (#315) as it stands, asserting the problems it has today (`## Rulings`, its group names, its extra columns), so task 6 turns that test green.
+- [x] Check: `node --test '.claude/skills/ship-board/test/*.test.mjs'` passes.
 
 ### Task 2: Sort the trade scenes register
 
