@@ -1,7 +1,7 @@
 # GitHub Matches the Rules Plan
 
 > **Status**
-> - Stage: plan · tracker written 2026-12-01 from the owner's answers; not claimed, not started (#377, P1)
+> - Stage: plan · tracker written 2026-12-01 from the owner's answers; claimed and `In Progress` since the shaping began; nothing built (#377, P1)
 > - Built on: `main` and GitHub itself (a read-only script, docs, issue forms, GitHub settings; no lane) · Verified at: — · issue #377, a `Docs` issue under the dev cycle epic (#315)
 > - Done: nothing built. Found already true on 2026-12-01: the `P0`–`P3` labels are deleted; the `Effort`, `Start date` and `Target date` fields are gone; issue #279 (proposals façade follow-ups) is P2; epic #302 (3D trade scenes) has no Status; every issue under an epic has a type
 > - Next: the owner says build · then task 1, the before picture
@@ -31,7 +31,7 @@ Owner, 2026-12-01, answering the breakdown of this plan.
 
 ## Global Constraints
 
-- **Vehicle:** files go straight to `main` (`docs/agents/shipping.md`, Changes that take no lane): commit by explicit path, push, then `bash scripts/catch-up-worktrees.sh` and report the worktrees it refuses. The claim comes first: assign issue #377 and set its Status to `In Progress` before task 1.
+- **Vehicle:** files go straight to `main` (`docs/agents/shipping.md`, Changes that take no lane): commit by explicit path, push, then `bash scripts/catch-up-worktrees.sh` and report the worktrees it refuses.
 - **Re-read live before every write.** Other sessions are editing issues and flow docs the same day. A fix already made is skipped and ticked.
 - **Deleting a label is not reversible:** it leaves every issue at once. Before each delete, save the list of issues that carry the label under `~/claude-archive/2026-12-01-github-cleanup/`.
 - **Closing an issue is the owner's call.** Task 4 proposes; nothing is closed before he has read the table.
