@@ -136,6 +136,18 @@ $(printf '%s' "$out" | tail -n 20)"
   fi
 fi
 
+# The ship board draws its Flow tab from shipping.md. A pathspec commit stages at commit time, so the file is
+# compared with HEAD in the working tree as well as the index, not only when it is already staged.
+shipping=docs/agents/shipping.md
+shape=.claude/skills/ship-board/scripts/check-shipping.mjs
+if [[ -f "$shape" && -f "$shipping" ]] && { ! git diff --quiet HEAD -- "$shipping" 2>/dev/null || ! git diff --cached --quiet HEAD -- "$shipping" 2>/dev/null; }; then
+  out="$(node "$shape" "$shipping" 2>&1)"
+  if [[ $? -eq 1 ]]; then
+    block "Pre-commit gate in $top: the ship board's Flow tab cannot read $shipping as it stands.
+$(printf '%s' "$out" | head -n 20)"
+  fi
+fi
+
 [[ "$kind" == docs ]] && exit 0
 
 if [[ ! -d "$top/node_modules" ]]; then

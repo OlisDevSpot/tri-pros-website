@@ -340,8 +340,9 @@
     return p;
   }
 
+  const slugOf = (text) => String(text).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   function docId(laneId, key, taken) {
-    const slug = String(key).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40).replace(/-+$/, "");
+    const slug = slugOf(key).slice(0, 40).replace(/-+$/, "");
     const base = laneId + "-" + slug;
     let id = base, n = 2;
     while (taken.has(id)) id = base + "-" + n++;
@@ -750,5 +751,63 @@
     return p;
   }
 
-  globalThis.LaneCore = { deps, noLane, activeDeps, resolveDeps, isLive, stateOf, findCycle, layoutBlockerMap, localDay, hasStepMap, normalizeOptions, laneDecisions, openCount, answerPatch, FLOW_ANSWERS, laneFlows, flowsToWalk, flowAnswerPatch, previewHref, previewFromComments, stepFor, pinsByStep, waitGap, collisionAsOf, collisionStale, validateBrief, validateLane, validateDecision, MERGE_METHODS, mergeMethod, epicCarriesHead, closingReferences, EPIC_SCAN_WARNING, epicScanWarning, checkpointPlans, closesLine, schemaChangeLine, schemaDiffMismatch, docId, migrateBrief, labelNames, isEpicIssue, kindOf, mapBlocks, startCommand, safeLink, statusWord, parseTracker, checkEpicTracker };
+  // The flow's twelve steps and the ids the board's ratings are stored under. A step is found by its ## heading.
+  const SHIP_STEPS = [
+    { id: "triage", title: "Capture and triage" }, { id: "shape", title: "Shape" }, { id: "plan", title: "Slice" },
+    { id: "open", title: "Open the lane" }, { id: "build", title: "Build" }, { id: "verify", title: "Verify" },
+    { id: "pr", title: "PR" }, { id: "review", title: "Review" }, { id: "merge", title: "Merge" },
+    { id: "release", title: "Release" }, { id: "catchup", title: "Catch up" }, { id: "learn", title: "Learn" },
+  ];
+  const NO_LANE_SECTION = "Changes that take no lane";
+  const SHIPPING_SHAPE_RULE = "shipping.md keeps its twelve step sections in order (" + SHIP_STEPS.map((s) => s.title).join(", ") + "), then \"" + NO_LANE_SECTION + "\", and every bullet opens with a bold label that no other bullet in its section shares.";
+  // A bullet's anchor is <section slug>/<label slug>, so a rating stays on its rule when the wording after the label changes.
+  function shippingSection(section, errors) {
+    const slug = slugOf(section.title);
+    const bullets = [], intro = [];
+    let last = null;
+    for (const l of section.lines) {
+      const top = !l.fenced && /^- (.*)$/.exec(l.text);
+      if (top) {
+        const m = /^\*\*(.+?)\*\*(.*)$/.exec(top[1].trim());
+        const label = m ? m[1].trim() : null;
+        const labelSlug = label ? slugOf(label) : "";
+        if (!labelSlug) errors.push("Line " + l.n + " under ## " + section.title + " has no bold label: \"" + l.text + "\".");
+        last = { anchor: labelSlug ? slug + "/" + labelSlug : null, label, text: m ? m[2].replace(/^ +/, "") : top[1].trim(), n: l.n };
+        bullets.push(last);
+      }
+      // An indented line under a bullet is that bullet's own detail, never a rule with a rating of its own.
+      else if (last && /^\s+\S/.test(l.text)) last.text += "\n" + l.text.trim();
+      else { if (l.text.trim()) { intro.push(l.text); last = null; } }
+    }
+    const lines = new Map();
+    for (const b of bullets) if (b.anchor) lines.set(b.anchor, [...(lines.get(b.anchor) || []), b.n]);
+    for (const [anchor, at] of lines) if (at.length > 1) errors.push("## " + section.title + " has " + at.length + " bullets whose label reads \"" + anchor.slice(slug.length + 1) + "\" (lines " + at.join(", ") + ").");
+    return { title: section.title, slug, n: section.n, intro: intro.join("\n"), bullets };
+  }
+  function readShipping(markdown) {
+    const errors = [];
+    const sections = sectionsOf(trackerLines(markdown));
+    const titles = SHIP_STEPS.map((s) => s.title);
+    const seen = new Set();
+    for (const s of sections) {
+      if ((titles.includes(s.title) || s.title === NO_LANE_SECTION) && seen.has(s.title)) errors.push("## " + s.title + " appears twice.");
+      seen.add(s.title);
+    }
+    for (const t of titles) if (!seen.has(t)) errors.push("The step section ## " + t + " is missing.");
+    if (!seen.has(NO_LANE_SECTION)) errors.push("## " + NO_LANE_SECTION + " is missing.");
+    const order = [...new Set(sections.map((s) => s.title).filter((t) => titles.includes(t)))];
+    const early = order.find((t, i) => i && titles.indexOf(t) < titles.indexOf(order[i - 1]));
+    if (early) errors.push("The step sections are out of order: ## " + early + " comes after ## " + order[order.indexOf(early) - 1] + ".");
+    const noLaneAt = sections.findIndex((s) => s.title === NO_LANE_SECTION);
+    if (noLaneAt >= 0 && sections.some((s, i) => i > noLaneAt && titles.includes(s.title))) errors.push("## " + NO_LANE_SECTION + " comes before a step section; it follows the twelve steps.");
+    const read = new Map();
+    for (const s of sections) { const r = shippingSection(s, errors); if (!read.has(s.title)) read.set(s.title, r); }
+    return {
+      steps: SHIP_STEPS.filter((s) => read.has(s.title)).map((s) => ({ id: s.id, ...read.get(s.title) })).sort((a, b) => a.n - b.n),
+      noLane: read.get(NO_LANE_SECTION) || null,
+      errors,
+    };
+  }
+
+  globalThis.LaneCore = { deps, noLane, activeDeps, resolveDeps, isLive, stateOf, findCycle, layoutBlockerMap, localDay, hasStepMap, normalizeOptions, laneDecisions, openCount, answerPatch, FLOW_ANSWERS, laneFlows, flowsToWalk, flowAnswerPatch, previewHref, previewFromComments, stepFor, pinsByStep, waitGap, collisionAsOf, collisionStale, validateBrief, validateLane, validateDecision, MERGE_METHODS, mergeMethod, epicCarriesHead, closingReferences, EPIC_SCAN_WARNING, epicScanWarning, checkpointPlans, closesLine, schemaChangeLine, schemaDiffMismatch, docId, migrateBrief, labelNames, isEpicIssue, kindOf, mapBlocks, startCommand, safeLink, statusWord, parseTracker, checkEpicTracker, slugOf, SHIP_STEPS, NO_LANE_SECTION, SHIPPING_SHAPE_RULE, readShipping };
 })();
