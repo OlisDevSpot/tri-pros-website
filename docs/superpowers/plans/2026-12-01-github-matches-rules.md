@@ -5,7 +5,7 @@
 > - Built on: `main` and GitHub itself (a read-only script, docs, issue forms, GitHub settings; no lane) · Verified at: — · issue #377, a `Docs` issue under the dev cycle epic (#315)
 > - Done: nothing built. Found already true on 2026-12-01: the `P0`–`P3` labels are deleted; the `Effort`, `Start date` and `Target date` fields are gone; issue #279 (proposals façade follow-ups) is P2; epic #302 (3D trade scenes) has no Status; every issue under an epic has a type
 > - Next: the owner says build · then task 1, the before picture
-> - Open: whether `/wayfinder` stays in the flow now that its labels are not wanted (task 2) · the owner's line each on issue #309 (filter rules core) and issue #310 (office TV mode), which are claimed but not ready (task 3)
+> - Open: the owner's line each on issue #309 (filter rules core) and issue #310 (office TV mode), which are claimed but not ready (task 3)
 > - Blocked: task 3's first box is the owner's hand in Project 3's settings · task 5 waits for the owner's OK on task 4's table
 
 > **For agentic workers:** build with `/implement #377`. Steps use checkbox (`- [ ]`) syntax for tracking. There is no test suite: each task ends with the check named under it.
@@ -24,7 +24,7 @@ Owner, 2026-12-01, answering the breakdown of this plan.
 |---|---|
 | GH1 | No issue carries a category label: the issue type has overtaken it. `bug`, `enhancement`, `refactor` and `chore` are all deleted. This overrides the spec's "`refactor` and `chore` stay". |
 | GH2 | A category label is deleted only after every open issue has a type, so the kind of an issue is never lost. The order in the issue's first task table (labels, then backlog) is reversed. |
-| GH3 | The five `wayfinder:*` labels are not created. The doc lines that name them go. |
+| GH3 | `/wayfinder` leaves the flow. Its five `wayfinder:*` labels are not created, and every doc line that names the skill or the labels goes. |
 | GH4 | Standalone work that is ready or claimed is type `Plan`: issues #55, #161, #234, #272, #279, #285 and #310. |
 | GH5 | The `wontfix` label is deleted. A rejected issue is closed as not planned, and that is the whole record. |
 | GH6 | The before-and-after script is kept as a standing check beside `pnpm flow:check --online`. |
@@ -64,14 +64,13 @@ Owner, 2026-12-01, answering the breakdown of this plan.
 - [ ] Run it and save the output under `~/claude-archive/2026-12-01-github-cleanup/before.txt`. Paste the counts into this tracker.
 - **Check:** every impossible state in the audit's section 4 that is still live appears in the list, or its absence is explained in one line here. At the time of writing: 186 open issues, 104 with no type, 124 `needs-triage` (110 of them opened March to August 2026), Status on 14 open issues.
 
-### Task 2: Forms, the `epic` label, the wayfinder lines
+### Task 2: Forms, the `epic` label, wayfinder leaves the flow
 
-**Blocked by:** 1. **Files:** `.github/ISSUE_TEMPLATE/`, `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md`, `scripts/check-flow-drift.mjs`.
+**Blocked by:** 1. **Files:** `.github/ISSUE_TEMPLATE/`, `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md`, `docs/agents/shipping.md`, `scripts/check-flow-drift.mjs`.
 
 - [ ] The Bug form sets type `Bug` and applies `needs-triage` only. The Feature form applies `needs-triage` only. No form applies `bug`, `enhancement` or `epic`.
 - [ ] The `epic` label is deleted (it is on no issue) and comes off the drift check's retired list as a thing that still exists.
-- [ ] The wayfinder labels are not created (the no-wayfinder-labels ruling, GH3): the lines that name them leave `issue-tracker.md` and `triage-labels.md`, and `wayfinder:map` leaves the drift check's planned list.
-- [ ] **Open, for the owner:** `issue-tracker.md` (Wayfinding operations) describes a map and its tickets by those labels, and `shipping.md` sends a foggy epic to `/wayfinder`. Without the labels the section does not work as written. Either `/wayfinder` leaves the flow and both mentions go, or the section is rewritten to mark a map another way. Ask before editing either.
+- [ ] `/wayfinder` leaves the flow (the wayfinder ruling, GH3): the Wayfinding operations section and every other mention leave `issue-tracker.md`, the labels line and the "or a wayfinder issue" exception leave `triage-labels.md`, the foggy-epic line in `shipping.md` stops naming it, and `wayfinder:map` leaves the drift check's planned list.
 - **Check:** `pnpm flow:check --online` passes; a new issue opened from each form on GitHub carries the type and `needs-triage` and nothing else (open one of each, then close it as not planned).
 
 ### Task 3: Status means what it says
