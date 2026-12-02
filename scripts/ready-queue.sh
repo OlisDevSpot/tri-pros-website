@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Prints the ready queue in pick order: open, labelled ready-for-agent, not an
 # Epic, no open blocker, no assignee; by the Priority field (P0 first, none
-# last), then oldest first. The rule: docs/agents/issue-tracker.md.
+# last), then oldest first. Each line carries the issue type: Docs is worked on
+# main, anything else takes a lane.
 #
 # Usage: bash scripts/ready-queue.sh [--json]
 # gh has no issue-field support, so this is one GraphQL query.
@@ -35,6 +36,7 @@ read -r -d '' FILTER <<'JQ' || true
   | select(.assignees.totalCount == 0)
   | select([.blockedBy.nodes[] | select(.state == "OPEN")] | length == 0)
   | { number, title, createdAt,
+      type: (.issueType.name // null),
       priority: ([.issueFieldValues.nodes[] | select(.field.name == "Priority") | .name][0] // null),
       epic: (.parent.number // null) }
 ] | sort_by([(.priority // "P9"), .createdAt])
@@ -46,6 +48,6 @@ queue="$(gh api graphql --paginate --slurp -f query="$QUERY" -f owner="${repo% *
 if [ "${1:-}" = "--json" ]; then
   echo "$queue"
 else
-  echo "$queue" | jq -r '.[] | "\(.priority // "--")  #\(.number)  \(.title)\(if .epic then "  (epic #\(.epic))" else "" end)"'
+  echo "$queue" | jq -r '.[] | "\(.priority // "--")  #\(.number)  [\(.type // "untyped")]  \(.title)\(if .epic then "  (epic #\(.epic))" else "" end)"'
   echo "$(echo "$queue" | jq length) ready"
 fi

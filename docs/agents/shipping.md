@@ -2,7 +2,7 @@
 
 How every issue moves from an idea to prod: twelve steps, one section each, one bullet per rule. This file is the one home of the steps. What each step writes to issues and PRs is in `docs/agents/issue-tracker.md`; the words are in `GLOSSARY.md` (Dev flow terms). A lane's stage is one of the ship board's eight words (`GLOSSARY.md`, Stage); the twelve sections here are steps, not stages.
 
-This file wins over any older plan, spec or memory that says otherwise ("work on main", "the workbench", "stage on local main", `/pre-ship`, `pnpm hotfix`, "squash and merge only"). `pnpm hotfix` is still in `package.json` until the lane tools plan (#378) removes it: never run it. The requirements behind this file are in `docs/plans/2026-11-29-dev-cycle-epic.md` (epic #315).
+This file wins over any older plan, spec or memory that says otherwise ("work on main", "the workbench", "stage on local main", `/pre-ship`, `pnpm hotfix`, "squash and merge only"). The requirements behind this file are in `docs/plans/2026-11-29-dev-cycle-epic.md` (epic #315).
 
 A step whose skill is not built is written here as done by hand, with the issue that builds the skill.
 
@@ -31,7 +31,7 @@ A step whose skill is not built is written here as done by hand, with the issue 
 There is no skill for this step yet; every bullet is done by hand until `/add-lane` (#378).
 
 - **A lane** is one worktree, one branch and one PR at a time, carrying one or more plans of the same epic, never two epics. An epic is not a lane: it is never worked, and has no Status and no assignee.
-- One issue from the ready queue (`docs/agents/issue-tracker.md`, The ready queue): assign it, then Project 3 Status `In Progress`.
+- One issue from the ready queue (`docs/agents/issue-tracker.md`, The ready queue): assign it, then Project 3 Status `In Progress`. The claim comes first whatever the type; an issue of type `Docs` then opens no lane and is worked on `main` (Changes that take no lane, below).
 - **Start:** a new worktree per lane, in Orca (`orca.yaml` installs deps and claims a free `PORT`) or `claude --worktree`. `.worktreeinclude` copies `.env`, `.env.local` and `.claude/settings.local.json` today; the owner ruled the lane's `.env` a symlink (2026-12-01), which `/add-lane` (#378) will make.
 - **Base:** branch from `origin/main`. A branch off local main carries every unshipped commit on it and can't ship until they do.
 - **Branch:** `{feat|fix|refactor|chore}/<issue-number>-<slug>`; the number is how a session finds its issue. Lanes opened before 2026-12-01 keep their names. Changes that take no lane take no branch.
@@ -144,6 +144,7 @@ The scenarios' intake (an in-app report button, a triage Action, a WhatsApp aler
 
 - **What goes on main (WF16, owner 2026-11-24, widened 2026-11-29 and 2026-11-30):** docs and anything not critical to the codebase or to real-world infrastructure: anything under `docs/`, `CLAUDE.md`, `GLOSSARY.md`, skills under `.claude/skills/` (prose, scripts, page sources, tests), issue forms under `.github/ISSUE_TEMPLATE/`, and `.github/pull_request_template.md`. No branch, worktree or PR.
 - **Every tracker lives on `main` (owner 2026-12-01)**, an epic's and a plan's: one copy, never edited on a lane branch, and the issue links `main`'s copy. A lane's session edits and commits the tracker in the main checkout, by explicit path; the lane's own worktree receives it through catch-up.
+- **The issue's type says which it is (owner 2026-12-01):** `Docs` is work that all goes on `main`, tooling code included; `Plan` and `Bug` take a lane; mixed work is a `Plan` (`docs/agents/issue-tracker.md`, Issue types). A `Docs` issue is still claimed and still moves through Status, by hand, and closes by a `Closes #<n>` in a commit once Oliver accepts it.
 - **What takes a lane:** app code, config, real-world infrastructure such as GitHub Actions, and a dangerous script (one that writes to a database or changes the schema), however small. A lane is a worktree; never a branch in the main checkout.
 - **`package.json` alone is not a reason for a lane (owner 2026-12-01):** a straightforward edit, such as removing or renaming a script entry, goes on main. It takes a lane when it comes with something that does: app code, a dependency change, or a dangerous script.
 - **Scripts and hooks (owner 2026-11-30):** `.claude/hooks/` go on main. A script under `scripts/` that only reads, or does nothing dangerous, goes on main too; only a dangerous one takes a lane.

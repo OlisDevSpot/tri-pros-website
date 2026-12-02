@@ -6,12 +6,11 @@ GitHub issues on `OlisDevSpot/tri-pros-website` are the record of all work: ever
 
 | Fact | Home |
 |---|---|
-| Kind (epic or not) | Issue type: an epic is type `Epic`. Nothing works or dispatches an epic; its plans are the work |
-| How far along an idea is | Issue type (owner 2026-12-01). `Feature Request`: a captured idea not yet thought through, kept so good ideas have a home. `Epic`: long-running active work split into plans (sub-issues). An issue can start as a `Feature Request` and become an `Epic` when it is picked up and broken into plans |
+| Kind, and the vehicle it takes | Issue type (owner 2026-12-01), one per issue; see **Issue types** below |
 | Order between issues | Native "blocked by" links, nothing else. An order written only in a tracker's prose does not exist for a session or a loop |
 | Readiness before work (needs-triage … ready-for-human) | Triage labels, see `docs/agents/triage-labels.md` |
 | Claimed | Assignee. Assign first, before any work, so other sessions skip it |
-| In flight | Project 3 Status, the one home of flight (owner 2026-12-01): `In Progress` = a worktree exists · `In Review` = a PR is waiting on the owner · `Done` = on prod. An epic has no Status |
+| In flight | Project 3 Status, the one home of flight (owner 2026-12-01): `In Progress` = a worktree exists (a `Docs` issue: it is claimed and being worked on `main`) · `In Review` = a PR is waiting on the owner (a `Docs` issue: it is built and waiting on his read) · `Done` = on prod. An epic has no Status |
 | Done | Issue closed: the PR merged into `main` closes it, and Project 3 sets `Done` by itself |
 | Rejected | Closed as not planned. No label is needed |
 | Area | `area:*` labels |
@@ -22,9 +21,23 @@ GitHub issues on `OlisDevSpot/tri-pros-website` are the record of all work: ever
 
 Project 3 Status has no Backlog or Ready: an open issue with no Status is not in flight. Never write readiness into Status or flight into labels.
 
+## Issue types
+
+The type says what kind of work an issue is and which vehicle it takes, so a session knows before it claims one (owner 2026-12-01). Set it with `gh issue edit <n> --type "<name>"`.
+
+| Type | What it is | Vehicle |
+|---|---|---|
+| `Epic` | Long-running active work split into plans, its sub-issues | None: an epic is never worked |
+| `Plan` | A piece of work any part of which needs a lane. Mixed work is a `Plan` | A lane: worktree, PR, Oliver's merge |
+| `Docs` | Work that all goes straight to `main`: docs, trackers, skills, hooks, safe scripts, the ship board's source, GitHub settings. Tooling code counts | `main`: no worktree, no PR, no preview (`docs/agents/shipping.md`, Changes that take no lane) |
+| `Bug` | Something is broken | A lane, as a small fix or a hotfix |
+| `Feature Request` | A captured idea not yet thought through, kept so good ideas have a home. It becomes an `Epic`, `Plan` or `Docs` issue when it is picked up and shaped | None until shaped |
+
+A plan under an epic is `Plan` or `Docs`, never untyped. A `Docs` issue found to need a lane partway through is retyped `Plan` before the lane opens.
+
 ## Conventions
 
-- **Create**: `gh issue create --title "..." --body-file <file> --label needs-triage --label <bug|enhancement|refactor|chore>` (heredoc or file for multi-line bodies). Every new issue starts as `needs-triage` plus one category; an epic takes the `Epic` type (`--type Epic`, see **Epics and sub-issues**) instead of `needs-triage`. A plan opened under an epic adds `--parent <epic>`, and `--blocked-by <n>,<n>` for each order it has. On GitHub itself, the Bug and Feature issue forms apply the same labels; the Feature form sets type `Feature Request` and the Epic form sets type `Epic` and no label, so add the epic's category by hand.
+- **Create**: `gh issue create --title "..." --body-file <file> --label needs-triage --label <bug|enhancement|refactor|chore>` (heredoc or file for multi-line bodies). Every new issue starts as `needs-triage` plus one category; an epic takes the `Epic` type (`--type Epic`, see **Epics and sub-issues**) instead of `needs-triage`; every other issue takes its type from **Issue types** once it is known. A plan opened under an epic adds `--parent <epic>`, and `--blocked-by <n>,<n>` for each order it has. On GitHub itself, the Bug and Feature issue forms apply the same labels; the Feature form sets type `Feature Request` and the Epic form sets type `Epic` and no label, so add the epic's category by hand.
 - **Read**: `gh issue view <n> --json number,title,body,labels,assignees,comments,issueType,parent,subIssues,blockedBy`.
 - **List**: `gh issue list --state open --json number,title,labels,assignees,issueType --limit 200` with `--label` and `--type` filters.
 - **Comment**: `gh issue comment <n> --body-file <file>`.
@@ -136,7 +149,7 @@ What a session or a loop may pick up next (owner 2026-11-30). An issue is ready 
 bash scripts/ready-queue.sh          # pick order, one line per issue; --json for a loop
 ```
 
-Ready issues are taken by `Priority` (`P0` first, none last), then oldest first. The claim is the first write: assignee, then Project 3 Status. A plan inside an epic is ready on its own terms; the epic's state never gates it.
+The script prints each issue's type: `Docs` means work on `main`, anything else means a lane. Ready issues are taken by `Priority` (`P0` first, none last), then oldest first. The claim is the first write: assignee, then Project 3 Status. A plan inside an epic is ready on its own terms; the epic's state never gates it.
 
 ## Plan readiness
 
@@ -175,6 +188,7 @@ Look option ids up by name as above; don't hard-code them. `item-add` returns th
 - Claimed and its worktree exists: `In Progress`. The "Pull request linked to issue" automation also sets `In Progress`, so opening a draft PR leaves it there.
 - PR ready for the owner: `In Review`, set by hand until `/ship-lane` (#374); nothing else moves it there.
 - Merged into `main` with `Closes`: nothing to do; closing sets `Done`, and `Done` means on prod.
+- **A `Docs` issue** has no PR, so every move is by hand: `In Progress` at the claim, `In Review` when it is built and waiting on Oliver's read, and once he accepts it, a `Closes #<n>` in a commit pushed to `main` closes it and sets `Done`.
 - Merged with `Refs` (a lane that keeps going, or a plan PR into its epic branch): the work is not finished or not on prod, so set it back to `In Progress` by hand. The project's "pull request merged" automation sets `Done` on such a merge until #377 turns it off.
 
 ## Branches and PRs
