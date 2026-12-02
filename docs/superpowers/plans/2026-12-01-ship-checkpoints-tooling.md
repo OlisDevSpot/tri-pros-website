@@ -1,11 +1,11 @@
 # Ship Checkpoints Tooling Plan
 
 > **Status**
-> - Stage: build · task 1 built 2026-12-01 (`2df004368`), its board republish pending the owner's word; task 2 in progress
-> - Built on: `main` (tasks 1–6, 8, 9; WF16) and lane `chore/374-ship-checkpoints` (task 7) · Verified at: `main@211a0a2e9` 2026-12-01
+> - Stage: build · tasks 1–3 built on `main` 2026-12-01 (`2df004368`, `d94791dfb`, `637dbc566`; 134 ship-board unit tests pass); task 1's board republish is pending the owner's word
+> - Built on: `main` (tasks 1–6, 8, 9; WF16) and lane `chore/374-ship-checkpoints` (task 7) · Verified at: `main@637dbc566` 2026-12-01
 > - Done: spec, stress test, rulings SC9, SC10, SC16 (3) overridden in place, PR template comments
-> - Next: task 2, then task 3, on `main` · task 7 (the workflow lane) when its session starts · fix Review Focus 1 and the spec's wording: `git cherry` reads PR #291 as carried only with `origin/main` as its limit (three-argument form)
-> - Open: none
+> - Next: tasks 4, 5, 6 and 8 on `main` (Wave 2) · task 7 (the workflow lane) when its session starts · the board republish
+> - Open (owner): Review Focus 1 and the spec say `git cherry` is empty for PR #291, which holds only with `origin/main` as its limit (the code uses the three-argument form) · task 3 and the spec say 27 of 50 bullets were unlabelled; 36 of 76 were, all now labelled · whether the closing-reference parser reads the URL form · whether the epic scan becomes a core function (task 4) · whether the gate's shape check fires only when the commit carries `shipping.md` · a `SKILL.md` line for `rule.mjs` and `check-shipping.mjs`
 > - Blocked: none
 
 > **For agentic workers:** build each task with `/implement`; review with `mattpocock-skills:code-review`. Steps use checkbox (`- [ ]`) syntax for tracking.
@@ -57,12 +57,12 @@ Shared rule SC2, the `mergeWith` brief field, and the dispatcher the skills call
 
 **Blocked by:** task 1 (the dispatcher).
 
-- [ ] **The checkpoint's plans:** the epic's sub-issues whose plan PR merged into the epic branch after the last merged checkpoint PR, plus those named in the open checkpoint PR's `Closes` line. Tests: merged before and after the last checkpoint; named only in `Closes` (the data views shape); a plan with only an open PR (left out); a plan closed by hand (reported, left out of the line).
-- [ ] **`Closes` line:** `Closes #a, closes #b, …`, one keyword per issue, plus `Refs #<epic>`; the epic never takes a closing keyword.
-- [ ] **`Schema change:` line:** from `Touches Schema`; for a checkpoint, yes when any plan is Yes; an empty field returns a mismatch. A second function compares the line with the list of changed paths under the schema and migration folders and returns the mismatch, if any.
-- [ ] **Closing-reference parser** for full commit messages: close/closes/closed, fix/fixes/fixed, resolve/resolves/resolved, any case, optional colon; `#N` and `OlisDevSpot/tri-pros-website#N`; not inside words; `Refs` doesn't count. The epic-scan warning line (its exact text defined here, as a constant) must not match.
-- [ ] Each function is reachable through the dispatcher.
-- [ ] Commit on `main`, push, catch up worktrees.
+- [x] **The checkpoint's plans:** the epic's sub-issues whose plan PR merged into the epic branch after the last merged checkpoint PR, plus those named in the open checkpoint PR's `Closes` line. Tests: merged before and after the last checkpoint; named only in `Closes` (the data views shape); a plan with only an open PR (left out); a plan closed by hand (reported, left out of the line).
+- [x] **`Closes` line:** `Closes #a, closes #b, …`, one keyword per issue, plus `Refs #<epic>`; the epic never takes a closing keyword.
+- [x] **`Schema change:` line:** from `Touches Schema`; for a checkpoint, yes when any plan is Yes; an empty field returns a mismatch. A second function compares the line with the list of changed paths under the schema and migration folders and returns the mismatch, if any.
+- [x] **Closing-reference parser** for full commit messages: close/closes/closed, fix/fixes/fixed, resolve/resolves/resolved, any case, optional colon; `#N` and `OlisDevSpot/tri-pros-website#N`; not inside words; `Refs` doesn't count. The epic-scan warning line (its exact text defined here, as a constant) must not match.
+- [x] Each function is reachable through the dispatcher.
+- [x] Commit on `main`, push, catch up worktrees.
 
 ### Task 3: `shipping.md` reader, labels and shape guard
 
@@ -70,13 +70,13 @@ Shared rule SC2, the `mergeWith` brief field, and the dispatcher the skills call
 
 **Blocked by:** none.
 
-- [ ] One `##` section splitter and one slug helper, shared with the epic overview's tracker parser (#316 task 9). The doc-id code uses the slug helper and its tests still pass.
-- [ ] The twelve steps and their node ids, once in `LaneCore`: triage, shape, plan (the Slice section), open, build, verify, pr, review, merge, release, catchup, learn. "Changes that take no lane" is read as a separate section.
-- [ ] The reader returns the sections in order, each with its bullets (anchor `<section slug>/<label slug>`, label, text; nested sub-bullets belong to their parent), plus shape errors: a stage missing or out of order, an unlabelled bullet, two labels in one section with the same slug.
-- [ ] Docs push: every unlabelled bullet in `shipping.md` gets a bold label (27 of 50 today). Wording otherwise unchanged; `git diff --shortstat` checked.
-- [ ] The shape test runs on the real file and on fixtures (missing stage, unlabelled bullet, duplicate labels).
-- [ ] The pre-commit gate runs the shape test when `shipping.md` differs from `HEAD` (index or working tree) and blocks with a one-line rule. Try it: a scratch edit that removes a label is blocked; restore it with the Edit tool.
-- [ ] Commit on `main`, push, catch up worktrees.
+- [x] One `##` section splitter and one slug helper, shared with the epic overview's tracker parser (#316 task 9). The doc-id code uses the slug helper and its tests still pass.
+- [x] The twelve steps and their node ids, once in `LaneCore`: triage, shape, plan (the Slice section), open, build, verify, pr, review, merge, release, catchup, learn. "Changes that take no lane" is read as a separate section.
+- [x] The reader returns the sections in order, each with its bullets (anchor `<section slug>/<label slug>`, label, text; nested sub-bullets belong to their parent), plus shape errors: a stage missing or out of order, an unlabelled bullet, two labels in one section with the same slug.
+- [x] Docs push: every unlabelled bullet in `shipping.md` gets a bold label (27 of 50 today). Wording otherwise unchanged; `git diff --shortstat` checked.
+- [x] The shape test runs on the real file and on fixtures (missing stage, unlabelled bullet, duplicate labels).
+- [x] The pre-commit gate runs the shape test when `shipping.md` differs from `HEAD` (index or working tree) and blocks with a one-line rule. Try it: a scratch edit that removes a label is blocked; restore it with the Edit tool.
+- [x] Commit on `main`, push, catch up worktrees.
 
 ### Task 4: `/ship-lane`
 
