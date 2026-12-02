@@ -156,7 +156,7 @@ The board is not in this table. It is Oliver's view of the table, and it stores 
 ### Piece 2: GitHub cleanup
 
 - **Types (Q15).** All four stay: `Epic`, `Feature Request`, `Bug`, `Plan`. A plan under an epic is type `Plan`. Creating or deleting a type or a field is Oliver's, in GitHub settings.
-- **Labels (Q15, Q29).** `P0` to `P3`, `epic`, `bug` and `enhancement` are deleted; the Priority field and the types cover them. `refactor` and `chore` stay. The issue forms stop applying the deleted labels.
+- **Labels (Q15, Q29).** `P0` to `P3`, `epic` and all four category labels (`bug`, `enhancement`, `refactor`, `chore`) are deleted, and so is `wontfix`; the Priority field and the types cover them (owner 2026-12-01: the type has overtaken the category). A category label goes only after every open issue has a type. The issue forms stop applying the deleted labels.
 - **Fields (Q15).** `Effort`, `Start date` and `Target date` are deleted. `issue-tracker.md` says they already are; the audit found them present with no values, so check live.
 - **Triage backlog (Q16).** In one pass, the 110 old `needs-triage` issues leave the queue: closed where an epic supersedes them, otherwise typed `Feature Request` with no state label. Issues #210, #223 and #222 are triaged now.
 - **Ready queue (Q17, Q50).** `ready-for-agent` stays on issues #55, #161, #234, #272 and #279. Issue #279 (proposals façade follow-ups) gets priority P2.
