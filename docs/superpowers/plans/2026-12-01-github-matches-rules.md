@@ -1,11 +1,11 @@
 # GitHub Matches the Rules Plan
 
 > **Status**
-> - Stage: plan · tracker written 2026-12-01 from the owner's answers; claimed and `In Progress` since the shaping began; nothing built (#377, P1)
-> - Built on: `main` and GitHub itself (a read-only script, docs, issue forms, GitHub settings; no lane) · Verified at: — · issue #377, a `Docs` issue under the dev cycle epic (#315)
-> - Done: nothing built. Found already true on 2026-12-01: the `P0`–`P3` labels are deleted; the `Effort`, `Start date` and `Target date` fields are gone; issue #279 (proposals façade follow-ups) is P2; epic #302 (3D trade scenes) has no Status; every issue under an epic has a type
-> - Next: the owner says build · then task 1, the before picture
-> - Open: the owner's line each on issue #309 (filter rules core) and issue #310 (office TV mode), which are claimed but not ready (task 3)
+> - Stage: build · claimed 2026-12-01 (assignee set, `In Progress`) · task 1 done; task 2's files done; task 4's table written; task 3 is a dry run only (#377, P1)
+> - Built on: `main` and GitHub itself (a read-only script, docs, issue forms, GitHub settings; no lane) · Verified at: `main@3c738d464` 2026-12-01 · issue #377, a `Docs` issue under the dev cycle epic (#315)
+> - Done: nothing built. Found already true on 2026-12-01: the `P0`–`P3` labels are deleted; the `Effort`, `Start date` and `Target date` fields are gone; issue #279 (proposals façade follow-ups) is P2; epic #302 (3D trade scenes) has no Status; every issue under an epic has a type · built 2026-12-01: the check script (`40057d211`); the forms, the wayfinder removal and the drift lists (`f93921f0b`); the `/ship-lane` and `/finish-merge` doc lines (`9900fd6b4`, `3c738d464`)
+> - Next: the owner reads task 4's table (`~/claude-archive/2026-12-01-github-cleanup/triage-proposal.md`, 112 rows, 53 proposed closes) and task 3's dry run (`task-3-dry-run.md`, same folder) · then task 3's writes and task 5
+> - Open: the owner's line each on issue #309 (filter rules core) and issue #310 (office TV mode), which are claimed but not ready (task 3) · the `epic` label delete waits for the owner's word (on no issue) · the form test is a browser step: one issue from each form · issue #304 is already `In Progress` live (task 3's box is true) · eight questions from task 4 (closes that rest on a tracker with no epic issue; the realtime kernel #178; #29; #197, #198, #201, #204; #161's type; thirteen typed issues still `needs-triage`; #208; typing #250, #252–#255, #261)
 > - Blocked: task 3's first box is the owner's hand in Project 3's settings · task 5 waits for the owner's OK on task 4's table
 
 > **For agentic workers:** build with `/implement #377`. Steps use checkbox (`- [ ]`) syntax for tracking. There is no test suite: each task ends with the check named under it.
@@ -46,12 +46,12 @@ Owner, 2026-12-01, answering the breakdown of this plan.
 
 **Blocked by:** none. **Files:** one read-only script under `scripts/`, with a `package.json` entry beside `flow:check`.
 
-- [ ] A script that reads GitHub through `gh` and writes nothing. It prints:
+- [x] A script that reads GitHub through `gh` and writes nothing. It prints:
   - open issues by type, by state label and by Project 3 Status;
   - the ready queue, as `scripts/ready-queue.sh` gives it;
   - the epics with no sub-issues;
   - the labels, issue fields and Project 3 workflows that exist.
-- [ ] It lists every issue that breaks a rule, one line each with the issue's title and the rule in words:
+- [x] It lists every issue that breaks a rule, one line each with the issue's title and the rule in words:
   - an open issue with no type;
   - an issue that is not an epic with a number of state labels other than one (a `Feature Request` may carry none);
   - an epic with a Status or an assignee;
@@ -60,17 +60,18 @@ Owner, 2026-12-01, answering the breakdown of this plan.
   - an issue with a Status whose state label is `needs-triage` or `needs-info`;
   - a `ready-for-agent` issue with no Priority;
   - an issue carrying a label the rules have retired.
-- [ ] Exit code 1 when a breach is listed, so it can stand beside `pnpm flow:check --online` (the standing-check ruling, GH6).
-- [ ] Run it and save the output under `~/claude-archive/2026-12-01-github-cleanup/before.txt`. Paste the counts into this tracker.
+- [x] Exit code 1 when a breach is listed, so it can stand beside `pnpm flow:check --online` (the standing-check ruling, GH6).
+- [x] Run it and save the output under `~/claude-archive/2026-12-01-github-cleanup/before.txt`. Paste the counts into this tracker.
 - **Check:** every impossible state in the audit's section 4 that is still live appears in the list, or its absence is explained in one line here. At the time of writing: 186 open issues, 104 with no type, 124 `needs-triage` (110 of them opened March to August 2026), Status on 14 open issues.
+- **Before, 2026-12-02T01:10Z** (`pnpm github:check`, `scripts/check-github-rules.mjs`, `40057d211`; output in `~/claude-archive/2026-12-01-github-cleanup/before.txt`): 186 open issues · type: none 104, `Plan` 40, `Feature Request` 13, `Epic` 12, `Bug` 9, `Docs` 8 · state: `needs-triage` 124, `ready-for-agent` 21, `needs-info` 19, `ready-for-human` 6, none 16 · Status: `In Progress` 9, `In Review` 5, `Done` 1 · ready queue 6 · epics with no sub-issues 5 (#3, #248, #256, #313, #336) · "Pull request merged" workflow on · 108 breaches: no type 104, epic #347 in flight (2), #304 open and `Done` (1), #309 in flight and `needs-info` (1). Not listed, by design: #306 (no blocker rule), #310 (shows under no type only), #365 (no Status), and in-flight issues with no branch (needs git reads).
 
 ### Task 2: Forms, the `epic` label, wayfinder leaves the flow
 
 **Blocked by:** 1. **Files:** `.github/ISSUE_TEMPLATE/`, `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md`, `docs/agents/shipping.md`, `scripts/check-flow-drift.mjs`.
 
-- [ ] The Bug form sets type `Bug` and applies `needs-triage` only. The Feature form applies `needs-triage` only. No form applies `bug`, `enhancement` or `epic`.
+- [x] The Bug form sets type `Bug` and applies `needs-triage` only. The Feature form applies `needs-triage` only. No form applies `bug`, `enhancement` or `epic`.
 - [ ] The `epic` label is deleted (it is on no issue) and comes off the drift check's retired list as a thing that still exists.
-- [ ] `/wayfinder` leaves the flow (the wayfinder ruling, GH3): the Wayfinding operations section and every other mention leave `issue-tracker.md`, the labels line and the "or a wayfinder issue" exception leave `triage-labels.md`, the foggy-epic line in `shipping.md` stops naming it, and `wayfinder:map` leaves the drift check's planned list.
+- [x] `/wayfinder` leaves the flow (the wayfinder ruling, GH3): the Wayfinding operations section and every other mention leave `issue-tracker.md`, the labels line and the "or a wayfinder issue" exception leave `triage-labels.md`, the foggy-epic line in `shipping.md` stops naming it, and `wayfinder:map` leaves the drift check's planned list.
 - **Check:** `pnpm flow:check --online` passes; a new issue opened from each form on GitHub carries the type and `needs-triage` and nothing else (open one of each, then close it as not planned).
 
 ### Task 3: Status means what it says
@@ -91,15 +92,15 @@ Owner, 2026-12-01, answering the breakdown of this plan.
 
 **Blocked by:** 1. **Files:** a table under `~/claude-archive/2026-12-01-github-cleanup/`, shown to the owner; nothing on GitHub changes.
 
-- [ ] Every open issue with no type gets one row: its number, a few words of its title, and one proposal with its reason:
+- [x] Every open issue with no type gets one row: its number, a few words of its title, and one proposal with its reason:
   - **close**, naming the epic or the merged PR that supersedes it (check the code first: an idea already built is closed as done, with the PR);
   - **keep as `Feature Request`** with no state label (the parked idea);
   - **`Plan`**, for the seven issues of the standalone-work ruling (GH4), keeping their state label;
   - **`Bug`** or **`Docs`** where that is what it is.
-- [ ] The three old P0 issues are triaged in the same table: issue #210 (agent-scoped visibility), issue #223 (the Google Calendar cron's silent inbound drop) and issue #222 (SEO root tracker). Each gets a recommendation the owner can accept in one word.
-- [ ] The epic-shaped issues get a proposal each: issue #178 (Ably realtime kernel), issue #195 (construction data) and issue #345 (in-app intake). Becoming an `Epic` means the epic body contract and sub-issues, which is epic #336's work; say so in the row.
-- [ ] The four title-duplicate pairs from the audit (#216 and #165; #215 and #240; #148 and #237; #43 and #361) are compared by body and one of each pair proposed for closing where they are the same.
-- [ ] The table is sorted so the owner reads by exception: closes first, grouped by the epic that supersedes them, then everything proposed as a plain keep.
+- [x] The three old P0 issues are triaged in the same table: issue #210 (agent-scoped visibility), issue #223 (the Google Calendar cron's silent inbound drop) and issue #222 (SEO root tracker). Each gets a recommendation the owner can accept in one word.
+- [x] The epic-shaped issues get a proposal each: issue #178 (Ably realtime kernel), issue #195 (construction data) and issue #345 (in-app intake). Becoming an `Epic` means the epic body contract and sub-issues, which is epic #336's work; say so in the row.
+- [x] The four title-duplicate pairs from the audit (#216 and #165; #215 and #240; #148 and #237; #43 and #361) are compared by body and one of each pair proposed for closing where they are the same.
+- [x] The table is sorted so the owner reads by exception: closes first, grouped by the epic that supersedes them, then everything proposed as a plain keep.
 - **Check:** the row count equals the script's count of open issues with no type, plus the typed issues named above.
 
 ### Task 5: Triage backlog, applied

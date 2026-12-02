@@ -1,11 +1,11 @@
 # Ship Checkpoints Tooling Plan
 
 > **Status**
-> - Stage: build · tasks 1–3 built on `main` 2026-12-01 (`2df004368`, `d94791dfb`, `637dbc566`; 134 ship-board unit tests pass); task 1's board republish is pending the owner's word
-> - Built on: `main` (tasks 1–6, 8, 9; WF16) and lane `chore/374-ship-checkpoints` (task 7) · Verified at: `main@637dbc566` 2026-12-01
+> - Stage: build · tasks 1–5 built on `main` (`2df004368`, `d94791dfb`, `637dbc566`, `f93921f0b`, `953bccfc0`; 140 ship-board unit tests pass) · task 6 (Flow tab) in build, its republish and data migration held for the owner · task 1's board republish is pending the owner's word
+> - Built on: `main` (tasks 1–6, 8, 9; WF16) and lane `chore/374-ship-checkpoints` (task 7) · Verified at: `main@3c738d464` 2026-12-01
 > - Done: spec, stress test, rulings SC9, SC10, SC16 (3) overridden in place, PR template comments
-> - Next: tasks 4, 5, 6 and 8 on `main` (Wave 2) · task 7 (the workflow lane) when its session starts · the board republish
-> - Open (owner): Review Focus 1 and the spec say `git cherry` is empty for PR #291, which holds only with `origin/main` as its limit (the code uses the three-argument form) · task 3 and the spec say 27 of 50 bullets were unlabelled; 36 of 76 were, all now labelled · whether the closing-reference parser reads the URL form · whether the epic scan becomes a core function (task 4) · whether the gate's shape check fires only when the commit carries `shipping.md` · a `SKILL.md` line for `rule.mjs` and `check-shipping.mjs`
+> - Next: task 6 on `main` · task 7 (the workflow lane) when its session starts · tasks 8 and 9 once the owner reshapes them (below) · the board republish
+> - Open (owner): Review Focus 1 and the spec say `git cherry` is empty for PR #291, which holds only with `origin/main` as its limit (the code uses the three-argument form) · task 3 and the spec say 27 of 50 bullets were unlabelled; 36 of 76 were, all now labelled · whether the closing-reference parser reads the URL form · whether the epic scan becomes a core function (task 4) · whether the gate's shape check fires only when the commit carries `shipping.md` · a `SKILL.md` line for `rule.mjs` and `check-shipping.mjs` · **PR #297 (data views checkpoint) and PR #291 (trade scene release 3) were merged 2026-12-01 before `/ship-lane` ran live**, so task 8 box 2 and task 9 boxes 1 to 3 no longer fit: proposed, task 8 becomes the data views row's `issue: 354`, the `Closes` check recorded as done in task 4's dry walk, and the empty `Touches Schema` field on #358 to #363; task 9 becomes the first live runs of `/finish-merge` on PR #297 and PR #291 · whether `/finish-merge` runs live before task 7's workflow exists · the board doc's key is still `after-merge` (rename is cosmetic) · task 5 box 4: the one-skill-per-job line is in `docs/agents/shipping.md`, not `CLAUDE.md`; it landed there in `3c738d464`; the board doc update is to be confirmed
 > - Blocked: none
 
 > **For agentic workers:** build each task with `/implement`; review with `mattpocock-skills:code-review`. Steps use checkbox (`- [ ]`) syntax for tracking.
@@ -84,11 +84,11 @@ Shared rule SC2, the `mergeWith` brief field, and the dispatcher the skills call
 
 **Blocked by:** tasks 1, 2.
 
-- [ ] The eight steps as in the spec: find the lane (from the branch the way the lane hook reads it, cited not restated, or from `/ship-lane #N`); catch up (`origin/<branch>`, then the base; never rebase); checks; review (`mattpocock-skills:code-review` on what changed since `/implement`'s review, plus the `merge-risk` verdict); review flows on the lane page, run with Playwright on the preview, a screenshot each; the PR body through the REST PR endpoint, opening with the computed `Merge with:` and `Schema change:` lines (stop on a field or diff mismatch); the checkpoint-only `Closes` line, closed-by-hand report and epic scan (`closingIssuesReferences` plus the parser on every commit the PR brings into `main`; a hit adds the warning line under `Merge with:` and on the lane page); hand over (`mergeWith` on the brief, move to Oliver, ready for review, Project 3 `In Review`).
-- [ ] Every rule it uses is called through the dispatcher, never restated in prose.
-- [ ] Dry walk-through on PR #297 (data views checkpoint) up to the body it would write, printed, not written.
-- [ ] Board `skills` doc for `ship-lane` → built, with its file path. #311's handover list item 5 gets a pointer, written in #311's own copy under the apply-answers guard.
-- [ ] Commit on `main`, push, catch up worktrees.
+- [x] The eight steps as in the spec: find the lane (from the branch the way the lane hook reads it, cited not restated, or from `/ship-lane #N`); catch up (`origin/<branch>`, then the base; never rebase); checks; review (`mattpocock-skills:code-review` on what changed since `/implement`'s review, plus the `merge-risk` verdict); review flows on the lane page, run with Playwright on the preview, a screenshot each; the PR body through the REST PR endpoint, opening with the computed `Merge with:` and `Schema change:` lines (stop on a field or diff mismatch); the checkpoint-only `Closes` line, closed-by-hand report and epic scan (`closingIssuesReferences` plus the parser on every commit the PR brings into `main`; a hit adds the warning line under `Merge with:` and on the lane page); hand over (`mergeWith` on the brief, move to Oliver, ready for review, Project 3 `In Review`).
+- [x] Every rule it uses is called through the dispatcher, never restated in prose.
+- [x] Dry walk-through on PR #297 (data views checkpoint) up to the body it would write, printed, not written.
+- [x] Board `skills` doc for `ship-lane` → built, with its file path. #311's handover list item 5 gets a pointer, written in #311's own copy under the apply-answers guard.
+- [x] Commit on `main`, push, catch up worktrees.
 
 ### Task 5: `/finish-merge`
 
@@ -96,11 +96,11 @@ Shared rule SC2, the `mergeWith` brief field, and the dispatcher the skills call
 
 **Blocked by:** tasks 1, 2.
 
-- [ ] `check-brief` accepts a lane row and runs `validateLane`, which checks `stage` against the lane stages; valid and invalid cases tested.
-- [ ] The eight idempotent steps as in the spec: read the PR; pull local main `--ff-only` when the base is `main`; catch up (find the `base-into-branch #<PR>` run, wait, confirm, or redo it under `shipping.md`'s guards in the lane worktree or a temporary one, deleted after; when the workflow isn't live yet, the run is missing and it redoes it); retarget stacked PRs; epic repair only when the `closed` event's commit is in the merged range; the draft checkpoint (open it, a 422 counts as done, or rewrite the open one's `Closes`, `Schema change:` and scan); the issue (closed check, `In Progress` after a `Refs` ship, unblocked issues reported); the board row through `check-brief`.
-- [ ] Every step states the read it makes before it writes.
+- [x] `check-brief` accepts a lane row and runs `validateLane`, which checks `stage` against the lane stages; valid and invalid cases tested.
+- [x] The eight idempotent steps as in the spec: read the PR; pull local main `--ff-only` when the base is `main`; catch up (find the `base-into-branch #<PR>` run, wait, confirm, or redo it under `shipping.md`'s guards in the lane worktree or a temporary one, deleted after; when the workflow isn't live yet, the run is missing and it redoes it); retarget stacked PRs; epic repair only when the `closed` event's commit is in the merged range; the draft checkpoint (open it, a 422 counts as done, or rewrite the open one's `Closes`, `Schema change:` and scan); the issue (closed check, `In Progress` after a `Refs` ship, unblocked issues reported); the board row through `check-brief`.
+- [x] Every step states the read it makes before it writes.
 - [ ] Board `skills` doc for `finish-merge` → built. `CLAUDE.md`'s one-skill-per-job line adds `/ship-lane` and `/finish-merge` and lists the built-in `/ship` and `/steward` as replaced.
-- [ ] Commit on `main`, push, catch up worktrees.
+- [x] Commit on `main`, push, catch up worktrees.
 
 ### Task 6: Flow tab reads `shipping.md`, plus board cleanup
 
