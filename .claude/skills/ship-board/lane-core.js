@@ -133,8 +133,9 @@
   const normalizeOptions = (options) => (options || []).map((o) => typeof o === "string" ? { label: o, consequence: "" } : { label: o.label, consequence: o.consequence || "" });
 
   const isCheck = (d) => d.kind === "check";
+  const isFlow = (d) => d.kind === "flow";
   function laneDecisions(decisions, laneId) {
-    const mine = decisions.filter((d) => d.lane === laneId);
+    const mine = decisions.filter((d) => d.lane === laneId && !isFlow(d));
     return {
       open: mine.filter((d) => !isCheck(d) && !d.answer),
       answered: mine.filter((d) => d.answer),
@@ -143,7 +144,48 @@
   }
   function openCount(decisions, laneId) {
     const pool = laneId === undefined ? decisions : decisions.filter((d) => d.lane === laneId);
-    return pool.filter((d) => isCheck(d) ? !d.done : !d.answer).length;
+    return pool.filter((d) => !isFlow(d) && (isCheck(d) ? !d.done : !d.answer)).length;
+  }
+
+  const FLOW_ANSWERS = ["Works", "Not right", "Skip"];
+  const laneFlows = (decisions, laneId) => decisions.filter((d) => isFlow(d) && d.lane === laneId).sort((a, b) => (a.no ?? 99) - (b.no ?? 99));
+  const flowsToWalk = (decisions, laneId) => laneFlows(decisions, laneId).filter((d) => !d.answer).length;
+  function flowAnswerPatch(answer, note, today) {
+    if (!FLOW_ANSWERS.includes(answer)) throw new Error("a flow is answered " + FLOW_ANSWERS.join(", ") + ", not " + JSON.stringify(answer));
+    const n = String(note || "").trim();
+    // The note is the agent's whole brief for the fix, so a bare "Not right" would leave it guessing.
+    if (answer === "Not right" && !n) throw new Error("Say which step and what you saw, e.g. \"F1.3: the chips never appear\"");
+    return { answer, answeredOn: today, note: n || null, reply: null, replyOn: null, appliedOn: null };
+  }
+  // The address GitHub shows for a PR's preview is the branch alias Vercel's bot posts on it. Long branch names are
+  // cut and hashed in that alias, so it is read from the comment, never built from the branch name.
+  function previewFromComments(payload) {
+    let p = payload;
+    if (typeof p === "string") { try { p = JSON.parse(p); } catch { return null; } }
+    const list = Array.isArray(p) ? p : (p && (p.comments || (p.result && p.result.comments))) || [];
+    for (const c of list) {
+      const who = (c && c.user && c.user.login) || "";
+      if (!/^vercel(\[bot\])?$/i.test(who)) continue;
+      const body = String(c.body || "");
+      const link = /\[Preview\]\((https:\/\/[^)\s]+)\)/.exec(body);
+      if (link && safeLink(link[1])) return safeLink(link[1]);
+      const meta = /\[vc\]: #[^:]+:([A-Za-z0-9+/=]+)/.exec(body);
+      if (!meta) continue;
+      try {
+        const j = JSON.parse(typeof atob === "function" ? atob(meta[1]) : Buffer.from(meta[1], "base64").toString("utf8"));
+        const u = j && j.projects && j.projects[0] && j.projects[0].previewUrl;
+        const href = u && safeLink("https://" + u);
+        if (href) return href;
+      } catch { /* a meta line Vercel changed the shape of reads as no alias */ }
+    }
+    return null;
+  }
+
+  // A path on the preview, so a flow link can never leave the lane's own deploy.
+  function previewHref(base, path) {
+    const root = safeLink(base);
+    if (!root || typeof path !== "string" || !/^\/(?!\/)/.test(path)) return null;
+    return new URL(path, root).href;
   }
 
   function answerPatch(decision, choice, note, today) {
@@ -216,6 +258,7 @@
     if (!b.goal) p.push("missing goal");
     else if (!isStr(b.goal)) p.push("goal must be a string");
     if (b.stand != null && !isStr(b.stand)) p.push("stand must be a string");
+    if (b.preview != null && !safeLink(b.preview)) p.push("preview must be an https link on vercel.app");
     if (b.phases === undefined) p.push("missing phases");
     else if (!Array.isArray(b.phases)) p.push("phases must be a list");
     if (b.issue != null && !isIssueNo(b.issue)) p.push("issue must be a positive integer");
@@ -241,6 +284,7 @@
     if (b.builtOn != null && !(isStr(b.builtOn) && DAY.test(b.builtOn))) p.push("builtOn must be YYYY-MM-DD");
     for (const k of ["worktree", "tracker", "plan", "spec", "verifiedAt"]) if (b[k] != null && !isStr(b[k])) p.push(k + " must be a string");
     if (b.files != null && typeof b.files !== "number") p.push("files must be a number");
+    if (b.mergeWith != null && !MERGE_METHODS.includes(b.mergeWith)) p.push("mergeWith must be " + MERGE_METHODS.join(" or "));
     const lc = b.lastCommit;
     if (lc != null && !(isObj(lc) && isStr(lc.sha) && isStr(lc.date) && DAY.test(lc.date) && isStr(lc.subject))) p.push("lastCommit must be {sha, date: YYYY-MM-DD, subject}");
     const ab = b.aheadBehind;
@@ -264,18 +308,41 @@
     return p;
   }
 
+  const FLOW_AGENT = ["pass", "fail", "partial", "not-run"];
+  const STEP_AGENT = ["pass", "fail", "owner-only", "not-run"];
+  function validateFlow(d) {
+    const p = [];
+    if (!(Number.isInteger(d.no) && d.no > 0)) p.push("no must be a positive integer");
+    if (!isStr(d.title) || !d.title) p.push("missing title");
+    if (!isStr(d.lane) || !d.lane) p.push("a flow needs its lane");
+    if (d.who != null && !isStr(d.who)) p.push("who must be a string");
+    if (d.where != null && !isStr(d.where)) p.push("where must be a string");
+    if (d.why != null && !isStr(d.why)) p.push("why must be a string");
+    if (d.paths != null && !(Array.isArray(d.paths) && d.paths.every((x) => isStr(x) && /^\/(?!\/)/.test(x)))) p.push("paths must be a list of paths starting with /");
+    if (!Array.isArray(d.steps) || !d.steps.length) p.push("steps must be a non-empty list");
+    else d.steps.forEach((s, i) => {
+      if (!isObj(s) || !isStr(s.do) || !s.do || !isStr(s.expect) || !s.expect) p.push("step " + (i + 1) + " needs do and expect");
+      else if (s.agent != null && !STEP_AGENT.includes(s.agent)) p.push("step " + (i + 1) + " agent must be one of " + STEP_AGENT.join(", "));
+    });
+    if (d.agent != null && !(isObj(d.agent) && FLOW_AGENT.includes(d.agent.result))) p.push("agent.result must be one of " + FLOW_AGENT.join(", "));
+    if (d.answer != null && !FLOW_ANSWERS.includes(d.answer)) p.push("answer must be one of " + FLOW_ANSWERS.join(", "));
+    return p;
+  }
+
   function validateDecision(d) {
+    if (d && isFlow(d)) return validateFlow(d);
     const p = [];
     if (!d || !d.question) p.push("missing question");
     if (!d) return p;
-    if (d.kind !== undefined && d.kind !== "decision" && d.kind !== "check") p.push("kind must be decision or check");
+    if (d.kind !== undefined && d.kind !== "decision" && d.kind !== "check") p.push("kind must be decision, check or flow");
     if (d.options !== undefined && !(Array.isArray(d.options) && d.options.every((o) => typeof o === "string" || (o && typeof o.label === "string")))) p.push("options must be strings or {label} objects");
     if (d.lane !== undefined && d.lane !== null && typeof d.lane !== "string") p.push("lane must be a string or null");
     return p;
   }
 
+  const slugOf = (text) => String(text).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   function docId(laneId, key, taken) {
-    const slug = String(key).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40).replace(/-+$/, "");
+    const slug = slugOf(key).slice(0, 40).replace(/-+$/, "");
     const base = laneId + "-" + slug;
     let id = base, n = 2;
     while (taken.has(id)) id = base + "-" + n++;
@@ -305,28 +372,32 @@
   // GitHub returns labels as names from list_issues and get_sub_issues, as {name} objects from some other tools.
   const labelNames = (issue) => ((issue && issue.labels) || []).map((x) => (typeof x === "string" ? x : x && x.name)).filter(Boolean);
   const hasLabel = (issue, name) => labelNames(issue).includes(name);
+  // An epic is the `Epic` issue type. list_issues does not return the type; search_issues (`type`) and the single-issue read (`issue_type`) do.
+  const isEpicIssue = (issue) => { const t = issue && (issue.type ?? issue.issue_type); return (t && typeof t === "object" ? t.name : t) === "Epic"; };
 
   // parentOf(n) answers an epic's number, null for no parent, undefined while some epic's sub-issues are unknown.
   function kindOf(row, issue, parentOf) {
     if (!row || row.issue == null) return "standalone";
     if (!issue) return null;
-    if (hasLabel(issue, "epic")) return "epic";
+    if (isEpicIssue(issue)) return "epic";
     const p = parentOf(row.issue);
     if (p === undefined) return null;
     if (p !== null) return "epic";
     return hasLabel(issue, "bug") ? "bug" : "standalone";
   }
 
-  // gh: {open: list_issues payload | null, epics: issues | null, bugs: issues | null, subs: {epicNumber: sub_issues}}.
+  // gh: {open: list_issues payload | null, epics: issues of type Epic | null, bugs: issues | null, subs: {epicNumber: sub_issues}}.
   // A missing list or epic means "not answered yet": the rows it would place wait in `unplaced`, never guessed.
   function mapBlocks(rows, gh) {
     const g = gh || {};
     const known = new Map();
-    for (const list of [g.open && g.open.issues, g.epics, g.bugs]) for (const i of list || []) if (!known.has(i.number)) known.set(i.number, i);
-    // Both label lists are complete, so an open issue missing from them (a later page, or closed) carries neither label.
+    for (const list of [g.open && g.open.issues, g.bugs]) for (const i of list || []) if (!known.has(i.number)) known.set(i.number, i);
+    // The epics list is the only one that carries the type, so its copy of an issue wins.
+    for (const i of g.epics || []) known.set(i.number, { ...known.get(i.number), ...i });
+    // The epic and bug lists are complete, so an open issue missing from them (a later page, or closed) is neither.
     const issueOf = (n) => known.get(n) || (g.epics && g.bugs ? { number: n, labels: [] } : undefined);
     const live = rows.filter((r) => r.stage !== "shipped").sort((a, b) => (a.order ?? 99) - (b.order ?? 99) || String(a.id).localeCompare(String(b.id)));
-    const epicRows = live.filter((r) => r.issue != null && hasLabel(issueOf(r.issue), "epic"));
+    const epicRows = live.filter((r) => r.issue != null && isEpicIssue(issueOf(r.issue)));
     const subs = g.subs || {};
     const parentOf = (n) => {
       const e = epicRows.find((r) => (subs[r.issue] || []).some((s) => s.number === n));
@@ -350,7 +421,7 @@
     if (g.open) {
       const withRow = new Set(rows.map((r) => r.issue).filter((n) => n != null));
       const free = [...known.values()].filter((i) => !withRow.has(i.number));
-      const issues = [...free.filter((i) => hasLabel(i, "epic")), ...free.filter((i) => !hasLabel(i, "epic"))];
+      const issues = [...free.filter(isEpicIssue), ...free.filter((i) => !isEpicIssue(i))];
       const total = g.open.totalCount, nextPage = g.open.pageInfo && g.open.pageInfo.hasNextPage;
       // Issues past the first page are counted from GitHub's total; the known ones are already in `issues`.
       const unseen = nextPage && typeof total === "number" ? Math.max(0, total - known.size) : 0;
@@ -378,6 +449,130 @@
     return { branch, command: "git fetch -q origin && git worktree add -b " + branch + " " + dir + " origin/main && (xargs -a .worktreeinclude -I{} cp --parents {} " + dir + "/ || true) && cd " + dir + " && pnpm install --frozen-lockfile && claude" };
   }
 
+  const DEFAULT_BRANCH = "main";
+  const MERGE_METHODS = ["Squash", "Merge commit"];
+  // `cherry` is the output of `git cherry <epic branch> <head> origin/<base>`: a "+" line is a commit the epic
+  // branch lacks. Patch identity, not "the epic branch contains the head's tip": a head that merged its base
+  // since is ahead of the epic branch by merge commits alone, and the epic's next checkpoint still loses nothing.
+  // Without the base as the limit, every commit the head took from its base reads as missing from the epic branch.
+  function epicCarriesHead(input) {
+    const cherry = input && input.cherry;
+    if (!isStr(cherry)) throw new Error("cherry must be the text git cherry printed");
+    return !cherry.split(/\r?\n/).some((line) => line.startsWith("+"));
+  }
+  // Both flags are required even where the base alone decides: a missing epicCarriesHead read as false would
+  // print Squash on the one PR that must not be squashed.
+  function mergeMethod(pr) {
+    const { base, head, headIsEpic, epicCarriesHead: carried } = isObj(pr) ? pr : {};
+    if (!isStr(base) || !base) throw new Error("base must be a branch name");
+    if (!isStr(head) || !head) throw new Error("head must be a branch name");
+    if (head === base) throw new Error("head and base are the same branch");
+    if (typeof headIsEpic !== "boolean") throw new Error("headIsEpic must be true or false");
+    if (typeof carried !== "boolean") throw new Error("epicCarriesHead must be true or false");
+    if (base !== DEFAULT_BRANCH) return "Squash";
+    return headIsEpic || carried ? "Merge commit" : "Squash";
+  }
+
+  const GH_REPO = "OlisDevSpot/tri-pros-website";
+  const ISSUE_REF = "(?:" + GH_REPO.replace("/", "\\/") + ")?#(\\d+)(?![\\p{L}\\p{N}_])";
+  // The keyword's left edge is a consumed character, not a lookbehind: the page loads this file on the owner's iPad,
+  // and an older Safari refuses the whole script over one lookbehind.
+  const refsAfter = (words) => new RegExp("(?:^|[^\\p{L}\\p{N}_])(?:" + words + "):?[ \\t]+" + ISSUE_REF, "giu");
+  // GitHub closes on a keyword followed directly by the reference, one keyword per issue: "closes #1, #2" closes #1 only.
+  const CLOSING = refsAfter("close[sd]?|fix(?:e[sd])?|resolve[sd]?");
+  const REFS = refsAfter("refs?");
+  const numbersIn = (re, text) => [...new Set([...String(text || "").matchAll(re)].map((m) => Number(m[1])))];
+  const closingIn = (text) => numbersIn(CLOSING, text);
+  const needText = (x, name) => { if (!isStr(x)) throw new Error(name + " must be text"); return x; };
+  const needIssue = (x, name) => { if (!isIssueNo(x)) throw new Error(name + " must be an issue number"); return x; };
+  const needList = (x, name) => { if (!Array.isArray(x)) throw new Error(name + " must be a list"); return x; };
+  // A squash commit on an epic branch carries every lane commit's message, so the whole message is read, not its subject.
+  function closingReferences(input) {
+    return closingIn(needText(input && input.message, "message"));
+  }
+
+  // The checkpoint's body becomes its merge commit's message on main, so this line must never itself read as a
+  // closing reference: the epic's number sits before the verb, and no keyword is followed by a reference.
+  const EPIC_SCAN_WARNING = "Warning: epic #{epic} is open and this merge would close it ({source}).";
+  function epicScanWarning(input) {
+    const { epic, commit, link } = isObj(input) ? input : {};
+    needIssue(epic, "epic");
+    if (!(isStr(commit) && /^[0-9a-f]{7,40}$/i.test(commit)) && link !== true) throw new Error("needs commit (a sha) or link: true");
+    const source = link === true ? "this PR's sidebar links it as an issue to close" : "commit " + commit.slice(0, 9) + " names it after a closing keyword";
+    return EPIC_SCAN_WARNING.replace("{epic}", epic).replace("{source}", source);
+  }
+
+  // The lane hook's reading of a branch (.claude/hooks/lane-context.sh): a dated branch carries no issue number.
+  function branchIssue(branch) {
+    const m = /^(?:feat|fix|refactor|chore)\/([1-9]\d*)(?:-.*)?$/.exec(String(branch || ""));
+    return m && !/\/\d{4}-\d{2}-\d{2}/.test(branch) ? Number(m[1]) : null;
+  }
+  const isOpen = (x) => String(x && x.state).toLowerCase() === "open";
+  const mergedTime = (pr) => (pr && pr.mergedAt ? Date.parse(pr.mergedAt) : NaN);
+  // The plans a checkpoint PR ships. A plan PR names its plans by `Refs #<plan>` and by its branch's number; the
+  // open checkpoint's own closing line counts too, because an epic built before plan PRs existed has no other record.
+  function checkpointPlans(input) {
+    const { epic, epicBranch, subIssues, prs } = isObj(input) ? input : {};
+    needIssue(epic, "epic");
+    if (!isStr(epicBranch) || !epicBranch) throw new Error("epicBranch must be a branch name");
+    const subs = new Map(needList(subIssues, "subIssues").map((i) => [needIssue(i && i.number, "a sub-issue's number"), i]));
+    for (const pr of needList(prs, "prs")) {
+      needIssue(pr && pr.number, "a PR's number");
+      if (!isStr(pr.base) || !isStr(pr.head)) throw new Error("PR #" + pr.number + " needs base and head");
+      if (pr.mergedAt != null && Number.isNaN(mergedTime(pr))) throw new Error("PR #" + pr.number + " has a mergedAt that is not a time");
+    }
+    const checkpoints = prs.filter((pr) => pr.head === epicBranch && pr.base === DEFAULT_BRANCH);
+    const last = checkpoints.filter((pr) => pr.mergedAt).sort((a, b) => mergedTime(b) - mergedTime(a))[0] || null;
+    const open = checkpoints.find(isOpen) || null;
+    const since = last ? mergedTime(last) : -Infinity;
+    const found = new Map();
+    const add = (issue, patch) => found.set(issue, { issue, pr: null, named: false, ...found.get(issue), ...patch });
+    for (const pr of prs.filter((x) => x.base === epicBranch && x.mergedAt && mergedTime(x) > since).sort((a, b) => mergedTime(a) - mergedTime(b))) {
+      for (const n of new Set([branchIssue(pr.head), ...numbersIn(REFS, pr.body), ...closingIn(pr.body)])) if (subs.has(n)) add(n, { pr: pr.number });
+    }
+    const named = open ? closingIn(open.body) : [];
+    for (const n of named) if (subs.has(n)) add(n, { named: true });
+    const all = [...found.values()].sort((a, b) => a.issue - b.issue);
+    const closed = (p) => String(subs.get(p.issue).state).toLowerCase() === "closed";
+    return {
+      lastCheckpoint: last ? last.number : null,
+      openCheckpoint: open ? open.number : null,
+      plans: all.filter((p) => !closed(p)),
+      // Closed means on prod, and these are not: nothing closed them but a hand.
+      closedByHand: all.filter(closed).map((p) => p.issue),
+      namedNotPlans: named.filter((n) => !subs.has(n)).sort((a, b) => a - b),
+    };
+  }
+
+  function closesLine(input) {
+    const { epic, plans } = isObj(input) ? input : {};
+    needIssue(epic, "epic");
+    const list = [...new Set(needList(plans, "plans").map((n) => needIssue(n, "a plan")))].sort((a, b) => a - b);
+    // A closing keyword on the epic would close it at its first release.
+    if (list.includes(epic)) throw new Error("the epic #" + epic + " is among the plans; it takes Refs, never a closing keyword");
+    return { closes: list.length ? list.map((n, i) => (i ? "closes #" : "Closes #") + n).join(", ") : null, refs: "Refs #" + epic };
+  }
+
+  const SCHEMA_LINES = { yes: "Schema change: yes", no: "Schema change: no" };
+  const SCHEMA_DIRS = ["src/shared/db/schema/", "src/shared/db/migrations/"];
+  // `issues` is the PR's own issue, or for a checkpoint its plans: the epic's own field is always No.
+  // An empty or unknown field is a mismatch to resolve, never a quiet No.
+  function schemaChangeLine(input) {
+    const issues = needList(input && input.issues, "issues");
+    if (!issues.length) return { line: null, mismatch: "No issue to read Touches Schema from." };
+    const unset = issues.filter((i) => needIssue(i && i.number, "an issue's number") && i.touchesSchema !== "Yes" && i.touchesSchema !== "No");
+    if (unset.length) return { line: null, mismatch: "Touches Schema is not set to Yes or No on " + unset.map((i) => "#" + i.number).join(", ") + "." };
+    return { line: issues.some((i) => i.touchesSchema === "Yes") ? SCHEMA_LINES.yes : SCHEMA_LINES.no, mismatch: null };
+  }
+  function schemaDiffMismatch(input) {
+    const { line, paths } = isObj(input) ? input : {};
+    if (line !== SCHEMA_LINES.yes && line !== SCHEMA_LINES.no) throw new Error("line must be \"" + SCHEMA_LINES.yes + "\" or \"" + SCHEMA_LINES.no + "\"");
+    const touched = needList(paths, "paths").filter((p) => SCHEMA_DIRS.some((d) => needText(p, "a path").startsWith(d)));
+    if (line === SCHEMA_LINES.no && touched.length) return "The line says no, but the PR changes " + touched.join(", ") + ".";
+    if (line === SCHEMA_LINES.yes && !touched.length) return "The line says yes, but the PR changes nothing under " + SCHEMA_DIRS.join(" or ") + ".";
+    return null;
+  }
+
   function safeLink(url) {
     if (typeof url !== "string" || !url) return null;
     let u;
@@ -387,5 +582,232 @@
     return h === "github.com" || h === "vercel.app" || h.endsWith(".vercel.app") ? u.href : null;
   }
 
-  globalThis.LaneCore = { deps, noLane, activeDeps, resolveDeps, isLive, stateOf, findCycle, layoutBlockerMap, localDay, hasStepMap, normalizeOptions, laneDecisions, openCount, answerPatch, stepFor, pinsByStep, waitGap, collisionAsOf, collisionStale, validateBrief, validateLane, validateDecision, docId, migrateBrief, labelNames, kindOf, mapBlocks, startCommand, safeLink };
+  const STRUCK = /~~([\s\S]*?)~~/g;
+  const unstruck = (s) => String(s || "").replace(STRUCK, " ").replace(/\s+/g, " ").trim();
+  // A status overridden in place reads as its new word, not the struck one.
+  function statusWord(cell) {
+    const word = (unstruck(cell).replace(/[*_`]/g, "").split(" ")[0] || "").toLowerCase();
+    return word.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "") || word;
+  }
+
+  // A heading inside a code fence is text. A fence closes only on its own marker, at least as long (CommonMark),
+  // so a ``` line quoted inside a ```` fence does not end it.
+  function trackerLines(markdown) {
+    let open = null;
+    return String(markdown || "").split(/\r?\n/).map((text, i) => {
+      const m = /^ {0,3}(`{3,}|~{3,})/.exec(text);
+      const fenced = open !== null || !!m;
+      if (m && open === null) open = m[1];
+      else if (m && m[1][0] === open[0] && m[1].length >= open.length && !text.trim().slice(m[1].length).trim()) open = null;
+      return { text, n: i + 1, fenced };
+    });
+  }
+  const headingOf = (l, level) => !l.fenced && l.text.startsWith("#".repeat(level) + " ") ? l.text.slice(level + 1).trim() : null;
+  function sectionsOf(lines) {
+    const out = [];
+    for (const l of lines) {
+      const h = headingOf(l, 2);
+      if (h !== null) out.push({ title: h, n: l.n, lines: [] });
+      else if (out.length) out[out.length - 1].lines.push(l);
+    }
+    return out;
+  }
+  const isTableLine = (l) => !l.fenced && l.text.trim().startsWith("|");
+  // Markdown lets a row inside a table drop its leading pipe.
+  const continuesTable = (l) => !l.fenced && /(^|[^\\])\|/.test(l.text);
+  // `\|` is a pipe inside a cell ("Before \| After"), never a column break.
+  function splitRow(text) {
+    const s = text.trim().replace(/^\|/, "");
+    const cells = [];
+    let cur = "";
+    for (let i = 0; i < s.length; i++) {
+      if (s[i] === "\\" && s[i + 1] === "|") { cur += "|"; i++; }
+      else if (s[i] === "|") { cells.push(cur.trim()); cur = ""; }
+      else cur += s[i];
+    }
+    if (cur.trim()) cells.push(cur.trim());
+    return cells;
+  }
+  const isDivider = (cells) => cells.length > 0 && cells.every((c) => /^:?-+:?$/.test(c));
+
+  // One section's ### groups; lines before the first ### sit in a group with a null title.
+  function groupsOf(section) {
+    const groups = [{ title: null, n: section.n, intro: [], tables: [], after: [] }];
+    let table = null;
+    for (const l of section.lines) {
+      const h = headingOf(l, 3);
+      const g = groups[groups.length - 1];
+      if (h !== null) { groups.push({ title: h, n: l.n, intro: [], tables: [], after: [] }); table = null; continue; }
+      if (isTableLine(l) || (table && continuesTable(l))) {
+        const cells = splitRow(l.text);
+        if (!table) { table = { header: cells, n: l.n, rows: [] }; g.tables.push(table); }
+        else if (!(table.rows.length === 0 && isDivider(cells))) table.rows.push({ cells, text: l.text.trim(), n: l.n });
+        continue;
+      }
+      table = null;
+      if (!g.tables.length) g.intro.push(l.text);
+      else if (l.text.trim()) g.after.push(l.text.trim());
+    }
+    return groups.map((g) => ({ ...g, intro: g.intro.join("\n").trim() }));
+  }
+  const hasColumns = (table, names) => names.every((c) => table.header.includes(c));
+  const struckParts = (s) => [...String(s || "").matchAll(STRUCK)].map((m) => m[1].trim());
+  // A row whose cells do not line up with the header keeps its whole line as text, so nothing is silently lost.
+  function rowOf(table, row, textCol) {
+    if (row.cells.length !== table.header.length) return { id: row.cells[0] || null, text: row.text, cells: {}, earlier: [], malformed: true };
+    const cells = Object.fromEntries(table.header.map((h, i) => [h, row.cells[i]]));
+    return { id: cells.ID, text: unstruck(cells[textCol]), cells, earlier: struckParts(cells[textCol]), malformed: false };
+  }
+
+  function parseTracker(markdown) {
+    const sections = sectionsOf(trackerLines(markdown));
+    const find = (name) => sections.find((s) => s.title === name);
+    const req = find("Requirements"), rul = find("Rulings");
+    const requirements = { found: !!req, groups: [] };
+    if (req) for (const g of groupsOf(req)) {
+      const rows = g.tables.filter((t) => hasColumns(t, ["ID", "Requirement"])).flatMap((t) => t.rows.map((r) => {
+        const row = rowOf(t, r, "Requirement");
+        return { ...row, status: row.malformed || !("Status" in row.cells) ? null : statusWord(row.cells.Status) };
+      }));
+      if (g.title !== null || rows.length) requirements.groups.push({ title: g.title, intro: g.intro, rows });
+    }
+    const rulings = { found: !!rul, rows: [] };
+    if (rul) for (const g of groupsOf(rul)) for (const t of g.tables.filter((t) => hasColumns(t, ["ID", "Ruling", "Date"]))) {
+      for (const r of t.rows) {
+        const { cells, malformed, ...row } = rowOf(t, r, "Ruling");
+        rulings.rows.push({ ...row, date: malformed ? null : cells.Date, malformed });
+      }
+    }
+    return { requirements, rulings };
+  }
+
+  const EPIC_SECTIONS = ["Context", "Requirements", "Log"];
+  const REQUIREMENT_GROUPS = ["Scope", "Rules", "Constraints", "Decisions", "How the work runs"];
+  const REQUIREMENT_COLUMNS = ["ID", "Requirement", "Status", "Decided"];
+  const STATUS_WORDS = ["agreed", "open", "proposed"];
+  const LOG_LINE = /^- \*\*\d{4}-\d{2}-\d{2}\*\*/;
+  function checkEpicTracker(markdown) {
+    const p = [];
+    const lines = trackerLines(markdown);
+    const start = lines.findIndex((l) => headingOf(l, 2) !== null);
+    const preamble = start < 0 ? lines : lines.slice(0, start);
+    const first = preamble.find((l) => l.text.trim());
+    if (!first || headingOf(first, 1) === null) p.push("The file does not open with a # title.");
+    const before = " sits before the first section; only a # title, an intro and the status block go there.";
+    for (const l of preamble) if (l !== first && !l.fenced && /^#{1,6} /.test(l.text)) p.push(l.text.trim() + before);
+    if (preamble.some(isTableLine)) p.push("A table" + before);
+
+    const sections = sectionsOf(lines);
+    const seen = new Set();
+    for (const s of sections) {
+      if (s.title === "Rulings") p.push("## Rulings is not allowed in an epic tracker: each ruling is a requirement row, overridden in place.");
+      else if (!EPIC_SECTIONS.includes(s.title)) p.push("## " + s.title + " is not one of the sections: " + EPIC_SECTIONS.join(", ") + ".");
+      else if (seen.has(s.title)) p.push("## " + s.title + " appears twice.");
+      seen.add(s.title);
+    }
+    for (const name of EPIC_SECTIONS) if (!seen.has(name)) p.push("## " + name + " is missing.");
+    const order = [...new Set(sections.map((s) => s.title).filter((t) => EPIC_SECTIONS.includes(t)))];
+    if (order.some((t, i) => i && EPIC_SECTIONS.indexOf(t) < EPIC_SECTIONS.indexOf(order[i - 1]))) p.push("The sections are in the wrong order: " + order.join(", ") + "; the order is " + EPIC_SECTIONS.join(", ") + ".");
+
+    for (const s of sections.filter((x) => x.title === "Requirements")) {
+      const [loose, ...groups] = groupsOf(s);
+      if (loose.intro || loose.tables.length) p.push("Requirements has text before its first group; every requirement sits in a ### group.");
+      const had = new Set();
+      let last = -1;
+      for (const g of groups) {
+        const at = REQUIREMENT_GROUPS.indexOf(g.title);
+        if (at < 0) p.push("### " + g.title + " under Requirements is not one of the groups: " + REQUIREMENT_GROUPS.join(", ") + ".");
+        else if (had.has(g.title)) p.push("### " + g.title + " appears twice under Requirements.");
+        else if (at < last) p.push("### " + g.title + " comes after ### " + REQUIREMENT_GROUPS[last] + "; the order is " + REQUIREMENT_GROUPS.join(", ") + ".");
+        if (at >= 0) { had.add(g.title); last = Math.max(last, at); }
+        if (!g.tables.some((t) => t.rows.length)) p.push("### " + g.title + " has no rows; leave an empty group out.");
+        for (const text of g.after) p.push("### " + g.title + " has text after its table: \"" + text + "\"; a group holds an intro paragraph and its table.");
+        for (const t of g.tables) {
+          if (t.header.join("|") !== REQUIREMENT_COLUMNS.join("|")) p.push("The table under ### " + g.title + " has the columns " + t.header.join(", ") + "; the standard is " + REQUIREMENT_COLUMNS.join(", ") + ".");
+          for (const r of t.rows) {
+            const row = rowOf(t, r, "Requirement");
+            const id = r.cells[0] || "A row";
+            if (row.malformed) { p.push(id + " under ### " + g.title + " has " + r.cells.length + " cells, its table has " + t.header.length + " columns: \"" + r.text + "\"."); continue; }
+            if (!("Status" in row.cells)) continue;
+            const word = statusWord(row.cells.Status);
+            if (!word) p.push(id + " has no status; use agreed, open or proposed.");
+            else if (!STATUS_WORDS.includes(word)) p.push(id + " has the status \"" + word + "\"; use agreed, open or proposed.");
+          }
+        }
+      }
+    }
+
+    // Every table with an ID column counts, so a requirement cannot reuse an ID from anywhere in the file.
+    const uses = new Map();
+    for (const t of groupsOf({ n: 0, lines }).flatMap((g) => g.tables)) {
+      const at = t.header.indexOf("ID");
+      if (at >= 0) for (const r of t.rows) if (r.cells[at]) uses.set(r.cells[at], (uses.get(r.cells[at]) || 0) + 1);
+    }
+    for (const [id, n] of uses) if (n > 1) p.push(id + " is used " + n + " times.");
+
+    for (const s of sections.filter((x) => x.title === "Log")) {
+      for (const l of s.lines) if (l.text.trim() && !LOG_LINE.test(l.text)) p.push("Line " + l.n + " under ## Log does not start \"- **YYYY-MM-DD**\": \"" + l.text + "\".");
+    }
+    return p;
+  }
+
+  // The flow's twelve steps and the ids the board's ratings are stored under. A step is found by its ## heading.
+  const SHIP_STEPS = [
+    { id: "triage", title: "Capture and triage" }, { id: "shape", title: "Shape" }, { id: "plan", title: "Slice" },
+    { id: "open", title: "Open the lane" }, { id: "build", title: "Build" }, { id: "verify", title: "Verify" },
+    { id: "pr", title: "PR" }, { id: "review", title: "Review" }, { id: "merge", title: "Merge" },
+    { id: "release", title: "Release" }, { id: "catchup", title: "Catch up" }, { id: "learn", title: "Learn" },
+  ];
+  const NO_LANE_SECTION = "Changes that take no lane";
+  const SHIPPING_SHAPE_RULE = "shipping.md keeps its twelve step sections in order (" + SHIP_STEPS.map((s) => s.title).join(", ") + "), then \"" + NO_LANE_SECTION + "\", and every bullet opens with a bold label that no other bullet in its section shares.";
+  // A bullet's anchor is <section slug>/<label slug>, so a rating stays on its rule when the wording after the label changes.
+  function shippingSection(section, errors) {
+    const slug = slugOf(section.title);
+    const bullets = [], intro = [];
+    let last = null;
+    for (const l of section.lines) {
+      const top = !l.fenced && /^- (.*)$/.exec(l.text);
+      if (top) {
+        const m = /^\*\*(.+?)\*\*(.*)$/.exec(top[1].trim());
+        const label = m ? m[1].trim() : null;
+        const labelSlug = label ? slugOf(label) : "";
+        if (!labelSlug) errors.push("Line " + l.n + " under ## " + section.title + " has no bold label: \"" + l.text + "\".");
+        last = { anchor: labelSlug ? slug + "/" + labelSlug : null, label, text: m ? m[2].replace(/^ +/, "") : top[1].trim(), n: l.n };
+        bullets.push(last);
+      }
+      // An indented line under a bullet is that bullet's own detail, never a rule with a rating of its own.
+      else if (last && /^\s+\S/.test(l.text)) last.text += "\n" + l.text.trim();
+      else { if (l.text.trim()) { intro.push(l.text); last = null; } }
+    }
+    const lines = new Map();
+    for (const b of bullets) if (b.anchor) lines.set(b.anchor, [...(lines.get(b.anchor) || []), b.n]);
+    for (const [anchor, at] of lines) if (at.length > 1) errors.push("## " + section.title + " has " + at.length + " bullets whose label reads \"" + anchor.slice(slug.length + 1) + "\" (lines " + at.join(", ") + ").");
+    return { title: section.title, slug, n: section.n, intro: intro.join("\n"), bullets };
+  }
+  function readShipping(markdown) {
+    const errors = [];
+    const sections = sectionsOf(trackerLines(markdown));
+    const titles = SHIP_STEPS.map((s) => s.title);
+    const seen = new Set();
+    for (const s of sections) {
+      if ((titles.includes(s.title) || s.title === NO_LANE_SECTION) && seen.has(s.title)) errors.push("## " + s.title + " appears twice.");
+      seen.add(s.title);
+    }
+    for (const t of titles) if (!seen.has(t)) errors.push("The step section ## " + t + " is missing.");
+    if (!seen.has(NO_LANE_SECTION)) errors.push("## " + NO_LANE_SECTION + " is missing.");
+    const order = [...new Set(sections.map((s) => s.title).filter((t) => titles.includes(t)))];
+    const early = order.find((t, i) => i && titles.indexOf(t) < titles.indexOf(order[i - 1]));
+    if (early) errors.push("The step sections are out of order: ## " + early + " comes after ## " + order[order.indexOf(early) - 1] + ".");
+    const noLaneAt = sections.findIndex((s) => s.title === NO_LANE_SECTION);
+    if (noLaneAt >= 0 && sections.some((s, i) => i > noLaneAt && titles.includes(s.title))) errors.push("## " + NO_LANE_SECTION + " comes before a step section; it follows the twelve steps.");
+    const read = new Map();
+    for (const s of sections) { const r = shippingSection(s, errors); if (!read.has(s.title)) read.set(s.title, r); }
+    return {
+      steps: SHIP_STEPS.filter((s) => read.has(s.title)).map((s) => ({ id: s.id, ...read.get(s.title) })).sort((a, b) => a.n - b.n),
+      noLane: read.get(NO_LANE_SECTION) || null,
+      errors,
+    };
+  }
+
+  globalThis.LaneCore = { deps, noLane, activeDeps, resolveDeps, isLive, stateOf, findCycle, layoutBlockerMap, localDay, hasStepMap, normalizeOptions, laneDecisions, openCount, answerPatch, FLOW_ANSWERS, laneFlows, flowsToWalk, flowAnswerPatch, previewHref, previewFromComments, stepFor, pinsByStep, waitGap, collisionAsOf, collisionStale, validateBrief, validateLane, validateDecision, MERGE_METHODS, mergeMethod, epicCarriesHead, closingReferences, EPIC_SCAN_WARNING, epicScanWarning, checkpointPlans, closesLine, schemaChangeLine, schemaDiffMismatch, docId, migrateBrief, labelNames, isEpicIssue, kindOf, mapBlocks, startCommand, safeLink, statusWord, parseTracker, checkEpicTracker, slugOf, SHIP_STEPS, NO_LANE_SECTION, SHIPPING_SHAPE_RULE, readShipping };
 })();

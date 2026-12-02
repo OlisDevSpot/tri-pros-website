@@ -13,6 +13,8 @@
     "lint:fix": "next lint --fix",
     "tsc": "tsc --noEmit",
     "theme:check": "tsx scripts/check-theme-contrast.ts",
+    "flow:check": "node scripts/check-flow-drift.mjs",
+    "github:check": "node scripts/check-github-rules.mjs",
     "db:generate": "drizzle-kit generate",
     "db:push:prod": "DRIZZLE_TARGET=prod drizzle-kit push",
     "db:push:dev": "DRIZZLE_TARGET=dev drizzle-kit push",
@@ -36,8 +38,6 @@
     "gcal:cron:setup": "DRIZZLE_TARGET=prod NODE_OPTIONS=\"--conditions=react-server\" tsx scripts/setup-gcal-cron.ts",
     "gcal:cron:setup:dev": "NODE_OPTIONS=\"--conditions=react-server\" tsx scripts/setup-gcal-cron.ts",
     "meta": "tsx scripts/meta/index.ts",
-    "dispatch": "bash scripts/dispatch.sh",
-    "hotfix": "bash scripts/hotfix.sh",
     "tunnel": "node scripts/tunnel.mjs",
     "review": "tsx scripts/review-slot.ts",
     "push:test": "NODE_OPTIONS=\"--conditions=react-server\" tsx scripts/send-push.ts"
