@@ -102,7 +102,7 @@ The one Verify list. The commit gate and the PR template point here.
 
 ## Catch up
 
-No skill does this step yet. Until `/finish-merge` (#374) it is done by hand: by the lane's agent when its session is still open, otherwise by the next session on that lane as its first step.
+`/finish-merge <PR>` (`.claude/skills/finish-merge/SKILL.md`) does this step: run by the lane's agent when its session is still open, otherwise by the next session on that lane as its first step.
 
 - **Shipping doesn't end the lane:** a lane may ship when it is good enough and keep going (bug hunting, the next part); its branch and worktree stay.
 - **Base into branch:** right after a PR merges, while its head branch still exists, merge its base into that branch (`git merge origin/main`, or the epic branch for a plan PR, or "Update branch" on its next PR), so the next PR shows only new work. After a merge-commit checkpoint this is a fast-forward.
@@ -120,8 +120,8 @@ No skill does this step yet. Until `/finish-merge` (#374) it is done by hand: by
 
 ## One skill per job
 
-- **The skills:** Shaping = `/grill-with-docs`. A plan = its tracker file (an epic's plans are its sub-issues). Build = `/implement`. Debugging = `mattpocock-skills:diagnosing-bugs`. Review = `mattpocock-skills:code-review`, the one review skill. `/stress-test-plan` sends its conventions lens to the `convention-auditor` agent.
-- **Not used:** The built-in `/code-review` and `/implement-spec` are not used: one review skill, and epics ship plan by plan. The superpowers plugin is off (owner 2026-12-01).
+- **The skills:** Shaping = `/grill-with-docs`. A plan = its tracker file (an epic's plans are its sub-issues). Build = `/implement`. Debugging = `mattpocock-skills:diagnosing-bugs`. Review = `mattpocock-skills:code-review`, the one review skill. Shipping a lane = `/ship-lane`. After a merge = `/finish-merge`. `/stress-test-plan` sends its conventions lens to the `convention-auditor` agent.
+- **Not used:** The built-in `/code-review` and `/implement-spec` are not used: one review skill, and epics ship plan by plan. The built-in `/ship` and `/steward` are not used: the built-in ship skills write no `Merge with:` line, and `/ship-lane` and `/finish-merge` replace them. The superpowers plugin is off (owner 2026-12-01).
 
 ## Scenarios
 
