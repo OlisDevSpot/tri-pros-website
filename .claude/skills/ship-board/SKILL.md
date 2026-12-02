@@ -44,7 +44,13 @@ The Map shows no epic blocks, with plan lanes under Standalone: that list came b
 
 ## Republish
 
-`Artifact` publish with `file_path: page.html`, `url` the board URL, and `files: {"lane-core.js": "<abs path>", "lane-view.js": "<abs path>"}`. Omit `capabilities` by default so `{db, user, mcp}` carry forward; passing a partial set revokes the rest. The publish that adds a connector (GitHub beside Vercel) is the exception and passes the whole object: `db` with v7's current rules read back first and restated, `user`, and `mcp` with every server, Vercel included, each under the display name the publish result states. Read the live artifact first when this session has not published it.
+Three calls, in this order, unless this session already published the board:
+
+1. **Check for drift.** `Artifact` read with `paths: ["index.html", "lane-core.js", "lane-view.js"]` and compare each saved file with `git show HEAD:.claude/skills/ship-board/<file>` (`index.html` is `page.html` inside the publish skeleton). Compare with the last commit, never the working copy: your own edits are not drift. Port anything only the live copy has into the repo and commit it before going on.
+2. **View the live version.** `Artifact` read with `url` only: no `path`, `paths` or `out_dir`. This is the one read a publish accepts as having viewed the page; the read in step 1 does not count.
+3. **Publish once**, with the arguments below. A refusal that shows a diff also counts as the view: check its live-only lines against step 1, then publish again; the same content goes through.
+
+`Artifact` publish with `file_path: page.html`, `url` the board URL, and `files: {"lane-core.js": "<abs path>", "lane-view.js": "<abs path>"}`. Omit `capabilities` by default so `{db, user, mcp}` carry forward; passing a partial set revokes the rest. The publish that adds a connector (GitHub beside Vercel) is the exception and passes the whole object: `db` with v7's current rules read back first and restated, `user`, and `mcp` with every server, Vercel included, each under the display name the publish result states.
 
 ## Rollback
 
