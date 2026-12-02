@@ -187,7 +187,7 @@ gh project item-edit --id "$item" --project-id PVT_kwHOCqZfGM4BSgDZ --field-id "
 Look option ids up by name as above; don't hard-code them. `item-add` returns the existing item when the issue is already on the board.
 
 - Claimed and its worktree exists: `In Progress`. The "Pull request linked to issue" automation also sets `In Progress`, so opening a draft PR leaves it there.
-- PR ready for the owner: `In Review`, set by hand until `/ship-lane` (#374); nothing else moves it there.
+- PR ready for the owner: `In Review`, set by `/ship-lane` (`.claude/skills/ship-lane/SKILL.md`); nothing else moves it there.
 - Merged into `main` with `Closes`: nothing to do; closing sets `Done`, and `Done` means on prod.
 - **A `Docs` issue** has no PR, so every move is by hand: `In Progress` at the claim, `In Review` when it is built and waiting on Oliver's read, and once he accepts it, a `Closes #<n>` in a commit pushed to `main` closes it and sets `Done`.
 - Merged with `Refs` (a lane that keeps going, or a plan PR into its epic branch): the work is not finished or not on prod, so set it back to `In Progress` by hand. The project's "pull request merged" automation sets `Done` on such a merge until #377 turns it off.
