@@ -70,7 +70,7 @@ The one Verify list. The commit gate and the PR template point here.
 
 ## PR
 
-No skill writes the PR yet; the lane's agent does all of this by hand until `/ship-lane` (#374).
+`/ship-lane` (`.claude/skills/ship-lane/SKILL.md`) does all of this, in order.
 
 - **Verify first:** The Verify list first; use the template (`.github/pull_request_template.md`). Status moves to `In Review` only when the PR is ready for Oliver.
 - **Merge with:** every PR body opens with `Merge with: Squash` or `Merge with: Merge commit`, and the lane's board page shows the same line. GitHub's merge button defaults to the method used last, and no ruleset can tell an epic branch from a plain lane.
