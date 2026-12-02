@@ -1,0 +1,20 @@
+{
+  "order": 3,
+  "actor": "you",
+  "gate": true,
+  "loops": [
+    {
+      "to": "shape",
+      "label": "the stress test finds a gap"
+    }
+  ],
+  "skills": [],
+  "ratings": {
+    "slice/first-rule": {
+      "status": "aspired",
+      "how": "nothing yet",
+      "on": "2026-11-14"
+    }
+  },
+  "updated": "2026-11-14"
+}

@@ -1,0 +1,25 @@
+{
+  "order": 1,
+  "actor": "you",
+  "gate": true,
+  "loops": [
+    {
+      "to": "open",
+      "label": "small and clear: skip shaping"
+    }
+  ],
+  "skills": [
+    {
+      "name": "mattpocock-skills:triage",
+      "status": "exists"
+    }
+  ],
+  "ratings": {
+    "capture-and-triage/first-rule": {
+      "status": "practiced",
+      "how": "by hand at triage",
+      "on": "2026-11-14"
+    }
+  },
+  "updated": "2026-11-14"
+}
