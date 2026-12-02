@@ -115,38 +115,21 @@ test("log: every line is a dated list item", () => {
       "Line 41 under ## Log does not start \"- **YYYY-MM-DD**\": \"- 2026-11-04 No bold date.\"."]);
 });
 
-// A dated snapshot, never the live file: the live tracker changes daily and will move to the standard shape.
-const DEV_CYCLE = fixture("dev-cycle-2026-12-01.md");
+// The live file, now in the standard shape. No row counts: other sessions add and retire rows daily.
+const DEV_CYCLE = readFileSync(new URL("../../../../docs/plans/2026-11-29-dev-cycle-epic.md", import.meta.url), "utf8");
 test("parseTracker reads the dev cycle tracker whole", () => {
   const { requirements, rulings } = C.parseTracker(DEV_CYCLE);
-  assert.deepEqual(requirements.groups.map((g) => g.rows.length), [4, 3, 4, 4, 3, 3, 3, 9]);
-  assert.equal(requirements.groups.flatMap((g) => g.rows).filter((r) => r.malformed).length, 0);
-  assert.match(requirements.groups[7].intro, /^You run the parallel ship flow from the iPad/);
-  const r11 = requirements.groups[0].rows[0];
-  assert.equal(r11.status, "trial");
-  assert.deepEqual(r11.earlier, ["The epic branch has no checkout and keeps its draft checkpoint PR into main open."]);
-  assert.equal(rulings.rows.length, 22);
-  assert.deepEqual([rulings.rows[0].id, rulings.rows[21].id, rulings.rows[21].date], ["EP1", "SC16", "2026-11-26, amended 2026-12-01"]);
+  assert.deepEqual(requirements.groups.map((g) => g.title), ["Scope", "Rules", "Constraints", "Decisions", "How the work runs"]);
+  const rows = requirements.groups.flatMap((g) => g.rows);
+  assert.equal(rows.filter((r) => r.malformed).length, 0);
+  assert.ok(requirements.groups.every((g) => g.rows.length > 0));
+  // Requirements and the rulings that became requirements keep their IDs.
+  for (const id of ["R1.1", "R8.9", "EP1", "SC1", "FU1", "WF16"]) assert.ok(rows.some((r) => r.id === id), id);
+  assert.ok(rows.every((r) => ["agreed", "open", "proposed"].includes(r.status)));
+  assert.deepEqual(rulings, { found: false, rows: [] });
 });
-test("checkEpicTracker lists what the dev cycle tracker must change", () => {
-  const OLD = "ID, Requirement, Status, Lean cut, Source, Agreed on, Updated";
-  const group = (name, columns = OLD) => [
-    "### " + name + " under Requirements is not one of the groups: Scope, Rules, Constraints, Decisions, How the work runs.",
-    "The table under ### " + name + " has the columns " + columns + "; the standard is ID, Requirement, Status, Decided.",
-  ];
-  assert.deepEqual(C.checkEpicTracker(DEV_CYCLE), [
-    "## Rulings is not allowed in an epic tracker: each ruling is a requirement row, overridden in place.",
-    "Requirements has text before its first group; every requirement sits in a ### group.",
-    ...group("R1 Lanes stay out of each other's way"),
-    "1.1 has the status \"trial\"; use agreed, open or proposed.",
-    ...group("R2 Seeing a lane's progress"),
-    ...group("R3 Review"),
-    ...group("R4 One place for status"),
-    ...group("R5 Shipping"),
-    ...group("R6 Safety and environment"),
-    ...group("R7 Measured, and it gets better"),
-    ...group("R8 Working from anywhere", "ID, Requirement, Status, Source, Builds on, Agreed on, Updated"),
-  ]);
+test("checkEpicTracker finds nothing in the dev cycle tracker", () => {
+  assert.deepEqual(C.checkEpicTracker(DEV_CYCLE), []);
 });
 
 test("review fixes: a fence closes only on its own marker, and statusWord is the first word", () => {
