@@ -37,7 +37,7 @@ A plan under an epic is `Plan` or `Docs`, never untyped. A `Docs` issue found to
 
 ## Conventions
 
-- **Create**: `gh issue create --title "..." --body-file <file> --label needs-triage --label <bug|enhancement|refactor|chore>` (heredoc or file for multi-line bodies). Every new issue starts as `needs-triage` plus one category; an epic takes the `Epic` type (`--type Epic`, see **Epics and sub-issues**) instead of `needs-triage`; every other issue takes its type from **Issue types** once it is known. A plan opened under an epic adds `--parent <epic>`, and `--blocked-by <n>,<n>` for each order it has. On GitHub itself, the Bug and Feature issue forms apply the same labels; the Feature form sets type `Feature Request` and the Epic form sets type `Epic` and no label, so add the epic's category by hand.
+- **Create**: `gh issue create --title "..." --body-file <file> --label needs-triage --label <bug|enhancement|refactor|chore>` (heredoc or file for multi-line bodies). Every new issue starts as `needs-triage` plus one category; an epic takes the `Epic` type (`--type Epic`, see **Epics and sub-issues**) instead of `needs-triage`; every other issue takes its type from **Issue types** once it is known. A plan opened under an epic adds `--parent <epic>`, and `--blocked-by <n>,<n>` for each order it has. On GitHub itself, the issue forms set the type and apply no category label: the Bug form sets `Bug` and the Feature form `Feature Request`, each with `needs-triage`; the Epic form sets `Epic` and no label.
 - **Read**: `gh issue view <n> --json number,title,body,labels,assignees,comments,issueType,parent,subIssues,blockedBy`.
 - **List**: `gh issue list --state open --json number,title,labels,assignees,issueType --limit 200` with `--label` and `--type` filters.
 - **Comment**: `gh issue comment <n> --body-file <file>`.
@@ -78,7 +78,7 @@ Every session and the board read an epic's body first, so it is a contract (owne
 
 Nothing else goes in the body, and it changes only when the scope does. Keep it under about 2,000 characters. Bodies opened from the Epic form carry these as `###` headings, which is fine.
 
-What binds the epic's plans as the work goes on goes in its tracker: context, the requirements (its rulings included), open questions, the status block, and a log of its events. Build detail goes in the plan's tracker; future work becomes an issue: a plan sub-issue when the Done when names it, otherwise a `Feature Request` that refs the epic. Never fold an old body or a handoff into the body; the tracker keeps what is still live, and the issue's edit history keeps the rest. A comment on an epic is a short dated milestone note that links the commit or tracker section; what it reports is written in the tracker. A `/wayfinder` map is not an epic; its body follows `/wayfinder`.
+What binds the epic's plans as the work goes on goes in its tracker: context, the requirements (its rulings included), open questions, the status block, and a log of its events. Build detail goes in the plan's tracker; future work becomes an issue: a plan sub-issue when the Done when names it, otherwise a `Feature Request` that refs the epic. Never fold an old body or a handoff into the body; the tracker keeps what is still live, and the issue's edit history keeps the rest. A comment on an epic is a short dated milestone note that links the commit or tracker section; what it reports is written in the tracker.
 
 ## Epics and sub-issues
 
@@ -141,7 +141,7 @@ gh api graphql -f query='{repository(owner:"OlisDevSpot",name:"tri-pros-website"
 
 What a session or a loop may pick up next (owner 2026-11-30). An issue is ready when all of these hold:
 
-- open, and not type `Epic` (nor a wayfinder map)
+- open, and not type `Epic`
 - labelled `ready-for-agent`
 - no open blocker
 - no assignee
@@ -206,7 +206,7 @@ The flow's twelve steps are the sections of `docs/agents/shipping.md`. Each one 
 | Step | GitHub write |
 |---|---|
 | Capture and triage | Issue created as `needs-triage` + category. `/triage` sets the readiness label; a small issue gets an agent brief comment |
-| Shape | `/to-spec` writes the spec file and the short body that links to it. `/wayfinder` opens a map issue instead |
+| Shape | `/to-spec` writes the spec file and the short body that links to it |
 | Slice | On an epic, `/to-tickets` opens one sub-issue per plan with `blocked_by` links, rated as in **Plan readiness**. On a plan, the tasks go in its tracker and the plan becomes `ready-for-agent` |
 | Open the lane | Assignee; Status `In Progress`; branch `{type}/{n}-{slug}`. Never on an epic |
 | Build | Comments at milestones only. Draft PR with `Closes #n` or `Refs #n` |
@@ -227,15 +227,3 @@ Create a GitHub issue as above, or write into the work's existing issue when one
 ## When a skill says "fetch the relevant ticket"
 
 Read it as in **Read** above.
-
-## Wayfinding operations
-
-Used by `/wayfinder`. The **map** is a single issue with **child** issues as tickets.
-
-- **Labels**: the `wayfinder:*` labels below are not in the repo yet (#377 creates them); `gh issue create --label` fails on a missing label.
-- **Map**: one issue labelled `wayfinder:map`, holding Destination / Notes / Decisions so far / Not yet specified / Out of scope.
-- **Child ticket**: a native sub-issue of the map (see **Epics and sub-issues**), labelled `wayfinder:<research|prototype|grilling|task>` and nothing else. Maps and their tickets carry no triage labels and no Project 3 Status.
-- **Blocking**: native dependencies (see **Blocking**).
-- **Frontier**: the map's open sub-issues with `blocked_by` 0 and no assignee; first in map order wins.
-- **Claim**: `gh issue edit <n> --add-assignee @me`, the session's first write.
-- **Resolve**: comment the answer, close the ticket, append a one-line gist + link to the map's Decisions so far.

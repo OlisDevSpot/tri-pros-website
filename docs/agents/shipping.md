@@ -17,7 +17,7 @@ A step whose skill is not built is written here as done by hand, with the issue 
 
 - **Spec:** `/grill-with-docs` then `/to-spec` (Oliver): the spec is a file under `docs/superpowers/specs/` and the issue body links to it (ADR-0007).
 - **Epic:** An epic is shaped once as a whole; its tracker holds the requirements every plan serves (`GLOSSARY.md`, Requirement).
-- **Foggy epic, screen changes:** A foggy epic gets `/wayfinder` (Oliver) first. Screen changes: `/ui-warmup`, `/ui-exploration`.
+- **Screen changes:** `/ui-warmup`, `/ui-exploration`.
 - **Approach comparison:** a change to a shared prod-critical path made for one environment's problem (ngrok, a preview, one localhost port) comes with a comparison, each option with its cost and what it touches, and Oliver picks one before any code.
 - **Agreed edits:** Glossary and ADR edits, and any ruling written into a doc, are committed and pushed to `main` the moment the owner agrees each one, not at the end of the session: parallel sessions read `main`, never each other's working copies (Changes that take no lane, below).
 

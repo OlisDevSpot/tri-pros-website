@@ -12,6 +12,7 @@ const RULES = {
   schemaDiffMismatch: C.schemaDiffMismatch,
   closingReferences: C.closingReferences,
   epicScanWarning: C.epicScanWarning,
+  epicScan: C.epicScan,
 };
 
 const oneLine = (e) => String((e && e.message) || e).split("\n")[0];

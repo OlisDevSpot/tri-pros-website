@@ -56,6 +56,37 @@ test("the epic-scan warning line names the epic and its source, and never parses
   assert.throws(() => C.epicScanWarning({ commit: "0e1f467" }), /epic must be an issue number/);
 });
 
+const SHA = { a: "0e1f46794513fa9f8d33484f8b60aee9777c2f13", b: "46f596efd5f0c1d7e3f0a9d3a1b2c3d4e5f60718", c: "733076b238552d6c601e6439ab54001a871bf1b5" };
+
+test("epicScan warns when a commit message or a sidebar link would close an open epic", () => {
+  const r = C.epicScan({
+    epics: [302, 354],
+    commits: [
+      { sha: SHA.a, message: "feat(scene): gutters\n\n* wip\n\n* fixes #302" },
+      { sha: SHA.b, message: "feat(scene): chips (#371)\n\nRefs #302, closes #370" },
+      { sha: SHA.c, message: "chore: tidy\n\nResolves OlisDevSpot/tri-pros-website#302" },
+    ],
+    linked: [370, 354],
+  });
+  assert.deepEqual(r.hits, [{ epic: 302, commit: SHA.a }, { epic: 302, commit: SHA.c }, { epic: 354, link: true }]);
+  assert.deepEqual(r.warnings, [C.epicScanWarning({ epic: 302, commit: SHA.a }), C.epicScanWarning({ epic: 354, link: true })]);
+});
+
+test("epicScan is clean when only plans are closed, and its own warning in a commit is not a hit", () => {
+  const body = "Merge with: Merge commit\n" + C.epicScanWarning({ epic: 354, commit: SHA.a }) + "\n\nCloses #308, closes #356, closes #357\nRefs #354";
+  assert.deepEqual(C.epicScan({ epics: [354, 302], commits: [{ sha: SHA.a, message: body }, { sha: SHA.b, message: "fix(table): header (#412)\n\nRefs #358" }], linked: [308, 356, 357] }), { hits: [], warnings: [] });
+  assert.deepEqual(C.epicScan({ epics: [], commits: [{ sha: SHA.a, message: "closes #354" }], linked: [354] }), { hits: [], warnings: [] });
+});
+
+test("epicScan warns once per epic for commits and once for a link, and refuses input it cannot judge", () => {
+  const r = C.epicScan({ epics: [354], commits: [{ sha: SHA.a, message: "closes #354" }, { sha: SHA.b, message: "Fixed #354" }], linked: [354] });
+  assert.equal(r.hits.length, 3);
+  assert.deepEqual(r.warnings, [C.epicScanWarning({ epic: 354, commit: SHA.a }), C.epicScanWarning({ epic: 354, link: true })]);
+  assert.throws(() => C.epicScan({ epics: [354], commits: [{ message: "x" }], linked: [] }), /a commit needs its sha/);
+  assert.throws(() => C.epicScan({ epics: [354], commits: [{ sha: SHA.a }], linked: [] }), /commit 0e1f46794's message must be text/);
+  assert.throws(() => C.epicScan({ epics: [354], commits: [] }), /linked must be a list/);
+});
+
 const EPIC = 354, BRANCH = "feat/data-views";
 const open = (number) => ({ number, state: "open" });
 const planPr = (number, issue, mergedAt, over) => ({ number, base: BRANCH, head: "feat/" + issue + "-a-plan", state: mergedAt ? "closed" : "open", mergedAt, body: "Merge with: Squash\nSchema change: no\n\nRefs #" + issue, ...over });
@@ -186,6 +217,7 @@ const call = (name, input) => {
 test("each rule is reachable through the dispatcher", () => {
   assert.deepEqual(call("closingReferences", { message: "Fixes #12\n\nRefs #13" }), [12]);
   assert.equal(call("epicScanWarning", { epic: 302, link: true }), C.epicScanWarning({ epic: 302, link: true }));
+  assert.deepEqual(call("epicScan", { epics: [302], commits: [{ sha: SHA.a, message: "Fixes #302" }], linked: [] }).hits, [{ epic: 302, commit: SHA.a }]);
   const found = call("checkpointPlans", { epic: EPIC, epicBranch: BRANCH, subIssues: [open(308)], prs: [checkpoint(297, null, "Closes #308\nRefs #354")] });
   assert.deepEqual(found.plans, [{ issue: 308, pr: null, named: true }]);
   assert.deepEqual(call("closesLine", { epic: EPIC, plans: [308] }), { closes: "Closes #308", refs: "Refs #354" });
