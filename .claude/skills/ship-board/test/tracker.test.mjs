@@ -116,8 +116,8 @@ test("log: every line is a dated list item", () => {
 });
 
 // The live file, now in the standard shape. No row counts: other sessions add and retire rows daily.
-const DEV_CYCLE = readFileSync(new URL("../../../../docs/plans/2026-11-29-dev-cycle-epic.md", import.meta.url), "utf8");
-test("parseTracker reads the dev cycle tracker whole", () => {
+const DEV_CYCLE = readFileSync(new URL("../../../../docs/plans/2026-11-29-ai-native-sdlc-epic.md", import.meta.url), "utf8");
+test("parseTracker reads the AI-native SDLC tracker whole", () => {
   const { requirements, rulings } = C.parseTracker(DEV_CYCLE);
   assert.deepEqual(requirements.groups.map((g) => g.title), ["Scope", "Rules", "Constraints", "Decisions", "How the work runs"]);
   const rows = requirements.groups.flatMap((g) => g.rows);
@@ -128,7 +128,7 @@ test("parseTracker reads the dev cycle tracker whole", () => {
   assert.ok(rows.every((r) => ["agreed", "open", "proposed"].includes(r.status)));
   assert.deepEqual(rulings, { found: false, rows: [] });
 });
-test("checkEpicTracker finds nothing in the dev cycle tracker", () => {
+test("checkEpicTracker finds nothing in the AI-native SDLC tracker", () => {
   assert.deepEqual(C.checkEpicTracker(DEV_CYCLE), []);
 });
 

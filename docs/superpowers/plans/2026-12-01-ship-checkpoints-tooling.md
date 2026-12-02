@@ -12,7 +12,7 @@
 
 **Goal:** the ship steps in `docs/agents/shipping.md` stop being done from memory. A workflow merges a merged PR's base back into its head branch; `/ship-lane` takes a lane to Oliver with the right `Merge with:`, `Schema change:` and `Closes` lines; `/finish-merge` tidies up after Oliver merges; the board's Flow tab draws `shipping.md` itself. The data views checkpoint (PR #297) is the first live run.
 
-**Spec:** `docs/superpowers/specs/2026-12-01-ship-checkpoints-tooling-design.md`. Issue #374, a plan under the dev cycle epic (#315); rulings SC1–SC16 in `docs/plans/2026-11-29-dev-cycle-epic.md`.
+**Spec:** `docs/superpowers/specs/2026-12-01-ship-checkpoints-tooling-design.md`. Issue #374, a plan under the AI-native SDLC epic (#315); rulings SC1–SC16 in `docs/plans/2026-11-29-ai-native-sdlc-epic.md`.
 
 ## Global Constraints
 

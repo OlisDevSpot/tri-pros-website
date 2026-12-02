@@ -70,8 +70,8 @@ export default async function ({ page, hash, viewport, scheme, opt, skillDir }) 
       overview: h.querySelector("a.mb-over")?.getAttribute("href"),
       under: h.nextElementSibling?.classList.contains("mb-lines") ? [...h.nextElementSibling.children].map((x) => x.textContent) : [],
     })));
-    expect(eq(heads[0], { name: "Dev cycle — Parallel Ship", href: "#lane-issue-315", dot: "agent", chips: ["#315 epic", "infrastructure"], state: ["Build", "agent", "no session"], progress: "1/6 plans", overview: "#lane-issue-315",
-      under: ["Next: Epic lane: plans stack on this branch; the board UI and the sync skill are next."] }), "the dev cycle header carries its own lane's state, stage, move and session, and its Next under it: " + JSON.stringify(heads[0]));
+    expect(eq(heads[0], { name: "AI-native SDLC", href: "#lane-issue-315", dot: "agent", chips: ["#315 epic", "infrastructure"], state: ["Build", "agent", "no session"], progress: "1/6 plans", overview: "#lane-issue-315",
+      under: ["Next: Epic lane: plans stack on this branch; the board UI and the sync skill are next."] }), "the AI-native SDLC header carries its own lane's state, stage, move and session, and its Next under it: " + JSON.stringify(heads[0]));
     expect(heads[1] && heads[1].dot === "blocked" && eq(heads[1].state.slice(0, 2), ["Self-review", "blocked"]) && heads[1].under.length === 2 && /^waits on /.test(heads[1].under[0]) && /^Next: Agent first fixes/.test(heads[1].under[1]),
       "an epic that waits on a lane says so under its header, then its Next: " + JSON.stringify(heads[1]));
     expect(heads[3] && heads[3].progress === "no plans yet", "an epic with no sub-issues says no plans yet: " + JSON.stringify(heads[3]));

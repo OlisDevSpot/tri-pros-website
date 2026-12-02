@@ -1,8 +1,8 @@
 # Shipping
 
-How every issue moves from an idea to prod: twelve steps, one section each, one bullet per rule. This file is the one home of the steps. What each step writes to issues and PRs is in `docs/agents/issue-tracker.md`; the words are in `GLOSSARY.md` (Dev flow terms). A lane's stage is one of the ship board's eight words (`GLOSSARY.md`, Stage); the twelve sections here are steps, not stages.
+How every issue moves from an idea to prod: twelve steps, one section each, one bullet per rule. This file is the one home of the steps. What each step writes to issues and PRs is in `docs/agents/issue-tracker.md`; the words are in `GLOSSARY.md` (AI-native SDLC terms). A lane's stage is one of the SDLC board's eight words (`GLOSSARY.md`, Stage); the twelve sections here are steps, not stages.
 
-This file wins over any older plan, spec or memory that says otherwise ("work on main", "the workbench", "stage on local main", `/pre-ship`, `pnpm hotfix`, "squash and merge only"). The requirements behind this file are in `docs/plans/2026-11-29-dev-cycle-epic.md` (epic #315).
+This file wins over any older plan, spec or memory that says otherwise ("work on main", "the workbench", "stage on local main", `/pre-ship`, `pnpm hotfix`, "squash and merge only"). The requirements behind this file are in `docs/plans/2026-11-29-ai-native-sdlc-epic.md` (epic #315).
 
 A step whose skill is not built is written here as done by hand, with the issue that builds the skill.
 
@@ -38,7 +38,7 @@ There is no skill for this step yet; every bullet is done by hand until `/add-la
 - **Epic plans:** an epic has an epic branch with no checkout. Each plan is an ordinary worktree, `.worktrees/<N>-<slug>`, on a branch off the epic branch (or the plan it stacks on), and opens its PR against the epic branch. A conflict "Update branch" can't take is resolved in a temporary worktree, deleted after.
 - **Neon copies:** only a plan that changes the schema gets one, and only when Oliver chooses it: `wt/<N>-<slug>`, forked from `development` by hand (no command makes one), deleted with its worktree. An epic gets none; two plans never share a copy (`drizzle-kit push` drops the other's columns). The source becomes a masked copy of prod in #379.
 - **Hotfix:** a small lane. Open its issue, then start it like any lane on `fix/<N>-<slug>` from `origin/main` and change only the fix. A schema change is never a hotfix: it is a lane with its own Neon copy.
-- **The SessionStart hook** (`.claude/hooks/lane-context.sh`) tells a lane's session its issue, where its handoff is, and that its tracker is on `main`; on `main` it says what goes straight to `main`. It also has each lane's session write its row on the ship board, until the board draws lanes from GitHub and git (#316).
+- **The SessionStart hook** (`.claude/hooks/lane-context.sh`) tells a lane's session its issue, where its handoff is, and that its tracker is on `main`; on `main` it says what goes straight to `main`. It also has each lane's session write its row on the SDLC board, until the board draws lanes from GitHub and git (#316).
 
 ## Build
 
@@ -125,7 +125,7 @@ The one Verify list. The commit gate and the PR template point here.
 
 ## Scenarios
 
-The owner's rulings on how each kind of work runs (locked 2026-11-24, moved here from the ship board 2026-12-01). They are defaults, shaped to fit each case: "we're favoring flexibility."
+The owner's rulings on how each kind of work runs (locked 2026-11-24, moved here from the SDLC board 2026-12-01). They are defaults, shaped to fit each case: "we're favoring flexibility."
 
 - **A UI bug** with no database involved: a small one starts its own lane; anything bigger waits for Oliver's yes. His touches are the report and the preview check.
 - **A data bug** touches business logic or the schema: a lane with its own Neon copy, and every database change, planned or done, is shown to Oliver and recorded.

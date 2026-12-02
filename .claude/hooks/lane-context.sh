@@ -46,7 +46,7 @@ fi
 
 emit "$head
 
-Until the ship board draws lanes itself (issue #316), also keep this lane's row on it ($BOARD, through the ArtifactData tool):
+Until the SDLC board draws lanes itself (issue #316), also keep this lane's row on it ($BOARD, through the ArtifactData tool):
 $find
 2. Stamp the row (update, pinned with if_version): session = {id: \"$sid\", started: \"$now\", lastSeen: \"$now\", cwd: \"$cwd\"}.
 3. Whenever the stage, the next step or whose move it is (you|agent|parked) changes, update \`stage\`, \`next\`, \`move\`, \`updated\` (YYYY-MM-DD) and \`session.lastSeen\`. One write per real change, never per turn. Rows are shared state the owner reads: plain English, one line for \`next\`."

@@ -1,11 +1,11 @@
 ---
 name: ship-board
-description: Use when updating or republishing the Parallel Ship Flow board, reading or writing its lanes and decisions, or applying the owner's answers
+description: Use when updating or republishing the SDLC board, reading or writing its lanes and decisions, or applying the owner's answers
 ---
 
 # ship-board
 
-The Parallel Ship Flow board: one claude.ai artifact whose source lives here. Lane sessions write lane and decision docs to its db; the page draws them. The owner ruled the board a view, mostly read-only, that draws lanes from GitHub and git (2026-12-01); the board UI plan (#316) builds that, and until then these writes stand.
+The SDLC board: one claude.ai artifact whose source lives here. Lane sessions write lane and decision docs to its db; the page draws them. The owner ruled the board a view, mostly read-only, that draws lanes from GitHub and git (2026-12-01); the board UI plan (#316) builds that, and until then these writes stand.
 
 - Board: https://claude.ai/artifact/7D8kgccA7iy6f8ATWzLdqS
 - Source: `/home/olis-solutions/olis-v3/nextjs/tri-pros-website/.claude/skills/ship-board/` (`page.html`, `lane-core.js`, `lane-view.js`)
@@ -61,5 +61,5 @@ Delete the docs the change created, `set` each lane and decision back from the n
 Never write to the board from a test; the harness runs the page on a mock store built from `test/fixtures/`.
 
 - Unit: `node --test '.claude/skills/ship-board/test/*.test.mjs'` (quoted glob; a folder argument fails on Node 24)
-- Tracker shape: `tracker.test.mjs` runs `parseTracker` and `checkEpicTracker` on markdown fixtures in `test/fixtures/trackers/`; the dev cycle file there is a dated snapshot, never the live tracker.
+- Tracker shape: `tracker.test.mjs` runs `parseTracker` and `checkEpicTracker` on markdown fixtures in `test/fixtures/trackers/`; the AI-native SDLC tracker there (`dev-cycle-2026-12-01.md`, its name on that date) is a dated snapshot, never the live tracker.
 - Page: `node .claude/skills/ship-board/test/harness.mjs now decisions reference lane-data-views`; review flows and preview links: `lane-data-views lane-r19 lane-drain decisions map --script=test/flows.checks.mjs`; flags `--viewport=WxH`, `--scheme=light|dark`, `--brief=<laneId>=<file>`, `--order=lanes,decisions,collisions`, `--delay=<collection>=<ms>`, `--reject-next[=code]`, `--read-only`, `--script=<file.mjs>`. Each state prints one JSON line; screenshots go to `test/shots/`.

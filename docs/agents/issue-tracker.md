@@ -29,7 +29,7 @@ The type says what kind of work an issue is and which vehicle it takes, so a ses
 |---|---|---|
 | `Epic` | Long-running active work split into plans, its sub-issues | None: an epic is never worked |
 | `Plan` | A piece of work any part of which needs a lane. Mixed work is a `Plan` | A lane: worktree, PR, Oliver's merge |
-| `Docs` | Work that all goes straight to `main`: docs, trackers, skills, hooks, safe scripts, the ship board's source, GitHub settings. Tooling code counts | `main`: no worktree, no PR, no preview (`docs/agents/shipping.md`, Changes that take no lane) |
+| `Docs` | Work that all goes straight to `main`: docs, trackers, skills, hooks, safe scripts, the SDLC board's source, GitHub settings. Tooling code counts | `main`: no worktree, no PR, no preview (`docs/agents/shipping.md`, Changes that take no lane) |
 | `Bug` | Something is broken | A lane, as a small fix or a hotfix |
 | `Feature Request` | A captured idea not yet thought through, kept so good ideas have a home. It becomes an `Epic`, `Plan` or `Docs` issue when it is picked up and shaped | None until shaped |
 
@@ -89,7 +89,7 @@ gh issue edit <n> --type Epic          # set; --remove-type clears it
 gh issue list --type Epic --state open  # every open epic
 ```
 
-The `epic` label is retired (owner 2026-12-01; removed from every issue the same day): the type alone marks an epic, and the ship board finds epics by it (`isEpicIssue` in `.claude/skills/ship-board/lane-core.js`). The GitHub connector's `list_issues` returns no issue type and has no type filter; its `search_issues` does both (query `type:Epic is:open`, field `type`; checked 2026-12-01), and so does its single-issue read (`issue_read`, `issue_type`). Issue types are created in the account's settings (Planning → Issue types); the API needs the `user` token scope, which the shell's `gh` token does not have.
+The `epic` label is retired (owner 2026-12-01; removed from every issue the same day): the type alone marks an epic, and the SDLC board finds epics by it (`isEpicIssue` in `.claude/skills/ship-board/lane-core.js`). The GitHub connector's `list_issues` returns no issue type and has no type filter; its `search_issues` does both (query `type:Epic is:open`, field `type`; checked 2026-12-01), and so does its single-issue read (`issue_read`, `issue_type`). Issue types are created in the account's settings (Planning → Issue types); the API needs the `user` token scope, which the shell's `gh` token does not have.
 
 ```bash
 gh issue edit <child> --parent <parent>     # --remove-parent undoes it
