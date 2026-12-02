@@ -59,7 +59,7 @@ Owner's list, 2026-11-24 (memory `project-ai-native-sdlc.md`, "REVERSAL settled"
 
 | Item | State |
 |---|---|
-| `docs/agents/issue-tracker.md`, `CLAUDE.md` stages 2–3, `docs/agents/triage-labels.md`, ship-board SKILL rule 2 | done, `7a040c11d` |
+| `docs/agents/issue-tracker.md`, `CLAUDE.md` stages 2–3, `docs/agents/triage-labels.md`, sdlc-board SKILL rule 2 | done, `7a040c11d` |
 | PR #337 | closed, replaced by `7a040c11d` |
 | ADR-0007 (PR #342) | on `main` as `25c09f814`; PR closed |
 | Close #324, #325, #327–#334 as not planned (#323, #326 are done, leave them) | closed (checked 2026-11-24) |

@@ -90,7 +90,7 @@ Header (all tabs): crumb `epic · #<n> · <areas> · branch <epic branch>`, the 
 Reads as-is (board GitHub connector, `list_issues`, `issue_read get / get_sub_issues`, `list_pull_requests`, already in the manifest since #341): the epic issue body (goal, Done when), sub-issues (state, labels, `field_values` for `Priority`, body links), PRs into `main` and the epic branch.
 
 **Required changes, run before the gated tasks:**
-1. **Manifest:** the board's GitHub server adds `get_file_contents`. The republish passes the whole capabilities object (ship-board SKILL.md, Republish), with the live `db` rules read back first. The owner allows it once on the page.
+1. **Manifest:** the board's GitHub server adds `get_file_contents`. The republish passes the whole capabilities object (sdlc-board SKILL.md, Republish), with the live `db` rules read back first. The owner allows it once on the page.
 2. **Brief fields** written by `/orient` at epic altitude, validated by `validateBrief`:
    - `moves: [{kind: "look" | "command" | "decide", text, unblocks, line?, pr?, issue?, command?, decision?}]` — a `decide` move names a `decisions` doc id; its card is the existing decision card.
    - `timeline` (exists: `{date, label}`) gains optional `kind: "prod" | "epic" | "event" | "next"`.
@@ -111,13 +111,13 @@ UI adaptations at the edge: a tracker read failure, a tracker over the connector
 
 ## 7. Verification
 
-- Unit (`node --test '.claude/skills/ship-board/test/*.test.mjs'`): `parseTracker` on the AI-native SDLC epic tracker and the migrated trade scenes tracker, malformed rows, missing sections; `trackerLinks` on #302's sub-issue bodies; `planStep` on merged-into-main, merged-into-epic, checkpoint-after, closed-not-on-prod; `validateBrief` on the new fields.
+- Unit (`node --test '.claude/skills/sdlc-board/test/*.test.mjs'`): `parseTracker` on the AI-native SDLC epic tracker and the migrated trade scenes tracker, malformed rows, missing sections; `trackerLinks` on #302's sub-issue bodies; `planStep` on merged-into-main, merged-into-epic, checkpoint-after, closed-not-on-prod; `validateBrief` on the new fields.
 - Harness (`test/harness.mjs`, mock store, a fake connector): every tab at 1280×800, 820×1180 and 390×844, light and dark, GitHub denied, a tracker missing its sections; `overflowPx: 0`, no console errors, DOM assertions (open filter shows only open rows; search for an ID finds it; a `decide` move renders the decision card).
 - One live read on the real page after the republish; the owner's iPad and phone look closes the task.
 
 ## 8. Files
 
-- Modify: `.claude/skills/ship-board/lane-core.js`, `lane-view.js`, `page.html`, `SKILL.md` (tool list), `scripts/check-brief.mjs`; tests and fixtures under `test/`.
+- Modify: `.claude/skills/sdlc-board/lane-core.js`, `lane-view.js`, `page.html`, `SKILL.md` (tool list), `scripts/check-brief.mjs`; tests and fixtures under `test/`.
 - Modify: `.claude/skills/orient/SKILL.md`, `REFERENCE.md` (epic-altitude brief fields).
 - Modify (docs push, its own task): `docs/plans/2026-10-16-trade-scenes-epic.md` on `main` (migration), and #302's tracker link repointed at `main`.
 - All of it ships on `main` as skill code and docs (owner 2026-11-29, 2026-11-30), the tracker migration included: an epic's tracker lives on `main` and is merged into the worktrees of the epic's plans (owner 2026-12-01).

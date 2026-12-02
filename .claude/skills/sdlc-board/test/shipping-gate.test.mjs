@@ -15,10 +15,10 @@ function scratchRepo() {
   const top = mkdtempSync(join(tmpdir(), "shipping-gate-"));
   const git = (...args) => { const r = spawnSync("git", ["-C", top, "-c", "user.name=test", "-c", "user.email=test@example.com", ...args], { encoding: "utf8" }); assert.equal(r.status, 0, r.stderr); };
   mkdirSync(join(top, "docs/agents"), { recursive: true });
-  mkdirSync(join(top, ".claude/skills/ship-board/scripts"), { recursive: true });
+  mkdirSync(join(top, ".claude/skills/sdlc-board/scripts"), { recursive: true });
   cpSync(here("./fixtures/shipping/valid.md"), join(top, SHIPPING));
-  cpSync(here("../lane-core.js"), join(top, ".claude/skills/ship-board/lane-core.js"));
-  cpSync(here("../scripts/check-shipping.mjs"), join(top, ".claude/skills/ship-board/scripts/check-shipping.mjs"));
+  cpSync(here("../lane-core.js"), join(top, ".claude/skills/sdlc-board/lane-core.js"));
+  cpSync(here("../scripts/check-shipping.mjs"), join(top, ".claude/skills/sdlc-board/scripts/check-shipping.mjs"));
   writeFileSync(join(top, "notes.md"), "notes\n");
   git("init", "-q");
   git("add", "-A");
