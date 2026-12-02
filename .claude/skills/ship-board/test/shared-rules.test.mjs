@@ -1,5 +1,6 @@
 import test from "node:test"; import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
+import { readFileSync } from "node:fs";
 import "../lane-core.js"; const C = globalThis.LaneCore;
 import { loadLanes } from "./fixtures.mjs";
 
@@ -172,5 +173,14 @@ test("validateLane names each bad row field", () => {
   bad({ blockedBySyncedAt: "23 Nov" }, /blockedBySyncedAt must be YYYY-MM-DD or an ISO time/);
   bad({ blockedBySyncedAt: "2026-11-23T25:99:00Z" }, /blockedBySyncedAt must be YYYY-MM-DD or an ISO time/);
   bad({ blockedBySyncedAt: 1795000000000 }, /blockedBySyncedAt must be YYYY-MM-DD or an ISO time/);
+  for (const stage of C.LANE_STAGES) assert.deepEqual(C.validateLane({ ...row, stage }), [], stage);
+  for (const stage of ["merged", "Shipped", "", null, undefined, 7]) bad({ stage }, /^stage must be one of idea, spec, plan, build, review, preview, ready, shipped$/);
   assert.deepEqual(C.validateLane(null), ["lane is missing"]);
+});
+
+test("the page's stage picker offers exactly the lane stages validateLane accepts", () => {
+  const page = readFileSync(new URL("../page.html", import.meta.url), "utf8");
+  const picker = /const STAGES=(\[\[.*?\]\]);/.exec(page);
+  assert.ok(picker, "page.html defines STAGES");
+  assert.deepEqual(JSON.parse(picker[1]).map((s) => s[0]), C.LANE_STAGES);
 });

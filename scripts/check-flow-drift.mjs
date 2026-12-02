@@ -19,7 +19,6 @@ const PROJECT_NUMBER = 3
 // the name exists, and when no doc names it any more, so the list cannot go stale
 // and a missing thing cannot be hidden by deleting its mention.
 const PLANNED = [
-  { kind: 'skill', name: '/finish-merge', issue: 374 },
   { kind: 'skill', name: '/add-lane', issue: 378 },
   { kind: 'skill', name: '/sync-lane', issue: 321 },
 ]
