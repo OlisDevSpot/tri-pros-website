@@ -284,6 +284,7 @@
     if (b.builtOn != null && !(isStr(b.builtOn) && DAY.test(b.builtOn))) p.push("builtOn must be YYYY-MM-DD");
     for (const k of ["worktree", "tracker", "plan", "spec", "verifiedAt"]) if (b[k] != null && !isStr(b[k])) p.push(k + " must be a string");
     if (b.files != null && typeof b.files !== "number") p.push("files must be a number");
+    if (b.mergeWith != null && !MERGE_METHODS.includes(b.mergeWith)) p.push("mergeWith must be " + MERGE_METHODS.join(" or "));
     const lc = b.lastCommit;
     if (lc != null && !(isObj(lc) && isStr(lc.sha) && isStr(lc.date) && DAY.test(lc.date) && isStr(lc.subject))) p.push("lastCommit must be {sha, date: YYYY-MM-DD, subject}");
     const ab = b.aheadBehind;
@@ -445,6 +446,30 @@
     // The env files come from .worktreeinclude, and a checkout without node_modules cannot pass the pre-commit gate.
     const dir = ".worktrees/" + issue.number + "-" + (slug || "issue");
     return { branch, command: "git fetch -q origin && git worktree add -b " + branch + " " + dir + " origin/main && (xargs -a .worktreeinclude -I{} cp --parents {} " + dir + "/ || true) && cd " + dir + " && pnpm install --frozen-lockfile && claude" };
+  }
+
+  const DEFAULT_BRANCH = "main";
+  const MERGE_METHODS = ["Squash", "Merge commit"];
+  // `cherry` is the output of `git cherry <epic branch> <head> origin/<base>`: a "+" line is a commit the epic
+  // branch lacks. Patch identity, not "the epic branch contains the head's tip": a head that merged its base
+  // since is ahead of the epic branch by merge commits alone, and the epic's next checkpoint still loses nothing.
+  // Without the base as the limit, every commit the head took from its base reads as missing from the epic branch.
+  function epicCarriesHead(input) {
+    const cherry = input && input.cherry;
+    if (!isStr(cherry)) throw new Error("cherry must be the text git cherry printed");
+    return !cherry.split(/\r?\n/).some((line) => line.startsWith("+"));
+  }
+  // Both flags are required even where the base alone decides: a missing epicCarriesHead read as false would
+  // print Squash on the one PR that must not be squashed.
+  function mergeMethod(pr) {
+    const { base, head, headIsEpic, epicCarriesHead: carried } = isObj(pr) ? pr : {};
+    if (!isStr(base) || !base) throw new Error("base must be a branch name");
+    if (!isStr(head) || !head) throw new Error("head must be a branch name");
+    if (head === base) throw new Error("head and base are the same branch");
+    if (typeof headIsEpic !== "boolean") throw new Error("headIsEpic must be true or false");
+    if (typeof carried !== "boolean") throw new Error("epicCarriesHead must be true or false");
+    if (base !== DEFAULT_BRANCH) return "Squash";
+    return headIsEpic || carried ? "Merge commit" : "Squash";
   }
 
   function safeLink(url) {
@@ -625,5 +650,5 @@
     return p;
   }
 
-  globalThis.LaneCore = { deps, noLane, activeDeps, resolveDeps, isLive, stateOf, findCycle, layoutBlockerMap, localDay, hasStepMap, normalizeOptions, laneDecisions, openCount, answerPatch, FLOW_ANSWERS, laneFlows, flowsToWalk, flowAnswerPatch, previewHref, previewFromComments, stepFor, pinsByStep, waitGap, collisionAsOf, collisionStale, validateBrief, validateLane, validateDecision, docId, migrateBrief, labelNames, isEpicIssue, kindOf, mapBlocks, startCommand, safeLink, statusWord, parseTracker, checkEpicTracker };
+  globalThis.LaneCore = { deps, noLane, activeDeps, resolveDeps, isLive, stateOf, findCycle, layoutBlockerMap, localDay, hasStepMap, normalizeOptions, laneDecisions, openCount, answerPatch, FLOW_ANSWERS, laneFlows, flowsToWalk, flowAnswerPatch, previewHref, previewFromComments, stepFor, pinsByStep, waitGap, collisionAsOf, collisionStale, validateBrief, validateLane, validateDecision, MERGE_METHODS, mergeMethod, epicCarriesHead, docId, migrateBrief, labelNames, isEpicIssue, kindOf, mapBlocks, startCommand, safeLink, statusWord, parseTracker, checkEpicTracker };
 })();
