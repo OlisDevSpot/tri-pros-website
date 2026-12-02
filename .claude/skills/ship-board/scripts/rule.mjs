@@ -6,6 +6,12 @@ const C = globalThis.LaneCore;
 const RULES = {
   mergeMethod: C.mergeMethod,
   epicCarriesHead: C.epicCarriesHead,
+  checkpointPlans: C.checkpointPlans,
+  closesLine: C.closesLine,
+  schemaChangeLine: C.schemaChangeLine,
+  schemaDiffMismatch: C.schemaDiffMismatch,
+  closingReferences: C.closingReferences,
+  epicScanWarning: C.epicScanWarning,
 };
 
 const oneLine = (e) => String((e && e.message) || e).split("\n")[0];
