@@ -258,3 +258,5 @@ Left, and why:
 - **The drift check reads any one-segment backticked `/word` as a slash command.** A route such as `/dashboard` goes on its short not-a-skill list.
 - **Rules still stated in more than one home:** what a lane and an epic are (`shipping.md`, `issue-tracker.md`, the glossary) and the Verify items in the PR template's checklist. Each copy is one line; the glossary's is the definition.
 - **Written without an owner answer behind it,** for the owner to confirm or strike: catch-up after a merge falls to the next session on that lane when the merging session is gone (`shipping.md`, Catch up); work with no lane hands off through its tracker's status block, and no handoff goes in an issue body (`issue-tracker.md`, Handoff).
+
+**Gate simplified, 2026-12-01 (owner: "Simplify").** The gate's shell-like parser is replaced by a few patterns: it judges the staged files plus whatever follows a `--`, and runs the code checks whenever it cannot tell. Two misreads are accepted: text that quotes a commit command or a message containing ` -- ` can cost a tsc run, and a pathspec with no `--` is judged by the staged files only. The file went from 161 lines to 88.
