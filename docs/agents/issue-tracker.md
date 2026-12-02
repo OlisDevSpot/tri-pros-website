@@ -45,6 +45,7 @@ A plan under an epic is `Plan` or `Docs`, never untyped. A `Docs` issue found to
 - **Close done**: `gh issue close <n> --comment "..."`. **Close rejected**: `gh issue close <n> --reason "not planned" --comment "..."`.
 - **Claim**: `gh issue edit <n> --add-assignee @me`.
 - **Re-read live before a shared write:** before editing an issue body, a ruling or a flow doc, read the live copy, compare it with the one you started from, and check whether another session is in it. The same before answering "what is left": read the issue and the tracker now, not from memory of them.
+- **Dry-run a bulk or irreversible write:** before a write that touches many issues or cannot be undone (a label delete, a mass close, retype or field change), dump the current state of every affected issue and PR to `~/claude-archive/<date>-<slug>/` (`gh label delete` strips PRs and closed issues too), write the commands to a file there, show Oliver the counts and the list, apply only on his word, then read back and compare with the dump.
 - **A skill is not an issue:** a skill is built as a task of the plan that needs it, never tracked as an issue of its own.
 - **`gh` version**: these commands need 2.94 or later (2.106 installed 2026-12-01 at `~/.local/bin/gh`; the 2.67 binary is beside it as `gh-2.67.0.bak`). Issue fields still need `gh api` (see **Issue fields**).
 
