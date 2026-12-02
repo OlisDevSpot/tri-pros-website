@@ -594,6 +594,8 @@
     const out = [
       el("div", { class: "lb-row" }, el("span", { class: "chip", text: stageLabel(l) }), moveChip(l, g), l.pr ? el("a", { class: "chip agent", href: "https://github.com/OlisDevSpot/tri-pros-website/pull/" + l.pr, target: "_blank", rel: "noopener", text: "PR #" + l.pr }) : el("span", { class: "chip", text: "no PR yet" }),
         el("span", { class: "chip" }, el("i", { class: "dot" + (sessionOn(l) ? " on" : "") }), s && s.lastSeen ? "session " + ago(s.lastSeen) : "no session linked")),
+      // The PR body opens with this same line; a value the rule cannot produce is not shown as an instruction to merge.
+      LaneCore.MERGE_METHODS.includes(b.mergeWith) ? el("p", { "data-merge-with": b.mergeWith }, el("b", { text: "Merge with: " }), b.mergeWith) : null,
       l.next ? el("p", {}, el("b", { text: g === "you" ? "Your move: " : "Next: " }), l.next) : null,
       !l.branch ? el("p", { class: "note", text: "No branch yet, so there are no change bars and no wait gap." }) : null,
       V && V.layout.cycle.length ? selButton("more:cycle", "These lanes wait on each other →") : null,
