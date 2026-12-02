@@ -1,8 +1,8 @@
 # Ship checkpoints tooling
 
-Spec for issue #374 (ship checkpoints tooling), a plan under the dev cycle epic (#315).
+Spec for issue #374 (ship checkpoints tooling), a plan under the AI-native SDLC epic (#315).
 
-- **Rulings it serves:** SC1–SC16 in the epic's tracker, `docs/plans/2026-11-29-dev-cycle-epic.md`.
+- **Rulings it serves:** SC1–SC16 in the epic's tracker, `docs/plans/2026-11-29-ai-native-sdlc-epic.md`.
 - **Steps it automates:** `docs/agents/shipping.md`.
 - **Written 2026-12-01** from the issue's eight open questions, the board's proposed skills, #311's handed-over ship requirements, and the approved epic overview spec (`docs/superpowers/specs/2026-11-30-epic-overview-design.md`).
 - **Stress-tested the same day** (`/stress-test-plan`, four reviewers; findings folded in below).
@@ -319,7 +319,7 @@ A scheduled task, run before `/ship-lane` takes PR #297 to Oliver (SC16 step 4).
 
 ### Docs and records, on `main`
 
-- **Rulings overridden in place in the dev cycle tracker:**
+- **Rulings overridden in place in the AI-native SDLC tracker:**
   - **SC9** (done 2026-12-01).
   - **SC10** (done 2026-12-01): the PR line is written from `Touches Schema` and checked against the diff.
   - **SC16 (3)** (done 2026-12-01): the workflow ships in a lane; the rest goes on `main`; the data views migration comes before step 4.

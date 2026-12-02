@@ -2,15 +2,15 @@
 
 > **Status**
 > - Stage: review · all seven tasks built 2026-12-01; the owner's read is owed (#376, P1)
-> - Built on: `main` (docs, skills, hooks and a read-only script; no lane) · Verified at: — · issue #376, a plan under the dev cycle epic (#315)
-> - Done: tasks 1 to 7. `pnpm flow:check` (baseline 7 findings offline, 9 online; now 0 and 0); the flow docs; the memory pass; the dev cycle tracker's rulings FU1 to FU24; the handoff rule, `session-capture` and `/orient`; the gate and the lane hook; the machine cleanup. Issue #335 (gate judges the commit) is closed by task 6
+> - Built on: `main` (docs, skills, hooks and a read-only script; no lane) · Verified at: — · issue #376, a plan under the AI-native SDLC epic (#315)
+> - Done: tasks 1 to 7. `pnpm flow:check` (baseline 7 findings offline, 9 online; now 0 and 0); the flow docs; the memory pass; the AI-native SDLC tracker's rulings FU1 to FU24; the handoff rule, `session-capture` and `/orient`; the gate and the lane hook; the machine cleanup. Issue #335 (gate judges the commit) is closed by task 6
 > - Next: the owner reads the result and answers the open points · `bash scripts/catch-up-worktrees.sh` so every lane gets the new hook and docs · a fresh session to confirm task 7's check (no superpowers block, one `grill-with-docs`) and task 5's (a new session resumes a lane from its `## Handoff` comment)
-> - Open: where a decision is recorded for a small issue with no tracker (task 2) · the three designs built as proposed stand unless the owner changes them: the gate runs the drift check offline only; docs-only means every path is `.md` or under `docs/`; the handoff is one `## Handoff` comment edited in place · task 4 landed its rows in today's shape; the dev cycle sort (#375 task 6) reshapes them · the stage words: the glossary now has the board's eight, older status blocks keep the six until rewritten, and the epic tracker shape guard uses a third list for a requirement's status
+> - Open: where a decision is recorded for a small issue with no tracker (task 2) · the three designs built as proposed stand unless the owner changes them: the gate runs the drift check offline only; docs-only means every path is `.md` or under `docs/`; the handoff is one `## Handoff` comment edited in place · task 4 landed its rows in today's shape; the AI-native SDLC sort (#375 task 6) reshapes them · the stage words: the glossary now has the board's eight, older status blocks keep the six until rewritten, and the epic tracker shape guard uses a third list for a requirement's status
 > - Blocked: task 6's last box (the hook stops asking for board rows) waits for the board UI plan (#316)
 
 > **For agentic workers:** build with `/implement #376`; review with `mattpocock-skills:code-review`. Steps use checkbox (`- [ ]`) syntax for tracking. There is no test suite: each task ends with the check named under it.
 
-**Goal:** every fact of the dev flow has one home, and every other place points at it. The flow docs, the memory directory and the dev cycle tracker stop disagreeing, overruled text is gone, and a check in the commit gate fails any docs commit that names a skill, script, command, label, field, file or issue that does not exist.
+**Goal:** every fact of the AI-native SDLC has one home, and every other place points at it. The flow docs, the memory directory and the AI-native SDLC tracker stop disagreeing, overruled text is gone, and a check in the commit gate fails any docs commit that names a skill, script, command, label, field, file or issue that does not exist.
 
 **The one-home table** is in the spec (Solution). It decides every edit below: a rule found in two places loses one copy, and the copy that stays is the one in the home the table names.
 
@@ -49,7 +49,7 @@ Owner, 2026-12-01, unless dated otherwise. Each is the answer in `answers.md` wi
 | FR16 | The lane hook moves into the repo, stops writing board rows, and speaks on `main` too (Q33). | 2026-12-01 |
 | FR17 | The gate's `node_modules` rule is removed: it "just shouldn't be a rule in the gate" (Q39; first said 2026-11-23, issue #335). | 2026-12-01 |
 | FR18 | Reversals: a lane's `.env` is a symlink; a review step by a second agent is allowed; closing as not planned needs no `wontfix` label (Q39). | 2026-12-01 |
-| FR19 | New requirements for the dev cycle tracker: explain, compare and defend before each setup task; pages lead with pictures and data; a bug found in review becomes an issue attached to its PR; board work is done only when republished and visible (Q40). | 2026-12-01 |
+| FR19 | New requirements for the AI-native SDLC tracker: explain, compare and defend before each setup task; pages lead with pictures and data; a bug found in review becomes an issue attached to its PR; board work is done only when republished and visible (Q40). | 2026-12-01 |
 | FR20 | Delete the April `grill-with-docs` and `grill-me` copies; disable superpowers; one review skill, `mattpocock-skills:code-review`; `convention-auditor` stays (Q25). | 2026-12-01 |
 | FR21 | Say "plan" and "epic", never "plan issue" or "epic issue" (Q15). | 2026-12-01 |
 | FR22 | A `package.json` edit alone is not a reason for a lane. | 2026-12-01 |
@@ -80,7 +80,7 @@ Owner, 2026-12-01, unless dated otherwise. Each is the answer in `answers.md` wi
 
 **Blocked by:** none. **Files:** `scripts/check-flow-drift.mjs`, run as `pnpm flow:check` (`--online`, `--summary`, or file paths to narrow it).
 
-- [x] A script that reads the flow docs (`CLAUDE.md`, `GLOSSARY.md`, `docs/agents/`, ADR-0007, the PR template, the dev cycle tracker), every project skill's `SKILL.md`, and the memory index, and lists every name that does not resolve:
+- [x] A script that reads the flow docs (`CLAUDE.md`, `GLOSSARY.md`, `docs/agents/`, ADR-0007, the PR template, the AI-native SDLC tracker), every project skill's `SKILL.md`, and the memory index, and lists every name that does not resolve:
   - a `/skill` against project skills, user skills, enabled plugins' skills and the built-in commands;
   - a repo path (`scripts/…`, `docs/…`, `.claude/…`, `src/…`) against the tree;
   - a `pnpm <name>` against `package.json`;
@@ -91,7 +91,7 @@ Owner, 2026-12-01, unless dated otherwise. Each is the answer in `answers.md` wi
 - [x] Run it on `main` before task 2 touches anything and paste the count by kind into this tracker's status block. That run is the baseline.
 - **Check:** every dangling statement in `02-flow-docs.md` §3 that is still live appears in the output, or its absence is explained in one line here.
 
-**Baseline, 2026-12-01, before task 2:** offline 7 findings (5 skill: `/after-merge`, once in `shipping.md` and four times in the dev cycle tracker; 2 path: `memory/MEMORY.md` and `memory/reference-github-workflow.md` in `CLAUDE.md`). With `--online` 9: the same plus the `wayfinder:map` label in `issue-tracker.md` and `triage-labels.md`. Notices that do not fail the run: `pnpm hotfix` and `scripts/hotfix.sh` named as retired and still there (issue #378), and the `epic`, `bug` and `enhancement` labels named as retired and still there (issue #377).
+**Baseline, 2026-12-01, before task 2:** offline 7 findings (5 skill: `/after-merge`, once in `shipping.md` and four times in the AI-native SDLC tracker; 2 path: `memory/MEMORY.md` and `memory/reference-github-workflow.md` in `CLAUDE.md`). With `--online` 9: the same plus the `wayfinder:map` label in `issue-tracker.md` and `triage-labels.md`. Notices that do not fail the run: `pnpm hotfix` and `scripts/hotfix.sh` named as retired and still there (issue #378), and the `epic`, `bug` and `enhancement` labels named as retired and still there (issue #377).
 
 **Against §3:** the missing skills (X1), the `memory/` paths (X4) and the wayfinder labels (X8) are listed; `/ship-lane` passes as planned. The dispatch, hotfix-header and `docs/workflow.md` statements (X9 to X12) are gone with their files. The lane hook's lines (X6, X16, X21) are outside the repo until task 6 moves it in. `docs/README.md` (X18) is not a flow doc. The rest are sentences about behaviour with no name to resolve (the Flow tab claim X2, the WF rulings X3, the `gh` version X5, "the lane's tests" X7, the deny list X13, the gate's reach X14 and X15, the Neon copy X17, "the board" X19, the template's default line X20, the Project 3 automation X22): task 2 fixes those by hand.
 
@@ -117,7 +117,7 @@ Owner, 2026-12-01, unless dated otherwise. Each is the answer in `answers.md` wi
 | Finding | Outcome |
 |---|---|
 | Which `gh` (C1, X5, D13) | fixed: the 2.67 sentence is gone |
-| What an epic tracker holds (C2) | already fixed in the glossary; `shipping.md` and ADR-0007 now point at it. The dev cycle tracker's own Rulings table waits for the epic tracker standard plan (#375) |
+| What an epic tracker holds (C2) | already fixed in the glossary; `shipping.md` and ADR-0007 now point at it. The AI-native SDLC tracker's own Rulings table waits for the epic tracker standard plan (#375) |
 | Is an epic a lane (C3), one lane one PR (C16), the three names for an epic's place (V16) | fixed: not a lane; a lane carries one or more plans of one epic; the epic-folders trial is gone |
 | Where a plan's tracker is edited (C4) | fixed: `main`, one copy, in `shipping.md`, `issue-tracker.md`, ADR-0007 and the glossary |
 | What a plan branch catches up with (C5) | written as a known gap; the script change is the lane tools plan (#378) |
@@ -149,7 +149,7 @@ Owner, 2026-12-01, unless dated otherwise. Each is the answer in `answers.md` wi
 | Vocabulary V1 | fixed: one Stage list, the board's eight; the twelve sections are steps |
 | Vocabulary V2 to V12, V15 | left: each word is defined once in the glossary, and the collisions are between sections, which the glossary's flagged-ambiguities list already covers |
 
-**Renames:** done in the docs, the PR template, the ship checkpoints spec and plan, the dev cycle tracker, and the names on the board's three skill cards (other cards still mention the old names in their text; #316). **Board rules:** the hard gate, approach comparison, approach rejected and the scenarios are in `shipping.md`; merge order is dropped. **`.env`:** `.worktreeinclude` copies it today, so the doc says so and names `/add-lane` (#378) for the symlink. **Superpowers:** `docs/how-to/ui-exploration.md` no longer calls it.
+**Renames:** done in the docs, the PR template, the ship checkpoints spec and plan, the AI-native SDLC tracker, and the names on the board's three skill cards (other cards still mention the old names in their text; #316). **Board rules:** the hard gate, approach comparison, approach rejected and the scenarios are in `shipping.md`; merge order is dropped. **`.env`:** `.worktreeinclude` copies it today, so the doc says so and names `/add-lane` (#378) for the symlink. **Superpowers:** `docs/how-to/ui-exploration.md` no longer calls it.
 
 **Checks:** `pnpm flow:check --online` lists nothing. The grep finds only the glossary's two `_Avoid_` notes ("plan issue", "epic issue"), which are the rule itself.
 
@@ -163,26 +163,26 @@ Owner, 2026-12-01, unless dated otherwise. Each is the answer in `answers.md` wi
 
 - [x] Copy the memory directory to `~/claude-archive/` first (review focus 5).
 - [x] One line each, in the step it belongs to: never force-remove a worktree and "cleanup" never covers a lane; "go ahead" is not approval to build; scope is the spec and a one-off job never enters `package.json`; prove a doc shipped before proposing its deletion; re-read live before a shared write and before answering "what is left"; subagents in a shared tree use no stash, commit by explicit path and never amend; review-flow steps that write data are Oliver's; lane catch-up is a script's job; skills are not tracked as issues; Vercel Authentication stays on previews; Oliver refused a hook that blocks commits on `main`.
-- [x] `06-memory.md` §5: each of the 21 memory-only decisions gets its home, is marked "fine in memory", or is handed to a named issue. The ones that are requirements of the dev cycle go to task 4's list.
-- [x] `06-memory.md` §3: each of the 62 flow memories is left as current, corrected, cut to the reason and a pointer, or deleted. The dev flow rework memory becomes a short pointer once its memory-only decisions are in the repo. The dispatch, git-playbook and epic-folders memories are deleted.
+- [x] `06-memory.md` §5: each of the 21 memory-only decisions gets its home, is marked "fine in memory", or is handed to a named issue. The ones that are requirements of the AI-native SDLC go to task 4's list.
+- [x] `06-memory.md` §3: each of the 62 flow memories is left as current, corrected, cut to the reason and a pointer, or deleted. The AI-native SDLC memory becomes a short pointer once its memory-only decisions are in the repo. The dispatch, git-playbook and epic-folders memories are deleted.
 - [x] `06-memory.md` §4: every `MEMORY.md` line matches its file; lines for deleted files go.
 - **Check:** task 1's script lists nothing in `MEMORY.md`. No flow memory holds a numbered sequence of steps.
 
 **Worked, 2026-12-01.** Backup: `~/claude-archive/2026-12-01-memory-backup/` (242 files, before the first edit).
 
 - **Rules now in the docs.** `shipping.md`: "go ahead" is not approval to build, scope is the spec, subagents in a shared tree (Build); data-writing review steps are Oliver's, Vercel Authentication stays on (Verify); never force-remove a worktree (Catch up); catch-up is the script's job, the refused hook on `main` (Changes that take no lane). `issue-tracker.md`: re-read live before a shared write, a skill is not an issue (Conventions); prove a doc shipped, judge by evidence and never by date, never delete an untracked file (Shipped).
-- **The 21 memory-only decisions (§5).** In the flow docs: 2, 4, 5, 6, 7, 8, 9, 21. In the dev cycle tracker (task 4): 1, 11, 12, 13, 14, 15, and 16 as an open question. Issue #335's quote (10) is this tracker's node_modules ruling (FR17). The four merge follow-ups (17) are issue #416. Fine in memory: 3 (two trade-scene worktrees wait for that epic's orchestrator), 18, 19. The roadmap artifact's answers (20) are task 5.
+- **The 21 memory-only decisions (§5).** In the flow docs: 2, 4, 5, 6, 7, 8, 9, 21. In the AI-native SDLC tracker (task 4): 1, 11, 12, 13, 14, 15, and 16 as an open question. Issue #335's quote (10) is this tracker's node_modules ruling (FR17). The four merge follow-ups (17) are issue #416. Fine in memory: 3 (two trade-scene worktrees wait for that epic's orchestrator), 18, 19. The roadmap artifact's answers (20) are task 5.
 - **Deleted** (each superseded or contradicted by `shipping.md`): the proportionate-change-vehicle, no-worktree-for-non-app-work, epic-folders-trial, PR-preflight, git-workflow-playbook, preflight-staged-index and verification-workflow memories. The dispatch memory was already gone. Their owner quotes moved into the ship-docs-immediately memory.
-- **Cut to the reason and a pointer:** ship flow (renamed one-fixed-sequence), work on main (renamed local-main-mirrors-prod), epic and stacked plans, epic body, rulings override in place, re-read live, review flows, no build, ping on staleness, capture before clear, subagent shared-tree safety, db push dev, never force-remove, the GitHub workflow reference, Neon branching, the drain, the docs prune, and the dev flow rework (34 KB to 15 lines).
+- **Cut to the reason and a pointer:** ship flow (renamed one-fixed-sequence), work on main (renamed local-main-mirrors-prod), epic and stacked plans, epic body, rulings override in place, re-read live, review flows, no build, ping on staleness, capture before clear, subagent shared-tree safety, db push dev, never force-remove, the GitHub workflow reference, Neon branching, the drain, the docs prune, and the AI-native SDLC rework (34 KB to 15 lines).
 - **Stale lines fixed** in the product memories that said "on local main, unpushed", named `pnpm hotfix` or `/pre-ship`, or had PR #291 squash-merging.
 - **Left for later tasks:** the pre-commit hook memory (task 6 changes the gate) and the roadmap artifact memory (task 5).
 - **Index:** `pnpm flow:check` lists nothing in `MEMORY.md`.
 
-### Task 4: Dev cycle tracker holds the new rulings
+### Task 4: AI-native SDLC tracker holds the new rulings
 
 **Blocked by:** the epic tracker standard plan (#375), task 6, which sorts this tracker into the standard shape. Open: land the rows below in today's shape now and let that task sort them (recommended, so the tracker is not wrong while it waits), or wait.
 
-**Files:** `docs/plans/2026-11-29-dev-cycle-epic.md`.
+**Files:** `docs/plans/2026-11-29-ai-native-sdlc-epic.md`.
 
 - [x] Overrides in place, new text on top and the old struck through: the "skills after tasks 1 to 16" requirement (R7.3) becomes ship skills first; "no AI reviewer for now" (R3.3) is reworded to allow a second-agent review step; the epic-folders trial row (R1.1) is replaced by the one epic shape; the 14 November "live status lives on this board" answer gives way to Project 3 Status.
 - [x] New requirement rows: the four in FR19; an epic is not a lane; a lane carries plans of one epic; every tracker on `main`; the handoff on the issue; one home per fact.
@@ -191,7 +191,7 @@ Owner, 2026-12-01, unless dated otherwise. Each is the answer in `answers.md` wi
 - [x] `shipping.md`'s second paragraph stops naming a Rulings table once #375 task 6 removes it.
 - **Check:** `checkEpicTracker` (the ship-board skill's shape guard) reports no new problem from these rows. Every row's Decided column names Oliver and the date.
 
-**Worked, 2026-12-01, in today's shape** (the recommended answer to the open question; the dev cycle sort in #375 reshapes the rows). Rulings FU1 to FU24 added to the tracker's Rulings table, each naming the owner and the answer it comes from. Overridden in place: R1.1, R1.4, R3.3, R3.4, R4.1, R4.3, R5.1, R7.3. From #311's comments: WF5 (with its 25 November override), WF6, WF15 and WF16 (with its widenings) are rows now; WF7 to WF14 are that plan's own and stay with it; WF1 to WF4 are done or overruled. The owner's 2026-10-29 goal and the six bottlenecks are in Context. `checkEpicTracker` reported 19 problems before and 18 after (the `trial` status is gone); none is new. The last box is met early: `shipping.md` no longer names a Rulings table. The rows have no Decided column because the Rulings table has none; each row names the owner and the answer in its text, and the dev cycle sort (#375) gives them the column.
+**Worked, 2026-12-01, in today's shape** (the recommended answer to the open question; the AI-native SDLC sort in #375 reshapes the rows). Rulings FU1 to FU24 added to the tracker's Rulings table, each naming the owner and the answer it comes from. Overridden in place: R1.1, R1.4, R3.3, R3.4, R4.1, R4.3, R5.1, R7.3. From #311's comments: WF5 (with its 25 November override), WF6, WF15 and WF16 (with its widenings) are rows now; WF7 to WF14 are that plan's own and stay with it; WF1 to WF4 are done or overruled. The owner's 2026-10-29 goal and the six bottlenecks are in Context. `checkEpicTracker` reported 19 problems before and 18 after (the `trial` status is gone); none is new. The last box is met early: `shipping.md` no longer names a Rulings table. The rows have no Decided column because the Rulings table has none; each row names the owner and the answer in its text, and the AI-native SDLC sort (#375) gives them the column.
 
 ### Task 5: Handoff lives on the issue
 
@@ -250,7 +250,7 @@ Owner, 2026-12-01, unless dated otherwise. Each is the answer in `answers.md` wi
 - **The gate could judge a code commit as docs-only**, from a ` -- ` inside the message or in a later command, and from a pathspec given without `--`. It also missed a commit on a second line, after `cd ~/…`, after `git -c`, behind an env prefix and inside a subshell. It now reads the command word by word the way a shell would. Named `git add <paths>` earlier in the same command are counted; a vaguer add, or anything else that moves the index, makes the commit code. A commit quoted inside another command no longer fires it. Twenty-five command shapes were run against it.
 - **The drift check:** a planned name fails when it exists and when no doc names it any more (review focus 1); the `bug` and `enhancement` labels left the retired list because the docs still prescribe them until the GitHub plan (#377); a name from a disabled plugin now fails; a crash of the check no longer blocks a commit.
 - **The lane hook** told a branch with no issue number it was not a lane; lanes opened before 2026-12-01 keep their names, so it now says how to find the issue.
-- **Stale text the first pass missed:** the trial in the dev cycle tracker's EP1 and EP5 rows; "twelve stages", "the lane's tests", the removed `merge-risk` skill and the trial in the ship checkpoints spec and plan; superpowers and `/grill-me` in `shipping.md`.
+- **Stale text the first pass missed:** the trial in the AI-native SDLC tracker's EP1 and EP5 rows; "twelve stages", "the lane's tests", the removed `merge-risk` skill and the trial in the ship checkpoints spec and plan; superpowers and `/grill-me` in `shipping.md`.
 
 Left, and why:
 

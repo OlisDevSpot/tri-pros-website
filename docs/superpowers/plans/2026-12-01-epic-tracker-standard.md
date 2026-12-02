@@ -1,10 +1,10 @@
 # Epic Tracker Standard Plan
 
 > **Status**
-> - Stage: building · tasks 1–6 done 2026-12-01 (#375, P1); task 7 left · the owner's review of the dev cycle tracker's kept rows is owed
+> - Stage: building · tasks 1–6 done 2026-12-01 (#375, P1); task 7 left · the owner's review of the AI-native SDLC tracker's kept rows is owed
 > - Built on: `main` (WF16), plus one commit on `feat/302-trade-scenes` (`404a88ae1`) · Verified at: `main@0e1f46794` 2026-12-01 (90 ship-board unit tests pass; `build.mjs` checks pass; the tracker byte-identical on both branches)
 > - Done: rulings ET1–ET12 and the glossary (`8c64e9649`); docs amended (`47c18ac9e`); task 1 parser and shape check (`458b0d092`); task 2 sort, accepted by the owner as it stood ("Proceed", 2026-12-01; `7550dd197`); task 3 every spec-bound row confirmed in its spec (no spec edit needed), issues #380 and #381 (plans under #302), #382–#414 (Feature Requests), #415 (chore), then folded on the owner's word to 10 open (seven themed Feature Requests #383, #384, #385, #387, #390, #392, #401; five already built and closed as completed; #406 and #410 not planned; 19 closed as duplicates of their theme); task 4 `build.mjs` wrote the tracker, 760 lines to 107; task 5 landed on `main` (`0e1f46794`) and the epic branch (`404a88ae1`), #302's tracker link on `main` and its Done when lines citing #380 and #381, a ship-board test keeping the tracker in shape
-> - Next: the owner reviews the dev cycle tracker by exception (task 6 landed `f7c95f441`: 84 rows to 79 requirement rows in five groups; EP4, SC4, SC15, FU2 and FU10 retired behind `ce6245f16`) · task 7, the other epic trackers, each before its overview is first used
+> - Next: the owner reviews the AI-native SDLC tracker by exception (task 6 landed `f7c95f441`: 84 rows to 79 requirement rows in five groups; EP4, SC4, SC15, FU2 and FU10 retired behind `ce6245f16`) · task 7, the other epic trackers, each before its overview is first used
 > - Open: none
 > - Blocked: none
 
@@ -44,7 +44,7 @@ Tracker for issue #N (ADR-0007). One sentence: the body is the contract, this fi
 | ET9 | Claude sorts every entry to one destination and shows it on the study page, with each kept row's old text beside its trimmed text. Trimming only removes words; a rule that can't be trimmed without rewording is flagged. The owner reads the kept requirements in full and reviews the rest by exception, in chat. Nothing is deleted before its destination exists. | 2026-12-01 |
 | ET10 | Future work leaves the tracker. Work the epic's Done when names becomes a plan sub-issue, `needs-info` until shaped. Anything else becomes a `Feature Request` issue that is not a sub-issue, whose body says `Refs #<epic>` and quotes its rows, one per idea. Tally rows the owner strikes retire. Schema cleanup is a `chore`. Nothing opens on GitHub until the owner has reviewed the list. | 2026-12-01 |
 | ET11 | The epic's tracker lives on `main` (owner, same day, `5e3fbcce2`). The reshape lands in one sitting as two pushes: the docs push on `main`, then one commit on `feat/302-trade-scenes` that makes its copy byte-identical, built with a temporary index and `git commit-tree` (no checkout). From then on the tracker is edited only on `main`. The retired-register pointer names `9fe2d1e32`; #302's tracker link points at `main`. | 2026-12-01 |
-| ET12 | This work is a plan issue under the dev cycle epic (#315), not under #302: it sets the standard, and trade scenes is the pilot. The parser comes first and is the guard. Converting the dev cycle tracker and the other epic trackers are tasks in this tracker, with no issues of their own. | 2026-12-01 |
+| ET12 | This work is a plan issue under the AI-native SDLC epic (#315), not under #302: it sets the standard, and trade scenes is the pilot. The parser comes first and is the guard. Converting the AI-native SDLC tracker and the other epic trackers are tasks in this tracker, with no issues of their own. | 2026-12-01 |
 
 ## Global Constraints
 
@@ -80,7 +80,7 @@ Tracker for issue #N (ADR-0007). One sentence: the body is the contract, this fi
   - every status word is agreed, open or proposed;
   - IDs are unique;
   - every log line starts `- **YYYY-MM-DD**`.
-- [x] Tests: a minimal valid tracker; one fixture per rule broken; the escaped pipe; the dev cycle tracker (#315) as it stands, asserting the problems it has today (`## Rulings`, its group names, its extra columns), so task 6 turns that test green.
+- [x] Tests: a minimal valid tracker; one fixture per rule broken; the escaped pipe; the AI-native SDLC tracker (#315) as it stands, asserting the problems it has today (`## Rulings`, its group names, its extra columns), so task 6 turns that test green.
 - [x] Check: `node --test '.claude/skills/ship-board/test/*.test.mjs'` passes.
 
 ### Task 2: Sort the trade scenes register
@@ -128,9 +128,9 @@ Tracker for issue #N (ADR-0007). One sentence: the body is the contract, this fi
 - [x] Add the reshaped tracker as the second parser fixture in task 1's tests.
 - [x] Update the #302 lane row on the board (next step), the overview spec's status block, and this tracker's status block.
 
-### Task 6: Dev cycle tracker to the standard
+### Task 6: AI-native SDLC tracker to the standard
 
-- [x] The same sort for `docs/plans/2026-11-29-dev-cycle-epic.md`: R0–R8 and the EP and SC rulings into the five groups, keeping their IDs; the Lean cut, Source and Agreed on / Updated columns retire behind a pointer; the log keeps events only. The owner reviews the kept rows. Task 1's dev cycle test turns green.
+- [x] The same sort for `docs/plans/2026-11-29-ai-native-sdlc-epic.md`: R0–R8 and the EP and SC rulings into the five groups, keeping their IDs; the Lean cut, Source and Agreed on / Updated columns retire behind a pointer; the log keeps events only. The owner reviews the kept rows. Task 1's AI-native SDLC test turns green.
 - [x] Re-read the file live first: other sessions write to it daily.
 
 ### Task 7: The other epic trackers

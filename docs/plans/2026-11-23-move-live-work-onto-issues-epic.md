@@ -15,7 +15,7 @@ Issue: [#336](https://github.com/OlisDevSpot/tri-pros-website/issues/336). Its b
 Re-verified 2026-11-24 against `main`.
 
 - **The shape we migrate into:** ADR-0007 (`docs/adr/0007-plans-and-specs-stay-files.md`) and `docs/agents/issue-tracker.md` (Specs and trackers live in files; Epic body; Plan readiness). An epic or plan is an issue whose short body links to its committed spec and tracker; an epic's plans are its sub-issues; a plan's tasks live in its tracker, never as sub-issues; rulings are rows in the tracker's rulings table. This replaces the 2026-11-23 shape (spec in the body, rulings as comments, a `## Tracker` checklist in the body).
-- **Added to that shape 2026-11-30** (dev-cycle tracker rulings EP1–EP3; `docs/agents/issue-tracker.md`, Where state lives, Epics and sub-issues, The ready queue): an epic is the `Epic` issue type; every order between two issues is a native blocked-by link, so an order found in a tracker's prose or a phase table becomes a link in the same apply; a plan needs a priority from the owner before it can be `ready-for-agent`, held in the `Priority` issue field (EP3 as overridden 2026-12-01; `Touches schema` and `Confidence` are fields too, see Issue fields in the same doc). Buckets 3–9 migrate into this; the epics and plans already on GitHub are brought to it by a separate session.
+- **Added to that shape 2026-11-30** (AI-native SDLC tracker rulings EP1–EP3; `docs/agents/issue-tracker.md`, Where state lives, Epics and sub-issues, The ready queue): an epic is the `Epic` issue type; every order between two issues is a native blocked-by link, so an order found in a tracker's prose or a phase table becomes a link in the same apply; a plan needs a priority from the owner before it can be `ready-for-agent`, held in the `Priority` issue field (EP3 as overridden 2026-12-01; `Touches schema` and `Confidence` are fields too, see Issue fields in the same doc). Buckets 3–9 migrate into this; the epics and plans already on GitHub are brought to it by a separate session.
 - **Shipped means proven:** a merged PR or a commit on `origin/main`. A doc saying "done" is not proof; docs here drift.
 - **Reuse before create:** an existing issue that matches is rewritten, not duplicated. Priorities are copied or left for `/triage`, never invented.
 - **Lanes mapped 2026-11-22:** #302–#313, #285 and #3 each carry a board row with `issue` (table under **Original request**). The #308 and #309 bundles are not split in git: one live plan file is one plan issue, and a lane may carry several (shaping Q3; board UI decision 29 retired).
@@ -55,7 +55,7 @@ Sizes are filename matches on `origin/main`'s 311 files (2026-11-24), not a veri
 
 ### Bucket 0: the reversal
 
-Owner's list, 2026-11-24 (memory `project-dev-flow-rework.md`, "REVERSAL settled").
+Owner's list, 2026-11-24 (memory `project-ai-native-sdlc.md`, "REVERSAL settled").
 
 | Item | State |
 |---|---|
@@ -65,7 +65,7 @@ Owner's list, 2026-11-24 (memory `project-dev-flow-rework.md`, "REVERSAL settled
 | Close #324, #325, #327–#334 as not planned (#323, #326 are done, leave them) | closed (checked 2026-11-24) |
 | #316 back to `docs/superpowers/specs/2026-11-21-ship-board-ui-design.md` from its current body (git copy lacks ~12 KB, decisions 32–35); undo only amendments 13/14/21/22 + vocab/§4 rows | open |
 | WF1–WF15 from the comments on #311 back into its plan's rulings table (WF8/WF14 edited since #317), and the plan's pointer line | open |
-| R0–R8 from #315's body into a new dev-cycle tracker (e.g. `docs/plans/2026-11-24-dev-cycle-epic.md`); #315's body to the contract | done 2026-11-29: `docs/plans/2026-11-29-dev-cycle-epic.md`; body 10,602 → 1,297 characters |
+| R0–R8 from #315's body into a new AI-native SDLC tracker (e.g. `docs/plans/2026-11-24-dev-cycle-epic.md`); #315's body to the contract | done 2026-11-29: `docs/plans/2026-11-29-ai-native-sdlc-epic.md`; body 10,602 → 1,297 characters |
 
 ### Epics that break the body contract
 
@@ -77,7 +77,7 @@ Each is brought to the contract by the bucket that migrates it (EB7). Sizes in c
 | #222 SEO program master tracker | 15,769 | locked decisions, sequencing, KPIs, budget, status updates in the body; no Done when | 4 (proposed) |
 | #336 this epic | 14,286 | Destination, context, gaps, restored handoff; no Done when | fixed with EB1 |
 | #233 Customer → Contact rename | 11,477 | scope inventory, migration strategy, open questions in the body; Acceptance Criteria instead of Done when | 8 |
-| #315 Dev cycle | 10,602 | Destination, "What we know so far", R0–R8 in the body; no Done when | 0 |
+| #315 AI-native SDLC | 10,602 | Destination, "What we know so far", R0–R8 in the body; no Done when | 0 |
 | #248 Provider boundaries | 6,208 | scorecard, progress, handoff in the body; no Done when | 8 |
 | #256 Database standardization | 6,128 | done/remaining progress lists; no Done when | 8 |
 | #345 In-app intake | 3,877 | old form: Destination, "What we know so far", Planned pieces, Open questions | 9 (proposed) |
@@ -88,7 +88,7 @@ Each is brought to the contract by the bucket that migrates it (EB7). Sizes in c
 
 Already on the contract: #305, #347, #354, #355.
 
-## Gaps in the dev cycle
+## Gaps in the AI-native SDLC
 
 This epic is the first run of the 12-stage flow. Each gap it hits goes here when it is hit; `/retro` turns them into guards or `chore` issues at the end.
 
@@ -98,7 +98,7 @@ This epic is the first run of the 12-stage flow. Each gap it hits goes here when
 4. `/triage` reads and writes `.out-of-scope/`, which this repo doesn't have.
 5. Parallel docs lanes needed their own checkouts; ruled bare worktrees 2026-11-23, replaced by WF16 (docs go straight to `main`) 2026-11-24.
 6. The pre-commit gate blocks every commit from a checkout with no `node_modules`. Owner: that shouldn't be a rule in the gate; fix shaped in #335 under #315 (open).
-7. The ship board sees none of this until a lane opens, and shows no blockers until the sync skill (#321) copies them.
+7. The SDLC board sees none of this until a lane opens, and shows no blockers until the sync skill (#321) copies them.
 8. Session scratchpads are wiped on reboot: the handoff this epic started from, and its lane-mapping file, were gone a day later. Restored from the session transcript; the lane mapping survives in each board row's `issue` field and under **Original request**.
 9. Tracker copies drift between branches, and nothing says which one is current. On `main`, the filter-rules tracker had no rulings O15–O22 and said FR0 was "awaiting go"; on `feat/filter-rules`, FR0 was built. Lane branches change between 3 and 24 docs files each.
 10. An idle lane can hold docs that exist only on disk. The `trade-scenes` worktree (no session since `2dda7dd88`, 2026-11-15) held 51 untracked and 17 modified files under `docs/`. No stage of the flow notices this.
@@ -140,7 +140,7 @@ This epic is the first run of the 12-stage flow. Each gap it hits goes here when
 - **2026-11-25** Buckets 1 and 2 on GitHub, owner's go, from the data-view orchestrator session ([comment](https://github.com/OlisDevSpot/tri-pros-website/issues/336#issuecomment-7175755410)). Epic #354 Data views: #308 rewritten to DV3; #356 DV3a and #357 DV4 (closed by PR #297 with #308); #358 DV5, #359 DV6, #360 DV8, #361 DV9, #362 DV10, #363 DV11 as `needs-info` with ratings (owner: every DVx is a sub-issue). Epic #355 Data-view filter rules: #364 FR0; #309 rewritten to FR4 · FR5, 7/10 → `needs-info` (its plan is a month older than main). Blocked by: #309, #358, #359, #360 ← #308; #361 ← #360; #362 ← #359; #305 ← #308 unchanged. Bodies follow the epic body contract and the plan body shape; links point at the lane branches. #43, #153 and #110 overlap DV9 / #354: commented, left for `/triage`. Still open for both buckets: the tracker and memory moves.
 - **2026-11-25** Slicing rulings SL1–SL4 (owner, from the `/grill-with-docs #336` handoff): one plan issue per bucket; no tooling; #335 edge dropped; #354 and #355 stay top-level. Gap 15 logged.
 - **2026-11-25** Owner: the code flow is too heavy for #336. #369 opened under #315 for a flow for work that changes no code; #336 is its pilot (SL5). SL1 struck: no plan issues, buckets stay sections of this tracker. Gap 16 logged.
-- **2026-11-29** Bucket 0: R0–R8 moved from #315's body into `docs/plans/2026-11-29-dev-cycle-epic.md`; #315's body brought to the contract. Still open in bucket 0: #316's spec file, #311's WF table.
+- **2026-11-29** Bucket 0: R0–R8 moved from #315's body into `docs/plans/2026-11-29-ai-native-sdlc-epic.md`; #315's body brought to the contract. Still open in bucket 0: #316's spec file, #311's WF table.
 
 ## Original request: the 2026-11-22 handoff (live parts)
 

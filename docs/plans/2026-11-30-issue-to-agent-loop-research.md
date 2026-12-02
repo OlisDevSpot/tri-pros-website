@@ -1,6 +1,6 @@
 # Issue queue to agent to PR: how others build it (research, 2026-11-30)
 
-Research for issue #373 (run the parallel ship flow as loops), under the dev cycle epic (issue #315). It answers two questions: how an epic is modelled in systems that feed issues to agents, and what a loop reads to pick its next piece of work. The rulings it led to are EP1–EP5 in `docs/plans/2026-11-29-dev-cycle-epic.md`; the pick rule is "The ready queue" in `docs/agents/issue-tracker.md`.
+Research for issue #373 (run the AI-native SDLC as loops), under the AI-native SDLC epic (issue #315). It answers two questions: how an epic is modelled in systems that feed issues to agents, and what a loop reads to pick its next piece of work. The rulings it led to are EP1–EP5 in `docs/plans/2026-11-29-ai-native-sdlc-epic.md`; the pick rule is "The ready queue" in `docs/agents/issue-tracker.md`.
 
 Marks: **[C]** confirmed in the primary source linked, **[S]** secondary source only, **[I]** inference.
 

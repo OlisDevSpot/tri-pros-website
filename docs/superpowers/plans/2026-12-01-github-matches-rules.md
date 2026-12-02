@@ -2,7 +2,7 @@
 
 > **Status**
 > - Stage: build · claimed 2026-12-01 (assignee set, `In Progress`) · task 1 done; task 2's files done; task 4's table written; task 3 is a dry run only (#377, P1)
-> - Built on: `main` and GitHub itself (a read-only script, docs, issue forms, GitHub settings; no lane) · Verified at: `main@3c738d464` 2026-12-01 · issue #377, a `Docs` issue under the dev cycle epic (#315)
+> - Built on: `main` and GitHub itself (a read-only script, docs, issue forms, GitHub settings; no lane) · Verified at: `main@3c738d464` 2026-12-01 · issue #377, a `Docs` issue under the AI-native SDLC epic (#315)
 > - Done: nothing built. Found already true on 2026-12-01: the `P0`–`P3` labels are deleted; the `Effort`, `Start date` and `Target date` fields are gone; issue #279 (proposals façade follow-ups) is P2; epic #302 (3D trade scenes) has no Status; every issue under an epic has a type · built 2026-12-01: the check script (`40057d211`); the forms, the wayfinder removal and the drift lists (`f93921f0b`); the `/ship-lane` and `/finish-merge` doc lines (`9900fd6b4`, `3c738d464`)
 > - Next: the owner reads task 4's table (`~/claude-archive/2026-12-01-github-cleanup/triage-proposal.md`, 112 rows, 53 proposed closes) and task 3's dry run (`task-3-dry-run.md`, same folder) · then task 3's writes and task 5
 > - Open: the owner's line each on issue #309 (filter rules core) and issue #310 (office TV mode), which are claimed but not ready (task 3) · the `epic` label delete waits for the owner's word (on no issue) · the form test is a browser step: one issue from each form · issue #304 is already `In Progress` live (task 3's box is true) · eight questions from task 4 (closes that rest on a tracker with no epic issue; the realtime kernel #178; #29; #197, #198, #201, #204; #161's type; thirteen typed issues still `needs-triage`; #208; typing #250, #252–#255, #261)
@@ -85,7 +85,7 @@ Owner, 2026-12-01, answering the breakdown of this plan.
 - [ ] Issue #285 (CASL scope compiler, phase 0) loses its Status and its assignee, and the spec and plan links in its body point at files that exist on `main`, or say plainly that the file is on the lane branch.
 - [ ] Issue #309 (filter rules core) is `needs-info` with open blockers, and issue #310 (office TV mode) is `ready-for-human` with no priority; both are claimed and `In Progress`. Put one line on each to the owner (make it ready, or take it out of flight) and apply his answer.
 - [ ] Issue #306 (the homeowner's proposal page) is `In Progress` with an open blocker: say so to the owner in the same message; change nothing without his word.
-- [ ] The dev cycle issues that still carry `needs-triage` though they are shaped or parked (#312, #321, #365, #369, #373) get the state label that is true, or none where the type is `Feature Request`.
+- [ ] The AI-native SDLC issues that still carry `needs-triage` though they are shaped or parked (#312, #321, #365, #369, #373) get the state label that is true, or none where the type is `Feature Request`.
 - **Check:** task 1's script lists no epic with a Status, no open issue that is `Done`, and no issue in flight that is `needs-triage` or `needs-info`.
 
 ### Task 4: Triage backlog, the proposal

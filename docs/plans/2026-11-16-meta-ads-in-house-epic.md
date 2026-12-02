@@ -1,6 +1,6 @@
 # Meta ads in-house — epic tracker
 
-**Live status:** https://claude.ai/artifact/Mn6ymrN5VPqkdTWoTMSYt6 (workstreams, every requirement with its state, owner decisions). That page's database is the one place requirement and decision status lives; this file holds the why and the shape. Lane `meta-ads` on the Parallel Ship Flow board (https://claude.ai/artifact/7D8kgccA7iy6f8ATWzLdqS).
+**Live status:** https://claude.ai/artifact/Mn6ymrN5VPqkdTWoTMSYt6 (workstreams, every requirement with its state, owner decisions). That page's database is the one place requirement and decision status lives; this file holds the why and the shape. Lane `meta-ads` on the SDLC board (https://claude.ai/artifact/7D8kgccA7iy6f8ATWzLdqS).
 
 ## Why
 
@@ -23,7 +23,7 @@ Most leads today come from Bina's general Meta program, delivered through Bina's
 
 ## How it runs
 
-One sub-plan at a time: brainstorm → spec (`docs/superpowers/specs/`) → plan → build → live. When a sub-plan reaches spec it gets its own lane on the ship board and its workstream row on the tracker gets `stage`, `spec`, `plan`, `lane`. A session that finishes work updates the requirement rows it closed (ArtifactData, `requirements/<id>` `state`), and applies answered decisions (`decisions/<id>`, set `appliedOn`).
+One sub-plan at a time: brainstorm → spec (`docs/superpowers/specs/`) → plan → build → live. When a sub-plan reaches spec it gets its own lane on the SDLC board and its workstream row on the tracker gets `stage`, `spec`, `plan`, `lane`. A session that finishes work updates the requirement rows it closed (ArtifactData, `requirements/<id>` `state`), and applies answered decisions (`decisions/<id>`, set `appliedOn`).
 
 Existing material the sub-plans build on: `docs/marketing/showcase-offer.md`, `docs/marketing/assistance-offer.md`, `.claude/skills/showcase-ads/`, `scripts/meta/`, `docs/plans/meta-capi-phase2-handoff.md`, `docs/superpowers/specs/2026-07-30-observability-infrastructure-design.md` (+ its plan), `docs/superpowers/specs/2026-08-09-showcase-ads-optimization-round-1-epic-design.md`, the mobile playbook doc https://claude.ai/artifact/Cb8eYMoAPSbu9u14PLJfok.
 

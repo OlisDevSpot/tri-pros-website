@@ -35,7 +35,7 @@ const LABELLED = "- **Hotfix:** copy needs 1 and 2.", BARE = "- Hotfix: copy nee
 const blockedForShape = (verdict) => {
   assert.equal(verdict && verdict.decision, "block", JSON.stringify(verdict));
   const lines = verdict.reason.split("\n");
-  assert.match(lines[0], /the ship board's Flow tab cannot read docs\/agents\/shipping\.md as it stands\.$/);
+  assert.match(lines[0], /the SDLC board's Flow tab cannot read docs\/agents\/shipping\.md as it stands\.$/);
   assert.equal(lines[1], C.SHIPPING_SHAPE_RULE);
   assert.match(lines[2], /^Line \d+ under ## Verify has no bold label: "- Hotfix: copy needs 1 and 2\."\.$/);
 };

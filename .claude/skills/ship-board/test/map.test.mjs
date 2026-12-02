@@ -53,7 +53,7 @@ test("mapBlocks: lanes sit in their GitHub parent's epic block, epics in row ord
     ["trade-scenes", []],
     ["hv", []],
   ]);
-  assert.equal(m.epics[0].issue.title, "Epic: Dev cycle — Parallel Ship");
+  assert.equal(m.epics[0].issue.title, "Epic: AI-native SDLC");
 });
 
 test("mapBlocks: progress counts closed sub-issues of all sub-issues; an epic with none has no progress", () => {

@@ -149,7 +149,7 @@ const files = [
   'CLAUDE.md',
   'GLOSSARY.md',
   '.github/pull_request_template.md',
-  'docs/plans/2026-11-29-dev-cycle-epic.md',
+  'docs/plans/2026-11-29-ai-native-sdlc-epic.md',
   ...ls(join(root, 'docs/agents')).filter(f => f.endsWith('.md')).map(f => `docs/agents/${f}`),
   ...ls(join(root, 'docs/adr')).filter(f => f.startsWith('0007')).map(f => `docs/adr/${f}`),
   ...ls(join(root, '.claude/skills')).map(d => `.claude/skills/${d}/SKILL.md`),
