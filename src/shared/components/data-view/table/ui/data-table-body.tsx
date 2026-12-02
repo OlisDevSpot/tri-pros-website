@@ -49,7 +49,8 @@ function DataTableBodyImpl<TData extends { id: string }>({
   const columns = table.options.columns
   const visibleColumnIds = table.getVisibleLeafColumns().map(column => column.id).join(',')
   // Only a first draw: stale placeholders sit under DataView.Body's own aria-busy, and the error fallback's are not loading.
-  const isFirstDraw = use(DataViewPendingContext) === 'loading' && !!serverPagination?.isPending
+  const pendingState = use(DataViewPendingContext)
+  const isFirstDraw = pendingState === 'loading' && !!serverPagination?.isPending
 
   return (
     <TableBody aria-busy={isFirstDraw || undefined}>
@@ -78,6 +79,10 @@ function DataTableBodyImpl<TData extends { id: string }>({
       )}
       {(() => {
         if (rows.length > 0) {
+          return null
+        }
+        // Nothing is loading under the error fallback; placeholder rows would say the opposite of its retry.
+        if (pendingState === 'error') {
           return null
         }
         // A stale empty result is the previous key's; saying "no match" for the key still loading would be false.
