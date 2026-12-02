@@ -107,6 +107,6 @@ Where sources disagree (the owner's calls, §8): cache-first shell vs network-fi
 ## 9. Verification that cannot be faked
 
 - Native stage: device only — force-quit → tap, filmed, light and dark, iPhone and iPad (portrait + landscape), one Android phone on current Chrome. Expect: logo on navy with no white frame, no second logo, one fade into the live dashboard.
-- Web layer: Playwright with the standalone rule forced, served from a production build (`pnpm hotfix dev` on :3010, never `next dev`), DevTools Application → Service Workers / Cache Storage: launch URL served from the SW, `/dashboard` unmarked and `?_rsc=` never served from cache, push deep link opens the right page.
+- Web layer: Playwright with the standalone rule forced, served from a production build (never `next dev`), DevTools Application → Service Workers / Cache Storage: launch URL served from the SW, `/dashboard` unmarked and `?_rsc=` never served from cache, push deep link opens the right page.
 - Deploy skew: deploy, then launch without reinstalling: expect one network launch, then shell launches again.
 - Sign-out → launch: shell → sign-in screen, no cached personal content.

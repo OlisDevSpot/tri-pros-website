@@ -32,9 +32,9 @@ const PLANNED = [
 const RETIRED = [
   { kind: 'skill', name: '/pre-ship' },
   { kind: 'command', name: 'pnpm dispatch' },
-  { kind: 'command', name: 'pnpm hotfix', issue: 378 },
+  { kind: 'command', name: 'pnpm hotfix' },
   { kind: 'path', name: 'scripts/dispatch.sh' },
-  { kind: 'path', name: 'scripts/hotfix.sh', issue: 378 },
+  { kind: 'path', name: 'scripts/hotfix.sh' },
   { kind: 'path', name: 'docs/workflow.md' },
   { kind: 'label', name: 'epic', issue: 377 },
   { kind: 'label', name: 'P0' },
