@@ -1,134 +1,61 @@
 #!/usr/bin/env bash
-# Claude Code PreToolUse hook (Bash). A commit is judged by the paths it carries,
+# Claude Code PreToolUse hook (Bash). A commit is judged by the files it carries,
 # in the checkout it commits to, so a docs commit never waits on tsc and a lane
 # is never judged by the main checkout's code.
+#
+# It reads the command's text with a few patterns, not a shell parser. Where it
+# cannot tell, it errs towards running the code checks: text that merely quotes a
+# commit command, or a message containing " -- ", can cost a tsc run. The one
+# shape it misreads the other way is a pathspec with no "--" before it.
 set -uo pipefail
 
 input="$(cat)"
+field() { printf '%s' "$input" | node -e 'const j=JSON.parse(require("fs").readFileSync(0,"utf8"));process.stdout.write(String(process.argv[1]==="cwd"?j.cwd??"":j.tool_input?.command??""))' "$1" 2>/dev/null; }
+cmd="$(field command)"
+dir="$(field cwd)"
 
 block() {
   node -e "process.stdout.write(JSON.stringify({decision:'block',reason:process.argv[1]}))" "$1"
   exit 0
 }
 
-# The hook sees the command's text before it runs, so the commit is found by
-# reading that text the way a shell would. Output: "none", or "unknown <why>",
-# or the checkout's top, then "docs" or "code", then the paths.
-parsed="$(printf '%s' "$input" | node -e '
-const { execFileSync } = require("child_process")
-const fs = require("fs")
-const path = require("path")
-const j = JSON.parse(fs.readFileSync(0, "utf8"))
-const text = String(j.tool_input?.command ?? "")
-const say = (...lines) => { process.stdout.write(lines.join("\n")); process.exit(0) }
+git_opts='([[:space:]]+-[cC][[:space:]]+[^[:space:]]+)*'
+printf '%s' "$cmd" | grep -Eq "(^|[^[:alnum:]_-])git${git_opts}[[:space:]]+commit([[:space:]]|\$)" || exit 0
 
-// Split into simple commands, each a list of words, honouring quotes.
-const commands = [[]]
-let word = null
-const endWord = () => { if (word !== null) { commands.at(-1).push(word); word = null } }
-const endCommand = () => { endWord(); if (commands.at(-1).length) commands.push([]) }
-for (let i = 0; i < text.length; i++) {
-  const c = text[i]
-  if (c === "\x27") {
-    const end = text.indexOf("\x27", i + 1)
-    word = (word ?? "") + text.slice(i + 1, end < 0 ? text.length : end)
-    i = end < 0 ? text.length : end
-  }
-  else if (c === "\"") {
-    word ??= ""
-    for (i++; i < text.length && text[i] !== "\""; i++) {
-      if (text[i] === "\\" && i + 1 < text.length) i++
-      word += text[i]
-    }
-  }
-  else if (c === "\\" && i + 1 < text.length) word = (word ?? "") + text[++i]
-  else if (/[ \t]/.test(c)) endWord()
-  else if (/[\n;|&()]/.test(c)) endCommand()
-  else word = (word ?? "") + c
-}
-endCommand()
+# The checkout: `git -C <dir>` if the command has one, else a leading `cd <dir>`, else where the tool runs.
+named="$(printf '%s' "$cmd" | sed -nE "s/.*git[[:space:]]+-C[[:space:]]+(\"[^\"]+\"|'[^']+'|[^[:space:]]+).*/\1/p" | head -n 1)"
+[[ -z "$named" ]] && named="$(printf '%s' "$cmd" | sed -nE "1s/^[[:space:]]*cd[[:space:]]+(\"[^\"]+\"|'[^']+'|[^[:space:];&|]+).*/\1/p")"
+if [[ -n "$named" ]]; then
+  named="${named%[\"\']}"; named="${named#[\"\']}"
+  named="${named/#\~/$HOME}"; named="${named//\$\{HOME\}/$HOME}"; named="${named//\$HOME/$HOME}"
+  case "$named" in *'$'* | *'`'*) block "Pre-commit gate: the commit runs in a directory this gate cannot read from the command. Use git -C with a plain path." ;; esac
+  case "$named" in /*) dir="$named" ;; *) dir="$dir/$named" ;; esac
+fi
+top="$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null)" || exit 0
+prefix="$(git -C "$dir" rev-parse --show-prefix 2>/dev/null)"
 
-const home = process.env.HOME ?? ""
-const expand = p => p.replace(/^~(?=\/|$)/, home).replace(/\$\{?HOME\}?/g, home)
-const TAKES_VALUE = new Set(["-m", "-F", "-C", "-c", "-t", "--message", "--file", "--author", "--date", "--reuse-message", "--reedit-message", "--fixup", "--squash", "--template", "--cleanup", "--trailer"])
-const INDEX_WRITERS = new Set(["mv", "rm", "restore", "reset", "apply", "stash", "checkout", "switch", "merge", "cherry-pick", "revert", "pull", "read-tree", "update-index"])
+# The files: what is staged, plus whatever follows a "--". When the command also
+# stages (add, mv, rm, commit -a), the index is not final yet, so every changed file counts.
+paths="$(git -C "$top" diff --cached --name-only)"
+if printf '%s' "$cmd" | grep -Eq "git${git_opts}[[:space:]]+(add|mv|rm)([[:space:]]|\$)|commit[[:space:]]+(-[[:alpha:]]*a[[:alpha:]]*|--all)([[:space:]]|\$)"; then
+  paths+=$'\n'"$(git -C "$top" status --porcelain | cut -c4- | sed 's/.* -> //')"
+fi
+while IFS= read -r p; do
+  [[ -n "$p" ]] && paths+=$'\n'"$prefix$p"
+done < <(printf '%s' "$cmd" | grep -oE "[[:space:]]--[[:space:]]+[^;&|)]*" | sed -E 's/^[[:space:]]*--[[:space:]]+//' | tr -s ' \t' '\n\n' | tr -d "\"'")
+paths="$(printf '%s\n' "$paths" | sed '/^$/d' | sort -u)"
+[[ -z "$paths" ]] && exit 0
 
-let base = String(j.cwd ?? ".")
-let indexMoved = false
-const added = []
-for (const words of commands) {
-  let w = words.slice()
-  while (w.length && /^[A-Za-z_]\w*=/.test(w[0])) w.shift()
-  if (w[0] === "cd" && w[1]) { base = path.resolve(base, expand(w[1])); continue }
-  if (w[0] !== "git") continue
-  let dir = base
-  let k = 1
-  for (; k < w.length && w[k].startsWith("-"); k++) {
-    if (w[k] === "-C") dir = path.resolve(dir, expand(w[++k] ?? "."))
-    else if (w[k] === "-c" || w[k] === "--git-dir" || w[k] === "--work-tree") k++
-  }
-  const sub = w[k]
-  if (sub === "add") {
-    const named = w.slice(k + 1).filter(a => a !== "--")
-    if (!named.length || named.some(a => a.startsWith("-") || a === "." || /[*?\[]/.test(a))) indexMoved = true
-    else added.push(...named.map(p => path.resolve(dir, p)))
-    continue
-  }
-  if (sub !== "commit") { if (INDEX_WRITERS.has(sub)) indexMoved = true; continue }
-  if (dir.includes("$") || dir.includes("`")) say("unknown the commit runs in a directory this gate cannot read from the command: use git -C with a plain path")
-
-  let all = false
-  let fromFile = false
-  const spec = []
-  const args = w.slice(k + 1)
-  for (let a = 0; a < args.length; a++) {
-    const arg = args[a]
-    if (arg === "--") { spec.push(...args.slice(a + 1)); break }
-    if (arg === "--all") all = true
-    else if (arg.startsWith("--pathspec-from-file")) fromFile = true
-    else if (arg.startsWith("--")) { if (TAKES_VALUE.has(arg)) a++ }
-    else if (arg.startsWith("-") && arg.length > 1) {
-      const letters = arg.slice(1)
-      const valueAt = [...letters].findIndex(l => TAKES_VALUE.has("-" + l))
-      if ((valueAt < 0 ? letters : letters.slice(0, valueAt)).includes("a")) all = true
-      if (valueAt === letters.length - 1) a++
-    }
-    else spec.push(arg)
-  }
-
-  let top
-  try { top = execFileSync("git", ["-C", dir, "rev-parse", "--show-toplevel"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim() }
-  catch { say("none") }
-  const git = (...a) => execFileSync("git", ["-C", top, ...a], { encoding: "utf8" }).split("\n").filter(Boolean)
-  let paths
-  if (spec.length) paths = spec.map(p => path.relative(top, path.resolve(dir, p)))
-  else paths = [...new Set([...git("diff", "--cached", "--name-only"), ...(all ? git("diff", "--name-only") : []), ...added.map(p => path.relative(top, p))])]
-
-  // Code unless every path is known and is a .md file or under docs/. What an
-  // earlier part of the same command stages is not staged yet: named `git add`
-  // paths are counted, anything vaguer makes the commit code.
-  const known = p => fs.existsSync(path.join(top, p)) || (() => { try { git("ls-files", "--error-unmatch", "--", p); return true } catch { return false } })()
-  const docsOnly = paths.length > 0 && !fromFile && !(indexMoved && !spec.length)
-    && paths.every(p => !p.startsWith("..") && known(p) && (p.endsWith(".md") || p.startsWith("docs/")))
-  say(top, docsOnly ? "docs" : "code", ...paths.filter(p => !p.startsWith("..") && known(p)))
-}
-say("none")
-' 2>/dev/null)" || exit 0
-
-first="$(printf '%s\n' "$parsed" | sed -n 1p)"
-case "$first" in
-  none | "") exit 0 ;;
-  unknown*) block "Pre-commit gate: ${first#unknown }." ;;
-esac
-
-top="$first"
-kind="$(printf '%s\n' "$parsed" | sed -n 2p)"
-paths=()
-while IFS= read -r p; do [[ -n "$p" ]] && paths+=("$p"); done < <(printf '%s\n' "$parsed" | sed 1,2d)
 cd "$top" || exit 0
+existing=()
+kind=docs
+while IFS= read -r p; do
+  [[ -e "$p" ]] && existing+=("$p")
+  case "$p" in *.md | docs/*) ;; *) kind=code ;; esac
+done <<<"$paths"
 
-if [[ -f scripts/check-flow-drift.mjs ]] && (( ${#paths[@]} )); then
-  out="$(node scripts/check-flow-drift.mjs "${paths[@]}" 2>&1)"
+if [[ -f scripts/check-flow-drift.mjs ]] && (( ${#existing[@]} )); then
+  out="$(node scripts/check-flow-drift.mjs "${existing[@]}" 2>&1)"
   # Exit 1 is findings; any other failure is the check itself breaking, which must not hold a commit.
   if [[ $? -eq 1 ]]; then
     block "Pre-commit gate in $top: this commit's files name something that does not exist. Fix the name, or add it to the planned or retired list in scripts/check-flow-drift.mjs.
