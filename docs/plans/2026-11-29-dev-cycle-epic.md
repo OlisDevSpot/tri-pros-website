@@ -148,3 +148,4 @@ You start an idea and it runs on its own, never tangled with the others. When yo
 - **2026-12-01** Owner: "remove hotfix.sh too". `scripts/hotfix.sh` and the `hotfix` entry in `package.json` are gone.
 - **2026-12-01** The owner added the `Docs` issue type. Ruling FU25.
 - **2026-12-01** Reshaped to the epic tracker standard (#375): every ruling is a requirement row; EP4, SC4, SC15, FU2 and FU10 retired with the old tracker at `ce6245f16`.
+- **2026-12-01** Ship checkpoints tooling (#374) tasks 1 to 3 landed on `main`: the merge method rule and the rule dispatcher, the checkpoint's plans with the `Closes` and `Schema change:` lines, and the `shipping.md` reader. Every bullet in `shipping.md` now opens with a bold label, and the commit gate blocks a commit when the file loses that shape.
