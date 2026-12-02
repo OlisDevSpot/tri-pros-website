@@ -64,7 +64,7 @@ DevTools mobile viewport: Chrome `Cmd-Shift-M` / Safari Develop → Responsive D
 
 `main` is prod, and GitHub issues are the record of all work. Code ships through a lane (a worktree, a branch, a PR that Oliver merges); docs, skills, hooks and safe scripts go straight to `main`.
 The steps, one section each: `docs/agents/shipping.md`. It wins over any older plan, spec or memory.
-What each step writes to issues and PRs, and where each fact lives: `docs/agents/issue-tracker.md`. The requirements behind both: `docs/plans/2026-11-29-dev-cycle-epic.md` (epic #315).
+What each step writes to issues and PRs, and where each fact lives: `docs/agents/issue-tracker.md`. The requirements behind both: `docs/plans/2026-11-29-ai-native-sdlc-epic.md` (epic #315).
 
 ## Agent skills
 

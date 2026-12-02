@@ -1,6 +1,6 @@
 # Flow untangle
 
-Spec for the dev cycle epic (#315): one home for every fact of the dev flow, the old flow removed, and the missing tools named.
+Spec for the AI-native SDLC epic (#315): one home for every fact of the AI-native SDLC, the old flow removed, and the missing tools named.
 
 - **Written 2026-12-01** from a grilling session with Oliver (51 answers) and ten read-only audits run the same day.
 - **Sources, on this machine:** `~/claude-archive/2026-12-01-flow-untangle/`. `answers.md` holds Oliver's answers in his order; reports `01` to `10` hold the evidence with file and line. A code in brackets below, such as (Q7), is the answer's number in `answers.md`.
@@ -43,7 +43,7 @@ The board is not in this table. It is Oliver's view of the table, and it stores 
 
 **The six pieces, in order.**
 
-1. **Docs truth pass.** Straight to `main`. Single homes, overruled text removed, the dev cycle tracker in the new shape, memories corrected, skills renamed.
+1. **Docs truth pass.** Straight to `main`. Single homes, overruled text removed, the AI-native SDLC tracker in the new shape, memories corrected, skills renamed.
 2. **GitHub cleanup.** Types, labels, fields, the triage backlog, epics that break the contract, Project 3 automations.
 3. **Tools cleanup.** Straight to `main`. The retired scripts, the `package.json` prune, the lane hook, the catch-up fix, the drift check, the deny list.
 4. **The board.** Lanes drawn live, epics and their plans as the centre, a copy command that continues a plan or an epic, the Flow tab from `shipping.md`.
@@ -112,7 +112,7 @@ The board is not in this table. It is Oliver's view of the table, and it stores 
 
 ### The model
 
-- **Epic tracker (Q7).** It holds current requirements only. A ruling becomes a requirement; the log holds events; override history lives in git. The glossary entry and #375 (epic tracker standard) already say this. The dev cycle tracker's 22 ruling rows and the worktree-flow rulings posted as comments on issue #311 are rewritten as requirements. This also ends the hand-back between #315 and #336 over who moves them.
+- **Epic tracker (Q7).** It holds current requirements only. A ruling becomes a requirement; the log holds events; override history lives in git. The glossary entry and #375 (epic tracker standard) already say this. The AI-native SDLC tracker's 22 ruling rows and the worktree-flow rulings posted as comments on issue #311 are rewritten as requirements. This also ends the hand-back between #315 and #336 over who moves them.
 - **Plan tracker (Q41).** One copy, on `main`, like an epic's. ADR-0007 is amended: the sentence that gives each lane branch its own copy goes, and so does the rule that switches the issue's link to the lane branch.
 - **Epic (Q8).** Never worked. No Status, no assignee, no lane. Epic issues #347 (proposal editor) and #302 (trade scenes) lose `In Progress`.
 - **Lane (Q9).** One worktree, one branch, one PR, carrying one or more plans of the same epic and never plans of two epics. "One lane carries one issue" leaves the glossary and `CLAUDE.md`. PR #298 (proposal page as a story) drops its close of issue #307, which belongs to another epic.
@@ -147,9 +147,9 @@ The board is not in this table. It is Oliver's view of the table, and it stores 
   - the commit gate's `node_modules` rule is removed (issue #335);
   - a review step by a second agent is allowed, and "no AI reviewer for now" (R3.3) is reworded;
   - closing as not planned needs no `wontfix` label.
-- **New requirements in the dev cycle tracker (Q40):** stories 6, 10 and 12, plus "a bug found in review becomes an issue attached to the PR that ships it".
+- **New requirements in the AI-native SDLC tracker (Q40):** stories 6, 10 and 12, plus "a bug found in review becomes an issue attached to the PR that ships it".
 - **Sessions stay in step by re-reading (Q23).** No session-to-session messaging is built.
-- **Memory (Q21).** Each stale flow memory is corrected or deleted. A memory that restates steps is rewritten to the reason and a pointer. The 34 KB dev flow rework memory becomes a short pointer once its memory-only decisions are in the repo. The dispatch and git-playbook memories go (Q11).
+- **Memory (Q21).** Each stale flow memory is corrected or deleted. A memory that restates steps is rewritten to the reason and a pointer. The 34 KB AI-native SDLC memory becomes a short pointer once its memory-only decisions are in the repo. The dispatch and git-playbook memories go (Q11).
 - **Skill names are verb first.** `/add-lane`, `/ship-lane`, `/finish-merge`, `/sync-lane` (Q43, Q51). The rename lands in `shipping.md`, the PR template, the ship checkpoints spec and plan (#374) and the board's skill cards.
 - **Stale facts fixed in passing:** the `gh` version line in `issue-tracker.md`; the ship-board skill's Rollback section, which names a backup that would erase a week of content (a current backup is at `~/claude-archive/2026-12-01-board-backup/`).
 
@@ -176,7 +176,7 @@ The board is not in this table. It is Oliver's view of the table, and it stores 
 
 ### Piece 4: the board
 
-- **Purpose.** The human side of the dev cycle: Oliver sees epics and the plans inside them, and acts on them. The approved epic overview spec (`docs/superpowers/specs/2026-11-30-epic-overview-design.md`) and its artifact, option A, are the reference for how an epic looks.
+- **Purpose.** The human side of the AI-native SDLC: Oliver sees epics and the plans inside them, and acts on them. The approved epic overview spec (`docs/superpowers/specs/2026-11-30-epic-overview-design.md`) and its artifact, option A, are the reference for how an epic looks.
 - **Mostly read-only.** The board stores no fact that exists nowhere else (Q2). Its actions start work elsewhere:
   - **Copy to continue.** Every plan and every epic has a copy command that continues it in a new session. Because the handoff lives on the issue (Q14), the copied text can be as short as "resume issue #N".
   - **Review flows.** Works, Not right, Skip and a note. This is the board's one stored write (Q28).

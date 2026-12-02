@@ -7,7 +7,7 @@ description: Use when the owner says "/orient", "where are we with <plan>", "ori
 
 A plan's requirements usually outlive its tasks. `/orient` finds the **verified delta** between what a tracker says, what the tree and git show was done, and what moved underneath it since, reports it, and rewrites the tracker's status block to match. That is its whole job (owner 2026-12-01).
 
-It does not write to the ship board, apply answers, read the roadmap artifact, write rulings or touch memory. It is read-only toward app code, never rewrites a plan or spec, and never ends with "proceed with task 4": the owner decides ordering, re-planning and what gets built. A lane's handoff is on its issue (`docs/agents/issue-tracker.md`, Handoff); read that first when the tracker belongs to a lane.
+It does not write to the SDLC board, apply answers, read the roadmap artifact, write rulings or touch memory. It is read-only toward app code, never rewrites a plan or spec, and never ends with "proceed with task 4": the owner decides ordering, re-planning and what gets built. A lane's handoff is on its issue (`docs/agents/issue-tracker.md`, Handoff); read that first when the tracker belongs to a lane.
 
 ## Inputs
 

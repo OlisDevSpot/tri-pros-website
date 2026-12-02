@@ -15,7 +15,7 @@ The steps are `docs/agents/shipping.md` (Verify, PR); what goes on issues and PR
 
 ## The rules are functions
 
-Every ship rule is a function in the ship board's core, called through one script. Never work a rule out by hand, and never write its result from memory:
+Every ship rule is a function in the SDLC board's core, called through one script. Never work a rule out by hand, and never write its result from memory:
 
 ```bash
 node .claude/skills/ship-board/scripts/rule.mjs <function> < input.json
