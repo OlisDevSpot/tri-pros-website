@@ -1,10 +1,10 @@
 # Ship Checkpoints Tooling Plan
 
 > **Status**
-> - Stage: build · tasks 1–5 built on `main` (`2df004368`, `d94791dfb`, `637dbc566`, `f93921f0b`, `953bccfc0`; 140 ship-board unit tests pass) · task 6 (Flow tab) in build, its republish and data migration held for the owner · task 1's board republish is pending the owner's word
-> - Built on: `main` (tasks 1–6, 8, 9; WF16) and lane `chore/374-ship-checkpoints` (task 7) · Verified at: `main@3c738d464` 2026-12-01
+> - Stage: build · tasks 1–5 built on `main`; task 6 built on `main` (`faab868a7`; 145 ship-board unit tests pass, page checks clean at 1280, 820 and 390) and not yet live: the republish with the `get_file_contents` grant and the `flow_nodes` migration are held for the owner, to land in one sitting
+> - Built on: `main` (tasks 1–6, 8, 9; WF16) and lane `chore/374-ship-checkpoints` (task 7) · Verified at: `main@faab868a7` 2026-12-01
 > - Done: spec, stress test, rulings SC9, SC10, SC16 (3) overridden in place, PR template comments
-> - Next: task 6 on `main` · task 7 (the workflow lane) when its session starts · tasks 8 and 9 once the owner reshapes them (below) · the board republish
+> - Next: the owner's word on the republish and the migration (script `.claude/skills/ship-board/scripts/migrate-flow-nodes.mjs`, map `flow-migration-map.json`: 34 of 79 old requirements matched, 45 go to one board decision; backup in `~/claude-archive/2026-12-02-flow-nodes-backup/`) · task 7 (the workflow lane) when its session starts · tasks 8 and 9 once the owner reshapes them
 > - Open (owner): Review Focus 1 and the spec say `git cherry` is empty for PR #291, which holds only with `origin/main` as its limit (the code uses the three-argument form) · task 3 and the spec say 27 of 50 bullets were unlabelled; 36 of 76 were, all now labelled · whether the closing-reference parser reads the URL form · whether the epic scan becomes a core function (task 4) · whether the gate's shape check fires only when the commit carries `shipping.md` · a `SKILL.md` line for `rule.mjs` and `check-shipping.mjs` · **PR #297 (data views checkpoint) and PR #291 (trade scene release 3) were merged 2026-12-01 before `/ship-lane` ran live**, so task 8 box 2 and task 9 boxes 1 to 3 no longer fit: proposed, task 8 becomes the data views row's `issue: 354`, the `Closes` check recorded as done in task 4's dry walk, and the empty `Touches Schema` field on #358 to #363; task 9 becomes the first live runs of `/finish-merge` on PR #297 and PR #291 · whether `/finish-merge` runs live before task 7's workflow exists · the board doc's key is still `after-merge` (rename is cosmetic) · task 5 box 4: the one-skill-per-job line is in `docs/agents/shipping.md`, not `CLAUDE.md`; it landed there in `3c738d464`; the board doc update is to be confirmed
 > - Blocked: none
 
@@ -109,10 +109,10 @@ Shared rule SC2, the `mergeWith` brief field, and the dispatcher the skills call
 **Blocked by:** task 3.
 
 - [ ] One cached file reader through the GitHub connector's `get_file_contents` (one-off call, five-minute cache, base64 then UTF-8), shared with the overview's tracker reads. The `get_file_contents` grant is added unless #316's republish already did.
-- [ ] The Flow tab draws the twelve steps from the reader, each rule with its rating; "Orphan ratings" lists ratings with no matching anchor. Read failures show "GitHub isn't connected" or "Couldn't read shipping.md" with the reason.
-- [ ] Edit changes a rating only (logged to `flow_changes`); "Change the wording" files a board decision.
-- [ ] Stack card: parent merges with its `Merge with:` method, `/finish-merge` retargets the child, the child merges its new base once; the "delete branch after merge" note goes. Reference tab: "squash-merge only" becomes the SC2 methods; squash-then-delete rows say "merged". Harness baseline updated.
-- [ ] Harness: `shipping.md` and `flow_nodes` fixtures, GitHub denied, read failure, orphan ratings, the Stack card and Reference text; 1280, 820 and 390, light and dark, no overflow, no console errors.
+- [x] The Flow tab draws the twelve steps from the reader, each rule with its rating; "Orphan ratings" lists ratings with no matching anchor. Read failures show "GitHub isn't connected" or "Couldn't read shipping.md" with the reason.
+- [x] Edit changes a rating only (logged to `flow_changes`); "Change the wording" files a board decision.
+- [x] Stack card: parent merges with its `Merge with:` method, `/finish-merge` retargets the child, the child merges its new base once; the "delete branch after merge" note goes. Reference tab: "squash-merge only" becomes the SC2 methods; squash-then-delete rows say "merged". Harness baseline updated.
+- [x] Harness: `shipping.md` and `flow_nodes` fixtures, GitHub denied, read failure, orphan ratings, the Stack card and Reference text; 1280, 820 and 390, light and dark, no overflow, no console errors.
 - [ ] Migration: back up `flow_nodes` and `flow_changes` under `~/claude-archive/`; re-key each rating by anchor; drop the wording fields (name, summary, requirement text, outputs, prevents) and keep the structure fields; put every unmatched requirement into one board decision (fold into `shipping.md` or drop); delete no rating until it is answered. Logged in the tracker.
 - [ ] Commit on `main`, push, catch up worktrees; republish the board; check the live Flow tab in a browser at 390 and 1280.
 
