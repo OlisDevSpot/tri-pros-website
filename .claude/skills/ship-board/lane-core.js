@@ -295,12 +295,15 @@
     return p;
   }
 
+  // A row whose stage is not one of these is drawn as an idea and never leaves the Map, so a typo hides a shipped lane.
+  const LANE_STAGES = ["idea", "spec", "plan", "build", "review", "preview", "ready", "shipped"];
   const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
   // Only the fields the board's rules read from a row; the brief has validateBrief.
   function validateLane(l) {
     if (!isObj(l)) return ["lane is missing"];
     const p = [];
     if (l.issue != null && !isIssueNo(l.issue)) p.push("issue must be a positive integer");
+    if (!LANE_STAGES.includes(l.stage)) p.push("stage must be one of " + LANE_STAGES.join(", "));
     if (typeof l.order !== "number" || !Number.isFinite(l.order)) p.push("order must be a number");
     if (l.blockedBy != null && !(Array.isArray(l.blockedBy) && l.blockedBy.every((x) => isStr(x) && x))) p.push("blockedBy must be a list of row ids");
     const at = l.blockedBySyncedAt;
@@ -826,5 +829,5 @@
     };
   }
 
-  globalThis.LaneCore = { deps, noLane, activeDeps, resolveDeps, isLive, stateOf, findCycle, layoutBlockerMap, localDay, hasStepMap, normalizeOptions, laneDecisions, openCount, answerPatch, FLOW_ANSWERS, laneFlows, flowsToWalk, flowAnswerPatch, previewHref, previewFromComments, stepFor, pinsByStep, waitGap, collisionAsOf, collisionStale, validateBrief, validateLane, validateDecision, MERGE_METHODS, mergeMethod, epicCarriesHead, closingReferences, EPIC_SCAN_WARNING, epicScanWarning, epicScan, checkpointPlans, closesLine, schemaChangeLine, schemaDiffMismatch, docId, migrateBrief, labelNames, isEpicIssue, kindOf, mapBlocks, startCommand, safeLink, statusWord, parseTracker, checkEpicTracker, slugOf, SHIP_STEPS, NO_LANE_SECTION, SHIPPING_SHAPE_RULE, readShipping };
+  globalThis.LaneCore = { deps, noLane, activeDeps, resolveDeps, isLive, stateOf, findCycle, layoutBlockerMap, localDay, hasStepMap, normalizeOptions, laneDecisions, openCount, answerPatch, FLOW_ANSWERS, laneFlows, flowsToWalk, flowAnswerPatch, previewHref, previewFromComments, stepFor, pinsByStep, waitGap, collisionAsOf, collisionStale, validateBrief, validateLane, LANE_STAGES, validateDecision, MERGE_METHODS, mergeMethod, epicCarriesHead, closingReferences, EPIC_SCAN_WARNING, epicScanWarning, epicScan, checkpointPlans, closesLine, schemaChangeLine, schemaDiffMismatch, docId, migrateBrief, labelNames, isEpicIssue, kindOf, mapBlocks, startCommand, safeLink, statusWord, parseTracker, checkEpicTracker, slugOf, SHIP_STEPS, NO_LANE_SECTION, SHIPPING_SHAPE_RULE, readShipping };
 })();
