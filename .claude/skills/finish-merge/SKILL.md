@@ -7,7 +7,7 @@ description: Use when the owner says "/finish-merge", "finish the merge of PR #N
 
 Runs after Oliver merges a PR. It catches the PR's head branch up with its base, moves stacked PRs, reopens an epic the merge closed by accident, keeps the epic's draft checkpoint PR current, settles the issue and marks the lane on the board.
 
-The steps it carries out are `docs/agents/shipping.md` (Release, Catch up); what goes on issues and PRs is `docs/agents/issue-tracker.md`. The ship rules are the functions listed in the `ship-lane` skill, called the same way: `node .claude/skills/ship-board/scripts/rule.mjs <function> < input.json`. It restates no rule.
+The steps it carries out are `docs/agents/shipping.md` (Release, Catch up); what goes on issues and PRs is `docs/agents/issue-tracker.md`. The ship rules are the functions listed in the `ship-lane` skill, called the same way: `node .claude/skills/sdlc-board/scripts/rule.mjs <function> < input.json`. It restates no rule.
 
 ## Input
 
@@ -49,7 +49,7 @@ Every step reads the current state first and writes only what that read shows is
 8. **The board row.** Read the row again; if its `version` moved, use the new one.
    - **Finished** (a plain lane whose PR said `Closes`, or a plan PR merged into its epic branch): `stage: "shipped"`.
    - **Continuing** (a checkpoint whose epic is still open, or a PR that said `Refs`): the stage goes back to `build`, `move` to `agent`, and `brief.timeline` gains `{date, label: "PR #<n> merged; the lane continues"}` unless that entry is already there.
-   - Either way `next` says what happens now, and `updated` is today. Apply the change to a copy of the whole row, check it with `node .claude/skills/ship-board/scripts/check-brief.mjs <file>`, then write the changed fields with `ArtifactData` update pinned to the version read. A row that already reads this way: nothing to do.
+   - Either way `next` says what happens now, and `updated` is today. Apply the change to a copy of the whole row, check it with `node .claude/skills/sdlc-board/scripts/check-brief.mjs <file>`, then write the changed fields with `ArtifactData` update pinned to the version read. A row that already reads this way: nothing to do.
 
 ## Report
 

@@ -1,10 +1,10 @@
 # Ship Checkpoints Tooling Plan
 
 > **Status**
-> - Stage: build · tasks 1–5 built on `main`; task 6 built on `main` (`faab868a7`; 145 ship-board unit tests pass, page checks clean at 1280, 820 and 390) and not yet live: the republish with the `get_file_contents` grant and the `flow_nodes` migration are held for the owner, to land in one sitting
+> - Stage: build · tasks 1–5 built on `main`; task 6 built on `main` (`faab868a7`; 145 sdlc-board unit tests pass, page checks clean at 1280, 820 and 390) and not yet live: the republish with the `get_file_contents` grant and the `flow_nodes` migration are held for the owner, to land in one sitting
 > - Built on: `main` (tasks 1–6, 8, 9; WF16) and lane `chore/374-ship-checkpoints` (task 7) · Verified at: `main@faab868a7` 2026-12-01
 > - Done: spec, stress test, rulings SC9, SC10, SC16 (3) overridden in place, PR template comments
-> - Next: the owner's word on the republish and the migration (script `.claude/skills/ship-board/scripts/migrate-flow-nodes.mjs`, map `flow-migration-map.json`: 34 of 79 old requirements matched, 45 go to one board decision; backup in `~/claude-archive/2026-12-02-flow-nodes-backup/`) · task 7 (the workflow lane) when its session starts · tasks 8 and 9 once the owner reshapes them
+> - Next: the owner's word on the republish and the migration (script `.claude/skills/sdlc-board/scripts/migrate-flow-nodes.mjs`, map `flow-migration-map.json`: 34 of 79 old requirements matched, 45 go to one board decision; backup in `~/claude-archive/2026-12-02-flow-nodes-backup/`) · task 7 (the workflow lane) when its session starts · tasks 8 and 9 once the owner reshapes them
 > - Open (owner): Review Focus 1 and the spec say `git cherry` is empty for PR #291, which holds only with `origin/main` as its limit (the code uses the three-argument form) · task 3 and the spec say 27 of 50 bullets were unlabelled; 36 of 76 were, all now labelled · whether the closing-reference parser reads the URL form · whether the epic scan becomes a core function (task 4) · whether the gate's shape check fires only when the commit carries `shipping.md` · a `SKILL.md` line for `rule.mjs` and `check-shipping.mjs` · **PR #297 (data views checkpoint) and PR #291 (trade scene release 3) were merged 2026-12-01 before `/ship-lane` ran live**, so task 8 box 2 and task 9 boxes 1 to 3 no longer fit: proposed, task 8 becomes the data views row's `issue: 354`, the `Closes` check recorded as done in task 4's dry walk, and the empty `Touches Schema` field on #358 to #363; task 9 becomes the first live runs of `/finish-merge` on PR #297 and PR #291 · whether `/finish-merge` runs live before task 7's workflow exists · the board doc's key is still `after-merge` (rename is cosmetic) · task 5 box 4: the one-skill-per-job line is in `docs/agents/shipping.md`, not `CLAUDE.md`; it landed there in `3c738d464`; the board doc update is to be confirmed
 > - Blocked: none
 
@@ -19,8 +19,8 @@
 - **Vehicles (WF16):** tasks 1–6, 8 and 9 commit on `main` by explicit path, push, then `bash scripts/catch-up-worktrees.sh`; report the worktrees it refuses. Task 7 alone is a worktree lane: `.worktrees/374-ship-checkpoints` on `chore/374-ship-checkpoints` from `origin/main`.
 - Never stash, reset, rebase or force-push. Agents never merge a PR and never push code to `main`. Never start a dev server, never `pnpm build`, no DB writes.
 - **Board writes** (migration, skills, republish) are pinned to the version last read; read live first. A republish passes the whole capabilities object and waits for its code to be on `main` (BU38).
-- **Tests:** `node --test '.claude/skills/ship-board/test/*.test.mjs'` for the core functions; the page harness (`*.checks.mjs`, mock store, fake connector) for the page. Tests never touch the live board, GitHub or a database.
-- New core functions are pure and live in `LaneCore` (`.claude/skills/ship-board/lane-core.js`). Skills reach them through one read-only dispatcher script beside `check-brief.mjs`: `<function> <json in>` → json out. No per-function wrappers.
+- **Tests:** `node --test '.claude/skills/sdlc-board/test/*.test.mjs'` for the core functions; the page harness (`*.checks.mjs`, mock store, fake connector) for the page. Tests never touch the live board, GitHub or a database.
+- New core functions are pure and live in `LaneCore` (`.claude/skills/sdlc-board/lane-core.js`). Skills reach them through one read-only dispatcher script beside `check-brief.mjs`: `<function> <json in>` → json out. No per-function wrappers.
 - `shipping.md` is an LF file: after a scripted edit, check `git diff --shortstat`.
 - Comments say why, never what. No new `DOCS.md`. No new glossary term.
 
@@ -40,7 +40,7 @@
 
 Shared rule SC2, the `mergeWith` brief field, and the dispatcher the skills call.
 
-**Files:** `lane-core.js`, a new dispatcher script in `ship-board/scripts/`, `page.html` (or `lane-view.js`) for the lane page line, tests in `ship-board/test/`.
+**Files:** `lane-core.js`, a new dispatcher script in `sdlc-board/scripts/`, `page.html` (or `lane-view.js`) for the lane page line, tests in `sdlc-board/test/`.
 
 **Blocked by:** none.
 

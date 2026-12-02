@@ -89,7 +89,7 @@ gh issue edit <n> --type Epic          # set; --remove-type clears it
 gh issue list --type Epic --state open  # every open epic
 ```
 
-The `epic` label is retired (owner 2026-12-01; removed from every issue the same day): the type alone marks an epic, and the SDLC board finds epics by it (`isEpicIssue` in `.claude/skills/ship-board/lane-core.js`). The GitHub connector's `list_issues` returns no issue type and has no type filter; its `search_issues` does both (query `type:Epic is:open`, field `type`; checked 2026-12-01), and so does its single-issue read (`issue_read`, `issue_type`). Issue types are created in the account's settings (Planning → Issue types); the API needs the `user` token scope, which the shell's `gh` token does not have.
+The `epic` label is retired (owner 2026-12-01; removed from every issue the same day): the type alone marks an epic, and the SDLC board finds epics by it (`isEpicIssue` in `.claude/skills/sdlc-board/lane-core.js`). The GitHub connector's `list_issues` returns no issue type and has no type filter; its `search_issues` does both (query `type:Epic is:open`, field `type`; checked 2026-12-01), and so does its single-issue read (`issue_read`, `issue_type`). Issue types are created in the account's settings (Planning → Issue types); the API needs the `user` token scope, which the shell's `gh` token does not have.
 
 ```bash
 gh issue edit <child> --parent <parent>     # --remove-parent undoes it

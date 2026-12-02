@@ -188,7 +188,7 @@ console.log('✅ review-slot decisions verified')
 
 ### Task 7: Lane hook, check only (K3, user-level, no PR)
 
-The orient-lane-briefing plan (on local main, `docs/superpowers/plans/2026-11-15-orient-lane-briefing.md`, its Task 6) owns the one edit to this hook. That edit makes step 3 read `brief.tracker` (else `brief.plan`), adds the step that applies Oliver's answers, and **keeps the `session` stamp**, because the board reads `session.lastSeen` (the session chip on Now rows, `.claude/skills/ship-board/page.html` `sessionOn`, and the lane page). Ruled 2026-11-18. This task edits the hook only if that plan's Task 6 has not landed yet; in that case, ask Oliver first.
+The orient-lane-briefing plan (on local main, `docs/superpowers/plans/2026-11-15-orient-lane-briefing.md`, its Task 6) owns the one edit to this hook. That edit makes step 3 read `brief.tracker` (else `brief.plan`), adds the step that applies Oliver's answers, and **keeps the `session` stamp**, because the board reads `session.lastSeen` (the session chip on Now rows, `.claude/skills/sdlc-board/page.html` `sessionOn`, and the lane page). Ruled 2026-11-18. This task edits the hook only if that plan's Task 6 has not landed yet; in that case, ask Oliver first.
 
 **Files:**
 - Check: `~/.claude/hooks/lane-context.sh`

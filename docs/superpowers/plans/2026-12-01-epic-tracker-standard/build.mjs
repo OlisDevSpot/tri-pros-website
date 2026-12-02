@@ -2,7 +2,7 @@
 // Usage (repo root): node docs/superpowers/plans/2026-12-01-epic-tracker-standard/build.mjs [--write]
 import { readFileSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
-await import(new URL("../../../../.claude/skills/ship-board/lane-core.js", import.meta.url));
+await import(new URL("../../../../.claude/skills/sdlc-board/lane-core.js", import.meta.url));
 const C = globalThis.LaneCore;
 const OUT = "docs/plans/2026-10-16-trade-scenes-epic.md";
 const m = JSON.parse(readFileSync(new URL("./mapping.json", import.meta.url), "utf8"));
