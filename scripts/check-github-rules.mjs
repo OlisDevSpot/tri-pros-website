@@ -18,7 +18,6 @@ const STATE_LABELS = ['needs-triage', 'needs-info', 'ready-for-agent', 'ready-fo
 // Labels the rules have retired. A deleted label cannot be on an issue, so a hit
 // means one came back or was never deleted.
 const RETIRED_LABELS = new Set(['epic', 'P0', 'P1', 'P2', 'P3', 'claude'])
-const RETIRED_FAMILIES = /^wayfinder:/
 
 const gh = (...a) => execFileSync('gh', a, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
 
@@ -132,7 +131,7 @@ for (const w of setup.user.projectV2.workflows.nodes)
   say(`${w.enabled ? 'on ' : 'off'}  ${w.name}`)
 say(`Status options: ${setup.user.projectV2.field.options.map(o => o.name).join(', ')}`)
 
-const retiredOn = i => i.labels.filter(l => RETIRED_LABELS.has(l) || RETIRED_FAMILIES.test(l))
+const retiredOn = i => i.labels.filter(l => RETIRED_LABELS.has(l))
 const RULES = [
   { rule: 'An open issue has a type', breaks: i => i.type === null },
   {

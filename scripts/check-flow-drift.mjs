@@ -19,11 +19,9 @@ const PROJECT_NUMBER = 3
 // the name exists, and when no doc names it any more, so the list cannot go stale
 // and a missing thing cannot be hidden by deleting its mention.
 const PLANNED = [
-  { kind: 'skill', name: '/ship-lane', issue: 374 },
   { kind: 'skill', name: '/finish-merge', issue: 374 },
   { kind: 'skill', name: '/add-lane', issue: 378 },
   { kind: 'skill', name: '/sync-lane', issue: 321 },
-  { kind: 'label', name: 'wayfinder:map', issue: 377 },
 ]
 
 // A name the docs mention only to say it is gone. Missing passes. One that
@@ -42,9 +40,9 @@ const RETIRED = [
   { kind: 'label', name: 'P2' },
   { kind: 'label', name: 'P3' },
   { kind: 'label', name: 'claude' },
-  { kind: 'field', name: 'Effort', issue: 377 },
-  { kind: 'field', name: 'Start date', issue: 377 },
-  { kind: 'field', name: 'Target date', issue: 377 },
+  { kind: 'field', name: 'Effort' },
+  { kind: 'field', name: 'Start date' },
+  { kind: 'field', name: 'Target date' },
 ]
 
 // Slash commands the CLI ships with; they have no file to find.
