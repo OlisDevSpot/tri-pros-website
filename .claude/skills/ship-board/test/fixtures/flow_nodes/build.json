@@ -1,0 +1,15 @@
+{
+  "order": 5,
+  "actor": "agent",
+  "gate": false,
+  "loops": [],
+  "skills": [],
+  "ratings": {
+    "build/first-rule": {
+      "status": "enforced",
+      "how": "deny list",
+      "on": "2026-11-14"
+    }
+  },
+  "updated": "2026-11-14"
+}

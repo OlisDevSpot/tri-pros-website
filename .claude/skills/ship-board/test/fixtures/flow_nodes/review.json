@@ -1,0 +1,20 @@
+{
+  "order": 8,
+  "actor": "you",
+  "gate": true,
+  "loops": [
+    {
+      "to": "build",
+      "label": "changes requested"
+    }
+  ],
+  "skills": [],
+  "ratings": {
+    "review/first-rule": {
+      "status": "practiced",
+      "how": "",
+      "on": "2026-11-14"
+    }
+  },
+  "updated": "2026-11-14"
+}

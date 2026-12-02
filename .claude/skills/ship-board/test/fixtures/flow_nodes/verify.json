@@ -1,0 +1,33 @@
+{
+  "order": 6,
+  "actor": "agent",
+  "gate": false,
+  "loops": [
+    {
+      "to": "build",
+      "label": "checks fail"
+    }
+  ],
+  "skills": [],
+  "ratings": {
+    "verify/the-commit-gate": {
+      "status": "enforced",
+      "how": "the pre-commit gate",
+      "on": "2026-11-14"
+    },
+    "verify/hotfix": {
+      "status": "practiced",
+      "how": "",
+      "on": "2026-11-14"
+    }
+  },
+  "requirements": [
+    {
+      "id": "verify-6",
+      "status": "practiced",
+      "how": "the deny list",
+      "text": "Never runs a local build"
+    }
+  ],
+  "updated": "2026-11-14"
+}

@@ -109,3 +109,15 @@ test("check-shipping exits 0 on a readable file, and 1 with the rule in one line
   const usage = spawnSync(process.execPath, [script], { encoding: "utf8" });
   assert.equal(usage.status, 2);
 });
+
+test("fileText reads a file out of the connector's answer: text, base64 blob, or the REST shape", () => {
+  const md = "## Verify\n\n- **Hotfix:** 1 to 3 → the preview, naïve café ✓\n";
+  const b64 = Buffer.from(md, "utf8").toString("base64");
+  const note = { type: "text", text: "successfully downloaded text file (SHA: dae41f7)" };
+  assert.equal(C.fileText({ content: [note, { type: "resource", resource: { uri: "repo://x", mimeType: "text/markdown", text: md } }] }), md);
+  assert.equal(C.fileText({ content: [note, { type: "resource", resource: { uri: "repo://x", blob: b64 } }] }), md);
+  assert.equal(C.fileText({ payload: { content: b64.replace(/(.{60})/g, "$1\n"), encoding: "base64" } }), md);
+  assert.equal(C.fileText({ payload: { content: md } }), md);
+  assert.equal(C.fileText({ result: { content: [{ type: "resource", resource: { text: md } }] } }), md);
+  for (const none of [null, {}, { content: [note] }, { content: [{ type: "resource", resource: { blob: "%%%" } }] }, { payload: [1, 2] }]) assert.equal(C.fileText(none), null);
+});

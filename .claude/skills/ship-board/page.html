@@ -203,6 +203,14 @@ i.lv,.lv{font:600 11px/18px var(--mono);font-style:normal;text-transform:upperca
 ul.reqs{list-style:none;margin:0;padding:0;display:grid;gap:0;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
 ul.reqs li{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:10px;align-items:start;padding:9px 12px;border-top:1px solid var(--line)}
 ul.reqs li:first-child{border-top:0}
+ul.reqs li>div{min-width:0;overflow-wrap:anywhere}
+ul.reqs .rule-ln+.rule-ln{display:block;padding-left:14px;color:var(--muted)}
+ul.reqs.plain li{grid-template-columns:minmax(0,1fr)}
+.lv.unrated{background:var(--sunk);color:var(--muted)}
+.flow-intro{display:grid;gap:4px;color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+form.reword{display:grid;gap:8px;margin-top:8px}
+form.reword textarea{width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+@media (max-width:560px){ul.reqs li{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:520px){ul.reqs li{grid-template-columns:minmax(0,1fr)}}
 ul.reqs .how{display:block;font-size:13px;color:var(--muted);margin-top:2px}
 ul.reqs select{padding:3px 6px;font-size:13px}
@@ -591,32 +599,35 @@ a.bl-num{display:inline-flex;align-items:center;justify-content:center;min-heigh
 
 <section class="view" id="v-flow" hidden>
   <div class="block">
-    <h2>The shipping flow, phase by phase</h2>
-    <p>Each box is a phase every lane passes through. Its <b>requirements</b> are the bar a lane must clear to leave the phase; its <b>skills</b> are what you or an agent run to clear it. Each requirement also says how real it is today:</p>
+    <h2>The shipping flow, step by step</h2>
+    <p>Each box is a step every lane passes through, drawn from <span class="mono">docs/agents/shipping.md</span> on main. Its <b>rules</b> are that section's bullets, in the file's own words; its <b>skills</b> are what you or an agent run. Each rule also says how real it is today:</p>
     <div class="lv-legend">
       <span><i class="lv enforced">enforced</i> a check blocks the lane until it's met</span>
       <span><i class="lv practiced">practiced</i> a skill or habit does it, but nothing blocks</span>
       <span><i class="lv aspired">aspired</i> we want it; nothing does it yet</span>
     </div>
-    <p class="muted">"Good enough" today means every requirement is at least practiced. The flow matures by moving requirements toward enforced, and every change is logged at the bottom of this tab.</p>
+    <p class="muted">"Good enough" today means every rule is at least practiced. The flow matures by moving rules toward enforced, and every rating change is logged at the bottom of this tab. A rule's wording changes in the file, through a decision.</p>
   </div>
   <div class="strip" id="flow-sum">
     <div class="done"><b>–</b><span>enforced</span></div>
     <div class="agent"><b>–</b><span>practiced</span></div>
     <div class="you"><b>–</b><span>aspired</span></div>
-    <div class="blocked"><b>–</b><span>phases with gaps</span></div>
+    <div class="blocked"><b>–</b><span>steps with gaps</span></div>
   </div>
   <div class="block">
+    <div id="flow-note"></div>
     <div class="scroll" id="flow-map"><div class="loading">Loading the flow.</div></div>
-    <p class="note">Rows say who acts. Solid arrows run forward through the phases; dashed lines in the band below are return tracks: when a lane goes back, or skips ahead. Tap a phase to open it.</p>
+    <p class="note">Rows say who acts. Solid arrows run forward through the steps; dashed lines in the band below are return tracks: when a lane goes back, or skips ahead. Tap a step to open it.</p>
   </div>
   <div id="flow-detail" class="block"></div>
+  <div id="flow-nolane" class="block"></div>
+  <div id="flow-orphans" class="block"></div>
   <div class="block">
     <h2>When one lane needs another</h2>
     <p>Dependencies are the normal case: data views block filter rules, the proposal page blocks the edit-proposal layout. Pick one of four ways per dependency, cheapest first.</p>
     <div class="patterns">
       <div class="card"><h3>Ship the seam first</h3><p>If B needs only A's shape (a type, a table, a function signature), cut that piece out of A as a tiny PR and merge it today. Both lanes then build in parallel on prod.</p><p class="note">Best when the shared piece is small. Removes the wait entirely.</p></div>
-      <div class="card"><h3>Stack on the branch</h3><p>B branches from A's branch and its PR targets A's branch. When A is squash-merged and its branch deleted, GitHub moves B's PR onto main; B merges <span class="mono">origin/main</span> once and then shows only its own diff.</p><p class="note">Needs "delete branch after merge" on. No rebase, no force-push.</p></div>
+      <div class="card"><h3>Stack on the branch</h3><p>B branches from A's branch and its PR targets A's branch. A's PR merges with the method on its <span class="mono">Merge with:</span> line. <span class="mono">/finish-merge</span> then moves B's PR onto A's base; B merges that base in once and then shows only its own diff.</p><p class="note">No rebase, no force-push. A's branch stays until its lane is finished.</p></div>
       <div class="card"><h3>Merge it switched off</h3><p>A finished-but-unchecked piece merges behind a switch that keeps it hidden on prod. Lanes that need it build on prod, and you turn it on after your look.</p><p class="note">Strong for long epics. An open decision, since it puts hidden code on prod.</p></div>
       <div class="card"><h3>Wait, visibly</h3><p>B sits as "blocked" with A named. The merge order puts A first, and A gets priority in your review sitting because it unblocks another lane.</p><p class="note">The default when none of the above fit.</p></div>
     </div>
@@ -708,14 +719,14 @@ a.bl-num{display:inline-flex;align-items:center;justify-content:center;min-heigh
 <section class="view" id="v-tools" hidden>
 <div class="block">
   <h2>What other developers use, checked against our rules</h2>
-  <p>Researched 13 Nov from each project's own docs and releases. Our rules: Orca owns worktrees, Claude Code is the agent, squash-merge only, merge main into a branch, never rebase or force-push. Two facts change several verdicts. The repo is still <b>public and user-owned</b>, so GitHub's merge queue isn't available to it. Making it private (plan Task 1) also ends the free tiers some review bots give public repos.</p>
+  <p>Researched 13 Nov from each project's own docs and releases. Our rules: Orca owns worktrees, Claude Code is the agent, every PR merges with the method on its Merge with line (squash, or a merge commit for a checkpoint), merge main into a branch, never rebase or force-push. Two facts change several verdicts. The repo is still <b>public and user-owned</b>, so GitHub's merge queue isn't available to it. Making it private (plan Task 1) also ends the free tiers some review bots give public repos.</p>
 </div>
 <div class="scroll"><table class="tools">
   <thead><tr><th>Tool or practice</th><th>Verdict</th><th>What it removes</th><th>Why</th></tr></thead>
   <tbody>
     <tr><td>Orca</td><td><span class="verdict adopt">keep</span></td><td>lane setup</td><td>Already does worktrees, ports, coordinator and worker agents, diff review with comments sent back to the agent, failed checks sent back to the agent.</td></tr>
-    <tr><td>Plain GitHub stacking</td><td><span class="verdict adopt">adopt</span></td><td>dependent lanes</td><td>Child PR targets the parent branch; merge the parent's final tip in before the parent squashes; GitHub retargets the child to main when the parent branch is deleted. No tool, no rebase.</td></tr>
-    <tr><td>"Require branch up to date" rule</td><td><span class="verdict adopt">adopt</span></td><td>landing in order</td><td>Forces "merge main in" before every squash, which is our rule anyway. Stands in for a merge queue.</td></tr>
+    <tr><td>Plain GitHub stacking</td><td><span class="verdict adopt">adopt</span></td><td>dependent lanes</td><td>Child PR targets the parent branch; merge the parent's final tip in before the parent is merged; /finish-merge moves the child onto the parent's base once the parent has merged. No tool, no rebase.</td></tr>
+    <tr><td>"Require branch up to date" rule</td><td><span class="verdict adopt">adopt</span></td><td>landing in order</td><td>Forces "merge main in" before every merge, which is our rule anyway. Stands in for a merge queue.</td></tr>
     <tr><td>Vercel Toolbar comments + Vercel MCP</td><td><span class="verdict adopt">adopt</span></td><td>your review time</td><td>You comment on the preview from the iPad; the lane's agent lists unresolved threads for its branch, fixes them and resolves them.</td></tr>
     <tr><td>gh-dash</td><td><span class="verdict adopt">adopt</span></td><td>visibility</td><td>One terminal view of every PR, its checks and reviews across lanes.</td></tr>
     <tr><td>Claude Code agent view</td><td><span class="verdict trial">trial</span></td><td>visibility</td><td><span class="mono">claude agents</span> lists every background session with state, summary and PR link; <span class="mono">--json</span> can feed this board. Research preview. Started inside an Orca worktree it stays there.</td></tr>
@@ -788,6 +799,7 @@ function route(){
   const show=new Set(VIEWS[v]);document.querySelectorAll("section.view").forEach(s=>s.hidden=!show.has(s.id.slice(2)));
   const tab=v==="lane"?"map":v;document.querySelectorAll("#tabs a").forEach(a=>{if(a.getAttribute("href")==="#"+tab)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
   if(v==="lane"){renderLaneView();scrollTo(0,0)}
+  if(v==="flow"&&S.mcpTried)loadShipping();
 }
 addEventListener("hashchange",route);
 
@@ -987,8 +999,9 @@ function previewChip(l){const d=l.branch&&S.vc.byBranch[l.branch];if(!d)return n
 function previewFact(l){const pv=previewOf(l),d=pv.deploy;if(!d)return pv.base?link(pv.base,"preview"):S.vc.state==="ok"?"no preview deploy for this branch":null;const t=pv.state[1];return el("span",{},pv.base?link(pv.base,t):d.url?link(d.url,t):t," · "+ago(new Date(d.t).toISOString())+(d.sha?" · "+d.sha:""),d.inspector?el("span",{}," · ",link(d.inspector,"build log")):"")}
 async function startConnectors(){
   let mcp=null;try{mcp=await window.claude?.use?.("mcp")}catch{}
-  if(!mcp){S.vc={...S.vc,state:"unavailable"};S.gh={...S.gh,state:"unavailable"};renderLive();renderGhLive();renderMap();return}
-  S.mcp=mcp;if(S.lane)renderLaneView();
+  S.mcpTried=true;
+  if(!mcp){S.vc={...S.vc,state:"unavailable"};S.gh={...S.gh,state:"unavailable"};renderLive();renderGhLive();renderMap();if(!$("#v-flow").hidden)loadShipping();return}
+  S.mcp=mcp;if(S.lane)renderLaneView();if(!$("#v-flow").hidden)loadShipping();
   for(const k of Object.keys(GH_LISTS))ghWatch(k,"list_issues",GH_LISTS[k]);
   ghWatch("epics","search_issues",GH_EPICS);
   syncGhSubs();
@@ -1064,30 +1077,67 @@ function renderSkills(){const box=$("#skill-list");if(!S.skills)return;box.repla
 
 const LV=["enforced","practiced","aspired"];
 const ACTORS=[["you","You"],["agent","Agents"],["auto","Automatic"]];
-const F={sel:null,edit:false,pendingRemove:null};
+const F={sel:null,edit:false,reword:null};
 try{F.sel=localStorage.getItem("flowSel")}catch{}
-const nodesSorted=()=>(S.flow||[]).slice().sort((a,b)=>(a.order??99)-(b.order??99));
-function counts(n){const c={enforced:0,practiced:0,aspired:0};for(const r of n.requirements||[])c[LV.includes(r.status)?r.status:"aspired"]++;return c}
+// shipping.md is the flow: the steps and each rule's wording come from the file on main, and the database holds only
+// how real each rule is, keyed by the rule's anchor, plus what the file cannot say (who acts, gates, return tracks, skills).
+S.ship={state:"idle",code:null,why:"",doc:null};
+const SHIP_PATH="docs/agents/shipping.md";
+const FILE_TTL=300000,fileCache=new Map();
+// One-off calls behind a five-minute cache: a watch would refetch, every two minutes, a file that changes a few times a week.
+function repoFile(path){
+  const hit=fileCache.get(path);if(hit&&Date.now()-hit.at<FILE_TTL)return hit.p;
+  const p=S.mcp.callTool(GH.server,"get_file_contents",{owner:GH.owner,repo:GH.repo,path,ref:"refs/heads/main"}).then(r=>{const t=LaneCore.fileText(r);if(t==null)throw Object.assign(new Error("GitHub answered without the file's text"),{code:"no_text"});return t});
+  fileCache.set(path,{at:Date.now(),p});p.catch(()=>fileCache.delete(path));return p}
+async function loadShipping(){
+  if(!S.mcp){S.ship={state:"error",code:"server_not_connected",why:"",doc:null};renderFlow();return}
+  if(!S.ship.doc){S.ship={...S.ship,state:"loading"};renderFlow()}
+  try{const doc=LaneCore.readShipping(await repoFile(SHIP_PATH));S.ship={state:"ok",code:null,why:"",doc}}
+  catch(e){S.ship={state:"error",code:e?.code||"upstream_error",why:e?.message||"",doc:S.ship.doc}}
+  renderFlow()}
+// A connector that is missing or not allowed says so in the Map's words; anything else is a failed read, with its reason.
+function shipError(){const c=S.ship.code;return GH_MSG[c]&&!GH_KEEP.includes(c)?GH_MSG[c]:"Couldn't read shipping.md: "+(S.ship.why||c)+"."}
+function flowSteps(){const doc=S.ship.doc;if(!doc)return[];const byId=Object.fromEntries((S.flow||[]).map(n=>[n.id,n]));
+  return doc.steps.map(s=>{const n=byId[s.id]||null;return{...s,node:n,actor:n?.actor||"agent",gate:!!n?.gate,loops:n?.loops||[],skills:n?.skills||[],rules:s.bullets.map(b=>({...b,rating:(b.anchor&&n?.ratings?.[b.anchor])||null}))}})}
+const levelOf=r=>r.rating&&LV.includes(r.rating.status)?r.rating.status:"unrated";
+function counts(st){const c={enforced:0,practiced:0,aspired:0,unrated:0};for(const r of st.rules)c[levelOf(r)]++;return c}
+function orphanRatings(){const doc=S.ship.doc;if(!doc||!S.flow)return[];
+  const known=new Set([...doc.steps,doc.noLane].filter(Boolean).flatMap(s=>s.bullets.map(b=>b.anchor)));const out=[];
+  for(const n of S.flow){
+    for(const[a,r]of Object.entries(n.ratings||{}))if(r&&!known.has(a))out.push({node:n.id,anchor:a,status:r.status,how:r.how||"",text:null});
+    // A requirement the migration could not match keeps its old wording here until the owner answers what becomes of it.
+    for(const r of n.requirements||[])out.push({node:n.id,anchor:null,status:r.status,how:r.how||"",text:r.text})}
+  return out}
 function skillStatus(sk){const k=(S.skills||[]).find(s=>s.name===sk.name);return k?(k.status||"proposed"):(sk.status||"exists")}
 function wrapWords(t,max){const w=String(t).split(" ");const out=[""];for(const x of w){const cur=out[out.length-1];if(cur&&(cur+" "+x).length>max){if(out.length===2){out[1]=out[1].slice(0,max-1)+"…";break}out.push(x)}else out[out.length-1]=cur?cur+" "+x:x}return out}
-function pick(id){F.sel=id;F.pendingRemove=null;try{localStorage.setItem("flowSel",id)}catch{}renderFlow()}
+function pick(id){F.sel=id;F.reword=null;try{localStorage.setItem("flowSel",id)}catch{}renderFlow()}
+// The file's own inline marks, and nothing else of markdown: a rule is one sentence or two.
+function mdInline(t){const out=[];for(const p of String(t).split(/(`[^`]+`|\*\*[^*]+\*\*)/)){if(!p)continue;if(p[0]==="`"&&p.length>2)out.push(el("span",{class:"mono",text:p.slice(1,-1)}));else if(p.startsWith("**")&&p.length>4)out.push(el("b",{text:p.slice(2,-2)}));else out.push(p)}return out}
+const mdLines=(t,tag,cls)=>String(t).split("\n").filter(l=>l.trim()).map(l=>el(tag,{class:cls||null},mdInline(l)));
 
 function renderFlow(){
-  const N=nodesSorted();const tot={enforced:0,practiced:0,aspired:0};let gaps=0;
-  N.forEach(n=>{const c=counts(n);for(const k in tot)tot[k]+=c[k];if(c.aspired)gaps++});
-  document.querySelectorAll("#flow-sum b").forEach((b,i)=>b.textContent=S.flow?[tot.enforced,tot.practiced,tot.aspired,gaps][i]:"–");
   renderFlowLog();
-  if(!S.flow)return;
-  if(!N.length){$("#flow-map").replaceChildren(el("div",{class:"loading",text:"No phases yet. Claude seeds them, and you can add requirements once they exist."}));$("#flow-detail").replaceChildren();return}
+  const sh=S.ship,N=flowSteps(),ready=!!(sh.doc&&S.flow);
+  const tot={enforced:0,practiced:0,aspired:0};let gaps=0;
+  if(ready)N.forEach(n=>{const c=counts(n);for(const k in tot)tot[k]+=c[k];if(c.aspired)gaps++});
+  document.querySelectorAll("#flow-sum b").forEach((b,i)=>b.textContent=ready?[tot.enforced,tot.practiced,tot.aspired,gaps][i]:"–");
+  const note=$("#flow-note");
+  if(sh.state==="error")note.replaceChildren(el("p",{class:"note","data-flow-error":sh.code,text:shipError()+(sh.doc?" Showing the copy read earlier.":"")}));
+  else if(sh.doc?.errors.length)note.replaceChildren(el("p",{class:"note","data-flow-shape":"",text:"shipping.md is not in the shape this tab reads: "+sh.doc.errors.join(" ")}));
+  else note.replaceChildren();
+  if(!ready){
+    $("#flow-map").replaceChildren(el("div",{class:"loading","data-flow-state":sh.state,text:sh.state==="error"?"The flow is drawn from shipping.md, and it could not be read.":sh.doc?"Loading the ratings.":"Loading the flow from shipping.md."}));
+    for(const id of ["#flow-detail","#flow-nolane","#flow-orphans"])$(id).replaceChildren();return}
+  if(!N.length){$("#flow-map").replaceChildren(el("div",{class:"loading",text:"shipping.md has none of the twelve step sections."}));for(const id of ["#flow-detail","#flow-nolane","#flow-orphans"])$(id).replaceChildren();return}
   if(!N.some(n=>n.id===F.sel))F.sel=N[0].id;
-  drawFlow(N);renderFlowDetail(N);
+  drawFlow(N);renderFlowDetail(N);renderNoLane();renderOrphans();
 }
 
 function drawFlow(N){
   const LW=92,CW=150,NW=130,NH=88,RH=112,TOP=8,TRK=24;
   const idx=Object.fromEntries(N.map((n,i)=>[n.id,i]));
   const rowOf=a=>Math.max(0,ACTORS.findIndex(x=>x[0]===a));
-  const extra=[];N.forEach(n=>(n.loops||[]).forEach(l=>{if(idx[l.to]!=null)extra.push({from:n.id,to:l.to,label:l.label})}));
+  const extra=[];N.forEach(n=>n.loops.forEach(l=>{if(idx[l.to]!=null)extra.push({from:n.id,to:l.to,label:l.label})}));
   const bandTop=TOP+ACTORS.length*RH+6;const W=LW+N.length*CW+8;const H=bandTop+extra.length*TRK+30;
   const s=svgEl;
   const svg=s("svg",{width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:"group","aria-label":"Shipping flow diagram"});
@@ -1104,62 +1154,63 @@ function drawFlow(N){
     svg.append(s("path",{d:`M${sx},${a.y+NH} L${sx},${ty} L${tx},${ty} L${tx},${b.y+NH+2}`,fill:"none",stroke:"var(--you)","stroke-width":"1.4","stroke-dasharray":"5 4","marker-end":"url(#fb)",opacity:".85"}));
     const lx=Math.min(sx,tx)+(Math.abs(tx-sx)/2);svg.append(s("text",{x:lx,y:ty-4,"text-anchor":"middle","font-size":"11",fill:"var(--you)"},e.label))});
   N.forEach((n,i)=>{const p=pos[i];const c=counts(n);const tot=c.enforced+c.practiced+c.aspired||1;const selected=n.id===F.sel;
-    const g=s("g",{class:"node",tabindex:"0",role:"button","aria-label":`${i+1}. ${n.name}: ${c.enforced} enforced, ${c.practiced} practiced, ${c.aspired} aspired`,"aria-pressed":selected?"true":"false"});
+    const g=s("g",{class:"node","data-step":n.id,tabindex:"0",role:"button","aria-label":`${i+1}. ${n.title}: ${c.enforced} enforced, ${c.practiced} practiced, ${c.aspired} aspired, ${c.unrated} not rated`,"aria-pressed":selected?"true":"false"});
     g.addEventListener("click",()=>pick(n.id));g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pick(n.id)}});
     const stroke=selected?"var(--accent)":n.actor==="you"?"var(--you)":"var(--line)";
     g.append(s("rect",{class:"box",x:p.x,y:p.y,width:NW,height:NH,rx:8,fill:"var(--surface)",stroke,"stroke-width":selected?"2.5":"1.5"}));
     g.append(s("text",{x:p.x+10,y:p.y+17,"font-size":"11","font-weight":"600",fill:"var(--muted)"},String(i+1).padStart(2,"0")+(n.gate?" · your gate":"")));
-    wrapWords(n.name,17).forEach((ln,j)=>g.append(s("text",{x:p.x+10,y:p.y+35+j*16,"font-size":"13.5","font-weight":"650",fill:"var(--ink)"},ln)));
-    g.append(s("text",{x:p.x+10,y:p.y+NH-20,"font-size":"11",fill:"var(--muted)"},`${(n.requirements||[]).length} req · ${(n.skills||[]).length} skills`));
+    wrapWords(n.title,17).forEach((ln,j)=>g.append(s("text",{x:p.x+10,y:p.y+35+j*16,"font-size":"13.5","font-weight":"650",fill:"var(--ink)"},ln)));
+    g.append(s("text",{x:p.x+10,y:p.y+NH-20,"font-size":"11",fill:"var(--muted)"},`${n.rules.length} rules · ${n.skills.length} skills`));
     let bx=p.x+10;const bw=NW-20;for(const[k,col]of[["enforced","var(--done)"],["practiced","var(--agent)"],["aspired","var(--you)"]]){const w=bw*c[k]/tot;if(w>0){g.append(s("rect",{x:bx,y:p.y+NH-12,width:Math.max(w-1,1),height:5,rx:1.5,fill:col,opacity:k==="aspired"?".55":"1"}));bx+=w}}
     svg.append(g)});
   const box=$("#flow-map");const sl=box.scrollLeft;box.replaceChildren(svg);box.scrollLeft=sl;
 }
 
 async function updateNode(n,patch,change,why){const ok=await save("flow_nodes",n.id,{...patch,updated:today()});if(ok&&S.db){try{await S.db.collection("flow_changes").add({at:new Date().toISOString(),node:n.id,nodeName:n.name,change,why:why||""})}catch(e){console.warn("log",e?.code)}}return ok}
-const rid=()=>"r"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+// The wording belongs to shipping.md, so a change to it is asked for here and made there, by the agent that applies the answer.
+async function fileReword(st,r,text){
+  if(!S.db)return false;
+  try{await S.db.collection("decisions").add({kind:"decision",lane:null,ref:r.anchor,question:`Change the wording of "${r.label}" under ${st.title} in ${SHIP_PATH}`,why:"Today it reads: "+r.label+" "+r.text,options:[],answer:text,own:true,answeredOn:today(),askedBy:"flow tab",askedOn:today()});toast("Filed as a decision");return true}
+  catch(e){toast("Couldn't file it: "+(e?.message||e?.code||"unknown error"));return false}}
+
+function ruleRow(st,r,edit){
+  const lvl=levelOf(r);
+  const lead=edit&&st.node&&r.anchor?el("select",{"aria-label":"How real is this","data-rate":r.anchor,onchange:async e=>{const v=e.target.value;await updateNode({id:st.id,name:st.title},{ratings:{[r.anchor]:{status:v,how:r.rating?.how||"",on:today()}}},`"${r.label}": ${lvl==="unrated"?"not rated":lvl} → ${v}`)}},lvl==="unrated"?el("option",{value:"",selected:true,disabled:true},"not rated"):null,LV.map(v=>el("option",{value:v,selected:v===lvl},v))):el("span",{},el("i",{class:"lv "+lvl,text:lvl==="unrated"?"not rated":lvl}));
+  const body=el("div",{"data-rule":r.anchor||""},el("div",{},r.label?el("b",{text:r.label+" "}):null,mdLines(r.text,"span","rule-ln")),r.rating?.how?el("span",{class:"how",text:r.rating.how}):null);
+  if(edit&&F.reword===r.anchor){const f=el("form",{class:"reword",onsubmit:async e=>{e.preventDefault();const text=String(new FormData(f).get("text")||"").trim();if(!text){toast("Write the new wording first");return}if(await fileReword(st,r,text)){F.reword=null;renderFlow()}}},
+    el("label",{for:"rw-"+r.anchor},"What it should say",el("textarea",{id:"rw-"+r.anchor,name:"text",rows:"3"},r.label+" "+r.text)),
+    el("div",{class:"actions"},el("button",{type:"button",onclick:()=>{F.reword=null;renderFlow()}},"Cancel"),el("button",{type:"submit",class:"primary"},"File the decision")));body.append(f)}
+  const tail=edit&&r.anchor&&F.reword!==r.anchor?el("button",{type:"button",class:"ghost","data-reword":r.anchor,onclick:()=>{F.reword=r.anchor;renderFlow()}},"Change the wording"):el("span");
+  return el("li",{},lead,body,tail)}
 
 function renderFlowDetail(N){
   const i=N.findIndex(n=>n.id===F.sel);const n=N[i];const c=counts(n);const canEdit=S.canWrite&&!!S.db;const edit=canEdit&&F.edit;
   const nav=el("div",{class:"flow-nav"},
     el("button",{type:"button",disabled:i===0,onclick:()=>pick(N[i-1].id)},"← Previous"),
-    el("select",{id:"flow-pick","aria-label":"Phase",onchange:e=>pick(e.target.value)},N.map((x,j)=>el("option",{value:x.id,selected:x.id===n.id},(j+1)+" · "+x.name))),
+    el("select",{id:"flow-pick","aria-label":"Step",onchange:e=>pick(e.target.value)},N.map((x,j)=>el("option",{value:x.id,selected:x.id===n.id},(j+1)+" · "+x.title))),
     el("button",{type:"button",disabled:i===N.length-1,onclick:()=>pick(N[i+1].id)},"Next →"),
-    canEdit?el("button",{type:"button",class:edit?"primary":null,"aria-pressed":edit?"true":"false",onclick:()=>{F.edit=!F.edit;F.pendingRemove=null;renderFlow()}},edit?"Done editing":"Edit phase"):el("span"));
+    canEdit?el("button",{type:"button",class:edit?"primary":null,"aria-pressed":edit?"true":"false",onclick:()=>{F.edit=!F.edit;F.reword=null;renderFlow()}},edit?"Done editing":"Edit ratings"):el("span"));
   const actor=ACTORS.find(a=>a[0]===n.actor)?.[1]||"Agents";
-  const card=el("article",{class:"phase","data-actor":n.actor||"agent"});
-  card.append(el("div",{class:"lane-h"},el("h2",{text:(i+1)+". "+n.name}),el("span",{class:"chip "+(n.actor==="you"?"you":n.actor==="auto"?"":"agent"),text:actor}),n.gate?el("span",{class:"chip you",text:"your gate"}):null,n.updated?el("span",{class:"chip",text:"updated "+n.updated}):null));
-  if(n.summary)card.append(el("p",{text:n.summary}));
-  if(n.prevents)card.append(el("p",{class:"muted"},el("b",{text:"Why this bar: "}),n.prevents));
-  const reqs=el("ul",{class:"reqs"});
-  for(const r of n.requirements||[]){
-    const lvl=LV.includes(r.status)?r.status:"aspired";
-    const lead=edit?el("select",{id:"rq-"+r.id,"aria-label":"How real is this",onchange:async e=>{const v=e.target.value;await updateNode(n,{requirements:(n.requirements||[]).map(x=>x.id===r.id?{...x,status:v}:x)},`"${r.text}": ${lvl} → ${v}`)}},LV.map(v=>el("option",{value:v,selected:v===lvl},v))):el("span",{},el("i",{class:"lv "+lvl,text:lvl}));
-    let tail=el("span");
-    if(edit){tail=F.pendingRemove===r.id?el("span",{class:"actions"},el("button",{type:"button",onclick:()=>{F.pendingRemove=null;renderFlow()}},"Keep"),el("button",{type:"button",class:"primary",onclick:async()=>{F.pendingRemove=null;await updateNode(n,{requirements:(n.requirements||[]).filter(x=>x.id!==r.id)},`Removed "${r.text}"`)}},"Remove")):el("button",{type:"button",class:"ghost",onclick:()=>{F.pendingRemove=r.id;renderFlow()}},"Remove")}
-    reqs.append(el("li",{},lead,el("div",{},el("span",{text:r.text}),r.how?el("span",{class:"how",text:r.how}):null),tail))}
-  if(!(n.requirements||[]).length)reqs.append(el("li",{},el("span"),el("span",{class:"muted",text:"No requirements yet."}),el("span")));
-  const rs=el("section",{},el("h4",{text:`Exit requirements · ${c.enforced} enforced · ${c.practiced} practiced · ${c.aspired} aspired`}),reqs);
-  if(edit){const fid="add-"+n.id;const f=el("form",{class:"add",onsubmit:async e=>{e.preventDefault();const fd=new FormData(f);const text=String(fd.get("text")||"").trim();if(!text){toast("Write the requirement first");return}const r={id:rid(),text,how:String(fd.get("how")||"").trim(),status:fd.get("status")};const ok=await updateNode(n,{requirements:[...(n.requirements||[]),r]},`Added "${text}" (${r.status})`,String(fd.get("why")||"").trim());if(ok)f.reset()}},
-      el("label",{for:fid+"-t"},"New requirement",el("input",{id:fid+"-t",name:"text",type:"text",placeholder:"What must be true to leave this phase"})),
-      el("label",{for:fid+"-h"},"What checks it",el("input",{id:fid+"-h",name:"how",type:"text",placeholder:"CI job, skill step, or nothing yet"})),
-      el("label",{for:fid+"-s"},"How real",el("select",{id:fid+"-s",name:"status"},LV.map(v=>el("option",{value:v,selected:v==="aspired"},v)))),
-      el("button",{type:"submit",class:"primary"},"Add"),
-      el("label",{for:fid+"-w",style:"grid-column:1/-1"},"Why (goes in the change log)",el("input",{id:fid+"-w",name:"why",type:"text"})));rs.append(f)}
-  card.append(rs);
-  const sk=el("div",{class:"skills-row"},(n.skills||[]).map(x=>{const st=skillStatus(x);return el("span",{class:"skillchip",title:x.note||""},x.name,el("span",{class:"st "+st,text:st}),edit?el("button",{type:"button","aria-label":"Remove "+x.name,onclick:async()=>updateNode(n,{skills:(n.skills||[]).filter(y=>y.name!==x.name)},`Removed skill ${x.name}`)},"×"):null)}));
-  const ss=el("section",{},el("h4",{text:"Skills to run"}),(n.skills||[]).length?sk:el("p",{class:"muted",text:"None yet."}));
-  if(edit){const fid="addsk-"+n.id;const f=el("form",{class:"add sk",onsubmit:async e=>{e.preventDefault();const fd=new FormData(f);const name=String(fd.get("name")||"").trim();if(!name)return;if((n.skills||[]).some(y=>y.name===name)){toast("Already listed");return}const ok=await updateNode(n,{skills:[...(n.skills||[]),{name,status:fd.get("status")}]},`Added skill ${name}`);if(ok)f.reset()}},
-      el("label",{for:fid+"-n"},"Skill or command",el("input",{id:fid+"-n",name:"name",type:"text",placeholder:"/skill-name"})),
-      el("label",{for:fid+"-s"},"Status",el("select",{id:fid+"-s",name:"status"},["exists","proposed"].map(v=>el("option",{value:v},v)))),
-      el("button",{type:"submit",class:"primary"},"Add skill"));ss.append(f)}
-  card.append(ss);
-  if(n.outputs?.length)card.append(el("section",{},el("h4",{text:"Leaves with"}),el("div",{class:"skills-row"},n.outputs.map(o=>el("span",{class:"chip",text:o})))));
-  const inbound=[];N.forEach(m=>(m.loops||[]).forEach(l=>{if(l.to===n.id)inbound.push({from:m,label:l.label})}));
-  const loops=[...(n.loops||[]).map(l=>({dir:"to",target:N.find(m=>m.id===l.to),label:l.label})),...inbound.map(x=>({dir:"from",target:x.from,label:x.label}))].filter(x=>x.target);
-  if(loops.length)card.append(el("section",{},el("h4",{text:"Return tracks"}),el("ul",{class:"loops"},loops.map(l=>el("li",{},l.dir==="to"?"Goes to ":"Comes back from ",el("a",{href:"#flow",onclick:e=>{e.preventDefault();pick(l.target.id)},text:l.target.name}),": "+l.label)))));
+  const card=el("article",{class:"phase","data-actor":n.actor,"data-step":n.id});
+  card.append(el("div",{class:"lane-h"},el("h2",{text:(i+1)+". "+n.title}),el("span",{class:"chip "+(n.actor==="you"?"you":n.actor==="auto"?"":"agent"),text:actor}),n.gate?el("span",{class:"chip you",text:"your gate"}):null,n.node?.updated?el("span",{class:"chip",text:"ratings updated "+n.node.updated}):null));
+  if(n.intro)card.append(el("div",{class:"flow-intro"},mdLines(n.intro,"p")));
+  const reqs=el("ul",{class:"reqs"},n.rules.map(r=>ruleRow(n,r,edit)));
+  if(!n.rules.length)reqs.append(el("li",{},el("span"),el("span",{class:"muted",text:"No rules in this section."}),el("span")));
+  card.append(el("section",{},el("h4",{text:`Rules · ${c.enforced} enforced · ${c.practiced} practiced · ${c.aspired} aspired`+(c.unrated?` · ${c.unrated} not rated`:"")}),reqs));
+  if(edit&&!n.node)card.append(el("p",{class:"note",text:"This step has no ratings document yet, so its rules can't be rated here."}));
+  if(n.skills.length)card.append(el("section",{},el("h4",{text:"Skills to run"}),el("div",{class:"skills-row"},n.skills.map(x=>{const st=skillStatus(x);return el("span",{class:"skillchip",title:x.note||""},x.name,el("span",{class:"st "+st,text:st}))}))));
+  const inbound=[];N.forEach(m=>m.loops.forEach(l=>{if(l.to===n.id)inbound.push({from:m,label:l.label})}));
+  const loops=[...n.loops.map(l=>({dir:"to",target:N.find(m=>m.id===l.to),label:l.label})),...inbound.map(x=>({dir:"from",target:x.from,label:x.label}))].filter(x=>x.target);
+  if(loops.length)card.append(el("section",{},el("h4",{text:"Return tracks"}),el("ul",{class:"loops"},loops.map(l=>el("li",{},l.dir==="to"?"Goes to ":"Comes back from ",el("a",{href:"#flow",onclick:e=>{e.preventDefault();pick(l.target.id)},text:l.target.title}),": "+l.label)))));
   $("#flow-detail").replaceChildren(nav,card);
 }
+// Not a step on the track: these rules say which work never enters it.
+function renderNoLane(){const s=S.ship.doc.noLane;const box=$("#flow-nolane");if(!s){box.replaceChildren();return}
+  box.replaceChildren(...[el("h2",{text:s.title}),s.intro?el("div",{class:"flow-intro"},mdLines(s.intro,"p")):null,
+    el("ul",{class:"reqs plain"},s.bullets.map(b=>el("li",{},el("div",{"data-rule":b.anchor||""},b.label?el("b",{text:b.label+" "}):null,mdLines(b.text,"span","rule-ln")))))].filter(Boolean))}
+function renderOrphans(){const O=orphanRatings();const box=$("#flow-orphans");if(!O.length){box.replaceChildren();return}
+  box.replaceChildren(el("h2",{text:"Orphan ratings"}),el("p",{class:"muted",text:"Ratings whose rule is no longer in shipping.md under that name: the rule was removed, renamed, or never matched a bullet. Nothing is deleted until you say what becomes of each."}),
+    el("ul",{class:"reqs"},O.map(o=>el("li",{"data-orphan":o.anchor||o.node},el("span",{},el("i",{class:"lv "+(LV.includes(o.status)?o.status:"unrated"),text:LV.includes(o.status)?o.status:"not rated"})),el("div",{},o.text?el("span",{text:o.text}):el("span",{class:"mono",text:o.anchor}),o.how?el("span",{class:"how",text:o.how}):null),el("span",{class:"chip",text:o.node})))))}
 const SCEN_WHO={auto:["agent","automated"],you:["you","you"],mixed:["you","automated, then you"]};
 const SCEN_STATUS={locked:["done","locked in"],proposed:["you","proposed"],pending:["","to agree"]};
 // Which scenarios are open survives live re-renders and reloads, so a snapshot never snaps a card shut.

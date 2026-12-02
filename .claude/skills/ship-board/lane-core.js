@@ -829,5 +829,24 @@
     };
   }
 
-  globalThis.LaneCore = { deps, noLane, activeDeps, resolveDeps, isLive, stateOf, findCycle, layoutBlockerMap, localDay, hasStepMap, normalizeOptions, laneDecisions, openCount, answerPatch, FLOW_ANSWERS, laneFlows, flowsToWalk, flowAnswerPatch, previewHref, previewFromComments, stepFor, pinsByStep, waitGap, collisionAsOf, collisionStale, validateBrief, validateLane, LANE_STAGES, validateDecision, MERGE_METHODS, mergeMethod, epicCarriesHead, closingReferences, EPIC_SCAN_WARNING, epicScanWarning, epicScan, checkpointPlans, closesLine, schemaChangeLine, schemaDiffMismatch, docId, migrateBrief, labelNames, isEpicIssue, kindOf, mapBlocks, startCommand, safeLink, statusWord, parseTracker, checkEpicTracker, slugOf, SHIP_STEPS, NO_LANE_SECTION, SHIPPING_SHAPE_RULE, readShipping };
+  // The connector hands a file back as a resource: `text` for a text file, `blob` (base64) for anything it would not
+  // call text; the REST shape (`content` + `encoding`) is read too, in case a payload is passed through as is.
+  function fileText(result) {
+    const fromBase64 = (b64) => new TextDecoder().decode(Uint8Array.from(atob(String(b64).replace(/\s+/g, "")), (c) => c.charCodeAt(0)));
+    const r = result && (result.result || result);
+    for (const part of (r && Array.isArray(r.content) ? r.content : [])) {
+      const res = part && part.resource;
+      if (!res) continue;
+      if (isStr(res.text)) return res.text;
+      if (isStr(res.blob)) { try { return fromBase64(res.blob); } catch { return null; } }
+    }
+    const p = r && r.payload;
+    if (isObj(p) && isStr(p.content)) {
+      if (p.encoding !== "base64") return p.content;
+      try { return fromBase64(p.content); } catch { return null; }
+    }
+    return null;
+  }
+
+  globalThis.LaneCore = { deps, noLane, activeDeps, resolveDeps, isLive, stateOf, findCycle, layoutBlockerMap, localDay, hasStepMap, normalizeOptions, laneDecisions, openCount, answerPatch, FLOW_ANSWERS, laneFlows, flowsToWalk, flowAnswerPatch, previewHref, previewFromComments, stepFor, pinsByStep, waitGap, collisionAsOf, collisionStale, validateBrief, validateLane, LANE_STAGES, validateDecision, MERGE_METHODS, mergeMethod, epicCarriesHead, closingReferences, EPIC_SCAN_WARNING, epicScanWarning, epicScan, checkpointPlans, closesLine, schemaChangeLine, schemaDiffMismatch, docId, migrateBrief, labelNames, isEpicIssue, kindOf, mapBlocks, startCommand, safeLink, statusWord, parseTracker, checkEpicTracker, slugOf, SHIP_STEPS, NO_LANE_SECTION, SHIPPING_SHAPE_RULE, readShipping, fileText };
 })();

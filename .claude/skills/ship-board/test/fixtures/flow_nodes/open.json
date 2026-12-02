@@ -1,0 +1,20 @@
+{
+  "order": 4,
+  "actor": "agent",
+  "gate": false,
+  "loops": [],
+  "skills": [
+    {
+      "name": "/add-lane",
+      "status": "proposed"
+    }
+  ],
+  "ratings": {
+    "open-the-lane/first-rule": {
+      "status": "practiced",
+      "how": "the lane hook",
+      "on": "2026-11-14"
+    }
+  },
+  "updated": "2026-11-14"
+}

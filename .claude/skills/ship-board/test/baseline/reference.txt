@@ -77,12 +77,12 @@ Every issue, in an epic or on its own, runs the 12 stages on the Flow tab, and t
 No skills proposed yet.
 What other developers use, checked against our rules
 
-Researched 13 Nov from each project's own docs and releases. Our rules: Orca owns worktrees, Claude Code is the agent, squash-merge only, merge main into a branch, never rebase or force-push. Two facts change several verdicts. The repo is still public and user-owned, so GitHub's merge queue isn't available to it. Making it private (plan Task 1) also ends the free tiers some review bots give public repos.
+Researched 13 Nov from each project's own docs and releases. Our rules: Orca owns worktrees, Claude Code is the agent, every PR merges with the method on its Merge with line (squash, or a merge commit for a checkpoint), merge main into a branch, never rebase or force-push. Two facts change several verdicts. The repo is still public and user-owned, so GitHub's merge queue isn't available to it. Making it private (plan Task 1) also ends the free tiers some review bots give public repos.
 
 TOOL OR PRACTICE	VERDICT	WHAT IT REMOVES	WHY
 Orca	KEEP	lane setup	Already does worktrees, ports, coordinator and worker agents, diff review with comments sent back to the agent, failed checks sent back to the agent.
-Plain GitHub stacking	ADOPT	dependent lanes	Child PR targets the parent branch; merge the parent's final tip in before the parent squashes; GitHub retargets the child to main when the parent branch is deleted. No tool, no rebase.
-"Require branch up to date" rule	ADOPT	landing in order	Forces "merge main in" before every squash, which is our rule anyway. Stands in for a merge queue.
+Plain GitHub stacking	ADOPT	dependent lanes	Child PR targets the parent branch; merge the parent's final tip in before the parent is merged; /finish-merge moves the child onto the parent's base once the parent has merged. No tool, no rebase.
+"Require branch up to date" rule	ADOPT	landing in order	Forces "merge main in" before every merge, which is our rule anyway. Stands in for a merge queue.
 Vercel Toolbar comments + Vercel MCP	ADOPT	your review time	You comment on the preview from the iPad; the lane's agent lists unresolved threads for its branch, fixes them and resolves them.
 gh-dash	ADOPT	visibility	One terminal view of every PR, its checks and reviews across lanes.
 Claude Code agent view	TRIAL	visibility	claude agents lists every background session with state, summary and PR link; --json can feed this board. Research preview. Started inside an Orca worktree it stays there.

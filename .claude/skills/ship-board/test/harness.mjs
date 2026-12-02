@@ -2,7 +2,7 @@ import { readFileSync, existsSync, mkdirSync } from "node:fs";
 import { join, dirname, resolve, extname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { chromium } from "playwright";
-import { loadLanes, loadDecisions, loadSnapshot, loadConnectors, fixturesDay } from "./fixtures.mjs";
+import { loadLanes, loadDecisions, loadFlowNodes, loadSnapshot, loadConnectors, fixturesDay } from "./fixtures.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const skillDir = resolve(here, "..");
@@ -10,7 +10,7 @@ const ORIGIN = "https://board.test";
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json" };
 
 const hashes = [];
-const opt = { viewports: [], schemes: [], briefs: [], delay: {}, order: ["lanes", "decisions", "collisions"], rejectNext: null, readOnly: false, script: null, deny: {}, approval: [] };
+const opt = { viewports: [], schemes: [], briefs: [], delay: {}, order: ["lanes", "decisions", "collisions"], rejectNext: null, readOnly: false, script: null, deny: {}, approval: [], failTool: {} };
 const connectors = loadConnectors();
 const connectorKey = (k, flag) => {
   if (connectors.some((c) => c.key === k)) return k;
@@ -32,6 +32,8 @@ for (const a of process.argv.slice(2)) {
   // A viewer who declined the connector for this page: not_in_manifest, unless another denial code is named.
   else if (k === "deny") { const [key, code] = v.split("="); opt.deny[connectorKey(key, k)] = code || "not_in_manifest"; }
   else if (k === "approval") opt.approval.push(connectorKey(v, k));
+  // One tool failing while its connector still answers the rest: an upstream error, unless another code is named.
+  else if (k === "fail-tool") { const [tool, code] = v.split("="); opt.failTool[tool] = code || "upstream_error"; }
   else { console.error("unknown flag --" + k); process.exit(2); }
 }
 if (!hashes.length) hashes.push("map");
@@ -60,10 +62,10 @@ const config = {
   data: {
     lanes: Object.fromEntries(lanes.map((d) => [d.id, strip(d)])),
     decisions: Object.fromEntries(decisions.map((d) => [d.id, strip(d)])),
-    setup: {}, skills: {}, flow_nodes: {}, flow_changes: {},
+    setup: {}, skills: {}, flow_nodes: Object.fromEntries(loadFlowNodes().map((d) => [d.id, strip(d)])), flow_changes: {},
   },
   snapshot: loadSnapshot(),
-  mcp: { servers: connectors, deny: opt.deny, approval: opt.approval },
+  mcp: { servers: connectors, deny: opt.deny, approval: opt.approval, failTool: opt.failTool },
   order: opt.order,
   delay: opt.delay,
   rejectNext: opt.rejectNext,
@@ -122,6 +124,15 @@ function installMock(cfg) {
   const db = {
     collection(col) {
       return {
+        async add(doc) {
+          await new Promise((r) => setTimeout(r, 20));
+          if (hasMarker(doc)) console.error("page write to " + col + " carries __delete__, which the page db stores as data: " + JSON.stringify(doc));
+          const id = "added-" + (Object.keys(data[col] || {}).length + 1);
+          (data[col] ||= {})[id] = clone(doc);
+          window.__updates.push({ path: col + "/" + id, added: clone(doc) });
+          listeners.filter((l) => l.kind === "col" && l.col === col).forEach(fire);
+          return { id };
+        },
         onSnapshot(cb) {
           const key = "col:" + col;
           const l = { kind: "col", col, key, cb };
@@ -173,11 +184,13 @@ function installMock(cfg) {
     if (!s) return { error: { code: "server_not_connected", server, message: server + " has no fixture file, so it reads as not connected" } };
     if (cfg.mcp.deny[s.key]) return { error: { code: cfg.mcp.deny[s.key], server, message: "denied by --deny=" + s.key } };
     if (awaiting.has(s.key)) return { error: { code: "approval_required", server, message: "waiting for approval (--approval=" + s.key + ")" } };
+    if (cfg.mcp.failTool[tool]) return { error: { code: cfg.mcp.failTool[tool], server, message: tool + " failed (--fail-tool)" } };
     const hit = s.calls.find((c) => c.tool === tool && sameInput(c.input, input));
     if (!hit) {
       window.__mcpMisses.push({ server, tool, input: clone(input ?? null) });
       return { error: { code: "tool_error", server, message: "no fixture for " + server + " " + tool + " " + JSON.stringify(input) } };
     }
+    if (hit.content) return { result: { content: clone(hit.content) } };
     return { result: { content: [{ type: "text", text: JSON.stringify(hit.payload) }], payload: clone(hit.payload) } };
   };
   const watches = [];

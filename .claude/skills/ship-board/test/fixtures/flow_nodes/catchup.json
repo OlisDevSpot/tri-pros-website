@@ -1,0 +1,20 @@
+{
+  "order": 11,
+  "actor": "agent",
+  "gate": false,
+  "loops": [],
+  "skills": [
+    {
+      "name": "/finish-merge",
+      "status": "proposed"
+    }
+  ],
+  "ratings": {
+    "catch-up/first-rule": {
+      "status": "aspired",
+      "how": "",
+      "on": "2026-11-14"
+    }
+  },
+  "updated": "2026-11-14"
+}
