@@ -1,0 +1,25 @@
+{
+  "order": 7,
+  "actor": "auto",
+  "gate": false,
+  "loops": [],
+  "skills": [
+    {
+      "name": "/ship-lane",
+      "status": "proposed"
+    }
+  ],
+  "ratings": {
+    "pr/merge-with": {
+      "status": "practiced",
+      "how": "/ship-lane writes the line",
+      "on": "2026-11-14"
+    },
+    "pr/what-to-check": {
+      "status": "aspired",
+      "how": "a list the review flows replaced",
+      "on": "2026-11-14"
+    }
+  },
+  "updated": "2026-11-14"
+}
