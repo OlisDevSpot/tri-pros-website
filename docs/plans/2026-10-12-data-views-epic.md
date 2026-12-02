@@ -1,6 +1,15 @@
 # Data views — Epic Tracker
 
-> **Status:** 🔨 **BUILDING.** DV0 (instant tab return) and DV1 (edge-to-edge) are on prod. DV2 (the data-view spec) was approved on 2026-10-14. DV3, DV3a and DV4 are built on local main and wait for the owner to ship them together (data-view spec §11 #18). Next is the ship, then DV5 and DV6 (the calendars and the kanban) and R3 (proposals onto a field list).
+> **Status**
+> - Stage: built · DV3 · DV3a · DV4 in review (PR #297, review flows on the board); DV5–DV11 not planned
+> - Built on: `feat/data-views` · Verified at: `feat/data-views@cb0a592c4` (2026-11-25, the 12 review flows); the failed-table state again at `41b7a938b` (2026-12-01) · page: https://claude.ai/artifact/7D8kgccA7iy6f8ATWzLdqS#lane-data-views
+> - Done: DV0, DV1 (prod) · DV2 spec · DV3 #308, DV3a #356, DV4 #357 (PR #297, with D70, D71 and R10)
+> - Next: the ship checkpoints tooling (#374) is built → owner walks #297's review flows → merges with a merge commit (SC2, SC16 in the dev cycle tracker) → DV5 #358 and DV6 #359 plans (both after #308)
+> - Open: A1 prod check · A3 glossary
+> - Blocked: DV5 #358, DV6 #359, DV8 #360 on #308 · DV9 #361 on DV8 · DV10 #362 on DV6
+
+Epic: [#354](https://github.com/OlisDevSpot/tri-pros-website/issues/354). Its body is the contract; everything that changes lives here.
+
 > **Started:** 2026-10-12, when the owner re-anchored the dashboard work on one structure: an entity rendered in a data view.
 > **This file is the live index of the order.** Update it as each step lands, and cite its IDs (DV1…) in specs, plans and commits. It holds no design. The design lives in the specs below, and the entity-table work keeps its own tracker.
 > **Baseline:** `origin/main` at `eff6ff23f` (2026-10-13).
@@ -96,6 +105,7 @@ The data-view spec's decisions are in its §11, #1–#16.
 | R7 | A data view's error fallback stays row-less (`DataViewPendingContext` is `'error'`), so rows that failed to render never escape their boundary. |
 | R8 | Home's loading screen greets by name from the client session. |
 | R9 | The R4 rule lives in the two shared read hooks, so every data view inherits it. |
+| R10 | When a table fails to load, the grey placeholder rows under "This section failed to load." go too, in PR #297. Owner, 2026-11-26: "Hide them on error, in this PR". Built in `41b7a938b` and checked on the preview 2026-12-01 (customers table, desktop light and phone dark): header only, no placeholder rows, no count, and Try again brings the rows back. |
 
 ---
 
@@ -140,6 +150,6 @@ Every step that touches a data view re-runs these, read-only, on the dev server:
 
 **From DV3's final review (2026-10-15):**
 - [x] Three comments said the table dims stale rows; the `Body` part does: `src/shared/dal/client/lib/types.ts` and the table types. Fixed in DV4 (`3feec026f`).
-- Under a data view's error fallback, the table footer still says "Updating…" over skeleton rows (from `90b7beefc`, `to-data-table-pagination.ts:15`). Same contradiction spec §11 #16 fixed for `Count`. Owner call: fix in DV4 or its own step.
-- While a view draws its first-load skeleton, nothing carries `aria-busy` (the spec is silent). Owner call.
+- [x] Under a data view's error fallback, the table footer still says "Updating…" over skeleton rows (from `90b7beefc`, `to-data-table-pagination.ts:15`). Same contradiction spec §11 #16 fixed for `Count`. Owner call: fix in DV4 or its own step. Fixed (records-management D70, `ebeac5f66`).
+- [x] While a view draws its first-load skeleton, nothing carries `aria-busy` (the spec is silent). Owner call. Fixed (records-management D71, `4e0218cd5`): one `aria-busy` on the shared table body.
 - The records-page header row (`Title` + `Count` + actions) is written out in `entity-records-table.tsx` and `proposal-flow/ui/components/table/index.tsx`, as spec §11 #3 wants (fine parts, free wrapper). It becomes one copy when proposals moves onto `EntityRecordsTable` (DV8).

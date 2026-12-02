@@ -5,12 +5,13 @@ import type { MouseEvent, ReactNode } from 'react'
 import type { DataTableServerPagination } from '@/shared/components/data-view/table/types'
 
 import { RefreshCw } from 'lucide-react'
-import { memo } from 'react'
+import { memo, use } from 'react'
 
 import { SKELETON_CELL_WIDTHS } from '@/shared/components/data-view/table/constants/skeleton-widths'
 import { DataTableRow } from '@/shared/components/data-view/table/ui/data-table-row'
 import { Skeleton } from '@/shared/components/ui/skeleton'
 import { TableBody, TableCell, TableRow } from '@/shared/components/ui/table'
+import { DataViewPendingContext } from '@/shared/dal/client/lib/data-view-pending-context'
 import { cn } from '@/shared/lib/utils'
 
 interface DataTableBodyProps<TData extends { id: string }> {
@@ -47,9 +48,12 @@ function DataTableBodyImpl<TData extends { id: string }>({
   const meta = table.options.meta
   const columns = table.options.columns
   const visibleColumnIds = table.getVisibleLeafColumns().map(column => column.id).join(',')
+  // Only a first draw: stale placeholders sit under DataView.Body's own aria-busy, and the error fallback's are not loading.
+  const pendingState = use(DataViewPendingContext)
+  const isFirstDraw = pendingState === 'loading' && !!serverPagination?.isPending
 
   return (
-    <TableBody>
+    <TableBody aria-busy={isFirstDraw || undefined}>
       {/* Spacer reflows the rows (a transform would break the frozen column's sticky-left).
           Sized by the `--dt-pull` var the hook writes, so no React render on the drag;
           the opacity divisor must match PULL_TO_REFRESH_THRESHOLD (64). */}
@@ -77,8 +81,12 @@ function DataTableBodyImpl<TData extends { id: string }>({
         if (rows.length > 0) {
           return null
         }
+        // Nothing is loading under the error fallback; placeholder rows would say the opposite of its retry.
+        if (pendingState === 'error') {
+          return null
+        }
         // A stale empty result is the previous key's; saying "no match" for the key still loading would be false.
-        if (serverPagination?.isFetching || serverPagination?.isStale) {
+        if (serverPagination?.isPending || serverPagination?.isFetching || serverPagination?.isStale) {
           const visibleCols = table.getVisibleFlatColumns()
           return Array.from({ length: 5 }).map((_, rowIdx) => (
             // eslint-disable-next-line react/no-array-index-key -- static skeleton list, no reordering

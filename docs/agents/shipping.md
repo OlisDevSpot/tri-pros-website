@@ -8,30 +8,30 @@ A step whose skill is not built is written here as done by hand, with the issue 
 
 ## Capture and triage
 
-- An issue form (Bug, Feature, Epic) or `gh issue create`, then `/triage` (Oliver) sets readiness.
-- An epic's body is a contract: `docs/agents/issue-tracker.md` (Epic body).
-- A small, clear issue skips to Open the lane.
+- **Capture:** An issue form (Bug, Feature, Epic) or `gh issue create`, then `/triage` (Oliver) sets readiness.
+- **Epic body:** An epic's body is a contract: `docs/agents/issue-tracker.md` (Epic body).
+- **Small issue:** A small, clear issue skips to Open the lane.
 - **The hard gate closes that shortcut**, however sure the session is, when the change touches auth, middleware, env gates and server env, the database schema or migrations, payments, or outbound sends (SMS, email, push); adds a pattern the codebase has nowhere else; or has a cause not pinned to a file and line by reading code.
 
 ## Shape
 
-- `/grill-with-docs` then `/to-spec` (Oliver): the spec is a file under `docs/superpowers/specs/` and the issue body links to it (ADR-0007).
-- An epic is shaped once as a whole; its tracker holds the requirements every plan serves (`GLOSSARY.md`, Requirement).
-- A foggy epic gets `/wayfinder` (Oliver) first. Screen changes: `/ui-warmup`, `/ui-exploration`.
+- **Spec:** `/grill-with-docs` then `/to-spec` (Oliver): the spec is a file under `docs/superpowers/specs/` and the issue body links to it (ADR-0007).
+- **Epic:** An epic is shaped once as a whole; its tracker holds the requirements every plan serves (`GLOSSARY.md`, Requirement).
+- **Foggy epic, screen changes:** A foggy epic gets `/wayfinder` (Oliver) first. Screen changes: `/ui-warmup`, `/ui-exploration`.
 - **Approach comparison:** a change to a shared prod-critical path made for one environment's problem (ngrok, a preview, one localhost port) comes with a comparison, each option with its cost and what it touches, and Oliver picks one before any code.
-- Glossary and ADR edits, and any ruling written into a doc, are committed and pushed to `main` the moment the owner agrees each one, not at the end of the session: parallel sessions read `main`, never each other's working copies (Changes that take no lane, below).
+- **Agreed edits:** Glossary and ADR edits, and any ruling written into a doc, are committed and pushed to `main` the moment the owner agrees each one, not at the end of the session: parallel sessions read `main`, never each other's working copies (Changes that take no lane, below).
 
 ## Slice
 
-- `/to-tickets` (Oliver). On an epic: a handful of plans as sub-issues, never a long list; related or mutually blocking work folds into one plan, because each plan pays the whole cycle. Order, rating and readiness: `docs/agents/issue-tracker.md` (Blocking, Plan readiness).
-- On a plan: its tasks go in its tracker file, never sub-issues. `/stress-test-plan` checks them.
+- **Epic into plans:** `/to-tickets` (Oliver). On an epic: a handful of plans as sub-issues, never a long list; related or mutually blocking work folds into one plan, because each plan pays the whole cycle. Order, rating and readiness: `docs/agents/issue-tracker.md` (Blocking, Plan readiness).
+- **On a plan:** its tasks go in its tracker file, never sub-issues. `/stress-test-plan` checks them.
 
 ## Open the lane
 
 There is no skill for this step yet; every bullet is done by hand until `/add-lane` (#378).
 
 - **A lane** is one worktree, one branch and one PR at a time, carrying one or more plans of the same epic, never two epics. An epic is not a lane: it is never worked, and has no Status and no assignee.
-- One issue from the ready queue (`docs/agents/issue-tracker.md`, The ready queue): assign it, then Project 3 Status `In Progress`. The claim comes first whatever the type; an issue of type `Docs` then opens no lane and is worked on `main` (Changes that take no lane, below).
+- **Claim:** One issue from the ready queue (`docs/agents/issue-tracker.md`, The ready queue): assign it, then Project 3 Status `In Progress`. The claim comes first whatever the type; an issue of type `Docs` then opens no lane and is worked on `main` (Changes that take no lane, below).
 - **Start:** a new worktree per lane, in Orca (`orca.yaml` installs deps and claims a free `PORT`) or `claude --worktree`. `.worktreeinclude` copies `.env`, `.env.local` and `.claude/settings.local.json` today; the owner ruled the lane's `.env` a symlink (2026-12-01), which `/add-lane` (#378) will make.
 - **Base:** branch from `origin/main`. A branch off local main carries every unshipped commit on it and can't ship until they do.
 - **Branch:** `{feat|fix|refactor|chore}/<issue-number>-<slug>`; the number is how a session finds its issue. Lanes opened before 2026-12-01 keep their names. Changes that take no lane take no branch.
@@ -42,8 +42,8 @@ There is no skill for this step yet; every bullet is done by hand until `/add-la
 
 ## Build
 
-- `/implement #N` (Oliver), Matt's `code-review` at the end. Bugs: `diagnosing-bugs`. A review step by a second agent is allowed.
-- There is no test suite and no test-first step: the app has no tests. What proves a change is the Verify list.
+- **Skills:** `/implement #N` (Oliver), Matt's `code-review` at the end. Bugs: `diagnosing-bugs`. A review step by a second agent is allowed.
+- **No test suite:** There is no test suite and no test-first step: the app has no tests. What proves a change is the Verify list.
 - **"Go ahead" is not approval to build:** after a plan or spec edit, building starts only when Oliver says build, execute or run, or types `/implement`.
 - **Scope is the spec:** anything the approved spec does not name, shared files above all (`package.json`, config), is asked about first. A one-off job is a one-time script, never a `package.json` entry.
 - **Subagents in a shared tree** never stash, checkout, restore or reset; they commit by explicit path and never amend. The session that sends them checks the staged index first (`git diff --cached`).
@@ -61,18 +61,18 @@ The one Verify list. The commit gate and the PR template point here.
 5. A visual smoke test: Playwright against the lane's preview. First navigation to `/api/dev/playwright-session?secret=<DEV_LOGIN_SECRET>&x-vercel-protection-bypass=<VERCEL_AUTOMATION_BYPASS_SECRET>&x-vercel-set-bypass-cookie=true` (both secrets in `.env.local`). No dev server needed.
 
 - **The commit gate** (`.claude/hooks/pre-commit-gate.sh`) judges each commit by the paths it carries, in the checkout it commits to. A commit whose every path is a `.md` file or sits under `docs/` is docs-only: no tsc, no lint, no `node_modules` needed. Any other commit is code: it runs 1 to 3, and needs `node_modules` to do it. Either kind is blocked when one of its files names a skill, repo path, `pnpm` command or memory file that does not exist (`pnpm flow:check`; `--online` adds labels, fields, Status values and issue numbers, and is run by hand).
-- PR Checks (`.github/workflows/pr-checks.yml`) runs `pnpm lint` and a build, on PRs into `main` only: a plan PR into an epic branch has only the gate. Bringing CI to this list is on #374.
-- Review flows live on the lane's board page (#365): written and run with Playwright on the preview, each with a screenshot. The PR and the issue link to the lane page and hold no copy.
-- A review-flow step that writes data is Oliver's: agents never write to the shared dev database to prove a flow.
-- Vercel Authentication stays on for previews; each consumer that must get past it has its own bypass secret.
-- A lane reaches Oliver only after this passes.
-- Hotfix: UI, copy or style needs 1 to 3 and the preview. Business or server logic needs the whole list.
+- **PR Checks:** PR Checks (`.github/workflows/pr-checks.yml`) runs `pnpm lint` and a build, on PRs into `main` only: a plan PR into an epic branch has only the gate. Bringing CI to this list is on #374.
+- **Review flows:** Review flows live on the lane's board page (#365): written and run with Playwright on the preview, each with a screenshot. The PR and the issue link to the lane page and hold no copy.
+- **Steps that write data:** A review-flow step that writes data is Oliver's: agents never write to the shared dev database to prove a flow.
+- **Preview protection:** Vercel Authentication stays on for previews; each consumer that must get past it has its own bypass secret.
+- **Before Oliver:** A lane reaches Oliver only after this passes.
+- **Hotfix:** UI, copy or style needs 1 to 3 and the preview. Business or server logic needs the whole list.
 
 ## PR
 
 No skill writes the PR yet; the lane's agent does all of this by hand until `/ship-lane` (#374).
 
-- The Verify list first; use the template (`.github/pull_request_template.md`). Status moves to `In Review` only when the PR is ready for Oliver.
+- **Verify first:** The Verify list first; use the template (`.github/pull_request_template.md`). Status moves to `In Review` only when the PR is ready for Oliver.
 - **Merge with:** every PR body opens with `Merge with: Squash` or `Merge with: Merge commit`, and the lane's board page shows the same line. GitHub's merge button defaults to the method used last, and no ruleset can tell an epic branch from a plain lane.
 - **Which method:** a checkpoint PR (epic branch into `main`) = Merge commit. A plan PR (into its epic branch) = Squash. A plain lane or a hotfix into `main` = Squash. A plan PR straight into `main` whose commits its epic branch already carries = Merge commit, so the epic's next checkpoint merges cleanly.
 - **Closes and Refs:** which keyword a PR carries is in `docs/agents/issue-tracker.md` (Branches and PRs). Closed means on prod: GitHub closes issues only on merges into `main`, so no issue is closed by hand.
@@ -83,7 +83,7 @@ No skill writes the PR yet; the lane's agent does all of this by hand until `/sh
 ## Review
 
 - **No PR ships without Oliver.** He judges taste and the business on the iPad preview, walking the review flows on the lane's board page. A pure UI change needs only that preview check. A PR that touches the schema or business logic stops for his deeper look at what changed there before it merges.
-- `pnpm review <branch|folder>` points the local review slot (`.worktrees/review`, port 3001) at a lane's latest commit, for what a preview cannot show; run it from the main checkout.
+- **Review slot:** `pnpm review <branch|folder>` points the local review slot (`.worktrees/review`, port 3001) at a lane's latest commit, for what a preview cannot show; run it from the main checkout.
 - **Notes** arrive as preview comments, or as a review flow's verdict and note on the lane's board page.
 - **Decisions** are put to Oliver in the lane's session and recorded with the lane's issue: a row in the plan tracker's rulings table, or a requirement row in the epic's tracker when it binds two or more of the epic's plans (#375: an epic tracker not yet moved keeps its rulings table until it is).
 - **A bug found in review** becomes an issue linked to its PR.
@@ -91,14 +91,14 @@ No skill writes the PR yet; the lane's agent does all of this by hand until `/sh
 
 ## Merge
 
-- Oliver merges, with the method on the PR's `Merge with:` line; that is the one step that deploys prod. Agents never merge a PR and never push code to `main`.
-- Nothing on GitHub enforces those two rules: `main` has no branch protection, so that docs pushes work (owner 2026-12-01). The deny list gains `gh pr merge` and force-push in #378.
-- Merge commits take the PR's title and body (repo setting `merge_commit_title: PR_TITLE`, `merge_commit_message: PR_BODY`).
-- "Delete branch after merge" stays off. Deleting a merged branch, by hand or automatically, moves every open PR based on it onto the merged PR's base.
+- **Oliver merges:** Oliver merges, with the method on the PR's `Merge with:` line; that is the one step that deploys prod. Agents never merge a PR and never push code to `main`.
+- **No branch protection:** Nothing on GitHub enforces those two rules: `main` has no branch protection, so that docs pushes work (owner 2026-12-01). The deny list gains `gh pr merge` and force-push in #378.
+- **Merge commit message:** Merge commits take the PR's title and body (repo setting `merge_commit_title: PR_TITLE`, `merge_commit_message: PR_BODY`).
+- **"Delete branch after merge" stays off.** Deleting a merged branch, by hand or automatically, moves every open PR based on it onto the merged PR's base.
 
 ## Release
 
-- The merge into `main` deploys prod. Local main catches up with `git pull --ff-only origin main`; a refusal means local main has commits of its own: stop and look, never let it merge.
+- **Prod deploy and local main:** The merge into `main` deploys prod. Local main catches up with `git pull --ff-only origin main`; a refusal means local main has commits of its own: stop and look, never let it merge.
 
 ## Catch up
 
@@ -107,21 +107,21 @@ No skill does this step yet. Until `/finish-merge` (#374) it is done by hand: by
 - **Shipping doesn't end the lane:** a lane may ship when it is good enough and keep going (bug hunting, the next part); its branch and worktree stay.
 - **Base into branch:** right after a PR merges, while its head branch still exists, merge its base into that branch (`git merge origin/main`, or the epic branch for a plan PR, or "Update branch" on its next PR), so the next PR shows only new work. After a merge-commit checkpoint this is a fast-forward.
 - **Settle the issues:** `docs/agents/issue-tracker.md` (What each step writes, Catch up), including reopening an epic the merge closed.
-- A plain lane that ships and continues: its agent opens a new PR.
-- After a checkpoint: the next draft checkpoint PR opens with the first plan PR that merges into the epic branch (PR, above).
+- **A plain lane that ships and continues:** its agent opens a new PR.
+- **After a checkpoint:** the next draft checkpoint PR opens with the first plan PR that merges into the epic branch (PR, above).
 - **End:** the session ends when its PR merges. New work, including more work in the same worktree, starts a new session, not a compacted old one.
-- A branch and its worktree are deleted by hand, only when the lane or epic is finished. Never `git worktree remove --force`: a dirty-tree refusal means stop and ask, and a broad "clean up" never covers a lane's worktree.
+- **Deleting a branch and its worktree:** A branch and its worktree are deleted by hand, only when the lane or epic is finished. Never `git worktree remove --force`: a dirty-tree refusal means stop and ask, and a broad "clean up" never covers a lane's worktree.
 
 ## Learn
 
-- `/retro` (Oliver); each finding becomes a guard or a `chore` issue.
-- `session-capture` at session end: it writes the lane's handoff on its issue (`docs/agents/issue-tracker.md`, Handoff).
-- `/orient <tracker>` at any time checks a tracker against the tree and git and rewrites its status block. It is a utility, not a step.
+- **Retro:** `/retro` (Oliver); each finding becomes a guard or a `chore` issue.
+- **Handoff:** `session-capture` at session end: it writes the lane's handoff on its issue (`docs/agents/issue-tracker.md`, Handoff).
+- **Orient:** `/orient <tracker>` at any time checks a tracker against the tree and git and rewrites its status block. It is a utility, not a step.
 
 ## One skill per job
 
-- Shaping = `/grill-with-docs`. A plan = its tracker file (an epic's plans are its sub-issues). Build = `/implement`. Debugging = `mattpocock-skills:diagnosing-bugs`. Review = `mattpocock-skills:code-review`, the one review skill. `/stress-test-plan` sends its conventions lens to the `convention-auditor` agent.
-- The built-in `/code-review` and `/implement-spec` are not used: one review skill, and epics ship plan by plan. The superpowers plugin is off (owner 2026-12-01).
+- **The skills:** Shaping = `/grill-with-docs`. A plan = its tracker file (an epic's plans are its sub-issues). Build = `/implement`. Debugging = `mattpocock-skills:diagnosing-bugs`. Review = `mattpocock-skills:code-review`, the one review skill. `/stress-test-plan` sends its conventions lens to the `convention-auditor` agent.
+- **Not used:** The built-in `/code-review` and `/implement-spec` are not used: one review skill, and epics ship plan by plan. The superpowers plugin is off (owner 2026-12-01).
 
 ## Scenarios
 
@@ -149,8 +149,8 @@ The scenarios' intake (an in-app report button, a triage Action, a WhatsApp aler
 - **`package.json` alone is not a reason for a lane (owner 2026-12-01):** a straightforward edit, such as removing or renaming a script entry, goes on main. It takes a lane when it comes with something that does: app code, a dependency change, or a dangerous script.
 - **Scripts and hooks (owner 2026-11-30):** `.claude/hooks/` go on main. A script under `scripts/` that only reads, or does nothing dangerous, goes on main too; only a dangerous one takes a lane.
 - **How:** commit on `main` by explicit path, `git push origin main`, then `bash scripts/catch-up-worktrees.sh`: it merges `origin/main` into every branch checked out under `.worktrees/`, skips `review` (detached) and any worktree mid-merge or mid-rebase, aborts a conflict, skips a worktree whose uncommitted edits are in the way (never stash), and lists each one it could not merge; tell Oliver about those. An epic branch with no checkout catches up through "Update branch" on its open checkpoint PR, or when its next PR opens.
-- Keeping lanes current is this script's job, never Oliver's and never an ad-hoc sweep.
+- **Keeping lanes current:** Keeping lanes current is this script's job, never Oliver's and never an ad-hoc sweep.
 - **Known gap:** the script merges `origin/main` straight into a plan branch whose base is an epic branch, so that plan's PR shows `main`'s commits. The ruled order is `main` into the epic branch, then the epic branch into its plans (owner 2026-12-01); #378 changes the script.
-- The commit gate checks a docs commit only for names that do not exist (Verify, above).
-- When the main checkout is on another branch or holds someone's edits, build the commit from `origin/main` with a temporary index and `git commit-tree`, push it to `main`, then `git fetch origin main:main`.
+- **The commit gate:** The commit gate checks a docs commit only for names that do not exist (Verify, above).
+- **Main checkout busy:** When the main checkout is on another branch or holds someone's edits, build the commit from `origin/main` with a temporary index and `git commit-tree`, push it to `main`, then `git fetch origin main:main`.
 - **Local main** mirrors prod and moves only by `git pull --ff-only origin main` or a docs push. Code is never committed in the main checkout. That is a habit, not a guard: the owner refused a hook that blocks commits on `main`.
