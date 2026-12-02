@@ -10,7 +10,7 @@ GitHub issues on `OlisDevSpot/tri-pros-website` are the record of all work: ever
 | Order between issues | Native "blocked by" links, nothing else. An order written only in a tracker's prose does not exist for a session or a loop |
 | Readiness before work (needs-triage … ready-for-human) | Triage labels, see `docs/agents/triage-labels.md` |
 | Claimed | Assignee. Assign first, before any work, so other sessions skip it |
-| In flight | Project 3 Status, the one home of flight (owner 2026-12-01): `In Progress` = a worktree exists (a `Docs` issue: it is claimed and being worked on `main`) · `In Review` = a PR is waiting on the owner (a `Docs` issue: it is built and waiting on his read) · `Done` = on prod. An epic has no Status |
+| In flight | Project 3 Status, the one home of flight (owner 2026-12-01): `In Progress` = a worktree exists (a `Docs` issue: it is claimed and being worked on `main`, from the first shaping: grilling, writing its tracker and its docs all count) · `In Review` = a PR is waiting on the owner (a `Docs` issue: its changes have taken effect on `main` and he is reviewing them; never while it is still being written or planned) · `Done` = on prod. An epic has no Status |
 | Done | Issue closed: the PR merged into `main` closes it, and Project 3 sets `Done` by itself |
 | Rejected | Closed as not planned. No label is needed |
 | Area | `area:*` labels |
