@@ -1,10 +1,10 @@
 # Ship Checkpoints Tooling Plan
 
 > **Status**
-> - Stage: ready · tasks sliced 2026-12-01 (`/to-tickets`, owner approved nine tasks)
+> - Stage: build · task 1 built 2026-12-01 (`2df004368`), its board republish pending the owner's word; task 2 in progress
 > - Built on: `main` (tasks 1–6, 8, 9; WF16) and lane `chore/374-ship-checkpoints` (task 7) · Verified at: `main@211a0a2e9` 2026-12-01
 > - Done: spec, stress test, rulings SC9, SC10, SC16 (3) overridden in place, PR template comments
-> - Next: tasks 1, 3 and 7 can start at once
+> - Next: task 2, then task 3, on `main` · task 7 (the workflow lane) when its session starts · fix Review Focus 1 and the spec's wording: `git cherry` reads PR #291 as carried only with `origin/main` as its limit (three-argument form)
 > - Open: none
 > - Blocked: none
 
@@ -44,11 +44,11 @@ Shared rule SC2, the `mergeWith` brief field, and the dispatcher the skills call
 
 **Blocked by:** none.
 
-- [ ] Merge-method function: inputs base, head, `headIsEpic`, `epicCarriesHead`; output `Squash` or `Merge commit`. Cases: epic into `main` → Merge commit; a head the epic carries into `main` → Merge commit; anything into an epic branch → Squash; plain lane or hotfix into `main` → Squash.
-- [ ] Unit tests for every case, plus PR #291's real shape (`epicCarriesHead` true although the tip is not on the epic branch).
-- [ ] `mergeWith` brief field, checked in `validateBrief`; valid and invalid cases tested.
-- [ ] The dispatcher script: one entry point, function name plus JSON on stdin, JSON on stdout, nonzero exit with a one-line error on bad input. A test calls it as a process.
-- [ ] The lane page shows `Merge with: <method>` from the brief; harness check with and without the field.
+- [x] Merge-method function: inputs base, head, `headIsEpic`, `epicCarriesHead`; output `Squash` or `Merge commit`. Cases: epic into `main` → Merge commit; a head the epic carries into `main` → Merge commit; anything into an epic branch → Squash; plain lane or hotfix into `main` → Squash.
+- [x] Unit tests for every case, plus PR #291's real shape (`epicCarriesHead` true although the tip is not on the epic branch).
+- [x] `mergeWith` brief field, checked in `validateBrief`; valid and invalid cases tested.
+- [x] The dispatcher script: one entry point, function name plus JSON on stdin, JSON on stdout, nonzero exit with a one-line error on bad input. A test calls it as a process.
+- [x] The lane page shows `Merge with: <method>` from the brief; harness check with and without the field.
 - [ ] Commit on `main`, push, catch up worktrees; republish the board.
 
 ### Task 2: The checkpoint's plans and the PR lines
