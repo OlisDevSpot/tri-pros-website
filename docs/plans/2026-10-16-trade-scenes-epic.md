@@ -3,10 +3,10 @@
 Tracker for issue #302, the 3D trade scenes epic (ADR-0007). The issue body is the contract; this file is the epic's north star: what binds its plans, and what has happened.
 
 > **Status**
-> - Stage: building · on prod through release 2 (PR #288, 2026-11-08); release 3 in PR #291; page `/dashboard/trade-scene`
+> - Stage: building · release 3 merged to `main` (PR #291, merge commit `632a7e97b`, 2026-12-01); the next checkpoint is draft PR #417; page `/dashboard/trade-scene`
 > - Built on: `feat/302-trade-scenes` (the epic branch; this tracker lives on `main`) · Verified at: `feat/302-trade-scenes@b5ee9d8d8` (2026-11-25) · issue #302, its plans are its sub-issues
-> - Done: releases 1 and 2 on prod; release 3 built (#303, PR #291); heating & cooling merged into the epic branch (#304, PR #368); tracker reshaped to the standard (#375, 2026-12-01)
-> - Next: the owner's iPad check of PR #291 (release 3), then Squash and merge and a prod redeploy with the build cache off · `/to-tickets` on heating & cooling equipment realism, phase 1 (#370) · shaping the lot on the prod page (#380) and the home on file (#366)
+> - Done: releases 1 and 2 on prod; release 3 merged (#303 closed, PR #291, 2026-12-01); heating & cooling merged into the epic branch (#304, PR #368) and waiting in checkpoint PR #417; tracker reshaped to the standard (#375, 2026-12-01)
+> - Next: the owner's prod redeploy with the build cache off (release 3) · the owner's look at heating & cooling on checkpoint PR #417's preview · `/to-tickets` on heating & cooling equipment realism, phase 1 (#370) · shaping the lot on the prod page (#380) and the home on file (#366)
 > - Open: claims to check before release (R61, R336)
 > - Blocked: the garage joins the house (#367) on the layout swap (R211) · realistic windows (#346) on R132's path
 
