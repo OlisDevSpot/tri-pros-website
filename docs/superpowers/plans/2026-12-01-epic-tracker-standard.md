@@ -2,7 +2,7 @@
 
 > **Status**
 > - Stage: building · tasks 1–6 done 2026-12-01 (#375, P1); task 7 left · the owner's review of the AI-native SDLC tracker's kept rows is owed
-> - Built on: `main` (WF16), plus one commit on `feat/302-trade-scenes` (`404a88ae1`) · Verified at: `main@0e1f46794` 2026-12-01 (90 ship-board unit tests pass; `build.mjs` checks pass; the tracker byte-identical on both branches)
+> - Built on: `main` (WF16), plus one commit on `feat/302-trade-scenes` (`404a88ae1`) · Verified at: `main@0e1f46794` 2026-12-01 (90 sdlc-board unit tests pass; `build.mjs` checks pass; the tracker byte-identical on both branches)
 > - Done: rulings ET1–ET12 and the glossary (`8c64e9649`); docs amended (`47c18ac9e`); task 1 parser and shape check (`458b0d092`); task 2 sort, accepted by the owner as it stood ("Proceed", 2026-12-01; `7550dd197`); task 3 every spec-bound row confirmed in its spec (no spec edit needed), issues #380 and #381 (plans under #302), #382–#414 (Feature Requests), #415 (chore), then folded on the owner's word to 10 open (seven themed Feature Requests #383, #384, #385, #387, #390, #392, #401; five already built and closed as completed; #406 and #410 not planned; 19 closed as duplicates of their theme); task 4 `build.mjs` wrote the tracker, 760 lines to 107; task 5 landed on `main` (`0e1f46794`) and the epic branch (`404a88ae1`), #302's tracker link on `main` and its Done when lines citing #380 and #381, a ship-board test keeping the tracker in shape
 > - Next: the owner reviews the AI-native SDLC tracker by exception (task 6 landed `f7c95f441`: 84 rows to 79 requirement rows in five groups; EP4, SC4, SC15, FU2 and FU10 retired behind `ce6245f16`) · task 7, the other epic trackers, each before its overview is first used
 > - Open: none
@@ -69,7 +69,7 @@ Tracker for issue #N (ADR-0007). One sentence: the body is the contract, this fi
 
 ### Task 1: Parser and shape check
 
-**Files:** `.claude/skills/ship-board/lane-core.js`, `.claude/skills/ship-board/test/lane-core.test.mjs` (or a new `tracker.test.mjs`), fixtures under `test/fixtures/`.
+**Files:** `.claude/skills/sdlc-board/lane-core.js`, `.claude/skills/sdlc-board/test/lane-core.test.mjs` (or a new `tracker.test.mjs`), fixtures under `test/fixtures/`.
 
 - [x] `parseTracker(markdown)` as the overview spec §4 defines it: reads only `## Requirements` and `## Rulings`, each up to the next `## `; tables found by header; groups from `###` headings with their intro paragraph; `\|` kept as text; a malformed row kept as text, never dropped. It still reads `## Rulings`, because plan trackers keep them (ET6).
 - [x] `statusWord(cell)`: the first word, lower-cased.
@@ -81,7 +81,7 @@ Tracker for issue #N (ADR-0007). One sentence: the body is the contract, this fi
   - IDs are unique;
   - every log line starts `- **YYYY-MM-DD**`.
 - [x] Tests: a minimal valid tracker; one fixture per rule broken; the escaped pipe; the AI-native SDLC tracker (#315) as it stands, asserting the problems it has today (`## Rulings`, its group names, its extra columns), so task 6 turns that test green.
-- [x] Check: `node --test '.claude/skills/ship-board/test/*.test.mjs'` passes.
+- [x] Check: `node --test '.claude/skills/sdlc-board/test/*.test.mjs'` passes.
 
 ### Task 2: Sort the trade scenes register
 

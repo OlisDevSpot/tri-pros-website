@@ -128,7 +128,7 @@ The built-in `/ship` and `/steward` aren't used in this flow, because they don't
 52. As whoever edits `shipping.md`, I want the shape rule stated in one line in the failure message.
 53. As whoever maintains the board, I want one function for "the plans a checkpoint ships", used by the epic overview's `planStep` and by both skills, so that the board and the PR never disagree.
 54. As whoever maintains the board, I want the merge-method rule to be one function used by `/ship-lane`. The lane page shows the line `/ship-lane` stored, because the page can't read issue types or commit history.
-55. As whoever runs the sync skill later (#321), I want `/finish-merge`'s board write to go through ship-board's validation, so that #321 can take it over without a second write path.
+55. As whoever runs the sync skill later (#321), I want `/finish-merge`'s board write to go through sdlc-board's validation, so that #321 can take it over without a second write path.
 
 ## Implementation Decisions
 

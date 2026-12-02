@@ -139,7 +139,7 @@ fi
 # The SDLC board draws its Flow tab from shipping.md. A pathspec commit stages at commit time, so the file is
 # compared with HEAD in the working tree as well as the index, not only when it is already staged.
 shipping=docs/agents/shipping.md
-shape=.claude/skills/ship-board/scripts/check-shipping.mjs
+shape=.claude/skills/sdlc-board/scripts/check-shipping.mjs
 if [[ -f "$shape" && -f "$shipping" ]] && { ! git diff --quiet HEAD -- "$shipping" 2>/dev/null || ! git diff --cached --quiet HEAD -- "$shipping" 2>/dev/null; }; then
   out="$(node "$shape" "$shipping" 2>&1)"
   if [[ $? -eq 1 ]]; then

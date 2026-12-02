@@ -1,14 +1,14 @@
 ---
-name: ship-board
+name: sdlc-board
 description: Use when updating or republishing the SDLC board, reading or writing its lanes and decisions, or applying the owner's answers
 ---
 
-# ship-board
+# sdlc-board
 
 The SDLC board: one claude.ai artifact whose source lives here. Lane sessions write lane and decision docs to its db; the page draws them. The owner ruled the board a view, mostly read-only, that draws lanes from GitHub and git (2026-12-01); the board UI plan (#316) builds that, and until then these writes stand.
 
 - Board: https://claude.ai/artifact/7D8kgccA7iy6f8ATWzLdqS
-- Source: `/home/olis-solutions/olis-v3/nextjs/tri-pros-website/.claude/skills/ship-board/` (`page.html`, `lane-core.js`, `lane-view.js`)
+- Source: `/home/olis-solutions/olis-v3/nextjs/tri-pros-website/.claude/skills/sdlc-board/` (`page.html`, `lane-core.js`, `lane-view.js`)
 
 ## Schema
 
@@ -46,7 +46,7 @@ The Map shows no epic blocks, with plan lanes under Standalone: that list came b
 
 Three calls, in this order, unless this session already published the board:
 
-1. **Check for drift.** `Artifact` read with `paths: ["index.html", "lane-core.js", "lane-view.js"]` and compare each saved file with `git show HEAD:.claude/skills/ship-board/<file>` (`index.html` is `page.html` inside the publish skeleton). Compare with the last commit, never the working copy: your own edits are not drift. Port anything only the live copy has into the repo and commit it before going on.
+1. **Check for drift.** `Artifact` read with `paths: ["index.html", "lane-core.js", "lane-view.js"]` and compare each saved file with `git show HEAD:.claude/skills/sdlc-board/<file>` (`index.html` is `page.html` inside the publish skeleton). Compare with the last commit, never the working copy: your own edits are not drift. Port anything only the live copy has into the repo and commit it before going on.
 2. **View the live version.** `Artifact` read with `url` only: no `path`, `paths` or `out_dir`. This is the one read a publish accepts as having viewed the page; the read in step 1 does not count.
 3. **Publish once**, with the arguments below. A refusal that shows a diff also counts as the view: check its live-only lines against step 1, then publish again; the same content goes through.
 
@@ -60,6 +60,6 @@ Delete the docs the change created, `set` each lane and decision back from the n
 
 Never write to the board from a test; the harness runs the page on a mock store built from `test/fixtures/`.
 
-- Unit: `node --test '.claude/skills/ship-board/test/*.test.mjs'` (quoted glob; a folder argument fails on Node 24)
+- Unit: `node --test '.claude/skills/sdlc-board/test/*.test.mjs'` (quoted glob; a folder argument fails on Node 24)
 - Tracker shape: `tracker.test.mjs` runs `parseTracker` and `checkEpicTracker` on markdown fixtures in `test/fixtures/trackers/`; the AI-native SDLC tracker there (`dev-cycle-2026-12-01.md`, its name on that date) is a dated snapshot, never the live tracker.
-- Page: `node .claude/skills/ship-board/test/harness.mjs now decisions reference lane-data-views`; review flows and preview links: `lane-data-views lane-r19 lane-drain decisions map --script=test/flows.checks.mjs`; flags `--viewport=WxH`, `--scheme=light|dark`, `--brief=<laneId>=<file>`, `--order=lanes,decisions,collisions`, `--delay=<collection>=<ms>`, `--reject-next[=code]`, `--read-only`, `--script=<file.mjs>`. Each state prints one JSON line; screenshots go to `test/shots/`.
+- Page: `node .claude/skills/sdlc-board/test/harness.mjs now decisions reference lane-data-views`; review flows and preview links: `lane-data-views lane-r19 lane-drain decisions map --script=test/flows.checks.mjs`; flags `--viewport=WxH`, `--scheme=light|dark`, `--brief=<laneId>=<file>`, `--order=lanes,decisions,collisions`, `--delay=<collection>=<ms>`, `--reject-next[=code]`, `--read-only`, `--script=<file.mjs>`. Each state prints one JSON line; screenshots go to `test/shots/`.

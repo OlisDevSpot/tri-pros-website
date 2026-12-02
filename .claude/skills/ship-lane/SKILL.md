@@ -18,10 +18,10 @@ The steps are `docs/agents/shipping.md` (Verify, PR); what goes on issues and PR
 Every ship rule is a function in the SDLC board's core, called through one script. Never work a rule out by hand, and never write its result from memory:
 
 ```bash
-node .claude/skills/ship-board/scripts/rule.mjs <function> < input.json
+node .claude/skills/sdlc-board/scripts/rule.mjs <function> < input.json
 ```
 
-JSON in on stdin, JSON out on stdout. A nonzero exit is one line saying what the input lacks: fix the input, never the answer. The exact input shapes are the tests in `.claude/skills/ship-board/test/ship-rules.test.mjs` and `checkpoint-rules.test.mjs`.
+JSON in on stdin, JSON out on stdout. A nonzero exit is one line saying what the input lacks: fix the input, never the answer. The exact input shapes are the tests in `.claude/skills/sdlc-board/test/ship-rules.test.mjs` and `checkpoint-rules.test.mjs`.
 
 | Function | Input | Answer |
 |---|---|---|
@@ -47,7 +47,7 @@ JSON in on stdin, JSON out on stdout. A nonzero exit is one line saying what the
 4. **Review.**
    - `mattpocock-skills:code-review` on what changed since `/implement`'s review, on both axes (our standards, the issue's spec). Fix what it finds.
    - A merge-risk verdict, written by you: which other open lanes touch the same files (`gh pr list --json number,headRefName,files`), and what Oliver must not merge before this.
-5. **Review flows.** Write them on the lane's board page as `ship-board` describes (`kind: "flow"`, through `.claude/skills/ship-board/scripts/check-brief.mjs`). Run each one with Playwright on the lane's preview, signed in through the route in the Verify list's item 5, and take a screenshot of each. A failing flow is fixed before going on. A step that writes data is Oliver's: mark it, never run it.
+5. **Review flows.** Write them on the lane's board page as `sdlc-board` describes (`kind: "flow"`, through `.claude/skills/sdlc-board/scripts/check-brief.mjs`). Run each one with Playwright on the lane's preview, signed in through the route in the Verify list's item 5, and take a screenshot of each. A failing flow is fixed before going on. A step that writes data is Oliver's: mark it, never run it.
 6. **The PR body,** in the format of `mattpocock-skills:pr`, from `.github/pull_request_template.md`.
    - Line 1: `Merge with: <mergeMethod's answer>`. `headIsEpic` is whether the head branch's issue is type `Epic`. `epicCarriesHead` is asked only for a plan whose PR goes straight into `main`; otherwise pass `false`.
    - Line 2: `schemaChangeLine`'s `line`. A `mismatch` stops the run: tell Oliver which issue's field is empty. Then `schemaDiffMismatch` with the output of `git diff --name-only origin/<base>...origin/<head>`; anything but null stops the run.
@@ -60,7 +60,7 @@ JSON in on stdin, JSON out on stdout. A nonzero exit is one line saying what the
    - Report `closedByHand` to Oliver as "closed but not on prod", and `namedNotPlans` as "named on the PR but not a plan of this epic". Neither is fixed here.
    - `epicScan`: `epics` from `gh issue list --state open --search "type:Epic"`, `commits` every commit in `origin/main..origin/<head>` with its whole message, `linked` the PR's `closingIssuesReferences`. Each line in `warnings` goes directly under `Merge with:` in the body and into the lane row's `brief.watch`. Commits are never rewritten.
 8. **Hand over,** only when every step above passed.
-   - The board row: `brief.mergeWith` is step 6's method, `move` is `you`, `stage` is `review`, `next` says what Oliver does. Validate the brief with `.claude/skills/ship-board/scripts/check-brief.mjs` first, and pin the write to the version read in step 1.
+   - The board row: `brief.mergeWith` is step 6's method, `move` is `you`, `stage` is `review`, `next` says what Oliver does. Validate the brief with `.claude/skills/sdlc-board/scripts/check-brief.mjs` first, and pin the write to the version read in step 1.
    - `gh pr ready <n>` if it is a draft.
    - Project 3 Status `In Review`, with the snippet in `docs/agents/issue-tracker.md` (Project 3 Status). An epic has no Status: a checkpoint sets nothing.
    - Tell Oliver: the PR, its `Merge with:` line, the lane page, each warning, and anything reported in step 7.

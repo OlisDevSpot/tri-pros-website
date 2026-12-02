@@ -99,7 +99,7 @@ Owner, 2026-12-01, unless dated otherwise. Each is the answer in `answers.md` wi
 
 ### Task 2: Flow docs state only what exists
 
-**Blocked by:** none. **Files:** `docs/agents/shipping.md`, `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md`, `CLAUDE.md`, `GLOSSARY.md`, `docs/adr/0007-*`, `.github/pull_request_template.md`, the ship checkpoints spec and plan (#374), the ship-board skill, the board's skill cards.
+**Blocked by:** none. **Files:** `docs/agents/shipping.md`, `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md`, `CLAUDE.md`, `GLOSSARY.md`, `docs/adr/0007-*`, `.github/pull_request_template.md`, the ship checkpoints spec and plan (#374), the sdlc-board skill, the board's skill cards.
 
 - [x] **Work the reports.** `02-flow-docs.md` §2 (C1 to C22), §3, §4 and §5, and the rows of `01-rulings.md` classed as overruled-but-surviving or stale-in-one-place. Tick each off in a list under this task as fixed, already fixed, or handed to a named issue.
 - [x] **The model** (FR4 to FR7): an epic is not a lane ("an epic is a lane with its own branch" goes); a lane carries one or more plans of one epic ("one issue = one lane" goes from `CLAUDE.md` and the glossary); every tracker lives on `main` (ADR-0007's per-branch copy and the link switch at Open the lane go; so does "a plan's own tracker still travels on its lane branch"); the three Status meanings; the epic-folders paragraph and every other mention of the trial go.
@@ -109,7 +109,7 @@ Owner, 2026-12-01, unless dated otherwise. Each is the answer in `answers.md` wi
 - [x] **Reversals** (FR18): `.env` (review focus 3); a second-agent review step is allowed; `wontfix` is no longer required on a close as not planned; `convention-auditor` is no longer called replaced.
 - [x] **`CLAUDE.md`** (FR11): the GitHub workflow section becomes three lines pointing at `shipping.md` and `issue-tracker.md`. The one-skill-per-job paragraph moves to `shipping.md`; the board line and the dated prune claim go.
 - [x] **Rules from the board** move into `shipping.md`: the hard gate, approach comparison, approach rejected, and the scenarios. Merge order is dropped.
-- [x] **Stale facts in passing:** the ship-board skill's Rollback section names a backup that would erase a week of content; point it at `~/claude-archive/2026-12-01-board-backup/`.
+- [x] **Stale facts in passing:** the sdlc-board skill's Rollback section names a backup that would erase a week of content; point it at `~/claude-archive/2026-12-01-board-backup/`.
 - **Check:** task 1's script, with `--online`, lists nothing in the files this task owns. `grep` finds none of: `after-merge`, `new-lane`, `lane-sync`, `Epic folders`, `plan issue`, `epic issue`, `tdd` in the flow docs.
 
 **Worked, 2026-12-01.** Against `02-flow-docs.md`:
@@ -189,7 +189,7 @@ Owner, 2026-12-01, unless dated otherwise. Each is the answer in `answers.md` wi
 - [x] The worktree-flow rulings posted as comments on issue #311 that still bind become requirement rows, each checked against `01-rulings.md` (WF section). The comments are not deleted here; #336 owns that.
 - [x] The memory-only decisions task 3 sent here.
 - [x] `shipping.md`'s second paragraph stops naming a Rulings table once #375 task 6 removes it.
-- **Check:** `checkEpicTracker` (the ship-board skill's shape guard) reports no new problem from these rows. Every row's Decided column names Oliver and the date.
+- **Check:** `checkEpicTracker` (the sdlc-board skill's shape guard) reports no new problem from these rows. Every row's Decided column names Oliver and the date.
 
 **Worked, 2026-12-01, in today's shape** (the recommended answer to the open question; the AI-native SDLC sort in #375 reshapes the rows). Rulings FU1 to FU24 added to the tracker's Rulings table, each naming the owner and the answer it comes from. Overridden in place: R1.1, R1.4, R3.3, R3.4, R4.1, R4.3, R5.1, R7.3. From #311's comments: WF5 (with its 25 November override), WF6, WF15 and WF16 (with its widenings) are rows now; WF7 to WF14 are that plan's own and stay with it; WF1 to WF4 are done or overruled. The owner's 2026-10-29 goal and the six bottlenecks are in Context. `checkEpicTracker` reported 19 problems before and 18 after (the `trial` status is gone); none is new. The last box is met early: `shipping.md` no longer names a Rulings table. The rows have no Decided column because the Rulings table has none; each row names the owner and the answer in its text, and the AI-native SDLC sort (#375) gives them the column.
 

@@ -151,7 +151,7 @@ The board is not in this table. It is Oliver's view of the table, and it stores 
 - **Sessions stay in step by re-reading (Q23).** No session-to-session messaging is built.
 - **Memory (Q21).** Each stale flow memory is corrected or deleted. A memory that restates steps is rewritten to the reason and a pointer. The 34 KB AI-native SDLC memory becomes a short pointer once its memory-only decisions are in the repo. The dispatch and git-playbook memories go (Q11).
 - **Skill names are verb first.** `/add-lane`, `/ship-lane`, `/finish-merge`, `/sync-lane` (Q43, Q51). The rename lands in `shipping.md`, the PR template, the ship checkpoints spec and plan (#374) and the board's skill cards.
-- **Stale facts fixed in passing:** the `gh` version line in `issue-tracker.md`; the ship-board skill's Rollback section, which names a backup that would erase a week of content (a current backup is at `~/claude-archive/2026-12-01-board-backup/`).
+- **Stale facts fixed in passing:** the `gh` version line in `issue-tracker.md`; the sdlc-board skill's Rollback section, which names a backup that would erase a week of content (a current backup is at `~/claude-archive/2026-12-01-board-backup/`).
 
 ### Piece 2: GitHub cleanup
 
@@ -160,7 +160,7 @@ The board is not in this table. It is Oliver's view of the table, and it stores 
 - **Fields (Q15).** `Effort`, `Start date` and `Target date` are deleted. `issue-tracker.md` says they already are; the audit found them present with no values, so check live.
 - **Triage backlog (Q16).** In one pass, the 110 old `needs-triage` issues leave the queue: closed where an epic supersedes them, otherwise typed `Feature Request` with no state label. Issues #210, #223 and #222 are triaged now.
 - **Ready queue (Q17, Q50).** `ready-for-agent` stays on issues #55, #161, #234, #272 and #279. Issue #279 (proposals façade follow-ups) gets priority P2.
-- **Epics off-contract (Q38).** Epic issues #3 (Meta ads in-house), #248 (provider boundaries) and #256 are rewritten to the epic body contract with their plans as sub-issues. Issue #316 (ship-board UI) moves from a 49 KB body back into a spec file the issue links.
+- **Epics off-contract (Q38).** Epic issues #3 (Meta ads in-house), #248 (provider boundaries) and #256 are rewritten to the epic body contract with their plans as sub-issues. Issue #316 (SDLC board UI) moves from a 49 KB body back into a spec file the issue links.
 - **Impossible states fixed:** issue #304 (heating and cooling), open and `Done`; issue #309 (filter rules core), `needs-info` and `In Progress`; issue #285 (CASL scope compiler phase 0), back to the backlog with its links repaired (Q24).
 - **Trade scenes (Q37).** PR #291 (trade-scene release 3) merges with a merge commit. The checkpoint PR for the trade scenes epic branch opens after it.
 
