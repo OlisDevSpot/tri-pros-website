@@ -14,6 +14,7 @@
     "tsc": "tsc --noEmit",
     "theme:check": "tsx scripts/check-theme-contrast.ts",
     "flow:check": "node scripts/check-flow-drift.mjs",
+    "github:check": "node scripts/check-github-rules.mjs",
     "db:generate": "drizzle-kit generate",
     "db:push:prod": "DRIZZLE_TARGET=prod drizzle-kit push",
     "db:push:dev": "DRIZZLE_TARGET=dev drizzle-kit push",
