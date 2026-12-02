@@ -88,9 +88,9 @@ async function main() {
     for (const child of children)
       console.error(`    ${child.name.padEnd(20)} ${child.id}  (${child.current_state})`)
     console.error('')
-    console.error('  Orphans (no live dispatch slot):   pnpm dispatch neon-prune')
-    console.error('  A live worktree\'s branch:           pnpm dispatch cleanup <issue>, or delete only its DB branch —')
-    console.error('                                      `pnpm dispatch start <issue>` recreates it from the refreshed parent.')
+    console.error('  No worktree uses it:        ask Oliver to delete the branch in the Neon console.')
+    console.error('  A live worktree\'s branch:   ask Oliver to delete only its DB branch; the lane gets a new copy')
+    console.error('                              from the refreshed parent.')
     console.error('')
     process.exit(1)
   }

@@ -472,6 +472,106 @@
     return headIsEpic || carried ? "Merge commit" : "Squash";
   }
 
+  const GH_REPO = "OlisDevSpot/tri-pros-website";
+  const ISSUE_REF = "(?:" + GH_REPO.replace("/", "\\/") + ")?#(\\d+)(?![\\p{L}\\p{N}_])";
+  // The keyword's left edge is a consumed character, not a lookbehind: the page loads this file on the owner's iPad,
+  // and an older Safari refuses the whole script over one lookbehind.
+  const refsAfter = (words) => new RegExp("(?:^|[^\\p{L}\\p{N}_])(?:" + words + "):?[ \\t]+" + ISSUE_REF, "giu");
+  // GitHub closes on a keyword followed directly by the reference, one keyword per issue: "closes #1, #2" closes #1 only.
+  const CLOSING = refsAfter("close[sd]?|fix(?:e[sd])?|resolve[sd]?");
+  const REFS = refsAfter("refs?");
+  const numbersIn = (re, text) => [...new Set([...String(text || "").matchAll(re)].map((m) => Number(m[1])))];
+  const closingIn = (text) => numbersIn(CLOSING, text);
+  const needText = (x, name) => { if (!isStr(x)) throw new Error(name + " must be text"); return x; };
+  const needIssue = (x, name) => { if (!isIssueNo(x)) throw new Error(name + " must be an issue number"); return x; };
+  const needList = (x, name) => { if (!Array.isArray(x)) throw new Error(name + " must be a list"); return x; };
+  // A squash commit on an epic branch carries every lane commit's message, so the whole message is read, not its subject.
+  function closingReferences(input) {
+    return closingIn(needText(input && input.message, "message"));
+  }
+
+  // The checkpoint's body becomes its merge commit's message on main, so this line must never itself read as a
+  // closing reference: the epic's number sits before the verb, and no keyword is followed by a reference.
+  const EPIC_SCAN_WARNING = "Warning: epic #{epic} is open and this merge would close it ({source}).";
+  function epicScanWarning(input) {
+    const { epic, commit, link } = isObj(input) ? input : {};
+    needIssue(epic, "epic");
+    if (!(isStr(commit) && /^[0-9a-f]{7,40}$/i.test(commit)) && link !== true) throw new Error("needs commit (a sha) or link: true");
+    const source = link === true ? "this PR's sidebar links it as an issue to close" : "commit " + commit.slice(0, 9) + " names it after a closing keyword";
+    return EPIC_SCAN_WARNING.replace("{epic}", epic).replace("{source}", source);
+  }
+
+  // The lane hook's reading of a branch (.claude/hooks/lane-context.sh): a dated branch carries no issue number.
+  function branchIssue(branch) {
+    const m = /^(?:feat|fix|refactor|chore)\/([1-9]\d*)(?:-.*)?$/.exec(String(branch || ""));
+    return m && !/\/\d{4}-\d{2}-\d{2}/.test(branch) ? Number(m[1]) : null;
+  }
+  const isOpen = (x) => String(x && x.state).toLowerCase() === "open";
+  const mergedTime = (pr) => (pr && pr.mergedAt ? Date.parse(pr.mergedAt) : NaN);
+  // The plans a checkpoint PR ships. A plan PR names its plans by `Refs #<plan>` and by its branch's number; the
+  // open checkpoint's own closing line counts too, because an epic built before plan PRs existed has no other record.
+  function checkpointPlans(input) {
+    const { epic, epicBranch, subIssues, prs } = isObj(input) ? input : {};
+    needIssue(epic, "epic");
+    if (!isStr(epicBranch) || !epicBranch) throw new Error("epicBranch must be a branch name");
+    const subs = new Map(needList(subIssues, "subIssues").map((i) => [needIssue(i && i.number, "a sub-issue's number"), i]));
+    for (const pr of needList(prs, "prs")) {
+      needIssue(pr && pr.number, "a PR's number");
+      if (!isStr(pr.base) || !isStr(pr.head)) throw new Error("PR #" + pr.number + " needs base and head");
+      if (pr.mergedAt != null && Number.isNaN(mergedTime(pr))) throw new Error("PR #" + pr.number + " has a mergedAt that is not a time");
+    }
+    const checkpoints = prs.filter((pr) => pr.head === epicBranch && pr.base === DEFAULT_BRANCH);
+    const last = checkpoints.filter((pr) => pr.mergedAt).sort((a, b) => mergedTime(b) - mergedTime(a))[0] || null;
+    const open = checkpoints.find(isOpen) || null;
+    const since = last ? mergedTime(last) : -Infinity;
+    const found = new Map();
+    const add = (issue, patch) => found.set(issue, { issue, pr: null, named: false, ...found.get(issue), ...patch });
+    for (const pr of prs.filter((x) => x.base === epicBranch && x.mergedAt && mergedTime(x) > since).sort((a, b) => mergedTime(a) - mergedTime(b))) {
+      for (const n of new Set([branchIssue(pr.head), ...numbersIn(REFS, pr.body), ...closingIn(pr.body)])) if (subs.has(n)) add(n, { pr: pr.number });
+    }
+    const named = open ? closingIn(open.body) : [];
+    for (const n of named) if (subs.has(n)) add(n, { named: true });
+    const all = [...found.values()].sort((a, b) => a.issue - b.issue);
+    const closed = (p) => String(subs.get(p.issue).state).toLowerCase() === "closed";
+    return {
+      lastCheckpoint: last ? last.number : null,
+      openCheckpoint: open ? open.number : null,
+      plans: all.filter((p) => !closed(p)),
+      // Closed means on prod, and these are not: nothing closed them but a hand.
+      closedByHand: all.filter(closed).map((p) => p.issue),
+      namedNotPlans: named.filter((n) => !subs.has(n)).sort((a, b) => a - b),
+    };
+  }
+
+  function closesLine(input) {
+    const { epic, plans } = isObj(input) ? input : {};
+    needIssue(epic, "epic");
+    const list = [...new Set(needList(plans, "plans").map((n) => needIssue(n, "a plan")))].sort((a, b) => a - b);
+    // A closing keyword on the epic would close it at its first release.
+    if (list.includes(epic)) throw new Error("the epic #" + epic + " is among the plans; it takes Refs, never a closing keyword");
+    return { closes: list.length ? list.map((n, i) => (i ? "closes #" : "Closes #") + n).join(", ") : null, refs: "Refs #" + epic };
+  }
+
+  const SCHEMA_LINES = { yes: "Schema change: yes", no: "Schema change: no" };
+  const SCHEMA_DIRS = ["src/shared/db/schema/", "src/shared/db/migrations/"];
+  // `issues` is the PR's own issue, or for a checkpoint its plans: the epic's own field is always No.
+  // An empty or unknown field is a mismatch to resolve, never a quiet No.
+  function schemaChangeLine(input) {
+    const issues = needList(input && input.issues, "issues");
+    if (!issues.length) return { line: null, mismatch: "No issue to read Touches Schema from." };
+    const unset = issues.filter((i) => needIssue(i && i.number, "an issue's number") && i.touchesSchema !== "Yes" && i.touchesSchema !== "No");
+    if (unset.length) return { line: null, mismatch: "Touches Schema is not set to Yes or No on " + unset.map((i) => "#" + i.number).join(", ") + "." };
+    return { line: issues.some((i) => i.touchesSchema === "Yes") ? SCHEMA_LINES.yes : SCHEMA_LINES.no, mismatch: null };
+  }
+  function schemaDiffMismatch(input) {
+    const { line, paths } = isObj(input) ? input : {};
+    if (line !== SCHEMA_LINES.yes && line !== SCHEMA_LINES.no) throw new Error("line must be \"" + SCHEMA_LINES.yes + "\" or \"" + SCHEMA_LINES.no + "\"");
+    const touched = needList(paths, "paths").filter((p) => SCHEMA_DIRS.some((d) => needText(p, "a path").startsWith(d)));
+    if (line === SCHEMA_LINES.no && touched.length) return "The line says no, but the PR changes " + touched.join(", ") + ".";
+    if (line === SCHEMA_LINES.yes && !touched.length) return "The line says yes, but the PR changes nothing under " + SCHEMA_DIRS.join(" or ") + ".";
+    return null;
+  }
+
   function safeLink(url) {
     if (typeof url !== "string" || !url) return null;
     let u;
@@ -650,5 +750,5 @@
     return p;
   }
 
-  globalThis.LaneCore = { deps, noLane, activeDeps, resolveDeps, isLive, stateOf, findCycle, layoutBlockerMap, localDay, hasStepMap, normalizeOptions, laneDecisions, openCount, answerPatch, FLOW_ANSWERS, laneFlows, flowsToWalk, flowAnswerPatch, previewHref, previewFromComments, stepFor, pinsByStep, waitGap, collisionAsOf, collisionStale, validateBrief, validateLane, validateDecision, MERGE_METHODS, mergeMethod, epicCarriesHead, docId, migrateBrief, labelNames, isEpicIssue, kindOf, mapBlocks, startCommand, safeLink, statusWord, parseTracker, checkEpicTracker };
+  globalThis.LaneCore = { deps, noLane, activeDeps, resolveDeps, isLive, stateOf, findCycle, layoutBlockerMap, localDay, hasStepMap, normalizeOptions, laneDecisions, openCount, answerPatch, FLOW_ANSWERS, laneFlows, flowsToWalk, flowAnswerPatch, previewHref, previewFromComments, stepFor, pinsByStep, waitGap, collisionAsOf, collisionStale, validateBrief, validateLane, validateDecision, MERGE_METHODS, mergeMethod, epicCarriesHead, closingReferences, EPIC_SCAN_WARNING, epicScanWarning, checkpointPlans, closesLine, schemaChangeLine, schemaDiffMismatch, docId, migrateBrief, labelNames, isEpicIssue, kindOf, mapBlocks, startCommand, safeLink, statusWord, parseTracker, checkEpicTracker };
 })();
