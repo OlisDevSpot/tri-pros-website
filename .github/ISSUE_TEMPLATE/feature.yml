@@ -1,6 +1,6 @@
 name: Feature
 description: A new capability or an improvement
-labels: [enhancement, needs-triage]
+labels: [needs-triage]
 type: Feature Request
 body:
   - type: textarea

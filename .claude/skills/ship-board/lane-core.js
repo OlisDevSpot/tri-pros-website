@@ -502,6 +502,23 @@
     return EPIC_SCAN_WARNING.replace("{epic}", epic).replace("{source}", source);
   }
 
+  // `epics` are the open issues of type Epic; `commits` every commit the PR brings into main, message in full;
+  // `linked` the PR's closingIssuesReferences, which also sees a link added in the sidebar that no text holds.
+  // One warning per epic and source keeps the PR's opening lines short; `hits` keeps every commit for the repair.
+  function epicScan(input) {
+    const { epics, commits, linked } = isObj(input) ? input : {};
+    const open = new Set(needList(epics, "epics").map((n) => needIssue(n, "an epic")));
+    const hits = [];
+    for (const c of needList(commits, "commits")) {
+      if (!isObj(c) || !isStr(c.sha) || !/^[0-9a-f]{7,40}$/i.test(c.sha)) throw new Error("a commit needs its sha");
+      for (const n of closingIn(needText(c.message, "commit " + c.sha.slice(0, 9) + "'s message"))) if (open.has(n)) hits.push({ epic: n, commit: c.sha });
+    }
+    for (const n of needList(linked, "linked")) if (open.has(needIssue(n, "a linked issue"))) hits.push({ epic: n, link: true });
+    const first = new Map();
+    for (const h of hits) { const key = h.epic + (h.link ? ":link" : ":commit"); if (!first.has(key)) first.set(key, h); }
+    return { hits, warnings: [...first.values()].sort((a, b) => a.epic - b.epic).map(epicScanWarning) };
+  }
+
   // The lane hook's reading of a branch (.claude/hooks/lane-context.sh): a dated branch carries no issue number.
   function branchIssue(branch) {
     const m = /^(?:feat|fix|refactor|chore)\/([1-9]\d*)(?:-.*)?$/.exec(String(branch || ""));
@@ -809,5 +826,5 @@
     };
   }
 
-  globalThis.LaneCore = { deps, noLane, activeDeps, resolveDeps, isLive, stateOf, findCycle, layoutBlockerMap, localDay, hasStepMap, normalizeOptions, laneDecisions, openCount, answerPatch, FLOW_ANSWERS, laneFlows, flowsToWalk, flowAnswerPatch, previewHref, previewFromComments, stepFor, pinsByStep, waitGap, collisionAsOf, collisionStale, validateBrief, validateLane, validateDecision, MERGE_METHODS, mergeMethod, epicCarriesHead, closingReferences, EPIC_SCAN_WARNING, epicScanWarning, checkpointPlans, closesLine, schemaChangeLine, schemaDiffMismatch, docId, migrateBrief, labelNames, isEpicIssue, kindOf, mapBlocks, startCommand, safeLink, statusWord, parseTracker, checkEpicTracker, slugOf, SHIP_STEPS, NO_LANE_SECTION, SHIPPING_SHAPE_RULE, readShipping };
+  globalThis.LaneCore = { deps, noLane, activeDeps, resolveDeps, isLive, stateOf, findCycle, layoutBlockerMap, localDay, hasStepMap, normalizeOptions, laneDecisions, openCount, answerPatch, FLOW_ANSWERS, laneFlows, flowsToWalk, flowAnswerPatch, previewHref, previewFromComments, stepFor, pinsByStep, waitGap, collisionAsOf, collisionStale, validateBrief, validateLane, validateDecision, MERGE_METHODS, mergeMethod, epicCarriesHead, closingReferences, EPIC_SCAN_WARNING, epicScanWarning, epicScan, checkpointPlans, closesLine, schemaChangeLine, schemaDiffMismatch, docId, migrateBrief, labelNames, isEpicIssue, kindOf, mapBlocks, startCommand, safeLink, statusWord, parseTracker, checkEpicTracker, slugOf, SHIP_STEPS, NO_LANE_SECTION, SHIPPING_SHAPE_RULE, readShipping };
 })();
