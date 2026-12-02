@@ -62,7 +62,7 @@ export type InsertProposalSchema = z.infer<typeof insertProposalSchema>
 
 ### barrel-export-from-index
 
-Every schema file is re-exported from `src/shared/db/schema/index.ts`. Imports from elsewhere always go through the barrel: `import { proposals } from '@/shared/db/schema'`.
+Every schema file is re-exported from `src/shared/db/schema/index.ts`. Consumers import from the barrel (`import { proposals } from '@/shared/db/schema'`) or from the table's own file (`@/shared/db/schema/proposals`); both are in use, and the direct file import is the more common one.
 
 **Why**: a single import line stays valid as files move; drizzle's `db` client is bound to the barrel.
 **Reference impl**: `src/shared/db/schema/index.ts`

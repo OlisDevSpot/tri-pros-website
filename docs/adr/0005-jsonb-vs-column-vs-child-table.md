@@ -143,7 +143,9 @@ Shape by cardinality:
   Reads: **flattened-spread leftJoin** in the owning DAL, composed type exported.
   Writes: single-statement lazy upsert (`INSERT … ON CONFLICT (parent_id) DO
   UPDATE`) when row-existence is semantic, eager (parent-create transaction) when
-  every parent must have one. Own CASL subject.
+  every parent must have one. No CASL subject of its own: it is a field of the
+  parent's subject (`defineSubEntitySpec`, `parent.field`), and a rule names it
+  as `<field>` and `<field>.*` (corrected 2026-11-06 to match the code).
 - **1:many repeating group / anything SUMmed or filtered** → child table, own PK +
   FK (+ `position` when ordered). Reads: batch-fetch idiom (`inArray`), NO CASL
   subject or router unless it has its own verbs.

@@ -101,20 +101,23 @@ A 1:1 child table (Sub-Entity Standard — ADR-0005 amended 2026-07-14 +
 precedent `voip_campaign_contacts`, reference impl `customer_profiles`
 (`src/shared/db/schema/customer-profiles.ts`).
 
-**Writes**: lazy upsert via the shared `upsertOneToOne(table, fkColumn, parentId,
+**Writes**: lazy upsert via the shared `upsertOneToOne(ctx, spec, parentId,
 set)` helper (`src/shared/dal/server/lib/upsert-one-to-one.ts`) — a
 single-statement `INSERT … ON CONFLICT (parent_id) DO UPDATE`, filtering
 `undefined` (untouched) but passing an explicit `null` through (a real clear).
-Not wired into `createCrudDal` — no entity/children registry exists yet.
-Instead, a hand-written **business-DAL mutation** wraps it per child table (e.g.
-`upsertCustomerProfile` in `customers/dal/server/mutations.ts`), which:
+`spec` is the child's own spec, declared with `defineSubEntitySpec` and a
+`parent: { spec, fk, field }`. The helper itself:
 
-1. Zod-validates the patch against the child's own patch schema
+1. Zod-validates the patch with the child spec's `schemas.update`
    (`createInsertSchema(child).omit({fk, timestamps}).partial()`),
-2. probes the parent row **under `ctx.scope`** first — a scoped
-   parent-existence guard, since the child table has no visibility predicate
-   of its own (the parent's predicate is the only gate),
-3. calls `upsertOneToOne` and unwraps with `dalVerifySuccess`.
+2. loads the parent row through the parent's read reach and tests the parent's
+   `update` on the part (`field`) and on each column written — the child has
+   no subject of its own, so the parent's rules are the only gate,
+3. writes on `ctx.tx ?? db`.
+
+Not wired into `createCrudDal` — no entity/children registry exists yet.
+Instead, a one-line **business-DAL mutation** wraps it per child table (e.g.
+`upsertCustomerProfile` in `customers/dal/server/mutations.ts`).
 
 Promote to a spec-level `children` registry on the CRUD factory only after the
 rule-of-three (three hand-written child mutations following the same shape).

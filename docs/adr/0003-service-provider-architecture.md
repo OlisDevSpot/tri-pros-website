@@ -41,11 +41,10 @@ services/providers/<name>/
   client.ts               raw HTTP adapter (auth, fetch, response parsing)
   types.ts                provider-native + shared contract types
   constants/              URLs, IDs, thresholds
-  lib/
-    map-to-<provider>.ts  domain → provider translator
-    map-from-<provider>.ts provider → domain translator
-    (helpers)
+  lib/                    provider-internal helpers only (config, signing)
 ```
+
+Amended 2026-08-20: translators (vendor payload ↔ domain shape) live in domain-land, in the owning entity, module or service, never in the provider's `lib/`. See `docs/codebase-conventions/provider-boundaries.md#translators-live-in-domain-land`; as built in `src/shared/modules/construction/sources/notion/`.
 
 Providers always have a `client.ts` — even for single-endpoint integrations — to centralize auth.
 
@@ -59,7 +58,7 @@ The deciding question: *Does this make HTTP calls to an external system?* If yes
 
 ```
 services/*.service.ts  →  services/providers/*/client.ts     OK
-services/*.service.ts  →  services/providers/*/lib/*          OK (translators)
+services/*.service.ts  →  services/providers/*/types.ts       OK (type-only, for a translator's input)
 services/*.service.ts  →  services/*.service.ts               OK (services compose)
 services/*.service.ts  →  shared/dal/**                       OK
 services/*.service.ts  →  shared/lib/**                       OK
@@ -78,7 +77,7 @@ Providers never know about business logic. Services never make raw HTTP. The dep
 
 - **Sync services as a separate top-level tier (`services/sync/`).** Rejected: sync services compose with internal services more often than they cluster with each other; flat `services/` keeps them adjacent to consumers.
 
-- **Translators as a separate `services/translators/` tier.** Rejected: translators are provider-specific (a Zoho translator can't be reused for QuickBooks), so they live inside the provider's `lib/`.
+- **Translators as a separate `services/translators/` tier.** Rejected: translators are provider-specific (a Zoho translator can't be reused for QuickBooks). They were first placed inside the provider's `lib/`; since 2026-08-20 they sit with the domain code that owns the shape they produce (see the amendment above).
 
 - **Allow providers to import each other (e.g., a "google" provider package).** Rejected: providers are leaves by design. If two need to coordinate, an internal service orchestrates them.
 

@@ -61,7 +61,9 @@ for collections. Run this checklist (Addendum B, spec §10; ADR-0005 amended
      exported. Writes: lazy upsert (`upsertOneToOne`, see
      `dal-conventions.md#one-to-one-child-tables`) when row-existence is
      semantic, eager (parent-create transaction) when every parent must have
-     one. Own CASL subject.
+     one. No CASL subject of its own: it is a field of the parent's subject
+     (`defineSubEntitySpec`, `parent.field`), named in rules as `<field>` and
+     `<field>.*`.
    - **1:many / summed / filtered** → child table, own PK + FK (+ `position`
      when ordered). Reads: batch-fetch (`inArray`). NO CASL subject or router
      unless it has its own verbs.

@@ -9,7 +9,7 @@ A **module** (`src/shared/modules/<module>/`) is a bounded slice of the domain t
 | Kind | Owns tables? | Example | Notes |
 |---|---|---|---|
 | **Entity module** | Yes — one or more units, each with its own table | `modules/proposals/` (units: `core`, `incentives`, `media`, `views`), `modules/projects/` (units: `core`, `media`) | The common case: an entity that grows a child that needs its own table/service (media, views, incentives) is promoted from `entities/<x>/` to a module so the children have a home next to it. |
-| **Provider-backed module** | No table of its own — reads through a provider instead | `modules/construction/` — **planned, not yet built** (`docs/plans/2026-09-15-construction-data-standardization-epic.md`) | Backs onto Notion (or another external source) instead of Postgres. |
+| **Provider-backed module** | No table of its own — reads through a provider instead | `modules/construction/` (`service.ts`, `sources/`, `core/`; `docs/plans/2026-09-15-construction-data-standardization-epic.md`) | Backs onto Notion (or another external source) instead of Postgres. |
 | **Capability module** | No table at all — generic over OTHER modules' tables | `modules/media/` | Its DAL takes the owner's table as a parameter (`listMediaByOwner(table, ownerColumn, ctx, ownerId)`) instead of importing one — see `modules/media/DOCS.md`. |
 
 ### root-vs-unit-service
@@ -355,7 +355,7 @@ Use `dispatchOrThrow` and `await` it for critical work. Use `dispatch` and `void
 - Handler MUST be idempotent. QStash retries automatically on non-2xx — running the handler twice must be safe. Most natural patterns are already idempotent (GCal etag-conditional pushes, DELETE-with-404-tolerance, customer-projection re-walks).
 - Payload MUST be a small JSON-serializable object — typically just ids. Reconstruct heavy state inside the handler from a fresh DB read.
 - Critical-path callers (`dispatchOrThrow`) MUST `await` the dispatch in series — never wrap in `void`. The whole point is to surface enqueue failures to the user.
-- Multiple parallel dispatches in the same hook: collect promises and `Promise.all` them so the dispatch round-trips share latency. See `meetingServerSpec.hooks.update.after` for the canonical pattern.
+- Multiple parallel dispatches in the same hook: collect promises and `Promise.all` them so the dispatch round-trips share latency. See the `update.after` hook in `src/shared/entities/meetings/dal/server/crud.ts` for the canonical pattern.
 
 **When NOT to enqueue a job**:
 - The user must see the outcome of the side effect in the same response — `await` the operation inline.
@@ -364,7 +364,7 @@ Use `dispatchOrThrow` and `await` it for critical work. Use `dispatch` and `void
 
 **Anti-pattern: `after()` from `next/server`**. Do not use. It looks like background work but is best-effort with no durability. Either the work is critical (use `dispatchOrThrow`) or it's so ephemeral that inline `await` is acceptable. There is no middle ground we trust.
 
-**Reference impl**: `src/shared/services/providers/upstash/jobs/sync-meeting-to-gcal.ts` + `delete-meeting-event.ts` + `propagate-customer-change.ts` + `notify-meeting-time-changed.ts`, dispatched from `meetingServerSpec.hooks.{create,update,delete}` and `customerServerSpec.hooks.update.after`.
+**Reference impl**: `src/shared/services/providers/upstash/jobs/sync-meeting-to-gcal.ts` + `delete-meeting-event.ts` + `propagate-customer-change.ts` + `notify-meeting-time-changed.ts`, dispatched from the crud hooks: `{create,update,delete}` in `src/shared/entities/meetings/dal/server/crud.ts` and `update.after` in `src/shared/entities/customers/dal/server/crud.ts`.
 
 **Enforced by**: convention (PR review). Audit greps:
 - `rg "import\s*\{[^}]*\bafter\b[^}]*\}\s*from\s*['\"]next/server['\"]" src` — should return zero matches.
