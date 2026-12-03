@@ -14,8 +14,9 @@ merged=() current=() skipped=() refused=()
 # Porcelain lists nested epic-folder worktrees (.worktrees/e<N>-<slug>/<plan>) too.
 while IFS= read -r line; do
   case "$line" in
-    "worktree "*) wt="${line#worktree }"; branch="" ;;
+    "worktree "*) wt="${line#worktree }"; branch=""; locked="" ;;
     "branch "*) branch="${line#branch refs/heads/}" ;;
+    "locked"*) locked="${line#locked}"; locked="${locked# }"; locked="${locked:-no reason given}" ;;
     "") ;;
     *) continue ;;
   esac
@@ -25,6 +26,7 @@ while IFS= read -r line; do
   name="${cur#"$MAIN_ROOT/.worktrees/"}"
 
   if [ -z "$branch" ]; then skipped+=("$name: detached HEAD"); continue; fi
+  if [ -n "$locked" ]; then skipped+=("$name: locked, $locked"); continue; fi
   gd="$(git -C "$cur" rev-parse --absolute-git-dir)"
   if [ -f "$gd/MERGE_HEAD" ]; then skipped+=("$name: mid-merge"); continue; fi
   if [ -d "$gd/rebase-merge" ] || [ -d "$gd/rebase-apply" ]; then skipped+=("$name: mid-rebase"); continue; fi
