@@ -32,6 +32,7 @@ There is no skill for this step yet; every bullet is done by hand until `/add-la
 
 - **A lane** is one worktree, one branch and one PR at a time, carrying one or more plans of the same epic, never two epics. An epic is not a lane: it is never worked, and has no Status and no assignee.
 - **Claim:** One issue from the ready queue (`docs/agents/issue-tracker.md`, The ready queue): assign it, then Project 3 Status `In Progress`. The claim comes first whatever the type; an issue of type `Docs` then opens no lane and is worked on `main` (Changes that take no lane, below).
+- **Review cap:** no agent opens a new lane on its own while three issues are `In Review`. A lane Oliver starts himself is never capped (owner 2026-12-03).
 - **Start:** a new worktree per lane, in Orca (`orca.yaml` installs deps and claims a free `PORT`) or `claude --worktree`. `.worktreeinclude` copies `.env`, `.env.local` and `.claude/settings.local.json` today; the owner ruled the lane's `.env` a symlink (2026-12-01), which `/add-lane` (#378) will make.
 - **Base:** branch from `origin/main`. A branch off local main carries every unshipped commit on it and can't ship until they do.
 - **Branch:** `{feat|fix|refactor|chore}/<issue-number>-<slug>`; the number is how a session finds its issue. Lanes opened before 2026-12-01 keep their names. Changes that take no lane take no branch.
@@ -46,6 +47,7 @@ There is no skill for this step yet; every bullet is done by hand until `/add-la
 - **No test suite:** There is no test suite and no test-first step: the app has no tests. What proves a change is the Verify list.
 - **"Go ahead" is not approval to build:** after a plan or spec edit, building starts only when Oliver says build, execute or run, or types `/implement`.
 - **Scope is the spec:** anything the approved spec does not name, shared files above all (`package.json`, config), is asked about first. A one-off job is a one-time script, never a `package.json` entry.
+- **An epic's orchestrator and its workers:** the epic's one main orchestrator starts its own worker agents through Orca, and they message each other: briefs, questions, answers, results (owner 2026-12-03). A question that is Oliver's goes up to him, and every decision is still written where decisions live (Review, below), never only in a message. Sessions that are not an orchestrator and its own worker don't message: they re-read live.
 - **Subagents in a shared tree** never stash, checkout, restore or reset; they commit by explicit path and never amend. The session that sends them checks the staged index first (`git diff --cached`).
 - **Draft PR early:** open a draft PR at the first working screen; every push rebuilds its Vercel preview. Oliver's notes arrive as preview comments.
 - **Pull before you commit:** before each commit, `git fetch` and merge `origin/<branch>` into the worktree; CI or the "Update branch" button may have added a commit on GitHub. Never rebase, never force-push.
@@ -92,7 +94,7 @@ The one Verify list. The commit gate and the PR template point here.
 ## Merge
 
 - **Oliver merges:** Oliver merges, with the method on the PR's `Merge with:` line; that is the one step that deploys prod. Agents never merge a PR and never push code to `main`.
-- **No branch protection:** Nothing on GitHub enforces those two rules: `main` has no branch protection, so that docs pushes work (owner 2026-12-01). The deny list gains `gh pr merge` and force-push in #378.
+- **No branch protection:** Nothing on GitHub enforces those two rules: `main` has no branch protection, so that docs pushes work (owner 2026-12-01). What stops an agent is the deny list in `.claude/settings.json`: `gh pr merge`, its API and connector forms, and force-push. It holds for a full-access agent too (tested 2026-12-03).
 - **Merge commit message:** Merge commits take the PR's title and body (repo setting `merge_commit_title: PR_TITLE`, `merge_commit_message: PR_BODY`).
 - **"Delete branch after merge" stays off.** Deleting a merged branch, by hand or automatically, moves every open PR based on it onto the merged PR's base.
 
@@ -110,7 +112,7 @@ The one Verify list. The commit gate and the PR template point here.
 - **A plain lane that ships and continues:** its agent opens a new PR.
 - **After a checkpoint:** the next draft checkpoint PR opens with the first plan PR that merges into the epic branch (PR, above).
 - **End:** the session ends when its PR merges. New work, including more work in the same worktree, starts a new session, not a compacted old one.
-- **Deleting a branch and its worktree:** A branch and its worktree are deleted by hand, only when the lane or epic is finished. Never `git worktree remove --force`: a dirty-tree refusal means stop and ask, and a broad "clean up" never covers a lane's worktree.
+- **Deleting a branch and its worktree:** A branch and its worktree are deleted by hand, only when the lane or epic is finished. Never `git worktree remove --force`: a dirty-tree refusal means stop and ask, and a broad "clean up" never covers a lane's worktree. Deleting a worktree in Orca deletes its branch too, so never do it to a live lane.
 
 ## Learn
 
