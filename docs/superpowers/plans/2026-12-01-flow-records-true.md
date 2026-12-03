@@ -37,7 +37,7 @@ Owner, 2026-12-01, unless dated otherwise. Each is the answer in `answers.md` wi
 | FR4 | An epic is not a lane: never worked, no Status, no assignee. A lane is one worktree, one branch, one PR, carrying one or more plans of the same epic (Q8, Q9). | 2026-12-01 |
 | FR5 | Every tracker, an epic's and a plan's, lives on `main` in one copy. ADR-0007 is amended to match (Q41). | 2026-12-01 |
 | FR6 | Project 3 Status is the one home of flight: `In Progress` = a worktree exists, `In Review` = a PR is waiting on the owner, `Done` = on prod (Q10). | 2026-12-01 |
-| FR7 | One shape: an epic branch with no checkout, and the epic's folder under `.worktrees/` holding one worktree per plan (owner 2026-12-03; `docs/agents/shipping.md`, Open the lane). ~~The epic-folders trial is dropped. One shape: an epic branch with no checkout, plans as ordinary worktrees stacked on it (Q36).~~ Deprecated 2026-12-03 | 2026-12-01, changed 2026-12-03 |
+| FR7 | The epic-folders trial is dropped. One shape: an epic branch with no checkout, plans as ordinary worktrees stacked on it (Q36). | 2026-12-01, confirmed 2026-12-03 |
 | FR8 | Verify is lint, tsc, visual smoke tests and scripts. "We don't have tests in our app." `mattpocock-skills:tdd` leaves Build (Q26, Q31). | 2026-12-01 |
 | FR9 | One set of stage names, the board's eight; `shipping.md`'s twelve sections are steps. `shipping.md` holds the single Verify list the commit gate and CI follow (Q44). | 2026-12-01 |
 | FR10 | Skill names are verb first: `/add-lane`, `/ship-lane`, `/finish-merge`, `/sync-lane` (Q43, Q51). | 2026-12-01 |
