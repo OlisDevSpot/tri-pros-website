@@ -1,7 +1,7 @@
 # Flow Records Plan
 
 > **Status**
-> - Stage: review · all seven tasks built 2026-12-01; the owner's read is owed (#376, P1)
+> - Stage: shipped · accepted by the owner and closed 2026-12-03 (#376) · all seven tasks built 2026-12-01 · leftovers have homes: the hook stops asking for board rows with the board UI plan (#316, task 13); a fresh session resuming a lane from its `## Handoff` comment is proven in lane tools (#378, task 5)
 > - Built on: `main` (docs, skills, hooks and a read-only script; no lane) · Verified at: — · issue #376, a plan under the AI-native SDLC epic (#315)
 > - Done: tasks 1 to 7. `pnpm flow:check` (baseline 7 findings offline, 9 online; now 0 and 0); the flow docs; the memory pass; the AI-native SDLC tracker's rulings FU1 to FU24; the handoff rule, `session-capture` and `/orient`; the gate and the lane hook; the machine cleanup. Issue #335 (gate judges the commit) is closed by task 6
 > - Next: the owner reads the result and answers the open points · `bash scripts/catch-up-worktrees.sh` so every lane gets the new hook and docs · a fresh session to confirm task 7's check (no superpowers block, one `grill-with-docs`) and task 5's (a new session resumes a lane from its `## Handoff` comment)

@@ -88,7 +88,7 @@ The one Verify list. The commit gate and the PR template point here.
 - **No PR ships without Oliver.** He judges taste and the business on the iPad preview, walking the review flows on the lane's board page. A pure UI change needs only that preview check. A PR that touches the schema or business logic stops for his deeper look at what changed there before it merges.
 - **Review slot:** `pnpm review <branch|folder>` points the local review slot (`.worktrees/review`, port 3001) at a lane's latest commit, for what a preview cannot show; run it from the main checkout.
 - **Notes** arrive as preview comments, or as a review flow's verdict and note on the lane's board page.
-- **Decisions** are put to Oliver in the lane's session and recorded with the lane's issue: a row in the plan tracker's rulings table, or a requirement row in the epic's tracker when it binds two or more of the epic's plans (#375: an epic tracker not yet moved keeps its rulings table until it is).
+- **Decisions** are put to Oliver in the lane's session and recorded with the lane's issue: a row in the plan tracker's rulings table, or a requirement row in the epic's tracker when it binds two or more of the epic's plans (an epic tracker not yet in the standard shape keeps its rulings table, and moves when its epic is next worked).
 - **A bug found in review** becomes an issue linked to its PR.
 - **Approach rejected** (the approach, not the details): the PR goes back to draft with a comment saying why, and the rework lands on the same branch and PR as a revert plus the new approach. If the ruling is "don't fix", the PR is closed.
 

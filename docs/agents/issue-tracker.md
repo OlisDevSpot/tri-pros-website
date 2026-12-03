@@ -61,7 +61,7 @@ An epic or a plan is a GitHub issue; its working detail stays in committed files
 - **Epic body:** the contract in **Epic body** below.
 - **Plan body:** its steps at a high level (`| Step | Solves | Notes |`, from the tracker's task headings) and a link to its tracker. No status in the body; rulings are linked, not copied.
 - **Links** to a tracker or a spec always point at `main`: every tracker lives there in one copy (`docs/agents/shipping.md`, Changes that take no lane).
-- **Rulings** are rows in a plan tracker's rulings table, in the owner's words with the date; in an epic tracker the same decision is a requirement row (#375: an epic tracker not yet moved keeps its rulings table until it is). An override edits its row in place: new text on top, the old struck through as deprecated. No ruling comments; those already posted stay until #336 moves them.
+- **Rulings** are rows in a plan tracker's rulings table, in the owner's words with the date; in an epic tracker the same decision is a requirement row (an epic tracker not yet in the standard shape keeps its rulings table, and moves when its epic is next worked). An override edits its row in place: new text on top, the old struck through as deprecated. No ruling comments; those already posted stay until #336 moves them.
 - **A small, clear issue** needs no files; its body is enough.
 - **Shipped:** trackers and specs are deleted once their leftovers have a home and nothing points at them; git history keeps them. Before proposing a deletion, prove the work shipped: its status block, its issue, its merged PR, and what still cites the file. Judge each file on that evidence, never by its date. An untracked file is never deleted by an agent: it has no git history.
 
