@@ -116,7 +116,7 @@ The board is not in this table. It is Oliver's view of the table, and it stores 
 - **Plan tracker (Q41).** One copy, on `main`, like an epic's. ADR-0007 is amended: the sentence that gives each lane branch its own copy goes, and so does the rule that switches the issue's link to the lane branch.
 - **Epic (Q8).** Never worked. No Status, no assignee, no lane. Epic issues #347 (proposal editor) and #302 (trade scenes) lose `In Progress`.
 - **Lane (Q9).** One worktree, one branch, one PR, carrying one or more plans of the same epic and never plans of two epics. "One lane carries one issue" leaves the glossary and `CLAUDE.md`. PR #298 (proposal page as a story) drops its close of issue #307, which belongs to another epic.
-- **Epic shape (Q36, changed by the owner 2026-12-03).** One shape: an epic branch with no checkout, and a folder `.worktrees/e<epic N>-<epic slug>/` holding one worktree per plan, stacked on the epic branch. Rule: `docs/agents/shipping.md`, Open the lane.
+- **Epic shape (Q36).** One shape: an epic branch with no checkout, and plans as ordinary worktrees stacked on it, directly in `.worktrees/`. No epic folders (confirmed by the owner 2026-12-03).
 - **Flight (Q10).** Project 3 Status is its one home, with the three meanings in story 13. The "PR merged sets Done" automation is turned off, so a plan merged into an epic branch is not `Done`. Oliver's 14 November board answer "live status lives on this board" is overridden in place.
 - **Orchestrator (Q45).** The glossary defines the main orchestrator as one per epic. Oliver is the top-level orchestrator and the board is his view.
 - **Stage and step (Q44).** One set of stage names, the board's eight. The twelve sections of `shipping.md` are steps.
