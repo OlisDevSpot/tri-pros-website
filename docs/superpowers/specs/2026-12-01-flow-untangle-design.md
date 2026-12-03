@@ -148,7 +148,7 @@ The board is not in this table. It is Oliver's view of the table, and it stores 
   - a review step by a second agent is allowed, and "no AI reviewer for now" (R3.3) is reworded;
   - closing as not planned needs no `wontfix` label.
 - **New requirements in the AI-native SDLC tracker (Q40):** stories 6, 10 and 12, plus "a bug found in review becomes an issue attached to the PR that ships it".
-- **Sessions stay in step by re-reading (Q23).** No session-to-session messaging is built.
+- **Sessions stay in step by re-reading (Q23).** An epic's orchestrator and its own workers message each other through Orca; no other session-to-session messaging is built (owner 2026-12-03, overriding "no session-to-session messaging").
 - **Memory (Q21).** Each stale flow memory is corrected or deleted. A memory that restates steps is rewritten to the reason and a pointer. The 34 KB AI-native SDLC memory becomes a short pointer once its memory-only decisions are in the repo. The dispatch and git-playbook memories go (Q11).
 - **Skill names are verb first.** `/add-lane`, `/ship-lane`, `/finish-merge`, `/sync-lane` (Q43, Q51). The rename lands in `shipping.md`, the PR template, the ship checkpoints spec and plan (#374) and the board's skill cards.
 - **Stale facts fixed in passing:** the `gh` version line in `issue-tracker.md`; the sdlc-board skill's Rollback section, which names a backup that would erase a week of content (a current backup is at `~/claude-archive/2026-12-01-board-backup/`).
@@ -232,7 +232,7 @@ The app has no test suite and this work adds none (Q26). A good check here prove
 
 - A test runner or test suite for the app.
 - Branch protection or a ruleset on `main`.
-- Session-to-session messaging.
+- Messaging between sessions that are not an orchestrator and its own worker (owner 2026-12-03).
 - Phone mode, and the four proposed skills in **Not built**.
 - Renaming existing lanes and branches.
 - Migrating the roadmap artifact's open questions.
