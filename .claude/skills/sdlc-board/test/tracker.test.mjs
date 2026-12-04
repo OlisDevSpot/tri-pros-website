@@ -124,7 +124,7 @@ test("parseTracker reads the AI-native SDLC tracker whole", () => {
   assert.equal(rows.filter((r) => r.malformed).length, 0);
   assert.ok(requirements.groups.every((g) => g.rows.length > 0));
   // Requirements and the rulings that became requirements keep their IDs.
-  for (const id of ["R1.1", "R8.9", "EP1", "SC1", "FU1", "WF16"]) assert.ok(rows.some((r) => r.id === id), id);
+  for (const id of ["R1.1", "R6.2", "EP3", "FU1", "WF16"]) assert.ok(rows.some((r) => r.id === id), id);
   assert.ok(rows.every((r) => ["agreed", "open", "proposed"].includes(r.status)));
   assert.deepEqual(rulings, { found: false, rows: [] });
 });
