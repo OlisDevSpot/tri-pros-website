@@ -42,7 +42,7 @@ JSON in on stdin, JSON out on stdout. A nonzero exit is one line saying what the
    - Read its board row: `ArtifactData` query on `lanes` where `issue == <n>`. Keep the `version` you read.
    - Read its PR: `gh pr list --head <branch> --json number,baseRefName,headRefName,isDraft,body`. No PR yet: open a draft against the lane's base first.
    - A **checkpoint** is a PR whose head is an epic branch and whose base is `main`. The issue in hand is then the epic.
-2. **Catch up.** `git fetch origin`, merge `origin/<branch>`, then the base (`origin/main`, or `origin/<epic branch>` for a plan). Never rebase, never force-push. A conflict: stop and resolve it in the worktree, then start this step again. An epic branch with no checkout is caught up in a temporary worktree under `.worktrees/`, removed after.
+2. **Catch up.** `git fetch origin`, merge `origin/<branch>`, then the base (`origin/main`, or `origin/<epic branch>` for a plan). Never rebase, never force-push. A conflict: stop and resolve it in the worktree, then start this step again. An epic branch is caught up in its epic's home (`.worktrees/Epic-<name>`), or, for an epic with no home, in a temporary worktree under `.worktrees/`, removed after.
 3. **Checks.** The Verify list in `docs/agents/shipping.md`, items 1 to 4. Any failure: fix it, commit, and go back to step 2.
 4. **Review.**
    - `mattpocock-skills:code-review` on what changed since `/implement`'s review, on both axes (our standards, the issue's spec). Fix what it finds.
