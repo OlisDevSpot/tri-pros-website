@@ -1,12 +1,12 @@
 # Data views — Epic Tracker
 
 > **Status**
-> - Stage: spec · DV0–DV4 shipped; DV5–DV11 have no plan file, their six issues all `needs-info`
-> - Built on: `OlisDevSpot/Epic-Data-views` (epic home `.worktrees/Epic-Data-views`) · Verified at: `origin/main@8bff782e6` (2026-12-07; the epic branch is the same commit) · issue #354 · page: https://claude.ai/artifact/7D8kgccA7iy6f8ATWzLdqS#lane-data-views
-> - Done: DV0, DV1 (prod) · DV2 spec · issue #308 (DV3 compound and tables), issue #356 (DV3a folders), issue #357 (DV4 customers table), with R10, D70, D71: PR #297 (DV3–DV4 data views) merged `ad317ddf9` 2026-12-02 UTC · A3 glossary · A5 re-points
-> - Next: plans for issue #358 (DV5 calendars) and issue #359 (DV6 pipeline kanban), neither started on `main` · then issue #360 (DV8 proposals entity table)
-> - Open: A1 prod check (owner) · DV5/DV6 order against issue #309 (FR4 · FR5 filter rules) · DV8 before DV6? · delete the shipped DV3, DV3a, DV4 plans · issue #354 links still on `feat/data-views`
-> - Blocked: issue #361 (DV9 bulk actions) on issue #360 (DV8) · issue #362 (DV10 loading screens) on DV6 and its deferred spec's grill · issue #363 (DV11 card lists) unscheduled
+> - Stage: spec · DV0–DV4 shipped; DV5 and DV6 are one plan (D72), planned beside DV8 (D75); DV9–DV11 unplanned; their issues all `needs-info`
+> - Built on: `OlisDevSpot/Epic-Data-views` (epic home `.worktrees/Epic-Data-views` since 2026-12-06; `feat/data-views` merged in PR #297 and retired) · Verified at: `origin/main@bfccba5fa` (2026-12-07) · issue #354 · page: https://claude.ai/artifact/7D8kgccA7iy6f8ATWzLdqS#lane-data-views
+> - Done: DV0, DV1 (prod) · DV2 spec · issue #308 (DV3 compound and tables), issue #356 (DV3a folders), issue #357 (DV4 customers table), with R10, D70, D71: PR #297 (DV3–DV4 data views) merged `ad317ddf9` 2026-12-02 UTC; their three plans deleted 2026-12-07 · A3 glossary · A5 re-points · owner rulings of 2026-12-07 (D72–D77)
+> - Next: one plan for issue #358 (DV5 calendars) and issue #359 (DV6 pipeline kanban) (D72), and the plan for issue #360 (DV8 proposals entity table) in parallel (D75); neither started on `main`
+> - Open: A1 prod check on the routes other than customers (owner) · the table skeleton's row height (H7) · issue #354 links still on `feat/data-views`
+> - Blocked: issue #361 (DV9 bulk actions) on issue #360 (DV8), and its bulk delete on issue #424 (the delete guards, D76) · issue #362 (DV10 loading screens) on DV6 and its deferred spec's grill · issue #363 (DV11 card lists) unscheduled
 
 Epic: [#354](https://github.com/OlisDevSpot/tri-pros-website/issues/354). Its body is the contract; everything that changes lives here.
 
@@ -17,6 +17,8 @@ Epic: [#354](https://github.com/OlisDevSpot/tri-pros-website/issues/354). Its bo
 **Goal in one line:** any data view of any entity, in any feature or component, shows that entity's records the same way and opens instantly, because the business runs on these views all day.
 
 **Owner's principle (2026-10-12):** the unit is *an entity displayed in a data view* (for example, a meeting shown in a table, or customers shown in a kanban). It is not a page-specific composition. Every table, calendar, kanban or card list is built from the same parts, so a new view of any entity is configuration, not new UI. Reading the data quickly is part of the structure, not an afterthought for each route.
+
+**The premise of the whole system (owner, 2026-12-07, D77):** every entity's records render as a table by default, with optional additional views of the same records. A viewer swaps the data-view type (table, calendar, kanban, cards) while keeping the entity's records, as in Notion. DV11 builds toward it.
 
 Legend: `[ ]` open · `[~]` in progress · `[x]` done · ⏸ waiting on another step.
 
@@ -62,21 +64,21 @@ One step at a time, in this order (D67), unless the step itself says otherwise.
 | **DV0** | **Instant tab return.** A return shows cached rows at once, refreshes silently, and keeps rows that failed to render inside their own view. The client cache lasts 30 min. Home has a loading screen, and the week view opens on today. | shipped; spec and plan deleted (git history: `8a2eb20f8`); the rulings are §3 below | [x] on prod (`0a7b6814d..77febe8dd`). Owner's production check (A1) is still open. |
 | **DV1** | **Edge-to-edge layout.** On a phone, page scrollers run to the screen edge, pages scroll behind the dock, and the table card rides along. It goes first because it rewrites the frames the data-view parts wrap. | shipped; spec and plan deleted (git history: `690c63408`, `eff6ff23f`); the rule lives in `docs/codebase-conventions/app-shell.md#page-insets-and-bleed` | [x] on prod 2026-10-13 (`25e677167..eff6ff23f`) |
 | **DV2** | **Data-view spec approved.** This is the 2026-10-07 design as amended on 2026-10-12 to match DV0 (§11 #13–#16). Its facts were re-checked on 2026-10-13 against the shipped DV1 and #285 code (the line references, `Body`'s no-horizontal-clip rule, and the cache that clears on a user change), and the line references again at `2ef151415`. | data-view spec | [x] approved by the owner 2026-10-14, #16 included |
-| **DV3** | **Data-view phase 1: the compound and the tables.** This covers `DataView` and its parts, with `EntityRecordsTable` rebuilt on them. Meetings and projects move through it. Proposals is composed by hand, and its route moves onto the loading-screen rule. The table's own dim and empty row go. | data-view spec §6; plan `docs/superpowers/plans/2026-10-13-data-view-phase-1.md` (approved 2026-10-14, with campaign leads' root + `Body` wrap, spec §11 #17) | [x] built on local main (`e6d18170f`, `bb7fc6dcf`, `b9146055b`, `aaaa40726`, `048345bb8`), awaiting owner ship; boundary + pending moved to `src/shared/components/data-view/ui/`, now `data-view/core/ui/` after DV3a (docs citing the old path re-checked at DV4). Ships to prod with DV4 (spec §11 #18). |
-| **DV3a** | **One folder for every data view.** DV3's flat `data-view/` moved into `data-view/core/` (with `page-bar.tsx` and `records-page-frame.tsx`), and `data-table/`, `calendar/`, `kanban/` and `query-toolbar/` moved under `data-view/` (with `entity-records-table.tsx` in `table/ui/`); §1 "Where the code lives". Path moves only: 120 importers re-pointed, plus the docs that cite the paths. Not re-pointed: the executed DV3 plan (history) and DV4's plan, which held another session's uncommitted edits on 2026-10-16, so DV4 re-points it when it starts. `records-page-header.tsx` and `records-page-shell.tsx` stay put because DV4 deletes them. | owner rulings 2026-10-16: (a) and (b) move, (c) wait; plan `docs/superpowers/plans/2026-10-16-data-view-folders.md` | [x] built on local main (`3ebf99d1d`, `99b0f5f3a`, `740fe2f95`, `84e895a1d`), awaiting owner ship. Ships to prod with DV3 and DV4. |
-| **DV4** | **R2 Part 2: the customers entity table.** This adds `useCustomersTable`, the records page and the two lead-sources panes as table views composed from the parts, and `leadSourcesRouter.getCustomers` goes. The customers route moves onto the loading-screen rule. | records tracker R2 and D64–D66; plan `docs/superpowers/plans/2026-10-05-customers-entity-table-and-fixed-filters-part-2.md`. Its Task 2 Steps 3–4 are sketches to re-check against DV3's code. The whole plan (written 2026-10-05) is also re-checked against the customer files #285 units 1–3 changed, which shipped first (DV7). | [x] built on local main (`7c56feb78`, `3feec026f`, `1bc235683`, `f438fae63`, `8b3b83ce4`, `ac265f87a`), awaiting owner ship with DV3 and DV3a (spec §11 #18); the customers route on the loading-screen rule; RecordsPageShell and RecordsPageHeader deleted |
-| **DV5** | **Data-view phase 2: the calendars.** Schedule meetings, schedule activities and the dashboard meetings hub, built on the shipped action hosts. | data-view spec §4, §6; plan to write | ⏸ DV3. May interleave with DV4. |
-| **DV6** | **Data-view phase 3: the kanban.** The pipeline view. Its boundary moves inside the view, onto the loading-screen rule, and its move settle passes through `Body`'s `className`. | data-view spec §3.5, §4, §6; plan to write | ⏸ DV3. May interleave with DV4. |
+| **DV3** | **Data-view phase 1: the compound and the tables.** This covers `DataView` and its parts, with `EntityRecordsTable` rebuilt on them. Meetings and projects move through it. Proposals is composed by hand, and its route moves onto the loading-screen rule. The table's own dim and empty row go. | data-view spec §6; its plan (approved 2026-10-14, with campaign leads' root + `Body` wrap, spec §11 #17) was deleted after ship (git history) | [x] on prod: issue #308, PR #297 (DV3–DV4 data views), merge `ad317ddf9`, 2026-12-02 UTC, with DV3a and DV4 (spec §11 #18). Boundary and pending live in `data-view/core/ui/`. |
+| **DV3a** | **One folder for every data view.** DV3's flat `data-view/` moved into `data-view/core/` (with `page-bar.tsx` and `records-page-frame.tsx`), and `data-table/`, `calendar/`, `kanban/` and `query-toolbar/` moved under `data-view/` (with `entity-records-table.tsx` in `table/ui/`); §1 "Where the code lives". Path moves only: 120 importers re-pointed, plus the docs that cite the paths. | owner rulings 2026-10-16: (a) and (b) move, (c) wait; its plan was deleted after ship (git history) | [x] on prod: issue #356, PR #297 (DV3–DV4 data views), merge `ad317ddf9`, 2026-12-02 UTC, with DV3 and DV4. |
+| **DV4** | **R2 Part 2: the customers entity table.** This adds `useCustomersTable`, the records page and the two lead-sources panes as table views composed from the parts, and `leadSourcesRouter.getCustomers` goes. The customers route moves onto the loading-screen rule. | records tracker R2 and D64–D66, D68, D69; its plan (re-checked against DV3's code and the customer files #285 units 1–3 changed, DV7) was deleted after ship (git history) | [x] on prod: issue #357, PR #297 (DV3–DV4 data views), merge `ad317ddf9`, 2026-12-02 UTC, with DV3 and DV3a; the customers route on the loading-screen rule; RecordsPageShell and RecordsPageHeader deleted |
+| **DV5** | **Data-view phase 2: the calendars.** Schedule meetings, schedule activities and the dashboard meetings hub, built on the shipped action hosts. One plan and one lane with DV6 (D72). `Body` gets an opt-out of its stale dim here, because these bodies already swap stale rows for skeleton cards and the dim would cover the date controls (D73; the prop name goes under the plan's "Owner confirms"). | data-view spec §3.5, §4, §6; D72, D73; plan to write (with DV6) | [ ] plan to write. Issue #309 (FR4 · FR5 filter rules) is no blocker in either order (H6). |
+| **DV6** | **Data-view phase 3: the kanban.** The pipeline view. Its boundary moves inside the view, onto the loading-screen rule, and its move settle passes through `Body`'s `className`. Its empty state is `DataView.Empty` as on the records tables ("No customers"), with no `bg-card` fill (D74). | data-view spec §3.5, §4, §6; D72, D74; in DV5's plan | [ ] in DV5's plan (D72) |
 | **DV7** | ~~**#285 permissions rebases onto R2.**~~ **Overtaken:** #285 units 1–3 (the Customer, Meeting and Proposal families on compiled rules) shipped before R2, on 2026-10-12 (`b17417fd0`). The dependency now runs the other way: DV4 re-checks against them. Part 4 (the Project family, 5 commits at `bc8149a87` on its branch) ships on its own schedule. It touches only `projects-records-table.tsx`'s `headerActions` among DV3's files. | records tracker H3; the #285 worktree | [x] n/a (overtaken) |
 
-**After DV6.** These are owned by other trackers and listed here so the sequence is visible end to end:
+**Owned by other trackers.** Listed here so the sequence is visible end to end. DV8 no longer waits for DV6 (D75):
 
 | ID | Step | Owner | Status |
 |---|---|---|---|
-| **DV8** | **R3: proposals entity table.** Moves proposals onto `PROPOSAL_FIELDS`, ends `fromPaginatedQuery`, and gives proposals an entity table and table view. | records tracker R3 (D46, D50), after the approval-route session | [ ] |
-| **DV9** | **Bulk selection and actions on all four tables, then the legacy query path goes.** | records tracker B2–B4 (D49, D57) | [ ] |
-| **DV10** | **Loading screens for the routes that have none.** These are the meeting, proposal and project detail pages, analytics, lead sources and campaigns. The remaining query-pattern questions (freshness per entity family, polling, the server prefetch on soft navigations) are part of this step too. | `docs/superpowers/specs/2026-10-09-dashboard-navigation-cache-design.md` (DEFERRED; grill before a plan) | [ ] after DV6 |
-| **DV11** | **Dashboard card lists and customer-profile lists as data views.** Today these are custom reads through `useLoadingScreenRead`. | data-view spec non-goals, D62 | [ ] not scheduled |
+| **DV8** | **R3: proposals entity table.** Moves proposals onto `PROPOSAL_FIELDS` and off `fromPaginatedQuery` (campaign leads keeps it, D57), and gives proposals an entity table and table view. | records tracker R3 (D46, D50: builds before the approval-route session); planned now, in parallel with DV5 and DV6, and the two plans cite each other (D75) | [ ] plan to write |
+| **DV9** | **Bulk selection and actions on all four tables, then the legacy query path goes.** Bulk delete waits for the delete guards; the table half of issue #43 (multi-select with bulk actions) folds in here (D76). | records tracker B2–B4 (D49, D57, D76); records §3.2; issue #424 (the delete guards) | [ ] after DV8 |
+| **DV10** | **Loading screens for the routes that have none.** These are the meeting, proposal and project detail pages, analytics, lead sources and campaigns. The remaining query-pattern questions (freshness per entity family, polling, the server prefetch on soft navigations) are part of this step too. | `docs/superpowers/specs/2026-10-09-dashboard-navigation-cache-design.md` (its §2, §3 and §5 shipped with DV0, §1 and §4 were overruled; the open part is grilled before a plan) | [ ] after DV6 |
+| **DV11** | **Dashboard card lists and customer-profile lists as data views.** Today the three dashboard home sections (snapshot strip, proposal section, project section) are custom reads through `useLoadingScreenRead`, and the profile's `CustomerMeetingsList` and `CustomerProjectsList` draw slices of one `getCustomerProfile` read. Direction (D77): every entity's records are a table by default, with optional additional views of the same records. | data-view spec non-goals, D62, D77 | [ ] not scheduled |
 
 ---
 
@@ -89,6 +91,12 @@ One step at a time, in this order (D67), unless the step itself says otherwise.
 - **D65:** one `DataView` compound.
 - **D66:** R2's Schedule Meeting.
 - **D67:** the data-view spec follows instant tab return; edge-to-edge goes first.
+- **D72:** DV5 and DV6 are one plan and one lane.
+- **D73:** `Body` gets an opt-out of its stale dim for bodies that hide stale rows themselves.
+- **D74:** the kanban's empty state is `DataView.Empty`, with no `bg-card` fill.
+- **D75:** DV8 is planned now, in parallel with DV5 and DV6.
+- **D76:** DV9's bulk delete waits for the delete guards; the table half of issue #43 folds into DV9.
+- **D77:** every entity's records are a table by default, with optional additional views of the same records.
 
 The data-view spec's decisions are in its §11, #1–#16.
 
@@ -113,11 +121,11 @@ The data-view spec's decisions are in its §11, #1–#16.
 
 | ID | Action | Status |
 |---|---|---|
-| **A1** | Production check for DV0: no skeleton flash on any return to pipeline, schedule, meetings, projects, proposals, customers or home. Dev can't show it, because dev doesn't prefetch `loading.tsx`. | [ ] |
+| **A1** | Production check for DV0: no skeleton flash on any return to pipeline, schedule, meetings, projects, proposals, customers or home. Dev can't show it, because dev doesn't prefetch `loading.tsx`. | [ ] Customers checked 2026-12-07 (owner): the records table "looks and feels great"; the one problem is the loading skeleton, whose rows are not the right height (H7). Still open for pipeline, schedule, meetings, projects, proposals and home. |
 | **A2** | Review the amended data-view spec (DV2), including Claude's call in §11 #16 (`Count` renders nothing on the error screen). Then commit it with the D67 row in the records tracker and this file. | [x] 2026-10-14 |
-| **A3** | Glossary in `GLOSSARY.md`, once the session holding it releases the file: *data view*, *body*, *orchestrator*, *loading screen*, *pending view*. | [ ] |
+| **A3** | Glossary in `GLOSSARY.md`, once the session holding it releases the file: *data view*, *body*, *orchestrator*, *loading screen*, *pending view*. | [x] in `GLOSSARY.md` "Data view terms" |
 | **A4** | Delete the shipped DV0 spec and plan. This tracker's §3 keeps the rulings. First, re-point the data-view spec's citations of the DV0 spec (header, §3.0, §9) to this file. | [x] 2026-10-14 |
-| **A5** | Re-point three plans that still cite the old `dashboard/page.tsx` path, which is now `dashboard/(home)/page.tsx`: the customers entity table plan, the data-view date windows plan, and the PWA cold start plan's build-manifest key `'/(frontend)/dashboard/(home)/page'`. | [ ] |
+| **A5** | Re-point three plans that still cite the old `dashboard/page.tsx` path, which is now `dashboard/(home)/page.tsx`: the customers entity table plan, the data-view date windows plan, and the PWA cold start plan's build-manifest key `'/(frontend)/dashboard/(home)/page'`. | [x] all three point at `dashboard/(home)` |
 
 ---
 
@@ -128,6 +136,8 @@ The data-view spec's decisions are in its §11, #1–#16.
 - **H3 · Hydration (records tracker H2, H6).** A table view's key-relevant config is one static constant shared by the server loader and the client hook. A provider above the dashboard pages changes after hydration only inside a transition.
 - **H4 · A route composing its boundary twice.** Until DV6 lands, only pipeline composes `DataViewBoundary` in `page.tsx` and again in its loading screen (data-view spec §3.8). A new route must not copy that shape. It follows meetings and projects instead.
 - **H5 · Double read past 30 s.** The page's observer refetches before the boundary adopts the server's copy (TanStack #9610; fix PR #9968 unreleased). Rows still refresh in place. Re-check when TanStack ships the fix.
+- **H6 · DV5 and DV6 beside issue #309 (FR4 · FR5 filter rules).** Checked 2026-12-07: no blocker in either order. Issue #309's plan edits the `DataView` root's generics, the query configs and the toolbar's internals; DV5 and DV6 only compose the parts. Whichever lands second re-runs `pnpm tsc`.
+- **H7 · The table skeleton's rows are the wrong height.** Seen by the owner on the prod customers table, 2026-12-07 (A1). The bug is in the shared table data view, not in customers, and is being root-caused separately; every records table inherits the fix.
 
 ---
 
@@ -136,8 +146,8 @@ The data-view spec's decisions are in its §11, #1–#16.
 Every step that touches a data view re-runs these, read-only, on the dev server:
 
 - **Instant-return checks**, throttled: a return shows cached rows, nothing dims, the hairline shows only past 30 s, and a bad cached row stays inside its view. The scripts live in the git-ignored `.superpowers/sdd/2026-10-12-instant-tab-return/` (`check-return.mjs`, `check-error-return.mjs`, `check-home.mjs`, `check-week-entry.mjs`, shared `check-lib.mjs`). Copy them into the next plan's workspace before that directory is cleaned.
-- **Render probes:** `node scripts/perf/records-probe.mjs /dashboard/meetings`, plus the pipeline and schedule probe for DV5 and DV6. Compare before and after.
-- **Edge-to-edge's layout probe** once DV1 creates it (`scripts/perf/layout-probe.mjs`).
+- **Render probes:** `node scripts/perf/records-probe.mjs /dashboard/meetings`, plus `node scripts/perf/page-probe.mjs schedule` and `… pipeline-fresh` for DV5 and DV6. Compare before and after.
+- **Edge-to-edge's layout probe:** `scripts/perf/layout-probe.mjs`.
 - **Type check and lint:** `pnpm tsc` and `pnpm lint`. Never `pnpm build`. No database writes, dev included.
 
 ---
@@ -145,7 +155,7 @@ Every step that touches a data view re-runs these, read-only, on the dev server:
 ## 7. Deferred minors (from DV0's final review)
 
 - The schedule highlight's pending gate reads the context above `ScheduleView`'s boundary, so it doesn't see a boundary's own fallback. This is harmless today. Revisit in DV5.
-- The `isPending` doc in `src/shared/dal/client/lib/types.ts` doesn't mention the error fallback. Fix it in DV3, when `Count` starts reading it.
+- [x] The `isPending` doc in `src/shared/dal/client/lib/types.ts` now names the error fallback (`types.ts:132`).
 - The custom-read options type (`UnusedSkipTokenOptions<…>`) is written out in three home files. Give it one shared name (owner approves the name) when DV11 or another custom read needs it.
 
 **From DV3's final review (2026-10-15):**
