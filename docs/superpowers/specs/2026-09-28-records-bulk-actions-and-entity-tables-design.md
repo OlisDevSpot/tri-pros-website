@@ -12,11 +12,11 @@
 **Goals**
 - Super-admins tick rows in a records table and run a bulk action on them; every row goes through the entity's own write path.
 - Meetings record their **setter** (`meetings.setBy`): captured on every add-a-meeting form, editable one at a time or in bulk, filterable and sortable by super-admins.
-- Projects now, and proposals after the approval session, move onto field lists (like meetings and customers) and get an entity table, a records table view and an expanded row.
+- Projects now, and proposals before the approval session (D50; ~~after it~~), move onto field lists (like meetings and customers) and get an entity table, a records table view and an expanded row.
 - Campaign leads drops its hand-rolled selection for the shared one.
 
 **Non-goals**
-- Proposal approval, contract approval, project creation, the meeting-outcome lock and proposal status transitions: their own session (D38, handoff doc). R3 (B6) is built after it (D46).
+- Proposal approval, contract approval, project creation, the meeting-outcome lock and proposal status transitions: their own session (D38, handoff doc). ~~R3 (B6) is built after it (D46).~~ R3 (B6) builds before it, keeping today's status behaviour in one place the session later replaces (D50).
 - "Select all N matching": the agreed mechanic stands for the first action that needs it (send the filter input, never an id list).
 - Customers (R2): unblocked (filtering phase 4 landed); it is the next spec, on the entity-table hook (D48). Its bulk delete rule is recorded (§5.1).
 - Permission rows. H5 goes to #285. Single-row actions keep their current permissions (D43).
@@ -71,10 +71,10 @@
 | **B3 Selection + bar + meetings UI** | `DataTable` selection; `hidden` + the permitted-actions helper; `BulkActionBar`; meetings bulk configs; single-row Set setter; Setter column; `MeetingsTable` deleted (the records view composes the shell, D45) | meetings bulk works in the browser |
 | **B4 Campaign leads** | selection → `DataTable`; four actions as bulk configs; hand-rolled pieces deleted | its four actions work |
 | **B5 Projects (R4)** | `PROJECT_FIELDS` + `listProjects` on it; entity table, table view, expanded row, portfolio actions | records page works; sheet + old table deleted |
-| **B6 Proposals (R3)** | `PROPOSAL_FIELDS` + `listProposals` on it; entity table, table view, expanded row, contract column | built **after the approval session** (D46); planned then |
+| **B6 Proposals (R3)** | `PROPOSAL_FIELDS` + `listProposals` on it; entity table, table view, expanded row, contract column | ~~built after the approval session (D46); planned then~~ builds before the approval session (D50), planned now as data-views DV8 (D75) |
 | **B7 Hand-off** | legacy query helpers deleted once their last caller goes; stale deprecation text; tracker and glossary rows | — |
 
-B1–B5 and B7's projects half are planned now; B6 is planned after the approval session. Other sessions commit to `main` concurrently; each phase commits by explicit path, only as the owner authorizes.
+B1–B5 and B7's projects half are planned now; ~~B6 is planned after the approval session~~ B6 builds before the approval session (D50), planned now as data-views DV8 (D75). Other sessions commit to `main` concurrently; each phase commits by explicit path, only as the owner authorizes.
 
 ---
 
@@ -183,7 +183,7 @@ They are not a sixth `createCrudRouter` slot (its five slots are a fixed, type-c
 
 - **Prop:** `bulkActions?: EntityActionConfig<RowSelection>[]`. Selection state lives in `DataTable` next to expansion. Checkboxes render only when at least one action passes the permitted-actions helper (§5.4).
 - **Checkbox:** inside the frozen primary cell, beside the expand chevron (the `colIdx === 0` composition, now in `data-table-body.tsx`), with `stopPropagation` and a label-wrapped hit area for phone (D5). The header's first cell gets a tri-state "select page" checkbox (`ui/checkbox.tsx` needs an indeterminate state). No leading column: the frozen column stays the primary one, with no sticky offsets and no `colSpan` change.
-- **Clearing:** in the same render-phase block that resets expansion (page, page size, sort; `data-table.tsx:332-339`). Ids that leave `data` (filter, search, refetch) are pruned by derivation (selection ∩ current row ids), not by an effect.
+- **Clearing:** in the same render-phase block that resets expansion (page, page size, sort; `src/shared/components/data-view/table/ui/data-table.tsx:259-266`). Ids that leave `data` (filter, search, refetch) are pruned by derivation (selection ∩ current row ids), not by an effect.
 - **Rows:** `data-state="selected"`; the frozen cell's opaque overlay gets the selected tint.
 - **`onRowClick`:** gains the interactive-element guard the expand path already has, so a checkbox click never opens campaign leads' drawer.
 - **Bar:** `DataTable` mounts `BulkActionBar` between the scroller and the pagination footer, inside a `relative` box, and pads the scroller's bottom while it shows.
@@ -200,16 +200,16 @@ They are not a sixth `createCrudRouter` slot (its five slots are a fixed, type-c
 
 ---
 
-## 6. Proposals entity table (R3) — built after the approval session (D46)
+## 6. Proposals entity table (R3) — built before the approval session (D50; ~~after it, D46~~)
 
-- **Field list:** `PROPOSAL_FIELDS` + `PROPOSAL_FIELD_SQL` in `shared/modules/proposals/core/dal/`, ported from `proposal-table-filter-config.ts` and `listProposals`' filter and sort closures, with a tie-breaker. Dashboard-only filters (`awaitingSignature`, `sentNoContract`) become `fixedOnly`; `sentRecency` / `contractSentAt` become sort fields; the unused `customerId` / `meetingId` filters go; a `viewCount` sort is added (today it silently falls back to `createdAt`). `listProposals` takes `fieldListInput(PROPOSAL_FIELDS, { pagination: true })` with `buildSearchWhere` (escaped). The agent dashboard builders (`dashboard-queries.ts`, `dashboard/page.tsx:20-21`) move to the new input. The page prefetches with `loadDataViewQueryInput`.
+- **Field list:** `PROPOSAL_FIELDS` + `PROPOSAL_FIELD_SQL` in `shared/modules/proposals/core/dal/`, ported from `proposal-table-filter-config.ts` and `listProposals`' filter and sort closures, with a tie-breaker. Dashboard-only filters (`awaitingSignature`, `sentNoContract`) become `fixedOnly`; `sentRecency` / `contractSentAt` become sort fields; the unused `customerId` / `meetingId` filters go; a `viewCount` sort is added (today it silently falls back to `createdAt`). `listProposals` takes `fieldListInput(PROPOSAL_FIELDS, { pagination: true })` with `buildSearchWhere` (escaped). The agent dashboard builders (`dashboard-queries.ts`, `dashboard/(home)/page.tsx:30-31`) move to the new input. The page prefetches with `loadDataViewQueryInput`.
 - **Row read adds:** rep name and image (join `user` on `ownerId`); source meeting `scheduledFor`, `meetingType`, `meetingOutcome` (`meetings` is already left-joined). The agent dashboard reads the same rows.
 - **L1:** the `useProposalsTable(tableView, { renderExpandedRow })` hook in `shared/modules/proposals/core/components/proposals-table/` (no ready component, D45). The registry stays at `core/lib/columns-registry.tsx`, typed with `SortId<typeof PROPOSAL_FIELDS>`, exporting `ProposalColumnKey`; it keeps the inline `createdAt` edit and customer name → profile modal.
 - **Contract column (D36):** `getContractState(proposal)` (pure, `core/lib/`) from `contractEnvelopeId` and the four contract timestamps: signed > declined > viewed > sent, `none` without an envelope (recall and discard clear only `contractEnvelopeId` and `contractSentAt`, `contracts.service.ts:99-104,131-136`, so later timestamps linger). Its badge sits beside `getEnvelopeStatusBadge`, reusing `REQUEST_STATUS_CONFIG`.
-- **Status cell:** as the approval session defines it.
-- **L2:** `PROPOSALS_RECORDS_TABLE_VIEW` (`tableId: 'proposals'`, prefix `pp`), `ProposalsRecordsView` (composes `RecordsPageShell` + `QueryToolbar` + `DataTable` from the hook), `proposal-row-panel/` in `features/records-management/`. Row click expands (D2).
+- **Status cell:** ~~as the approval session defines it~~ today's approve-then-create-project behaviour, moved unchanged into the entity table hook as the one place the approval session later replaces (D50).
+- **L2:** `PROPOSALS_RECORDS_TABLE_VIEW` (`tableId: 'proposals'`, prefix `pp`), `ProposalsRecordsView` (composes `EntityRecordsTable` from the hook, which composes the `DataView` parts; ~~`RecordsPageShell`~~ was deleted in data-views DV4), `proposal-row-panel/` in `features/records-management/`. Row click expands (D2).
 - **Expanded row:**
-  - Action bar: primary **View proposal** (`PROPOSAL_ACTIONS.view`); promoted **Copy link (email)** (`shareByEmail`) and **Approve** (hidden once approved; behaviour per the approval session); More: Edit, Copy link (SMS), Duplicate, Delete. "Assign rep" is dropped: it only navigates to the editor.
+  - Action bar: primary **View proposal** (`PROPOSAL_ACTIONS.view`); promoted **Copy link (email)** (`shareByEmail`); ~~and **Approve** (hidden once approved; behaviour per the approval session)~~ no Approve action until the approval session (D50); More: Edit, Copy link (SMS), Duplicate, Delete. "Assign rep" is dropped: it only navigates to the editor.
   - Details: status · kind · price · rep · created · sent · views (count, last viewed) · source meeting (date, type, outcome).
   - Panes: **Customer** (`RecordCustomerPane`, no lead-source line) · **Contract** (state badge plus sent / viewed / signed / declined dates as detail rows; "No contract sent" when none; `AgreementTimeline` is homeowner-facing and stays untouched) · **Scope and price** (`ProposalOverviewCard.Value` + new `ProposalOverviewCard.Scopes`, without the card root's open-on-click and its own action configs). Not `SectionFinancialsSummary` (agent-only cost/margin, tied to `priceDisplayMode`).
   - `map-proposal-row-to-card-data.ts` moves from `features/agent-dashboard/lib/` to `shared/modules/proposals/core/lib/` (the dashboard importer is repointed); the `sowSummary` derivation it duplicates with `get-customer-profile.ts:120-134` becomes one helper.
@@ -235,7 +235,7 @@ They are not a sixth `createCrudRouter` slot (its five slots are a fixed, type-c
 
 ## 8. Shared pieces
 
-- **Entity table = hook only (D45, amends D15).** `use<Entity>Table(tableView, options)` returns `{ query, visibility, dataTableProps, dialogs }`; every callsite composes its own layout (`RecordsPageShell` + `QueryToolbar` + `DataTable` on records pages; a section elsewhere). `MeetingsTable` (37 lines, one caller) is deleted and `MeetingsRecordsView` composes the shell. The table view constant is the callsite's customization (default sort, columns, toolbar filters, page size, URL prefix), static for prefetch parity (H2). Another feature reusing an entity table with filters it fixes itself (analytics "these meetings") needs **fixed filters** in `DataViewQueryConfig`: tracker O9, designed when a caller asks.
+- **Entity table = hook only (D45, amends D15).** `use<Entity>Table(tableView, options)` returns `{ query, visibility, dataTableProps, dialogs }`; every callsite composes its own layout (`EntityRecordsTable` on records pages, ~~`RecordsPageShell`~~ deleted in data-views DV4; the `DataView` parts in a section elsewhere, D65). `MeetingsTable` (37 lines, one caller) is deleted and `MeetingsRecordsView` composes the shell. The table view constant is the callsite's customization (default sort, columns, toolbar filters, page size, URL prefix), static for prefetch parity (H2). Another feature reusing an entity table with filters it fixes itself (analytics "these meetings") needs **fixed filters** in `DataViewQueryConfig`: tracker O9, designed when a caller asks.
 - **`RecordCustomerPane`** (`features/records-management/ui/components/record-customer-pane.tsx`) replaces `meeting-customer-pane.tsx`: props `{ customer, isLoading, leadSource? }` (`hasCustomer` is redundant), `leadSource` typed `LeadSourceOverviewCardSource | null`.
 - **`useCustomerProfile(customerId | null)`** in `shared/entities/customers/hooks/`, adopted by `customer-profile-modal.tsx:29`, `create-meeting-form.tsx:60` and `use-meeting-row-panel-data.ts:19` (the meetings hook keeps its proposals selection on top).
 
@@ -266,7 +266,7 @@ They are not a sixth `createCrudRouter` slot (its five slots are a fixed, type-c
 ## 11. Coordination
 
 - **Filtering:** landed (`d4821450..b7e3df8e`), followed by `2495d193` (the `DataTable` split into `data-table-body.tsx`, and the search rename `searchInput` → `search`): the checkbox lands in `data-table-body.tsx`; new code uses the new names.
-- **Approval session** (handoff doc, D38): owns the proposals status cell and the Approve action's behaviour; B6 is planned and built after it (D46). Proposal-foundations Task 5 (`send`) is held until that session rules on status and outcome (multi-proposal C69).
+- **Approval session** (handoff doc, D38): owns the proposals status cell and the Approve action's behaviour; ~~B6 is planned and built after it (D46)~~ B6 builds before the approval session (D50), planned now as data-views DV8 (D75). Proposal-foundations Task 5 (`send`) is held until that session rules on status and outcome (multi-proposal C69).
 - **Proposal foundations:** Task 7's `ON DELETE RESTRICT` + meetings `delete.before` (§5.1). `pre-draft` is deferred (C67), so bulk delete checks `draft` only.
 - **Applications epic:** may change the meetings `hasApplications` skip.
 - **#285:** H5 (agents and dispatchers, create and update); single-row project create/update/delete are unguarded server-side.
@@ -288,7 +288,7 @@ They are not a sixth `createCrudRouter` slot (its five slots are a fixed, type-c
 ## 13. Round-2 rulings (owner, 2026-09-29: all recommendations)
 
 - **Q1** Proposals and projects move onto field lists (`EntityTableView.query` requires one) — §6, §7 (D46).
-- **Q2** B6 (proposals) is planned and built after the approval session (D46).
+- **Q2** ~~B6 (proposals) is planned and built after the approval session (D46).~~ Overridden by D50 (2026-10-01): B6 builds before the approval session; planned now as data-views DV8 (D75).
 - **Q3** Entity table = per-entity hook only; no ready component; `MeetingsTable` deleted; fixed filters recorded as O9 (D45).
 - **Q4** Set by on `CreateMeetingForm`: super-admin picker, agents and dispatchers read-only self (D47).
 - **Q5** Settled by fact: Hobby + Fluid Compute gives 300 s, no `maxDuration` change.
