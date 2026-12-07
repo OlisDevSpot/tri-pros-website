@@ -4,8 +4,8 @@
 > - Stage: spec · DV0–DV4 shipped; DV5 and DV6 are one plan (D72), planned beside DV8 (D75); DV9–DV11 unplanned; their issues all `needs-info`
 > - Built on: `OlisDevSpot/Epic-Data-views` (epic home `.worktrees/Epic-Data-views` since 2026-12-06; `feat/data-views` merged in PR #297 and retired) · Verified at: `origin/main@bfccba5fa` (2026-12-07) · issue #354 · page: https://claude.ai/artifact/7D8kgccA7iy6f8ATWzLdqS#lane-data-views
 > - Done: DV0, DV1 (prod) · DV2 spec · issue #308 (DV3 compound and tables), issue #356 (DV3a folders), issue #357 (DV4 customers table), with R10, D70, D71: PR #297 (DV3–DV4 data views) merged `ad317ddf9` 2026-12-02 UTC; their three plans deleted 2026-12-07 · A3 glossary · A5 re-points · owner rulings of 2026-12-07 (D72–D77)
-> - Next: one plan for issue #358 (DV5 calendars) and issue #359 (DV6 pipeline kanban) (D72), and the plan for issue #360 (DV8 proposals entity table) in parallel (D75); neither started on `main`
-> - Open: A1 prod check on the routes other than customers (owner) · the table skeleton's row height (H7) · issue #354 links still on `feat/data-views`
+> - Next: owner confirms on two plans written 2026-12-07, then `/stress-test-plan`: `docs/superpowers/plans/2026-12-07-data-view-calendars-and-kanban.md` (issue #358 DV5 + issue #359 DV6, D72; Confidence 8/10, 6 confirms) and `docs/superpowers/plans/2026-12-07-proposals-entity-table.md` (issue #360 DV8, D75; Confidence 7/10, 12 confirms); no `src/` overlap between them
+> - Open: A1 prod check on the routes other than customers (owner) · issue #425 (table skeleton rows don't match real rows, H7): fix option to pick
 > - Blocked: issue #361 (DV9 bulk actions) on issue #360 (DV8), and its bulk delete on issue #424 (the delete guards, D76) · issue #362 (DV10 loading screens) on DV6 and its deferred spec's grill · issue #363 (DV11 card lists) unscheduled
 
 Epic: [#354](https://github.com/OlisDevSpot/tri-pros-website/issues/354). Its body is the contract; everything that changes lives here.
@@ -137,7 +137,7 @@ The data-view spec's decisions are in its §11, #1–#16.
 - **H4 · A route composing its boundary twice.** Until DV6 lands, only pipeline composes `DataViewBoundary` in `page.tsx` and again in its loading screen (data-view spec §3.8). A new route must not copy that shape. It follows meetings and projects instead.
 - **H5 · Double read past 30 s.** The page's observer refetches before the boundary adopts the server's copy (TanStack #9610; fix PR #9968 unreleased). Rows still refresh in place. Re-check when TanStack ships the fix.
 - **H6 · DV5 and DV6 beside issue #309 (FR4 · FR5 filter rules).** Checked 2026-12-07: no blocker in either order. Issue #309's plan edits the `DataView` root's generics, the query configs and the toolbar's internals; DV5 and DV6 only compose the parts. Whichever lands second re-runs `pnpm tsc`.
-- **H7 · The table skeleton's rows are the wrong height.** Seen by the owner on the prod customers table, 2026-12-07 (A1). The bug is in the shared table data view, not in customers, and is being root-caused separately; every records table inherits the fix.
+- **H7 · The table skeleton's rows are the wrong height.** Seen by the owner on the prod customers table, 2026-12-07 (A1). The bug is in the shared table data view, not in customers, and every records table inherits the fix. Root cause 2026-12-07, issue #425: each table passes a hand-measured skeleton row height and the skeleton always draws 5 rows, while a real row's height depends on the viewer's edit rights; recommended fix is one declared row height for real and skeleton rows, and skeleton rows equal to the page size.
 
 ---
 
