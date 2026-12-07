@@ -1,12 +1,12 @@
 # Data views — Epic Tracker
 
 > **Status**
-> - Stage: building · DV0, DV1, DV3, DV3a and DV4 merged to `main` (PR #297, merge commit `ad317ddf9`, 2026-12-01); DV5–DV11 not planned
-> - Built on: `feat/data-views` · Verified at: `feat/data-views@cb0a592c4` (2026-11-25, the 12 review flows); the failed-table state again at `41b7a938b` (2026-12-01) · page: https://claude.ai/artifact/7D8kgccA7iy6f8ATWzLdqS#lane-data-views
-> - Done: DV0, DV1 (prod) · DV2 spec · DV3 #308, DV3a #356, DV4 #357 (PR #297 merged 2026-12-01, with D70, D71 and R10; the three issues closed)
-> - Next: DV5 #358 and DV6 #359 plans, both unblocked now that #308 is closed · filter rules #309 re-checks its plan against `main`
-> - Open: A1 prod check · A3 glossary
-> - Blocked: DV9 #361 on DV8 #360 · DV10 #362 on DV6 #359
+> - Stage: spec · DV0–DV4 shipped; DV5–DV11 have no plan file, their six issues all `needs-info`
+> - Built on: `OlisDevSpot/Epic-Data-views` (epic home `.worktrees/Epic-Data-views`) · Verified at: `origin/main@8bff782e6` (2026-12-07; the epic branch is the same commit) · issue #354 · page: https://claude.ai/artifact/7D8kgccA7iy6f8ATWzLdqS#lane-data-views
+> - Done: DV0, DV1 (prod) · DV2 spec · issue #308 (DV3 compound and tables), issue #356 (DV3a folders), issue #357 (DV4 customers table), with R10, D70, D71: PR #297 (DV3–DV4 data views) merged `ad317ddf9` 2026-12-02 UTC · A3 glossary · A5 re-points
+> - Next: plans for issue #358 (DV5 calendars) and issue #359 (DV6 pipeline kanban), neither started on `main` · then issue #360 (DV8 proposals entity table)
+> - Open: A1 prod check (owner) · DV5/DV6 order against issue #309 (FR4 · FR5 filter rules) · DV8 before DV6? · delete the shipped DV3, DV3a, DV4 plans · issue #354 links still on `feat/data-views`
+> - Blocked: issue #361 (DV9 bulk actions) on issue #360 (DV8) · issue #362 (DV10 loading screens) on DV6 and its deferred spec's grill · issue #363 (DV11 card lists) unscheduled
 
 Epic: [#354](https://github.com/OlisDevSpot/tri-pros-website/issues/354). Its body is the contract; everything that changes lives here.
 
