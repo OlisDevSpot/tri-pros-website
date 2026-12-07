@@ -1,6 +1,6 @@
 # Customers entity table and fixed filters — design
 
-> **Status:** approved by the owner 2026-10-05; rulings of 2026-10-07 applied; built (plans: `docs/superpowers/plans/2026-10-05-customers-entity-table-and-fixed-filters.md` and `…-part-2.md`).
+> **Status:** approved by the owner 2026-10-05; rulings of 2026-10-07 applied; shipped (Part 1's plan: `docs/superpowers/plans/2026-10-05-customers-entity-table-and-fixed-filters.md`; Part 2 merged in PR #297 (DV3–DV4 data views), merge `ad317ddf9`, 2026-12-02 UTC, data-views tracker DV4, and its plan was deleted).
 > **Tracker:** `docs/plans/2026-09-26-records-management-epic.md` — phase **R2**, rulings **D45, D48, D51, D60, D62, D64, D65, D66, D68, D69**, open item **O9**, audit **O3**.
 > **Facts:** a read-only code audit on 2026-10-05 at `213662b3`. Re-check a `file:line` before relying on it.
 
