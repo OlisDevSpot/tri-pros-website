@@ -1,7 +1,7 @@
 # Search fixes — Plan Tracker
 
 > **Status**
-> - Stage: shaped, not started · needs Oliver's triage (priority) before the lane builds
+> - Stage: shaped, not started · P1, ready for its lane (Oliver, 2026-12-07)
 > - Built on: `main` at `8e008573d` · Verified at: 2026-12-06 (every fault below checked against the code and production in `docs/plans/2026-12-06-seo-code-inventory-research.md`) · issue #421, a plan under the SEO and AI answers epic (#420)
 > - Done: —
 > - Next: Oliver sets the apex domain to redirect permanently to `www` in Vercel (task 1 waits on it); tasks 2–6 can start without it
@@ -35,7 +35,13 @@
    - `/intake`, `/auth/create-user` and `/dev/multi-step-flow` rely on robots.txt alone: each gets `noindex`.
    - The coming-soon pages (`/services/design-build`, `/services/commercial`, `/portfolio/testimonials`, `/community/*`) get `noindex` while they are coming soon. Whether they leave the nav is the public site epic's call.
 
-**Not in this plan:** structured data, the AI-crawler policy, `llms.txt` and IndexNow (the AI answers plan); the funnel subdomains (epic row SEO-D10); `images.unoptimized` and other speed work.
+- [ ] **7. Placeholder testimonials and unverified credentials come down** (Oliver, 2026-12-07: yes to removing "the placeholders and anything not real now")
+   - `src/shared/constants/company/testimonials.ts` holds invented customers ("Sarah & Michael Johnson", "David Chen, Commercial Office Building") with stock headshots, shown on the homepage (`home/testimonials.tsx`) and the funnels (`reviews-block.tsx`, `testimonials-block.tsx`). Remove them and the sections that show them; real Google reviews replace them in a later plan, never invented ones.
+   - `awards.ts` and `certifications.ts` (shown on `/about` through `credentials.ts`): remove every entry Oliver has not confirmed as real by the time this task runs; ask him for the list first.
+- [ ] **8. The funnels stay out of search** (epic row SEO-D10)
+   - The Showcase funnel pages (`/funnels/[trade]` and the `kitchens.`, `bathrooms.` and `complete-interior.` subdomains) get `noindex`; their own canonical and the Meta Pixel stay as they are.
+
+**Not in this plan:** structured data, the AI-crawler policy, `llms.txt` and IndexNow (the AI answers plan); the review counts in `reviews.ts`, which need Oliver's real per-platform numbers (the company facts plan); `images.unoptimized` and other speed work.
 
 **Verify:** `pnpm tsc` and `pnpm lint`; on the PR's preview, `curl` each page type for its canonical, title, `og:url` and robots meta; the sitemap lists only pages that return 200.
 
@@ -43,4 +49,6 @@
 
 | # | Ruling | Owner's words | Date |
 |---|---|---|---|
-| — | — | — | — |
+| 1 | P1, ships alone straight to `main`; Oliver sets the Vercel redirect himself | "Yes to all else" (round 1, Q13) | 2026-12-07 |
+| 2 | Placeholder testimonials and credentials not confirmed real come down in this plan | "Yes to all else" (round 1, Q5) | 2026-12-07 |
+| 3 | The funnel subdomains are marked noindex | "Yes to all else" (round 1, Q12) | 2026-12-07 |
