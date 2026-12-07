@@ -307,7 +307,7 @@ A scheduled task, run before `/ship-lane` takes PR #297 to Oliver (SC16 step 4).
 
 - **The epic:** #354 is type Epic and carries the `epic` label. Its board row carries `issue: 354`, so `/ship-lane #354` finds the lane even though `feat/data-views` has no number. The branch isn't renamed, because GitHub's handling of a renamed head branch on an open PR is unverified.
 - **The checkpoint's plans:** PR #297's `Closes` line is checked against what is on the branch. Today it reads `Closes #308, closes #356, closes #357` with `Refs #354`; it becomes the seed record the shared function reads. Each sub-issue whose work is not on the branch is confirmed with Oliver, not guessed.
-- **The rest of the epic:** sub-issues #358–#363 follow the new flow from here: plan worktrees and plan PRs into `feat/data-views`, `Refs #<plan>`, Squash.
+- **The rest of the epic:** sub-issues #358–#363 follow the new flow from here: plan worktrees and plan PRs into the epic branch, `Refs #<plan>`, Squash. Since PR #297 merged (2026-12-02), `feat/data-views` is retired and the epic branch is its Orca home's `OlisDevSpot/Epic-Data-views` (`docs/agents/shipping.md`, Epic plans).
 - **The filter rules lane,** which waits on data views, is checked for the same shape when its turn comes.
 - **The trade scenes epic (#302)** gets the same check before its next checkpoint (PR #291 is its plan-straight-to-`main` case). Its tracker reshape is already the overview spec's task.
 
@@ -356,7 +356,7 @@ A scheduled task, run before `/ship-lane` takes PR #297 to Oliver (SC16 step 4).
      - Oliver merges it with a merge commit.
      - The CI catch-up fast-forwards `feat/data-views`, and Vercel rebuilds its preview.
      - `/finish-merge` finds nothing to redo; a second run changes nothing.
-  2. **The first data views plan PR into `feat/data-views`** proves what #297 can't:
+  2. **The first data views plan PR into the epic branch (`OlisDevSpot/Epic-Data-views`)** proves what #297 can't:
      - the catch-up from the epic branch into the plan branch;
      - opening the next draft checkpoint;
      - and on the plan after it, keeping that draft current.

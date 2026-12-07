@@ -56,7 +56,7 @@
 - `PROPOSAL_FIELDS` / `PROJECT_FIELDS` and their `*_FIELD_SQL` (named after `MEETING_FIELDS`).
 - `hidden?(entity)`: a predicate on action configs, applied with the CASL `permission`.
 - `getContractState` (pure) and its badge; `ProposalOverviewCard.Scopes`.
-- `RecordCustomerPane`; `useCustomerProfile`; `InternalUserPicker` (the user search list extracted from `ParticipantPickerContent`).
+- ~~`RecordCustomerPane`~~ (not built, D51); `useCustomerProfile`; `InternalUserPicker` (the user search list extracted from `ParticipantPickerContent`).
 - `getInternalUsers` input `{ purpose: 'participant' | 'setter' }`; option source `setters`; `SETTER_ROLES`.
 - Bulk skip reasons: `hasProposals`, `hasApplications`, `notDraft`, `locked`, `onPortfolio`, `linkedToMeeting`, `notFound`; customers later `hasMeetingsOrProjects`.
 
@@ -211,7 +211,7 @@ They are not a sixth `createCrudRouter` slot (its five slots are a fixed, type-c
 - **Expanded row:**
   - Action bar: primary **View proposal** (`PROPOSAL_ACTIONS.view`); promoted **Copy link (email)** (`shareByEmail`); ~~and **Approve** (hidden once approved; behaviour per the approval session)~~ no Approve action until the approval session (D50); More: Edit, Copy link (SMS), Duplicate, Delete. "Assign rep" is dropped: it only navigates to the editor.
   - Details: status · kind · price · rep · created · sent · views (count, last viewed) · source meeting (date, type, outcome).
-  - Panes: **Customer** (`RecordCustomerPane`, no lead-source line) · **Contract** (state badge plus sent / viewed / signed / declined dates as detail rows; "No contract sent" when none; `AgreementTimeline` is homeowner-facing and stays untouched) · **Scope and price** (`ProposalOverviewCard.Value` + new `ProposalOverviewCard.Scopes`, without the card root's open-on-click and its own action configs). Not `SectionFinancialsSummary` (agent-only cost/margin, tied to `priceDisplayMode`).
+  - Panes (the customer pane dropped by the no-customer-pane ruling, D51: the customer shows in the table's first column): **Contract** (state badge plus sent / viewed / signed / declined dates as detail rows; "No contract sent" when none; `AgreementTimeline` is homeowner-facing and stays untouched) · **Scope and price** (`ProposalOverviewCard.Value` + new `ProposalOverviewCard.Scopes`, without the card root's open-on-click and its own action configs). Not `SectionFinancialsSummary` (agent-only cost/margin, tied to `priceDisplayMode`).
   - `map-proposal-row-to-card-data.ts` moves from `features/agent-dashboard/lib/` to `shared/modules/proposals/core/lib/` (the dashboard importer is repointed); the `sowSummary` derivation it duplicates with `get-customer-profile.ts:120-134` becomes one helper.
 - **Deleted:** `features/proposal-flow/ui/components/table/`, `proposals-table-query-config.ts`, `proposal-table-filter-config.ts`. Both importers of the `customer-pipelines` `CustomerProfileModal` barrel (the table and `proposal/heading.tsx:3`) repoint to `@/shared/entities/customers/components/profile/customer-profile-modal`.
 
@@ -228,7 +228,7 @@ They are not a sixth `createCrudRouter` slot (its five slots are a fixed, type-c
 - **Expanded row:**
   - Action bar: primary **Open project**; promoted Show / Hide on portfolio and **View on site** (when public); More: Delete.
   - Details: public or draft · status · pipeline stage · city, state · completed date.
-  - Panes: **Customer** (`RecordCustomerPane`, profile read lazily; a project with no customer shows none) · **Trades and scopes** (`scopeIds` resolved with `useConstructionCatalog` + `resolveScopes`) · **Sales history** (from the same profile read: `projects[].meetings[].proposals[]`, `get-customer-profile.ts:228-245`, composed from `MeetingOverviewCard` + `MeetingProposalRow` as `ProjectEntityCard` does; approved first; no totals, D3).
+  - Panes (the customer pane dropped by D51; projects shows the customer as a column): **Trades and scopes** (`scopeIds` resolved with `useConstructionCatalog` + `resolveScopes`) · **Sales history** (from the same profile read: `projects[].meetings[].proposals[]`, `get-customer-profile.ts:228-245`, composed from `MeetingOverviewCard` + `MeetingProposalRow` as `ProjectEntityCard` does; approved first; no totals, D3).
 - **Deleted:** `features/project-management/ui/components/table/`, `project-detail-sheet.tsx` (its double delete confirm collapses to the action config's one), `projects-table-query-config.ts`, `project-table-filter-config.ts`. Portfolio pages stay in project-management.
 
 ---
@@ -236,7 +236,7 @@ They are not a sixth `createCrudRouter` slot (its five slots are a fixed, type-c
 ## 8. Shared pieces
 
 - **Entity table = hook only (D45, amends D15).** `use<Entity>Table(tableView, options)` returns `{ query, visibility, dataTableProps, dialogs }`; every callsite composes its own layout (`EntityRecordsTable` on records pages, ~~`RecordsPageShell`~~ deleted in data-views DV4; the `DataView` parts in a section elsewhere, D65). `MeetingsTable` (37 lines, one caller) is deleted and `MeetingsRecordsView` composes the shell. The table view constant is the callsite's customization (default sort, columns, toolbar filters, page size, URL prefix), static for prefetch parity (H2). Another feature reusing an entity table with filters it fixes itself (analytics "these meetings") needs **fixed filters** in `DataViewQueryConfig`: tracker O9, designed when a caller asks.
-- **`RecordCustomerPane`** (`features/records-management/ui/components/record-customer-pane.tsx`) replaces `meeting-customer-pane.tsx`: props `{ customer, isLoading, leadSource? }` (`hasCustomer` is redundant), `leadSource` typed `LeadSourceOverviewCardSource | null`.
+- ~~**`RecordCustomerPane`**~~ not built (D51). It was to be (`features/records-management/ui/components/record-customer-pane.tsx`) the replacement for `meeting-customer-pane.tsx`: props `{ customer, isLoading, leadSource? }` (`hasCustomer` is redundant), `leadSource` typed `LeadSourceOverviewCardSource | null`.
 - **`useCustomerProfile(customerId | null)`** in `shared/entities/customers/hooks/`, adopted by `customer-profile-modal.tsx:29`, `create-meeting-form.tsx:60` and `use-meeting-row-panel-data.ts:19` (the meetings hook keeps its proposals selection on top).
 
 ---
