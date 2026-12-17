@@ -1,6 +1,13 @@
 # Dashboard navigation cache — design
 
-Status: DEFERRED — needs grilling before a plan (owner, 2026-10-09). Direction agreed; the open questions are the reusable query-pattern set (per-family defaults, refresh intervals, indicator semantics, the server-side prefetch read on soft navigations) and the names below.
+> **Status:** the source of data-views DV10 (issue #362, loading screens for the routes that have none); its open part needs grilling before a plan. Most of the design shipped with instant tab return (data-views DV0, `0a7b6814d..77febe8dd`; rulings R1–R10 in `docs/plans/2026-10-12-data-views-epic.md` §3):
+> - **§1 the freshness gate: overruled** by R2. An in-app navigation takes the server's streamed copy as the refresh, so `HydrateClient` keeps the plain `HydrationBoundary` (`src/trpc/components/hydrate-client.tsx`). `FreshCacheHydrationBoundary` and `resolveQueryStaleTime` were not built.
+> - **§2 one read for route loading: shipped** as `useLoadingScreenRead` (`src/shared/dal/client/hooks/use-loading-screen-read.ts`), which both read hooks and the three dashboard home sections use. The names `useDataViewRead` and `useIsCachedInLoadingView` were not used.
+> - **§3 cache lifetimes: shipped** (client `gcTime` 30 min, `src/trpc/query-client.ts:15`; `staleTime` 30 s).
+> - **§4 indicators: replaced** by R4 (the hairline shows only while refetching rows past `staleTime` or invalidated; nothing dims on a refresh).
+> - **§5 schedule position: shipped** (`useLayoutEffect` in `schedule-week-view.tsx:49`).
+>
+> **Still open for DV10:** loading screens for the meeting, proposal and project detail pages, analytics, lead sources and campaigns; per-family freshness defaults; refresh intervals or polling; the server-side prefetch read on soft navigations. The sections below are the 2026-10-09 text, kept as the record of the direction.
 
 ## Problem
 

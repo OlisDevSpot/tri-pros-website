@@ -1,112 +1,95 @@
-# Public site transformation epic
+# Public site transformation — Epic Tracker
 
-**Status:** E1 exploration, round 2 rejected 2026-10-02 (craft + cinema); round 2b (motion references, higher bar) in progress. D2 (evolve the identity) reopened pending 2b picks.
-**Owner rulings so far:** 2026-10-02, see Decisions.
+Tracker for epic #426 (ADR-0007). The issue body is the contract; this file holds what binds its plans, and what has happened.
 
-The public site reads as vibe-coded: generic luxury-builder copy, stock photos, commercial work we don't sell, one template repeated for every section, no before → after anywhere. This epic rebuilds it around one idea: we help homeowners turn the place they spend most of their life into a place worth living in.
+> **Status**
+> - Stage: shaping. The epic was opened on GitHub 2026-12-17 from Oliver's brief of that day; this file moved to the standard shape the same day (it was the October tracker with rulings D1–D7 and requirements R1–R18, whose old IDs are kept in each row)
+> - Built on: `main` · Verified at: 2026-12-17 (the "Where the site stands" facts, read from the code)
+> - Done: epic #426 opened · the media list written ([`2026-12-17-public-site-media-list.md`](2026-12-17-public-site-media-list.md)) · homepage exploration rounds 1, 2 and 2b of October (Log)
+> - Next: Oliver sends the SEO and web design review (PS-S6) and his reference sites (PS-D4) · he answers the `open` rows · the epic is sliced into a handful of plans as sub-issues, the facts fixes first (PS-W2) · `/ui-exploration` on the homepage once the references are in
+> - Open: every `open` or `proposed` row · the free consultation wording (PS-R2), which also changes two agreed rows in the SEO tracker (SEO-S5, SEO-R10) · who owns the services pages (PS-S7)
+> - Blocked: —
 
-## Decisions
+## Context
 
-| # | Ruling | Date |
-|---|---|---|
-| D1 | Audience: the **validator** (checking us out after a call or ad, before the in-home meeting) first, the cold prospect second. | 2026-10-02 |
-| D2 | Identity: **evolve** Blueprint Authority. Keep Blueprint Blue and the fonts; allow cinematic, photo-led, editorial treatment. Amend DESIGN.md, don't replace it. | 2026-10-02 |
-| D3 | AI media may stand in wherever real media is missing. Every AI asset goes on the replacement ledger below. | 2026-10-02 |
-| D4 | One primary action site-wide: **Book a home visit**. The Showcase offer is a story beat, not the CTA. | 2026-10-02 |
-| D5 | Scope: the **whole public site**, delivered as sub-projects E0–E5. | 2026-10-02 |
-| D6 | Homepage arc: **chapters of a better life**, not one home's story. One project is too specific to resonate at scale. | 2026-10-02 |
-| D7 | Chapters are cut **by the situation the homeowner lives with**: a pain they recognise → a real before/after → the life after → the trades that did it. Energy efficiency gets its own comfort and savings chapter. | 2026-10-02 |
+Tri Pros Remodeling's leads come mostly from outbound calls and ads, so the public site's first reader is the **validator**: the homeowner who checks us out between the call and the home visit.
+
+- **The owner's brief (2026-12-17):** make the customer-facing site ("our homepage, our contact page, our portfolio page, services page, the about page") "1. more accurate 2. more enticing 3. just flowing better for the user". Apply every recommendation from "our SEO and website designer expert", and brainstorm more. "Our homepage is really missing a few key wow factors."
+- **The October brief (2026-10-02):** the site reads as vibe-coded: generic luxury-builder copy, stock photos, commercial work we don't sell, one template repeated for every section, no before → after anywhere. The page must make people feel "I wish that were me" and "these guys can fix my situation".
+- **Where the site stands (2026-12-17), read from the code:**
+  - The homepage (`src/app/(frontend)/(site)/page.tsx`) is six sections: hero, value propositions, services, past projects, testimonials, a closing call to action.
+  - The licence reads "B2, General Building & Construction" (`src/shared/constants/company/licenses.ts:3`), shown in the homepage hero (`home-hero.tsx:167`).
+  - `numProjects` is 520 (`src/shared/constants/company/company-info.ts:17`), shown on the homepage, about, services and trade pages, the funnels' footer and two meeting-flow slides. The same file holds $9M of completed work, which is $7,500 a project once the count is 1,200.
+  - The theme follows the visitor's device (`defaultTheme="system"`, `src/shared/components/providers/index.tsx:18`), for the whole app, not only the public site.
+  - The hero button says "Schedule"; other pages say "Schedule Your Free Consultation", "Schedule a Consultation" and "Schedule Now".
+  - The homepage services block says "From custom luxury homes to commercial masterpieces" (`home/services-preview.tsx:39`) and lists Commercial Construction; the nav and the footer link "Commercial Projects" (`nav-items/marketing.ts:51`, `constants/footer.ts:9`); the consultation form offers "Commercial Building".
+  - "Blog" is a top-level nav item (`nav-items/marketing.ts:75`) and `/blog` is in the sitemap (`src/app/sitemap.ts:33`); the blog is a placeholder.
+  - The about page's team (`src/shared/constants/company/team-members.ts`) lists six real people. Five photos are stock stand-ins named for other people (`mordi-`, `sarah-`, `maria-`, `david-`, `man-headshot.jpeg`); four of the six have no bio.
+  - `/contact` holds two forms in tabs. "Schedule Consultation" has ten fields and two consent boxes (name, email, phone, project type, timeline, budget, property type, property size, location, description); "General Inquiry" has five and two consent boxes.
+  - Public `(site)` pages do not apply `.theme-marketing`; only the funnels and `/test` do, though `DESIGN.md` says marketing pages are Blueprint Authority.
+- **Media on hand (2026-10-02):** ten curated real project shots (`public/meeting-flow/trades/*.webp`); real originals kept locally for Altura, Olympia, Monique, Riviera, Atlas and Bliss (`public/portfolio-photos/projects/`, gitignored); two funnel before/after pairs per room; AI reels and stills under `video/`. Most `hero-before|after` pairs are not true pairs (true ones: the Altura yard, funnel kitchen pair 2). The Monique photos carry a "Concierge" watermark: rights unconfirmed. Whether prod `media_files` rows are tagged before/during/after is unchecked.
+- **Live work it must not collide with:** the SEO and AI answers epic (#420) owns search facts, canonicals, area pages and guides, and writes page requirements for the pages this epic designs. Its search fixes plan (#421, task 7) already takes down the placeholder testimonials and any award or certification Oliver has not confirmed; the same plan marks the coming-soon pages `noindex` and leaves their place in the nav to this epic.
+- **How to read the rows:** `agreed` rows are the owner's, in his words where quoted. `proposed` rows are Claude's default, waiting on Oliver's yes. `open` rows are questions only he can answer, each with a default. Row IDs are S, R, C, D and W with `PS-` in front; IDs are never reused.
 
 ## Requirements
 
-**Story**
-- R1. The homepage is a series of situation chapters, each pain → before/after → life after → trades.
-- R2. Every chapter passes two tests: *"I wish that were me"* and *"these guys can fix my situation"*. The chapter list and copy are tested in rounds, not fixed on paper.
-- R3. Energy efficiency has its own chapter, told through comfort and savings with visual proxies (thermal before/after, bills, a cool quiet room in July). Never solar.
-- R4. Residential only. No commercial work, no "custom luxury homes".
+### Scope
 
-**Voice and facts**
-- R5. Every fact comes from `src/shared/constants/company/`. No invented testimonials, stats or prices. Showcase discount never quantified.
-- R6. Voice from `docs/sales/` and `docs/marketing/showcase-offer.md`: trust, reframing, "done once, done right". SWCE as proof, never price.
-
-**Audience and conversion**
-- R7. The site answers the validator's three questions: are they real, who is coming to my house, what happens after I call.
-- R8. "Book a home visit" is reachable from anywhere; sticky on phone.
-- R9. Mobile-first: phone is the primary scene, desktop second.
-
-**Media**
-- R10. Real media leads. AI stands in only where real is missing, and is ledgered.
-- R11. Project media comes from the project media library (`media_files`, R2, before/during/after phases), not static stock files.
-- R12. The shoot list below is produced and fed into the ledger as real replacements land.
-
-**Visual**
-- R13. Evolved Blueprint Authority (D2), written into DESIGN.md.
-- R14. No template sameness: sections don't all share a centered H2, a card grid and a fade-up.
-
-**Quality**
-- R15. LCP < 2.5s on a mid-range phone on 4G; video lazy behind a poster; `prefers-reduced-motion` respected.
-- R16. WCAG AA; local SEO for the service-area cities kept or improved.
-
-**Process**
-- R17. Owner-in-the-loop rounds: reference mood board (Playwright) → structure warm-up (`/ui-warmup`) → section rounds (hero, chapters, proof, booking). The owner picks every round; picks are logged below.
-- R18. Delivered as E0–E5; E1 first, pulling in only the E0 pieces it needs.
-
-## Sub-projects
-
-| # | Sub-project | Status |
-|---|---|---|
-| E0 | Foundations: DESIGN.md amendment, media pipeline (real project media → web-ready R2 variants), replacement ledger, shoot list, copy sources cleaned of solar | Started (core business docs cleaned 2026-10-02) |
-| E1 | Homepage: situation chapters → Book a home visit | Exploring |
-| E2 | Project story page: one real home's before / during / after (the homepage hands off here) | — |
-| E3 | Booking / contact flow | — |
-| E4 | About / team: "who is coming to my house" | — |
-| E5 | Services / trades and portfolio index | — |
-
-Each sub-project gets its own spec → plan → build.
-
-## Exploration rounds (E1)
-
-| Round | Question | Artifact | Pick |
+| ID | Requirement | Status | Decided |
 |---|---|---|---|
-| 1 | What do the best remodelers and storytelling sites do? | [Homepage Reference Board](https://claude.ai/artifact/4o5BBzjFdAZ9NidcJTCQey) (private): 14 ideas (I1–I14) from 12 sites + 4 to leave behind (A1–A4) | **Keep:** I2 face + one plain promise · I3 one quiet finished room, full bleed · I7 before/after drag slider · I11 savings card over the photo · A1 only the license # corner and the hero social links. **Maybe:** I4 dark, photo-led. Rest unmarked (undecided, not rejected). |
-| 2 | Page structure: hero, chapter shape, proof, booking | [Homepage Warm-up](https://claude.ai/artifact/1BwAoNaWwg4mtrLLdmLuN7) (private): A one long story · B find your situation (recommended) · C proof first, after dark | **All rejected** ("horrendous, not even close"). Why: looks cheap/templated, no wow/no cinema. Story (situation chapters) and photos were not the objection. |
-| 2b | What does world-class, cinematic storytelling look and move like? | [Homepage Motion Board](https://claude.ai/artifact/LCM7TdVm3A7oWSTNVn7VU6) (private): T1–T9 scroll recordings (Loam House, Velaa, ERA, Azimute, Cover, Apple, Storey, Olson Kundig, Rivian) + palette world pick | Awaiting owner |
-| 3 | One high-fidelity, motion-rich prototype of the homepage story | Prototype page | — |
+| PS-S1 | **The whole public site**: homepage, about, services, portfolio and contact (was D5). | agreed | owner, 2026-10-02 and 2026-12-17 |
+| PS-S2 | **Three aims: more accurate, more enticing, flowing better for the visitor.** | agreed | owner, 2026-12-17 |
+| PS-S3 | **The validator first**, the cold prospect second (was D1). The site answers the validator's three questions: are they real, who is coming to my house, what happens after I call (was R7). | agreed | owner, 2026-10-02 |
+| PS-S4 | **Commercial work is off the homepage**: "not something we actively do a lot of and/or advertise". It may keep "a page on our website, maybe even accessed through the main nav bar". Never "custom luxury homes". ~~R4: Residential only. No commercial work.~~ Default for the nav: the commercial link leaves the nav and the footer while its page is still coming soon. | agreed (the nav default: open) | owner, 2026-12-17 |
+| PS-S5 | **The blog is not reachable from the site until it has articles**: "since we have no blog, I don't want it accessible from our site". The link returns when the SEO epic's first guides are live. | agreed | owner, 2026-12-17 |
+| PS-S6 | **Every recommendation from the SEO and web design review is applied**, or has its reason recorded. The review has not reached this tracker yet. | agreed (the list: open) | owner, 2026-12-17 |
+| PS-S7 | **Who builds the services pages.** The owner's brief names the services page in this epic; the SEO tracker (SEO-D8) works the services pages redesign (issue #4) in the SEO epic. Default: the SEO epic keeps the trade pages' addresses and copy targets, this epic owns how every public page looks and reads, and issue #4 stays where it is. | open | — |
+| PS-S8 | **Not in this epic**: search facts, canonicals, structured data, area pages and guides (#420); the Showcase funnels; the signed-in app. | proposed | — |
 
-## Today's baseline (2026-10-02)
+### Rules
 
-Six sections, all static: hero ("Crafting Architectural Masterpieces"), value props (emoji icons, hidden behind a 200vh sticky; a screen of blank space on load), services (includes Commercial Construction), a marquee of seven stock-like photos, testimonials (stat band says "5 Years Experience" against the hero's "45+ years combined"), consultation form. No real project media, no before → after.
-
-## Media on hand
-
-- **Real, web-ready:** `public/meeting-flow/trades/*.webp`: 10 curated real project shots.
-- **Real, local only (gitignored, ~870MB originals):** `public/portfolio-photos/projects/` for Altura (6 before / 25 during / 5 after + video), Olympia (14 during / 7 after + video), Monique (16 after + video), Riviera, Atlas, Bliss.
-- **Real before/after (funnels):** `public/funnels/{kitchens,bathrooms}/{before,after}-{1,2}.webp`.
-- **People:** individual headshots in `public/company/employees/`. No group photo.
-- **AI:** Remotion reels and Higgsfield clips and stills under `video/` (local), funnel ad stills, `public/process/*-stage.jpeg`.
-- **Plumbing exists:** `media_files.phase` (before/during/after) + `isHeroImage`, public `showroom-display` router; whether prod rows are phase-tagged is unchecked.
-
-## Shoot list
-
-- [ ] Full team group photo
-- [ ] Crew on site, mid-build (branded)
-- [ ] Homeowners in their finished spaces (with consent)
-- [ ] Short real project films cut from the Altura / Olympia / Monique raw footage
-- [ ] Energy comfort proof: thermal camera before/after, a real bill comparison (with consent)
-- [ ] License, insurance, BBB, certification badge art
-
-## AI replacement ledger
-
-Every AI asset that ships on a public page gets a row. Remove the row when the real replacement ships.
-
-| File | Used on | Stands in for | Real replacement |
+| ID | Requirement | Status | Decided |
 |---|---|---|---|
-| — | — | — | — |
+| PS-R1 | **Every fact comes from `src/shared/constants/company/`**; no invented testimonials, stats or prices; the Showcase discount is never quantified (was R5). | agreed | owner, 2026-10-02 |
+| PS-R2 | **One action site-wide: the free consultation.** "The call-to-action button should say 'Free consultation' or something along the lines." ~~D4: Book a home visit.~~ The exact words are picked from a short list. The Showcase offer is a story beat, never the action. The action is reachable from anywhere and sticky on a phone (was R8). | agreed (the wording: open) | owner, 2026-12-17 |
+| PS-R3 | **The licence is Class B, General Building, never B-2**: "We are not a B2, we are a B-licensed. Make sure that we fix it everywhere." | agreed | owner, 2026-12-17 |
+| PS-R4 | **Projects completed reads over 1,200**: "that number is, in reality, much higher. It should be over 1,200." The other stats beside it ($9M completed, 98% satisfaction, 2 generations) are checked with him before they stand next to it. | agreed (the other stats: open) | owner, 2026-12-17 |
+| PS-R5 | **Only real people, in real photos.** No placeholder headshot stands in for an employee: "we just left placeholders. That should not be the case." Default until the real photos are shot: a person with no real photo is shown without one, never with a stand-in. | agreed (the default: open) | owner, 2026-12-17 |
+| PS-R6 | **Real media leads; AI stands in only where real is missing**, and every AI file on a public page has a row on the replacement ledger (was D3, R10). | agreed | owner, 2026-10-02 |
+| PS-R7 | **The media list is kept**: what to collect, what is required and what is not, in [`2026-12-17-public-site-media-list.md`](2026-12-17-public-site-media-list.md) (was R12). | agreed | owner, 2026-12-17 |
+| PS-R8 | **Voice** from `docs/sales/` and `docs/marketing/showcase-offer.md`: trust, reframing, "done once, done right". SWCE as proof, never price (was R6). Never solar. | agreed | owner, 2026-10-02 |
 
-## Open items
+### Constraints
 
-- **Media truth check (2026-10-02):** most `projects/*/hero-before|after` pairs are not true before/afters (Monique "before" is finished; Olympia pairs indoor with outdoor kitchen; Atlas "before" is a finished patio). True same-place pairs today: Altura yard, funnel kitchen pair 2; Riviera is during → after. Funnel kitchen pair 1 and bath pair 1 "after" images look rendered: owner to confirm. Monique photos (incl. `meeting-flow/trades/*-monique.webp`) carry a "Concierge" watermark: confirm rights before public use.
-- Public `(site)` pages don't apply `.theme-marketing`; only funnels and /test do (DESIGN.md says marketing = Blueprint Authority).
+| ID | Requirement | Status | Decided |
+|---|---|---|---|
+| PS-C1 | **Readable by an older visitor**: "the font is too small … give them a bigger font … imagine we have older people coming to our website." Default: on a phone, running text is at least 18px and nothing a visitor must read is under 16px. Homepage first. | agreed (the sizes: proposed) | owner, 2026-12-17 |
+| PS-C2 | **Phone first**, desktop second (was R9). | agreed | owner, 2026-10-02 |
+| PS-C3 | **Speed**: LCP under 2.5s on a mid-range phone on 4G; video waits behind a poster; `prefers-reduced-motion` is respected (was R15). | agreed | owner, 2026-10-02 |
+| PS-C4 | **WCAG AA in both schemes**; local search for the service-area cities is kept or improved (was R16). | agreed | owner, 2026-10-02 |
 
-- Solar still appears in ~30 docs. Clean the ones that feed public copy before E1 copy work: `docs/seo/keyword-map.md`, `docs/seo/playbook.md`, `docs/sales/story-bank.md`, `docs/sales/lead-magnets.md`, `docs/sales/customer-intelligence.md`.
-- Check prod `media_files` for phase-tagged rows per project before designing around them.
+### Decisions
+
+| ID | Requirement | Status | Decided |
+|---|---|---|---|
+| PS-D1 | **The site opens in dark for everyone, and can be switched to light**: "the default would be dark mode for everyone". Light mode is fixed, not dropped: "there are many issues with the tokens that we use for the main website, which makes the fonts and text very unreadable". Default: the dark start applies to the public pages only; the signed-in app keeps following the device. | agreed (public pages only: open) | owner, 2026-12-17 |
+| PS-D2 | **Identity: evolve Blueprint Authority**: keep Blueprint Blue and the fonts; allow cinematic, photo-led, editorial treatment; amend `DESIGN.md`, don't replace it (was D2, R13). Reopened 2026-10-02 pending the round 2b picks. | open | owner, 2026-10-02 |
+| PS-D3 | **The homepage is chapters of a better life**, cut by the situation the homeowner lives with: a pain they recognise → a real before/after → the life after → the trades that did it. Not one home's story. Each chapter passes two tests: "I wish that were me" and "these guys can fix my situation". Energy efficiency has its own comfort and savings chapter (was D6, D7, R1–R3). | agreed | owner, 2026-10-02 |
+| PS-D4 | **The wow is motion**: scroll-based animation on desktop, "the same thing for mobile … different sorts of transitions or animations that will really make the website pop", taken from reference sites the owner sends: "steal like an artist". No template sameness: sections don't all share a centred heading, a card grid and a fade-up (was R14). | agreed (the references: open) | owner, 2026-12-17 |
+| PS-D5 | **Project media comes from the project media library** (`media_files`, R2, before/during/after), not static stock files (was R11). | agreed | owner, 2026-10-02 |
+| PS-D6 | **Reaching us is short**: "the contact page is just way too complex … way too many forms and/or fields … way too high friction". "A solution similar to Calendly" is one thread. Default: one form of name and phone, then an optional step to pick a visit time from our own calendar. | agreed (the approach: open) | owner, 2026-12-17 |
+
+### How the work runs
+
+| ID | Requirement | Status | Decided |
+|---|---|---|---|
+| PS-W1 | **Oliver picks every round with his eyes**: references → structure warm-up (`/ui-warmup`) → section rounds, through `/ui-exploration`; no app code for a redesigned page before its spec and plan are approved (was R17). | agreed | owner, 2026-10-02 and 2026-12-17 |
+| PS-W2 | **The facts fixes ship first and alone**: the licence, the project count, the action's wording, commercial off the homepage, the blog link. They need no design round. | proposed | — |
+
+## Log
+
+- 2026-10-02 — Oliver opened the epic and ruled D1–D7 (now the rows above). The baseline that day: six static sections, a hero reading "Crafting Architectural Masterpieces", a stat band saying "5 Years Experience" against the hero's "45+ years combined", no real project media, no before → after. The core business docs were cleaned of solar.
+- 2026-10-02 — Round 1, what the best remodelers and storytelling sites do: the [Homepage Reference Board](https://claude.ai/artifact/4o5BBzjFdAZ9NidcJTCQey) (private), 14 ideas from 12 sites. **Kept:** a face and one plain promise (I2) · one quiet finished room, full bleed (I3) · a before/after drag slider (I7) · a savings card over the photo (I11) · the licence number in a corner and the hero's social links (A1). **Maybe:** dark, photo-led (I4). The rest undecided, not rejected.
+- 2026-10-02 — Round 2, page structure: the [Homepage Warm-up](https://claude.ai/artifact/1BwAoNaWwg4mtrLLdmLuN7) (private), three structures. **All rejected** ("horrendous, not even close"): cheap and templated, no wow, no cinema. The story (situation chapters) and the photos were not the objection.
+- 2026-10-02 — Round 2b, what world-class cinematic storytelling looks and moves like: the [Homepage Motion Board](https://claude.ai/artifact/LCM7TdVm3A7oWSTNVn7VU6) (private), nine scroll recordings (Loam House, Velaa, ERA, Azimute, Cover, Apple, Storey, Olson Kundig, Rivian) and a palette pick. Never answered.
+- 2026-12-17 — Oliver reopened the work with a new brief and asked for it as an epic on GitHub: #426. His rulings that day are the rows dated 2026-12-17: dark for everyone (PS-D1), bigger type (PS-C1), the Class B licence (PS-R3), over 1,200 projects (PS-R4), the free consultation as the one action in place of "Book a home visit" (PS-R2), commercial off the homepage (PS-S4), the blog unreachable (PS-S5), real people only (PS-R5), a short way to reach us (PS-D6), motion as the wow (PS-D4), and a media list (PS-R7). The October sub-projects E0–E5 are retired: the epic's plans are its sub-issues. The October shoot list and AI replacement ledger moved into the media list.
