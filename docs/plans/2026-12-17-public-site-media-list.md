@@ -21,7 +21,7 @@ Every `Need` below is Claude's proposal of 2026-12-17, waiting on Oliver's yes.
 
 | # | Item | Answers | Used on | Need | Have today |
 |---|---|---|---|---|---|
-| P1 | A real headshot of each person on the about page (Sean Phil, Sheron Gershelis, Ariel Ohayon, Ethan Porat, Tal Fitlovich, Bar Abudi): same backdrop, same light, branded polo | Who is coming | About, the consultation step | Required | One (Sean); the other five photos are stock stand-ins |
+| P1 | A real headshot of each person on the about page (Sean Phil, Sheron Gershelis, Ariel Ohayon, Ethan Porat, Tal Fitlovich, Bar Abudi): same backdrop, same light, branded polo | Who is coming | About, the consultation step | Required | One (Sean). Still needed: Sheron Gershelis, Ariel Ohayon, Ethan Porat, Tal Fitlovich, Bar Abudi. Their photos today are stock stand-ins; until each is shot, that person shows with no photo (tracker PS-R5) |
 | P2 | A photo of each person who goes to homes, standing, as the homeowner will see them at the door | Who is coming | Contact, the confirmation after a request | Required | — |
 | P3 | The whole team together, branded, at the office or on a job | Are they real | Homepage, about | Required | — |
 | P4 | Sean on camera, 30 to 60 seconds: who we are and what happens at a consultation | Who is coming, what happens | Homepage, about, contact | Strong | — |
