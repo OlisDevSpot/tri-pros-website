@@ -1,7 +1,7 @@
 # The data-view surface — design
 
-> **Status:** approved by the owner on 2026-10-14 (data-views epic DV2): the 2026-10-07 design as written on 2026-10-08, with the 2026-10-12 amendments (§11 #13–#16). Nothing is built.
-> **Tracker:** `docs/plans/2026-09-26-records-management-epic.md` — rulings **D29** (filtering is a data-access concept; the toolbar is pluggable into any data view), **D45** (entity table = the headless hook), **D64** (R2's order), **D65** (this design, and its order against R2, #285 and pipeline-speed); ledger §3.1.
+> **Status:** approved by the owner on 2026-10-14 (data-views epic DV2): the 2026-10-07 design as written on 2026-10-08, with the 2026-10-12 amendments (§11 #13–#16) and the 2026-12-07 rulings (§11 #19–#21). Phase 1 shipped (data-views DV3, DV3a and DV4: PR #297, merge `ad317ddf9`, 2026-12-02 UTC). Phases 2 and 3 are one plan (D72), not yet written.
+> **Tracker:** `docs/plans/2026-09-26-records-management-epic.md` — rulings **D29** (filtering is a data-access concept; the toolbar is pluggable into any data view), **D45** (entity table = the headless hook), **D64** (R2's order), **D65** (this design, and its order against R2, #285 and pipeline-speed), **D72–D74** (2026-12-07: phases 2 and 3 as one plan, `Body`'s stale-dim opt-out, the kanban's empty state), **D77** (a table by default, other views of the same records optional); ledger §3.1.
 > **Amended 2026-10-12** to match instant tab return (rulings R1–R9 in `docs/plans/2026-10-12-data-views-epic.md` §3, built `0a7b6814d..77febe8dd`). The amendment covers the pending context, the read hooks' flags, loading screens and the busy rule, and puts edge-to-edge first in the order. Owner rulings of that day are §11 #13–#16, with the decisions they amend marked.
 > **Facts:** read-only code audit on 2026-10-07/08 at `8934a398`; the amended passages re-checked at `b17417fd0`, and every `file:line` re-checked after edge-to-edge and #285 units 1–3 shipped, at `eff6ff23f` (2026-10-13), and again at `2ef151415` (2026-10-14). Re-check a `file:line` before relying on it.
 > **Delete this file when the third phase ships;** the tracker keeps the rulings.
@@ -20,7 +20,7 @@
 7. Any data view of any entity opens instantly on a return. Its loading state is the view itself, showing the cached rows on the first frame; the server's copy then replaces them in place, and nothing dims while it does (§3.7, §3.8). This is what makes a new data view fast without extra work. The parts and the read hooks carry it, not each route.
 
 **Non-goals**
-- A view-type switch (kanban ↔ table ↔ calendar). `DataViewTypeToggle` is deleted as dead code; a switch is a later data-view question.
+- A view-type switch (kanban ↔ table ↔ calendar). `DataViewTypeToggle` is deleted as dead code; a switch is a later data-view question. Its direction is set (D77, 2026-12-07): every entity's records are a table by default, with optional additional views of the same records (data-views DV11).
 - Moving the dashboard proposal/project card lists and the customer-profile lists onto `useDataViewQuery` (R2 spec §9; D62 defers tables-vs-cards there).
 - Moving campaign leads onto `useDataViewQuery` (legacy, D57). It keeps its read and its `LeadsFilterBar`, and in phase 1 only wraps its table in the root and `Body`, so it keeps the empty state and the stale dim that `DataTable` gives up (§11 #17).
 - The action hosts (pipeline-speed §3.2). A host mounts inside the root; this spec does not move dialogs.
@@ -31,7 +31,7 @@
 - `grep -rln "RecordsPageShell\|RecordsPageHeader\|data-view-type-toggle" src` is empty after phase 1 + R2 Part 2.
 - The hand-written fill cells and strips are gone: `schedule-meetings-calendar.tsx:69-74`, `schedule-activities-calendar.tsx:55-61`, `customer-pipeline-view.tsx:144-152`, and the two panes' (`all-customers-section.tsx:92`, its sibling) after R2 Part 2.
 - Every `useDataViewQuery` caller (and `fromPaginatedQuery`'s two callers, proposals and campaign leads) renders inside a `DataView` root; the root's development check passes on every page.
-- Records probe (`scripts/perf/records-probe.mjs`): expand re-renders one row, a modal open none, before and after. Pipeline-schedule probe (`.superpowers/harness/pipeline-schedule-perf/`): no regression against its baseline.
+- Records probe (`scripts/perf/records-probe.mjs`): expand re-renders one row, a modal open none, before and after. Page probe (`scripts/perf/page-probe.mjs`, `schedule` and the `pipeline-*` pages): no regression against its baseline.
 - Browser, read-only, per phase: same rows and URL keys; empty, stale and error states forced and shown once each.
 - Instant return holds on every migrated view, under throttled network:
   - A return shows cached rows on its loading screen.
@@ -57,15 +57,15 @@ New names (owner-approved 2026-10-07): `DataView`, parts `Bar`, `Title`, `Count`
 
 ## 3. The compound
 
-**Home:** `src/shared/components/data-view/`, laid out like `query-toolbar/`:
+**Home:** `src/shared/components/data-view/core/` (since DV3a; data-views tracker §1 "Where the code lives"), laid out like `query-toolbar/`:
 
 ```
-data-view.tsx          DataView = Object.assign(Root, { Bar, Title, Count, Toolbar, Body, Empty, Boundary })
-lib/context.ts         DataViewContext { query, entityName }, useDataView() (throws outside a root)
-ui/root.tsx            Root
-ui/bar.tsx ui/title.tsx ui/count.tsx ui/toolbar.tsx ui/body.tsx ui/empty.tsx
-ui/boundary.tsx        moved from shared/components/data-view-boundary.tsx (export name DataViewBoundary kept)
-ui/pending.tsx         moved from shared/components/data-view-pending.tsx
+core/data-view.tsx     DataView = Object.assign(Root, { Bar, Title, Count, Toolbar, Body, Empty, Boundary })
+core/lib/context.ts    DataViewContext { query, entityName }, useDataView() (throws outside a root)
+core/ui/root.tsx       Root
+core/ui/bar.tsx core/ui/title.tsx core/ui/count.tsx core/ui/toolbar.tsx core/ui/body.tsx core/ui/empty.tsx
+core/ui/boundary.tsx   DataViewBoundary
+core/ui/pending.tsx    DataViewPending
 ```
 
 `DataViewPendingContext` stays in `shared/dal/client/lib/` because the hooks read it, and `useLoadingScreenRead` stays in `shared/dal/client/hooks/` beside them.
@@ -117,13 +117,14 @@ The `QueryToolbar` root with `query` (the widened shape, which `QueryToolbarRoot
 
 `<DataView.Body empty? className?>` renders one `div`:
 
-- the fill cell every view writes by hand today: `min-h-0 flex-1` (`records-page-shell.tsx:45`, `schedule-meetings-calendar.tsx:74`, `customer-pipeline-view.tsx:149`). The cell clips nothing horizontally. It sits between `<main>` and the bodies that bleed to the screen edge (`DataTable`, `KanbanBoard` and the schedule grids apply `bleed-x` themselves), and a non-surface ancestor that clipped the x axis would cut that bleed (`docs/codebase-conventions/app-shell.md#page-insets-and-bleed`). It is not a surface either, so it leaves the bleed allowance alone. Where the orchestrator needs vertical containment around it, that is `overflow-y-clip`, as on `RecordsPageFrame` and the pipeline view's root;
+- the fill cell the views wrote by hand before phase 1: `min-h-0 flex-1` (the records page shell's copy went in DV4; still by hand in `schedule-meetings-calendar.tsx` and `customer-pipeline-view.tsx:149` until phases 2–3). The cell clips nothing horizontally. It sits between `<main>` and the bodies that bleed to the screen edge (`DataTable`, `KanbanBoard` and the schedule grids apply `bleed-x` themselves), and a non-surface ancestor that clipped the x axis would cut that bleed (`docs/codebase-conventions/app-shell.md#page-insets-and-bleed`). It is not a surface either, so it leaves the bleed allowance alone. Where the orchestrator needs vertical containment around it, that is `overflow-y-clip`, as on `RecordsPageFrame` and the pipeline view's root;
 - the **one stale rule (amended 2026-10-12, §11 #13): only rows that don't match the screen dim.**
   - When `query.isStale` (rows of the previous filter, page or window), `Body` sets `data-stale` and dims them: `transition-opacity duration-200 data-[stale=true]:opacity-60 data-[stale=true]:delay-200`. A quick filter change never flashes. This is the class `DataTable` carries today (`data-table.tsx:309`), moved up a level.
   - **A refresh never dims.** When `query.isFetching` (rows past `staleTime` or invalidated being refetched), the rows stay at full strength. The toolbar's hairline is the only sign (instant tab return R1, R4: it feels instant). `aria-busy` is set for `isStale || isFetching`, so assistive tech still hears the update; there is no visual change.
   - The rule does not block pointer events: a click on a dimmed table row is harmless. The kanban, where a drag onto stale rows is not, adds `data-[stale=true]:pointer-events-none` through `className`.
   - The kanban's own move settle is the orchestrator's call, not the rule's. After a drag it dims at once and blocks dragging until the move saves and the board re-reads (`isMoving`, `customer-pipeline-view.tsx:145-152`), passed through `className` (owner, 2026-10-12: rows that may not match yet). Its opacity becomes `opacity-60`, the same as the rule's.
   - `DataTable` loses its own dim (`data-table.tsx:309-312`), and the pipeline view loses its wrapper (`customer-pipeline-view.tsx:144-152`).
+  - **Opt-out (2026-12-07, §11 #20, D73):** a body that already hides stale rows itself turns the dim off through a `Body` prop. The schedule calendars and the dashboard meetings hub swap stale rows for skeleton cards, and the dim would otherwise cover their date controls. The prop's name goes under the phases 2–3 plan's "Owner confirms".
 - the **one empty rule**: when `query.rows.length === 0 && !query.isPending && !query.isStale` (the kanban's rule, `customer-pipeline-view.tsx:153`) and `empty` is given, `Body` renders `DataView.Empty` instead of its children. `empty` is `true` (the defaults), `{ title?, description? }`, or a node. No `empty` → children always (a calendar keeps its grid for an empty week). A stale empty result is the previous key's and never fires it.
 - Pending with no rows is not `Body`'s: the body draws its own skeleton shape (table rows, `data-table-body.tsx:78-94`; calendar cards on `window.isPending`). That is the shape of the view, not a common truth.
 
@@ -148,9 +149,9 @@ A route whose page renders data views gets the instant return from one rule. Its
 - `loading.tsx` as `<DataViewPending><X /></DataViewPending>`;
 - the layout's map entry as `X`, plus any provider a segment layout would have supplied (the pipeline's `PipelineProvider`).
 
-`X` owns every `DataViewBoundary` inside it, so the three renderings cannot drift. A loading screen that composed its own copy without the boundary is how a bad cached row once reached the root error screen (`77febe8dd`). Meetings, projects, schedule and home already follow the rule. Customers, proposals and pipeline still compose their boundary in `page.tsx` and again in their loading screens. Each moves onto the rule in the work that rewrites those files anyway:
-- customers in R2 Part 2;
-- proposals in phase 1;
+`X` owns every `DataViewBoundary` inside it, so the three renderings cannot drift. A loading screen that composed its own copy without the boundary is how a bad cached row once reached the root error screen (`77febe8dd`). Meetings, projects, schedule and home followed the rule first; customers (R2 Part 2, DV4) and proposals (phase 1, DV3) moved onto it. Only pipeline still composes its boundary in `page.tsx` and again in its loading screen. Each moved, or moves, onto the rule in the work that rewrites those files anyway:
+- customers in R2 Part 2 (done);
+- proposals in phase 1 (done);
 - pipeline in phase 3.
 
 Nothing moves twice. Each of those plans includes the step.
@@ -186,11 +187,11 @@ The owner chose the rule without a lint guard (2026-10-12). A page that prefetch
 
 Meetings and projects call it today; customers does after R2 Part 2; proposals (`proposal-flow/ui/components/table/index.tsx:142-146`, on `fromPaginatedQuery`) composes the parts by hand until R3 moves it onto `useEntityTable`. Campaign leads (`campaigns-leads-view.tsx:74-77`, the other `fromPaginatedQuery` caller) wraps its table in the root and `Body empty` in phase 1 (§11 #17). In the same commit, the proposals route moves onto the loading-screen rule (§3.8): `ProposalsRoutePendingView` and the boundary in `page.tsx` give way to one component. `RecordsPageShell` and `RecordsPageHeader` are deleted with their last caller (`customers-table.tsx`, which R2 Part 2 deletes).
 
-**Calendars (schedule ×2).** Root + `Bar` (`Toolbar` with `Standard leading={showToggle}`) + `Body` with no `empty` around `ScheduleCalendar`; the hand-copied strip (`schedule-meetings-calendar.tsx:69-74`, `schedule-activities-calendar.tsx:55-61`) goes. `ScheduleCalendar` keeps `dateWindow`, its skeleton cards and `controlsRight`. Dialogs render inside the root as today.
+**Calendars (schedule ×2).** Root + `Bar` (`Toolbar` with `Standard leading={showToggle}`) + `Body` with no `empty` and its stale dim off (§3.5, D73) around `ScheduleCalendar`; the hand-copied strip (`schedule-meetings-calendar.tsx:69-74`, `schedule-activities-calendar.tsx:55-61`) goes. `ScheduleCalendar` keeps `dateWindow`, its skeleton cards and `controlsRight`. Dialogs render inside the root as today.
 
-**Kanban (pipeline).** `Bar` holds the metrics bar, `PipelineSelect`, `KanbanStageFilter` and the `Toolbar` (`Standard sort`), as the `PageBar` does today (`customer-pipeline-view.tsx:124-142`); `Body empty={{ title: 'No customers', description: 'Start by scheduling meetings with customers' }}` around `KanbanBoard`; the dim wrapper and `EmptyState` (`:144-162`) go, and the move settle's dim passes through `Body`'s `className` (§3.5). `KanbanBoard` unchanged. The board's `MeetingActionsHost`, `ProposalActionsHost`, `CustomerActionsHost` and `ProjectActionsHost` (pipeline-speed Phase 2, shipped) wrap the view today; they go inside the root, beside the dialogs.
+**Kanban (pipeline).** `Bar` holds the metrics bar, `PipelineSelect`, `KanbanStageFilter` and the `Toolbar` (`Standard sort`), as the `PageBar` does today (`customer-pipeline-view.tsx:124-142`); `Body empty={{ title: 'No customers', description: 'Start by scheduling meetings with customers' }}` around `KanbanBoard`; the dim wrapper and `EmptyState` (`:144-162`) go, and the move settle's dim passes through `Body`'s `className` (§3.5). The empty state is `DataView.Empty` as on the records tables, with no `bg-card` fill (§11 #21, D74). `KanbanBoard` unchanged. The board's `MeetingActionsHost`, `ProposalActionsHost`, `CustomerActionsHost` and `ProjectActionsHost` (pipeline-speed Phase 2, shipped) wrap the view today; they go inside the root, beside the dialogs.
 
-**Dashboard meetings hub.** On the hook (`dashboard-meetings-hub.tsx:24`), inside `DashboardModule` with no toolbar. Root + `Body` (no `empty`) around `DashboardMeetingsCalendar`; no `Bar`, no `Count`. The module's own heading stays.
+**Dashboard meetings hub.** On the hook (`dashboard-meetings-hub.tsx:24`), inside `DashboardModule` with no toolbar. Root + `Body` (no `empty`, its stale dim off, D73) around `DashboardMeetingsCalendar`; no `Bar`, no `Count`. The module's own heading stays.
 
 **Panes (lead-sources ×2), in R2 Part 2.** Each composes the parts in its own `<section>`: eyebrow `Title as="h3"` + `Count`, `Toolbar` with `Standard`, `Body` with `empty` around `DataTable` (R2 spec §5.3; plan Part 2 Task 2 Steps 3–4).
 
@@ -206,7 +207,7 @@ The records-isolation rules, extended to every view:
 
 ## 6. Migration
 
-Ten views, three phases, one plan each. A phase deletes the chrome it replaces in the same commits; nothing is moved twice (D14).
+Ten views, three phases. ~~One plan each.~~ Phase 1 had its own plan; phases 2 and 3 are one plan and one lane (D72, 2026-12-07, by the few-plans-per-epic rule). A phase deletes the chrome it replaces in the same commits; nothing is moved twice (D14).
 
 | Phase | Views | Deleted |
 |---|---|---|
@@ -224,7 +225,7 @@ Ten views, three phases, one plan each. A phase deletes the chrome it replaces i
 
 Pipeline-speed Phase 2 (action hosts) shipped before this spec was built (`5bc02a945`), so phases 2–3 build on the hosts rather than the hosts rebasing onto them. Phases 2 and 3 may interleave with R2 Part 2, since they touch different files.
 
-**Plans:** `docs/superpowers/plans/2026-10-xx-data-view-core-and-tables.md`, `…-data-view-calendars.md`, `…-data-view-kanban.md`. Each ticks ledger §3.1's new "DataView parts" column for its files.
+**Plans:** ~~`…-data-view-core-and-tables.md`, `…-data-view-calendars.md`, `…-data-view-kanban.md`~~ phase 1's plan shipped and was deleted (git history); phases 2 and 3 share one plan (D72), not yet written. Each ticks ledger §3.1's "DataView parts" column for its files.
 
 ## 7. Error handling and edge cases
 
@@ -244,7 +245,7 @@ Pipeline-speed Phase 2 (action hosts) shipped before this spec was built (`5bc02
 - Per task: `pnpm tsc`, `pnpm exec eslint <files>`. Never `pnpm build`.
 - Pure rules by throwaway `node:test` (no runner in the repo): the empty rule, the busy rule, `Empty`'s default copy, the memoised context value's identity across re-renders with equal fields.
 - Browser, read-only, per phase, 1440 and 390 px, light and dark, super-admin and agent: same rows and URL keys as the phase's baseline; the empty, busy and error states forced with `page.route` interception and screenshotted once each; the dev console shows no new error. Evidence under `.superpowers/sdd/<plan>/`.
-- Probes: `node scripts/perf/records-probe.mjs /dashboard/meetings` (phase 1), the pipeline-schedule probe for `/dashboard/schedule` and `/dashboard/pipeline/fresh` (phases 2–3), before and after.
+- Probes: `node scripts/perf/records-probe.mjs /dashboard/meetings` (phase 1), `node scripts/perf/page-probe.mjs schedule` and `… pipeline-fresh` (phases 2–3), before and after.
 - No database writes for testing (dev included).
 
 ## 9. Coordination
@@ -295,5 +296,13 @@ Pipeline-speed Phase 2 (action hosts) shipped before this spec was built (`5bc02
 |---|---|
 | 17 | Campaign leads wraps its `DataTable` in the root and `Body empty` in phase 1. Otherwise it would lose the empty state and the stale dim for good when `DataTable` drops them. Amends the campaign-leads non-goal (#4) only by that wrap. |
 | 18 | The customers page and the two lead-sources panes lose the table's dim and empty row on local main between phase 1 and R2 Part 2. They are not wrapped twice (D14). Phase 1 ships to prod together with R2 Part 2. |
+
+**Rulings of 2026-12-07 (records tracker D72–D74):**
+
+| # | Decision |
+|---|---|
+| 19 | Phases 2 and 3 are one plan and one lane (D72). Overrides "one plan each" in §6. |
+| 20 | `Body` gets an opt-out of its stale dim for bodies that already hide stale rows themselves: the schedule calendars and the dashboard meetings hub (D73). The prop's name goes under the plan's "Owner confirms". Amends §3.5. |
+| 21 | The kanban's empty state is `DataView.Empty` as on the records tables ("No customers"), with no `bg-card` fill (D74). |
 
 **Open:** none for the design. Plan-level names (test file names, the ledger column's exact header) go under each plan's "Owner confirms".

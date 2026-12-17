@@ -130,7 +130,7 @@ How media is fetched and shown on every surface. "Image" names generic shared UI
 
 ## Data view terms
 
-How a list of one entity's records is read and shown, on any surface. The `DataView` compound that gives every data view the same parts is planned, not built: today each view composes `DataViewBoundary` and `QueryToolbar` itself.
+How a list of one entity's records is read and shown, on any surface. The `DataView` compound (`src/shared/components/data-view/core/`) gives every data view the same parts. The records tables, the lead-source panes and campaign leads compose it; the schedule calendars, the dashboard meetings hub and the pipeline kanban still compose `DataViewBoundary` and `QueryToolbar` themselves until they move onto it (data-views epic DV5, DV6).
 
 - **Data view** — one surface showing a list of one entity's records through the data layer: a `useDataViewQuery` read set up by a `DataViewQueryConfig`, inside a `DataViewBoundary` (the proposals table and campaign leads still read through `fromPaginatedQuery`). It is the same whether it is a page or sits in a tab, a card or a modal. Implements an **Entity View Context** (`docs/ubiquitous-language.md`). _Avoid_: list view, data page.
 - **Body** — the view-specific presentation inside a data view: `DataTable`, `ScheduleCalendar`, `KanbanBoard`, a card list. The heading, count, toolbar, empty and stale states around it are the same for every data view. _Avoid_: renderer, widget.
