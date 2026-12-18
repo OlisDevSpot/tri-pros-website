@@ -56,7 +56,7 @@ export function ScopeSpecCard({ section, index, showPrice }: Props) {
             {section.trade.label && <small className="text-sm font-bold text-muted-foreground">{section.trade.label}</small>}
           </div>
           {price.final !== null && (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 @min-[700px]/proposal:grid @min-[700px]/proposal:justify-items-end @min-[700px]/proposal:gap-1">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 @min-[700px]/proposal:grid @min-[700px]/proposal:max-w-88 @min-[700px]/proposal:justify-items-end @min-[700px]/proposal:gap-1">
               <p className="flex items-baseline gap-2.5">
                 {price.struck && price.starting !== null && (
                   <s className="text-sm font-bold text-muted-foreground tabular-nums">
@@ -68,9 +68,11 @@ export function ScopeSpecCard({ section, index, showPrice }: Props) {
                 <span className="-order-1 text-2xl leading-none font-semibold tracking-[-0.015em] tabular-nums @min-[700px]/proposal:order-none">{format(price.final)}</span>
               </p>
               {discounts.map(discount => (
-                <span key={discount.id} className="inline-flex items-center gap-1.5 rounded-full bg-status-success-bg px-2.5 py-1 text-xs leading-tight font-bold whitespace-nowrap text-status-success-fg tabular-nums">
+                // The name gives way, never the amount: a long label truncates inside the card and the full text is in its title.
+                <span key={discount.id} title={discount.label || undefined} className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full bg-status-success-bg px-2.5 py-1 text-xs leading-tight font-bold whitespace-nowrap text-status-success-fg tabular-nums">
                   <GiftIcon aria-hidden className="size-3.5 shrink-0" />
-                  {`${discount.label || 'Discount'} −${format(discount.amount)}`}
+                  <span className="truncate">{discount.label || 'Discount'}</span>
+                  <span className="shrink-0">{`−${format(discount.amount)}`}</span>
                 </span>
               ))}
             </div>
