@@ -72,7 +72,7 @@ export const proposals = pgTable('proposals', {
   meetingId: uuid('meeting_id')
     .references(() => meetings.id, { onDelete: 'set null' }),
   financeOptionId: integer('finance_option_id')
-    .references(() => financeOptions.id, { onDelete: 'cascade' }),
+    .references(() => financeOptions.id, { onDelete: 'set null' }),
 
   sentAt: timestamp('sent_at', { mode: 'string', withTimezone: true }),
   contractSentAt: timestamp('contract_sent_at', { mode: 'string', withTimezone: true }),
