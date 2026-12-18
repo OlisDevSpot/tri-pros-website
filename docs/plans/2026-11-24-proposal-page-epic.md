@@ -19,6 +19,9 @@
 | #351 | Zoho templates print the app's payment rows (Z1–Z3) | owner, in Zoho; answers the editor epic's Q1 |
 | #352 | Cash-down backfill on prod | owner; after #306 is on prod; prod access only with the owner's OK for that run |
 | #353 | Scope chapter surfaces: wrapper hole, well, control edges | follow-ups F1, F2, F5; needs-info |
+| #435 | Deleting a finance option never deletes a proposal (`set null`) | bug, P1, touches schema; branches from `main` and ships alone; spec §5 DA1 |
+| #433 | The proposal page reads better: overview ticket, results, always-open scope, savings rows | P2; builds on `feat/proposal-page`; December studies spec |
+| #436 | How you'll pay: unsecured and secured loans with a monthly range | P2, touches schema; blocked by #435 and #433; December studies spec |
 
 PE4 (#307) belongs to the proposal editor epic #347 (`docs/plans/2026-10-20-proposal-editor-epic.md`) and ships inside #298.
 
@@ -47,4 +50,4 @@ Earlier rulings live where they were made (rework spec §2.5 T1–T7 and §12 C1
 |---|---|---|
 | E1 | Two epics: the proposal page (#305) and the proposal editor (#347). PE4 moves under the editor epic. (Owner picked "Two epics".) | 2026-11-24 |
 | E2 | "Fold into #298": PE4 merges into `feat/proposal-page` and ships in one PR with the proposal page. | 2026-11-24 |
-| E3 | The December studies: overview ticket, Stage featured project, results carousel, Scope with no collapsed state (overrides the Scope chapter spec's K1, K2, K11), savings rows, and a pay card with unsecured and secured loans shown as a monthly range. Decisions U1–U25 live in `docs/superpowers/specs/2026-12-17-proposal-page-studies-design.md`; spec awaiting the owner's approval. | 2026-12-17 |
+| E3 | The December studies: overview ticket, Stage featured project, results carousel, Scope with no collapsed state (overrides the Scope chapter spec's K1, K2, K11), savings rows, and a pay card with unsecured and secured loans shown as a monthly range. Decisions U1–U25 live in `docs/superpowers/specs/2026-12-17-proposal-page-studies-design.md`; approved with amendments U26–U30 on 2026-12-18 and sliced into #435, #433 and #436. | 2026-12-17 |
