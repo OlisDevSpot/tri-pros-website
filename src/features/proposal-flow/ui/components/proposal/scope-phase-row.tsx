@@ -6,26 +6,27 @@ import type { ParsedSowPhase } from '@/features/proposal-flow/lib/parse-sow-sect
 
 import { useState } from 'react'
 
-import { SCOPE_PHASE_STICKY_TOP_PX } from '@/features/proposal-flow/constants/scope-sticky'
 import { useIsStuck } from '@/features/proposal-flow/hooks/use-is-stuck'
 import { cn } from '@/shared/lib/utils'
 
 interface Props {
   phase: ParsedSowPhase
   index: number
+  /** The part header's height at rest, which is where this row's title sticks. */
+  headHeight: number
 }
 
-export function ScopePhaseRow({ phase, index }: Props) {
+export function ScopePhaseRow({ phase, index, headHeight }: Props) {
   const [title, setTitle] = useState<HTMLDivElement | null>(null)
-  const stuck = useIsStuck(title, SCOPE_PHASE_STICKY_TOP_PX)
+  const stuck = useIsStuck(title, headHeight)
 
   return (
     <li className="grid @min-[700px]/proposal:grid-cols-[210px_minmax(0,1fr)] @min-[700px]/proposal:gap-6 @min-[700px]/proposal:px-5">
-      {/* The title sticks under the part's bar while its steps pass, and the next phase pushes it out. On a phone it spans the well, so it carries the well's fill and its own padding; from 700px it holds its column beside the steps. A screen too short to spare the row pins nothing. */}
+      {/* The title sticks under the part's header while its steps pass, and the next phase pushes it out. On a phone it spans the well, so it carries the well's fill and its own padding; from 700px it holds its column beside the steps. A screen too short to spare the row pins nothing. */}
       <div
         ref={setTitle}
         className={cn(
-          'sticky top-[calc(var(--scope-eyebrow-h)+var(--scope-part-bar-h))] z-1 grid grid-cols-[minmax(0,1fr)_auto] content-start gap-x-2.5 gap-y-0.5 bg-(--card) px-4 pt-3 pb-2 [@media(max-height:480px)]:static',
+          'sticky top-(--scope-part-head-h) z-1 grid grid-cols-[minmax(0,1fr)_auto] content-start gap-x-2.5 gap-y-0.5 bg-(--card) px-4 pt-3 pb-2 [@media(max-height:480px)]:static',
           // A short phone keeps the pinned rows inside what it can spare: tighter padding and a title of two lines at most.
           '@max-[699px]/proposal:[@media(max-height:700px)]:pt-2 @max-[699px]/proposal:[@media(max-height:700px)]:pb-1',
           '@min-[700px]/proposal:grid-cols-[auto_minmax(0,1fr)] @min-[700px]/proposal:self-start @min-[700px]/proposal:px-0 @min-[700px]/proposal:pt-4 @min-[700px]/proposal:pb-4.5',

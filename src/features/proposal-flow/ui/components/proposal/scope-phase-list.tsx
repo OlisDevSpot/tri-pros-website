@@ -4,9 +4,10 @@ import { ScopePhaseRow } from '@/features/proposal-flow/ui/components/proposal/s
 
 interface Props {
   phases: ParsedSowPhase[]
+  headHeight: number
 }
 
-export function ScopePhaseList({ phases }: Props) {
+export function ScopePhaseList({ phases, headHeight }: Props) {
   if (phases.length === 0) {
     return null
   }
@@ -21,7 +22,7 @@ export function ScopePhaseList({ phases }: Props) {
       <ol className="*:border-t *:border-border">
         {phases.map((phase, i) => (
           // eslint-disable-next-line react/no-array-index-key -- phase titles repeat in real content
-          <ScopePhaseRow key={i} phase={phase} index={i} />
+          <ScopePhaseRow key={i} phase={phase} index={i} headHeight={headHeight} />
         ))}
       </ol>
     </section>

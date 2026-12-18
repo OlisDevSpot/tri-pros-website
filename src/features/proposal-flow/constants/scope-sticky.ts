@@ -1,7 +1,5 @@
-export const SCOPE_EYEBROW_H_PX = 36
+/** How far a part scrolls under its pinned header before the header gives up its secondary lines: a jump that lands on the part still shows the whole header. */
+export const SCOPE_HEADER_COMPACT_AFTER_PX = 48
 
-/** The one-line bar a part's header becomes once it has scrolled out. */
-export const SCOPE_PART_BAR_H_PX = 44
-
-/** Where a phase title sticks: under the chapter label and the part's bar. */
-export const SCOPE_PHASE_STICKY_TOP_PX = SCOPE_EYEBROW_H_PX + SCOPE_PART_BAR_H_PX
+/** The header's exit and return, in ms; the reserved height is let go only after the return has finished. */
+export const SCOPE_HEADER_TRANSITION_MS = 200
