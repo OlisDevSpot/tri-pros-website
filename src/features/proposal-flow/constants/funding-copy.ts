@@ -3,7 +3,7 @@ import type { PaymentScheduleRow } from '@/shared/modules/proposals/core/lib/fin
 import { formatAsDollars } from '@/shared/lib/formatters'
 import { MIN_FINANCED_AMOUNT } from '@/shared/modules/proposals/core/constants/financing'
 
-export const FUNDING_LOCKED_NOTE = 'These choices are in your agreement. Ask your consultant to change them.'
+export const FUNDING_LOCKED_NOTE = 'This proposal is in your agreement, so these choices can no longer be changed here. Ask your consultant about any change.'
 
 export const FINANCING_STARTS_AT = `Financing starts at ${formatAsDollars(MIN_FINANCED_AMOUNT)}`
 

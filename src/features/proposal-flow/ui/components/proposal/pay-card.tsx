@@ -16,7 +16,7 @@ interface Props {
 }
 
 export function PayCard({ choice }: Props) {
-  const { allCash, canFinance, locked, options, selectedOptionId } = choice
+  const { allCash, canFinance, locked, loanShown, options, selectedOptionId } = choice
   const picked = options.find(option => option.id === selectedOptionId) ?? null
   const format = pickMoneyFormat([choice.finalTcp, choice.deposit, choice.cash, choice.financed])
 
@@ -31,17 +31,19 @@ export function PayCard({ choice }: Props) {
           </p>
         )}
         {!canFinance && allCash && <p className="text-xs text-muted-foreground">{`${FINANCING_STARTS_AT}, so this project is paid in cash.`}</p>}
-        <MonthlyHeadline
-          allCash={allCash}
-          finalTcp={choice.finalTcp}
-          deposit={choice.deposit}
-          financed={choice.financed}
-          shown={picked ?? choice.lowest}
-          picked={picked !== null}
-          loading={choice.optionsLoading}
-          monthlyFor={choice.monthlyFor}
-          format={format}
-        />
+        {(allCash || loanShown) && (
+          <MonthlyHeadline
+            allCash={allCash}
+            finalTcp={choice.finalTcp}
+            deposit={choice.deposit}
+            financed={choice.financed}
+            shown={picked ?? choice.lowest}
+            picked={picked !== null}
+            loading={choice.optionsLoading}
+            monthlyFor={choice.monthlyFor}
+            format={format}
+          />
+        )}
         {!allCash && (
           <>
             <CashDownControl
@@ -53,10 +55,10 @@ export function PayCard({ choice }: Props) {
               format={format}
               onChange={choice.setCash}
             />
-            {options.length > 0 && (
+            {loanShown && options.length > 0 && (
               <FinanceOptionGroup options={options} selectedId={selectedOptionId} monthlyFor={choice.monthlyFor} disabled={locked} onSelect={choice.selectOption} />
             )}
-            <p className="text-xs text-muted-foreground">{`Estimates, subject to lender approval. ${FINANCING_STARTS_AT}.`}</p>
+            {loanShown && <p className="text-xs text-muted-foreground">{`Estimates, subject to lender approval. ${FINANCING_STARTS_AT}.`}</p>}
           </>
         )}
       </div>

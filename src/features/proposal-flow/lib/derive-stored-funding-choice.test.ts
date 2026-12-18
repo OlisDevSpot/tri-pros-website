@@ -68,11 +68,19 @@ describe('deriveStoredFundingChoice, editable view (an open proposal)', () => {
 })
 
 describe('deriveStoredFundingChoice, saved view (a frozen proposal)', () => {
-  it('shows an old $0-down agreement as stored, not pulled up to the deposit', () => {
+  it('never shows a cash down under the deposit: an old $0-down row reads as the deposit', () => {
     const choice = deriveStoredFundingChoice(proposal({ cashInDealCents: 0 }), 'saved')
-    assert.equal(choice.cash, 0)
+    assert.equal(choice.deposit, 1000)
+    assert.equal(choice.cash, 1000)
+    assert.equal(choice.storedCash, 0)
     assert.equal(choice.allCash, false)
-    assert.equal(choice.financed, 30000)
+    assert.equal(choice.financed, 29000)
+  })
+
+  it('floors at the capped deposit, cents included', () => {
+    const choice = deriveStoredFundingChoice(proposal({ startingTcpCents: 755_500, cashInDealCents: 0 }), 'saved')
+    assert.equal(choice.deposit, 755.5)
+    assert.equal(choice.cash, 755.5)
   })
 
   it('keeps a cash down above today’s financing room as stored', () => {
