@@ -100,16 +100,18 @@ export function ScopeSpecCard({ section, index, showPrice }: Props) {
                 {discounts.length > 0 && (
                   // The discounts stay pinned wherever the screen can spare their row; only a short phone lets them go.
                   <div className={cn(LEAVES, 'min-w-0 @max-[699px]/proposal:[@media(max-height:700px)]:group-data-[compact=true]/head:grid-rows-[0fr] @max-[699px]/proposal:[@media(max-height:700px)]:group-data-[compact=true]/head:opacity-0 @min-[700px]/proposal:justify-items-end')}>
-                    {/* The gap above the pills is their own padding, so it closes with them. */}
-                    <div className="flex min-h-0 min-w-0 flex-wrap gap-x-3 gap-y-1.5 overflow-hidden pt-1.5 @min-[700px]/proposal:grid @min-[700px]/proposal:justify-items-end @min-[700px]/proposal:gap-1 @min-[700px]/proposal:pt-1">
-                      {discounts.map(discount => (
+                    {/* The gap above the pills is padding one level inside the clipped row: on the row itself it would stay behind when the row closes. */}
+                    <div className="min-h-0 min-w-0 overflow-hidden">
+                      <div className="flex min-w-0 flex-wrap gap-x-3 gap-y-1.5 pt-1.5 @min-[700px]/proposal:grid @min-[700px]/proposal:justify-items-end @min-[700px]/proposal:gap-1 @min-[700px]/proposal:pt-1">
+                        {discounts.map(discount => (
                         // The name gives way, never the amount: a long label truncates inside the card and the full text is in its title.
-                        <span key={discount.id} title={discount.label || undefined} className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full bg-status-success-bg px-2.5 py-1 text-xs leading-tight font-bold whitespace-nowrap text-status-success-fg tabular-nums">
-                          <GiftIcon aria-hidden className="size-3.5 shrink-0" />
-                          <span className="truncate">{discount.label || 'Discount'}</span>
-                          <span className="shrink-0">{`−${format(discount.amount)}`}</span>
-                        </span>
-                      ))}
+                          <span key={discount.id} title={discount.label || undefined} className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full bg-status-success-bg px-2.5 py-1 text-xs leading-tight font-bold whitespace-nowrap text-status-success-fg tabular-nums">
+                            <GiftIcon aria-hidden className="size-3.5 shrink-0" />
+                            <span className="truncate">{discount.label || 'Discount'}</span>
+                            <span className="shrink-0">{`−${format(discount.amount)}`}</span>
+                          </span>
+                        ))}
+                      </div>
                     </div>
                   </div>
                 )}
