@@ -440,7 +440,14 @@
       "Bash(git -C * push * -f)",
       "Bash(git -C * push * -f *)",
       "Bash(git -C * push * +*)",
-      "mcp__claude_ai_github__merge_pull_request"
+      "mcp__claude_ai_github__merge_pull_request",
+      "Bash(pnpm db:push:prod*)",
+      "Bash(pnpm db:reset:prod*)",
+      "Bash(pnpm db:seed:prod*)",
+      "Bash(pnpm * db:push:prod*)",
+      "Bash(pnpm * db:reset:prod*)",
+      "Bash(pnpm * db:seed:prod*)",
+      "Bash(npm run db:*:prod*)"
     ],
     "additionalDirectories": [
       "/home/olis-solutions/olis-v3/nextjs/tri-pros-website/src/shared/components/data-table/ui",
@@ -468,6 +475,11 @@
       {
         "matcher": "Bash",
         "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/no-prod-db.cjs\"",
+            "timeout": 10
+          },
           {
             "type": "command",
             "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/pre-commit-gate.sh\"",
