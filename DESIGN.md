@@ -422,8 +422,8 @@ Both worlds tint their shadows toward blue so elevation reads as "ours."
   rather than sunken. `--radius` stays `0.5rem`.
 - **The raised card** (`--shadow-raised`, `--shadow-raised-lg`; `shadow-raised`, `shadow-raised-lg`) is for a card
   resting on a page rather than floating over the app: a lit top rim, a contact line and one long soft drop that
-  stays under the card. The homeowner's proposal uses it for the overview ticket, the featured project, photo cards
-  and the scope parts. The large size is for the one card a section leads with.
+  stays under the card. The homeowner's proposal uses it for the overview ticket, the featured project, photo cards,
+  the scope parts and the price receipt. The large size is for the one card a section leads with.
 - **The payment panel ground** (`--payment-panel`, a gradient; `bg-(image:--payment-panel)`) is navy lit from two
   corners. It takes on-media ink in both schemes; `--payment-panel-glow` is its lightest point, and `theme:check`
   holds the ink against it.

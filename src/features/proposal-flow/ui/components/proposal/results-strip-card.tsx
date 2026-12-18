@@ -27,8 +27,10 @@ export function ResultsStripCard({ card, isSameTrade, isLoading, isFailed, onOpe
       onClick={e => onOpen(e.currentTarget)}
       className="group/card grid w-(--card-w) shrink-0 snap-start content-start gap-2.5 rounded-xl text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
     >
-      <span className="relative block aspect-16/11 overflow-hidden rounded-xl shadow-raised transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover/card:-translate-y-0.75 motion-reduce:transition-none">
-        <OptimizedImage file={heroImage} alt={project.title} fill sizes="(max-width: 700px) 78vw, 280px" />
+      <span className="relative block aspect-16/11 rounded-xl shadow-raised transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover/card:-translate-y-0.75 motion-reduce:transition-none">
+        <span className="absolute inset-0 overflow-hidden rounded-[inherit]">
+          <OptimizedImage file={heroImage} alt={project.title} fill sizes="(max-width: 700px) 78vw, 280px" />
+        </span>
         {card.trade && (
           <span className={cn('absolute top-2.5 left-2.5 rounded-full px-2.5 py-1 text-xs leading-tight font-bold whitespace-nowrap', isSameTrade ? 'bg-primary text-primary-foreground' : 'bg-scrim/70 text-on-media backdrop-blur-sm')}>
             {card.trade}

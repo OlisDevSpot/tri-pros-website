@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react'
 
 import { GiftIcon } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 
 import { cn } from '@/shared/lib/utils'
 
@@ -21,6 +21,7 @@ export function SavingRow({ label, value, description, expired = false, children
   const [open, setOpen] = useState(false)
   const [isLong, setIsLong] = useState(false)
   const descriptionRef = useRef<HTMLParagraphElement>(null)
+  const descriptionId = useId()
 
   // Whether two lines hold the text depends on the column's width, so it is measured, and only while clamped: open, the text always fits its own box.
   useEffect(() => {
@@ -41,12 +42,13 @@ export function SavingRow({ label, value, description, expired = false, children
       </span>
       <span className={cn('inline-flex items-center gap-1 font-bold whitespace-nowrap tabular-nums', expired && 'text-muted-foreground line-through')}>{value}</span>
       {description && (
-        <p ref={descriptionRef} className={cn('col-start-1 pl-5.5 text-sm leading-[1.45] text-muted-foreground', !open && 'line-clamp-2')}>{description}</p>
+        <p ref={descriptionRef} id={descriptionId} className={cn('col-start-1 pl-5.5 text-sm leading-[1.45] text-muted-foreground', !open && 'line-clamp-2')}>{description}</p>
       )}
       {description && isLong && (
         <button
           type="button"
           aria-expanded={open}
+          aria-controls={descriptionId}
           onClick={() => setOpen(prev => !prev)}
           // The pseudo-element brings the tap target to 44px without spacing the rows apart.
           className="relative col-start-1 ml-5.5 min-h-8 justify-self-start rounded-sm text-sm font-bold text-primary outline-none after:absolute after:-inset-x-2 after:-inset-y-1.5 after:content-[''] hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"

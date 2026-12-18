@@ -35,72 +35,74 @@ export function PricingBreakdown({ funding, sow, priceDisplayMode, className }: 
   const now = new Date()
 
   return (
-    <div className={cn('overflow-hidden rounded-xl border border-border bg-card text-sm', className)}>
-      {!showPrices && (
-        <PriceRow className="px-4.5 py-3.5 font-semibold" label="Contract price" value={formatAsDollars(breakdown.subtotal)} />
-      )}
-      <div className={cn('divide-y divide-border', !showPrices && 'border-t border-border')}>
-        {parts.map(part => (
-          <div key={part.key} className="grid gap-2 px-4.5 py-3.5">
-            <PriceRow label={<span className="font-bold">{part.title}</span>} value={part.price !== null ? <span className="font-semibold">{formatAsDollars(part.price)}</span> : null} />
-            {part.incentives.map(inc => (
-              <PriceRow
-                key={inc.id}
-                className="text-status-success-fg"
-                label={(
-                  <span className="inline-flex items-center gap-1.5">
-                    <GiftIcon className="size-3.5 shrink-0" />
-                    {inc.label}
-                  </span>
-                )}
-                value={`−${formatAsDollars(inc.amount)}`}
-              />
-            ))}
-            {part.netPrice !== null && (
-              <PriceRow className="border-t border-dashed border-border pt-2 font-semibold" label="Your price for this part" value={formatAsDollars(part.netPrice)} />
-            )}
-          </div>
-        ))}
-        {showPrices && breakdown.miscPrice != null && (
-          <PriceRow className="px-4.5 py-3.5" label={<span className="font-bold">Additional items</span>} value={formatAsDollars(breakdown.miscPrice)} />
+    <div className={cn('rounded-xl border border-border bg-card text-sm', className)}>
+      <div className="overflow-hidden rounded-[inherit]">
+        {!showPrices && (
+          <PriceRow className="px-4.5 py-3.5 font-semibold" label="Contract price" value={formatAsDollars(breakdown.subtotal)} />
         )}
-      </div>
-
-      {showSubtotal && (
-        <PriceRow className="border-t border-border px-4.5 py-3 text-muted-foreground" label={showPrices ? 'Subtotal of all parts' : 'Subtotal'} value={formatAsDollars(breakdown.netSubtotal)} />
-      )}
-
-      {breakdown.globalLines.length > 0 && (
-        <div className="grid gap-3.5 border-t border-border bg-[color-mix(in_oklab,var(--status-success-bg)_55%,var(--card))] px-4.5 py-4 text-status-success-fg">
-          <p className="text-xs font-bold uppercase tracking-wider">Applies to the whole project</p>
-          {breakdown.globalLines.map((line) => {
-            const expiresAt = line.expiresAt ? new Date(line.expiresAt) : null
-            const expired = expiresAt ? now >= expiresAt : false
-            return (
-              <SavingRow
-                key={line.key}
-                label={line.label}
-                description={line.kind === 'exclusive-offer' ? line.notes : undefined}
-                expired={expired}
-                value={line.amount != null
-                  ? `−${formatAsDollars(line.amount)}`
-                  : (
-                      <>
-                        <CheckIcon aria-hidden className="size-3.5" />
-                        Included
-                      </>
-                    )}
-              >
-                {expiresAt && !expired && <ExpirationBadge expiresAt={expiresAt} />}
-              </SavingRow>
-            )
-          })}
+        <div className={cn('divide-y divide-border', !showPrices && 'border-t border-border')}>
+          {parts.map(part => (
+            <div key={part.key} className="grid gap-2 px-4.5 py-3.5">
+              <PriceRow label={<span className="font-bold">{part.title}</span>} value={part.price !== null ? <span className="font-semibold">{formatAsDollars(part.price)}</span> : null} />
+              {part.incentives.map(inc => (
+                <PriceRow
+                  key={inc.id}
+                  className="text-status-success-fg"
+                  label={(
+                    <span className="inline-flex items-center gap-1.5">
+                      <GiftIcon className="size-3.5 shrink-0" />
+                      {inc.label}
+                    </span>
+                  )}
+                  value={`−${formatAsDollars(inc.amount)}`}
+                />
+              ))}
+              {part.netPrice !== null && (
+                <PriceRow className="border-t border-dashed border-border pt-2 font-semibold" label="Your price for this part" value={formatAsDollars(part.netPrice)} />
+              )}
+            </div>
+          ))}
+          {showPrices && breakdown.miscPrice != null && (
+            <PriceRow className="px-4.5 py-3.5" label={<span className="font-bold">Additional items</span>} value={formatAsDollars(breakdown.miscPrice)} />
+          )}
         </div>
-      )}
 
-      <div className="grid gap-1.5 border-t border-border bg-band px-4.5 py-4">
-        <PriceRow label={<span className="font-bold">Final contract price</span>} value={<span className="text-4xl leading-none font-semibold tracking-[-0.015em]">{formatAsDollars(breakdown.finalTcp)}</span>} />
-        <PriceRow className="text-muted-foreground" label="Deposit at signing" value={formatAsDollars(breakdown.deposit)} />
+        {showSubtotal && (
+          <PriceRow className="border-t border-border px-4.5 py-3 text-muted-foreground" label={showPrices ? 'Subtotal of all parts' : 'Subtotal'} value={formatAsDollars(breakdown.netSubtotal)} />
+        )}
+
+        {breakdown.globalLines.length > 0 && (
+          <div className="grid gap-3.5 border-t border-border bg-[color-mix(in_oklab,var(--status-success-bg)_55%,var(--card))] px-4.5 py-4 text-status-success-fg">
+            <p className="text-xs font-bold uppercase tracking-wider">Applies to the whole project</p>
+            {breakdown.globalLines.map((line) => {
+              const expiresAt = line.expiresAt ? new Date(line.expiresAt) : null
+              const expired = expiresAt ? now >= expiresAt : false
+              return (
+                <SavingRow
+                  key={line.key}
+                  label={line.label}
+                  description={line.kind === 'exclusive-offer' ? line.notes : undefined}
+                  expired={expired}
+                  value={line.amount != null
+                    ? `−${formatAsDollars(line.amount)}`
+                    : (
+                        <>
+                          <CheckIcon aria-hidden className="size-3.5" />
+                          Included
+                        </>
+                      )}
+                >
+                  {expiresAt && !expired && <ExpirationBadge expiresAt={expiresAt} />}
+                </SavingRow>
+              )
+            })}
+          </div>
+        )}
+
+        <div className="grid gap-1.5 border-t border-border bg-band px-4.5 py-4">
+          <PriceRow label={<span className="font-bold">Final contract price</span>} value={<span className="text-4xl leading-none font-semibold tracking-[-0.015em]">{formatAsDollars(breakdown.finalTcp)}</span>} />
+          <PriceRow className="text-muted-foreground" label="Deposit at signing" value={formatAsDollars(breakdown.deposit)} />
+        </div>
       </div>
     </div>
   )

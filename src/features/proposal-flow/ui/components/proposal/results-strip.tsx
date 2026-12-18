@@ -6,7 +6,7 @@ import type { PortfolioMatch } from '@/shared/modules/projects/core/types'
 
 import { useQueryClient } from '@tanstack/react-query'
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Button } from '@/shared/components/ui/button'
 import { cn } from '@/shared/lib/utils'
@@ -56,6 +56,20 @@ export function ResultsStrip({ groups, heading, lede }: Props) {
       measure(el)
     }
   }, [measure])
+
+  // The row can stop or start overflowing with no scroll at all: a rotate, a split view, a late card.
+  useEffect(() => {
+    const el = scrollerRef.current
+    if (!el) {
+      return
+    }
+    const observer = new ResizeObserver(() => measure(el))
+    observer.observe(el)
+    for (const child of el.children) {
+      observer.observe(child)
+    }
+    return () => observer.disconnect()
+  }, [measure, groups])
 
   const page = (direction: -1 | 1) => {
     const el = scrollerRef.current
@@ -142,18 +156,19 @@ export function ResultsStrip({ groups, heading, lede }: Props) {
               {group.label}
               <span className="rounded-full border border-border-strong bg-muted px-1.75 py-0.75 tracking-normal text-muted-foreground tabular-nums">{group.cards.length}</span>
             </p>
-            <div className="flex gap-3">
+            <ul className="flex gap-3">
               {group.cards.map(card => (
-                <ResultsStripCard
-                  key={card.match.row.project.id}
-                  card={card}
-                  isSameTrade={group.kind === 'same-trade'}
-                  isLoading={loading === card.match.row.project.accessor}
-                  isFailed={failed.has(card.match.row.project.accessor)}
-                  onOpen={opener => void open(card.match, opener)}
-                />
+                <li key={card.match.row.project.id} className="flex shrink-0">
+                  <ResultsStripCard
+                    card={card}
+                    isSameTrade={group.kind === 'same-trade'}
+                    isLoading={loading === card.match.row.project.accessor}
+                    isFailed={failed.has(card.match.row.project.accessor)}
+                    onOpen={opener => void open(card.match, opener)}
+                  />
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
         ))}
       </div>

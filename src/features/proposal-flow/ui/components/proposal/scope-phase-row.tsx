@@ -13,7 +13,7 @@ export function ScopePhaseRow({ phase, index }: Props) {
     <li className="grid gap-2.5 px-4 pt-3.5 pb-4 @min-[700px]/proposal:grid-cols-[210px_minmax(0,1fr)] @min-[700px]/proposal:gap-6 @min-[700px]/proposal:px-5 @min-[700px]/proposal:pt-4 @min-[700px]/proposal:pb-4.5">
       {/* On a phone the number is a faint numeral at the top right, out of the title's way; from 700px it leads the title. */}
       <div className="grid grid-cols-[minmax(0,1fr)_auto] content-start gap-x-2.5 gap-y-0.5 @min-[700px]/proposal:grid-cols-[auto_minmax(0,1fr)]">
-        <span className="col-start-2 row-span-2 row-start-1 font-sans text-2xl leading-none font-bold tracking-[-0.03em] opacity-30 @min-[700px]/proposal:col-start-1 @min-[700px]/proposal:row-span-1 @min-[700px]/proposal:text-sm @min-[700px]/proposal:leading-6 @min-[700px]/proposal:tracking-normal @min-[700px]/proposal:text-primary @min-[700px]/proposal:opacity-100">
+        <span className="col-start-2 row-span-2 row-start-1 text-2xl leading-none font-semibold tracking-[-0.015em] tabular-nums opacity-30 @min-[700px]/proposal:col-start-1 @min-[700px]/proposal:row-span-1 @min-[700px]/proposal:text-sm @min-[700px]/proposal:leading-6 @min-[700px]/proposal:tracking-normal @min-[700px]/proposal:text-primary @min-[700px]/proposal:opacity-100">
           {String(index + 1).padStart(2, '0')}
         </span>
         <b className="col-start-1 row-start-1 leading-6 font-bold @min-[700px]/proposal:col-start-2">{phase.title}</b>

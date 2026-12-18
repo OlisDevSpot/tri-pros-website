@@ -1,6 +1,5 @@
 'use client'
 
-import type { RefObject } from 'react'
 import type { ProjectMediaFile } from '@/shared/db/schema'
 
 import { ChevronRightIcon, ImagesIcon } from 'lucide-react'
@@ -13,14 +12,14 @@ interface Props {
   /** The photo the stage already shows, kept out of the thumbs. */
   shownId: number
   isPending: boolean
-  onOpen: (index: number) => void
-  seeAllRef: RefObject<HTMLButtonElement | null>
+  onOpen: (index: number, opener: HTMLButtonElement) => void
 }
 
-export function ResultsFeaturedTray({ photos, shownId, isPending, onOpen, seeAllRef }: Props) {
-  const next = photos.filter(photo => photo.id !== shownId).slice(0, 3)
-  // The stage and the thumbs show up to four photos; the last thumb stands for the rest once there are more.
-  const hidden = photos.length > 4 ? photos.length - 3 : 0
+export function ResultsFeaturedTray({ photos, shownId, isPending, onOpen }: Props) {
+  const others = photos.filter(photo => photo.id !== shownId)
+  const next = others.slice(0, 3)
+  // Three thumbs hold three photos; once there are more, the last thumb stands for itself and the rest.
+  const hidden = others.length > 3 ? others.length - 2 : 0
 
   // The tray's own box while the photos load, so the story beside it never moves.
   if (isPending) {
@@ -42,7 +41,7 @@ export function ResultsFeaturedTray({ photos, shownId, isPending, onOpen, seeAll
                 type="button"
                 aria-haspopup="dialog"
                 aria-label={isMore ? `See ${hidden} more photos` : `See photo ${photos.indexOf(photo) + 1}`}
-                onClick={() => onOpen(photos.indexOf(photo))}
+                onClick={e => onOpen(photos.indexOf(photo), e.currentTarget)}
                 className="relative h-14 overflow-hidden rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
               >
                 <OptimizedImage file={photo} alt="" fill sizes="76px" />
@@ -53,10 +52,9 @@ export function ResultsFeaturedTray({ photos, shownId, isPending, onOpen, seeAll
         </div>
       )}
       <button
-        ref={seeAllRef}
         type="button"
         aria-haspopup="dialog"
-        onClick={() => onOpen(0)}
+        onClick={e => onOpen(0, e.currentTarget)}
         // The row is short on purpose; the pseudo-element brings its tap target to 44px without growing the tray.
         className="relative flex min-w-60 items-center justify-between gap-2.5 rounded-md px-0.5 text-sm font-bold text-on-media outline-none after:absolute after:-inset-x-2 after:-top-2 after:-bottom-3 after:content-[''] focus-visible:ring-[3px] focus-visible:ring-ring/50"
       >
