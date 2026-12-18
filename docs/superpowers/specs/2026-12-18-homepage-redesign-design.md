@@ -102,7 +102,7 @@ Each scene is one pinned stage inside a tall section. The section's height is th
 ### 4.3 Wheel easing
 
 - `lenis` is added to `package.json` (agreed in PS-D35). A `PageGlide` client component copies the amended-path one: `lerp: 0.1`, `smoothWheel: true`, `syncTouch: false`, `anchors: true`, `autoRaf: true`, loaded with a dynamic import and only when `(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)`.
-- `globals.css` gets the `html.lenis` rules from amended-path. They matter here: the app sets `scroll-behavior: smooth` on every element (`globals.css:1111`), which fights Lenis unless `html.lenis` turns it off.
+- `globals.css` gets the `html.lenis` rules from amended-path. They matter here: the app sets `scroll-behavior: smooth` on every element (the `*` rule in its base layer, `globals.css:1113`), which fights Lenis unless `html.lenis` turns it off.
 - **Mounted for the homepage only**, in the homepage itself. The other public pages keep the browser's own wheel until their own redesign asks for it (HP-S1).
 
 ### 4.4 The entrance
