@@ -9,10 +9,10 @@ import type { SOW } from '@/shared/modules/proposals/core/types'
 import { GiftIcon } from 'lucide-react'
 import { useMemo } from 'react'
 
+import { pickMoneyFormat } from '@/features/proposal-flow/lib/money-format'
 import { parseSowSection } from '@/features/proposal-flow/lib/parse-sow-section'
 import { sectionPriceDisplay } from '@/features/proposal-flow/lib/section-price'
 import { ScopePhaseList } from '@/features/proposal-flow/ui/components/proposal/scope-phase-list'
-import { formatAsDollars } from '@/shared/lib/formatters'
 import { sanitizeUserHtml } from '@/shared/lib/sanitize-html'
 
 interface Props {
@@ -42,6 +42,7 @@ export function ScopeSpecCard({ section, index, showPrice }: Props) {
   const parsed = useMemo(() => parseSowSection(section.contentJSON), [section.contentJSON])
   const price = sectionPriceDisplay(section.financials, showPrice ? 'breakdown' : 'total')
   const discounts = price.struck ? section.financials.incentives ?? [] : []
+  const format = pickMoneyFormat([price.starting ?? 0, price.final ?? 0, ...discounts.map(discount => discount.amount)])
 
   return (
     <article id={`scope-part-${index + 1}`} className="scroll-mt-(--scope-eyebrow-h) rounded-xl border border-border bg-card shadow-raised">
@@ -58,16 +59,16 @@ export function ScopeSpecCard({ section, index, showPrice }: Props) {
                 {price.struck && price.starting !== null && (
                   <s className="text-sm font-bold text-muted-foreground tabular-nums">
                     <span className="sr-only">Starting price </span>
-                    {formatAsDollars(price.starting)}
+                    {format(price.starting)}
                   </s>
                 )}
                 {/* On a phone the price to pay leads at the left edge, so parts with and without a discount line up down the page. */}
-                <span className="-order-1 text-2xl leading-none font-semibold tracking-[-0.015em] tabular-nums @min-[700px]/proposal:order-none">{formatAsDollars(price.final)}</span>
+                <span className="-order-1 text-2xl leading-none font-semibold tracking-[-0.015em] tabular-nums @min-[700px]/proposal:order-none">{format(price.final)}</span>
               </p>
               {discounts.map(discount => (
                 <span key={discount.id} className="inline-flex items-center gap-1.5 rounded-full bg-status-success-bg px-2.5 py-1 text-xs leading-tight font-bold whitespace-nowrap text-status-success-fg tabular-nums">
                   <GiftIcon aria-hidden className="size-3.5 shrink-0" />
-                  {`${discount.label || 'Discount'} −${formatAsDollars(discount.amount)}`}
+                  {`${discount.label || 'Discount'} −${format(discount.amount)}`}
                 </span>
               ))}
             </div>
