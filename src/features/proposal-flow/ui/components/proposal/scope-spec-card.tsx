@@ -65,7 +65,10 @@ export function ScopeSpecCard({ section, index, showPrice }: Props) {
                   </s>
                 )}
                 {/* On a phone the price to pay leads at the left edge, so parts with and without a discount line up down the page. */}
-                <span className="-order-1 text-2xl leading-none font-semibold tracking-[-0.015em] tabular-nums @min-[700px]/proposal:order-none">{format(price.final)}</span>
+                <span className="-order-1 text-2xl leading-none font-semibold tracking-[-0.015em] tabular-nums @min-[700px]/proposal:order-none">
+                  <span className="sr-only">{price.struck ? 'Your price ' : 'Price '}</span>
+                  {format(price.final)}
+                </span>
               </p>
               {discounts.map(discount => (
                 // The name gives way, never the amount: a long label truncates inside the card and the full text is in its title.

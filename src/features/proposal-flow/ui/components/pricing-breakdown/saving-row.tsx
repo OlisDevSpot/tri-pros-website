@@ -38,7 +38,11 @@ export function SavingRow({ label, value, description, expired = false, children
     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-5 gap-y-1">
       <span className={cn('flex min-w-0 items-center gap-2 font-bold whitespace-nowrap', expired && 'text-muted-foreground line-through')}>
         <GiftIcon aria-hidden className="size-3.5 shrink-0" />
-        <span className="truncate">{label}</span>
+        <span title={label} className="truncate">
+          {/* The strike-through alone says nothing to a screen reader. */}
+          {expired && <span className="sr-only">Expired: </span>}
+          {label}
+        </span>
       </span>
       <span className={cn('inline-flex items-center gap-1 font-bold whitespace-nowrap tabular-nums', expired && 'text-muted-foreground line-through')}>{value}</span>
       {description && (
