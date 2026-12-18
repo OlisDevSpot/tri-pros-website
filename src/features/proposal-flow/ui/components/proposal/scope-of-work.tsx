@@ -3,7 +3,7 @@
 import type { CSSProperties } from 'react'
 
 import { useState } from 'react'
-import { SCOPE_EYEBROW_H_PX } from '@/features/proposal-flow/constants/scope-sticky'
+import { SCOPE_EYEBROW_H_PX, SCOPE_PART_BAR_H_PX } from '@/features/proposal-flow/constants/scope-sticky'
 import { useProposalDocument } from '@/features/proposal-flow/contexts/proposal-document-context'
 import { useIsStuck } from '@/features/proposal-flow/hooks/use-is-stuck'
 import { ChapterEyebrow } from '@/features/proposal-flow/ui/components/proposal/chapter-eyebrow'
@@ -21,7 +21,7 @@ export function ScopeOfWork() {
   const stuck = useIsStuck(eyebrowRow, 0)
 
   return (
-    <div className="bg-background" style={{ '--scope-eyebrow-h': `${SCOPE_EYEBROW_H_PX}px` } as CSSProperties}>
+    <div className="bg-background" style={{ '--scope-eyebrow-h': `${SCOPE_EYEBROW_H_PX}px`, '--scope-part-bar-h': `${SCOPE_PART_BAR_H_PX}px` } as CSSProperties}>
       {/* The eyebrow row's own height replaces ChapterInner's top padding, so this spacer is that padding minus the row's centring offset. */}
       <div className="h-11.5 @min-[700px]/proposal:h-17.5" />
       {/* Same fill as the chapter wrapper's canvas so content never shows under the stuck label; change both together. */}

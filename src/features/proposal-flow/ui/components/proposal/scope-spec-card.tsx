@@ -7,11 +7,12 @@ import type { ReactNode } from 'react'
 import type { SOW } from '@/shared/modules/proposals/core/types'
 
 import { GiftIcon } from 'lucide-react'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 
 import { pickMoneyFormat } from '@/features/proposal-flow/lib/money-format'
 import { parseSowSection } from '@/features/proposal-flow/lib/parse-sow-section'
 import { sectionPriceDisplay } from '@/features/proposal-flow/lib/section-price'
+import { ScopePartBar } from '@/features/proposal-flow/ui/components/proposal/scope-part-bar'
 import { ScopePhaseList } from '@/features/proposal-flow/ui/components/proposal/scope-phase-list'
 import { sanitizeUserHtml } from '@/shared/lib/sanitize-html'
 
@@ -39,6 +40,7 @@ function LineList({ lines }: { lines: string[] }) {
 }
 
 export function ScopeSpecCard({ section, index, showPrice }: Props) {
+  const [header, setHeader] = useState<HTMLElement | null>(null)
   const parsed = useMemo(() => parseSowSection(section.contentJSON), [section.contentJSON])
   const price = sectionPriceDisplay(section.financials, showPrice ? 'breakdown' : 'total')
   const discounts = price.struck ? section.financials.incentives ?? [] : []
@@ -46,9 +48,9 @@ export function ScopeSpecCard({ section, index, showPrice }: Props) {
 
   return (
     <article id={`scope-part-${index + 1}`} className="scroll-mt-(--scope-eyebrow-h) rounded-xl border border-border bg-card shadow-raised">
-      {/* Clip, not hidden: the header stays sticky to the page only while no ancestor is a scroll container. */}
+      {/* Clip, not hidden: the part's bar and the phase titles stay sticky to the page only while no ancestor is a scroll container. */}
       <div className="overflow-clip rounded-[inherit]">
-        <header className="sticky top-(--scope-eyebrow-h) z-2 grid grid-cols-[minmax(0,1fr)] gap-x-3.5 gap-y-2 border-b border-border bg-(--card) p-4 @min-[700px]/proposal:grid-cols-[minmax(0,1fr)_auto] @min-[700px]/proposal:items-start @min-[700px]/proposal:px-5 @min-[700px]/proposal:py-4.5">
+        <header ref={setHeader} className="grid grid-cols-[minmax(0,1fr)] gap-x-3.5 gap-y-2 border-b border-border bg-(--card) p-4 @min-[700px]/proposal:grid-cols-[minmax(0,1fr)_auto] @min-[700px]/proposal:items-start @min-[700px]/proposal:px-5 @min-[700px]/proposal:py-4.5">
           <div className="min-w-0">
             <h3 className="font-sans text-xl leading-[1.2] font-medium text-balance">{section.title || 'Untitled part'}</h3>
             {section.trade.label && <small className="text-sm font-bold text-muted-foreground">{section.trade.label}</small>}
@@ -74,6 +76,7 @@ export function ScopeSpecCard({ section, index, showPrice }: Props) {
             </div>
           )}
         </header>
+        <ScopePartBar header={header} title={section.title || 'Untitled part'} price={price.final !== null ? format(price.final) : null} />
 
         {!parsed
           ? <div className="proposal-sow p-4 @min-[700px]/proposal:px-5" dangerouslySetInnerHTML={{ __html: sanitizeUserHtml(section.html) }} />
