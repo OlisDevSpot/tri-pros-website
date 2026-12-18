@@ -2,7 +2,7 @@
 
 > Epic #431 (Homepage redesign). Tracker with the requirements: [`docs/plans/2026-12-18-homepage-redesign-epic.md`](../../plans/2026-12-18-homepage-redesign-epic.md). Rules it inherits: the public site tracker, [`docs/plans/2026-10-02-public-site-transformation-epic.md`](../../plans/2026-10-02-public-site-transformation-epic.md) (epic #426).
 > Source of the decisions: the UI exploration of 2026-12-17 and 18, thirteen rounds of a throwaway mock, each read by Oliver. The last build is `tri-pros-homepage-mock.html` in his Downloads folder `tri-pros-homepage-patterns/`; every round's source and the measuring scripts are in `~/claude-archive/2026-12-17-homepage-patterns/`. The mock is the reference for look and timing. It is not code to port.
-> Status: written 2026-12-18, waiting on Oliver's approval. Round thirteen (the entrance as a sequence) has not been read by him yet; §2 marks what that leaves open.
+> Status: written 2026-12-18, amended the same day with Oliver's answers on its choices (HP-D3, HP-D4, HP-D5, HP-R2). Waiting on his approval; no plan is opened before it.
 
 ## 1. Goal
 
@@ -20,8 +20,11 @@ Every row below is Oliver's, from the tracker; the ID finds it there. They are n
 | PS-D3, PS-D19 | The page is written for the visitor who is checking us out. It opens on one real kitchen, before and after. |
 | PS-D4, PS-D30 | The wow is motion. All of it is built with `motion/react` by the patterns in Motion's own docs. One scene runs on one engine: nothing in a scene is animated with `clip-path` beside a transform. |
 | PS-D36 | In a scroll story, what shows is decided by where the scroll is, never by a timer. A line the visitor must read gets a held stretch of scroll. |
-| PS-D35 | Mouse-wheel scrolling is eased with the `lenis` package, set up as in the amended-path repo (`src/shared/components/shell/page-glide.tsx` there). Touch scrolling is left to the phone. |
-| PS-D29, HP-D2 | The page loads as a designed entrance that starts at once, and it is a sequence: the pieces of the hero arrive one after another. Nothing pops, hides again or shifts. |
+| PS-D35, HP-D4 | Mouse-wheel scrolling is eased with the `lenis` package, set up as in the amended-path repo (`src/shared/components/shell/page-glide.tsx` there), on every public page. Touch scrolling is left to the phone. |
+| PS-D29, HP-D2 | The page loads as a designed entrance that starts at once, and it is a sequence: the pieces of the hero arrive one after another. Nothing pops, hides again or shifts. The round-thirteen sequence and pace are right. |
+| HP-D5 | The entrance is plain CSS; everything tied to scroll or a pointer is `motion/react`. The CSS must be "readable and not spaghetti code … properly set up since we're using both". |
+| HP-D3 | The homepage's fixed photos are files in `public/`, copied from the production portfolio and sized with Sharp. The homepage makes no round trip to R2 for them. |
+| HP-R2 | While a plan this page leans on has not shipped, a section shows less, never a stand-in. |
 | PS-D12 | Every pinned section sits below the nav bar and has the whole screen to itself. |
 | PS-D13, PS-D18 | Every section is designed for dark and light, phone first. |
 | PS-D24, PS-D25 | The phone has its own layouts. A pinned section on a phone starts moving as it scrolls into view. |
@@ -36,7 +39,7 @@ Every row below is Oliver's, from the tracker; the ID finds it there. They are n
 | PS-D21 | **Headline text arrives with motion**, word after word. |
 | PS-D11 | **Kept from round one**: larger text, the Free Consultation and Call buttons, the phone bottom bar, the sentence that lights with the scroll, the pinned before-and-after scene, the review sheet sliding up, the step list that follows the scroll, the proof section sliding over the reviews with cards that stick and overlap. |
 | PS-D14, PS-D33 | **The kitchen story**: the opening line sits over moving columns of old-kitchen photos; one of those photos grows out of the wall to become the story's photo; the expanding circle reveals the finished kitchen, never a flat colour; the changes are named in full; no second photo section follows it. |
-| HP-D1 | **The wall is made of different before-kitchens of ours**, never one photo twice. |
+| HP-D1 | **The wall is made of different before-kitchens of ours**, never one photo twice, from the production portfolio (HP-D3). |
 | PS-D20 | **A label on a photo** is a pulsing dot on the spot, a line, and the label placed where there is room, by rules that hold on every screen. |
 | PS-D31 | **The story's timeline dot is never ahead of the lit word.** |
 | PS-D26, PS-D37 | **The kitchen story on a phone** is one container that transforms and stays full screen; every new thing gets its own badge at its dot while the photo pans; no list under the caption. |
@@ -50,8 +53,7 @@ Every row below is Oliver's, from the tracker; the ID finds it there. They are n
 
 ### Open when this was written
 
-- **Round thirteen's entrance** has not been read. §4.4 describes it as built in that round; his read may change the timing.
-- **The wall's photos** (HP-D1): the repo holds two before-kitchen photos. The wall needs twelve or more (media list, W10). Until they exist the wall cannot ship honest; §6 says what happens then.
+- **The wall's photos** (HP-D1): whether the production portfolio holds twelve or more before-kitchens is being checked as this is written (tracker, Log). If it holds fewer, §6 says what the wall does.
 - **The hammer icon** (PS-D32) and **the GoGreen link** (PS-D28) were built to his words and never confirmed in so many words.
 - **A real phone** has not been used by anyone to check smoothness. Every check ran in a desktop browser at phone size.
 
@@ -62,12 +64,12 @@ The page top to bottom. "Source" is where the words or numbers come from; nothin
 | # | Section | What the visitor gets | Source |
 |---|---|---|---|
 | 1 | **Hero** (kept) | Today's photo, heading and paragraph ("for discerning homeowners", commercial wording removed); the social icons; the proof row; Free Consultation and View Portfolio; "In-home · no obligation"; the licence line (desktop). | Heading and paragraph: `home-hero.tsx` as fixed by the facts plan (#427). Proof row: `reviews` in `src/shared/constants/company/reviews.ts` (one decimal), the GoGreen mark from the trust proof plan (#432). Licence: `licenses.ts`. Button words: PS-R2. |
-| 2 | **The kitchen story** | "Anyone can say they do good work. Here is one kitchen, before and after." → "The kitchen they lived with. Oak from another decade, one small window, nowhere to sit." (badges: oak cabinets, boxed-in ceiling, one small window, old tile floor) → "It doesn't have to stay that way." → "Same room. Same window. Everything else is new." (desktop) → "The kitchen they have now." (badges: new lighting, cabinets, backsplash, island and countertops, sink and faucet, handles, floor, appliances) → "Yours could be next. We come to you, look at the space, and tell you plainly what it takes." with the Free Consultation button. A timeline under it: Before · The change · What's new · Your turn. | A new constants file, `src/features/landing/constants/home-kitchen-story.ts`: the lines, the two photos, each badge's label and its spot on the photo as a fraction of width and height. Photos: funnel kitchen pair 2 (`public/funnels/kitchens/before-2.webp`, `after-2.webp`), the one true kitchen pair on hand. The wall: W10 on the media list. |
+| 2 | **The kitchen story** | "Anyone can say they do good work. Here is one kitchen, before and after." → "The kitchen they lived with. Oak from another decade, one small window, nowhere to sit." (badges: oak cabinets, boxed-in ceiling, one small window, old tile floor) → "It doesn't have to stay that way." → "Same room. Same window. Everything else is new." (desktop) → "The kitchen they have now." (badges: new lighting, cabinets, backsplash, island and countertops, sink and faucet, handles, floor, appliances) → "Yours could be next. We come to you, look at the space, and tell you plainly what it takes." with the Free Consultation button. A timeline under it: Before · The change · What's new · Your turn. | A new constants file, `src/features/landing/constants/home-kitchen-story.ts`: the lines, the two photos, each badge's label and its spot on the photo as a fraction of width and height. Photos: funnel kitchen pair 2 (`public/funnels/kitchens/before-2.webp`, `after-2.webp`), the one true kitchen pair on hand. The wall: before-kitchen photos from the production portfolio, as static copies (HP-D3; media list W10). |
 | 3 | **Tri Pros, in numbers** | Three numbers that count up with the scroll: years of combined experience, projects delivered, dollars of work completed. Under them: the licence number, Class B, bonded and insured. | `companyInfo` in `company-info.ts` (`combinedYearsExperience`, `numProjects`, `valueOfProjectsInDollars`), set true by the facts plan (#427): 31, 1,300, $35M. `licenses.ts`. |
 | 4 | **What homeowners say** | A full-screen life-after photo; a sheet slides up over it: the combined score, "across N reviews on Google and Yelp", a count per platform that filters, a carousel of real reviews word for word, "Read all N reviews on Google". | Score and counts: `reviews.ts`. The reviews themselves: read from Google (PS-D7), delivered by the trust proof plan (#432). No review is ever typed in. |
 | 5 | **Check us before you call us** | Four cards that stick and overlap as the visitor scrolls: the state licence (number, classification, bonded, "Look it up at the state board"), insurance (the three coverages), the GoGreen approved-contractor card (State of California-backed, run by the State Treasurer's Office, the link), BBB (rating, accredited since). | `licenses.ts`, `insurances.ts`, `reviews.bbb`, `stats.ts` (accredited since 2021). GoGreen wording and link: PS-D28 and the GoGreen tracker; its constant comes with #432. |
 | 6 | **What we build** | A photo grid: Kitchens, Bathrooms, Patios, Pavers, Yards. "See all projects". The hammer cursor on desktop. | A new constants file, `src/features/landing/constants/home-trade-tiles.ts`: label, photo, link. Photos: real jobs (media list W1); the bathroom photo must be confirmed as a Tri Pros job first. |
-| 7 | **Recent work** | A row of real projects that drifts by itself and slows under the pointer. Each card: photo, what it was, the city, one fact (how long it took). | Public projects from the database: `getPortfolioProjects()` in `src/shared/modules/projects/core/dal/server/queries.ts` (title, city, `projectDuration`, the hero media file). |
+| 7 | **Recent work** | A row of real projects that drifts by itself and slows under the pointer. Each card: photo, what it was, the city, one fact (how long it took). | A curated list in a constants file, `src/features/landing/constants/home-recent-work.ts`: for each project its title, what it was, city, how long it took, its portfolio link, and a photo copied into `public/` (HP-D3). The facts are copied from the project's public page and must match it. **Claude's reading of HP-D3**: the first draft read these from the database at page load, which fetches each photo from R2; say so if Recent work should follow the database instead. |
 | 8 | **From first visit to final walkthrough** | Four steps, pinned: the list at one side lights the current step, its photo wipes in at the other. Discovery and planning · Pre-construction · Construction · Completion and handover. Ends on the Free Consultation button. | Today these words are typed inside `about/process-overview.tsx`. They move to a constants file both pages read (`src/features/landing/constants/process-steps.ts`). Photos: `public/process/*-stage.jpeg` are AI stills and stay on the replacement ledger until W9 is shot. |
 | 9 | **Let's look at your home.** | "Free consultation · In-home · No obligation". The short form: name, phone, zip code, "What are you thinking about?" (chips), then email and notes, both optional. "Get in touch". The phone number beside it. | Chips: the trades list the contact plan (#429) settles. Phone: `contactInfo.phone`. Consent line: as on the funnel's contact step. |
 | — | **Phone bottom bar** | Call and Free Consultation, always there on a phone once the hero's own buttons have scrolled away; hidden while the closing form is on screen. | `contactInfo.phone`; the button scrolls to section 9. |
@@ -78,7 +80,7 @@ The footer is unchanged by this epic. Its wrong copy ("for over 5 years", "NARI 
 
 ### 4.1 Where it lives
 
-- The route stays `src/app/(frontend)/(site)/page.tsx`, a server component. It fetches the recent-work projects and passes them down; everything else it renders needs no data.
+- The route stays `src/app/(frontend)/(site)/page.tsx`, a server component. It reads no data: every section renders from constants and static files.
 - Sections stay in `src/features/landing/ui/components/home/`, one component per file, each a folder when it has parts (`kitchen-story/`, `reviews/`, `proof/`, `process/`).
 - Copy and geometry go in `src/features/landing/constants/`; pure helpers in `src/features/landing/lib/`.
 - The scroll building blocks start feature-local, in `src/features/landing/ui/components/home/scroll/`, and are promoted to `src/shared/` only when a second page uses them.
@@ -103,11 +105,18 @@ Each scene is one pinned stage inside a tall section. The section's height is th
 
 - `lenis` is added to `package.json` (agreed in PS-D35). A `PageGlide` client component copies the amended-path one: `lerp: 0.1`, `smoothWheel: true`, `syncTouch: false`, `anchors: true`, `autoRaf: true`, loaded with a dynamic import and only when `(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)`.
 - `globals.css` gets the `html.lenis` rules from amended-path. They matter here: the app sets `scroll-behavior: smooth` on every element (the `*` rule in its base layer, `globals.css:1113`), which fights Lenis unless `html.lenis` turns it off.
-- **Mounted for the homepage only**, in the homepage itself. The other public pages keep the browser's own wheel until their own redesign asks for it (HP-S1).
+- **Mounted once for every public page** (HP-D4), in `src/app/(frontend)/(site)/layout.tsx`, so the homepage, about, contact, portfolio and services pages behave the same. The funnels, the proposal page and the signed-in app have their own layouts and are not touched.
+- Before it ships, each public page is scrolled once with it on: a page with its own inner scroller or a sticky map needs `data-lenis-prevent` on that element.
 
 ### 4.4 The entrance
 
-- **It is CSS, not `motion/react`.** The hero is server-rendered with its entrance in the stylesheet: each piece has one keyframe animation (rise: up 24px, from 6px of blur, from transparent; 0.7s) and its own delay in a custom property. It starts at first paint, before any script has loaded. This is the one place the page steps outside PS-D30, for a measured reason: an entrance that waits for the page's scripts starts late (the round-eight complaint), and one that starts in the same frame as heavy script work loses its first frames (the round-eleven complaint).
+- **It is CSS, not `motion/react`** (HP-D5). The hero is server-rendered with its entrance in the stylesheet, so it starts at first paint, before any script has loaded. An entrance that waits for the page's scripts starts late (the round-eight complaint), and one that starts in the same frame as heavy script work loses its first frames (the round-twelve finding).
+- **How it is set up, so the two engines never tangle:**
+  - One rule decides which engine owns a motion: what plays once when the page loads is CSS; what follows the scroll or a pointer is `motion/react`. No element is animated by both.
+  - The CSS is one utility in `globals.css`, `entrance-piece`, written the way the existing `press-motion` utility is: two keyframes (rise, and a plain fade for the licence line), a delay read from `--entrance-delay`, and its own reduced-motion rule inside. The repo keeps all its CSS in `globals.css` with `@utility`; there are no CSS modules, and this adds none.
+  - The order lives in one constants file, `src/features/landing/constants/home-entrance.ts`: the named pieces in order, each with its start and the gap between repeats (heading words, icons, trust marks). A pure helper turns a piece and its index into the `style` that sets `--entrance-delay`.
+  - A piece in the hero is then one class and one call: `className="entrance-piece" style={entranceDelay('headingWord', i)}`. Changing the pace is an edit to the constants file, never to a selector.
+  - The mock's first attempt is the cautionary case: its delays were set by `nth-child` selectors that lost to a more specific rule, so nothing was staggered and nothing said so. Delays here are data on the element, not selector order.
 - **The sequence** (round thirteen): the three nav pieces 0, 0.08, 0.16s · the heading word by word from 0.15s, 0.05s apart · the social icons from 0.5s · the paragraph 0.64s · the four trust marks from 0.76s, 0.065s apart · the two buttons 1.02 and 1.09s · the note 1.16s · the licence line and scroll hint fade at 1.25s. About two seconds in all.
 - The heading is split into words on the server; the coloured word is one piece.
 - **Nothing below the hero does heavy work inside the entrance.** Scroll bindings for the scenes are created when the entrance has played, or at the first wheel, touch, key or scroll, whichever comes first.
@@ -137,8 +146,7 @@ With `prefers-reduced-motion: reduce` the page is a plain page in reading order:
 
 **Reads used as they are**
 
-- `getPortfolioProjects()` (`src/shared/modules/projects/core/dal/server/queries.ts`) for Recent work, called from the server page.
-- The company constants in `src/shared/constants/company/`.
+- The company constants in `src/shared/constants/company/`. The homepage reads nothing from the database.
 
 **Writes used as they are**: none.
 
@@ -150,16 +158,15 @@ With `prefers-reduced-motion: reduce` the page is a plain page in reading order:
 | Real reviews read from Google, and the route for it (PS-D7, still open) | The trust proof plan (#432) | The review cards in section 4. |
 | A GoGreen constant (the mark's words, the link) | The trust proof plan (#432) | The GoGreen mark in the hero row and the GoGreen card in section 5. |
 | A short consultation request: its input (name, phone, zip, interest, optional email and notes) and where it lands as a lead | The contact plan (#429) | The form in section 9. |
-| Before-kitchen photos, twelve or more (media list W10); trade tile photos (W1) | Oliver | The wall in section 2; section 6. |
+| The homepage's photos copied from the production portfolio into `public/` and sized with Sharp (HP-D3): the before-kitchens for the wall, the trade tiles, the recent-work cards | Plan 1 for the wall, plan 2 for the rest; the photos are picked with Oliver | The wall in section 2; sections 6 and 7. |
 
-**UI adaptations at the edge**: a project with no hero media file is left out of Recent work; a project with no `projectDuration` shows its city alone.
+**UI adaptations at the edge**: a recent-work card with no duration on its project page shows its city alone.
 
 ## 6. Error handling and edge cases
 
 - **The wall without enough real photos**: the story opens on the line over the one before photo, held still and dimmed, and that photo grows into the story. No photo appears twice and nothing is cropped to look like another. The moving wall switches on when the constants file lists twelve or more.
 - **Reviews not yet readable from Google**: section 4 shows the score, the counts per platform and "Read all N reviews on Google", and no cards. A typed-in review is never a stand-in.
 - **The short request not yet built**: section 9 shows the heading, the phone number and a Free Consultation button that goes to `/contact`. The bottom bar's button does the same.
-- **Fewer than four public projects**: Recent work is left off the page.
 - **A photo fails to load**: the stage keeps its dark background; captions and badges still read.
 - **A very short phone** (640px tall): the floor's dot in the after photo sits inside the caption line. Known from round eleven, left as it is.
 - **Browser without scroll timelines**: Motion falls back to its own scroll listener; the page works and may be less smooth. Checked in Safari on an iPhone before sign-off.
@@ -193,18 +200,20 @@ The measuring scripts written for the mock (`~/claude-archive/2026-12-17-homepag
 
 - `src/features/landing/ui/components/home/scroll/` — the pinned stage, the growing window, the circle, the wipe, the scroll-lit sentence
 - `src/features/landing/ui/components/home/kitchen-story/` — the section and its parts (wall, photo, captions, badges, timeline)
-- `src/features/landing/ui/components/home/` — `numbers.tsx`, `reviews/`, `proof/`, `trade-tiles.tsx`, `recent-work.tsx`, `process/`, `consultation.tsx`, `phone-action-bar.tsx`, `page-glide.tsx`
-- `src/features/landing/constants/` — `home-kitchen-story.ts`, `home-trade-tiles.ts`, `process-steps.ts`, `home-entrance.ts`
+- `src/features/landing/ui/components/home/` — `numbers.tsx`, `reviews/`, `proof/`, `trade-tiles.tsx`, `recent-work.tsx`, `process/`, `consultation.tsx`, `phone-action-bar.tsx`
+- `src/shared/components/navigation/page-glide.tsx` — wheel easing, shared because every public page gets it
+- `src/features/landing/constants/` — `home-kitchen-story.ts`, `home-trade-tiles.ts`, `home-recent-work.ts`, `process-steps.ts`, `home-entrance.ts`
 - `src/features/landing/lib/place-photo-labels.ts`
 - `scripts/perf/homepage-motion-check.mjs`
-- Sized copies of the story and tile photos under `public/`
+- `public/home/` — the homepage's photos, copied from the production portfolio and sized with Sharp (each at the widths it is shown at, WebP)
 
 **Modify**
 
-- `src/app/(frontend)/(site)/page.tsx` — the new section order, the projects read
+- `src/app/(frontend)/(site)/page.tsx` — the new section order
+- `src/app/(frontend)/(site)/layout.tsx` — wheel easing for every public page
 - `src/features/landing/ui/components/home/home-hero.tsx` — the proof row, the note, the entrance in CSS, the heading in words
 - `src/features/landing/ui/components/about/process-overview.tsx` — reads `process-steps.ts`
-- `src/app/(frontend)/globals.css` — the `html.lenis` rules, the entrance keyframes
+- `src/app/(frontend)/globals.css` — the `html.lenis` rules, the `entrance-piece` utility and its keyframes
 - `package.json` — `lenis`
 
 **Delete**, once nothing else imports them
@@ -216,7 +225,7 @@ The measuring scripts written for the mock (`~/claude-archive/2026-12-17-homepag
 
 Two plans under the epic (HP-W1), each through the normal loop with its own task list:
 
-1. **Foundation and the kitchen story**: wheel easing, the scroll building blocks, the hero's tightening and entrance, the phone bottom bar, the kitchen story on a phone and a desktop, reduced motion for all of it, the measuring script.
+1. **Foundation and the kitchen story**: wheel easing on every public page, the scroll building blocks, the hero's tightening and entrance, the phone bottom bar, the kitchen story on a phone and a desktop, reduced motion for all of it, the measuring script.
 2. **Everything below it**: numbers, the reviews sheet, the proof cards, what we build, recent work, how a project goes, the consultation ending, the old sections deleted, the speed budget signed off.
 
 Plan 2 waits on plan 1 only. Both read constants the facts plan (#427) corrects; neither waits for it.
@@ -228,6 +237,6 @@ Plan 2 waits on plan 1 only. Both read constants the facts plan (#427) corrects;
 **Follow-ups**
 
 - The process steps' words move out of `process-overview.tsx` into a constants file (done here); the same is owed for the hard-coded lines in `cta.tsx` ("Join 500+ satisfied homeowners", "Limited project slots available for 2026"), which the facts plan (#427) should take.
-- `PageGlide` and the scroll building blocks move to `src/shared/` when a second page uses them.
-- Two DALs return public projects (`features/landing/dal/server/projects.ts` and `shared/modules/projects/core/dal/server/queries.ts`). This spec reads the second; folding the first into it is the modules consolidation's work.
+- The scroll building blocks move to `src/shared/` when a second page uses them.
+- Recent work is a hand-kept list. When the portfolio grows, a script that rebuilds the list and its photos from the public projects is the next step.
 - The floor's dot under the caption on a 640px-tall phone.
