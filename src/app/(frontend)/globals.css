@@ -199,6 +199,27 @@
      edge back to 18px. A 1px contact line keeps the edge crisp; the drop stays faint and long so it reads as a lift,
      not a stripe. */
   --shadow-page: 0 1px 0 0 oklch(0.2 0.06 258 / 0.06), 0 -18px 44px 36px oklch(0.2 0.06 258 / 0.12);
+  /* A card that stands off the proposal's document plane: a lit top rim, a contact line and one long soft drop. The
+     ramp's steps are tuned for dialogs and menus over the app; these two are for a card resting on a page, where the
+     drop has to stay under the card instead of haloing it. */
+  --shadow-raised:
+    inset 0 1px 0 oklch(1 0 0 / 0.55), 0 1px 2px oklch(0.235 0.045 258 / 0.07),
+    0 10px 28px -14px oklch(0.235 0.045 258 / 0.28);
+  --shadow-raised-lg:
+    inset 0 1px 0 oklch(1 0 0 / 0.5), 0 2px 4px oklch(0.235 0.045 258 / 0.08),
+    0 24px 48px -20px oklch(0.235 0.045 258 / 0.4);
+  /* The payment panel's ground: navy lit from two corners by the bright brand cyan, the hue of the presentation
+     accent its eyebrow is set in. It takes on-media ink in both schemes, and the glow is its lightest point, so
+     theme:check holds the ink against the glow. */
+  --payment-panel-glow: color-mix(in oklab, var(--brand-cyan-bright) 18%, var(--brand-navy));
+  --payment-panel:
+    radial-gradient(120% 140% at 0% 0%, var(--payment-panel-glow) 0%, transparent 55%),
+    radial-gradient(
+      90% 120% at 100% 100%,
+      color-mix(in oklab, var(--payment-panel-glow) 70%, var(--brand-navy-deep)) 0%,
+      transparent 60%
+    ),
+    linear-gradient(160deg, var(--brand-navy), var(--brand-navy-deep));
   --tracking-normal: 0em;
   --spacing: 0.25rem;
 }
@@ -545,6 +566,12 @@
      and the drop only deepens the gap beneath them. The rim is outset and solid: an inset one is painted over by the
      last section's own background, and a white wash would dim over the black line below it. */
   --shadow-page: 0 1px 0 0 var(--card), 0 2px 0 0 oklch(0 0 0 / 0.6), 0 -16px 44px 36px oklch(0 0 0 / 0.7);
+  --shadow-raised:
+    inset 0 1px 0 oklch(1 0 0 / 0.06), 0 1px 2px oklch(0 0 0 / 0.4), 0 12px 28px -14px oklch(0 0 0 / 0.7);
+  --shadow-raised-lg:
+    inset 0 1px 0 oklch(1 0 0 / 0.08), 0 2px 4px oklch(0 0 0 / 0.45), 0 28px 56px -20px oklch(0 0 0 / 0.8);
+  /* Brighter than in light: the dark canvas sits at the navy's own lightness, and the glow is what parts them. */
+  --payment-panel-glow: color-mix(in oklab, var(--brand-cyan-bright) 24%, var(--brand-navy));
 }
 
 /* Absolute rungs, the same wherever they are read: the page (rung 0) and the overlays on rung 4. Declared on
@@ -923,6 +950,8 @@
   --shadow-lg: var(--shadow-lg);
   --shadow-xl: var(--shadow-xl);
   --shadow-2xl: var(--shadow-2xl);
+  --shadow-raised: var(--shadow-raised);
+  --shadow-raised-lg: var(--shadow-raised-lg);
 
   /* Toolbar loading shimmer — a 1px-tall muted-foreground segment translating */
   /* left→right under the bottom edge of `<QueryToolbar.Bar>` while a */

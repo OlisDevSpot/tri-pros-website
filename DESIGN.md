@@ -420,6 +420,13 @@ Both worlds tint their shadows toward blue so elevation reads as "ours."
   top highlight (`inset 0 1px 0 white / 0.04–0.06`) joins a drop that grows to
   `oklch(0 0 0 / 0.6–0.7)` — dark surfaces need a lit top edge to read as raised
   rather than sunken. `--radius` stays `0.5rem`.
+- **The raised card** (`--shadow-raised`, `--shadow-raised-lg`; `shadow-raised`, `shadow-raised-lg`) is for a card
+  resting on a page rather than floating over the app: a lit top rim, a contact line and one long soft drop that
+  stays under the card. The homeowner's proposal uses it for the overview ticket, the featured project, photo cards
+  and the scope parts. The large size is for the one card a section leads with.
+- **The payment panel ground** (`--payment-panel`, a gradient; `bg-(image:--payment-panel)`) is navy lit from two
+  corners. It takes on-media ink in both schemes; `--payment-panel-glow` is its lightest point, and `theme:check`
+  holds the ink against it.
 - **Blueprint Authority** uses a warm elevation ramp where every shadow pairs a black
   drop for honest depth with a faint **Blueprint-Blue** accent layer underneath
   (`--shadow-card` … `--shadow-xl`), so panels lift with a subtle blue cast rather
