@@ -34,6 +34,8 @@ export function AgreementStep() {
         customerName={proposal.customer?.name ?? null}
         proposalKind={proposal.kind}
         configurationLayout="inline"
+        // A switch keeps its drawn size and grows its hit area in its own row instead.
+        className="pointer-coarse:[&_button:not([role=switch])]:min-h-11"
       />
     </CockpitStep>
   )

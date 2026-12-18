@@ -32,7 +32,7 @@ export function CockpitHeader() {
           <XIcon className="size-4" />
         </Button>
       </div>
-      <ProposalOverviewCard.Actions mode="toolbar" roles={COCKPIT_HEADER_TOOLBAR} hide={COCKPIT_HEADER_HIDDEN} className="flex-nowrap gap-1 pr-3.5 pb-3 pl-4.5" />
+      <ProposalOverviewCard.Actions mode="toolbar" roles={COCKPIT_HEADER_TOOLBAR} hide={COCKPIT_HEADER_HIDDEN} className="flex-nowrap gap-1 pr-3.5 pb-3 pl-4.5 pointer-coarse:[&_button]:min-h-11 pointer-coarse:[&_button]:min-w-11" />
     </div>
   )
 }

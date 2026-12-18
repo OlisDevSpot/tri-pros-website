@@ -218,6 +218,7 @@ export function EnvelopeConfigurationSection({
                   )}
                   <Switch
                     id={inputId}
+                    className="relative pointer-coarse:after:absolute pointer-coarse:after:-inset-x-1.5 pointer-coarse:after:-inset-y-3.5 pointer-coarse:after:content-['']"
                     checked={checked}
                     disabled={locked || isRequired || applyContext.isPending}
                     onCheckedChange={(v) => {
