@@ -68,27 +68,20 @@ When the user answers "show me the layouts first," go to Phase 2 before they cho
 
 ## Phase 2 — The studies page
 
-One HTML page, three working mocks, one local link Oliver opens in an Orca browser tab. Style it with the real tokens (`src/app/(frontend)/globals.css`, `DESIGN.md`), never an invented palette.
+One HTML page, three working mocks, one private link. Load the `artifact-design` skill before writing it.
 
 **Build:**
-- File: `.mockups/<issue>-<surface>/studies.html` in the **main checkout** (from a lane: the parent folder of `git rev-parse --path-format=absolute --git-common-dir`). The folder is ignored by git and shared by every lane, so the page outlives the lane. Rewriting the same file keeps the URL.
+- File: `<scratchpad>/<surface>-studies.html`, published with the Artifact tool. Republish to the same path to keep the URL.
 - Every direction is a **working** mock (scrolls, taps, keyboard), not a picture. Each sits in a **laptop frame and a tablet-portrait frame** side by side, driven by the **same real content**: copy from the existing constants, the real data shapes from the Phase 0 inventory, real images where they exist.
-- Real assets sit beside the page as files in the same folder, or load from their public URL. A `build-assets.cjs` script in that folder is still the way to pull many images at once.
+- Real assets are embedded as data URIs. The pattern: a `build-assets.cjs` script in the scratchpad reads the images (public bucket, `public/`) and writes `assets.js` that sets `window.<PROJECT>_ASSETS`; the page loads it as a supporting file. The artifact sandbox blocks external images, so there is no other way.
 - Frame chrome mirrors the real shell (back link, step dots, mark, footer triggers) so the user judges the mock in context.
 - Motion is in the mock: transitions, staggers, image settle, and a reduced-motion path. Confirm the API shape against the current motion docs (context7) so the mock is the shape the build will take.
 
 **Below the mocks:** "how to drive the mocks," a side-by-side table (control in the room, cost, reuse), the recommendation, and a **legend of real versus stand-in** that names every placeholder and every fact deliberately left out (inline claims, unverified terms).
 
-**Serve and show:**
-- The page is served by the mockups file server at `http://localhost:4700/tri-pros-website/<issue>-<surface>/studies.html`. It is a small read-only file server, **not a dev server**, so a session may start it: check `curl -s -o /dev/null -w '%{http_code}' http://localhost:4700/`, and when it does not answer `200`, run `systemctl --user start mockups.service`. Never `enable` it, and never start a second server on another port. If the unit is missing, stop and tell Oliver.
-- Open it for Oliver with `orca tab create --url <that URL>`. A tab cannot open a `file://` path. The server sends no-cache headers, so a reload shows the rewritten page.
-- Oliver's corrections arrive in the chat as tab notes, each with the element's selector and his words, or as dictated text. Find the element by its selector before changing anything.
-- When the session's UI work ends, tell Oliver the server is still running and give him `systemctl --user stop mockups.service`. Do not stop it yourself: other sessions may be showing pages on it.
-- A small mock that needs no notes (one component, one comparison) goes inline in the reply with the `orca-chat-visuals` skill, with no server.
-
 **Deliver** the link with a short paragraph per study on how to drive it, and ask for the pick plus corrections.
 
-**After the pick:** apply the user's corrections in the mock and rewrite the page with the chosen direction leading and the other two kept below for reference. The spec must describe what the user last saw, so the mock is corrected before the spec is written. Copy the picked page to `docs/plans/assets/<date>-<topic>/` and commit it with the spec that cites it; every other draft stays in `.mockups/`.
+**After the pick:** apply the user's corrections in the mock and republish with the chosen direction leading and the other two kept below for reference. The spec must describe what the user last saw, so the mock is corrected before the spec is written.
 
 ---
 
@@ -186,7 +179,7 @@ The user verifies by hand on the device the surface is for. That check is the on
 | Gate | Phase | Question |
 |---|---|---|
 | Direction | 1 → 2 | A, B, or C, plus scene and assets. "Show me first" routes through the studies page. |
-| Mock corrections | 2 | Named study, named change. The page is rewritten before the spec. |
+| Mock corrections | 2 | Named study, named change. Republished before the spec. |
 | Spec | 4 | Approve or amend the "choices worth your eye." |
 | First lane | 5 → 6 | Which plan's lane opens first. |
 | Data access | 5 → 6 | The user runs the aggregated DAL, tRPC, schema, or seed changes before the gated tasks start. |
@@ -201,7 +194,7 @@ The user verifies by hand on the device the surface is for. That check is the on
 | Frame the critique | `/impeccable layout <dir>` or `/impeccable critique <dir>` |
 | Run the exploration | `mattpocock-skills:grilling` + `mattpocock-skills:domain-modeling` (classify out loud) |
 | Operate-surface audit | playbook Phase 2: `ui-ux-pro-max` → `web-design-guidelines` → `impeccable` |
-| Studies page | `.mockups/` in the main checkout, `systemctl --user start mockups.service`, `orca tab create --url http://localhost:4700/tri-pros-website/...` |
+| Studies page | `artifact-design`, then the Artifact tool |
 | Technique research | `mattpocock-skills:research` + context7 for library docs |
 | Independent tracks | parallel subagents, one message |
 | Spec | written by hand from the grilling, sections above |
