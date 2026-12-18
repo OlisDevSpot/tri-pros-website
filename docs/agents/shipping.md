@@ -85,6 +85,7 @@ The one Verify list. The commit gate and the PR template point here.
 
 ## Review
 
+- **Five reviewers before Oliver (owner 2026-12-18):** after the Verify list and the lane's own code review, five independent reviewers read the built output, one subject each: security, performance, UI/UX, business rules adherence (money rules included), and coding conventions (the `convention-auditor` agent). Each passes or fails with notes; a fail goes back to the lane's builder with the notes, the fix lands on the same branch, and that reviewer reads it again. The lane reaches Oliver only when all five pass. No skill runs this yet: the lane's orchestrator starts the reviewers and carries the notes (epic tracker, R3.5).
 - **No PR ships without Oliver.** He judges taste and the business on the iPad preview, walking the review flows on the lane's board page. A pure UI change needs only that preview check. A PR that touches the schema or business logic stops for his deeper look at what changed there before it merges.
 - **Review slot:** `pnpm review <branch|folder>` points the local review slot (`.worktrees/review`, port 3001) at a lane's latest commit, for what a preview cannot show; run it from the main checkout.
 - **Notes** arrive as preview comments, or as a review flow's verdict and note on the lane's board page.
