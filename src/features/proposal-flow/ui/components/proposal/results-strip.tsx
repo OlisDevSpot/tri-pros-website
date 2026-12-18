@@ -43,6 +43,7 @@ export function ResultsStrip({ groups, heading, lede }: Props) {
   const [ends, setEnds] = useState<Ends>({ atStart: true, atEnd: true })
   const openerRef = useRef<HTMLButtonElement | null>(null)
   const scrollerRef = useRef<HTMLDivElement | null>(null)
+  const [row, setRow] = useState<HTMLDivElement | null>(null)
 
   const measure = useCallback((el: HTMLDivElement) => {
     const atStart = el.scrollLeft <= 1
@@ -52,6 +53,7 @@ export function ResultsStrip({ groups, heading, lede }: Props) {
   // A ref callback runs in the commit, so the arrows know whether the row overflows before the first paint.
   const setScroller = useCallback((el: HTMLDivElement | null) => {
     scrollerRef.current = el
+    setRow(el)
     if (el) {
       measure(el)
     }
@@ -164,6 +166,7 @@ export function ResultsStrip({ groups, heading, lede }: Props) {
                     isSameTrade={group.kind === 'same-trade'}
                     isLoading={loading === card.match.row.project.accessor}
                     isFailed={failed.has(card.match.row.project.accessor)}
+                    row={row}
                     onOpen={opener => void open(card.match, opener)}
                   />
                 </li>
