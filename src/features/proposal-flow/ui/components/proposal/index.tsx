@@ -1,6 +1,7 @@
 'use client'
 
 import { useMutation } from '@tanstack/react-query'
+import dynamic from 'next/dynamic'
 import { useParams, useSearchParams } from 'next/navigation'
 import { useEffect, useRef } from 'react'
 
@@ -11,7 +12,6 @@ import { ProposalDocumentProvider } from '@/features/proposal-flow/contexts/prop
 import { useScrollRoot } from '@/features/proposal-flow/contexts/scroll-context'
 import { useCurrentProposal } from '@/features/proposal-flow/hooks/use-current-proposal'
 import { proposalHeroPhoto } from '@/features/proposal-flow/lib/proposal-hero-photo'
-import { Cockpit } from '@/features/proposal-flow/ui/components/cockpit/cockpit'
 import { CockpitOpenProvider } from '@/features/proposal-flow/ui/components/cockpit/cockpit-open-context'
 import { ErrorState } from '@/shared/components/states/error-state'
 import { LoadingState } from '@/shared/components/states/loading-state'
@@ -22,6 +22,12 @@ import { useTRPC } from '@/trpc/helpers'
 import { ChapterNav } from './chapter-nav'
 import { ProposalTopBar } from './top-bar'
 import { ProposalTopBarFrame } from './top-bar-frame'
+
+// Only a signed-in agent can open the cockpit, so a homeowner on a share link never downloads it.
+const Cockpit = dynamic(
+  () => import('@/features/proposal-flow/ui/components/cockpit/cockpit').then(mod => mod.Cockpit),
+  { ssr: false },
+)
 
 export function Proposal() {
   const params = useParams() as { proposalId: string }
