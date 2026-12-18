@@ -68,10 +68,12 @@ When the user answers "show me the layouts first," go to Phase 2 before they cho
 
 ## Phase 2 — The studies page
 
-One HTML page, three working mocks, one private link. Load the `artifact-design` skill before writing it.
+One HTML page, three working mocks, one private claude.ai artifact, viewed in an Orca browser tab and in the Claude mobile app. Before writing it, load the `artifact-design` skill; a session without it (an Orca chat) reads the artifact server's `guide` instead (topics `pages` and `design`).
 
 **Build:**
-- File: `<scratchpad>/<surface>-studies.html`, published with the Artifact tool. Republish to the same path to keep the URL.
+- File: `<scratchpad>/<surface>-studies.html`, published private with the Artifact tool, or in an Orca chat with the `claude-artifacts` tools (`publish_files`), which need the Orca setting "Claude artifacts" on. Those tools want a complete document that starts with `<!DOCTYPE html>`.
+- Every element the user may comment on carries an `id` (`b-heading`, `c-button-secondary`): a comment's address is that id. An element without one gets a positional address (`#b-photo > svg:nth-of-type(1)`) that breaks when the markup moves.
+- Keep the page's top-right corner clear: claude.ai floats its "Ask Claude" button there.
 - Every direction is a **working** mock (scrolls, taps, keyboard), not a picture. Each sits in a **laptop frame and a tablet-portrait frame** side by side, driven by the **same real content**: copy from the existing constants, the real data shapes from the Phase 0 inventory, real images where they exist.
 - Real assets are embedded as data URIs. The pattern: a `build-assets.cjs` script in the scratchpad reads the images (public bucket, `public/`) and writes `assets.js` that sets `window.<PROJECT>_ASSETS`; the page loads it as a supporting file. The artifact sandbox blocks external images, so there is no other way.
 - Frame chrome mirrors the real shell (back link, step dots, mark, footer triggers) so the user judges the mock in context.
@@ -79,9 +81,15 @@ One HTML page, three working mocks, one private link. Load the `artifact-design`
 
 **Below the mocks:** "how to drive the mocks," a side-by-side table (control in the room, cost, reuse), the recommendation, and a **legend of real versus stand-in** that names every placeholder and every fact deliberately left out (inline claims, unverified terms).
 
-**Deliver** the link with a short paragraph per study on how to drive it, and ask for the pick plus corrections.
+**Deliver** the link, open it in an Orca tab (`orca tab create --url <link>`), and give a short paragraph per study on how to drive it. Ask for the pick plus corrections.
 
-**After the pick:** apply the user's corrections in the mock and republish with the chosen direction leading and the other two kept below for reference. The spec must describe what the user last saw, so the mock is corrected before the spec is written.
+**How corrections come back** (tested 2026-12-18):
+- **Per element: the artifact's own Comment button.** Each comment carries a readable label and a CSS selector. It does not reach the session by itself: when the user says they commented, read them with `read_comments` (once for the list, once per thread for the full text).
+- **Layout and overall notes: Orca's markup, copied to the chat as an image.** Orca tab notes cannot pin inside an artifact: its content is a separate frame Orca does not see into.
+- **The Claude inside the artifact also acts.** It answers every comment sent to it and may edit the page, with no repo context and no skills. So before every change, read the live page, and read each thread in full to see what was already answered or changed.
+- **Change the live page in place** with `edit_version` on the version just read. Publishing the local file again erases edits made from inside the artifact. The link never changes.
+
+**After the pick:** apply the user's corrections to the live page and republish with the chosen direction leading and the other two kept below for reference. The spec must describe what the user last saw, so the mock is corrected before the spec is written.
 
 ---
 
@@ -194,7 +202,7 @@ The user verifies by hand on the device the surface is for. That check is the on
 | Frame the critique | `/impeccable layout <dir>` or `/impeccable critique <dir>` |
 | Run the exploration | `mattpocock-skills:grilling` + `mattpocock-skills:domain-modeling` (classify out loud) |
 | Operate-surface audit | playbook Phase 2: `ui-ux-pro-max` → `web-design-guidelines` → `impeccable` |
-| Studies page | `artifact-design`, then the Artifact tool |
+| Studies page | `artifact-design`, then the Artifact tool (Orca chat: the `claude-artifacts` tools); corrections via `read_comments` |
 | Technique research | `mattpocock-skills:research` + context7 for library docs |
 | Independent tracks | parallel subagents, one message |
 | Spec | written by hand from the grilling, sections above |
