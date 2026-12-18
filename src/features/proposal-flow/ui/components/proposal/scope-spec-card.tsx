@@ -3,13 +3,14 @@
 // Parsed SOW content is static and read-only, and real content repeats strings, so index keys are the stable choice.
 /* eslint-disable react/no-array-index-key */
 
-import type { CSSProperties, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import type { SOW } from '@/shared/modules/proposals/core/types'
 
+import { GiftIcon } from 'lucide-react'
 import { useMemo } from 'react'
 
-import { useElementHeight } from '@/features/proposal-flow/hooks/use-element-height'
 import { parseSowSection } from '@/features/proposal-flow/lib/parse-sow-section'
+import { sectionPriceDisplay } from '@/features/proposal-flow/lib/section-price'
 import { ScopePhaseList } from '@/features/proposal-flow/ui/components/proposal/scope-phase-list'
 import { formatAsDollars } from '@/shared/lib/formatters'
 import { sanitizeUserHtml } from '@/shared/lib/sanitize-html'
@@ -39,28 +40,42 @@ function LineList({ lines }: { lines: string[] }) {
 
 export function ScopeSpecCard({ section, index, showPrice }: Props) {
   const parsed = useMemo(() => parseSowSection(section.contentJSON), [section.contentJSON])
-  const [headRef, headHeight] = useElementHeight<HTMLElement>()
-  const price = section.financials.sectionPrice ?? 0
+  const price = sectionPriceDisplay(section.financials, showPrice ? 'breakdown' : 'total')
+  const discounts = price.struck ? section.financials.incentives ?? [] : []
 
   return (
-    <article
-      id={`scope-part-${index + 1}`}
-      className="scroll-mt-(--scope-eyebrow-h) overflow-clip rounded-xl border border-border bg-card"
-      style={{ '--scope-part-head-h': `${headHeight}px` } as CSSProperties}
-    >
-      <header ref={headRef} className="sticky top-(--scope-eyebrow-h) z-2 grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3.5 gap-y-1 border-b border-border bg-(--card) px-5 py-4.5">
-        <span className="pt-0.5 font-sans text-xl leading-none text-muted-foreground">{String(index + 1).padStart(2, '0')}</span>
+    <article id={`scope-part-${index + 1}`} className="scroll-mt-(--scope-eyebrow-h) overflow-clip rounded-xl border border-border bg-card shadow-raised">
+      <header className="sticky top-(--scope-eyebrow-h) z-2 grid grid-cols-[minmax(0,1fr)] gap-x-3.5 gap-y-2 border-b border-border bg-(--card) p-4 @min-[700px]/proposal:grid-cols-[minmax(0,1fr)_auto] @min-[700px]/proposal:items-start @min-[700px]/proposal:px-5 @min-[700px]/proposal:py-4.5">
         <div className="min-w-0">
-          <h3 className="font-sans text-xl font-medium text-balance">{section.title || 'Untitled part'}</h3>
+          <h3 className="font-sans text-xl leading-[1.2] font-medium text-balance">{section.title || 'Untitled part'}</h3>
           {section.trade.label && <small className="text-sm font-bold text-muted-foreground">{section.trade.label}</small>}
         </div>
-        {showPrice && price > 0 && <span className="font-sans text-lg tabular-nums">{formatAsDollars(price)}</span>}
+        {price.final !== null && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 @min-[700px]/proposal:grid @min-[700px]/proposal:justify-items-end @min-[700px]/proposal:gap-1">
+            <p className="flex items-baseline gap-2.5">
+              {price.struck && price.starting !== null && (
+                <s className="text-sm font-bold text-muted-foreground tabular-nums">
+                  <span className="sr-only">Starting price </span>
+                  {formatAsDollars(price.starting)}
+                </s>
+              )}
+              {/* On a phone the price to pay leads at the left edge, so parts with and without a discount line up down the page. */}
+              <span className="-order-1 text-2xl leading-none font-semibold tracking-[-0.015em] tabular-nums @min-[700px]/proposal:order-none">{formatAsDollars(price.final)}</span>
+            </p>
+            {discounts.map(discount => (
+              <span key={discount.id} className="inline-flex items-center gap-1.5 rounded-full bg-status-success-bg px-2.5 py-1 text-xs leading-tight font-bold whitespace-nowrap text-status-success-fg tabular-nums">
+                <GiftIcon aria-hidden className="size-3.5 shrink-0" />
+                {`${discount.label || 'Discount'} −${formatAsDollars(discount.amount)}`}
+              </span>
+            ))}
+          </div>
+        )}
       </header>
 
       {!parsed
-        ? <div className="proposal-sow px-5 py-4" dangerouslySetInnerHTML={{ __html: sanitizeUserHtml(section.html) }} />
+        ? <div className="proposal-sow p-4 @min-[700px]/proposal:px-5" dangerouslySetInnerHTML={{ __html: sanitizeUserHtml(section.html) }} />
         : (
-            <div className="grid gap-5.5 px-5 pt-4.5 pb-5">
+            <div className="grid gap-5 p-4 @min-[700px]/proposal:gap-6 @min-[700px]/proposal:p-5">
               {parsed.description && <p className="max-w-[62ch] text-base text-foreground">{parsed.description}</p>}
 
               {parsed.specs.length > 0 && (
@@ -77,7 +92,7 @@ export function ScopeSpecCard({ section, index, showPrice }: Props) {
               )}
 
               {parsed.phases.length > 0 && (
-                <ScopePhaseList phases={parsed.phases} partHeadHeight={headHeight} />
+                <ScopePhaseList phases={parsed.phases} />
               )}
 
               {parsed.notes.length > 0 && <Block label="Notes"><LineList lines={parsed.notes} /></Block>}
