@@ -14,7 +14,7 @@ This directory holds: schemas (`schemas/`), types (`types.ts`), enum constants a
                 ├── contractSignedAt      (Zoho webhook: completed → auto-approves)
                 └── contractDeclinedAt    (Zoho webhook: declined — status unchanged)
 
-   declined                (terminal; agent recovers manually if relevant)
+   declined                (terminal and frozen, read-only for the homeowner; agent recovers manually if relevant)
 ```
 
 `status` has four values: `draft | sent | approved | declined`. Contract events are separate timestamp columns (not status values) — set by Zoho Sign webhooks independent of status.
@@ -209,7 +209,7 @@ a draft (the retired auto-draft stage is why the old gate misfired; see ADR-0004
 | `unlocked` | no envelope, non-terminal status | Freely editable — the common case | — |
 | `draft-locked` | `contractEnvelopeId` set, `contractSentAt` null | Agent prepared a signing draft | Easy + inline: "Discard draft & edit" confirm in the edit view (discards the Zoho draft, 0 credits) |
 | `inflight-locked` | `contractSentAt` set, not terminal | Contract out for signature | Deliberate: recall the envelope from the review page |
-| `terminal-locked` | `status = 'approved'` OR `contractSignedAt` OR `contractDeclinedAt` | Approved (project minted), signed, or declined | **None.** Changes happen on a duplicated/new proposal. Declined is permanent by decision — no re-request, no thaw |
+| `terminal-locked` | `status = 'approved'` OR `contractSignedAt` OR `status = 'declined'` OR `contractDeclinedAt` (`getProposalSettlement`) | Approved (project minted), signed, or declined, by hand or by the contract | **None.** Changes happen on a duplicated/new proposal. Declined is permanent by decision — no re-request, no thaw. For the homeowner a declined proposal is read-only: the page still opens, the cash down and the term cannot be changed, and there is no move-forward request (owner, 2026-12-18) |
 
 The lock is **whole-proposal**, field-scoped: the `update.before` hook in `dal/server/crud.ts` (config factory)
 rejects updates touching user-authored content (`frozenProposalLockedFields` — label, `projectJSON`, the

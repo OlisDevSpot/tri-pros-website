@@ -16,7 +16,7 @@ import { useInvalidation } from '@/shared/dal/client/hooks/use-invalidation'
 import { getLoanValues } from '@/shared/lib/loan-calculations'
 import { PROPOSAL_REFUSALS } from '@/shared/modules/proposals/core/constants/proposal-refusals'
 import { clampFinancedCashDown, getCashDownStops, roundToCents } from '@/shared/modules/proposals/core/lib/financials'
-import { isProposalFrozen } from '@/shared/modules/proposals/core/lib/proposal-lock'
+import { getProposalSettlement, isProposalFrozen } from '@/shared/modules/proposals/core/lib/proposal-lock'
 
 export interface FundingChoice {
   finalTcp: number
@@ -35,6 +35,8 @@ export interface FundingChoice {
   monthlyFor: (option: FinanceOption) => number
   lowest: FinanceOption | null
   locked: boolean
+  /** Locked because the proposal was declined, not because it is in an agreement. */
+  closed: boolean
   /** False on a frozen proposal with no term stored: nobody picked a loan, so none is shown. */
   loanShown: boolean
   schedule: PaymentScheduleRow[]
@@ -114,6 +116,7 @@ export function useFundingChoice(): FundingChoice {
     cash,
     financed,
     locked,
+    closed: getProposalSettlement(proposal) === 'declined',
     loanShown: !locked || stored.selectedOptionId !== null,
     setCash: (value: number) => setPicked({ cash: value, allCash: false }),
     setAllCash: (on: boolean) => setPicked({ cash: on ? finalTcp : deposit, allCash: on }),

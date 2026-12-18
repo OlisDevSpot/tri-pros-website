@@ -5,6 +5,8 @@ import { MIN_FINANCED_AMOUNT } from '@/shared/modules/proposals/core/constants/f
 
 export const FUNDING_LOCKED_NOTE = 'This proposal is in your agreement, so these choices can no longer be changed here. Ask your consultant about any change.'
 
+export const FUNDING_CLOSED_NOTE = 'This proposal is no longer active, so these choices can no longer be changed here. Ask your consultant about an updated proposal.'
+
 export const FINANCING_STARTS_AT = `Financing starts at ${formatAsDollars(MIN_FINANCED_AMOUNT)}`
 
 export const PAYMENT_DUE_COPY = {
