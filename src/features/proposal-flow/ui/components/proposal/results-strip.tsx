@@ -137,8 +137,8 @@ export function ResultsStrip({ groups, heading, lede }: Props) {
             aria-label={group.label}
             className={cn('grid shrink-0 content-start gap-3', i > 0 && 'ml-5 border-l border-border-strong pl-5')}
           >
-            {/* Sticky inside its own group: the label stays at the row's left edge while that group's cards pass, and leaves with the last of them. */}
-            <p className={cn('sticky left-4.5 flex items-center gap-2 justify-self-start text-xs leading-none font-bold tracking-[0.12em] whitespace-nowrap uppercase @min-[700px]/proposal:left-10', group.kind === 'same-trade' ? 'text-primary' : 'text-muted-foreground')}>
+            {/* Sticky inside its own group: the label stays at the text column's left edge while that group's cards pass, and leaves with the last of them. Left 0 is that edge, because a sticky offset is measured inside the scroller's padding. */}
+            <p className={cn('sticky left-0 flex items-center gap-2 justify-self-start text-xs leading-none font-bold tracking-[0.12em] whitespace-nowrap uppercase', group.kind === 'same-trade' ? 'text-primary' : 'text-muted-foreground')}>
               {group.label}
               <span className="rounded-full border border-border-strong bg-muted px-1.75 py-0.75 tracking-normal text-muted-foreground tabular-nums">{group.cards.length}</span>
             </p>
