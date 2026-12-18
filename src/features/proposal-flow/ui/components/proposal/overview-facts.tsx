@@ -5,8 +5,12 @@ import { repsPhrase } from '@/features/proposal-flow/lib/rep-names'
 import { AddressAction } from '@/shared/components/contact-actions/ui/address-action'
 import { EmailAction } from '@/shared/components/contact-actions/ui/email-action'
 import { PhoneAction } from '@/shared/components/contact-actions/ui/phone-action'
+import { companyInfo, companyPhone } from '@/shared/constants/company'
 import { formatBusinessTime } from '@/shared/lib/business-time'
 import { formatCustomerAddress } from '@/shared/lib/formatters'
+
+import { OverviewTicketColumn } from './overview-ticket-column'
+import { OverviewTicketLines } from './overview-ticket-lines'
 
 export function OverviewFacts() {
   const { proposal } = useProposalDocument()
@@ -18,26 +22,34 @@ export function OverviewFacts() {
     : null
 
   return (
-    <div className="grid overflow-hidden rounded-xl border border-border bg-card @min-[700px]/proposal:grid-cols-2">
-      <div className="grid content-start gap-2 px-5 py-4.5">
-        <p className="text-xs leading-tight font-bold tracking-[0.14em] text-muted-foreground uppercase">Prepared for</p>
-        {customer?.name && <p className="font-sans text-xl font-medium">{customer.name}</p>}
-        <div className="grid gap-1 text-base text-muted-foreground">
-          {address?.hasAddress && <AddressAction address={address.singleLine} />}
+    // The negative margin lifts the ticket over the hero's bottom edge; the hero keeps that much room under its text.
+    <div className="relative z-2 -mt-16 grid rounded-xl border border-border bg-card shadow-raised-lg @min-[700px]/proposal:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_minmax(0,1fr)]">
+      <OverviewTicketColumn label="Prepared for">
+        {customer?.name && <p title={customer.name} className="truncate text-xl leading-tight font-bold">{customer.name}</p>}
+        <OverviewTicketLines>
+          {address?.hasAddress && <span title={address.singleLine}><AddressAction address={address.singleLine} className="max-w-full" /></span>}
           {customer?.phone && <PhoneAction phone={customer.phone} />}
-          {customer?.email && <EmailAction email={customer.email} />}
-        </div>
-      </div>
-      <div className="grid content-start gap-2 border-t border-border px-5 py-4.5 @min-[700px]/proposal:border-t-0 @min-[700px]/proposal:border-l">
-        <p className="text-xs leading-tight font-bold tracking-[0.14em] text-muted-foreground uppercase">Your visit</p>
-        {visitDate && <p className="font-sans text-lg">{visitDate}</p>}
+          {customer?.email && <span title={customer.email}><EmailAction email={customer.email} /></span>}
+        </OverviewTicketLines>
+      </OverviewTicketColumn>
+      <OverviewTicketColumn label="Your visit">
+        {visitDate && <p className="text-xl leading-tight font-bold tabular-nums">{visitDate}</p>}
         <p className="text-sm text-muted-foreground">{`${repsPhrase(reps, { sentenceStart: true })} visited and wrote this plan with you.`}</p>
-        {reps.length > 0 && (
-          <div className="grid gap-1 text-base text-muted-foreground">
-            {reps.map(rep => <EmailAction key={rep.email} email={rep.email} />)}
-          </div>
-        )}
-      </div>
+      </OverviewTicketColumn>
+      <OverviewTicketColumn label={reps.length === 0 ? `Your ${companyInfo.nickname} team` : reps.length > 1 ? 'Your team' : 'Your consultant'}>
+        {reps.length === 0
+          ? companyPhone && <OverviewTicketLines><PhoneAction phone={companyPhone} /></OverviewTicketLines>
+          : reps.map(rep => (
+              // A rep carries no id to a share link; the email is unique and already on the payload.
+              <div key={rep.email} className="grid min-w-0 gap-2">
+                <p title={rep.name} className="truncate text-xl leading-tight font-bold">{rep.name}</p>
+                <OverviewTicketLines>
+                  {rep.phone && <PhoneAction phone={rep.phone} />}
+                  <span title={rep.email}><EmailAction email={rep.email} /></span>
+                </OverviewTicketLines>
+              </div>
+            ))}
+      </OverviewTicketColumn>
     </div>
   )
 }
