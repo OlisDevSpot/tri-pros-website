@@ -47,3 +47,4 @@ Earlier rulings live where they were made (rework spec §2.5 T1–T7 and §12 C1
 |---|---|---|
 | E1 | Two epics: the proposal page (#305) and the proposal editor (#347). PE4 moves under the editor epic. (Owner picked "Two epics".) | 2026-11-24 |
 | E2 | "Fold into #298": PE4 merges into `feat/proposal-page` and ships in one PR with the proposal page. | 2026-11-24 |
+| E3 | The December studies: overview ticket, Stage featured project, results carousel, Scope with no collapsed state (overrides the Scope chapter spec's K1, K2, K11), savings rows, and a pay card with unsecured and secured loans shown as a monthly range. Decisions U1–U25 live in `docs/superpowers/specs/2026-12-17-proposal-page-studies-design.md`; spec awaiting the owner's approval. | 2026-12-17 |
