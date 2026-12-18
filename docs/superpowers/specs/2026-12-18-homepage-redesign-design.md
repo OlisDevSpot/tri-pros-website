@@ -1,8 +1,8 @@
 # Homepage redesign: the validator's story told in motion
 
 > Epic #431 (Homepage redesign). Tracker with the requirements: [`docs/plans/2026-12-18-homepage-redesign-epic.md`](../../plans/2026-12-18-homepage-redesign-epic.md). Rules it inherits: the public site tracker, [`docs/plans/2026-10-02-public-site-transformation-epic.md`](../../plans/2026-10-02-public-site-transformation-epic.md) (epic #426).
-> Source of the decisions: the UI exploration of 2026-12-17 and 18, thirteen rounds of a throwaway mock, each read by Oliver. The last build is `tri-pros-homepage-mock.html` in his Downloads folder `tri-pros-homepage-patterns/`; every round's source and the measuring scripts are in `~/claude-archive/2026-12-17-homepage-patterns/`. The mock is the reference for look and timing. It is not code to port.
-> Status: written 2026-12-18, amended the same day with Oliver's answers on its choices (HP-D3, HP-D4, HP-D5, HP-R2). Waiting on his approval; no plan is opened before it.
+> Source of the decisions: the UI exploration of 2026-12-17 and 18, fifteen rounds of a throwaway mock, each read by Oliver. The last build is `tri-pros-homepage-mock.html` in his Downloads folder `tri-pros-homepage-patterns/`; every round's source and the measuring scripts are in `~/claude-archive/2026-12-17-homepage-patterns/`. The mock is the reference for look and timing. It is not code to port.
+> Status: written 2026-12-18 and approved by Oliver the same day. Amended after approval with the three fixes he asked for on the round-fourteen mock (the entrance's pace, HP-D2; the hammer on scroll, HP-D6; the early scroll, HP-D7); the round-fifteen pace waits on his read.
 
 ## 1. Goal
 
@@ -21,9 +21,10 @@ Every row below is Oliver's, from the tracker; the ID finds it there. They are n
 | PS-D4, PS-D30 | The wow is motion. All of it is built with `motion/react` by the patterns in Motion's own docs. One scene runs on one engine: nothing in a scene is animated with `clip-path` beside a transform. |
 | PS-D36 | In a scroll story, what shows is decided by where the scroll is, never by a timer. A line the visitor must read gets a held stretch of scroll. |
 | PS-D35, HP-D4 | Mouse-wheel scrolling is eased with the `lenis` package, set up as in the amended-path repo (`src/shared/components/shell/page-glide.tsx` there), on every public page. Touch scrolling is left to the phone. |
-| PS-D29, HP-D2 | The page loads as a designed entrance that starts at once, and it is a sequence: the pieces of the hero arrive one after another. Nothing pops, hides again or shifts. The round-thirteen sequence and pace are right. |
+| PS-D29, HP-D2 | The page loads as a designed entrance that starts at once, and it is a sequence: the pieces of the hero arrive one after another. Nothing pops, hides again or shifts. The order is round thirteen's; the pace is quicker and groups overlap ("way too slow. Some sections can appear in parallel"), about one second in all. |
 | HP-D5 | The entrance is plain CSS; everything tied to scroll or a pointer is `motion/react`. The CSS must be "readable and not spaghetti code … properly set up since we're using both". |
 | HP-D3 | The homepage's fixed photos are files in `public/`, copied from the production portfolio and sized with Sharp. The homepage makes no round trip to R2 for them. |
+| HP-D7 | Scrolling before the page has finished loading never glitches. No set-up waits for the first scroll; what is under the hero is in the page before any script runs. |
 | HP-R2 | While a plan this page leans on has not shipped, a section shows less, never a stand-in. |
 | PS-D12 | Every pinned section sits below the nav bar and has the whole screen to itself. |
 | PS-D13, PS-D18 | Every section is designed for dark and light, phone first. |
@@ -47,14 +48,15 @@ Every row below is Oliver's, from the tracker; the ID finds it there. They are n
 | PS-D22 | **"What homeowners say"** is a carousel of many reviews that shows how many there are: the score, the count, a count per platform. |
 | PS-D10, PS-D28 | **Proof** is shown across Google, Yelp and BBB together. The GoGreen proof builds the program's value and links to the State Treasurer's page. |
 | PS-D27 | **"What we build"** shows kitchens, bathrooms, patios, pavers, yards, in that order. No pools. |
-| PS-D23, PS-D32 | **Over the "What we build" tiles** the pointer becomes a hammer on a small gradient disc that follows the mouse and taps. |
+| PS-D23, PS-D32, HP-D6 | **Over the "What we build" tiles** the pointer becomes a hammer on a small gradient disc that follows the mouse and taps. It shows whenever a tile is under the pointer, also when the page scrolled the tile there and the mouse did not move. |
 | PS-D15 | **"Recent work"** is the revolving gallery of today's homepage (moves by itself, slows on hover), with real projects and better cards. |
 | PS-D16 | **The homepage form** follows the kitchens funnel's contact step: the first fields show, the rest opens once they are filled; the button reads "Get in touch" and stays grey until the form is complete. |
 
 ### Open when this was written
 
-- **The wall's photos** (HP-D1): whether the production portfolio holds twelve or more before-kitchens is being checked as this is written (tracker, Log). If it holds fewer, §6 says what the wall does.
-- **The hammer icon** (PS-D32) and **the GoGreen link** (PS-D28) were built to his words and never confirmed in so many words.
+- **The wall's photos** (HP-D1): settled. Fourteen different photos (twelve from the production portfolio, the two funnel photos), accepted by Oliver; sized copies wait in `~/claude-archive/2026-12-18-homepage-epic/staged/home/wall/`.
+- **The entrance's new pace** (HP-D2): built in round fifteen, not yet read by Oliver.
+- **The hammer icon** (PS-D32), turned round in round fourteen, and **the GoGreen link** (PS-D28) were built to his words and never confirmed in so many words.
 - **A real phone** has not been used by anyone to check smoothness. Every check ran in a desktop browser at phone size.
 
 ## 3. Content
@@ -64,7 +66,7 @@ The page top to bottom. "Source" is where the words or numbers come from; nothin
 | # | Section | What the visitor gets | Source |
 |---|---|---|---|
 | 1 | **Hero** (kept) | Today's photo, heading and paragraph ("for discerning homeowners", commercial wording removed); the social icons; the proof row; Free Consultation and View Portfolio; "In-home · no obligation"; the licence line (desktop). | Heading and paragraph: `home-hero.tsx` as fixed by the facts plan (#427). Proof row: `reviews` in `src/shared/constants/company/reviews.ts` (one decimal), the GoGreen mark from the trust proof plan (#432). Licence: `licenses.ts`. Button words: PS-R2. |
-| 2 | **The kitchen story** | "Anyone can say they do good work. Here is one kitchen, before and after." → "The kitchen they lived with. Oak from another decade, one small window, nowhere to sit." (badges: oak cabinets, boxed-in ceiling, one small window, old tile floor) → "It doesn't have to stay that way." → "Same room. Same window. Everything else is new." (desktop) → "The kitchen they have now." (badges: new lighting, cabinets, backsplash, island and countertops, sink and faucet, handles, floor, appliances) → "Yours could be next. We come to you, look at the space, and tell you plainly what it takes." with the Free Consultation button. A timeline under it: Before · The change · What's new · Your turn. | A new constants file, `src/features/landing/constants/home-kitchen-story.ts`: the lines, the two photos, each badge's label and its spot on the photo as a fraction of width and height. Photos: funnel kitchen pair 2 (`public/funnels/kitchens/before-2.webp`, `after-2.webp`), the one true kitchen pair on hand. The wall: before-kitchen photos from the production portfolio, as static copies (HP-D3; media list W10). |
+| 2 | **The kitchen story** | "Anyone can say they do good work. Here is one kitchen, before and after." → "The kitchen they lived with. Oak from another decade, one small window, nowhere to sit." (badges: oak cabinets, boxed-in ceiling, one small window, old tile floor) → "It doesn't have to stay that way." → "Same room. Same window. Everything else is new." (desktop) → "The kitchen they have now." (badges: new lighting, cabinets, backsplash, island and countertops, sink and faucet, handles, floor, appliances) → "Yours could be next. We come to you, look at the space, and tell you plainly what it takes." with the Free Consultation button. A timeline under it: Before · The change · What's new · Your turn. | A new constants file, `src/features/landing/constants/home-kitchen-story.ts`: the lines, the two photos, each badge's label and its spot on the photo as a fraction of width and height. Photos: funnel kitchen pair 2 (`public/funnels/kitchens/before-2.webp`, `after-2.webp`), the one true kitchen pair on hand. The wall: fourteen before-kitchen photos, twelve from the production portfolio as static copies and the two funnel photos (HP-D1, HP-D3; media list W10); two columns of seven on a phone, three columns of five, five and four on a desktop, and the story's photo is one of the tiles. |
 | 3 | **Tri Pros, in numbers** | Three numbers that count up with the scroll: years of combined experience, projects delivered, dollars of work completed. Under them: the licence number, Class B, bonded and insured. | `companyInfo` in `company-info.ts` (`combinedYearsExperience`, `numProjects`, `valueOfProjectsInDollars`), set true by the facts plan (#427): 31, 1,300, $35M. `licenses.ts`. |
 | 4 | **What homeowners say** | A full-screen life-after photo; a sheet slides up over it: the combined score, "across N reviews on Google and Yelp", a count per platform that filters, a carousel of real reviews word for word, "Read all N reviews on Google". | Score and counts: `reviews.ts`. The reviews themselves: read from Google (PS-D7), delivered by the trust proof plan (#432). No review is ever typed in. |
 | 5 | **Check us before you call us** | Four cards that stick and overlap as the visitor scrolls: the state licence (number, classification, bonded, "Look it up at the state board"), insurance (the three coverages), the GoGreen approved-contractor card (State of California-backed, run by the State Treasurer's Office, the link), BBB (rating, accredited since). | `licenses.ts`, `insurances.ts`, `reviews.bbb`, `stats.ts` (accredited since 2021). GoGreen wording and link: PS-D28 and the GoGreen tracker; its constant comes with #432. |
@@ -117,9 +119,13 @@ Each scene is one pinned stage inside a tall section. The section's height is th
   - The order lives in one constants file, `src/features/landing/constants/home-entrance.ts`: the named pieces in order, each with its start and the gap between repeats (heading words, icons, trust marks). A pure helper turns a piece and its index into the `style` that sets `--entrance-delay`.
   - A piece in the hero is then one class and one call: `className="entrance-piece" style={entranceDelay('headingWord', i)}`. Changing the pace is an edit to the constants file, never to a selector.
   - The mock's first attempt is the cautionary case: its delays were set by `nth-child` selectors that lost to a more specific rule, so nothing was staggered and nothing said so. Delays here are data on the element, not selector order.
-- **The sequence** (round thirteen): the three nav pieces 0, 0.08, 0.16s · the heading word by word from 0.15s, 0.05s apart · the social icons from 0.5s · the paragraph 0.64s · the four trust marks from 0.76s, 0.065s apart · the two buttons 1.02 and 1.09s · the note 1.16s · the licence line and scroll hint fade at 1.25s. About two seconds in all.
+- **The sequence** (round fifteen; groups overlap instead of queueing): the three nav pieces 0, 0.04, 0.08s (0.5s each) · the heading word by word from 0.05s, 0.03s apart · beside it the social icons from 0.10s, 0.025s apart · the paragraph 0.20s · the trust marks from 0.28s, 0.03s apart · the two buttons 0.36 and 0.40s · the note 0.46s · the licence line and scroll hint fade for 0.5s from 0.5s. Each piece rises for 0.55s. About one second in all.
 - The heading is split into words on the server; the coloured word is one piece.
-- **Nothing below the hero does heavy work inside the entrance.** Scroll bindings for the scenes are created when the entrance has played, or at the first wheel, touch, key or scroll, whichever comes first.
+- **No set-up waits for the first scroll** (HP-D7). The first draft of this line said the scenes are bound "when the entrance has played, or at the first wheel, touch, key or scroll"; the mock did exactly that and it is the glitch Oliver hit: an early scroll paid for the whole set-up in one frozen frame, over sections that were not there yet. The rules instead:
+  - Every section under the hero is server-rendered in the state it has at the top of its scroll, visible and laid out by CSS alone. A scroll before any script has run shows a still page, never a blank or a half-built one.
+  - Scenes bind when their scripts arrive, each scene its own client component so the work comes in short pieces; none of it is deferred to an input event.
+  - Wheel easing is installed before the scenes bind, so the first wheel step moves like every later one.
+  - The entrance is CSS and starts at first paint (above). If the measurement in §7 shows the scenes' set-up dropping entrance frames, the set-up is cut smaller or moved after the entrance's last piece has started; it is never moved onto the first input.
 - Fonts come from `next/font` in the root layout, as today; the entrance adds no font wait of its own. (The mock had to hold the hero's text until its fonts arrived because it loaded them itself.)
 - The hero's photo is today a 1600×914 PNG set as a CSS background. It becomes a sized, preloaded image so the page's largest paint is inside the budget (PS-C3).
 
@@ -172,6 +178,7 @@ With `prefers-reduced-motion: reduce` the page is a plain page in reading order:
 - **Browser without scroll timelines**: Motion falls back to its own scroll listener; the page works and may be less smooth. Checked in Safari on an iPhone before sign-off.
 - **A resize or a rotation mid-story**: bindings and label places are rebuilt, and the story lands on the same fraction of its timeline.
 - **Arriving with a `#` link or a restored scroll position**: no entrance is played over a page that opens mid-way; scenes are bound at once.
+- **Scrolling in the first second**: the page moves as it does later (§4.4). The mock still stutters on a wheel inside its first 0.15s; the real page has no such window because its sections are in the HTML.
 
 ## 7. Verification
 
@@ -180,6 +187,8 @@ Run on the lane's preview, at 390×780, 390×640, 360×720, 430×880 and 1440×8
 | Check | Passes when |
 |---|---|
 | Entrance filmstrip (painted frames from load) | Every piece is drawn from its first frame; no gap over 50ms inside the entrance; nothing appears, hides and appears again. Also at a CPU slowed four times. |
+| Early scroll | A wheel (desktop) and a swipe (phone) at 0.25s, 0.5s, 1s and 2s after navigation, also at a CPU slowed four times: no frame over 50ms after the input, the scroll never steps backwards, nothing under the hero is blank, and the page lands where the same input lands on a settled page. |
+| Hammer on scroll | Pointer parked, page wheeled until a tile is under it: the hammer and the tile's highlight are on without a mouse move, change tile as the next one arrives, and go off past the grid. |
 | Layout shift on load | Zero, six loads each size. |
 | Animation trace over a full scroll | Every scroll animation runs on the compositor; none animates `clip-path`. |
 | Wheel | A 400px wheel step is eased; with reduced motion on it is not. |
@@ -192,7 +201,7 @@ Run on the lane's preview, at 390×780, 390×640, 360×720, 430×880 and 1440×8
 | A real phone | Oliver scrolls the story on his own iPhone and on an Android. This is the one check no script stands in for. |
 | `pnpm tsc`, `pnpm lint` | Clean. |
 
-The measuring scripts written for the mock (`~/claude-archive/2026-12-17-homepage-patterns/scripts/`: the filmstrip, the trace, the load check, the badge count) are the starting point; the first plan turns them into one script under `scripts/perf/` that takes a URL.
+The measuring scripts written for the mock (`~/claude-archive/2026-12-17-homepage-patterns/scripts/`: the filmstrip, the trace, the load check, the badge count, the early scroll, the hammer on scroll) are the starting point; the first plan turns them into one script under `scripts/perf/` that takes a URL.
 
 ## 8. Files
 
