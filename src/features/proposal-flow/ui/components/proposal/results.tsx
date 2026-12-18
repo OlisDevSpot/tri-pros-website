@@ -25,15 +25,6 @@ export function Results() {
     ? proposal.projectJSON.data.sow.find(section => featured.matchedTradeIds.includes(section.trade.id))?.trade.label ?? tradeLabel
     : null
   const kicker = isFallback ? 'Recent work' : featuredTrade ? `Closest match · ${featuredTrade}` : 'Closest match'
-  const sow = proposal.projectJSON.data.sow
-  const matchedParts = featured && !isFallback ? sow.filter(section => featured.matchedTradeIds.includes(section.trade.id)).length : 0
-  const matchNote = matchedParts === 0
-    ? null
-    : sow.length === 1
-      ? 'Same trade as your project'
-      : matchedParts === sow.length
-        ? `Same trade as your ${sow.length} parts`
-        : `Same trade as ${matchedParts} of your ${sow.length} parts`
   const groups = useMemo(() => groupResultMatches({ matches: matches.slice(1), tradeLabel, catalog }), [matches, tradeLabel, catalog])
   // The line promises an order, so it shows only when both groups are there to keep it.
   const lede = groups.length === 2 ? `${tradeLabel ?? 'Your trades'} first, then other work by the same crews` : null
@@ -56,7 +47,7 @@ export function Results() {
           )
         : (
             <div className="grid grid-cols-[minmax(0,1fr)] gap-12">
-              <ResultsFeatured matches={matches} kicker={kicker} matchNote={matchNote} />
+              <ResultsFeatured matches={matches} kicker={kicker} />
               <ResultsStrip groups={groups} heading="More finished projects" lede={lede} />
             </div>
           )}

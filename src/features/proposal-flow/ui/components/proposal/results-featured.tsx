@@ -2,7 +2,7 @@
 
 import type { PortfolioMatch } from '@/shared/modules/projects/core/types'
 
-import { CalendarIcon, MapPinIcon, TargetIcon } from 'lucide-react'
+import { CalendarIcon, MapPinIcon } from 'lucide-react'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Skeleton } from '@/shared/components/ui/skeleton'
@@ -13,15 +13,16 @@ import { usePortfolioProjectDetail } from '@/shared/modules/projects/core/hooks/
 import { MediaChip } from './media-chip'
 import { ResultsFeaturedTray } from './results-featured-tray'
 
+// Over the bare photo a chip carries its own ground; over the veil it is glass.
+const CHIP_GROUND = 'bg-scrim/65 @min-[700px]/proposal:bg-on-media/15'
+
 interface Props {
   matches: PortfolioMatch[]
   /** The stage's kicker: "Closest match · {trade}", or "Recent work" for the fallback. */
   kicker: string
-  /** Why this project is the match, in the homeowner's terms; null when it stands in for one. */
-  matchNote: string | null
 }
 
-export function ResultsFeatured({ matches, kicker, matchNote }: Props) {
+export function ResultsFeatured({ matches, kicker }: Props) {
   const match = matches[0]
   // Fetches the featured project and the carousel's first few ahead, so a card tap opens on loaded photos.
   const detail = usePortfolioProjectDetail(matches, 0)
@@ -48,15 +49,15 @@ export function ResultsFeatured({ matches, kicker, matchNote }: Props) {
         {/* The veil reaches full strength under the story: on a phone the story fills most of the frame, so it starts higher. */}
         <div aria-hidden className="absolute inset-0 bg-linear-to-b from-transparent via-scrim/80 via-20% to-scrim/95 @min-[700px]/proposal:from-20% @min-[700px]/proposal:via-scrim/75 @min-[700px]/proposal:via-48%" />
       </div>
-      <figcaption className="relative grid gap-3.5 p-5 @min-[700px]/proposal:grid-cols-[minmax(0,1fr)_auto] @min-[700px]/proposal:items-end @min-[700px]/proposal:p-7.5">
+      <figcaption className="z-1 grid gap-3.5 p-5 @min-[700px]/proposal:grid-cols-[minmax(0,1fr)_auto] @min-[700px]/proposal:items-end @min-[700px]/proposal:p-7.5">
         <div className="grid gap-2.5">
           <p className="text-xs leading-tight font-bold tracking-[0.14em] text-(--presentation-accent) uppercase">{kicker}</p>
           <h3 className="font-sans text-3xl leading-[1.1] font-medium text-balance @min-[700px]/proposal:text-4xl">{project.title}</h3>
           {project.description && <p className="line-clamp-3 max-w-[46ch] text-base text-on-media-muted">{project.description}</p>}
-          <div className="mt-1 flex flex-wrap gap-2">
-            {project.city && <MediaChip icon={<MapPinIcon aria-hidden />}>{project.city}</MediaChip>}
-            {project.projectDuration && <MediaChip icon={<CalendarIcon aria-hidden />}>{project.projectDuration}</MediaChip>}
-            {matchNote && <MediaChip icon={<TargetIcon aria-hidden />}>{matchNote}</MediaChip>}
+          {/* On a phone the facts sit at the photo's top left, out of the story's column, where no veil backs them; from 700px they close the story. */}
+          <div className="absolute inset-x-4 top-4 flex flex-wrap gap-2 @min-[700px]/proposal:static @min-[700px]/proposal:mt-1">
+            {project.city && <MediaChip icon={<MapPinIcon aria-hidden />} className={CHIP_GROUND}>{project.city}</MediaChip>}
+            {project.projectDuration && <MediaChip icon={<CalendarIcon aria-hidden />} className={CHIP_GROUND}>{project.projectDuration}</MediaChip>}
           </div>
         </div>
         <ResultsFeaturedTray

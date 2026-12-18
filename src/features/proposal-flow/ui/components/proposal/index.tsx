@@ -10,11 +10,13 @@ import { PortfolioMatchProvider } from '@/features/proposal-flow/contexts/portfo
 import { ProposalDocumentProvider } from '@/features/proposal-flow/contexts/proposal-document-context'
 import { useScrollRoot } from '@/features/proposal-flow/contexts/scroll-context'
 import { useCurrentProposal } from '@/features/proposal-flow/hooks/use-current-proposal'
+import { proposalHeroPhoto } from '@/features/proposal-flow/lib/proposal-hero-photo'
 import { Cockpit } from '@/features/proposal-flow/ui/components/cockpit/cockpit'
 import { CockpitOpenProvider } from '@/features/proposal-flow/ui/components/cockpit/cockpit-open-context'
 import { ErrorState } from '@/shared/components/states/error-state'
 import { LoadingState } from '@/shared/components/states/loading-state'
 import { useAbility } from '@/shared/domains/permissions/client'
+import { useConstructionCatalog } from '@/shared/modules/construction/core/hooks/use-construction-catalog'
 import { useTRPC } from '@/trpc/helpers'
 
 import { ChapterNav } from './chapter-nav'
@@ -25,6 +27,8 @@ export function Proposal() {
   const params = useParams() as { proposalId: string }
   const searchParams = useSearchParams()
   const proposal = useCurrentProposal()
+  // Read here so the catalog loads beside the proposal, not after the page has mounted.
+  const catalog = useConstructionCatalog()
   const { setRootEl } = useScrollRoot()
   const trpc = useTRPC()
   const recordView = useMutation(trpc.proposalsRouter.views.recordView.mutationOptions())
@@ -57,7 +61,10 @@ export function Proposal() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [proposal.data])
 
-  if (proposal.isLoading) {
+  // A proposal with no photo of its own opens on its trade's cover, which only the catalog knows. The loading screen holds until then, so the hero's first paint is its final image.
+  const isHeroUndecided = catalog.isLoading && !!proposal.data && !proposalHeroPhoto(proposal.data.media)
+
+  if (proposal.isLoading || isHeroUndecided) {
     return (
       <div className="flex h-full min-h-0 flex-col">
         <ProposalTopBarFrame />
