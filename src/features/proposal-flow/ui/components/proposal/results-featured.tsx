@@ -3,8 +3,7 @@
 import type { PortfolioMatch } from '@/shared/modules/projects/core/types'
 
 import { CalendarIcon, MapPinIcon } from 'lucide-react'
-import { useCallback, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { useCallback, useMemo, useState } from 'react'
 import { Skeleton } from '@/shared/components/ui/skeleton'
 import { OptimizedImage } from '@/shared/modules/media/core/components/display/optimized-image'
 import { PhotoLightbox } from '@/shared/modules/media/core/components/display/photo-lightbox'
@@ -27,13 +26,10 @@ export function ResultsFeatured({ matches, kicker }: Props) {
   // Fetches the featured project and the carousel's first few ahead, so a card tap opens on loaded photos.
   const detail = usePortfolioProjectDetail(matches, 0)
   const [photoIndex, setPhotoIndex] = useState<number | null>(null)
-  const openerRef = useRef<HTMLButtonElement | null>(null)
+  const [opener, setOpener] = useState<HTMLButtonElement | null>(null)
 
   const photos = useMemo(() => detail.data?.media.all.filter(file => !file.mimeType.startsWith('video/')) ?? [], [detail.data])
-  const closeGallery = useCallback(() => {
-    setPhotoIndex(null)
-    openerRef.current?.focus()
-  }, [])
+  const closeGallery = useCallback(() => setPhotoIndex(null), [])
 
   // The chapter's placeholder while the match list loads: the stage's own box, so nothing jumps.
   if (!match) {
@@ -64,17 +60,13 @@ export function ResultsFeatured({ matches, kicker }: Props) {
           photos={photos}
           shownId={heroImage.id}
           isPending={detail.isPending}
-          onOpen={(index, opener) => {
-            openerRef.current = opener
+          onOpen={(index, tapped) => {
+            setOpener(tapped)
             setPhotoIndex(index)
           }}
         />
       </figcaption>
-      {/* The page's container query makes its box the containing block for fixed children; the lightbox covers the viewport from body. */}
-      {photoIndex !== null && createPortal(
-        <PhotoLightbox photos={photos} currentIndex={photoIndex} onClose={closeGallery} onNavigate={setPhotoIndex} title={project.title} topInset="safe-area" />,
-        document.body,
-      )}
+      {photoIndex !== null && <PhotoLightbox photos={photos} currentIndex={photoIndex} onClose={closeGallery} onNavigate={setPhotoIndex} title={project.title} topInset="safe-area" inBody opener={opener} />}
     </figure>
   )
 }

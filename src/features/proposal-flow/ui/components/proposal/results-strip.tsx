@@ -7,7 +7,6 @@ import type { PortfolioMatch } from '@/shared/modules/projects/core/types'
 import { useQueryClient } from '@tanstack/react-query'
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { Button } from '@/shared/components/ui/button'
 import { cn } from '@/shared/lib/utils'
 import { PhotoLightbox } from '@/shared/modules/media/core/components/display/photo-lightbox'
@@ -27,6 +26,7 @@ interface Gallery {
   title: string
   photos: ProjectMediaFile[]
   index: number
+  opener: HTMLButtonElement
 }
 
 interface Ends {
@@ -41,7 +41,6 @@ export function ResultsStrip({ groups, heading, lede }: Props) {
   const [failed, setFailed] = useState<ReadonlySet<string>>(() => new Set())
   const [gallery, setGallery] = useState<Gallery | null>(null)
   const [ends, setEnds] = useState<Ends>({ atStart: true, atEnd: true })
-  const openerRef = useRef<HTMLButtonElement | null>(null)
   const scrollerRef = useRef<HTMLDivElement | null>(null)
   const [row, setRow] = useState<HTMLDivElement | null>(null)
 
@@ -88,7 +87,6 @@ export function ResultsStrip({ groups, heading, lede }: Props) {
     if (loading) {
       return
     }
-    openerRef.current = opener
     setLoading(accessor)
     setFailed(prev => new Set([...prev].filter(a => a !== accessor)))
     try {
@@ -101,7 +99,7 @@ export function ResultsStrip({ groups, heading, lede }: Props) {
       if (photos.length === 0) {
         throw new Error('No photos')
       }
-      setGallery({ title, photos, index: 0 })
+      setGallery({ title, photos, index: 0, opener })
     }
     catch {
       setFailed(prev => new Set(prev).add(accessor))
@@ -111,10 +109,7 @@ export function ResultsStrip({ groups, heading, lede }: Props) {
     }
   }
 
-  const close = useCallback(() => {
-    setGallery(null)
-    openerRef.current?.focus()
-  }, [])
+  const close = useCallback(() => setGallery(null), [])
   const navigate = useCallback((index: number) => setGallery(prev => (prev ? { ...prev, index } : prev)), [])
 
   if (groups.length === 0) {
@@ -175,11 +170,7 @@ export function ResultsStrip({ groups, heading, lede }: Props) {
           </div>
         ))}
       </div>
-      {/* The page's container query makes its box the containing block for fixed children; the lightbox covers the viewport from body. */}
-      {gallery && createPortal(
-        <PhotoLightbox photos={gallery.photos} currentIndex={gallery.index} onClose={close} onNavigate={navigate} title={gallery.title} topInset="safe-area" />,
-        document.body,
-      )}
+      {gallery && <PhotoLightbox photos={gallery.photos} currentIndex={gallery.index} onClose={close} onNavigate={navigate} title={gallery.title} topInset="safe-area" inBody opener={gallery.opener} />}
     </div>
   )
 }
