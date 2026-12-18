@@ -40,9 +40,14 @@ Owner answers of 2026-12-17. A decision that overrides an older ruling names it.
 | U24 | **Numbers roll like a counter** when they change, using the NumberFlow library (owner approved the new dependency, 2026-12-17). |
 | U25 | **"What you get with Tri Pros"** (the contractor chapter) is left as it is. |
 
-Not answered, built as mocked unless the owner says otherwise (also listed in §10):
+| U26 | **The rate row is labelled with the loan alone**: "Unsecured" or "Secured", without the word "rate". The Range / One rate control stays. (Owner, 2026-12-18.) |
+| U27 | **Loan wording approved** (owner, 2026-12-18): "No collateral", "Secured by your home · lower rates", and the small-print sentence "A secured loan uses your home as collateral." |
+| U28 | **Deleting a finance option never affects a proposal.** The link from a proposal to its picked term becomes `set null`. The owner calls today's cascade "a critical bug in the architecture and the schema". (Owner, 2026-12-18.) |
+| U29 | **Old proposals need no handling for terms that are no longer offered.** "We don't care if an old proposal shows rates." A proposal whose term is gone simply has no term picked. (Owner, 2026-12-18.) |
+| U30 | **The schema and data change ships as a migration script in the lane**, not as hand-run steps. (Owner, 2026-12-18.) |
 
-- The Range / One rate row stays, labelled "Unsecured rate" or "Secured rate".
+Not answered, built as mocked unless the owner says otherwise:
+
 - A long address in the ticket truncates with an ellipsis on a laptop.
 
 ## 3. Content
@@ -60,10 +65,10 @@ Every string below is fixed copy unless a source is named. Company facts come on
 | Carousel groups | "{trade}" and "Other work by our crews", each with its count | `match-portfolio-projects.ts` order: scope → trade → rest |
 | Scope work header | "How we’ll do it" · "{n} steps in {m} phases" | counted from the parsed phases |
 | Part price | price after the part's discount; struck starting price; "{discount name} −{amount}" | the per-part figures `pricing-breakdown.tsx` already derives |
-| Loan types | "Unsecured" · "No collateral"; "Secured" · "Secured by your home · lower rates" | new constants in `constants/funding-copy.ts`. Owner has seen this wording in the mock and not objected; it is not yet an explicit approval. |
+| Loan types | "Unsecured" · "No collateral"; "Secured" · "Secured by your home · lower rates" | new constants in `constants/funding-copy.ts`; wording approved (U27) |
 | Both loans | "No prepayment penalty" | owner, 2026-12-17 |
 | Term tile | "{n} years" · "{low}–{high}%" · badge "Lowest monthly" | `finance_options` rows (§5) |
-| Rate row | "{Unsecured \| Secured} rate" · "{low}% – {high}% APR" or "{rate}% APR" · "Range" / "One rate" · "Best {low}%" / "Highest {high}%" | derived |
+| Rate row | "{Unsecured \| Secured}" · "{low}% – {high}% APR" or "{rate}% APR" · "Range" / "One rate" · "Best {low}%" / "Highest {high}%" | derived |
 | Panel label | "Your monthly payment" / "Paid in cash" | fixed |
 | Panel line | Range: "Where you land depends on the rate you qualify for." One rate: "At an assumed {rate}% APR. The lender sets your real rate." Cash: "No loan and no interest." | fixed |
 | Panel sum | Price − Cash down = Financed. Cash: At signing + As work is done = Total. | `useFundingChoice` values |
@@ -160,17 +165,17 @@ Everything else uses existing tokens (`--row-selected`, `--band`, the elevation 
 
 **Writes used as-is:** cash down (`useSetCashInDeal`) and the loan term (`useUpdateProposal` with `financeOptionId`). No new write.
 
-**Required changes the owner runs first.** The UI tasks that read these go last in the plan, behind a user gate.
+**Required changes, built in the lane as one migration (U30).** This plan touches the schema (`Touches Schema: Yes`), so it takes a lane with its own Neon copy when the owner chooses one (`docs/agents/shipping.md`, Open the lane). Agents never run anything against prod; the prod step is the owner's, before merge (`shipping.md`, PR).
 
 | # | Change | Reason |
 |---|---|---|
-| DA1 | `finance_options`: add `loan_type`, a closed vocabulary `text('loan_type', { enum })` with `unsecured` and `secured` (the repo's rule for closed vocabularies; see the note in `customer-profiles.ts`), not null. | The page groups terms by loan type (U13). |
-| DA2 | `finance_options`: replace `interest_rate` with `apr_low` and `apr_high` (`real`, fractions as today: 0.0999 is 9.99%), both not null, `apr_low <= apr_high`. First-class columns per ADR-0005: dense, typed, read on every render. | The page shows a range per term (U17). One change moves every reader (§8) and drops the old column; no shim. |
-| DA3 | Rows for the six terms of U19, on dev and then prod, with `sort_order` running unsecured 5, 10, 15 then secured 20, 25, 30. | The data itself. |
-| DA4 | **Never delete a `finance_options` row.** `proposals.finance_option_id` is `onDelete: 'cascade'` (`proposals.ts`), so deleting an option deletes every proposal that picked it. Update existing rows in place. Recommended in the same change: make that key `set null`. | A trap that sits directly under DA3. |
-| DA5 | Decide what happens to a term that is no longer offered but is still picked on an older proposal (an `is_active` column, or keep the row and leave it offered). | DA4 forbids deleting it; the picker needs to know whether to show it. |
+| DA1 | `proposals.finance_option_id`: `onDelete: 'cascade'` becomes `'set null'`. | U28. Today deleting an option deletes every proposal that picked it. This is a bug on prod now, independent of this page, so it ships first as its own small lane. |
+| DA2 | `finance_options`: add `loan_type`, a closed vocabulary `text('loan_type', { enum })` with `unsecured` and `secured` (the repo's rule for closed vocabularies; see the note in `customer-profiles.ts`), not null. | The page groups terms by loan type (U13). |
+| DA3 | `finance_options`: replace `interest_rate` with `apr_low` and `apr_high` (`real`, fractions as today: 0.0999 is 9.99%), both not null, `apr_low <= apr_high`. First-class columns per ADR-0005: dense, typed, read on every render. | The page shows a range per term (U17). One change moves every reader (§8) and drops the old column; no shim. |
+| DA4 | The six rows of U19, with `sort_order` running unsecured 5, 10, 15 then secured 20, 25, 30. A row for a term that is no longer offered is removed, which is safe only once DA1 is live (U29: its proposals then have no term picked). | The data itself. |
+| DA5 | **One migration script** under `scripts/` carries DA2 to DA4's data step: idempotent, with a `--dry-run` that prints every row it would add, change or remove, targeting prod only through `DRIZZLE_TARGET=prod`. It runs on the lane's Neon copy and on dev during the build; its dry-run output goes in the PR for the owner to read before his prod run. | U30, and the standing rule that every database change, planned or done, is shown to the owner. |
 
-Prod is touched only by the owner, and only with his go for that run.
+Order on prod: DA1 first (its own lane), then this plan's schema step and script. Until schema changes ship as migrations on deploy (issue #311), the schema step itself is still the owner's `db:push:prod`.
 
 **UI adaptations at the edge:** a finance option whose `loan_type` has no other terms still renders as a one-tile row; with only one loan type present in the data, the loan switch is not rendered and the note shows that loan's line.
 
@@ -238,7 +243,7 @@ Paths under `src/features/proposal-flow/` unless written in full.
 - `ui/components/proposal/finance-option-group.tsx`
 - `ui/components/proposal/monthly-headline.tsx`
 
-**Owner-run, off limits to the build tasks:** `src/shared/db/schema/finance-options.ts`, `src/shared/db/schema/proposals.ts`, `src/shared/entities/finance-options/`, and the rows themselves (§5).
+**Schema and data (§5), in the lane:** `src/shared/db/schema/finance-options.ts`, `src/shared/db/schema/proposals.ts` (DA1, in its own earlier lane), `src/shared/entities/finance-options/`, and the migration script under `scripts/`. Prod runs are the owner's.
 
 ## 9. Out of scope and follow-ups
 
@@ -257,8 +262,6 @@ Follow-ups seen on the baseline, none fixed here:
 
 ## 10. Choices worth your eye
 
-- **The finance table changes shape (§5).** One rate per term becomes a low and a high plus a loan type, and the old column goes. You run this, dev first. The cascade on `finance_option_id` means a deleted option deletes proposals; the spec recommends changing it to `set null` in the same run.
+- **The cascade fix ships first, alone (DA1).** It is a prod bug today and does not need to wait for the page.
+- **The finance table changes shape (§5).** One rate per term becomes a low and a high plus a loan type, and the old column goes, through one migration script with a dry run you read before prod.
 - **The assumed rate is not saved.** "One rate" is a what-if on the screen. The agreement and the cockpit only ever know the term. Say so if you want the rep to see what the homeowner tried.
-- **Loan wording.** "No collateral", "Secured by your home · lower rates" and "A secured loan uses your home as collateral" are my words from the mock. Confirm them, since they are claims about the loans.
-- **The Range / One rate row stays**, labelled "Unsecured rate" or "Secured rate". You said there should not be "Interest rates"; I read that as "two loan types, not one set of rates". Correct me if the row should go.
-- **Terms no longer offered (DA5).** An older proposal may hold a term that is not one of the six. Decide whether it stays pickable or is hidden.
