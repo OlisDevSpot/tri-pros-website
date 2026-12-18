@@ -21,7 +21,7 @@ import { Form } from '@/shared/components/ui/form'
 import { ROOTS } from '@/shared/config/roots'
 import { useInvalidation } from '@/shared/dal/client/hooks/use-invalidation'
 import { useConfirm } from '@/shared/hooks/use-confirm'
-import { computeFinalTcp, deriveEditCashDown, resolveDeposit } from '@/shared/modules/proposals/core/lib/financials'
+import { computeFinalTcp, deriveEditCashDown, resolveDeposit, toCents } from '@/shared/modules/proposals/core/lib/financials'
 import { fundingDomainToColumns, toFundingInputs } from '@/shared/modules/proposals/core/lib/funding-columns'
 import { getProposalLockState } from '@/shared/modules/proposals/core/lib/proposal-lock'
 import { useTRPC } from '@/trpc/helpers'
@@ -110,7 +110,7 @@ export function EditProposalView({ proposalId }: EditProposalViewProps) {
       const nextDeposit = resolveDeposit(rawData.funding.depositAmount, nextFinalTcp)
       const nextCash = deriveEditCashDown({ storedCash: storedFunding.cashInDeal, storedFinalTcp, nextFinalTcp, nextDeposit })
       const { cashInDealCents, ...columns } = fundingDomainToColumns({ ...rawData.funding, cashInDeal: nextCash })
-      const cashChanged = cashInDealCents !== Math.round(storedFunding.cashInDeal * 100)
+      const cashChanged = cashInDealCents !== toCents(storedFunding.cashInDeal)
 
       return {
         id: proposalId,

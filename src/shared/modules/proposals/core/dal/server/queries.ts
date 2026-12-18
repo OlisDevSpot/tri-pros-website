@@ -9,11 +9,11 @@ import type { MeetingRep } from '@/shared/modules/meetings/core/types'
 import type { ProposalLockSignals } from '@/shared/modules/proposals/core/lib/proposal-lock'
 import type { ProjectSection } from '@/shared/modules/proposals/core/types'
 import type { ProposalMediaView } from '@/shared/modules/proposals/media/dal/server/queries'
-
 import { and, count, desc, eq, getTableColumns, gte, inArray, isNotNull, isNull, lte, max, or, sql } from 'drizzle-orm'
-import z from 'zod'
 
+import z from 'zod'
 import { proposalKinds, proposalStatuses } from '@/shared/constants/enums'
+
 import { pipelines } from '@/shared/constants/enums/pipelines'
 import { dateRangeSchema, numberRangeSchema } from '@/shared/dal/lib/query/range-schemas'
 import { dalDbOperation, dalVerifySuccess } from '@/shared/dal/server/lib/helpers'
@@ -30,6 +30,7 @@ import { proposalViews } from '@/shared/db/schema/proposal-views'
 import { proposals } from '@/shared/db/schema/proposals'
 import { hasSentProposalSql } from '@/shared/entities/customers/lib/phone-gating-sql'
 import { getMeetingReps } from '@/shared/entities/meetings/dal/server/participants'
+import { toCents } from '@/shared/modules/proposals/core/lib/financials'
 import { proposalServerSpec } from '@/shared/modules/proposals/core/server-spec'
 import { listProposalIncentives } from '@/shared/modules/proposals/incentives/dal/server/queries'
 import { listHomeownerProposalMedia, toProposalMediaView } from '@/shared/modules/proposals/media/dal/server/queries'
@@ -194,8 +195,8 @@ export async function listProposals(
         )
       },
       price: v => and(
-        typeof v.min === 'number' ? sql`${proposals.finalTcpCents} >= ${Math.round(v.min * 100)}` : undefined,
-        typeof v.max === 'number' ? sql`${proposals.finalTcpCents} <= ${Math.round(v.max * 100)}` : undefined,
+        typeof v.min === 'number' ? sql`${proposals.finalTcpCents} >= ${toCents(v.min)}` : undefined,
+        typeof v.max === 'number' ? sql`${proposals.finalTcpCents} <= ${toCents(v.max)}` : undefined,
       ),
       customerId: v => eq(customers.id, v),
       meetingId: v => eq(proposals.meetingId, v),

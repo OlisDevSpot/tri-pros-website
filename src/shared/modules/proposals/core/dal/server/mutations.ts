@@ -10,7 +10,7 @@ import { ThrowableDalError } from '@/shared/dal/server/types'
 import { db } from '@/shared/db'
 import { proposals } from '@/shared/db/schema/proposals'
 import { PROPOSAL_REFUSALS } from '@/shared/modules/proposals/core/constants/proposal-refusals'
-import { cashDownRefusal } from '@/shared/modules/proposals/core/lib/financials'
+import { cashDownRefusal, toCents } from '@/shared/modules/proposals/core/lib/financials'
 import { isProposalFrozen } from '@/shared/modules/proposals/core/lib/proposal-lock'
 import { proposalServerSpec } from '@/shared/modules/proposals/core/server-spec'
 
@@ -72,7 +72,7 @@ export async function withRollup<T extends { finalTcpCents: number | null }>(ctx
 
 /**
  * Narrow column write for the funding form's cash-down field (`cash_in_deal_cents`).
- * Dollars→cents via Math.round(x * 100) at this seam. Same lock gate as every content write.
+ * Dollars→cents at this seam. Same lock gate as every content write.
  */
 export async function setCashInDeal(
   ctx: ScopedContext,
@@ -98,14 +98,14 @@ export async function setCashInDeal(
     if (isProposalFrozen(proposal)) {
       throw new ThrowableDalError({ type: 'precondition-failed', reason: PROPOSAL_REFUSALS.frozen })
     }
-    const reason = cashDownRefusal(Math.round(input.cashInDeal * 100), await withRollup(ctx, proposal.id, proposal))
+    const reason = cashDownRefusal(toCents(input.cashInDeal), await withRollup(ctx, proposal.id, proposal))
     if (reason) {
       throw new ThrowableDalError({ type: 'precondition-failed', reason })
     }
 
     // The select above is the reach check: an unreachable or unwritable row is not found.
     await db.update(proposals)
-      .set({ cashInDealCents: Math.round(input.cashInDeal * 100) })
+      .set({ cashInDealCents: toCents(input.cashInDeal) })
       .where(eq(proposals.id, input.proposalId))
     return { id: proposal.id, cashInDeal: input.cashInDeal }
   })

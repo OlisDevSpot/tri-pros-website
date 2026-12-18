@@ -9,7 +9,7 @@ import { CheckIcon, GiftIcon } from 'lucide-react'
 
 import { pickMoneyFormat } from '@/features/proposal-flow/lib/money-format'
 import { cn } from '@/shared/lib/utils'
-import { buildPricingBreakdown } from '@/shared/modules/proposals/core/lib/financials'
+import { buildPricingBreakdown, toCents } from '@/shared/modules/proposals/core/lib/financials'
 import { ExpirationBadge } from './expiration-badge'
 import { PriceRow } from './pricing-breakdown/price-row'
 import { SavingRow } from './pricing-breakdown/saving-row'
@@ -31,7 +31,7 @@ export function PricingBreakdown({ funding, sow, priceDisplayMode, className }: 
     ? breakdown.sections.map(section => ({ ...section, netPrice: section.incentives.length > 0 ? section.netPrice : null }))
     : breakdown.totalModeParts.map(part => ({ ...part, price: null, netPrice: null }))
   // In total mode the subtotal only says something when part incentives already took it below the contract price.
-  const showSubtotal = showPrices || Math.round(breakdown.netSubtotal * 100) !== Math.round(breakdown.subtotal * 100)
+  const showSubtotal = showPrices || toCents(breakdown.netSubtotal) !== toCents(breakdown.subtotal)
   const now = new Date()
   const format = pickMoneyFormat([
     breakdown.subtotal,

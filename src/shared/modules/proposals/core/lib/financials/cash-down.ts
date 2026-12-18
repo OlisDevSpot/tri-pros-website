@@ -1,14 +1,14 @@
 import { CASH_DOWN_STEP, MIN_FINANCED_AMOUNT } from '@/shared/modules/proposals/core/constants/financing'
 
 // The stored column is rounded to the cent and the computed price may not be, so every comparison is in cents.
-function cents(value: number): number {
+export function toCents(value: number): number {
   return Math.round(value * 100)
 }
 
 // A value sent to the server is cent-rounded first: 30000 − 2499.99 is 27500.010000000002, which never equals the
 // stored 27500.01, so an unrounded all-cash value would be saved again on every visit.
 export function roundToCents(value: number): number {
-  return cents(value) / 100
+  return toCents(value) / 100
 }
 
 export function getMaxFinancedCashDown(finalTcp: number): number {
@@ -17,30 +17,30 @@ export function getMaxFinancedCashDown(finalTcp: number): number {
 
 /** The deposit, then every step above it that still leaves the financing minimum. Empty when the deposit alone leaves too little. */
 export function getCashDownStops(finalTcp: number, deposit: number): number[] {
-  const limit = cents(getMaxFinancedCashDown(finalTcp))
-  if (cents(deposit) > limit) {
+  const limit = toCents(getMaxFinancedCashDown(finalTcp))
+  if (toCents(deposit) > limit) {
     return []
   }
   const stops = [deposit]
-  for (let value = (Math.floor(deposit / CASH_DOWN_STEP) + 1) * CASH_DOWN_STEP; cents(value) <= limit; value += CASH_DOWN_STEP) {
+  for (let value = (Math.floor(deposit / CASH_DOWN_STEP) + 1) * CASH_DOWN_STEP; toCents(value) <= limit; value += CASH_DOWN_STEP) {
     stops.push(value)
   }
   return stops
 }
 
 export function canFinance(finalTcp: number, deposit: number): boolean {
-  return cents(deposit) <= cents(getMaxFinancedCashDown(finalTcp))
+  return toCents(deposit) <= toCents(getMaxFinancedCashDown(finalTcp))
 }
 
 export function isAllCash(cashInDeal: number, finalTcp: number): boolean {
-  return cents(cashInDeal) >= cents(finalTcp)
+  return toCents(cashInDeal) >= toCents(finalTcp)
 }
 
 export function isAllowedCashDown(cashInDeal: number, finalTcp: number, deposit: number): boolean {
-  if (cents(cashInDeal) === cents(finalTcp)) {
+  if (toCents(cashInDeal) === toCents(finalTcp)) {
     return true
   }
-  return cents(cashInDeal) >= cents(deposit) && cents(cashInDeal) <= cents(getMaxFinancedCashDown(finalTcp))
+  return toCents(cashInDeal) >= toCents(deposit) && toCents(cashInDeal) <= toCents(getMaxFinancedCashDown(finalTcp))
 }
 
 // Pulled inside the bounds, never snapped to a stop: an off-step amount the agent entered is a real choice.

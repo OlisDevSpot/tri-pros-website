@@ -1,5 +1,7 @@
 import { STANDARD_PAYMENT_SCHEDULE } from '@/shared/modules/proposals/core/constants/payment-schedule'
 
+import { roundToCents, toCents } from './cash-down'
+
 export interface PaymentScheduleRow {
   key: string
   label: string
@@ -10,7 +12,7 @@ export interface PaymentScheduleRow {
 }
 
 export function computePaymentSchedule(finalTcp: number, deposit: number): PaymentScheduleRow[] {
-  const baseCents = Math.max(0, Math.round(finalTcp * 100) - Math.round(deposit * 100))
+  const baseCents = Math.max(0, toCents(finalTcp) - toCents(deposit))
   const fixedPercent = STANDARD_PAYMENT_SCHEDULE.reduce((sum, step) => sum + (step.percent ?? 0), 0)
   let usedCents = 0
   const progress = STANDARD_PAYMENT_SCHEDULE.map((step): PaymentScheduleRow => {
@@ -21,5 +23,5 @@ export function computePaymentSchedule(finalTcp: number, deposit: number): Payme
     usedCents += amountCents
     return { key: step.key, label: step.label, percent: step.percent, amount: amountCents / 100, due: 'stage' }
   })
-  return [{ key: 'deposit', label: 'Deposit', percent: null, amount: Math.round(deposit * 100) / 100, due: 'signing' }, ...progress]
+  return [{ key: 'deposit', label: 'Deposit', percent: null, amount: roundToCents(deposit), due: 'signing' }, ...progress]
 }
