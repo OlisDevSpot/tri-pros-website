@@ -12,17 +12,19 @@ import { cn } from '@/shared/lib/utils'
 import { buildPricingBreakdown } from '@/shared/modules/proposals/core/lib/financials'
 import { ExpirationBadge } from './expiration-badge'
 import { PriceRow } from './pricing-breakdown/price-row'
+import { SavingRow } from './pricing-breakdown/saving-row'
 
 interface Props {
   funding: FundingData
   sow: SOW[]
   priceDisplayMode: PriceDisplayMode
+  className?: string
 }
 
 // A part's own price shows only in breakdown mode, and its net only when it has incentives to net out.
 type PartLine = Omit<BreakdownSectionLine, 'price' | 'netPrice'> & { price: number | null, netPrice: number | null }
 
-export function PricingBreakdown({ funding, sow, priceDisplayMode }: Props) {
+export function PricingBreakdown({ funding, sow, priceDisplayMode, className }: Props) {
   const breakdown = buildPricingBreakdown({ funding, sow, priceDisplayMode })
   const showPrices = breakdown.priceDisplayMode === 'breakdown'
   const parts: PartLine[] = showPrices
@@ -33,7 +35,7 @@ export function PricingBreakdown({ funding, sow, priceDisplayMode }: Props) {
   const now = new Date()
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card text-sm">
+    <div className={cn('overflow-hidden rounded-xl border border-border bg-card text-sm', className)}>
       {!showPrices && (
         <PriceRow className="px-4.5 py-3.5 font-semibold" label="Contract price" value={formatAsDollars(breakdown.subtotal)} />
       )}
@@ -69,40 +71,35 @@ export function PricingBreakdown({ funding, sow, priceDisplayMode }: Props) {
       )}
 
       {breakdown.globalLines.length > 0 && (
-        <div className="grid gap-2.5 border-t border-border bg-[color-mix(in_oklab,var(--status-success-bg)_55%,var(--card))] px-4.5 py-3.5 text-status-success-fg">
+        <div className="grid gap-3.5 border-t border-border bg-[color-mix(in_oklab,var(--status-success-bg)_55%,var(--card))] px-4.5 py-4 text-status-success-fg">
           <p className="text-xs font-bold uppercase tracking-wider">Applies to the whole project</p>
           {breakdown.globalLines.map((line) => {
             const expiresAt = line.expiresAt ? new Date(line.expiresAt) : null
             const expired = expiresAt ? now >= expiresAt : false
             return (
-              <div key={line.key} className="grid gap-1">
-                <PriceRow
-                  className={cn(expired && 'text-muted-foreground line-through')}
-                  label={(
-                    <span className="inline-flex items-center gap-1.5">
-                      <GiftIcon className="size-3.5 shrink-0" />
-                      {line.label}
-                      {line.kind === 'exclusive-offer' && line.notes && <span className="text-muted-foreground">{` · ${line.notes}`}</span>}
-                    </span>
-                  )}
-                  value={line.amount != null
-                    ? `−${formatAsDollars(line.amount)}`
-                    : (
-                        <span className="inline-flex items-center gap-1">
-                          <CheckIcon className="size-3.5" />
-                          Included
-                        </span>
-                      )}
-                />
+              <SavingRow
+                key={line.key}
+                label={line.label}
+                description={line.kind === 'exclusive-offer' ? line.notes : undefined}
+                expired={expired}
+                value={line.amount != null
+                  ? `−${formatAsDollars(line.amount)}`
+                  : (
+                      <>
+                        <CheckIcon aria-hidden className="size-3.5" />
+                        Included
+                      </>
+                    )}
+              >
                 {expiresAt && !expired && <ExpirationBadge expiresAt={expiresAt} />}
-              </div>
+              </SavingRow>
             )
           })}
         </div>
       )}
 
       <div className="grid gap-1.5 border-t border-border bg-band px-4.5 py-4">
-        <PriceRow label={<span className="font-bold">Final contract price</span>} value={<span className="font-sans text-3xl leading-none font-medium">{formatAsDollars(breakdown.finalTcp)}</span>} />
+        <PriceRow label={<span className="font-bold">Final contract price</span>} value={<span className="text-4xl leading-none font-semibold tracking-[-0.015em]">{formatAsDollars(breakdown.finalTcp)}</span>} />
         <PriceRow className="text-muted-foreground" label="Deposit at signing" value={formatAsDollars(breakdown.deposit)} />
       </div>
     </div>
