@@ -5,10 +5,10 @@ import type { ProposalFieldConfig } from '@/shared/modules/proposals/core/compon
 import { XIcon } from 'lucide-react'
 
 import { COCKPIT_HEADER_HIDDEN, COCKPIT_HEADER_TOOLBAR } from '@/features/proposal-flow/constants/cockpit-actions'
+import { useCockpitOpen } from '@/features/proposal-flow/contexts/cockpit-open-context'
 import { Button } from '@/shared/components/ui/button'
-import { ProposalOverviewCard, useProposalOverviewCard } from '@/shared/modules/proposals/core/components/overview-card'
 
-import { useCockpitOpen } from './cockpit-open-context'
+import { ProposalOverviewCard, useProposalOverviewCard } from '@/shared/modules/proposals/core/components/overview-card'
 
 export function CockpitHeader() {
   const { setOpen } = useCockpitOpen()

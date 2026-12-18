@@ -1,10 +1,10 @@
 'use client'
 
+import { useCockpitOpen } from '@/features/proposal-flow/contexts/cockpit-open-context'
 import { useProposalDocument } from '@/features/proposal-flow/contexts/proposal-document-context'
 import { useGetProposal } from '@/features/proposal-flow/dal/client/queries/use-get-proposal'
-import { firstName } from '@/features/proposal-flow/lib/rep-names'
 
-import { useCockpitOpen } from './cockpit-open-context'
+import { firstName } from '@/features/proposal-flow/lib/rep-names'
 import { CockpitStep } from './cockpit-step'
 import { FundingChoiceTiles } from './funding-choice-tiles'
 

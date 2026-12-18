@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react'
 import type { CalendarEvent } from '@/shared/components/data-view/calendar/types'
 import type { PresentationHandle, PresentationSlide } from '@/shared/components/presentation/types'
-import type { ReputationMarkData } from '@/shared/components/reputation-mark'
+import type { ReputationMarkData } from '@/shared/constants/company/reputation-marks'
 import type { MeetingOutcome, MeetingType } from '@/shared/constants/enums'
 import type { Project, ProjectMediaFile } from '@/shared/db/schema'
 import type { CustomerWithProfile } from '@/shared/entities/customers/dal/server/queries'

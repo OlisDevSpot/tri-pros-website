@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 
 import { COCKPIT_SHARE_ONLY, COCKPIT_SHARE_TOOLBAR } from '@/features/proposal-flow/constants/cockpit-actions'
 import { SEND_REFUSAL_COPY } from '@/features/proposal-flow/constants/cockpit-copy'
+import { useCockpitOpen } from '@/features/proposal-flow/contexts/cockpit-open-context'
 import { useProposalDocument } from '@/features/proposal-flow/contexts/proposal-document-context'
 import { firstName } from '@/features/proposal-flow/lib/rep-names'
 import { Button } from '@/shared/components/ui/button'
@@ -13,9 +14,8 @@ import { Label } from '@/shared/components/ui/label'
 import { Textarea } from '@/shared/components/ui/textarea'
 import { ProposalOverviewCard } from '@/shared/modules/proposals/core/components/overview-card'
 import { PROPOSAL_NOTE_MAX_LENGTH } from '@/shared/modules/proposals/core/constants/send'
-import { useSendProposal } from '@/shared/modules/proposals/core/hooks/use-send-proposal'
 
-import { useCockpitOpen } from './cockpit-open-context'
+import { useSendProposal } from '@/shared/modules/proposals/core/hooks/use-send-proposal'
 
 export function SendComposer() {
   const { proposal } = useProposalDocument()
