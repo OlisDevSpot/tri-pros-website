@@ -13,7 +13,7 @@ What this PR does and why (2-3 sentences).
 -
 
 ## Preview
-> Vercel auto-deploys a preview for every PR. Check the deployment status below or look for the bot comment with the URL.
+> Vercel deploys a preview for each push that changes a file the site is built from (`docs/agents/shipping.md`, Build). Check the deployment status below or look for the bot comment with the URL.
 
 📱 **Test on mobile** — open the preview URL on your phone to QA responsive behavior.
 
