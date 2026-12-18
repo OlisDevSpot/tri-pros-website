@@ -125,8 +125,10 @@ test('a later push with no pull request yet gets no preview', () => {
   assert.equal(decide({ ...pr, pullRequestId: undefined }).build, false)
 })
 
-test('the skip mark stops a preview', () => {
+test('the skip mark stops a preview from the subject line only', () => {
   assert.equal(decide({ ...pr, commitMessage: `wip ${SKIP_PREVIEW_MARK}` }).build, false)
+  assert.equal(decide({ ...pr, commitMessage: `wip ${SKIP_PREVIEW_MARK}\n\nbody` }).build, false)
+  assert.equal(decide({ ...pr, commitMessage: `feat: a page\n\nthe body explains ${SKIP_PREVIEW_MARK}` }).build, true)
 })
 
 test('a pull request preview builds for site changes and skips docs-only pushes', () => {

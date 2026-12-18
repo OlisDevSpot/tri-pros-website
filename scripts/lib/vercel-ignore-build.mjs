@@ -51,8 +51,9 @@ export function decide(push) {
     if (!push.pullRequestId && push.previousSha) {
       return { build: false, reason: 'no pull request yet, and this branch already has a preview' }
     }
-    if (push.commitMessage?.includes(SKIP_PREVIEW_MARK)) {
-      return { build: false, reason: `the commit message says ${SKIP_PREVIEW_MARK}` }
+    // The subject line only: a message that describes the mark in its body is not asking for it.
+    if (push.commitMessage?.split('\n', 1)[0].includes(SKIP_PREVIEW_MARK)) {
+      return { build: false, reason: `the commit's subject line says ${SKIP_PREVIEW_MARK}` }
     }
   }
   if (push.changedFiles === null) {
@@ -77,7 +78,7 @@ export function decide(push) {
 function git(args) {
   return execFileSync('git', args, {
     encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'ignore'],
+    stdio: ['ignore', 'pipe', 'pipe'],
   })
 }
 
@@ -120,7 +121,9 @@ export function changedSince(base, head) {
     }
     return git(['diff', '--name-only', '--no-renames', from, head]).split('\n').filter(Boolean)
   }
-  catch {
+  catch (error) {
+    // The build log is the only place this can be read.
+    console.error(`git could not compare ${base || 'main'} with ${head}: ${String(error?.stderr || error).trim().split('\n')[0]}`)
     return null
   }
 }
