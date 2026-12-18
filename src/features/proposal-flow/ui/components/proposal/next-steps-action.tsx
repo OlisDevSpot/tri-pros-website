@@ -15,6 +15,7 @@ import { CustomerAgeForm } from '@/shared/components/contract-status-panel/ui/cu
 import { Button } from '@/shared/components/ui/button'
 import { useInvalidation } from '@/shared/dal/client/hooks/use-invalidation'
 import { getProposalSettlement } from '@/shared/modules/proposals/core/lib/proposal-lock'
+import { hasSignerSigned } from '@/shared/services/providers/zoho-sign/lib/has-signer-signed'
 import { useTRPC } from '@/trpc/helpers'
 
 import { NextStepsTimeline } from './next-steps-timeline'
@@ -48,7 +49,7 @@ export function NextStepsAction({ reps }: { reps: MeetingRep[] }) {
     statusUnknown,
     requested: requestMoveForward.isSuccess,
     requestStatus,
-    contractorSigned: contractStatus?.signerStatuses.some(s => s.role === 'Contractor' && s.status === 'SIGNED') ?? false,
+    contractorSigned: hasSignerSigned(contractStatus?.signerStatuses, 'Contractor'),
     signed: isSigned,
   })
 

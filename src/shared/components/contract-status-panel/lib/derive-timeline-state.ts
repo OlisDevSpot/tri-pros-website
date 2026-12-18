@@ -1,6 +1,8 @@
 import type { AgreementStepKey } from '../constants/agreement-timeline'
 import type { ZohoContractStatus } from '@/shared/services/providers/zoho-sign/types'
 
+import { hasSignerSigned } from '@/shared/services/providers/zoho-sign/lib/has-signer-signed'
+
 export type StepState = 'completed' | 'active' | 'upcoming'
 
 export interface TimelineStepState {
@@ -22,9 +24,6 @@ export interface TimelineStepState {
 export function deriveTimelineState(
   contractStatus: (ZohoContractStatus & { contractSentAt: string | null }) | null,
 ): TimelineStepState[] {
-  const contractorSigner = contractStatus?.signerStatuses.find(s => s.role === 'Contractor')
-  const homeownerSigner = contractStatus?.signerStatuses.find(s => s.role === 'Homeowner')
-
   const isTerminal = contractStatus?.requestStatus === 'declined'
     || contractStatus?.requestStatus === 'recalled'
     || contractStatus?.requestStatus === 'expired'
@@ -32,8 +31,8 @@ export function deriveTimelineState(
   const completions: Record<AgreementStepKey, boolean> = {
     'proposal-created': true,
     'agreement-drafted': contractStatus !== null && !isTerminal,
-    'contractor-accepted': contractorSigner?.status === 'SIGNED' && !isTerminal,
-    'homeowner-accepted': homeownerSigner?.status === 'SIGNED' && !isTerminal,
+    'contractor-accepted': hasSignerSigned(contractStatus?.signerStatuses, 'Contractor') && !isTerminal,
+    'homeowner-accepted': hasSignerSigned(contractStatus?.signerStatuses, 'Homeowner') && !isTerminal,
   }
 
   const keys: AgreementStepKey[] = [
