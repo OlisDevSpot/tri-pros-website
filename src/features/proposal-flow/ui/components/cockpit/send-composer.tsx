@@ -8,10 +8,10 @@ import { COCKPIT_SHARE_ONLY, COCKPIT_SHARE_TOOLBAR } from '@/features/proposal-f
 import { SEND_REFUSAL_COPY } from '@/features/proposal-flow/constants/cockpit-copy'
 import { useCockpitOpen } from '@/features/proposal-flow/contexts/cockpit-open-context'
 import { useProposalDocument } from '@/features/proposal-flow/contexts/proposal-document-context'
-import { firstName } from '@/features/proposal-flow/lib/rep-names'
 import { Button } from '@/shared/components/ui/button'
 import { Label } from '@/shared/components/ui/label'
 import { Textarea } from '@/shared/components/ui/textarea'
+import { displayFirstName } from '@/shared/lib/display-first-name'
 import { ProposalOverviewCard } from '@/shared/modules/proposals/core/components/overview-card'
 import { PROPOSAL_NOTE_MAX_LENGTH } from '@/shared/modules/proposals/core/constants/send'
 
@@ -19,7 +19,7 @@ import { useSendProposal } from '@/shared/modules/proposals/core/hooks/use-send-
 
 export function SendComposer() {
   const { proposal } = useProposalDocument()
-  const name = firstName(proposal.customer?.name ?? '')
+  const name = displayFirstName({ name: proposal.customer?.name ?? '', nickname: null }) ?? ''
   const first = name || 'the homeowner'
   const email = proposal.customer?.email ?? null
   const [note, setNote] = useState(() => `Thanks for having us over${name ? `, ${name}` : ''}. Here’s the proposal we walked through.`)

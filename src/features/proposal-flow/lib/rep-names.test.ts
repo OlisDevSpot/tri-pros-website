@@ -1,17 +1,17 @@
 import assert from 'node:assert/strict'
 // eslint-disable-next-line test/no-import-node-test -- tests run on node:test via tsx; vitest is not installed
 import { describe, it } from 'node:test'
-import { firstName, joinFirstNames, repsPhrase, repsVerb } from './rep-names'
+import { joinFirstNames, repsPhrase, repsVerb } from './rep-names'
 
-const one = [{ name: 'Sean Phil' }]
-const two = [{ name: 'Sean Phil' }, { name: 'Bar Abudi' }]
+const one = [{ name: 'Sean Phil', nickname: null }]
+const two = [{ name: 'Sean Phil', nickname: null }, { name: 'Bar Abudi', nickname: null }]
 
 describe('rep names', () => {
-  it('takes the first word of a name', () => {
-    assert.equal(firstName('Sean Phil'), 'Sean')
-    assert.equal(firstName('  Bar   Abudi '), 'Bar')
-    assert.equal(firstName('Cher'), 'Cher')
-    assert.equal(firstName('   '), '')
+  it('names a rep by nickname when one is set, else by first name', () => {
+    assert.equal(joinFirstNames([{ name: 'Michael Stone', nickname: 'Mike' }]), 'Mike')
+    assert.equal(joinFirstNames([{ name: 'Michael Stone', nickname: '  ' }]), 'Michael')
+    assert.equal(joinFirstNames([{ name: 'Michael Stone', nickname: 'Mike' }, { name: '  Bar   Abudi ', nickname: null }]), 'Mike and Bar')
+    assert.equal(repsPhrase([{ name: 'Michael Stone', nickname: 'Mike' }], { sentenceStart: true }), 'Mike')
   })
   it('joins first names with and', () => {
     assert.equal(joinFirstNames(two), 'Sean and Bar')
@@ -20,7 +20,7 @@ describe('rep names', () => {
   })
   it('falls back to the team when there are no reps', () => {
     assert.equal(repsPhrase([]), 'our team')
-    assert.equal(repsPhrase([{ name: '  ' }]), 'our team')
+    assert.equal(repsPhrase([{ name: '  ', nickname: null }]), 'our team')
     assert.equal(repsPhrase(two), 'Sean and Bar')
   })
   it('capitalizes the team, never a name, at the start of a sentence', () => {

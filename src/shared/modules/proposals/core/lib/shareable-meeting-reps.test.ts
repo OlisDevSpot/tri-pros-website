@@ -4,8 +4,8 @@ import { describe, it } from 'node:test'
 import { toShareableMeetingReps } from './shareable-meeting-reps'
 
 describe('toShareableMeetingReps', () => {
-  it('keeps exactly the four fields a share link may carry', () => {
-    const rep = { name: 'Sean Phil', email: 'sean@example.com', phone: '8184707656', headshotUrl: null, userId: 'u1', role: 'owner' }
-    assert.deepEqual(toShareableMeetingReps([rep as never]), [{ name: 'Sean Phil', email: 'sean@example.com', phone: '8184707656', headshotUrl: null }])
+  it('keeps exactly the five fields a share link may carry', () => {
+    const rep = { name: 'Sean Phil', nickname: 'Sean', image: 'https://x.example/a.png', banned: false, email: 'sean@example.com', phone: '8184707656', headshotUrl: null, userId: 'u1', role: 'owner' }
+    assert.deepEqual(toShareableMeetingReps([rep as never]), [{ name: 'Sean Phil', nickname: 'Sean', email: 'sean@example.com', phone: '8184707656', headshotUrl: null }])
   })
 })

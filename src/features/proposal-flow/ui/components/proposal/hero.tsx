@@ -5,7 +5,7 @@ import Image from 'next/image'
 import { FALLBACK_HERO_PHOTO } from '@/features/proposal-flow/constants/proposal-hero'
 import { useProposalDocument } from '@/features/proposal-flow/contexts/proposal-document-context'
 import { proposalHeroPhoto } from '@/features/proposal-flow/lib/proposal-hero-photo'
-import { firstName } from '@/features/proposal-flow/lib/rep-names'
+import { displayFirstName } from '@/shared/lib/display-first-name'
 import { useConstructionCatalog } from '@/shared/modules/construction/core/hooks/use-construction-catalog'
 import { OptimizedImage } from '@/shared/modules/media/core/components/display/optimized-image'
 
@@ -14,7 +14,7 @@ export function Hero() {
   const catalog = useConstructionCatalog()
   const data = proposal.projectJSON.data
   const label = data.label?.trim()
-  const first = proposal.customer?.name ? firstName(proposal.customer.name) : ''
+  const first = displayFirstName(proposal.customer ? { name: proposal.customer.name, nickname: null } : null) ?? ''
   const headline = first ? `${first}, here’s our plan for your home.` : 'Here’s our plan for your home.'
   const photo = proposalHeroPhoto(proposal.media)
   const tradeCover = catalog.tradesById.get(data.sow[0]?.trade.id ?? '')?.coverImageUrl ?? null
