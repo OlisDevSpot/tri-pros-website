@@ -30,7 +30,7 @@ export function ShareStep() {
                   ? 'The proposal is in its agreement, so it can’t be sent again.'
                   : `This proposal is ${proposal.status}, so it can’t be sent again.`}
               </p>
-              <ProposalOverviewCard.Actions mode="toolbar" roles={COCKPIT_SHARE_TOOLBAR} show={COCKPIT_SHARE_ONLY} className="flex-nowrap" />
+              <ProposalOverviewCard.Actions mode="toolbar" roles={COCKPIT_SHARE_TOOLBAR} show={COCKPIT_SHARE_ONLY} className="flex-nowrap pointer-coarse:[&_button]:min-h-11 pointer-coarse:[&_button]:min-w-11" />
             </>
           )}
     </CockpitStep>
