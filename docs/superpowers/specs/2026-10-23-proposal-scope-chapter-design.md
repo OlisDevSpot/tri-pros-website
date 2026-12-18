@@ -11,8 +11,8 @@ The homeowner, and the agent presenting on an iPad, read every step of the scope
 
 | # | Decision |
 |---|---|
-| K1 | Every phase in every part opens expanded on load. |
-| K2 | A small expand/collapse-all button sits right of the "How we'll do it" label and acts on that part only. The "· N phases" suffix goes. |
+| K1 | **No collapsed state: every phase and every step of every part is always visible** (owner, 2026-12-17; the December studies spec, U7). ~~Every phase in every part opens expanded on load.~~ (deprecated) |
+| K2 | **No collapsed state, so no expand/collapse-all button. Right of the "How we'll do it" label sits the part's count, "{n} steps in {m} phases"** (owner, 2026-12-17; the December studies spec, U7). ~~A small expand/collapse-all button sits right of the "How we'll do it" label and acts on that part only. The "· N phases" suffix goes.~~ (deprecated) |
 | K3 | The "We've done this before: …" chip goes. |
 | K4 | The bordered box around the phase list goes. "How we'll do it" gets its own background, running the card's full width and ending before Notes. |
 | K5 | The part header sticks until its part has scrolled through. Open phase rows stick under it, each pushed out by the next. Nothing in a part stays stuck once the part ends. |
@@ -21,7 +21,7 @@ The homeowner, and the agent presenting on an iPad, read every step of the scope
 | K8 | On phone the bullet dot keeps a gap from the left edge: text 34 px in from the well's edge, the dot under the phase number. |
 | K9 | Direction A: the part header sticks at full size (number, title, trade, price). B (slim bar) and C (breadcrumb) are rejected. |
 | K10 | The recessed look is a new ladder token, a **well** one rung below the surface it sits in, never `bg-background` inside the card (`docs/design-system/theme-conventions.md` §1). |
-| K11 | The expand/collapse-all control reads clearly as a button (the shared outline button, small), not a quiet text link. Spec approved with this amendment; §10 choices 1, 2 and 4 approved as recommended, and choice 3 keeps the button at one phase. |
+| K11 | **No collapsed state: there is no expand or collapse control of any kind, on a part or on a phase** (owner, 2026-12-17; the December studies spec, U7). ~~The expand/collapse-all control reads clearly as a button (the shared outline button, small), not a quiet text link. Spec approved with this amendment; §10 choices 1, 2 and 4 approved as recommended, and choice 3 keeps the button at one phase.~~ (deprecated) |
 | K12 | The toggle's text is smaller (12 px, 28 px tall) so the button is not "in your face". |
 | K13 | The well is **one rung below its card** (relative), not the page canvas. The part card is rung 2 in the DOM (`main.surface` → the chapter wrapper's `bg-background` → `bg-card`), so here the well is rung 1: light 0.918, dark 0.206 (the card is 0.942 / 0.253). The mock (v5) shows these values. |
 
