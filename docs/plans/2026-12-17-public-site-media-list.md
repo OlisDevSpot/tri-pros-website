@@ -50,6 +50,7 @@ Every `Need` below is Claude's proposal of 2026-12-17, waiting on Oliver's yes.
 | W7 | A whole job in time-lapse | The wow | Homepage, portfolio | Nice | — |
 | W8 | Drone shots of finished roofs and exteriors | The wow | Trade pages | Nice | — |
 | W9 | The steps of a job: the walkthrough, the permit on the wall, an inspection, the final walk | What happens | About, the process section | Nice | AI stills (`public/process/*-stage.jpeg`) |
+| W10 | Twelve or more different before photos of kitchens we went on to remodel, landscape, the room as the homeowner lived in it (no mid-build shots) | Are they real | The homepage's wall of old kitchens (homepage tracker, HP-D1) | Required | Two (`public/funnels/kitchens/before-1.webp`, `before-2.webp`). The need was added 2026-12-18 after Oliver saw the wall repeat photos |
 
 ## The company
 
