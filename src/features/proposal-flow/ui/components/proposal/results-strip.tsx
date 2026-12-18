@@ -1,20 +1,26 @@
 'use client'
 
+import type { ResultsGroup } from '@/features/proposal-flow/types'
 import type { ProjectMediaFile } from '@/shared/db/schema'
 import type { PortfolioMatch } from '@/shared/modules/projects/core/types'
 
 import { useQueryClient } from '@tanstack/react-query'
-import { ImagesIcon, LoaderIcon, RefreshCwIcon } from 'lucide-react'
+import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
 import { useCallback, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { OptimizedImage } from '@/shared/modules/media/core/components/display/optimized-image'
+import { Button } from '@/shared/components/ui/button'
+import { cn } from '@/shared/lib/utils'
 import { PhotoLightbox } from '@/shared/modules/media/core/components/display/photo-lightbox'
 import { SHOWCASE_PROJECTS_STALE_MS } from '@/shared/modules/projects/core/constants/portfolio-match'
 import { useTRPC } from '@/trpc/helpers'
 
+import { ResultsStripCard } from './results-strip-card'
+
 interface Props {
-  matches: PortfolioMatch[]
+  groups: ResultsGroup[]
   heading: string
+  /** What the row holds, in order; left out when one group's own label already says it. */
+  lede: string | null
 }
 
 interface Gallery {
@@ -23,13 +29,43 @@ interface Gallery {
   index: number
 }
 
-export function ResultsStrip({ matches, heading }: Props) {
+interface Ends {
+  atStart: boolean
+  atEnd: boolean
+}
+
+export function ResultsStrip({ groups, heading, lede }: Props) {
   const trpc = useTRPC()
   const queryClient = useQueryClient()
   const [loading, setLoading] = useState<string | null>(null)
   const [failed, setFailed] = useState<ReadonlySet<string>>(() => new Set())
   const [gallery, setGallery] = useState<Gallery | null>(null)
+  const [ends, setEnds] = useState<Ends>({ atStart: true, atEnd: true })
   const openerRef = useRef<HTMLButtonElement | null>(null)
+  const scrollerRef = useRef<HTMLDivElement | null>(null)
+
+  const measure = useCallback((el: HTMLDivElement) => {
+    const atStart = el.scrollLeft <= 1
+    const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 1
+    setEnds(prev => (prev.atStart === atStart && prev.atEnd === atEnd ? prev : { atStart, atEnd }))
+  }, [])
+  // A ref callback runs in the commit, so the arrows know whether the row overflows before the first paint.
+  const setScroller = useCallback((el: HTMLDivElement | null) => {
+    scrollerRef.current = el
+    if (el) {
+      measure(el)
+    }
+  }, [measure])
+
+  const page = (direction: -1 | 1) => {
+    const el = scrollerRef.current
+    if (!el) {
+      return
+    }
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    // The app sets scroll-behavior: smooth globally, so reduced motion has to ask for the jump by name.
+    el.scrollBy({ left: direction * el.clientWidth * 0.9, behavior: reduce ? 'instant' : 'smooth' })
+  }
 
   const open = async (match: PortfolioMatch, opener: HTMLButtonElement) => {
     const { accessor, title } = match.row.project
@@ -40,7 +76,7 @@ export function ResultsStrip({ matches, heading }: Props) {
     setLoading(accessor)
     setFailed(prev => new Set([...prev].filter(a => a !== accessor)))
     try {
-      // The featured project's detail hook fetched these ahead, so a tap usually resolves from cache.
+      // The featured project's detail hook fetched the first few ahead, so an early card usually resolves from cache.
       const detail = await queryClient.fetchQuery({
         ...trpc.projectsRouter.showroomDisplay.getDetail.queryOptions({ accessor }),
         staleTime: SHOWCASE_PROJECTS_STALE_MS,
@@ -65,52 +101,62 @@ export function ResultsStrip({ matches, heading }: Props) {
   }, [])
   const navigate = useCallback((index: number) => setGallery(prev => (prev ? { ...prev, index } : prev)), [])
 
-  if (matches.length === 0) {
+  if (groups.length === 0) {
     return null
   }
 
   return (
-    <div>
-      <div className="mb-3.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h3 className="font-sans text-xl leading-[1.2] font-medium">{heading}</h3>
-        <p className="text-sm font-bold text-muted-foreground">Tap a project to see its photos</p>
+    // Its own container: the cards are a share of this row's width, and the page's container also spans the chapter rail.
+    <div className="@container/results-strip">
+      <div className="mb-3.5 flex items-end justify-between gap-3">
+        <div className="grid gap-0.5">
+          <h3 className="font-sans text-xl leading-[1.2] font-medium">{heading}</h3>
+          {lede && <p className="text-sm font-bold text-muted-foreground">{lede}</p>}
+        </div>
+        {!(ends.atStart && ends.atEnd) && (
+          <div className="hidden gap-2 @min-[700px]/proposal:flex">
+            <Button type="button" variant="outline" size="icon" aria-label="Previous projects" disabled={ends.atStart} onClick={() => page(-1)} className="size-11 rounded-full">
+              <ChevronLeftIcon aria-hidden />
+            </Button>
+            <Button type="button" variant="outline" size="icon" aria-label="More projects" disabled={ends.atEnd} onClick={() => page(1)} className="size-11 rounded-full">
+              <ChevronRightIcon aria-hidden />
+            </Button>
+          </div>
+        )}
       </div>
-      <ul className="-mx-4.5 grid scroll-px-4.5 auto-cols-[78%] grid-flow-col snap-x snap-mandatory gap-3 overflow-x-auto px-4.5 pb-1 [scrollbar-width:none] @min-[700px]/proposal:mx-0 @min-[700px]/proposal:grid-flow-row @min-[700px]/proposal:grid-cols-2 @min-[700px]/proposal:overflow-visible @min-[700px]/proposal:px-0">
-        {matches.map((match) => {
-          const { project, heroImage, phaseCounts } = match.row
-          const count = Object.values(phaseCounts).reduce((sum, n) => sum + n, 0)
-          const meta = [project.city, project.projectDuration].filter(Boolean).join(' · ')
-          const isLoading = loading === project.accessor
-          const isFailed = failed.has(project.accessor)
-          return (
-            <li key={project.id} className="min-w-0 snap-start">
-              <button
-                type="button"
-                aria-haspopup="dialog"
-                aria-busy={isLoading}
-                onClick={e => void open(match, e.currentTarget)}
-                className="group/card grid w-full min-w-0 gap-2.5 rounded-xl text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-              >
-                <span className="relative block aspect-16/10 overflow-hidden rounded-xl transition-transform duration-400 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover/card:-translate-y-0.5 motion-reduce:transition-none">
-                  <OptimizedImage file={heroImage} alt={project.title} fill sizes="(max-width: 700px) 78vw, 40vw" />
-                  <span className="absolute right-2.5 bottom-2.5 inline-flex items-center gap-1.5 rounded-full bg-scrim/70 px-2.25 py-1.5 text-xs leading-none font-bold text-on-media">
-                    {isLoading
-                      ? <LoaderIcon aria-hidden className="size-3.5 motion-safe:animate-spin" />
-                      : isFailed
-                        ? <RefreshCwIcon aria-hidden className="size-3.5" />
-                        : <ImagesIcon aria-hidden className="size-3.5" />}
-                    {isFailed && !isLoading ? 'Photos didn’t load' : `${count} ${count === 1 ? 'photo' : 'photos'}`}
-                  </span>
-                </span>
-                <span className="grid gap-0.5">
-                  <b className="font-sans text-base leading-tight font-semibold">{project.title}</b>
-                  {meta && <small className="text-sm font-bold text-muted-foreground">{meta}</small>}
-                </span>
-              </button>
-            </li>
-          )
-        })}
-      </ul>
+      {/* The row bleeds to the chapter's edges and pads back in, so a card can sit under the edge while its neighbour snaps to the text column. The vertical padding is room for the cards' shadow and hover lift inside the clip. */}
+      <div
+        ref={setScroller}
+        onScroll={e => measure(e.currentTarget)}
+        className="-mx-4.5 flex snap-x snap-mandatory scroll-px-4.5 overflow-x-auto px-4.5 pt-1 pb-3.5 [--card-w:82cqi] [scrollbar-width:none] @min-[700px]/proposal:-mx-10 @min-[700px]/proposal:scroll-px-10 @min-[700px]/proposal:px-10 @min-[700px]/proposal:[--card-w:calc((100cqi+0.25rem)/3.25)]"
+      >
+        {groups.map((group, i) => (
+          <div
+            key={group.kind}
+            role="group"
+            aria-label={group.label}
+            className={cn('grid shrink-0 content-start gap-3', i > 0 && 'ml-5 border-l border-border-strong pl-5')}
+          >
+            {/* Sticky inside its own group: the label stays at the row's left edge while that group's cards pass, and leaves with the last of them. */}
+            <p className={cn('sticky left-4.5 flex items-center gap-2 justify-self-start text-xs leading-none font-bold tracking-[0.12em] whitespace-nowrap uppercase @min-[700px]/proposal:left-10', group.kind === 'same-trade' ? 'text-primary' : 'text-muted-foreground')}>
+              {group.label}
+              <span className="rounded-full border border-border-strong bg-muted px-1.75 py-0.75 tracking-normal text-muted-foreground tabular-nums">{group.cards.length}</span>
+            </p>
+            <div className="flex gap-3">
+              {group.cards.map(card => (
+                <ResultsStripCard
+                  key={card.match.row.project.id}
+                  card={card}
+                  isSameTrade={group.kind === 'same-trade'}
+                  isLoading={loading === card.match.row.project.accessor}
+                  isFailed={failed.has(card.match.row.project.accessor)}
+                  onOpen={opener => void open(card.match, opener)}
+                />
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
       {/* The page's container query makes its box the containing block for fixed children; the lightbox covers the viewport from body. */}
       {gallery && createPortal(
         <PhotoLightbox photos={gallery.photos} currentIndex={gallery.index} onClose={close} onNavigate={navigate} title={gallery.title} topInset="safe-area" />,
