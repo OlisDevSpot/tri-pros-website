@@ -10,7 +10,7 @@ Start at Phase 0. Load `/impeccable layout` (or `critique` when the ask is evalu
 
 Rules that bind the whole run:
 
-- No app code before the user picks a direction and approves the spec. Mocks are throwaway HTML in the main checkout's ignored `.mockups/` folder, served by the mockups file server (how-to, Phase 2); never the Artifact tool, never a dev server.
+- No app code before the user picks a direction and approves the spec. Mocks are throwaway HTML published as an artifact.
 - UI only. Aggregate every DAL, tRPC, schema, or seed change the new UI needs into the spec's "Data access" section for the user to run first; gate dependent build tasks behind it.
 - Root cause over per-instance fixes.
 - Company facts only from `src/shared/constants/company/` or an existing typed constant.
