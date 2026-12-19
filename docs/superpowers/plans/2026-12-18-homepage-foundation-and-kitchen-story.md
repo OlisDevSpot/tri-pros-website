@@ -5,7 +5,7 @@
 > - Built on: nothing yet; its lane opens from the epic's branch (`docs/agents/shipping.md`, Epic plans)
 > - Done: —
 > - Next: Oliver gives it a priority and says build
-> - Open: the round-fifteen entrance pace waits on Oliver's read (HP-D2); the items under Open questions
+> - Open: the item under Open questions
 > - Blocked: —
 
 **Spec:** `docs/superpowers/specs/2026-12-18-homepage-redesign-design.md`: §2, §3 rows 1 and 2 and the phone bottom bar, §4 whole, §6, §7, and the plan-1 rows of §8.
@@ -57,7 +57,7 @@ Every task ends with its own check on the lane's preview (`docs/agents/shipping.
    - `globals.css`: `entrance-piece` as a utility, its keyframes declared beside the theme's other keyframes (`@theme inline`), its easing a variable every page can read (`--ease-brand` exists only inside `.funnel-light` today), its reduced-motion rule inside. The keyframes animate `transform`; a piece centred with Tailwind's `translate` keeps its place.
    - Each piece is `className="entrance-piece"` and `style={entranceDelay(piece, i)}`, on a wrapper: never on an element that Motion also moves (hover, a looping hint).
    - The social icons: `src/shared/components/company-social-buttons.tsx` fades in by Motion after one second today and is also used by the proposal page (`trusted-contractor.tsx`). Its own fade becomes optional, off in the hero, unchanged for the proposal page.
-   - The nav bar: `src/shared/components/navigation/site-navbar.tsx` drops its three pieces in by Motion today, on every public page. See Open questions.
+   - The nav bar: `src/shared/components/navigation/site-navbar.tsx` drops its three pieces in by Motion today. Its entrance becomes the same CSS utility, on every public page (HP-D8).
    - A page that opens part-way down (a `#` link, a restored scroll) plays no entrance (§6): one inline check before first paint sets a class that switches the utility off.
    - The heading's and paragraph's words and the button's words are the facts plan's (#427); this task does not edit them.
    - Check: the entrance filmstrip, layout shift and early scroll from the script, phone and desktop, dark and light.
@@ -89,11 +89,11 @@ Every task ends with its own check on the lane's preview (`docs/agents/shipping.
 
 ## Open questions
 
-- **The nav bar's entrance.** The approved sequence opens with the nav's three pieces arriving by CSS. The nav bar is shared: changing its entrance changes it on every public page, where today it drops in by Motion (0.4s apart). Proposed: change it for every public page, since it is one bar. The other way is to leave the bar as it is and start the hero's sequence under it.
-- The round-fifteen entrance pace: Oliver has not read it yet. A change is an edit to `home-entrance.ts`.
 - Smoothness on a real phone is unknown until task 13; if Safari on an iPhone falls back to Motion's own scroll listener and stutters, the fix is shaped then.
 
 ## Rulings
 
 | # | Ruling | Owner's words | Date |
 |---|---|---|---|
+| 1 | The nav bar's new entrance is on every public page | "Change it everywhere" | 2026-12-18 |
+| 2 | The round-fifteen entrance pace is the one to build | "Yes, right" | 2026-12-18 |
