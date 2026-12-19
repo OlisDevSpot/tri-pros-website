@@ -67,7 +67,7 @@ export function monthsToPayOff(balance: number, annualRatePercent: number, payme
 /**
  * Loan display values for finance options.
  * NOTE: `annualRateFraction` is a DECIMAL FRACTION (0.0999 means 9.99% APR) —
- * that is how `finance_options.interestRate` is stored. Converted here, once.
+ * that is how `finance_options` stores its APR bounds. Converted here, once.
  */
 export function getLoanValues(principal: number, annualRateFraction: number, months: number) {
   const monthly = amortizedMonthlyPayment(principal, annualRateFraction * 100, months)
