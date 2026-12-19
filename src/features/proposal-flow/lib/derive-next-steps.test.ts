@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { deriveNextSteps } from './derive-next-steps'
 
-const base = { requested: false, requestStatus: null, contractorSigned: false, signed: false } as const
+const base = { settlement: null, statusUnknown: false, requested: false, requestStatus: null, contractorSigned: false, signed: false } as const
 
 describe('deriveNextSteps', () => {
   it('opens on telling us you are ready', () => {
@@ -29,6 +29,20 @@ describe('deriveNextSteps', () => {
   it('never offers a new request after a decline', () => {
     assert.equal(deriveNextSteps({ ...base, requestStatus: 'declined' }).action, 'declined')
     assert.equal(deriveNextSteps({ ...base, requestStatus: 'declined', requested: true }).action, 'declined')
+  })
+  it('is at kickoff for an approved proposal whatever the envelope read returns', () => {
+    for (const requestStatus of [null, 'draft', 'inprogress', 'recalled'] as const) {
+      assert.equal(deriveNextSteps({ ...base, settlement: 'approved', requestStatus }).action, 'kickoff')
+    }
+    assert.equal(deriveNextSteps({ ...base, settlement: 'approved', statusUnknown: true }).action, 'kickoff')
+  })
+  it('never offers a request on a declined proposal, with or without an envelope', () => {
+    assert.equal(deriveNextSteps({ ...base, settlement: 'declined' }).action, 'declined')
+    assert.equal(deriveNextSteps({ ...base, settlement: 'declined', statusUnknown: true }).action, 'declined')
+  })
+  it('offers no request when the envelope read failed', () => {
+    assert.equal(deriveNextSteps({ ...base, statusUnknown: true }).action, 'unknown')
+    assert.equal(deriveNextSteps({ ...base, statusUnknown: true, requested: true }).action, 'unknown')
   })
   it('goes back to telling us you are ready when the envelope is recalled or expired', () => {
     for (const requestStatus of ['recalled', 'expired'] as const) {

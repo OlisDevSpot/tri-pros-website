@@ -25,13 +25,27 @@ export interface ProposalLockSignals {
   contractDeclinedAt: string | null
 }
 
+/** How a proposal ended. Approval and decline are each reached by hand (the status) or by the contract (its stamp). */
+export type ProposalSettlement = 'approved' | 'declined'
+
+/** The proposal's end state, or null while it is still open. An approval outranks an earlier decline stamp. */
+export function getProposalSettlement(proposal: ProposalLockSignals): ProposalSettlement | null {
+  if (proposal.status === 'approved' || proposal.contractSignedAt != null) {
+    return 'approved'
+  }
+  if (proposal.status === 'declined' || proposal.contractDeclinedAt != null) {
+    return 'declined'
+  }
+  return null
+}
+
 /**
  * Derives the lock tier. Order matters: terminal signals shadow the earlier
  * tiers (a declined contract still has `contractSentAt` set; a signed one
  * still has `contractEnvelopeId`).
  */
 export function getProposalLockState(proposal: ProposalLockSignals): ProposalLockState {
-  if (proposal.status === 'approved' || proposal.contractSignedAt != null || proposal.contractDeclinedAt != null) {
+  if (getProposalSettlement(proposal) !== null) {
     return 'terminal-locked'
   }
   if (proposal.contractSentAt != null) {
@@ -70,4 +84,18 @@ export const frozenProposalLockedFields = [
 /** True when an update payload touches any user-authored (locked) field. */
 export function touchesFrozenLockedFields(data: Record<string, unknown>): boolean {
   return frozenProposalLockedFields.some(field => field in data)
+}
+
+/**
+ * Why a homeowner's request to move forward is refused, or null when it may go out. A settled proposal has nothing
+ * left to request: an approved one is already at kickoff, a declined one is closed.
+ */
+export type MoveForwardRefusal = 'signed' | 'approved' | 'declined'
+
+export function getMoveForwardRefusal(proposal: ProposalLockSignals): MoveForwardRefusal | null {
+  const settlement = getProposalSettlement(proposal)
+  if (settlement === 'approved') {
+    return proposal.contractSignedAt != null ? 'signed' : 'approved'
+  }
+  return settlement
 }

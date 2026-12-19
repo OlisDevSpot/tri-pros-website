@@ -51,9 +51,9 @@ describe('deriveChoiceTiles', () => {
     ])
   })
 
-  it('shows a frozen proposal’s cash down as saved, even below today’s deposit', () => {
+  it('never shows a frozen proposal’s cash down below its deposit', () => {
     const tiles = deriveChoiceTiles(deriveStoredFundingChoice(proposal({ cashInDealCents: 0 }), 'saved'), term)
-    assert.deepEqual(tiles[1], { label: 'Cash down', value: '$0' })
+    assert.deepEqual(tiles[1], { label: 'Cash down', value: '$1,000' })
   })
 
   it('shows cents on every amount once one has them', () => {

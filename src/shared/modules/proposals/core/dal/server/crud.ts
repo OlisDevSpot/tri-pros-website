@@ -8,7 +8,7 @@ import { PROPOSAL_REFUSALS } from '@/shared/modules/proposals/core/constants/pro
 import { recomputeProposalFinancials, withRollup } from '@/shared/modules/proposals/core/dal/server/mutations'
 import { getProposalLockSignals } from '@/shared/modules/proposals/core/dal/server/queries'
 import { deriveProposalKind } from '@/shared/modules/proposals/core/lib/derive-proposal-kind'
-import { cashDownRefusal, computeFinalTcp, depositRefusal, depositWithinCapOrNull, fundingValuesToCheck, writeMovesPrice } from '@/shared/modules/proposals/core/lib/financials'
+import { cashDownRefusal, computeFinalTcp, depositRefusal, depositWithinCapOrNull, fundingValuesToCheck, toCents, writeMovesPrice } from '@/shared/modules/proposals/core/lib/financials'
 import { toFundingInputs } from '@/shared/modules/proposals/core/lib/funding-columns'
 import { generateShareToken } from '@/shared/modules/proposals/core/lib/generate-share-token'
 import { isProposalFrozen, touchesFrozenLockedFields } from '@/shared/modules/proposals/core/lib/proposal-lock'
@@ -39,7 +39,7 @@ export const proposalCrud = createCrudDal(proposalServerSpec, () => ({
             incentives: [],
           })
           const finalTcp = computeFinalTcp({ funding, sow: input.projectJSON?.data.sow ?? [] })
-          const reason = depositRefusal(input.depositAmountCents, Math.round(finalTcp * 100))
+          const reason = depositRefusal(input.depositAmountCents, toCents(finalTcp))
           if (reason) {
             throw new ThrowableDalError({ type: 'precondition-failed', reason })
           }

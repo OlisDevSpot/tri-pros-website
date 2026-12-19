@@ -10,8 +10,9 @@ export type StoredFundingSource = Parameters<typeof toFundingInputs>[0] & {
 }
 
 /**
- * `saved`: the cash down exactly as stored, the way the agreement, the PDF and the summary print it; for a frozen
- * proposal. `editable`: the stored choice pulled inside today's bounds, the value the page would save; for an open one.
+ * `saved`: the stored cash down, never pulled down into today's financing room and never under the deposit; for a
+ * frozen proposal. `editable`: the stored choice pulled inside today's bounds, the value the page would save; for an
+ * open one.
  */
 export type StoredFundingView = 'saved' | 'editable'
 
@@ -37,8 +38,10 @@ export function deriveStoredFundingChoice(proposal: StoredFundingSource, view: S
   const financeable = canFinance(finalTcp, deposit)
   const storedCash = funding.cashInDeal
   const allCash = view === 'saved' ? isAllCash(storedCash, finalTcp) : !financeable || isAllCash(storedCash, finalTcp)
+  // The agreement carries the price and the deposit only. An old frozen row can hold a cash down under that deposit
+  // (often 0, which nobody chose), and no cash down can be less than what is paid at signing, so the deposit stands in.
   const cash = view === 'saved'
-    ? roundToCents(storedCash)
+    ? roundToCents(Math.max(storedCash, deposit))
     : roundToCents(allCash ? finalTcp : clampFinancedCashDown(storedCash, finalTcp, deposit))
   return {
     finalTcp,

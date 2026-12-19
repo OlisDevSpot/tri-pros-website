@@ -1,4 +1,5 @@
 import type { ProposalFormSchema } from '../schemas/form-schema'
+import type { PortfolioMatch } from '@/shared/modules/projects/core/types'
 
 export interface ProposalStep<P> {
   title: string
@@ -19,3 +20,16 @@ export interface OverrideProposalValues {
 }
 
 export type ProposalContextTab = 'customer' | 'visit'
+
+/** One card of the results carousel: a finished project and the trade it is filed under, when the catalog knows it. */
+export interface ResultsCard {
+  match: PortfolioMatch
+  trade: string | null
+}
+
+/** A labelled run of carousel cards: the proposal's own trades first, then the crews' other work. */
+export interface ResultsGroup {
+  kind: 'same-trade' | 'other'
+  label: string
+  cards: ResultsCard[]
+}

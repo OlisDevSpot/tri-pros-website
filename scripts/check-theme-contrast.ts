@@ -72,6 +72,7 @@ const wellBlock = readBlock(/^\.surface-well\s*\{/m)
 const paletteBlock = readBlock(/^\.surface-palette\s*\{/m)
 const mediaBlock = readBlock(/^:root\s*\{(?=[^{}]*--on-media)/m)
 const blueprintBlock = readBlock(/^:root\s*\{(?=[^{}]*--blueprint-paper)/m)
+const presentationBlock = readBlock(/^:root\s*\{(?=[^{}]*--presentation-accent)/m)
 
 const PLACES: Record<Place, Tokens> = {
   'beneath': beneathBlock,
@@ -98,7 +99,7 @@ const PHOTO_PROBES: Tokens = new Map([
 ])
 
 function tokensFor(mode: Mode, place: Place): Tokens {
-  return new Map([...rootBlock, ...(mode === 'dark' ? darkBlock : []), ...pageBlock, ...relativeBlock, ...mediaBlock, ...blueprintBlock, ...PHOTO_PROBES, ...PLACES[place]])
+  return new Map([...rootBlock, ...(mode === 'dark' ? darkBlock : []), ...pageBlock, ...relativeBlock, ...mediaBlock, ...blueprintBlock, ...presentationBlock, ...PHOTO_PROBES, ...PLACES[place]])
 }
 
 function substitute(value: string, tokens: Tokens, depth = 0): string {
@@ -458,6 +459,13 @@ const blueprintPairs: Pair[] = [
   { label: 'blueprint ink on the blueprint paper', fg: '--blueprint-ink', bg: '--blueprint-paper', min: 4.5 },
 ]
 
+// The payment panel is a gradient; its glow is the lightest point any ink can sit on.
+const paymentPanelPairs: Pair[] = [
+  { label: 'on-media text on the payment panel glow', fg: '--on-media', bg: '--payment-panel-glow', min: 4.5 },
+  { label: 'on-media muted text on the payment panel glow', fg: '--on-media-muted', bg: '--payment-panel-glow', min: 4.5 },
+  { label: 'the accent eyebrow on the payment panel glow', fg: '--presentation-accent', bg: '--payment-panel-glow', min: 4.5 },
+]
+
 const railClimb: [string, string][] = [['--background', '--sidebar'], ['--sidebar', '--sidebar-hover'], ['--sidebar-hover', '--sidebar-accent']]
 
 const failures: string[] = []
@@ -477,7 +485,7 @@ function guard(label: string, test: () => string | undefined) {
 }
 
 for (const mode of ['light', 'dark'] as const) {
-  for (const pair of [...pairs, ...mediaPairs, ...blueprintPairs].filter(pair => !pair.modes || pair.modes.includes(mode))) {
+  for (const pair of [...pairs, ...mediaPairs, ...blueprintPairs, ...paymentPanelPairs].filter(pair => !pair.modes || pair.modes.includes(mode))) {
     for (const place of pair.on ?? ['page']) {
       guard(`${mode}: ${pair.label} (${place})`, () => {
         const ratio = contrast(pair, mode, place)

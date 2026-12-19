@@ -5,8 +5,8 @@ import Image from 'next/image'
 import { FALLBACK_HERO_PHOTO } from '@/features/proposal-flow/constants/proposal-hero'
 import { useProposalDocument } from '@/features/proposal-flow/contexts/proposal-document-context'
 import { getProposalPdfUrl } from '@/features/proposal-flow/lib/get-proposal-pdf-url'
-import { firstName } from '@/features/proposal-flow/lib/rep-names'
 import { companyInfo, companyPhone } from '@/shared/constants/company'
+import { displayFirstName } from '@/shared/lib/display-first-name'
 import { formatPhone, toDialString } from '@/shared/lib/phone'
 import { OptimizedImage } from '@/shared/modules/media/core/components/display/optimized-image'
 
@@ -24,7 +24,7 @@ export function NextSteps() {
   // `||`, not `??`: an empty phone string must fall through to the company line.
   const ownerRep = proposal.meetingReps[0]
   const contactPhone = ownerRep?.phone || companyPhone
-  const contactName = ownerRep?.phone ? firstName(ownerRep.name) : companyInfo.nickname
+  const contactName = (ownerRep?.phone && displayFirstName(ownerRep)) || companyInfo.nickname
 
   return (
     <div className="relative text-on-media">
