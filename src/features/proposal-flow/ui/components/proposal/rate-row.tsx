@@ -49,8 +49,8 @@ export function RateRow({ shown, assumed, disabled }: Props) {
             disabled={disabled}
             onValueChange={next => next && assumed.setOne(next === 'one')}
           >
-            <ToggleGroupItem value="range" className="font-bold">Range</ToggleGroupItem>
-            <ToggleGroupItem value="one" className="font-bold">One rate</ToggleGroupItem>
+            <ToggleGroupItem value="range" className="font-bold pointer-coarse:h-11">Range</ToggleGroupItem>
+            <ToggleGroupItem value="one" className="font-bold pointer-coarse:h-11">One rate</ToggleGroupItem>
           </ToggleGroup>
         )}
       </div>

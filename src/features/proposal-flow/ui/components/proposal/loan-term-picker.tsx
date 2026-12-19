@@ -47,7 +47,7 @@ export function LoanTermPicker({ options, shown, disabled, onSelect, onSelectLoa
             // Radix sends '' when the pressed option is pressed again; one loan is always shown.
             onValueChange={next => next && onSelectLoan(next as LoanType)}
           >
-            {offered.map(loanType => <ToggleGroupItem key={loanType} value={loanType} className="px-3.5 font-bold">{LOAN_COPY[loanType].name}</ToggleGroupItem>)}
+            {offered.map(loanType => <ToggleGroupItem key={loanType} value={loanType} className="px-3.5 font-bold pointer-coarse:h-11">{LOAN_COPY[loanType].name}</ToggleGroupItem>)}
           </ToggleGroup>
         )}
       </div>
