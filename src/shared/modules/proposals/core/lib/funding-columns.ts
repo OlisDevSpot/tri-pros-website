@@ -1,6 +1,7 @@
 import type { ProposalIncentiveRow } from '@/shared/db/schema'
 import type { FundingData } from '@/shared/modules/proposals/core/schemas'
 
+import { toCents } from '@/shared/modules/proposals/core/lib/financials'
 import { incentiveRowsToDomain } from '@/shared/modules/proposals/incentives/lib/incentive-rows'
 
 interface FundingSourceRow {
@@ -13,7 +14,7 @@ interface FundingSourceRow {
 
 export interface FundingColumns {
   startingTcpCents: number
-  depositAmountCents: number
+  depositAmountCents: number | null
   cashInDealCents: number
   miscPriceCents: number | null
 }
@@ -29,7 +30,7 @@ export interface FundingColumns {
 export function toFundingInputs(row: FundingSourceRow): FundingData {
   return {
     startingTcp: (row.startingTcpCents ?? 0) / 100,
-    depositAmount: (row.depositAmountCents ?? 0) / 100,
+    depositAmount: row.depositAmountCents == null ? null : row.depositAmountCents / 100,
     cashInDeal: (row.cashInDealCents ?? 0) / 100,
     ...(row.miscPriceCents == null ? {} : { miscPrice: row.miscPriceCents / 100 }),
     incentives: incentiveRowsToDomain(row.incentives),
@@ -44,9 +45,9 @@ export function fundingDomainToColumns(
   data: Pick<FundingData, 'startingTcp' | 'depositAmount' | 'cashInDeal' | 'miscPrice'>,
 ): FundingColumns {
   return {
-    startingTcpCents: Math.round(data.startingTcp * 100),
-    depositAmountCents: Math.round(data.depositAmount * 100),
-    cashInDealCents: Math.round(data.cashInDeal * 100),
-    miscPriceCents: data.miscPrice == null ? null : Math.round(data.miscPrice * 100),
+    startingTcpCents: toCents(data.startingTcp),
+    depositAmountCents: data.depositAmount == null ? null : toCents(data.depositAmount),
+    cashInDealCents: toCents(data.cashInDeal),
+    miscPriceCents: data.miscPrice == null ? null : toCents(data.miscPrice),
   }
 }

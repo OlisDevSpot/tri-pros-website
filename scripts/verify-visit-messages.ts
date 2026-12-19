@@ -14,8 +14,9 @@ import { VOIP_MESSAGE_STATUS_RANK } from '@/shared/constants/enums/voip'
 import { OUTCOME_PIPELINE_MAP } from '@/shared/domains/pipelines/lib/outcome-pipeline-map'
 
 import { businessDateTime, formatBusinessClock, formatBusinessDay, formatBusinessDayTime } from '@/shared/lib/business-time'
-import { formatArrivalWindow } from '@/shared/modules/meetings/core/lib/arrival-window'
+import { displayFirstName } from '@/shared/lib/display-first-name'
 
+import { formatArrivalWindow } from '@/shared/modules/meetings/core/lib/arrival-window'
 import { confirmationsClearedByMove } from '@/shared/modules/meetings/core/lib/confirmation-reset'
 import { outcomeChangeNeedsSync } from '@/shared/modules/meetings/core/lib/outcome-change-needs-sync'
 import { rescheduledOriginalOutcome } from '@/shared/modules/meetings/core/lib/rescheduled-original-outcome'
@@ -23,7 +24,6 @@ import { scheduledForSetByMove } from '@/shared/modules/meetings/core/lib/schedu
 import { visitMessageTemplateKeys } from '@/shared/modules/meetings/messages/constants/kinds'
 import { VISIT_MESSAGE_STOP_LINE, VISIT_MESSAGE_TEMPLATE_DEFAULTS, VISIT_MESSAGE_TOKENS } from '@/shared/modules/meetings/messages/constants/templates'
 import { deriveConfirmationTrack } from '@/shared/modules/meetings/messages/lib/derive-confirmation-track'
-import { displayFirstName } from '@/shared/modules/meetings/messages/lib/display-first-name'
 import { isVisitMessageEligible } from '@/shared/modules/meetings/messages/lib/is-visit-message-eligible'
 import { matchReplyKeyword } from '@/shared/modules/meetings/messages/lib/match-reply-keyword'
 import { planVisitMessages } from '@/shared/modules/meetings/messages/lib/plan-visit-messages'

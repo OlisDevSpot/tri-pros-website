@@ -5,14 +5,15 @@ import type { DalReturn, ScopedContext } from '@/shared/dal/server/types'
 import type { ProposalIncentiveRow } from '@/shared/db/schema/proposal-incentives'
 import type { Proposal } from '@/shared/db/schema/proposals'
 import type { Row } from '@/shared/db/types'
+import type { MeetingRep } from '@/shared/modules/meetings/core/types'
 import type { ProposalLockSignals } from '@/shared/modules/proposals/core/lib/proposal-lock'
 import type { ProjectSection } from '@/shared/modules/proposals/core/types'
 import type { ProposalMediaView } from '@/shared/modules/proposals/media/dal/server/queries'
-
 import { and, count, desc, eq, getTableColumns, gte, inArray, isNotNull, isNull, lte, max, or, sql } from 'drizzle-orm'
-import z from 'zod'
 
+import z from 'zod'
 import { proposalKinds, proposalStatuses } from '@/shared/constants/enums'
+
 import { pipelines } from '@/shared/constants/enums/pipelines'
 import { dateRangeSchema, numberRangeSchema } from '@/shared/dal/lib/query/range-schemas'
 import { dalDbOperation, dalVerifySuccess } from '@/shared/dal/server/lib/helpers'
@@ -27,6 +28,9 @@ import { customers } from '@/shared/db/schema/customers'
 import { meetings } from '@/shared/db/schema/meetings'
 import { proposalViews } from '@/shared/db/schema/proposal-views'
 import { proposals } from '@/shared/db/schema/proposals'
+import { hasSentProposalSql } from '@/shared/entities/customers/lib/phone-gating-sql'
+import { getMeetingReps } from '@/shared/entities/meetings/dal/server/participants'
+import { toCents } from '@/shared/modules/proposals/core/lib/financials'
 import { proposalServerSpec } from '@/shared/modules/proposals/core/server-spec'
 import { listProposalIncentives } from '@/shared/modules/proposals/incentives/dal/server/queries'
 import { listHomeownerProposalMedia, toProposalMediaView } from '@/shared/modules/proposals/media/dal/server/queries'
@@ -41,6 +45,8 @@ export interface ProposalCustomer {
   state: string | null
   zip: string
   customerAge: number | null
+  // Unlocks the agent's view of `phone`; internal, so the share-link view drops it.
+  hasSentProposal: boolean
 }
 
 export type ProposalWithCustomer = Proposal & {
@@ -49,6 +55,8 @@ export type ProposalWithCustomer = Proposal & {
   projectFirstContractSentAt: string | null
   incentives: ProposalIncentiveRow[]
   media: ProposalMediaView[]
+  meetingReps: MeetingRep[]
+  meetingScheduledFor: string | null
 }
 
 export type ProposalListRow = Proposal & {
@@ -96,7 +104,10 @@ export async function getFullView(
           state: customers.state,
           zip: customers.zip,
           age: customers.age,
+          // "customers"."id" inside this subquery needs customers joined unaliased, as below.
+          hasSentProposal: hasSentProposalSql(),
         },
+        meetingScheduledFor: meetings.scheduledFor,
         // The meeting's *current* projectId — distinct from the frozen proposal.kind.
         meetingProjectId: meetings.projectId,
         // COALESCE order matters: the project exists (conversion on approval) before the original
@@ -128,6 +139,7 @@ export async function getFullView(
           state: row.customer.state,
           zip: row.customer.zip,
           customerAge: row.customer.age ?? null,
+          hasSentProposal: row.customer.hasSentProposal,
         }
       : null
 
@@ -138,7 +150,11 @@ export async function getFullView(
     const mediaRows = await listHomeownerProposalMedia(row.id)
     const media = mediaRows.map(toProposalMediaView)
 
-    return { ...row, customer, incentives, media } as ProposalWithCustomer
+    const meetingReps = row.meetingId ? await getMeetingReps(row.meetingId) : []
+    // Postgres hands back "2026-10-14 19:00:00+00"; Safari's Date may reject that shape, and the page formats it.
+    const meetingScheduledFor = row.meetingScheduledFor ? new Date(row.meetingScheduledFor).toISOString() : null
+
+    return { ...row, customer, incentives, media, meetingReps, meetingScheduledFor } as ProposalWithCustomer
   })
 }
 
@@ -179,8 +195,8 @@ export async function listProposals(
         )
       },
       price: v => and(
-        typeof v.min === 'number' ? sql`${proposals.finalTcpCents} >= ${Math.round(v.min * 100)}` : undefined,
-        typeof v.max === 'number' ? sql`${proposals.finalTcpCents} <= ${Math.round(v.max * 100)}` : undefined,
+        typeof v.min === 'number' ? sql`${proposals.finalTcpCents} >= ${toCents(v.min)}` : undefined,
+        typeof v.max === 'number' ? sql`${proposals.finalTcpCents} <= ${toCents(v.max)}` : undefined,
       ),
       customerId: v => eq(customers.id, v),
       meetingId: v => eq(proposals.meetingId, v),
@@ -258,7 +274,7 @@ export async function listProposals(
 /** Unscoped on purpose: it exposes nothing beyond lock signals, and the update it guards applies the actor's reach. */
 export async function getProposalLockSignals(
   proposalId: string,
-): Promise<DalReturn<ProposalLockSignals>> {
+): Promise<DalReturn<ProposalLockSignals & { finalTcpCents: number | null, depositAmountCents: number | null }>> {
   return dalDbOperation(async () => {
     const [row] = await db
       .select({
@@ -267,6 +283,8 @@ export async function getProposalLockSignals(
         contractSentAt: proposals.contractSentAt,
         contractSignedAt: proposals.contractSignedAt,
         contractDeclinedAt: proposals.contractDeclinedAt,
+        finalTcpCents: proposals.finalTcpCents,
+        depositAmountCents: proposals.depositAmountCents,
       })
       .from(proposals)
       .where(eq(proposals.id, proposalId))

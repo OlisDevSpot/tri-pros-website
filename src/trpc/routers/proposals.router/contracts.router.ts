@@ -52,7 +52,8 @@ export const contractsRouter = createTRPCRouter({
         return { ...status, ...stamps }
       }
       catch {
-        return null
+        // An envelope exists but its state is unknown. Null would read as "no envelope" and offer the homeowner a fresh request.
+        throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Could not read the agreement status.' })
       }
     }),
 
