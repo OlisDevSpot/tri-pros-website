@@ -8,6 +8,8 @@ scripts:
     while echo "$used" | grep -qx "$port" || ss -ltnH "sport = :$port" | grep -q .; do port=$((port + 1)); done
     touch .env.local
     sed -i '/^PORT=/d' .env.local
+    # A file with no final newline would glue PORT onto its last line, which has been a secret.
+    [ -z "$(tail -c1 .env.local 2>/dev/null)" ] || echo >> .env.local
     echo "PORT=$port" >> .env.local
     echo "Worktree dev port: $port"
 setupAgentStartupPolicy: wait-for-setup
