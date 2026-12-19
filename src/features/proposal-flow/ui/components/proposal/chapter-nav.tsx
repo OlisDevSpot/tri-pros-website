@@ -23,7 +23,7 @@ export function ChapterNav({ variant }: Props) {
     }
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const left = tab.offsetLeft - (strip.clientWidth - tab.offsetWidth) / 2
-    strip.scrollTo({ left: Math.max(0, left), behavior: reduce ? 'auto' : 'smooth' })
+    strip.scrollTo({ left: Math.max(0, left), behavior: reduce ? 'instant' : 'smooth' })
   }, [activeId, variant])
 
   if (variant === 'rail') {

@@ -73,6 +73,7 @@ export interface OwnerCoOwnerRow {
   userId: string
   role: 'co_owner' | 'owner'
   userName: string
+  userNickname: string | null
   userEmail: string
   userImage: string | null
   userPhone: string | null
@@ -96,6 +97,7 @@ export async function getOwnerCoOwnerForMeetings(meetingIds: string[]): Promise<
       userId: meetingParticipants.userId,
       role: meetingParticipants.role,
       userName: user.name,
+      userNickname: user.nickname,
       userEmail: user.email,
       userImage: user.image,
       userPhone: user.phone,

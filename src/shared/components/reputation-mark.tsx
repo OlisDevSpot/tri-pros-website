@@ -1,13 +1,9 @@
 import type { CSSProperties } from 'react'
+import type { ReputationMarkData } from '@/shared/constants/company/reputation-marks'
 import { ArrowUpRightIcon, StarIcon } from 'lucide-react'
 import { FaYelp } from 'react-icons/fa'
 import { FcGoogle } from 'react-icons/fc'
 import { STAR_MASK_IMAGE } from '@/shared/constants/star-mask'
-
-/** A public rating; `href` opens where the homeowner can check it. */
-export type ReputationMarkData
-  = | { kind: 'stars', platform: 'Google' | 'Yelp', rating: string, count: number, href: string }
-    | { kind: 'grade', platform: 'BBB', grade: string, href: string }
 
 interface ReputationMarkProps {
   mark: ReputationMarkData

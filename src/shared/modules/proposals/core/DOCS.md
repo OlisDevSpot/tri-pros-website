@@ -14,7 +14,7 @@ This directory holds: schemas (`schemas/`), types (`types.ts`), enum constants a
                 ├── contractSignedAt      (Zoho webhook: completed → auto-approves)
                 └── contractDeclinedAt    (Zoho webhook: declined — status unchanged)
 
-   declined                (terminal; agent recovers manually if relevant)
+   declined                (terminal and frozen, read-only for the homeowner; agent recovers manually if relevant)
 ```
 
 `status` has four values: `draft | sent | approved | declined`. Contract events are separate timestamp columns (not status values) — set by Zoho Sign webhooks independent of status.
@@ -63,7 +63,7 @@ A proposal can be read and partly updated by an unauthenticated client via `?tok
 **Reference impl**: `server-spec.ts:shareable`, `domains/permissions/rules/bearer.ts`, `dal/server/lib/contexts.ts:bearerContext`
 **Enforced by**: `shareableMiddleware` → `bearerContext`; the compiled rules in every proposal read and write
 
-The share-link read also carries the **meeting reps** (`name, email, phone, headshotUrl` of the meeting's owner and co-owner, never helpers or the system user) and the meeting's `scheduledFor`, passed through explicitly in `toHomeownerProposalView` (`toShareableMeetingReps`) as a deliberate exception to the read rule; the customer's internal `hasSentProposal` flag is dropped there (`toShareableCustomer`). The agent's view of the customer phone is gated in the `business.getFullView` procedure (`gateCustomerPhone`), not in the DAL read, which stays raw for contracts, the PDF and the send verb.
+The share-link read also carries the **meeting reps** (`name, nickname, email, phone, headshotUrl` of the meeting's owner and co-owner, never helpers or the system user) and the meeting's `scheduledFor`, passed through explicitly in `toHomeownerProposalView` (`toShareableMeetingReps`) as a deliberate exception to the read rule; the customer's internal `hasSentProposal` flag is dropped there (`toShareableCustomer`). The agent's view of the customer phone is gated in the `business.getFullView` procedure (`gateCustomerPhone`), not in the DAL read, which stays raw for contracts, the PDF and the send verb.
 
 **Homeowner-open push ("Proposal Viewed")**: every open through the share link records a `proposal_views` row and pushes to the proposal's **meeting participants — all of them — plus the info@ system user, always**. A proposal has no owner: it is reached through its meeting, and the people responsible for it are whoever is on that meeting (`#visibility-via-meeting-participation`); `ownerId` is the author and never a recipient (2026-09-10 ruling). No meeting ⇒ the view is still recorded and info@ alone is pushed. Recipients are resolved by the dispatcher, not the notification service. The homeowner's "Request Agreement" signal (`#proposal-lock-ladder`) uses the same recipient rule.
 **Reference impl**: `views/service.ts:record` → `sendViewNotificationJob` → `notification.service.ts:notifyProposalViewed`
@@ -209,7 +209,7 @@ a draft (the retired auto-draft stage is why the old gate misfired; see ADR-0004
 | `unlocked` | no envelope, non-terminal status | Freely editable — the common case | — |
 | `draft-locked` | `contractEnvelopeId` set, `contractSentAt` null | Agent prepared a signing draft | Easy + inline: "Discard draft & edit" confirm in the edit view (discards the Zoho draft, 0 credits) |
 | `inflight-locked` | `contractSentAt` set, not terminal | Contract out for signature | Deliberate: recall the envelope from the review page |
-| `terminal-locked` | `status = 'approved'` OR `contractSignedAt` OR `contractDeclinedAt` | Approved (project minted), signed, or declined | **None.** Changes happen on a duplicated/new proposal. Declined is permanent by decision — no re-request, no thaw |
+| `terminal-locked` | `status = 'approved'` OR `contractSignedAt` OR `status = 'declined'` OR `contractDeclinedAt` (`getProposalSettlement`) | Approved (project minted), signed, or declined, by hand or by the contract | **None.** Changes happen on a duplicated/new proposal. Declined is permanent by decision — no re-request, no thaw. For the homeowner a declined proposal is read-only: the page still opens, the cash down and the term cannot be changed, and there is no move-forward request (owner, 2026-12-18) |
 
 The lock is **whole-proposal**, field-scoped: the `update.before` hook in `dal/server/crud.ts` (config factory)
 rejects updates touching user-authored content (`frozenProposalLockedFields` — label, `projectJSON`, the

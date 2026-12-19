@@ -6,6 +6,7 @@ import { PARTICIPANT_ROLE_SORT_ORDER } from '@/shared/entities/meetings/constant
 interface MeetingRepRow {
   role: MeetingParticipantRole
   userName: string
+  userNickname: string | null
   userEmail: string
   userPhone: string | null
   userHeadshotUrl: string | null
@@ -16,5 +17,5 @@ export function toMeetingReps(rows: MeetingRepRow[]): MeetingRep[] {
   return rows
     .filter(row => row.userEmail !== SYSTEM_OWNER_EMAIL)
     .toSorted((a, b) => PARTICIPANT_ROLE_SORT_ORDER[a.role] - PARTICIPANT_ROLE_SORT_ORDER[b.role])
-    .map(row => ({ name: row.userName, email: row.userEmail, phone: row.userPhone, headshotUrl: row.userHeadshotUrl }))
+    .map(row => ({ name: row.userName, nickname: row.userNickname, email: row.userEmail, phone: row.userPhone, headshotUrl: row.userHeadshotUrl }))
 }

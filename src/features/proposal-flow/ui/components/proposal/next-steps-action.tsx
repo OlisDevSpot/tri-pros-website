@@ -14,6 +14,8 @@ import { useCreditCooldown } from '@/shared/components/contract-status-panel/hoo
 import { CustomerAgeForm } from '@/shared/components/contract-status-panel/ui/customer-age-form'
 import { Button } from '@/shared/components/ui/button'
 import { useInvalidation } from '@/shared/dal/client/hooks/use-invalidation'
+import { getProposalSettlement } from '@/shared/modules/proposals/core/lib/proposal-lock'
+import { hasSignerSigned } from '@/shared/services/providers/zoho-sign/lib/has-signer-signed'
 import { useTRPC } from '@/trpc/helpers'
 
 import { NextStepsTimeline } from './next-steps-timeline'
@@ -24,7 +26,7 @@ export function NextStepsAction({ reps }: { reps: MeetingRep[] }) {
   const { invalidateProposal } = useInvalidation()
   const { isCoolingDown, remainingSeconds, startCooldown } = useCreditCooldown()
   const accessToken = proposal.token ?? token
-  const { data: contractStatus } = useContractStatus(proposal.id, accessToken)
+  const { data: contractStatus, isError: statusUnknown } = useContractStatus(proposal.id, accessToken)
 
   // A pure signal to the agents; it never touches the contract lifecycle.
   const requestMoveForward = useMutation(
@@ -40,11 +42,15 @@ export function NextStepsAction({ reps }: { reps: MeetingRep[] }) {
   )
 
   const requestStatus = contractStatus?.requestStatus ?? null
+  const isSigned = requestStatus === 'completed' || Boolean(contractStatus?.contractSignedAt) || proposal.contractSignedAt != null
+  const isContractDeclined = requestStatus === 'declined' || proposal.contractDeclinedAt != null
   const { states, action } = deriveNextSteps({
+    settlement: getProposalSettlement(proposal),
+    statusUnknown,
     requested: requestMoveForward.isSuccess,
     requestStatus,
-    contractorSigned: contractStatus?.signerStatuses.some(s => s.role === 'Contractor' && s.status === 'SIGNED') ?? false,
-    signed: requestStatus === 'completed' || Boolean(contractStatus?.contractSignedAt),
+    contractorSigned: hasSignerSigned(contractStatus?.signerStatuses, 'Contractor'),
+    signed: isSigned,
   })
 
   const team = repsPhrase(reps)
@@ -102,8 +108,14 @@ export function NextStepsAction({ reps }: { reps: MeetingRep[] }) {
       )}
       {action === 'declined' && (
         <Message icon={<TriangleAlertIcon aria-hidden className="mt-0.5 size-5 shrink-0" />}>
-          <b>This agreement is no longer active.</b>
+          <b>{isContractDeclined ? 'This agreement is no longer active.' : 'This proposal is no longer active.'}</b>
           {` Please contact ${team} to talk about an updated proposal.`}
+        </Message>
+      )}
+      {action === 'unknown' && (
+        <Message icon={<TriangleAlertIcon aria-hidden className="mt-0.5 size-5 shrink-0" />}>
+          <b>We couldn’t check where your agreement stands.</b>
+          {` Please reload this page in a moment, or contact ${team}.`}
         </Message>
       )}
       {action === 'sign' && (
@@ -114,7 +126,7 @@ export function NextStepsAction({ reps }: { reps: MeetingRep[] }) {
       )}
       {action === 'kickoff' && (
         <Message icon={<PartyPopperIcon aria-hidden className="mt-0.5 size-5 shrink-0" />}>
-          <b>Signed.</b>
+          <b>{isSigned ? 'Signed.' : 'Approved.'}</b>
           {' We’ll call you to schedule your start date.'}
         </Message>
       )}

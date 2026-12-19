@@ -1,8 +1,10 @@
 import { TRPCError } from '@trpc/server'
 import z from 'zod'
 
+import { MOVE_FORWARD_REFUSAL_COPY } from '@/shared/modules/proposals/core/constants/proposal-refusals'
 import { PROPOSAL_NOTE_MAX_LENGTH } from '@/shared/modules/proposals/core/constants/send'
 import { getFullView } from '@/shared/modules/proposals/core/dal/server/queries'
+import { getMoveForwardRefusal } from '@/shared/modules/proposals/core/lib/proposal-lock'
 import { SHARE_LINK_LIMITS } from '@/shared/modules/proposals/core/lib/share-link-rate-limit'
 import { proposalService } from '@/shared/modules/proposals/service'
 import { notificationService } from '@/shared/services/notification.service'
@@ -50,8 +52,9 @@ export const deliveryRouter = createTRPCRouter({
       if (!proposal) {
         throw new TRPCError({ code: 'NOT_FOUND', message: 'Proposal not found' })
       }
-      if (proposal.contractSignedAt) {
-        throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'This agreement has already been signed.' })
+      const refusal = getMoveForwardRefusal(proposal)
+      if (refusal) {
+        throw new TRPCError({ code: 'PRECONDITION_FAILED', message: MOVE_FORWARD_REFUSAL_COPY[refusal] })
       }
 
       await notificationService.notifyHomeownerMoveForwardRequest({

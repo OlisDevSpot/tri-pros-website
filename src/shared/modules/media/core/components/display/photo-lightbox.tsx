@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import Image from 'next/image'
 import { FocusScope } from 'radix-ui/internal'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { cn } from '@/shared/lib/utils'
 import { CrossfadeImage } from '@/shared/modules/media/core/components/display/crossfade-image'
 import { OptimizedImage } from '@/shared/modules/media/core/components/display/optimized-image'
@@ -23,6 +24,10 @@ interface Props {
   title?: string
   /** What the top bar clears: the site navbar, or only the device's safe area on a page without one. */
   topInset?: 'navbar' | 'safe-area'
+  /** Render from `document.body`. A page whose box is a query container is the containing block for fixed children, so from inside it the lightbox would cover that box, not the viewport. */
+  inBody?: boolean
+  /** The control that opened it. Safari never focuses a clicked button, so the lightbox cannot find it by itself there. */
+  opener?: HTMLElement | null
 }
 
 const TOP_PADDING = {
@@ -33,16 +38,21 @@ const TOP_PADDING = {
 
 const SWIPE_MIN_PX = 40
 
-export function PhotoLightbox({ photos, currentIndex, onClose, onNavigate, title, topInset = 'navbar' }: Props) {
+export function PhotoLightbox({ photos, currentIndex, onClose, onNavigate, title, topInset = 'navbar', inBody = false, opener: givenOpener = null }: Props) {
   const photo = photos[currentIndex]
   const thumbnailContainerRef = useRef<HTMLDivElement>(null)
   const thumbnailRefs = useRef<Map<number, HTMLButtonElement>>(new Map())
   const swipeStartX = useRef<number | null>(null)
-  // Safari never focuses a clicked button, so the opener can be the body; then the caller's close handler places focus.
+  // Safari never focuses a clicked button, so the focused element at open can be the body; then focus goes back to the opener the caller named.
   const [opener] = useState(() => (typeof document === 'undefined' ? null : document.activeElement))
+  const givenOpenerRef = useRef(givenOpener)
+  useEffect(() => {
+    givenOpenerRef.current = givenOpener
+  }, [givenOpener])
   const onUnmountAutoFocus = useCallback((e: Event) => {
     if (!(opener instanceof HTMLElement) || opener === document.body) {
       e.preventDefault()
+      givenOpenerRef.current?.focus()
     }
   }, [opener])
 
@@ -104,7 +114,7 @@ export function PhotoLightbox({ photos, currentIndex, onClose, onNavigate, title
     return null
   }
 
-  return (
+  const lightbox = (
     <AnimatePresence>
       {/* Focus moves in on open (the close button, first in order), Tab stays inside, and closing returns it to the opener. */}
       <FocusScope.Root asChild loop trapped onUnmountAutoFocus={onUnmountAutoFocus}>
@@ -259,4 +269,6 @@ export function PhotoLightbox({ photos, currentIndex, onClose, onNavigate, title
       </FocusScope.Root>
     </AnimatePresence>
   )
+
+  return inBody ? createPortal(lightbox, document.body) : lightbox
 }

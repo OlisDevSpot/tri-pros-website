@@ -146,7 +146,8 @@ export function useActiveSection(sectionIds: readonly string[], { rootEl, offset
     }
     releaseRef.current = release
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    target.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' })
+    // The app sets scroll-behavior: smooth globally, so 'auto' would still glide; reduced motion asks for the jump by name.
+    target.scrollIntoView({ block: 'start', behavior: reduce ? 'instant' : 'smooth' })
   }, [rootEl, idsKey])
 
   return { activeId, select }

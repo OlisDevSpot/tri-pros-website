@@ -29,7 +29,6 @@ const THEME_TOKEN_IGNORES = [
   'src/features/meeting-flow/constants/benefit-categories.ts',
   'src/features/meeting-flow/ui/components/steps/program-card.tsx',
   'src/features/meeting-flow/ui/components/steps/closing-step.tsx',
-  'src/features/meeting-flow/ui/components/steps/who-we-are/reputation-mark.tsx',
 ]
 
 // Packages no page render needs. A static value import puts their code in the
@@ -212,14 +211,8 @@ export default antfu({
     'type-ramp': builtinRules.get('no-restricted-syntax'),
   } } },
   rules: {
-    'theme-tokens/palette': ['error',
-      { selector: `Literal[value=${PALETTE_RE}]`, message: PALETTE_MSG },
-      { selector: `TemplateElement[value.raw=${PALETTE_RE}]`, message: PALETTE_MSG },
-    ],
-    'theme-tokens/type-ramp': ['error',
-      { selector: `Literal[value=${TYPE_RAMP_RE}]`, message: TYPE_RAMP_MSG },
-      { selector: `TemplateElement[value.raw=${TYPE_RAMP_RE}]`, message: TYPE_RAMP_MSG },
-    ],
+    'theme-tokens/palette': ['error', { selector: `Literal[value=${PALETTE_RE}]`, message: PALETTE_MSG }, { selector: `TemplateElement[value.raw=${PALETTE_RE}]`, message: PALETTE_MSG }],
+    'theme-tokens/type-ramp': ['error', { selector: `Literal[value=${TYPE_RAMP_RE}]`, message: TYPE_RAMP_MSG }, { selector: `TemplateElement[value.raw=${TYPE_RAMP_RE}]`, message: TYPE_RAMP_MSG }],
   },
 }).append({
   // Syne tops out at 800 and turns wide and heavy there; Nunito past 700 reads as a different face beside the rest of the app.

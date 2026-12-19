@@ -26,7 +26,7 @@ export function ContractorQuestionChips({ ref, activeIndex, onSelect, root, grou
     }
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const left = chip.offsetLeft - (strip.clientWidth - chip.offsetWidth) / 2
-    strip.scrollTo({ left: Math.max(0, left), behavior: reduce ? 'auto' : 'smooth' })
+    strip.scrollTo({ left: Math.max(0, left), behavior: reduce ? 'instant' : 'smooth' })
   }, [activeIndex])
 
   return (

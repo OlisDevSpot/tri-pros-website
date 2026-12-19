@@ -4,11 +4,11 @@ import { ExternalLinkIcon, FileTextIcon, MoreVerticalIcon, PhoneIcon } from 'luc
 
 import { useProposalDocument } from '@/features/proposal-flow/contexts/proposal-document-context'
 import { getProposalPdfUrl } from '@/features/proposal-flow/lib/get-proposal-pdf-url'
-import { firstName } from '@/features/proposal-flow/lib/rep-names'
 import { PhoneAction } from '@/shared/components/contact-actions/ui/phone-action'
 import { Button } from '@/shared/components/ui/button'
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover'
 import { companyInfo, companyPhone } from '@/shared/constants/company'
+import { displayFirstName } from '@/shared/lib/display-first-name'
 import { cn } from '@/shared/lib/utils'
 
 const MENU_ROW = 'w-full justify-start gap-2.5 min-h-11 rounded-md px-3 py-2.5 text-sm font-medium'
@@ -23,7 +23,7 @@ export function ProposalNavbarMenu() {
   const ownerRep = proposal.meetingReps[0]
   // `||`, not `??`: an empty phone string must fall through to the company line, not hide the row.
   const contactPhone = ownerRep?.phone || companyPhone
-  const contactName = ownerRep?.phone ? firstName(ownerRep.name) : companyInfo.nickname
+  const contactName = (ownerRep?.phone && displayFirstName(ownerRep)) || companyInfo.nickname
 
   return (
     <Popover>

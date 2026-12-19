@@ -16,7 +16,7 @@ import { useInvalidation } from '@/shared/dal/client/hooks/use-invalidation'
 import { getLoanValues } from '@/shared/lib/loan-calculations'
 import { PROPOSAL_REFUSALS } from '@/shared/modules/proposals/core/constants/proposal-refusals'
 import { clampFinancedCashDown, getCashDownStops, roundToCents } from '@/shared/modules/proposals/core/lib/financials'
-import { isProposalFrozen } from '@/shared/modules/proposals/core/lib/proposal-lock'
+import { getProposalSettlement, isProposalFrozen } from '@/shared/modules/proposals/core/lib/proposal-lock'
 
 export interface FundingChoice {
   finalTcp: number
@@ -35,6 +35,10 @@ export interface FundingChoice {
   monthlyFor: (option: FinanceOption) => number
   lowest: FinanceOption | null
   locked: boolean
+  /** Locked because the proposal was declined, not because it is in an agreement. */
+  closed: boolean
+  /** False on a frozen proposal with no term stored: nobody picked a loan, so none is shown. */
+  loanShown: boolean
   schedule: PaymentScheduleRow[]
 }
 
@@ -44,7 +48,7 @@ export function useFundingChoice(): FundingChoice {
   const [refused, setRefused] = useState(false)
   const locked = refused || isProposalFrozen(proposal)
 
-  // A locked proposal shows the choice as the agreement prints it, never pulled into today's bounds.
+  // A locked proposal shows the stored choice, never pulled into today's financing room.
   const stored = useMemo(() => deriveStoredFundingChoice(proposal, locked ? 'saved' : 'editable'), [proposal, locked])
   const { finalTcp, deposit, canFinance: financeable, storedCash } = stored
   const stops = useMemo(() => getCashDownStops(finalTcp, deposit), [finalTcp, deposit])
@@ -112,6 +116,8 @@ export function useFundingChoice(): FundingChoice {
     cash,
     financed,
     locked,
+    closed: getProposalSettlement(proposal) === 'declined',
+    loanShown: !locked || stored.selectedOptionId !== null,
     setCash: (value: number) => setPicked({ cash: value, allCash: false }),
     setAllCash: (on: boolean) => setPicked({ cash: on ? finalTcp : deposit, allCash: on }),
     options,

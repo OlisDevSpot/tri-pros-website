@@ -2,9 +2,9 @@
 
 import { PanelRightIcon } from 'lucide-react'
 
-import { Button } from '@/shared/components/ui/button'
+import { useCockpitOpen } from '@/features/proposal-flow/contexts/cockpit-open-context'
 
-import { useCockpitOpen } from './cockpit-open-context'
+import { Button } from '@/shared/components/ui/button'
 
 export function CockpitButton() {
   const { open, setOpen } = useCockpitOpen()

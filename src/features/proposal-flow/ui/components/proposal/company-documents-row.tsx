@@ -2,8 +2,7 @@
 
 import type { LightboxPhoto } from '@/shared/modules/media/core/components/display/photo-lightbox'
 import { ChevronRightIcon } from 'lucide-react'
-import { useCallback, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { useCallback, useState } from 'react'
 import { COMPANY_DOCUMENTS, liabilityCoverage, primaryLicense } from '@/shared/constants/company'
 import { PhotoLightbox } from '@/shared/modules/media/core/components/display/photo-lightbox'
 
@@ -16,16 +15,13 @@ const DOCUMENT_PHOTOS: LightboxPhoto[] = [COMPANY_DOCUMENTS.license, COMPANY_DOC
 
 export function CompanyDocumentsRow() {
   const [index, setIndex] = useState<number | null>(null)
-  const buttonRef = useRef<HTMLButtonElement>(null)
-  const close = useCallback(() => {
-    setIndex(null)
-    buttonRef.current?.focus()
-  }, [])
+  const [button, setButton] = useState<HTMLButtonElement | null>(null)
+  const close = useCallback(() => setIndex(null), [])
 
   return (
     <>
       <button
-        ref={buttonRef}
+        ref={setButton}
         type="button"
         aria-haspopup="dialog"
         onClick={() => setIndex(0)}
@@ -37,11 +33,7 @@ export function CompanyDocumentsRow() {
         </span>
         <ChevronRightIcon aria-hidden className="size-4.5 shrink-0" />
       </button>
-      {/* The page's container query makes its box the containing block for fixed children; the lightbox covers the viewport from body. */}
-      {index !== null && createPortal(
-        <PhotoLightbox photos={DOCUMENT_PHOTOS} currentIndex={index} onClose={close} onNavigate={setIndex} title="License and insurance" topInset="safe-area" />,
-        document.body,
-      )}
+      {index !== null && <PhotoLightbox photos={DOCUMENT_PHOTOS} currentIndex={index} onClose={close} onNavigate={setIndex} title="License and insurance" topInset="safe-area" inBody opener={button} />}
     </>
   )
 }

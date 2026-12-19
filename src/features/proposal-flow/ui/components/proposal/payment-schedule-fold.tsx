@@ -66,14 +66,14 @@ export function PaymentScheduleFold({ schedule, finalTcp }: Props) {
                       {row.percent !== null && <small className="ml-2 text-sm font-bold text-muted-foreground">{`${row.percent}%`}</small>}
                       <span className="block text-sm text-muted-foreground">{PAYMENT_DUE_COPY[row.due]}</span>
                     </span>
-                    <span className="font-sans text-lg leading-none tabular-nums">{format(row.amount)}</span>
+                    <span className="text-lg leading-none font-semibold tabular-nums">{format(row.amount)}</span>
                   </li>
                 ))}
               </ol>
               <p className="grid grid-cols-[14px_minmax(0,1fr)_auto] items-baseline gap-3 border-t border-foreground pt-3 font-bold">
                 <span aria-hidden />
                 <span>Total</span>
-                <span className="font-sans text-xl leading-none font-medium tabular-nums">{format(finalTcp)}</span>
+                <span className="text-xl leading-none font-semibold tabular-nums">{format(finalTcp)}</span>
               </p>
             </div>
           </div>

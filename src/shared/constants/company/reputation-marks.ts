@@ -1,5 +1,9 @@
-import type { ReputationMarkData } from '@/shared/components/reputation-mark'
 import { reviews } from './reviews'
+
+/** A public rating; `href` opens where the homeowner can check it. */
+export type ReputationMarkData
+  = | { kind: 'stars', platform: 'Google' | 'Yelp', rating: string, count: number, href: string }
+    | { kind: 'grade', platform: 'BBB', grade: string, href: string }
 
 /** The public review standing, as the marks every surface shows. */
 export const REPUTATION_MARKS: ReputationMarkData[] = [
