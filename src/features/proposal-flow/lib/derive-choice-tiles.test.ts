@@ -3,7 +3,7 @@ import type { SOW } from '@/shared/modules/proposals/core/types'
 import assert from 'node:assert/strict'
 // eslint-disable-next-line test/no-import-node-test -- tests run on node:test via tsx; vitest is not installed
 import { describe, it } from 'node:test'
-import { getLoanValues } from '@/shared/lib/loan-calculations'
+import { amortizedMonthlyPayment } from '@/shared/lib/loan-calculations'
 import { deriveChoiceTiles } from './derive-choice-tiles'
 import { deriveStoredFundingChoice } from './derive-stored-funding-choice'
 
@@ -22,18 +22,34 @@ function proposal(overrides: Partial<StoredFundingSource> = {}): StoredFundingSo
   }
 }
 
-const term = { termInMonths: 180, interestRate: 0.0999 }
+const term = { termInMonths: 180, aprLow: 0.1099, aprHigh: 0.1399 }
+
+function dollars(value: number): string {
+  return `$${Math.round(value).toLocaleString('en-US')}`
+}
 
 describe('deriveChoiceTiles', () => {
-  it('shows a financed choice as plan, cash down, term and monthly', () => {
+  it('shows a financed choice as plan, cash down, term and the monthly range', () => {
     const choice = deriveStoredFundingChoice(proposal(), 'editable')
-    const monthly = getLoanValues(24_800, 0.0999, 180).monthly
+    const low = amortizedMonthlyPayment(24_800, 10.99, 180)
+    const high = amortizedMonthlyPayment(24_800, 13.99, 180)
     assert.deepEqual(deriveChoiceTiles(choice, term), [
       { label: 'Plan', value: 'Financed' },
       { label: 'Cash down', value: '$5,200' },
       { label: 'Term', value: '15 years' },
-      { label: 'Monthly', value: `$${monthly.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` },
+      { label: 'Monthly', value: `${dollars(low)}–${dollars(high)}` },
     ])
+  })
+
+  it('shows the monthly range the homeowner sees, in whole dollars', () => {
+    const tiles = deriveChoiceTiles(deriveStoredFundingChoice(proposal(), 'editable'), term)
+    assert.deepEqual(tiles[3], { label: 'Monthly', value: '$282–$330' })
+  })
+
+  it('shows one monthly figure for a term with one rate', () => {
+    const oneRate = { termInMonths: 180, aprLow: 0.1099, aprHigh: 0.1099 }
+    const tiles = deriveChoiceTiles(deriveStoredFundingChoice(proposal(), 'editable'), oneRate)
+    assert.deepEqual(tiles[3], { label: 'Monthly', value: '$282' })
   })
 
   it('says the term is not picked, with no monthly, when no loan term is stored', () => {

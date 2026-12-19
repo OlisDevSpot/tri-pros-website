@@ -1,5 +1,7 @@
 'use client'
 
+import type { MonthlyRange } from '@/features/proposal-flow/lib/monthly-range'
+import type { LoanType } from '@/shared/constants/enums'
 import type { FinanceOption } from '@/shared/db/schema'
 import type { PaymentScheduleRow } from '@/shared/modules/proposals/core/lib/financials'
 
@@ -12,8 +14,9 @@ import { useUpdateProposal } from '@/features/proposal-flow/dal/client/mutations
 import { useGetFinanceOptions } from '@/features/proposal-flow/dal/client/queries/use-get-finance-options'
 import { useDebouncedSave } from '@/features/proposal-flow/hooks/use-debounced-save'
 import { deriveStoredFundingChoice } from '@/features/proposal-flow/lib/derive-stored-funding-choice'
+import { defaultTerm, longestTerm, termsOfLoan } from '@/features/proposal-flow/lib/loan-terms'
+import { getMonthlyRange } from '@/features/proposal-flow/lib/monthly-range'
 import { useInvalidation } from '@/shared/dal/client/hooks/use-invalidation'
-import { getLoanValues } from '@/shared/lib/loan-calculations'
 import { PROPOSAL_REFUSALS } from '@/shared/modules/proposals/core/constants/proposal-refusals'
 import { clampFinancedCashDown, getCashDownStops, roundToCents } from '@/shared/modules/proposals/core/lib/financials'
 import { getProposalSettlement, isProposalFrozen } from '@/shared/modules/proposals/core/lib/proposal-lock'
@@ -32,8 +35,11 @@ export interface FundingChoice {
   optionsLoading: boolean
   selectedOptionId: number | null
   selectOption: (id: number) => void
-  monthlyFor: (option: FinanceOption) => number
-  lowest: FinanceOption | null
+  /** The term on screen: the picked one, else the default, which is saved only once the homeowner picks. Null on a locked proposal with no term stored, and with no terms at all. */
+  shownOption: FinanceOption | null
+  /** Moves to a loan type's term: the one last picked in this session, else its longest. */
+  selectLoanType: (loanType: LoanType) => void
+  monthlyRangeFor: (option: FinanceOption) => MonthlyRange
   locked: boolean
   /** Locked because the proposal was declined, not because it is in an agreement. */
   closed: boolean
@@ -61,6 +67,7 @@ export function useFundingChoice(): FundingChoice {
   const cash = choosing ? roundToCents(allCash ? finalTcp : clampFinancedCashDown(picked.cash, finalTcp, deposit)) : stored.cash
 
   const [pickedOptionId, setPickedOptionId] = useState<number | null>(null)
+  const [lastPicked, setLastPicked] = useState<Partial<Record<LoanType, number>>>({})
   const selectedOptionId = locked ? stored.selectedOptionId : pickedOptionId ?? stored.selectedOptionId
   const financeOptions = useGetFinanceOptions()
   const saveCash = useSetCashInDeal()
@@ -103,9 +110,20 @@ export function useFundingChoice(): FundingChoice {
   })
 
   const financed = roundToCents(Math.max(0, finalTcp - cash))
-  const options = financeOptions.data ?? []
-  const monthlyFor = (option: FinanceOption) => getLoanValues(financed, option.interestRate, option.termInMonths).monthly
-  const lowest = options.reduce<FinanceOption | null>((best, option) => (best === null || monthlyFor(option) < monthlyFor(best) ? option : best), null)
+  const options = useMemo(() => financeOptions.data ?? [], [financeOptions.data])
+  // A locked proposal shows only what was stored: the default term is an offer, and a frozen card makes none.
+  const shownOption = options.find(option => option.id === selectedOptionId) ?? (locked ? null : defaultTerm(options))
+
+  function selectLoanType(loanType: LoanType) {
+    const terms = termsOfLoan(options, loanType)
+    const next = terms.find(term => term.id === lastPicked[loanType]) ?? longestTerm(terms)
+    if (!next) {
+      return
+    }
+    // The term being left is remembered too, so coming back to its loan lands on it.
+    setLastPicked(previous => ({ ...previous, ...(shownOption ? { [shownOption.loanType]: shownOption.id } : {}), [loanType]: next.id }))
+    setPickedOptionId(next.id)
+  }
 
   return {
     finalTcp,
@@ -124,8 +142,9 @@ export function useFundingChoice(): FundingChoice {
     optionsLoading: financeOptions.isPending,
     selectedOptionId,
     selectOption: setPickedOptionId,
-    monthlyFor,
-    lowest,
+    shownOption,
+    selectLoanType,
+    monthlyRangeFor: (option: FinanceOption) => getMonthlyRange(financed, option),
     schedule: stored.schedule,
   }
 }
