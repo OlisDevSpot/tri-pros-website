@@ -31,7 +31,7 @@ export function PaymentPanelSum({ terms, operator, cents, wideLabels }: Props) {
             <span className="flex h-5 items-center @min-[700px]/proposal:h-5.5">
               <RollingFigure value={term.value} cents={cents} />
             </span>
-            <span className="text-xs font-bold tracking-tight whitespace-nowrap text-on-media-muted">{term.label}</span>
+            <span className="text-xs font-bold whitespace-nowrap text-on-media-muted">{term.label}</span>
           </div>
         </div>
       ))}

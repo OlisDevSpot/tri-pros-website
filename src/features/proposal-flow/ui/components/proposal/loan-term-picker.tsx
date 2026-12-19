@@ -59,6 +59,7 @@ export function LoanTermPicker({ options, shown, disabled, onSelect, onSelectLoa
         </p>
         {/* Every loan's line and every loan's tiles share one grid cell and cross-fade, so the cell is as tall as the
             tallest and nothing under it moves when the loan changes. */}
+        <span className="hidden px-1.5 @min-[700px]/proposal:inline" aria-hidden>·</span>
         <div className="grid">
           {offered.length === 0 && <p className="col-start-1 row-start-1">&nbsp;</p>}
           {offered.map(loanType => (
@@ -66,7 +67,7 @@ export function LoanTermPicker({ options, shown, disabled, onSelect, onSelectLoa
               key={loanType}
               inert={loanType !== shown?.loanType}
               className={cn(
-                'col-start-1 row-start-1 transition-[opacity,visibility] duration-200 motion-reduce:transition-none @min-[700px]/proposal:before:content-["\\00a0·_"]',
+                'col-start-1 row-start-1 transition-[opacity,visibility] duration-200 motion-reduce:transition-none',
                 loanType === shown?.loanType ? 'opacity-100' : 'invisible opacity-0',
               )}
             >
