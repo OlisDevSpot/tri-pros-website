@@ -25,7 +25,7 @@ export function FoldAway({ open, children, className }: Props) {
       )}
     >
       {/* Visibility rides the same transition, so the closed content is hidden from every reader only once it has folded. */}
-      <div className={cn('-mx-5 min-h-0 overflow-hidden px-5 transition-[visibility] duration-400 motion-reduce:transition-none', open ? 'visible' : 'invisible')}>
+      <div className={cn('-mx-5 min-h-0 overflow-hidden px-5 transition-[visibility] duration-400 motion-reduce:transition-none', !open && 'invisible')}>
         {children}
       </div>
     </div>

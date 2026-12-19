@@ -33,7 +33,8 @@ export function RateRow({ shown, assumed, disabled }: Props) {
 
   return (
     <div className="border-t border-border py-4">
-      <div className="flex min-h-11 items-center justify-between gap-3">
+      {/* As tall as the switch on a touch screen, so a term with one rate, which has no switch, keeps the row's height. */}
+      <div className="flex min-h-11 items-center justify-between gap-3 pointer-coarse:min-h-12.5">
         <div className="grid gap-1.25">
           <p id={labelId} className="text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase">{shown ? LOAN_COPY[shown.loanType].name : <>&nbsp;</>}</p>
           {value === null

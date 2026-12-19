@@ -27,6 +27,9 @@ export function PayCard({ choice }: Props) {
   // A loan appears only where one may be claimed: never on a frozen card with no term stored, and not once the terms
   // have loaded empty. While they load, their sections hold their final size.
   const loan = loanShown && (choice.optionsLoading || shownOption !== null)
+  // The small print is about loans, so a frozen card that was paid in cash does not carry it. While the terms load it
+  // holds the room of its longest wording.
+  const smallPrint = loan && canFinance && !(locked && allCash)
 
   return (
     <div className="rounded-xl border border-border bg-card p-5 shadow-raised">
@@ -65,10 +68,10 @@ export function PayCard({ choice }: Props) {
           format={format}
         />
       )}
-      {loan && canFinance && (
+      {smallPrint && (
         <p className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-2.5 px-0.5 text-sm text-muted-foreground">
           <InfoIcon className="mt-0.5 size-4" aria-hidden />
-          {fundingSmallPrint(options.some(option => option.loanType === 'secured'))}
+          {fundingSmallPrint(choice.optionsLoading || options.some(option => option.loanType === 'secured'))}
         </p>
       )}
     </div>

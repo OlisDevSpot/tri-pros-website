@@ -38,6 +38,14 @@ export function PaymentPanel({ allCash, shown, assumedRate, finalTcp, deposit, c
   const size = pickPanelFigureSize(figures.map(figure => (allCash ? format(figure) : formatAsDollars(figure))), !allCash)
   const rateText = loan === null ? '' : assumedRate !== null ? `${assumedRate.toFixed(2)}% APR` : ranged ? `${formatApr(loan.aprLow)}–${formatApr(loan.aprHigh)}%` : `${formatApr(loan.aprLow)}% APR`
   const loading = !allCash && loan === null
+  // A term with one rate has no range to land in, so it reads as the one-rate line does.
+  const line = allCash
+    ? PAYMENT_PANEL_COPY.cashLine
+    : assumedRate !== null
+      ? assumedRateLine(assumedRate.toFixed(2))
+      : loan !== null && !ranged
+        ? assumedRateLine(formatApr(loan.aprLow))
+        : PAYMENT_PANEL_COPY.rangeLine
 
   return (
     <div className="grid gap-3 overflow-hidden rounded-2xl border border-on-media/8 bg-(image:--payment-panel) px-5.5 py-5 text-on-media shadow-raised-lg @min-[700px]/proposal:p-7.5">
@@ -65,10 +73,11 @@ export function PaymentPanel({ allCash, shown, assumedRate, finalTcp, deposit, c
       </div>
       {/* Two lines are held on a phone, where the longest of these wraps once. */}
       <p className="min-h-10 text-sm leading-5 text-on-media-muted @min-[700px]/proposal:min-h-5">
-        {allCash ? PAYMENT_PANEL_COPY.cashLine : assumedRate !== null ? assumedRateLine(assumedRate.toFixed(2)) : PAYMENT_PANEL_COPY.rangeLine}
+        {line}
       </p>
       <PaymentPanelSum
         cents={cents}
+        wideLabels={allCash}
         operator={allCash ? '+' : '−'}
         terms={allCash
           ? [{ label: 'At signing', value: deposit }, { label: 'As work is done', value: finalTcp - deposit }, { label: 'Total', value: finalTcp }]

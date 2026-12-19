@@ -35,7 +35,8 @@ export function LoanTermPicker({ options, shown, disabled, onSelect, onSelectLoa
 
   return (
     <div className="border-t border-border py-4">
-      <div className="flex min-h-11 items-center justify-between gap-3">
+      {/* As tall as the switch on a touch screen, so the row is the same height with one loan type as with two. */}
+      <div className="flex min-h-11 items-center justify-between gap-3 pointer-coarse:min-h-12.5">
         <p className="text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase">Pick a term</p>
         {offered.length > 1 && shown && (
           <ToggleGroup
@@ -66,7 +67,7 @@ export function LoanTermPicker({ options, shown, disabled, onSelect, onSelectLoa
               inert={loanType !== shown?.loanType}
               className={cn(
                 'col-start-1 row-start-1 transition-[opacity,visibility] duration-200 motion-reduce:transition-none @min-[700px]/proposal:before:content-["\\00a0·_"]',
-                loanType === shown?.loanType ? 'visible opacity-100' : 'invisible opacity-0',
+                loanType === shown?.loanType ? 'opacity-100' : 'invisible opacity-0',
               )}
             >
               {LOAN_COPY[loanType].line}
@@ -93,7 +94,7 @@ export function LoanTermPicker({ options, shown, disabled, onSelect, onSelectLoa
               onValueChange={select}
               className={cn(
                 'col-start-1 row-start-1 grid-cols-3 gap-2 transition-[opacity,translate,visibility] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none',
-                on ? 'visible opacity-100' : 'invisible translate-y-2 opacity-0',
+                on ? 'opacity-100' : 'invisible translate-y-2 opacity-0',
               )}
             >
               {terms.map(option => (
